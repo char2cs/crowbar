@@ -1,28 +1,51 @@
 import { describe, expect, it } from 'vitest'
 import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
 
+type Body = Parameters<typeof toolFamily>[0]
+
 describe('toolFamily', () => {
-  it('takes the family from the kind the descriptor mapped', () => {
-    expect(toolFamily({ kind: 'read', name: 'Read' })).toBe('read')
-    expect(toolFamily({ kind: 'execute', name: 'Bash' })).toBe('execute')
-    expect(toolFamily({ kind: 'subagent', name: 'Agent' })).toBe('subagent')
-    expect(toolFamily({ kind: 'plan', name: 'TaskUpdate' })).toBe('plan')
-  })
-
-  it('reads an MCP call by its kind, server or name', () => {
-    expect(toolFamily({ kind: 'mcp', name: 'mcp__echo__shout' })).toBe('mcp')
-    expect(toolFamily({ name: 'shout', mcpServer: 'echo' })).toBe('mcp')
-    expect(toolFamily({ name: 'mcp__echo__shout' })).toBe('mcp')
-  })
-
-  it("files Crowbar's own server and calls that only address a subagent as meta", () => {
-    expect(toolFamily({ kind: 'mcp', name: 'mcp__crowbar__set_chat_title' })).toBe('meta')
-    expect(toolFamily({ kind: 'mcp', mcpServer: 'crowbar', name: 'set_chat_title' })).toBe('meta')
-    expect(toolFamily({ kind: 'execute', name: 'wait', addressesScope: 'child-1' })).toBe('meta')
-  })
-
-  it('calls anything it does not know other', () => {
-    expect(toolFamily({ name: 'Frobnicate' })).toBe('other')
-    expect(toolFamily({ kind: 'ask', name: 'AskUserQuestion' })).toBe('other')
+  it.each<[string, Body, string]>([
+    [
+      'takes the family from the kind the descriptor mapped: read',
+      { kind: 'read', name: 'Read' },
+      'read',
+    ],
+    [
+      'takes the family from the kind the descriptor mapped: execute',
+      { kind: 'execute', name: 'Bash' },
+      'execute',
+    ],
+    [
+      'takes the family from the kind the descriptor mapped: subagent',
+      { kind: 'subagent', name: 'Agent' },
+      'subagent',
+    ],
+    [
+      'takes the family from the kind the descriptor mapped: plan',
+      { kind: 'plan', name: 'TaskUpdate' },
+      'plan',
+    ],
+    ['reads an MCP call by its kind', { kind: 'mcp', name: 'mcp__echo__shout' }, 'mcp'],
+    ['reads an MCP call by its server', { name: 'shout', mcpServer: 'echo' }, 'mcp'],
+    ['reads an MCP call by its name', { name: 'mcp__echo__shout' }, 'mcp'],
+    [
+      "files Crowbar's own server by its tool name as meta",
+      { kind: 'mcp', name: 'mcp__crowbar__set_chat_title' },
+      'meta',
+    ],
+    [
+      "files Crowbar's own server by its server as meta",
+      { kind: 'mcp', mcpServer: 'crowbar', name: 'set_chat_title' },
+      'meta',
+    ],
+    [
+      'files a call that only addresses a subagent as meta',
+      { kind: 'execute', name: 'wait', addressesScope: 'child-1' },
+      'meta',
+    ],
+    ['calls a name it does not know other', { name: 'Frobnicate' }, 'other'],
+    ['calls a kind it does not know other', { kind: 'ask', name: 'AskUserQuestion' }, 'other'],
+  ])('%s', (_, body, family) => {
+    expect(toolFamily(body)).toBe(family)
   })
 })

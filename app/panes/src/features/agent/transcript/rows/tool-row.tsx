@@ -28,22 +28,28 @@ import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { ToolPayload } from '@/features/agent/transcript/rows/tool-payload'
 import { plain } from '@/features/agent/transcript/lib/payload-text'
 
+const GLYPH_SIZE = 12
+const RUNNING = 'running'
+const DENIED = 'denied'
+const STOPPED = 'stopped'
+const UNAVAILABLE = 'unavailable'
+
 interface Outcome {
-  kind: 'failed' | 'denied' | 'stopped' | 'unavailable' | 'awaiting'
+  kind: 'failed' | typeof DENIED | typeof STOPPED | typeof UNAVAILABLE | 'awaiting'
   text: string
   Glyph: Icon
 }
 
 const OUTCOMES: Partial<Record<ToolItem['status'], Outcome>> = {
   error: { kind: 'failed', text: 'Failed', Glyph: XIcon },
-  declined: { kind: 'denied', text: 'Denied', Glyph: ProhibitIcon },
-  interrupted: { kind: 'stopped', text: 'Stopped', Glyph: StopIcon },
-  abandoned: { kind: 'unavailable', text: 'Result unavailable', Glyph: CircleDashedIcon },
+  declined: { kind: DENIED, text: 'Denied', Glyph: ProhibitIcon },
+  interrupted: { kind: STOPPED, text: 'Stopped', Glyph: StopIcon },
+  abandoned: { kind: UNAVAILABLE, text: 'Result unavailable', Glyph: CircleDashedIcon },
 }
 
 function noteKind(note: string): string {
-  if (note.startsWith('Denied')) return 'denied'
-  if (note === 'Timed out' || note === 'Not answered') return 'unavailable'
+  if (note.startsWith('Denied')) return DENIED
+  if (note === 'Timed out' || note === 'Not answered') return UNAVAILABLE
   return 'allowed'
 }
 
@@ -58,19 +64,19 @@ function StatusGlyph({ status, outcome }: { status: ToolItem['status']; outcome?
     const { Glyph } = outcome
     return (
       <Glyph
-        size={12}
-        weight={outcome.kind === 'stopped' ? 'fill' : 'regular'}
+        size={GLYPH_SIZE}
+        weight={outcome.kind === STOPPED ? 'fill' : 'regular'}
         className="tool-glyph"
       />
     )
   }
-  if (status === 'running') return <FlickerSpinner className="size-3" />
-  return status === 'ok' ? <CheckIcon size={12} className="tool-glyph" /> : null
+  if (status === RUNNING) return <FlickerSpinner className="size-3" />
+  return status === 'ok' ? <CheckIcon size={GLYPH_SIZE} className="tool-glyph" /> : null
 }
 
 function Label({ item, waiting }: { item: ToolItem; waiting: boolean }) {
-  const { verb, subject } = toolLabel(waiting ? { ...item, status: 'running' } : item)
-  const live = item.status === 'running' && !waiting ? '' : undefined
+  const { verb, subject } = toolLabel(waiting ? { ...item, status: RUNNING } : item)
+  const live = item.status === RUNNING && !waiting ? '' : undefined
   if (item.family === 'mcp') {
     return (
       <span className="tool-call-label" data-testid="agent-tool-label">
@@ -92,53 +98,107 @@ function Label({ item, waiting }: { item: ToolItem; waiting: boolean }) {
   )
 }
 
+function ToolState({ item, outcome }: { item: ToolItem; outcome?: Outcome }) {
+  if (item.askNote) {
+    return (
+      <span
+        className="tool-call-note"
+        data-outcome={noteKind(item.askNote)}
+        data-testid="agent-tool-ask-note"
+      >
+        {item.askNote}
+      </span>
+    )
+  }
+  if (!outcome) return null
+  return (
+    <span className="tool-call-state" data-outcome={outcome.kind}>
+      {outcome.text}
+    </span>
+  )
+}
+
+function toolSummary(item: ToolItem, outcome: Outcome | undefined) {
+  const Icon = FAMILY_ICONS[item.family] ?? OTHER_ICON
+  return (
+    <span className="tool-call-summary">
+      <StatusGlyph status={item.status} outcome={outcome} />
+      <span className="kind" data-tool-kind={item.body.kind}>
+        <Icon size={GLYPH_SIZE} />
+      </span>
+      <Label item={item} waiting={item.askId !== undefined} />
+      <ToolState item={item} outcome={outcome} />
+    </span>
+  )
+}
+
+function costLabel(item: ToolItem, patch: string): string {
+  const stat = patch && item.fullSeq === undefined ? diffStat(patch) : null
+  const { durationMs } = item.body
+  return [
+    stat && `+${stat.added} −${stat.removed}`,
+    durationMs !== undefined && formatDuration(durationMs),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function ToolDetails({ chatId, item, patch }: { chatId: string; item: ToolItem; patch: string }) {
+  const { body } = item
+  const showFull = (what: string) => (
+    <ShowFull chatId={chatId} id={item.id} fullSeq={item.fullSeq} what={what} />
+  )
+  return (
+    <>
+      {patch && (
+        <div className="turn-diff tool-turn-diff" data-testid="agent-tool-diff">
+          <TurnDiffPreview diff={patch} turnId={item.toolId} target={body.target} />
+        </div>
+      )}
+      {patch && showFull('diff')}
+      {(body.output || body.error) && (
+        <pre className="tool-call-output" data-testid="agent-tool-short-output" data-selectable>
+          {plain(body.output || body.error || '')}
+        </pre>
+      )}
+      {!patch && body.output && showFull('output')}
+      {(body.inputRef || body.resultRef) && (
+        <ToolPayload chatId={chatId} inputRef={body.inputRef} resultRef={body.resultRef} />
+      )}
+    </>
+  )
+}
+
+function ToolToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="tool-row-toggle"
+      aria-label="Show tool details"
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      <CaretRightIcon size={GLYPH_SIZE} />
+    </button>
+  )
+}
+
 function ToolRowBody({ chatId, item }: { chatId: string; item: ToolItem }) {
   const open = useRowOpen(chatId, item.id)
   const { body, status, family } = item
   const liveDiff = useLiveText(chatId, item.toolId, 'diff')
   const patch = family === 'edit' ? body.diff || liveDiff || '' : ''
-  const stat = patch && item.fullSeq === undefined ? diffStat(patch) : null
   const expandable = Boolean(body.inputRef || body.resultRef || body.output || body.error || patch)
-  const Icon = FAMILY_ICONS[family] ?? OTHER_ICON
-  const outcome = item.askId !== undefined ? AWAITING : OUTCOMES[status]
-  const cost = [
-    stat && `+${stat.added} −${stat.removed}`,
-    body.durationMs !== undefined && formatDuration(body.durationMs),
-  ]
-    .filter(Boolean)
-    .join(' · ')
   const awaiting = item.askId !== undefined
+  const outcome = awaiting ? AWAITING : OUTCOMES[status]
+  const cost = costLabel(item, patch)
   const reveal = useCallback(
     (el: HTMLLIElement | null) => {
       if (awaiting) el?.scrollIntoView?.({ block: 'nearest' })
     },
     [awaiting],
   )
-  const summary = (
-    <span className="tool-call-summary">
-      <StatusGlyph status={status} outcome={outcome} />
-      <span className="kind" data-tool-kind={body.kind}>
-        <Icon size={12} />
-      </span>
-      <Label item={item} waiting={awaiting} />
-      {item.askNote ? (
-        <span
-          className="tool-call-note"
-          data-outcome={noteKind(item.askNote)}
-          data-testid="agent-tool-ask-note"
-        >
-          {item.askNote}
-        </span>
-      ) : (
-        outcome && (
-          <span className="tool-call-state" data-outcome={outcome.kind}>
-            {outcome.text}
-          </span>
-        )
-      )}
-    </span>
-  )
-  const costed = cost ? <WithTooltip trigger={summary} content={cost} /> : summary
+  const summary = toolSummary(item, outcome)
   return (
     <article
       className="row activity-tool-row"
@@ -152,42 +212,10 @@ function ToolRowBody({ chatId, item }: { chatId: string; item: ToolItem }) {
         <ul className="tools">
           <li data-status={awaiting ? 'awaiting_approval' : status} ref={reveal}>
             <div className="tool-row">
-              {costed}
-              {expandable && (
-                <button
-                  type="button"
-                  className="tool-row-toggle"
-                  aria-label="Show tool details"
-                  aria-expanded={open}
-                  onClick={() => toggleRow(chatId, item.id)}
-                >
-                  <CaretRightIcon size={12} />
-                </button>
-              )}
+              {cost ? <WithTooltip trigger={summary} content={cost} /> : summary}
+              {expandable && <ToolToggle open={open} onToggle={() => toggleRow(chatId, item.id)} />}
             </div>
-            {open && patch && (
-              <div className="turn-diff tool-turn-diff" data-testid="agent-tool-diff">
-                <TurnDiffPreview diff={patch} turnId={item.toolId} target={body.target} />
-              </div>
-            )}
-            {open && patch && (
-              <ShowFull chatId={chatId} id={item.id} fullSeq={item.fullSeq} what="diff" />
-            )}
-            {open && (body.output || body.error) && (
-              <pre
-                className="tool-call-output"
-                data-testid="agent-tool-short-output"
-                data-selectable
-              >
-                {plain(body.output || body.error || '')}
-              </pre>
-            )}
-            {open && !patch && body.output && (
-              <ShowFull chatId={chatId} id={item.id} fullSeq={item.fullSeq} what="output" />
-            )}
-            {open && (body.inputRef || body.resultRef) && (
-              <ToolPayload chatId={chatId} inputRef={body.inputRef} resultRef={body.resultRef} />
-            )}
+            {open && <ToolDetails chatId={chatId} item={item} patch={patch} />}
           </li>
         </ul>
       </div>

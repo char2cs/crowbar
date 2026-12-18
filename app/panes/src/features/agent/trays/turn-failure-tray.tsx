@@ -5,7 +5,8 @@ import { limitResetsAt, useChatTelemetry } from '@/features/agent/hooks/use-chat
 import { openModelPicker } from '@/features/agent/controls/model-picker-open'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
-import { markerFailure, type FailureActions } from '@/features/agent/transcript/lib/marker-failure'
+import { markerFailure } from '@/features/agent/transcript/lib/marker-failure'
+import type { FailureActions } from '@/features/agent/transcript/lib/failure-actions'
 import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'
 
 const MARKERS_THAT_STOP = new Set([

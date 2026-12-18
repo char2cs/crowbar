@@ -8,7 +8,7 @@ import { useTranscriptFeed } from '@/features/agent/transcript/hooks/use-transcr
 import { useTranscriptLayout } from '@/features/agent/transcript/hooks/use-transcript-layout'
 import { useRowNotices } from '@/features/agent/transcript/hooks/use-row-notices'
 import { ScrollFrame } from '@/features/agent/transcript/scroll-frame'
-import type { RowActions } from '@/features/agent/transcript/rows/transcript-row'
+import type { RowActions } from '@/features/agent/transcript/rows/row-actions'
 import { TranscriptRows } from '@/features/agent/transcript/transcript-rows'
 import { TranscriptStatus } from '@/features/agent/transcript/transcript-status'
 

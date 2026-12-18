@@ -1,19 +1,24 @@
 import type { ToolCallBody } from '@/features/agent/api/tool-call-body'
 
-export type ToolFamily =
-  'read' | 'search' | 'execute' | 'edit' | 'fetch' | 'mcp' | 'subagent' | 'plan' | 'meta' | 'other'
+const MCP = 'mcp'
+const META = 'meta'
 
-const KINDS = new Set<string>([
+const FAMILIES = [
   'read',
   'search',
   'execute',
   'edit',
   'fetch',
-  'mcp',
+  MCP,
   'subagent',
   'plan',
-  'meta',
-])
+  META,
+] as const
+
+export type ToolFamily = (typeof FAMILIES)[number] | 'other'
+
+const isFamily = (kind: string): kind is ToolFamily =>
+  (FAMILIES as readonly string[]).includes(kind)
 
 const OWN_SERVER = 'crowbar'
 
@@ -21,9 +26,9 @@ export function toolFamily(
   body: Pick<ToolCallBody, 'kind' | 'name' | 'mcpServer' | 'addressesScope'>,
 ): ToolFamily {
   const name = body.name ?? ''
-  if (body.addressesScope) return 'meta'
-  if (body.mcpServer === OWN_SERVER || name.startsWith(`mcp__${OWN_SERVER}__`)) return 'meta'
-  if (body.mcpServer || name.startsWith('mcp__')) return 'mcp'
-  if (body.kind && KINDS.has(body.kind)) return body.kind as ToolFamily
+  if (body.addressesScope) return META
+  if (body.mcpServer === OWN_SERVER || name.startsWith(`mcp__${OWN_SERVER}__`)) return META
+  if (body.mcpServer || name.startsWith('mcp__')) return MCP
+  if (body.kind && isFamily(body.kind)) return body.kind
   return 'other'
 }

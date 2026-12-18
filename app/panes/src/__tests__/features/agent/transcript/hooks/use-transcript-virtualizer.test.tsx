@@ -1,9 +1,11 @@
-import { screen } from '@testing-library/react'
+import { renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
-import { chatStore } from '@/features/agent/stores/chat-store'
-import { measureRows, observeResizes } from '@/__tests__/__fixtures__/transcript-layout'
 import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
+import { measureRows, observeResizes } from '@/__tests__/__fixtures__/transcript-layout'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { useTranscriptScroll } from '@/features/agent/transcript/hooks/use-transcript-scroll'
+import { useTranscriptVirtualizer } from '@/features/agent/transcript/hooks/use-transcript-virtualizer'
 
 let restoreRows = () => {}
 beforeEach(() => chatStore.setState({ feeds: {}, outbox: {} }))
@@ -18,7 +20,19 @@ const seedPrompts = (n: number) => {
   seedFeed('chat-1', rows)
 }
 
-describe('AgentTranscript row layout', () => {
+describe('useTranscriptVirtualizer', () => {
+  it('counts the rows it is given and keys them by id', () => {
+    const { result } = renderHook(() => {
+      const scroll = useTranscriptScroll({ loadingHistory: false, arriving: false })
+      return useTranscriptVirtualizer({ rows: ['a', 'b', 'c'], itemOf: () => undefined, scroll })
+    })
+    expect(result.current.options.count).toBe(3)
+    expect(result.current.options.getItemKey(1)).toBe('b')
+    expect(result.current.options.getItemKey(9)).toBe(9)
+  })
+})
+
+describe('the transcript row layout', () => {
   it('stacks notice cards 10px apart and the row after them 12px below', () => {
     const l = ledger()
     const warn = (detail: string) => l.row('marker', { kind: 'warning', detail })
@@ -30,13 +44,19 @@ describe('AgentTranscript row layout', () => {
     expect(rows.slice(0, 2).map((row) => row.style.paddingBottom)).toEqual(['10px', '12px'])
   })
 
-  it('keeps a viewport of short rows drawn past the top edge of the view', () => {
-    restoreRows = measureRows({ row: 30, viewport: 800 })
-    seedPrompts(300)
-    draw()
-    const drawn = screen.getByTestId('agent-message-list').querySelectorAll('[data-index]').length
-    expect(drawn).toBeGreaterThanOrEqual(45)
-  })
+  it.each([
+    [30, 800, 45],
+    [150, 600, 8],
+  ])(
+    'keeps rows of %ipx drawn past the top edge of a %ipx view (at least %i)',
+    (row, viewport, least) => {
+      restoreRows = measureRows({ row, viewport })
+      seedPrompts(300)
+      draw()
+      const drawn = screen.getByTestId('agent-message-list').querySelectorAll('[data-index]').length
+      expect(drawn).toBeGreaterThanOrEqual(least)
+    },
+  )
 
   it('draws the newest rows on the commit that lands the opening', () => {
     restoreRows = measureRows({ row: 150, viewport: 600 })

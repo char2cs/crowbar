@@ -15,22 +15,29 @@ describe('describeFailure', () => {
     expect(describeFailure({ kind: 'not_a_kind' }).kind).toBe('other')
   })
 
-  it('words an overloaded provider by its name', () => {
-    expect(describeFailure({ kind: 'overloaded', provider: 'Provider A' })).toMatchObject({
-      kind: 'overloaded',
-      headline: 'Provider A is busy right now',
-      hint: 'Try again in a moment. Nothing was lost.',
-      tag: 'Provider A was busy · this turn did not finish',
-    })
-  })
-
-  it('words a sign-in by the provider’s name', () => {
-    expect(describeFailure({ kind: 'auth', provider: 'Provider A' })).toEqual({
-      kind: 'auth',
-      headline: 'Signed out of Provider A',
-      hint: 'Sign in again to continue.',
-      tag: 'Stopped · signed out of Provider A',
-    })
+  it.each([
+    [
+      'an overloaded provider by its name',
+      { kind: 'overloaded', provider: 'Provider A' },
+      {
+        kind: 'overloaded',
+        headline: 'Provider A is busy right now',
+        hint: 'Try again in a moment. Nothing was lost.',
+        tag: 'Provider A was busy · this turn did not finish',
+      },
+    ],
+    [
+      'a sign-in by the provider’s name',
+      { kind: 'auth', provider: 'Provider A' },
+      {
+        kind: 'auth',
+        headline: 'Signed out of Provider A',
+        hint: 'Sign in again to continue.',
+        tag: 'Stopped · signed out of Provider A',
+      },
+    ],
+  ])('words %s', (_, input, expected) => {
+    expect(describeFailure(input)).toEqual(expected)
   })
 
   it('says when a limit lifts, with what to do meanwhile', () => {
@@ -50,17 +57,17 @@ describe('describeFailure', () => {
 })
 
 describe('warningHeadline', () => {
-  it('splits a warning into its first sentence and the rest', () => {
-    expect(
-      warningHeadline('Could not find bubblewrap on PATH. Install it with your package manager.'),
-    ).toEqual({
-      text: 'Could not find bubblewrap on PATH.',
-      rest: 'Install it with your package manager.',
-    })
-    expect(warningHeadline('Model changed.')).toEqual({ text: 'Model changed.' })
-    expect(warningHeadline('Context is almost full. 4% left. It compacts alone.')).toEqual({
-      text: 'Context is almost full.',
-      rest: '4% left. It compacts alone.',
-    })
+  it.each([
+    [
+      'Could not find bubblewrap on PATH. Install it with your package manager.',
+      { text: 'Could not find bubblewrap on PATH.', rest: 'Install it with your package manager.' },
+    ],
+    ['Model changed.', { text: 'Model changed.' }],
+    [
+      'Context is almost full. 4% left. It compacts alone.',
+      { text: 'Context is almost full.', rest: '4% left. It compacts alone.' },
+    ],
+  ])('splits %j into its first sentence and the rest', (warning, expected) => {
+    expect(warningHeadline(warning)).toEqual(expected)
   })
 })

@@ -12,9 +12,12 @@ beforeEach(() => {
 })
 
 describe('ShowFull', () => {
-  it('says nothing about an item that is whole', () => {
-    const { container } = render(<ShowFull chatId="c1" id="t:x" fullSeq={undefined} what="diff" />)
-    expect(container).toBeEmptyDOMElement()
+  it.each([
+    { state: 'whole', fullSeq: undefined, buttons: 0 },
+    { state: 'preview', fullSeq: 9, buttons: 1 },
+  ])('draws $buttons buttons for a $state item', ({ fullSeq, buttons }) => {
+    render(<ShowFull chatId="c1" id="t:x" fullSeq={fullSeq} what="diff" />)
+    expect(screen.queryAllByRole('button', { name: 'Show full diff' })).toHaveLength(buttons)
   })
 
   it('says the text is a preview and fetches the whole of it on request, once at a time', async () => {
