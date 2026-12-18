@@ -1,4 +1,4 @@
-package pair_test
+package limiter_test
 
 import (
 	"testing"

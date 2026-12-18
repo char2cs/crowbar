@@ -1,4 +1,4 @@
-package pair
+package limiter
 
 import (
 	"net/http"
@@ -15,7 +15,7 @@ const (
 	msgTooManyRequests = "too many requests, try again shortly"
 )
 
-type sourceLimiter struct {
+type Limiter struct {
 	limit  int
 	window time.Duration
 	now    func() time.Time
@@ -24,15 +24,15 @@ type sourceLimiter struct {
 	sources map[string]*sourceWindow
 }
 
-func newSourceLimiter(
+func New(
 	limit int,
 	window time.Duration,
 	now func() time.Time,
-) *sourceLimiter {
-	return &sourceLimiter{limit: limit, window: window, now: now, sources: map[string]*sourceWindow{}}
+) *Limiter {
+	return &Limiter{limit: limit, window: window, now: now, sources: map[string]*sourceWindow{}}
 }
 
-func (l *sourceLimiter) handle(
+func (l *Limiter) Handle(
 	c *gin.Context,
 ) {
 	if !l.allow(sourceOf(c.Request.RemoteAddr)) {
@@ -43,7 +43,7 @@ func (l *sourceLimiter) handle(
 	c.Next()
 }
 
-func (l *sourceLimiter) allow(
+func (l *Limiter) allow(
 	source string,
 ) (
 	within bool,
@@ -61,7 +61,7 @@ func (l *sourceLimiter) allow(
 	return w.count <= l.limit
 }
 
-func (l *sourceLimiter) makeRoom(
+func (l *Limiter) makeRoom(
 	now time.Time,
 ) {
 	if len(l.sources) < maxLimitedSources {
@@ -78,7 +78,7 @@ func (l *sourceLimiter) makeRoom(
 	l.evictOldest()
 }
 
-func (l *sourceLimiter) evictOldest() {
+func (l *Limiter) evictOldest() {
 	var (
 		oldest     string
 		oldestEnds time.Time

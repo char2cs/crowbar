@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/pair/internal/limiter"
 )
 
 const (
@@ -18,8 +20,8 @@ func RegisterOpen(
 	codes Codes,
 	now func() time.Time,
 ) {
-	limiter := newSourceLimiter(redeemLimit, redeemWindow, now)
-	open.POST(pathRedeem, limiter.handle, redeem(codes, now))
+	gate := limiter.New(redeemLimit, redeemWindow, now)
+	open.POST(pathRedeem, gate.Handle, redeem(codes, now))
 }
 
 func RegisterGuarded(
