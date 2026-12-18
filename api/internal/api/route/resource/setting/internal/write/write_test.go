@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/route/resource/setting/internal/write"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/setting"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
@@ -91,7 +91,7 @@ func newEngine(
 	)
 	require.NoError(t, err)
 	engine := gin.New()
-	write.Register(engine.Group("/v1"), reader, writer)
+	setting.Register(engine.Group("/v1"), reader, writer)
 	return engine
 }
 

@@ -2,6 +2,7 @@ package scope_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,6 +18,8 @@ const (
 	spaceID  = "space-1"
 	threadID = "4f1c2c0e-6b1f-4a8e-9d5f-0c1f7a1b2c3d"
 )
+
+var errBoom = errors.New("boom")
 
 type fakeReads struct {
 	record model.ThreadView
@@ -62,7 +65,7 @@ func TestInSpaceGuardsEveryThreadRoute(t *testing.T) {
 	}{
 		{"thread of the space passes", fakeReads{record: model.ThreadView{ID: threadID, Space: spaceID}}, http.StatusOK, true},
 		{"thread of another space is not found", fakeReads{record: model.ThreadView{ID: threadID, Space: "other"}}, http.StatusNotFound, false},
-		{"lookup failure is reported", fakeReads{err: context.DeadlineExceeded}, http.StatusInternalServerError, false},
+		{"lookup failure is reported", fakeReads{err: errBoom}, http.StatusInternalServerError, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
