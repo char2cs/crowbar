@@ -18,12 +18,3 @@ const (
 	KindOwn
 	KindBorrow
 )
-
-type FuncKind int
-
-const (
-	FuncFree FuncKind = iota
-	FuncMethod
-	FuncStatic
-	FuncConstructor
-)

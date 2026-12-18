@@ -9,13 +9,3 @@ type Package struct {
 	Interfaces []*Interface
 	Worlds     []*World
 }
-
-type World struct {
-	ID         string
-	Name       string
-	Package    *Package
-	Imports    []*Interface
-	Exports    []*Interface
-	ImportRefs []ident.InterfaceRef
-	ExportRefs []ident.InterfaceRef
-}
