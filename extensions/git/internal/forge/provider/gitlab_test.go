@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -17,11 +18,11 @@ func TestGitLabProtectedBranchesAndAvatar(t *testing.T) {
 	exec.Ok(glabAvatar, "https://avatars/y\n")
 	gitlab := provider.NewGitLab(run.NewCLIRunner(exec))
 	branches, err := gitlab.ProtectedBranches(double.Repo)
-	double.Equal(t, err, nil)
-	double.Equal(t, branches, []string{"main"})
+	expect.Equal(t, err, nil)
+	expect.Equal(t, branches, []string{"main"})
 	avatar, err := gitlab.OwnerAvatarURL(double.Repo)
-	double.Equal(t, err, nil)
-	double.Equal(t, avatar, "https://avatars/y")
+	expect.Equal(t, err, nil)
+	expect.Equal(t, avatar, "https://avatars/y")
 }
 
 func TestGitLabMergeRequestsMapToPullRequests(t *testing.T) {
@@ -30,11 +31,11 @@ func TestGitLabMergeRequestsMapToPullRequests(t *testing.T) {
 	exec.Ok(double.GlabOpen, `[{"iid":8,"state":"merged","source_branch":"h","target_branch":"main"}]`)
 	gitlab := provider.NewGitLab(run.NewCLIRunner(exec))
 	info, err := gitlab.PullRequestForBranch(double.Repo, "feature")
-	double.Equal(t, err, nil)
-	double.Equal(t, info, &pull.PRInfo{Number: 7, Status: "open", URL: "u", Title: "t", TargetBranch: "main"})
+	expect.Equal(t, err, nil)
+	expect.Equal(t, info, &pull.PRInfo{Number: 7, Status: "open", URL: "u", Title: "t", TargetBranch: "main"})
 	open, err := gitlab.OpenPullRequests(double.Repo)
-	double.Equal(t, err, nil)
-	double.Equal(t, open, []pull.PRLink{{Number: 8, Status: "merged", Head: "h", Base: "main"}})
+	expect.Equal(t, err, nil)
+	expect.Equal(t, open, []pull.PRLink{{Number: 8, Status: "merged", Head: "h", Base: "main"}})
 }
 
 func TestGitLabFailuresAreWrapped(t *testing.T) {

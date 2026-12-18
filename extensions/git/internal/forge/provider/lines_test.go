@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -21,7 +22,7 @@ func TestProtectedLinesAreTrimmedAndBlanksDropped(t *testing.T) {
 			r := double.NewRig()
 			r.GithubSignedIn()
 			r.Exec.Ok(double.GhBranches, tc.out)
-			double.Equal(t, r.Forge.ProtectedBranches(double.Repo), tc.want)
+			expect.Equal(t, r.Forge.ProtectedBranches(double.Repo), tc.want)
 		})
 	}
 }

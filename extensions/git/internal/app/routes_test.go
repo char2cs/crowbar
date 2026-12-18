@@ -15,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakeconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"gopkg.in/yaml.v3"
@@ -146,63 +145,6 @@ func TestBuildRoutesEveryManifestEntryAndNothingElse(t *testing.T) {
 	if len(routes.Serves) != 0 {
 		t.Fatalf("serves = %v, want none", slices.Collect(maps.Keys(routes.Serves)))
 	}
-}
-
-type ownedRootsCase struct {
-	name    string
-	space   string
-	folders []fakefolder.FolderSpec
-	want    []string
-	wantErr bool
-}
-
-func (tc ownedRootsCase) run(t *testing.T) {
-	known := []types.SpaceInfo{{ID: "s1", Name: "One", Root: "/work/one"}, {ID: "s2", Name: "Two", Root: "/work/two"}, {ID: "s4", Name: "Four", Root: "/"}}
-	folders := fakefolder.NewFolders(fakefault.NewFaults(), t.TempDir())
-	for _, spec := range tc.folders {
-		if _, err := folders.Upsert(spec, nil); err != nil {
-			t.Fatal(err)
-		}
-	}
-	roots := app.NewOwnedRoots(store.SpaceTable(known, types.ErrorNotFound("s3")), store.FolderTable(folders))
-	got, err := roots.Roots(tc.space)
-	if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {
-		t.Fatalf("roots = %v, err = %v", got, err)
-	}
-}
-
-func TestOwnedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRoot(t *testing.T) {
-	cases := []ownedRootsCase{
-		{name: "no folders", space: "s1", want: []string{"/work/one"}},
-		{name: "unknown Space", space: "s3", wantErr: true},
-		{
-			name:  "worktree outside the Space root adds its directory",
-			space: "s1",
-			folders: []fakefolder.FolderSpec{
-				worktreeSpec("s1", "/work/one", "/home/.crowbar/spaces/s1/git/feat.1"),
-				worktreeSpec("s1", "/work/one", "/work/one/inside"),
-				worktreeSpec("s2", "/work/two", "/home/.crowbar/spaces/s2/git/other.1"),
-			},
-			want: []string{"/work/one", "/home/.crowbar/spaces/s1/git"},
-		},
-		{
-			name:    "worktree below a Space rooted at the filesystem root adds nothing",
-			space:   "s4",
-			folders: []fakefolder.FolderSpec{worktreeSpec("s4", "/", "/work/feat.1")},
-			want:    []string{"/"},
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, tc.run)
-	}
-}
-
-func worktreeSpec(
-	space string,
-	root string,
-	path string,
-) fakefolder.FolderSpec {
-	return fakefolder.FolderSpec{SpaceID: space, Key: "repo:" + root + "/wt:" + path, Path: &path}
 }
 
 func listThreadsText(

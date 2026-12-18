@@ -1,6 +1,7 @@
 package cache_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"strconv"
 	"testing"
 	"time"
@@ -20,7 +21,7 @@ func TestCacheEvictsExpiredEntriesBeforeResetting(t *testing.T) {
 	}
 	before := r.Exec.Count(double.RemoteCall)
 	r.Forge.Capability("/new/0")
-	double.Equal(t, r.Exec.Count(double.RemoteCall), before)
+	expect.Equal(t, r.Exec.Count(double.RemoteCall), before)
 }
 
 func TestCacheResetsWhenFullOfLiveEntries(t *testing.T) {
@@ -31,7 +32,7 @@ func TestCacheResetsWhenFullOfLiveEntries(t *testing.T) {
 	}
 	before := r.Exec.Count(double.RemoteCall)
 	r.Forge.Capability("/live/299")
-	double.Equal(t, r.Exec.Count(double.RemoteCall), before)
+	expect.Equal(t, r.Exec.Count(double.RemoteCall), before)
 	r.Forge.Capability("/live/0")
-	double.Equal(t, r.Exec.Count(double.RemoteCall), before+1)
+	expect.Equal(t, r.Exec.Count(double.RemoteCall), before+1)
 }

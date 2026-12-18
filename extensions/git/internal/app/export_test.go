@@ -8,19 +8,11 @@ import (
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	appspace "github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 )
 
 func NewSpaceRoots(imports space.Imports) appspace.Roots {
 	return appspace.Roots{Spaces: space.New(imports)}
-}
-
-func NewOwnedRoots(
-	imports space.Imports,
-	folders folder.Imports,
-) appspace.OwnedRoots {
-	return appspace.OwnedRoots{Space: NewSpaceRoots(imports), Folders: folder.New(folders)}
 }
 
 func PortNow(imports port.Imports) time.Time {

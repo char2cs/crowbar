@@ -1,6 +1,7 @@
 package pull_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -47,7 +48,7 @@ func TestOpenPullRequests(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := double.NewRig()
 			tc.setup(r)
-			double.Equal(t, r.Forge.OpenPullRequests(double.Repo), tc.want)
+			expect.Equal(t, r.Forge.OpenPullRequests(double.Repo), tc.want)
 		})
 	}
 }
@@ -104,8 +105,8 @@ func TestPullRequestRanking(t *testing.T) {
 			r := double.NewRig()
 			tc.setup(r)
 			state, err := r.Forge.PollOnView(double.Repo, "feature")
-			double.NoError(t, err)
-			double.Equal(t, state.PR, tc.want)
+			expect.NoError(t, err)
+			expect.Equal(t, state.PR, tc.want)
 		})
 	}
 }
@@ -175,8 +176,8 @@ func TestPullRequestOwnership(t *testing.T) {
 			r := double.NewRig()
 			tc.setup(r)
 			state, err := r.Forge.PollOnView(double.Repo, "feature")
-			double.NoError(t, err)
-			double.Equal(t, state.PR, tc.want)
+			expect.NoError(t, err)
+			expect.Equal(t, state.PR, tc.want)
 		})
 	}
 }

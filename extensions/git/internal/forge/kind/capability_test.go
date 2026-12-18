@@ -1,6 +1,7 @@
 package kind_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -31,7 +32,7 @@ func TestCapability(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := double.NewRig()
 			tc.setup(r)
-			double.Equal(t, r.Forge.Capability(double.Repo), tc.want)
+			expect.Equal(t, r.Forge.Capability(double.Repo), tc.want)
 		})
 	}
 }
@@ -50,8 +51,8 @@ func TestKindDecidesWhichCLIChecksSignIn(t *testing.T) {
 			r := double.NewRig()
 			r.Exec.Ok(double.RemoteCall, tc.remote)
 			r.Exec.Ok(tc.wantAuth, "")
-			double.Equal(t, r.Forge.Capability(double.Repo).Enabled, true)
-			double.Equal(t, r.Exec.Count(tc.wantAuth), 1)
+			expect.Equal(t, r.Forge.Capability(double.Repo).Enabled, true)
+			expect.Equal(t, r.Exec.Count(tc.wantAuth), 1)
 		})
 	}
 }

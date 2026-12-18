@@ -4,8 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 )
@@ -21,12 +21,12 @@ const (
 )
 
 type Repo struct {
-	t    testing.TB
+	t    expect.Reporter
 	dir  string
 	exec *process.Exec
 }
 
-func NewRepo(t testing.TB) (repo *Repo) {
+func NewRepo(t expect.Reporter) (repo *Repo) {
 	t.Helper()
 	repo = &Repo{t: t, dir: t.TempDir(), exec: process.NewExec(fault.NewFaults(), t.TempDir())}
 	repo.Git("init", "--quiet", "--initial-branch="+fixtureBranch)

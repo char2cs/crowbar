@@ -2,6 +2,7 @@ package run_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 	"time"
 
@@ -30,11 +31,11 @@ func TestCLIFailuresCarryToolVerbAndStderr(t *testing.T) {
 			tc.setup(r)
 			_, err := r.Forge.PollOnView(double.Repo, "feature")
 			var failure *fault.CLIError
-			double.Equal(t, errors.As(err, &failure), true)
-			double.Equal(t, failure.Tool, "gh")
-			double.Equal(t, failure.Verb, "api")
-			double.Equal(t, failure.Detail(), tc.wantStderr)
-			double.Equal(t, exitOf(err), tc.wantExit)
+			expect.Equal(t, errors.As(err, &failure), true)
+			expect.Equal(t, failure.Tool, "gh")
+			expect.Equal(t, failure.Verb, "api")
+			expect.Equal(t, failure.Detail(), tc.wantStderr)
+			expect.Equal(t, exitOf(err), tc.wantExit)
 		})
 	}
 }
@@ -45,8 +46,8 @@ func TestCLICallsCarryTheWorkingDirectoryAndDeadline(t *testing.T) {
 	r.Exec.Ok(double.GhBranches, "main")
 	r.Forge.ProtectedBranches(double.Repo)
 	for _, call := range r.Exec.Calls {
-		double.Equal(t, call.Cwd, double.Repo)
-		double.Equal(t, call.Timeout, 30*time.Second)
+		expect.Equal(t, call.Cwd, double.Repo)
+		expect.Equal(t, call.Timeout, 30*time.Second)
 	}
 }
 

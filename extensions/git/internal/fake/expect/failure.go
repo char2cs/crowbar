@@ -2,13 +2,12 @@ package expect
 
 import (
 	"errors"
-	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 func Failure(
-	t *testing.T,
+	t Reporter,
 	err error,
 ) (failure fault.Error) {
 	t.Helper()
@@ -19,7 +18,7 @@ func Failure(
 }
 
 func Kind(
-	t *testing.T,
+	t Reporter,
 	err error,
 	kind fault.ErrorKind,
 ) {
@@ -28,7 +27,7 @@ func Kind(
 }
 
 func Conflict(
-	t *testing.T,
+	t Reporter,
 	err error,
 	revision uint64,
 ) {

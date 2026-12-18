@@ -3,7 +3,6 @@ package world
 import (
 	"path/filepath"
 	"strings"
-	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/double/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/double/surface"
@@ -13,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
@@ -29,7 +29,7 @@ type World struct {
 	Router *guest.Router
 }
 
-func New(t *testing.T) *World {
+func New(t expect.Reporter) *World {
 	t.Helper()
 	host := fake.NewHost(t.TempDir())
 	repo := fake.NewRepo(t)
@@ -86,7 +86,7 @@ func (w *World) RepoKey() string {
 }
 
 func (w *World) SeedFolder(
-	t *testing.T,
+	t expect.Reporter,
 	key string,
 	path string,
 	parent *string,
@@ -107,13 +107,13 @@ func (w *World) SeedFolder(
 	return stored.ID
 }
 
-func (w *World) SeedRepo(t *testing.T) (id string) {
+func (w *World) SeedRepo(t expect.Reporter) (id string) {
 	t.Helper()
 	return w.SeedFolder(t, w.RepoKey(), w.Repo.Dir(), nil)
 }
 
 func (w *World) SeedWorktree(
-	t *testing.T,
+	t expect.Reporter,
 	branch string,
 ) (
 	key string,

@@ -1,8 +1,6 @@
 package expect
 
 import (
-	"testing"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 )
@@ -14,7 +12,7 @@ func RepoSpec(
 	return folder.FolderSpec{SpaceID: space, Key: key, Style: folder.Style{Label: key}, State: folder.FolderState{Phase: folder.PhaseReady}}
 }
 
-func Folders(t *testing.T) *folder.Folders {
+func Folders(t Reporter) *folder.Folders {
 	t.Helper()
 	return folder.NewFolders(fault.NewFaults(), t.TempDir())
 }

@@ -1,6 +1,7 @@
 package pull_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -65,9 +66,9 @@ func TestPollOnView(t *testing.T) {
 			r := double.NewRig()
 			tc.setup(r)
 			got, err := r.Forge.PollOnView(double.Repo, tc.branch)
-			double.Equal(t, err != nil, tc.wantErr)
-			double.Equal(t, got, tc.want)
-			double.Equal(t, len(r.Debug.Messages), tc.wantDebug)
+			expect.Equal(t, err != nil, tc.wantErr)
+			expect.Equal(t, got, tc.want)
+			expect.Equal(t, len(r.Debug.Messages), tc.wantDebug)
 		})
 	}
 }

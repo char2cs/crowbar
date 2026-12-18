@@ -1,6 +1,7 @@
 package check_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -78,7 +79,7 @@ func TestStatusLinesUseDevelopsOnboardingStrings(t *testing.T) {
 			tc.setup(exec)
 			sink := &recordedStatus{}
 			check.NewChecker(exec, sink).Publish(double.Repo)
-			double.Equal(t, sink.published, [][]check.StatusLine{tc.want})
+			expect.Equal(t, sink.published, [][]check.StatusLine{tc.want})
 		})
 	}
 }

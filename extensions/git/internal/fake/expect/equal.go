@@ -2,11 +2,10 @@ package expect
 
 import (
 	"reflect"
-	"testing"
 )
 
 func Equal[T any](
-	t *testing.T,
+	t Reporter,
 	got T,
 	want T,
 ) {
@@ -17,7 +16,7 @@ func Equal[T any](
 }
 
 func NoError(
-	t *testing.T,
+	t Reporter,
 	err error,
 ) {
 	t.Helper()

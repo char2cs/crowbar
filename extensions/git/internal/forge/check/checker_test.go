@@ -1,6 +1,7 @@
 package check_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 	"time"
 
@@ -28,9 +29,9 @@ func TestCheckerProbesEachToolWithAShortDeadline(t *testing.T) {
 	var keys []string
 	for _, call := range exec.Calls {
 		keys = append(keys, double.KeyOf(call))
-		double.Equal(t, call.Timeout, 5*time.Second)
-		double.Equal(t, call.Cwd, double.Repo)
+		expect.Equal(t, call.Timeout, 5*time.Second)
+		expect.Equal(t, call.Cwd, double.Repo)
 	}
-	double.Equal(t, keys, []string{"git --version", "gh --version", "gh auth status", "glab --version"})
-	double.Equal(t, len(sink.published), 1)
+	expect.Equal(t, keys, []string{"git --version", "gh --version", "gh auth status", "glab --version"})
+	expect.Equal(t, len(sink.published), 1)
 }

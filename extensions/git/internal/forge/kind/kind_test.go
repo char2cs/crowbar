@@ -1,9 +1,8 @@
 package kind_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/kind"
 )
@@ -24,7 +23,7 @@ func TestKindOf(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			double.Equal(t, kind.KindOf(tc.remote), tc.want)
+			expect.Equal(t, kind.KindOf(tc.remote), tc.want)
 		})
 	}
 }

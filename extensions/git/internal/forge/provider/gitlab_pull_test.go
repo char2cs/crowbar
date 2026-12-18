@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -24,7 +25,7 @@ func TestGitLabStatesMapToThreeStatuses(t *testing.T) {
 			r := double.NewRig()
 			r.GitlabSignedIn()
 			r.Exec.Ok(double.GlabOpen, `[{"iid":1,"state":"`+tc.state+`"}]`)
-			double.Equal(t, r.Forge.OpenPullRequests(double.Repo), []pull.PRLink{{Number: 1, Status: tc.want}})
+			expect.Equal(t, r.Forge.OpenPullRequests(double.Repo), []pull.PRLink{{Number: 1, Status: tc.want}})
 		})
 	}
 }
@@ -34,5 +35,5 @@ func TestGitLabMergeRequestsNeedNoSlug(t *testing.T) {
 	r.Exec.Ok(double.RemoteCall, "https://gitlab.com")
 	r.Exec.Ok(double.GlabAuth, "")
 	r.Exec.Ok(double.GlabBranch, "trunk")
-	double.Equal(t, r.Forge.ProtectedBranches(double.Repo), []string{"trunk"})
+	expect.Equal(t, r.Forge.ProtectedBranches(double.Repo), []string{"trunk"})
 }

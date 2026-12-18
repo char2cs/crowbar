@@ -1,6 +1,7 @@
 package pull_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -24,7 +25,7 @@ func TestRemoteFormsResolveTheRepoSlug(t *testing.T) {
 			r.Exec.Ok(double.RemoteCall, tc.remote)
 			r.Exec.Ok(double.GhAuthCall, "")
 			r.Exec.Ok("gh api repos/"+tc.want+"/branches --paginate --jq .[] | select(.protected) | .name", "special")
-			double.Equal(t, r.Forge.ProtectedBranches(double.Repo), []string{"special"})
+			expect.Equal(t, r.Forge.ProtectedBranches(double.Repo), []string{"special"})
 		})
 	}
 }
@@ -36,8 +37,8 @@ func TestRemoteWithoutPathHasNoSlug(t *testing.T) {
 			r := double.NewRig()
 			r.Exec.Ok(double.RemoteCall, remote)
 			r.Exec.Ok(double.GhAuthCall, "")
-			double.Equal(t, r.Forge.OwnerAvatarURL(double.Repo), "")
-			double.Equal(t, r.Exec.Count(double.GhOwnerCall), 0)
+			expect.Equal(t, r.Forge.OwnerAvatarURL(double.Repo), "")
+			expect.Equal(t, r.Exec.Count(double.GhOwnerCall), 0)
 		})
 	}
 }

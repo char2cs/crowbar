@@ -2,9 +2,8 @@ package fault_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/fault"
 )
@@ -25,6 +24,6 @@ func TestExitErrorMessage(t *testing.T) {
 		{128, "exit status 128"},
 	}
 	for _, tc := range cases {
-		double.Equal(t, (&fault.ExitError{Code: tc.code}).Error(), tc.want)
+		expect.Equal(t, (&fault.ExitError{Code: tc.code}).Error(), tc.want)
 	}
 }

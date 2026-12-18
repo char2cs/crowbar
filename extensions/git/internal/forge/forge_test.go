@@ -1,6 +1,7 @@
 package forge_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 	"time"
 
@@ -29,7 +30,7 @@ func TestProtectedBranches(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := double.NewRig()
 			tc.setup(r)
-			double.Equal(t, r.Forge.ProtectedBranches(double.Repo), tc.want)
+			expect.Equal(t, r.Forge.ProtectedBranches(double.Repo), tc.want)
 		})
 	}
 }
@@ -51,7 +52,7 @@ func TestProtectedBranchesAreCachedForFiveMinutes(t *testing.T) {
 			r.Forge.ProtectedBranches(double.Repo)
 			r.Clock.Advance(tc.elapsed)
 			r.Forge.ProtectedBranches(double.Repo)
-			double.Equal(t, r.Exec.Count(double.GhBranches), tc.wantReads)
+			expect.Equal(t, r.Exec.Count(double.GhBranches), tc.wantReads)
 		})
 	}
 }
@@ -62,7 +63,7 @@ func TestProtectedFailuresAreNotCached(t *testing.T) {
 	r.Exec.Exit(double.GhBranches, "boom")
 	r.Forge.ProtectedBranches(double.Repo)
 	r.Exec.Ok(double.GhBranches, "main")
-	double.Equal(t, r.Forge.ProtectedBranches(double.Repo), []string{"main"})
+	expect.Equal(t, r.Forge.ProtectedBranches(double.Repo), []string{"main"})
 }
 
 func TestProtectedCacheIsSharedByRemote(t *testing.T) {
@@ -71,5 +72,5 @@ func TestProtectedCacheIsSharedByRemote(t *testing.T) {
 	r.Exec.Ok(double.GhBranches, "main")
 	r.Forge.ProtectedBranches("/repo/one")
 	r.Forge.ProtectedBranches("/repo/two")
-	double.Equal(t, r.Exec.Count(double.GhBranches), 1)
+	expect.Equal(t, r.Exec.Count(double.GhBranches), 1)
 }

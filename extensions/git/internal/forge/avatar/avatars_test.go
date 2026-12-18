@@ -2,6 +2,7 @@ package avatar_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"strings"
 	"testing"
 	"time"
@@ -39,7 +40,7 @@ func TestOwnerAvatarURL(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := double.NewRig()
 			tc.setup(r)
-			double.Equal(t, r.Forge.OwnerAvatarURL(double.Repo), tc.want)
+			expect.Equal(t, r.Forge.OwnerAvatarURL(double.Repo), tc.want)
 		})
 	}
 }
@@ -69,9 +70,9 @@ func TestAvatarDataURLFrom(t *testing.T) {
 			fetcher := double.NewFetcher()
 			tc.setup(fetcher)
 			got, err := avatar.NewAvatars(fetcher).DataURLFrom(double.AnaURL)
-			double.Equal(t, got, tc.want)
-			double.Equal(t, avatarReason(err), tc.wantReason)
-			double.Equal(t, fetcher.Requests, []avatar.FetchRequest{{URL: double.AnaURL, Timeout: 10 * time.Second}})
+			expect.Equal(t, got, tc.want)
+			expect.Equal(t, avatarReason(err), tc.wantReason)
+			expect.Equal(t, fetcher.Requests, []avatar.FetchRequest{{URL: double.AnaURL, Timeout: 10 * time.Second}})
 		})
 	}
 }
@@ -99,8 +100,8 @@ func TestAvatarDataURLForLogin(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fetcher := fetcherWithImages(tc.wantRequests)
 			_, err := avatar.NewAvatars(fetcher).DataURL(tc.login)
-			double.Equal(t, avatarReason(err), tc.wantReason)
-			double.Equal(t, requestedURLs(fetcher), tc.wantRequests)
+			expect.Equal(t, avatarReason(err), tc.wantReason)
+			expect.Equal(t, requestedURLs(fetcher), tc.wantRequests)
 		})
 	}
 }
@@ -123,14 +124,14 @@ func requestedURLs(fetcher *double.Fetcher) (urls []string) {
 func TestAvatarDataURLFromEmptySource(t *testing.T) {
 	fetcher := double.NewFetcher()
 	_, err := avatar.NewAvatars(fetcher).DataURLFrom("")
-	double.Equal(t, avatarReason(err), "no avatar source")
-	double.Equal(t, len(fetcher.Requests), 0)
+	expect.Equal(t, avatarReason(err), "no avatar source")
+	expect.Equal(t, len(fetcher.Requests), 0)
 }
 
 func TestAvatarAtTheSizeLimitIsAccepted(t *testing.T) {
 	fetcher := double.NewFetcher()
 	fetcher.Responses[double.AnaURL] = avatar.FetchResponse{Status: 200, Body: []byte(strings.Repeat("x", 2<<20))}
 	got, err := avatar.NewAvatars(fetcher).DataURLFrom(double.AnaURL)
-	double.NoError(t, err)
-	double.Equal(t, strings.HasPrefix(got, "data:image/png;base64,"), true)
+	expect.NoError(t, err)
+	expect.Equal(t, strings.HasPrefix(got, "data:image/png;base64,"), true)
 }

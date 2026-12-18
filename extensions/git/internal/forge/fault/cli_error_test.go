@@ -2,9 +2,8 @@ package fault_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/fault"
 )
@@ -21,9 +20,9 @@ func TestCLIErrorMessage(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			double.Equal(t, tc.err.Error(), tc.want)
-			double.Equal(t, tc.err.Detail(), tc.err.Stderr)
+			expect.Equal(t, tc.err.Error(), tc.want)
+			expect.Equal(t, tc.err.Detail(), tc.err.Stderr)
 		})
 	}
-	double.Equal(t, errors.Is(&fault.CLIError{Err: cause}, cause), true)
+	expect.Equal(t, errors.Is(&fault.CLIError{Err: cause}, cause), true)
 }

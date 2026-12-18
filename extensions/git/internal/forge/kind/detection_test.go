@@ -1,6 +1,7 @@
 package kind_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 	"time"
 
@@ -32,7 +33,7 @@ func TestDetectionIsCachedPerPath(t *testing.T) {
 			r.Forge.Capability(double.Repo)
 			r.Clock.Advance(tc.elapsed)
 			r.Forge.Capability(double.Repo)
-			double.Equal(t, r.Exec.Count(double.RemoteCall), tc.wantProbe)
+			expect.Equal(t, r.Exec.Count(double.RemoteCall), tc.wantProbe)
 		})
 	}
 }

@@ -2,6 +2,7 @@ package identity_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -99,7 +100,7 @@ func TestCurrentIdentity(t *testing.T) {
 			r := &identityRig{exec: double.NewExec(), fetcher: double.NewFetcher()}
 			tc.setup(r)
 			identities := identity.NewIdentities(r.exec, avatar.NewAvatars(r.fetcher))
-			double.Equal(t, identities.Current(double.Repo), tc.want)
+			expect.Equal(t, identities.Current(double.Repo), tc.want)
 		})
 	}
 }

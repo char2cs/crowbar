@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -24,7 +25,7 @@ func TestGitHubStatesMapToThreeStatuses(t *testing.T) {
 			r := double.NewRig()
 			r.GithubSignedIn()
 			r.Exec.Ok(double.GhOpenList, `[{"number":1,"state":"`+tc.state+`"}]`)
-			double.Equal(t, r.Forge.OpenPullRequests(double.Repo), []pull.PRLink{{Number: 1, Status: tc.want}})
+			expect.Equal(t, r.Forge.OpenPullRequests(double.Repo), []pull.PRLink{{Number: 1, Status: tc.want}})
 		})
 	}
 }

@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -24,11 +25,11 @@ func TestGitHubProtectedBranchesAndAvatar(t *testing.T) {
 	exec.Ok(double.GhOwnerCall, " https://avatars/x \n")
 	github := githubOver(exec, double.GithubURL)
 	branches, err := github.ProtectedBranches(double.Repo)
-	double.Equal(t, err, nil)
-	double.Equal(t, branches, []string{"main", "release"})
+	expect.Equal(t, err, nil)
+	expect.Equal(t, branches, []string{"main", "release"})
 	avatar, err := github.OwnerAvatarURL(double.Repo)
-	double.Equal(t, err, nil)
-	double.Equal(t, avatar, "https://avatars/x")
+	expect.Equal(t, err, nil)
+	expect.Equal(t, avatar, "https://avatars/x")
 }
 
 func TestGitHubRejectsARemoteThatIsNotAGitHubSlug(t *testing.T) {
@@ -47,11 +48,11 @@ func TestGitHubPullRequestForBranchAndOpenList(t *testing.T) {
 	exec.Ok(double.GhOpenList, `[{"number":4,"state":"OPEN","headRefName":"h","baseRefName":"main"}]`)
 	github := githubOver(exec, double.GithubURL)
 	info, err := github.PullRequestForBranch(double.Repo, "feature")
-	double.Equal(t, err, nil)
-	double.Equal(t, info, &pull.PRInfo{Number: 3, Status: "open", URL: "u", Title: "t", TargetBranch: "main"})
+	expect.Equal(t, err, nil)
+	expect.Equal(t, info, &pull.PRInfo{Number: 3, Status: "open", URL: "u", Title: "t", TargetBranch: "main"})
 	open, err := github.OpenPullRequests(double.Repo)
-	double.Equal(t, err, nil)
-	double.Equal(t, open, []pull.PRLink{{Number: 4, Status: "open", Head: "h", Base: "main"}})
+	expect.Equal(t, err, nil)
+	expect.Equal(t, open, []pull.PRLink{{Number: 4, Status: "open", Head: "h", Base: "main"}})
 }
 
 func TestGitHubListFailuresAreWrapped(t *testing.T) {

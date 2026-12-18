@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"strings"
 	"testing"
 
@@ -13,8 +14,8 @@ func TestInvalidJSONIsReportedNotFatal(t *testing.T) {
 	r.Exec.Ok(double.GhBranches, "main")
 	r.Exec.Ok(double.GhPRList, "<html>")
 	state, err := r.Forge.PollOnView(double.Repo, "feature")
-	double.NoError(t, err)
-	double.Equal(t, state.PR == nil, true)
-	double.Equal(t, len(r.Debug.Messages), 1)
-	double.Equal(t, strings.Contains(r.Debug.Messages[0], "parse: unmarshal"), true)
+	expect.NoError(t, err)
+	expect.Equal(t, state.PR == nil, true)
+	expect.Equal(t, len(r.Debug.Messages), 1)
+	expect.Equal(t, strings.Contains(r.Debug.Messages[0], "parse: unmarshal"), true)
 }

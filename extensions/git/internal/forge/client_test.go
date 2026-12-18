@@ -1,6 +1,7 @@
 package forge_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
@@ -22,8 +23,8 @@ func TestClientFollowsTheDetectedForge(t *testing.T) {
 			tc.setup(r)
 			r.Forge.ProtectedBranches(double.Repo)
 			last := r.Exec.Calls[len(r.Exec.Calls)-1]
-			double.Equal(t, last.Tool, tc.wantTool)
-			double.Equal(t, last.Args[0], "api")
+			expect.Equal(t, last.Tool, tc.wantTool)
+			expect.Equal(t, last.Args[0], "api")
 		})
 	}
 }
@@ -31,6 +32,6 @@ func TestClientFollowsTheDetectedForge(t *testing.T) {
 func TestNoClientWithoutAForge(t *testing.T) {
 	r := double.NewRig()
 	r.Exec.Ok(double.RemoteCall, "https://bitbucket.org/a/b")
-	double.Equal(t, r.Forge.OpenPullRequests(double.Repo), []pull.PRLink(nil))
-	double.Equal(t, len(r.Exec.Calls), 1)
+	expect.Equal(t, r.Forge.OpenPullRequests(double.Repo), []pull.PRLink(nil))
+	expect.Equal(t, len(r.Exec.Calls), 1)
 }
