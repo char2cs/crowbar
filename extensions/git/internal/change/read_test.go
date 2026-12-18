@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
@@ -154,7 +154,7 @@ func requireUnreadable(
 
 type mergedCase struct {
 	name   string
-	pull   *forge.PRInfo
+	pull   *pull.PRInfo
 	fault  error
 	merged bool
 	warns  int
@@ -163,8 +163,8 @@ type mergedCase struct {
 func TestReadMergedFollowsThePullRequest(t *testing.T) {
 	cases := []mergedCase{
 		{name: "none"},
-		{name: "open", pull: &forge.PRInfo{Status: "open"}},
-		{name: "merged", pull: &forge.PRInfo{Status: "merged"}, merged: true},
+		{name: "open", pull: &pull.PRInfo{Status: "open"}},
+		{name: "merged", pull: &pull.PRInfo{Status: "merged"}, merged: true},
 		{name: "lookup fails", fault: errors.New("offline"), warns: 1},
 	}
 	for _, c := range cases {

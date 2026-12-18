@@ -1,13 +1,15 @@
 package folder
 
-import "github.com/char2cs/crowbar/extensions/git/internal/forge"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
+)
 
 type Pulls interface {
 	PollOnView(
 		cwd string,
 		branch string,
 	) (
-		state forge.State,
+		state pull.State,
 		err error,
 	)
 }

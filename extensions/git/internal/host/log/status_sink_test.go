@@ -4,22 +4,23 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/check"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/tile"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 )
 
 func TestStatusSinkReplacesLinesAndMapsTones(t *testing.T) {
 	cases := []struct {
 		name  string
-		lines []forge.StatusLine
+		lines []check.StatusLine
 		want  []fake.StatusLine
 	}{
 		{
 			"every tone",
-			[]forge.StatusLine{
-				{Tone: forge.TonePositive, Text: "Authenticated"},
-				{Tone: forge.ToneWarning, Text: "Not installed"},
-				{Tone: forge.ToneNegative, Text: "Not found"},
+			[]check.StatusLine{
+				{Tone: tile.TonePositive, Text: "Authenticated"},
+				{Tone: tile.ToneWarning, Text: "Not installed"},
+				{Tone: tile.ToneNegative, Text: "Not found"},
 				{Tone: "other", Text: "plain"},
 			},
 			[]fake.StatusLine{

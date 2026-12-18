@@ -5,7 +5,7 @@ import (
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wiretool "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
@@ -15,7 +15,7 @@ type QueryFlows struct {
 	Refs       space.BaseRefs
 	Change     *change.Service
 	Tool       *tool.Service
-	Identities *forge.Identities
+	Identities *identity.Identities
 }
 
 func NewQueryFlows(

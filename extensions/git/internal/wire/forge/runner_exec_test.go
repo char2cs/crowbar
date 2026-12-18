@@ -6,15 +6,16 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/check"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/tile"
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
 )
 
 type recordedStatus struct {
-	published [][]forge.StatusLine
+	published [][]check.StatusLine
 }
 
-func (s *recordedStatus) Status(lines []forge.StatusLine) {
+func (s *recordedStatus) Status(lines []check.StatusLine) {
 	s.published = append(s.published, lines)
 }
 
@@ -33,10 +34,10 @@ func TestCheckerRunsEachToolUnderItsTemplateWithAShortDeadline(t *testing.T) {
 		requireEqual(t, req.Cwd, repo)
 	}
 	requireEqual(t, templates, []string{"git --version", "gh --version", "gh auth status", "glab --version"})
-	requireEqual(t, sink.published, [][]forge.StatusLine{{
-		{Tone: forge.TonePositive, Text: "2.45.1"},
-		{Tone: forge.ToneWarning, Text: "Not signed in — run: gh auth login"},
-		{Tone: forge.ToneWarning, Text: "Not installed — optional, enables GitLab features"},
+	requireEqual(t, sink.published, [][]check.StatusLine{{
+		{Tone: tile.TonePositive, Text: "2.45.1"},
+		{Tone: tile.ToneWarning, Text: "Not signed in — run: gh auth login"},
+		{Tone: tile.ToneWarning, Text: "Not installed — optional, enables GitLab features"},
 	}})
 }
 

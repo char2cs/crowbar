@@ -9,7 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
 )
 
@@ -88,15 +89,15 @@ type netFetcher struct {
 	network *fake.Net
 }
 
-func (f netFetcher) Fetch(req forge.FetchRequest) (
-	resp forge.FetchResponse,
+func (f netFetcher) Fetch(req avatar.FetchRequest) (
+	resp avatar.FetchResponse,
 	err error,
 ) {
 	response, err := f.network.Fetch(fake.NetRequest{Method: "GET", URL: req.URL})
 	if err != nil {
-		return forge.FetchResponse{}, err
+		return avatar.FetchResponse{}, err
 	}
-	return forge.FetchResponse{Status: int(response.Status), ContentType: "image/png", Body: response.Body}, nil
+	return avatar.FetchResponse{Status: int(response.Status), ContentType: "image/png", Body: response.Body}, nil
 }
 
 type recordedDebug struct {
@@ -165,7 +166,7 @@ func TestOpenPullRequestsView(t *testing.T) {
 	r := newRig()
 	r.githubSignedIn()
 	r.ok(ghOpenList, `[{"number":2,"state":"OPEN","url":"u2","title":"Two","headRefName":"b","baseRefName":"a"}]`)
-	requireEqual(t, r.forge.BranchImport().OpenPullRequests(repo), []forge.PRLink{
+	requireEqual(t, r.forge.BranchImport().OpenPullRequests(repo), []pull.PRLink{
 		{Head: "b", Base: "a", Number: 2, Status: "open", URL: "u2", Title: "Two"},
 	})
 }

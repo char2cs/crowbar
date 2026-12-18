@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
@@ -66,7 +66,7 @@ type world struct {
 	remote          []string
 	remoteErr       error
 	protected       []string
-	links           []forge.PRLink
+	links           []pull.PRLink
 	defaultName     string
 	locks           []lock.Folder
 	lockErr         error
@@ -329,7 +329,7 @@ func (w *world) ProtectedBranches(_ string) []string {
 	return w.protected
 }
 
-func (w *world) OpenPullRequests(_ string) []forge.PRLink {
+func (w *world) OpenPullRequests(_ string) []pull.PRLink {
 	return w.links
 }
 
@@ -539,7 +539,7 @@ func TestImportKeepsTheFailureWhenTheFailedRowCannotBeSaved(t *testing.T) {
 
 type nestCase struct {
 	name       string
-	links      []forge.PRLink
+	links      []pull.PRLink
 	seeded     map[string]string
 	branch     string
 	wantParent map[string]string
@@ -585,27 +585,27 @@ func TestImportNestsUnderTheOpenPullRequestBases(t *testing.T) {
 		},
 		{
 			name:       "base is the default branch",
-			links:      []forge.PRLink{{Head: "feat/b", Base: main}},
+			links:      []pull.PRLink{{Head: "feat/b", Base: main}},
 			branch:     "feat/b",
 			wantParent: map[string]string{"feat/b": repoKey},
 		},
 		{
 			name:       "base is not imported yet",
-			links:      []forge.PRLink{{Head: "feat/b", Base: "feat/a"}, {Head: "feat/a", Base: main}},
+			links:      []pull.PRLink{{Head: "feat/b", Base: "feat/a"}, {Head: "feat/a", Base: main}},
 			branch:     "feat/b",
 			wantParent: map[string]string{"feat/b": worktreeKey("feat/a"), "feat/a": repoKey},
 			wantMinted: []string{worktreeKey("feat/a")},
 		},
 		{
 			name:       "base is already imported",
-			links:      []forge.PRLink{{Head: "feat/b", Base: "feat/a"}},
+			links:      []pull.PRLink{{Head: "feat/b", Base: "feat/a"}},
 			seeded:     map[string]string{"feat/a": "repo:/work/app/wt:/elsewhere/a"},
 			branch:     "feat/b",
 			wantParent: map[string]string{"feat/b": "repo:/work/app/wt:/elsewhere/a"},
 		},
 		{
 			name: "two bases are created root first",
-			links: []forge.PRLink{
+			links: []pull.PRLink{
 				{Head: "feat/c", Base: "feat/b"},
 				{Head: "feat/b", Base: "feat/a"},
 				{Head: "feat/a", Base: main},
@@ -620,14 +620,14 @@ func TestImportNestsUnderTheOpenPullRequestBases(t *testing.T) {
 		},
 		{
 			name:       "a cycle of bases stops at the first repeat",
-			links:      []forge.PRLink{{Head: "feat/a", Base: "feat/b"}, {Head: "feat/b", Base: "feat/a"}},
+			links:      []pull.PRLink{{Head: "feat/a", Base: "feat/b"}, {Head: "feat/b", Base: "feat/a"}},
 			branch:     "feat/a",
 			wantParent: map[string]string{"feat/a": worktreeKey("feat/b"), "feat/b": repoKey},
 			wantMinted: []string{worktreeKey("feat/b")},
 		},
 		{
 			name:       "a pull request without a base is ignored",
-			links:      []forge.PRLink{{Head: "feat/b"}},
+			links:      []pull.PRLink{{Head: "feat/b"}},
 			branch:     "feat/b",
 			wantParent: map[string]string{"feat/b": repoKey},
 		},
@@ -639,7 +639,7 @@ func TestImportNestsUnderTheOpenPullRequestBases(t *testing.T) {
 
 func TestImportKeepsGoingWhenABaseFails(t *testing.T) {
 	w := newWorld()
-	w.links = []forge.PRLink{{Head: "feat/b", Base: "feat/a"}}
+	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.createErr["feat/a"] = errBoom
 	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)
@@ -653,7 +653,7 @@ func TestImportKeepsGoingWhenABaseFails(t *testing.T) {
 
 func TestImportSkipsABaseWhoseThreadCannotBeMade(t *testing.T) {
 	w := newWorld()
-	w.links = []forge.PRLink{{Head: "feat/b", Base: "feat/a"}}
+	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.threadErr = errBoom
 	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)
@@ -664,7 +664,7 @@ func TestImportSkipsABaseWhoseThreadCannotBeMade(t *testing.T) {
 
 func TestImportSkipsABaseWhosePathCannotBeAllocated(t *testing.T) {
 	w := newWorld()
-	w.links = []forge.PRLink{{Head: "feat/b", Base: "feat/a"}}
+	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.allocateFailFor = "feat-a"
 	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)

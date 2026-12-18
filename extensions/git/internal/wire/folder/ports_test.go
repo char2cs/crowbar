@@ -17,7 +17,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
@@ -292,7 +292,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	run := &recorder{
 		snapshot: status.Snapshot{Branch: "feat", Added: 2, Entries: []status.Entry{{Path: "a.go", Kind: status.KindModified}}},
 		threads:  map[string][]hostthread.Thread{treeKey: {{ID: "t1"}}},
-		pull:     &forge.PRInfo{Status: "open"},
+		pull:     &pull.PRInfo{Status: "open"},
 	}
 	refresher := wire.NewRefresher(wire.Refreshing{
 		Index:    source,

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -42,7 +42,7 @@ func TestRemoteBranchesListsWhatCanBePicked(t *testing.T) {
 	w.protected = []string{"develop"}
 	w.remote = []string{main, "develop", "feat/done", "feat/a", "feat/b", "feat/c", "feat/d"}
 	w.place("feat/done", "repo:/work/app/wt:/elsewhere/done")
-	w.links = []forge.PRLink{
+	w.links = []pull.PRLink{
 		{Head: "feat/b", Base: "feat/a"},
 		{Head: "feat/c", Base: "feat/b"},
 		{Head: "feat/a", Base: main},

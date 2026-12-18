@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
@@ -32,7 +32,7 @@ type recorder struct {
 	calls    []string
 	snapshot status.Snapshot
 	threads  map[string][]hostthread.Thread
-	pull     *forge.PRInfo
+	pull     *pull.PRInfo
 	checkout checkout.Checkout
 	listed   []string
 	ignored  ignore.Checkout
@@ -88,10 +88,10 @@ func (r *recorder) PollOnView(
 	cwd string,
 	branch string,
 ) (
-	state forge.State,
+	state pull.State,
 	err error,
 ) {
-	return forge.State{PR: r.pull}, r.failures["pull"]
+	return pull.State{PR: r.pull}, r.failures["pull"]
 }
 
 func (r *recorder) refresher(
@@ -290,7 +290,7 @@ func TestRefresherReportsListingAndThreadFailures(t *testing.T) {
 
 type pullCase struct {
 	name    string
-	pull    *forge.PRInfo
+	pull    *pull.PRInfo
 	failure error
 	branch  string
 	want    checkout.Pull
@@ -313,13 +313,13 @@ func (tc pullCase) run(t *testing.T) {
 
 func TestRefresherCarriesThePullRequestStateIntoTheCheckout(t *testing.T) {
 	cases := []pullCase{
-		{name: "open", pull: &forge.PRInfo{Status: "open"}, branch: "feat", want: checkout.PullOpen},
-		{name: "merged", pull: &forge.PRInfo{Status: "merged"}, branch: "feat", want: checkout.PullMerged},
-		{name: "closed", pull: &forge.PRInfo{Status: "closed"}, branch: "feat", want: checkout.PullClosed},
-		{name: "unknown status", pull: &forge.PRInfo{Status: "draft"}, branch: "feat", want: checkout.PullNone},
+		{name: "open", pull: &pull.PRInfo{Status: "open"}, branch: "feat", want: checkout.PullOpen},
+		{name: "merged", pull: &pull.PRInfo{Status: "merged"}, branch: "feat", want: checkout.PullMerged},
+		{name: "closed", pull: &pull.PRInfo{Status: "closed"}, branch: "feat", want: checkout.PullClosed},
+		{name: "unknown status", pull: &pull.PRInfo{Status: "draft"}, branch: "feat", want: checkout.PullNone},
 		{name: "no pull request", branch: "feat", want: checkout.PullNone},
 		{name: "lookup failure", failure: errBoom, branch: "feat", want: checkout.PullNone},
-		{name: "detached head", pull: &forge.PRInfo{Status: "open"}, want: checkout.PullNone},
+		{name: "detached head", pull: &pull.PRInfo{Status: "open"}, want: checkout.PullNone},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

@@ -5,7 +5,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	diffsummary "github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
@@ -33,7 +33,7 @@ type world struct {
 	summaries []diffsummary.Summary
 	threads   []review.Thread
 	strategy  lock.Strategy
-	pull      *forge.PRInfo
+	pull      *pull.PRInfo
 	faults    map[string]error
 	diffRefs  []string
 	bases     []string
@@ -142,10 +142,10 @@ func (w *world) PollOnView(
 	_ string,
 	_ string,
 ) (
-	state forge.State,
+	state pull.State,
 	err error,
 ) {
-	return forge.State{PR: w.pull}, w.faults["pull"]
+	return pull.State{PR: w.pull}, w.faults["pull"]
 }
 
 func (w *world) Warn(message string) {

@@ -3,7 +3,7 @@ package forge_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 )
 
 func TestClientFollowsTheDetectedForge(t *testing.T) {
@@ -30,6 +30,6 @@ func TestClientFollowsTheDetectedForge(t *testing.T) {
 func TestNoClientWithoutAForge(t *testing.T) {
 	r := newRig()
 	r.exec.ok(remoteCall, "https://bitbucket.org/a/b")
-	requireEqual(t, r.forge.OpenPullRequests(repo), []forge.PRLink(nil))
+	requireEqual(t, r.forge.OpenPullRequests(repo), []pull.PRLink(nil))
 	requireEqual(t, len(r.exec.calls), 1)
 }

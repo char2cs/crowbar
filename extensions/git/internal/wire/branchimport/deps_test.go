@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
@@ -191,14 +191,14 @@ func (h hostThreads) Create(spec hostthread.Spec) (
 
 type stubForge struct {
 	protected []string
-	links     []forge.PRLink
+	links     []pull.PRLink
 }
 
 func (f stubForge) ProtectedBranches(string) []string {
 	return f.protected
 }
 
-func (f stubForge) OpenPullRequests(string) []forge.PRLink {
+func (f stubForge) OpenPullRequests(string) []pull.PRLink {
 	return f.links
 }
 
