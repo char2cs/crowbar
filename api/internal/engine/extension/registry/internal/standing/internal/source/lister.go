@@ -10,7 +10,7 @@ type Lister interface {
 	List(
 		ctx context.Context,
 	) (
-		[]*record.Record,
+		[]*record.Entry,
 		error,
 	)
 }

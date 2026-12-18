@@ -3,7 +3,7 @@ package attachment
 import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
 
 func CheckOpens(
-	attachments []AttachmentType,
+	attachments []Type,
 	declared []string,
 ) error {
 	key := check.Member(check.KeyContrib, "attachment-types")

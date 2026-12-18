@@ -12,13 +12,13 @@ import (
 func TestCheckOpens(t *testing.T) {
 	tests := []struct {
 		name        string
-		attachments []attachment.AttachmentType
+		attachments []attachment.Type
 		bad         bool
 	}{
-		{"declared open", []attachment.AttachmentType{{ID: "pr", Open: "a.open"}}, false},
-		{"no open", []attachment.AttachmentType{{ID: "pr"}}, false},
-		{"missing id", []attachment.AttachmentType{{Open: "a.open"}}, true},
-		{"undeclared open", []attachment.AttachmentType{{ID: "pr", Open: "a.other"}}, true},
+		{"declared open", []attachment.Type{{ID: "pr", Open: "a.open"}}, false},
+		{"no open", []attachment.Type{{ID: "pr"}}, false},
+		{"missing id", []attachment.Type{{Open: "a.open"}}, true},
+		{"undeclared open", []attachment.Type{{ID: "pr", Open: "a.other"}}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

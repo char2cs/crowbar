@@ -10,8 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/page"
 )
 
-func Check(set Set) error {
-	checks := []func(Set) error{
+func Check(set Contributions) error {
+	checks := []func(Contributions) error{
 		checkDeclared,
 		checkFolders,
 		checkActions,
@@ -28,27 +28,27 @@ func Check(set Set) error {
 	return nil
 }
 
-func checkFolders(set Set) error {
+func checkFolders(set Contributions) error {
 	return folder.Check(set.Folders)
 }
 
-func checkActions(set Set) error {
+func checkActions(set Contributions) error {
 	return action.Check(set.Actions, declaredIDs(set), targets(set))
 }
 
-func checkCommands(set Set) error {
+func checkCommands(set Contributions) error {
 	return command.Check(set.Commands, targets(set))
 }
 
-func checkPages(set Set) error {
+func checkPages(set Contributions) error {
 	return page.Check(set.IDETabs, set.Views, set.Sidebars)
 }
 
-func checkModals(set Set) error {
+func checkModals(set Contributions) error {
 	return modal.Check(set.Modals)
 }
 
-func checkReferences(set Set) error {
+func checkReferences(set Contributions) error {
 	declared := declaredIDs(set)
 	if err := folder.CheckRefs(set.Folders, declared); err != nil {
 		return err
@@ -59,7 +59,7 @@ func checkReferences(set Set) error {
 	return attachment.CheckOpens(set.AttachmentTypes, declared)
 }
 
-func declaredIDs(set Set) (ids []string) {
+func declaredIDs(set Contributions) (ids []string) {
 	ids = make([]string, 0, len(set.Actions)+len(set.Handlers)+len(set.Commands))
 	for _, item := range set.Actions {
 		ids = append(ids, item.ID)
@@ -71,7 +71,7 @@ func declaredIDs(set Set) (ids []string) {
 	return ids
 }
 
-func targets(set Set) open.Targets {
+func targets(set Contributions) open.Targets {
 	return open.Targets{
 		Modals:   idsOf(set.Modals, func(item modal.Declaration) string { return item.ID }),
 		IDETabs:  idsOf(set.IDETabs, func(item page.IDETab) string { return item.ID }),

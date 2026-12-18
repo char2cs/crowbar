@@ -20,7 +20,7 @@ type (
 	Input              = action.Input
 	DirectoryInput     = action.DirectoryInput
 	Opens              = open.Opens
-	NewThreadOpen      = open.NewThreadOpen
+	NewThreadOpen      = open.NewThread
 	Command            = command.Declaration
 	IDETab             = page.IDETab
 	View               = page.View

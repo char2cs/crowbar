@@ -21,25 +21,38 @@ func owning(
 	return given
 }
 
-func TestFolderOwnersListsOwnersWithBundledFirst(t *testing.T) {
-	held := directory.New()
-	held.Hold(owning("zeta", ""))
-	held.Serve(owning("alpha", "alpha.remove"))
-	held.Serve(owning("git", "git.remove"))
-	held.Serve(offering("plain"))
+func TestFolderOwners(t *testing.T) {
+	tests := []struct {
+		name  string
+		setup func(held *directory.Declarations)
+		want  []directory.FolderOwner
+	}{
+		{"owners with bundled first", func(held *directory.Declarations) {
+			held.Hold(owning("zeta", ""))
+			held.Serve(owning("alpha", "alpha.remove"))
+			held.Serve(owning("git", "git.remove"))
+			held.Serve(offering("plain"))
+		}, []directory.FolderOwner{
+			{ID: "git", Name: "git name", Enabled: true, Remove: "git.remove"},
+			{ID: "alpha", Name: "alpha name", Enabled: true, Remove: "alpha.remove"},
+			{ID: "zeta", Name: "zeta name"},
+		}},
+		{"no owners", func(held *directory.Declarations) {
+			held.Serve(offering("plain"))
+		}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			held := directory.New()
+			tt.setup(held)
 
-	owners := held.FolderOwners()
+			owners := held.FolderOwners()
 
-	assert.Equal(t, []directory.FolderOwner{
-		{ID: "git", Name: "git name", Enabled: true, Remove: "git.remove"},
-		{ID: "alpha", Name: "alpha name", Enabled: true, Remove: "alpha.remove"},
-		{ID: "zeta", Name: "zeta name"},
-	}, owners)
-}
-
-func TestFolderOwnersIsEmptyWithoutOwners(t *testing.T) {
-	held := directory.New()
-	held.Serve(offering("plain"))
-
-	assert.Empty(t, held.FolderOwners())
+			if tt.want == nil {
+				assert.Empty(t, owners)
+				return
+			}
+			assert.Equal(t, tt.want, owners)
+		})
+	}
 }

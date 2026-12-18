@@ -1,5 +1,5 @@
 package open
 
-type NewThreadOpen struct {
+type NewThread struct {
 	Mode string
 }

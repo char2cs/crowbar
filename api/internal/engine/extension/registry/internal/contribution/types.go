@@ -22,7 +22,7 @@ type (
 	Action         = action.Declaration
 	Confirm        = action.Confirm
 	DirectoryInput = action.DirectoryInput
-	AttachmentType = attachment.AttachmentType
+	AttachmentType = attachment.Type
 	BlockRenderer  = attachment.BlockRenderer
 	Command        = command.Declaration
 	Folders        = folder.Folders
@@ -32,7 +32,7 @@ type (
 	Interface      = interop.Interface
 	Modal          = modal.Declaration
 	Opens          = open.Opens
-	NewThreadOpen  = open.NewThreadOpen
+	NewThreadOpen  = open.NewThread
 	IDETab         = page.IDETab
 	View           = page.View
 	Sidebar        = page.Sidebar
@@ -40,7 +40,7 @@ type (
 	Tool           = agent.Tool
 	Events         = trigger.Events
 	ScheduleEntry  = trigger.ScheduleEntry
-	Set            = set.Set
+	Set            = set.Contributions
 	Entry          = set.Entry
 	Offer          = read.Offer
 	Package        = read.Package

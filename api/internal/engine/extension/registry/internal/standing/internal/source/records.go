@@ -12,7 +12,7 @@ type Records interface {
 		ctx context.Context,
 		id domain.ExtensionID,
 	) (
-		*record.Record,
+		*record.Entry,
 		error,
 	)
 }

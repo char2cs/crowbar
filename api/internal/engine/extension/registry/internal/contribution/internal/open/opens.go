@@ -8,7 +8,7 @@ type Opens struct {
 	Modal     string
 	OnClose   string
 	When      string
-	NewThread *NewThreadOpen
+	NewThread *NewThread
 	IDETab    string
 	Sidebar   string
 }
@@ -31,9 +31,9 @@ func From(
 
 func newThreadFrom(
 	declared *manifest.NewThreadOpen,
-) *NewThreadOpen {
+) *NewThread {
 	if declared == nil {
 		return nil
 	}
-	return &NewThreadOpen{Mode: declared.Mode}
+	return &NewThread{Mode: declared.Mode}
 }

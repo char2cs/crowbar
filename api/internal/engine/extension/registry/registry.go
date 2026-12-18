@@ -13,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/enabled"
@@ -27,16 +26,6 @@ const (
 	reasonOtherVer = "extension %s is already installed at another version"
 	whatExtension  = "extension %s"
 )
-
-type Store interface {
-	store.Keyed[Record, domain.ExtensionID]
-	store.Atomic[Record, domain.ExtensionID]
-}
-
-type GrantStore interface {
-	store.Keyed[Book, domain.ExtensionID]
-	store.Atomic[Book, domain.ExtensionID]
-}
 
 type Registry struct {
 	declarations  *directory.Declarations
@@ -100,7 +89,7 @@ func (r *Registry) Declare(
 func (r *Registry) validate(
 	offer Offer,
 ) error {
-	if err := r.declarations.ValidateRefs(offer); err != nil {
+	if err := directory.ValidateRefs(offer); err != nil {
 		return err
 	}
 	return contribution.Check(offer.Entry.Contributions)

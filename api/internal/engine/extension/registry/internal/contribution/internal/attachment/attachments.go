@@ -6,8 +6,8 @@ import (
 
 func TypeFrom(
 	declared manifest.AttachmentType,
-) AttachmentType {
-	return AttachmentType{
+) Type {
+	return Type{
 		ID:    declared.ID,
 		Title: declared.Title,
 		Icon:  declared.Icon,

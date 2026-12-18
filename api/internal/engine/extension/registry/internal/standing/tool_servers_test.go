@@ -26,26 +26,47 @@ func (f fakeTools) Tools(
 }
 
 func TestToolServersExtensions(t *testing.T) {
-	grants := fakeGrants{held: map[domain.ExtensionID][]grant.Grant{
-		"alpha": approved(grant.Approved),
-		"beta":  approved(grant.Revoked),
-	}}
-	tools := fakeTools{"alpha": {{Name: "status", Description: "reads status", Schema: []byte(`{}`)}}}
-	decls := fakeDeclarations{"alpha": declared("Alpha", "", true), "beta": declared("Beta", "", false)}
+	tests := []struct {
+		name    string
+		grants  fakeGrants
+		tools   fakeTools
+		decls   fakeDeclarations
+		want    []domain.ToolServer
+		wantErr error
+	}{
+		{
+			name: "enabled and granted extension carries its tools",
+			grants: fakeGrants{held: map[domain.ExtensionID][]grant.Grant{
+				"alpha": approved(grant.Approved),
+				"beta":  approved(grant.Revoked),
+			}},
+			tools: fakeTools{"alpha": {{Name: "status", Description: "reads status", Schema: []byte(`{}`)}}},
+			decls: fakeDeclarations{"alpha": declared("Alpha", "", true), "beta": declared("Beta", "", false)},
+			want: []domain.ToolServer{
+				{ID: "alpha", Enabled: true, Granted: true, Tools: []domain.Tool{{Name: "status", Description: "reads status", InputSchema: []byte(`{}`)}}},
+				{ID: "beta"},
+			},
+		},
+		{
+			name:    "grants cannot be read",
+			grants:  fakeGrants{err: errRead},
+			tools:   fakeTools{},
+			decls:   fakeDeclarations{},
+			wantErr: errRead,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			servers := standing.NewToolServers(fakeInstalled{"alpha", "beta"}, tt.decls, tt.grants, tt.tools)
 
-	got, err := standing.NewToolServers(fakeInstalled{"alpha", "beta"}, decls, grants, tools).Extensions(context.Background())
+			got, err := servers.Extensions(context.Background())
 
-	require.NoError(t, err)
-	assert.Equal(t, []domain.ToolServer{
-		{ID: "alpha", Enabled: true, Granted: true, Tools: []domain.Tool{{Name: "status", Description: "reads status", InputSchema: []byte(`{}`)}}},
-		{ID: "beta"},
-	}, got)
-}
-
-func TestToolServersExtensionsFailsWhenGrantsCannotBeRead(t *testing.T) {
-	servers := standing.NewToolServers(fakeInstalled{"alpha"}, fakeDeclarations{}, fakeGrants{err: errRead}, fakeTools{})
-
-	_, err := servers.Extensions(context.Background())
-
-	require.ErrorIs(t, err, errRead)
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
 }

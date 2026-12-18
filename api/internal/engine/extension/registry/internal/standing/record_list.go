@@ -20,14 +20,14 @@ func NewRecordList(
 func (l *RecordList) List(
 	ctx context.Context,
 ) (
-	records []record.Record,
+	records []record.Entry,
 	err error,
 ) {
 	held, err := l.lister.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	records = make([]record.Record, 0, len(held))
+	records = make([]record.Entry, 0, len(held))
 	for _, stored := range held {
 		records = append(records, *stored)
 	}

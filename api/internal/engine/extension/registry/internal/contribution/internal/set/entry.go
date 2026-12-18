@@ -6,5 +6,5 @@ type Entry struct {
 	Author        string
 	Description   string
 	UIDigest      string
-	Contributions Set
+	Contributions Contributions
 }

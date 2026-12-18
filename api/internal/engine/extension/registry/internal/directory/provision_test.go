@@ -120,7 +120,7 @@ func TestValidateRefs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := directory.New().ValidateRefs(offering("alpha", tt.refs...))
+			err := directory.ValidateRefs(offering("alpha", tt.refs...))
 
 			assert.Equal(t, tt.code, codeOf(t, err))
 		})

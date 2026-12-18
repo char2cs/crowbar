@@ -193,7 +193,7 @@ func TestRecord_BeginUninstall(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		rec     record.Record
+		rec     record.Entry
 		wantErr error
 		want    record.Desired
 	}{

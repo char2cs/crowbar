@@ -9,10 +9,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record/internal/refusal"
 )
 
-func TestStillOn_IsADistinctRefusal(t *testing.T) {
-	err := refusal.StillOn{ID: "quill"}
-
-	require.ErrorIs(t, err, refusal.ErrStillOn)
-	assert.Equal(t, refusal.ExitStillOn, err.Exit())
-	assert.Contains(t, err.Error(), "Turn it off in Crowbar first")
+func TestStillOn(t *testing.T) {
+	tests := []struct {
+		name string
+		err  interface {
+			error
+			Exit() int
+		}
+		sentinel error
+		exit     int
+		message  string
+	}{
+		{"distinct refusal", refusal.StillOn{ID: "quill"}, refusal.ErrStillOn, refusal.ExitStillOn, "Turn it off in Crowbar first"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.ErrorIs(t, tt.err, tt.sentinel)
+			assert.Equal(t, tt.exit, tt.err.Exit())
+			assert.Contains(t, tt.err.Error(), tt.message)
+		})
+	}
 }

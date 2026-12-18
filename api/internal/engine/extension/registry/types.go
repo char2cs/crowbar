@@ -39,7 +39,7 @@ type (
 	Verdict        = grant.Verdict
 	Candidate      = record.Candidate
 	Outcome        = record.Outcome
-	Record         = record.Record
+	Record         = record.Entry
 	Release        = record.Release
 	ToolDefinition = tool.Definition
 	ToolSelection  = tool.Selection

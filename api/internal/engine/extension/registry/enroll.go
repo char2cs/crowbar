@@ -78,9 +78,9 @@ func (e *Enroll) later(
 	storage int,
 	decision grant.Decision,
 ) error {
-	var after record.Record
+	var after record.Entry
 	var moved bool
-	err := e.registry.records.Change(ctx, offer.ID, func(held *record.Record) error {
+	err := e.registry.records.Change(ctx, offer.ID, func(held *record.Entry) error {
 		moved = held.Current != release
 		adopt(held, release)
 		held.CheckStorage(storage)
@@ -102,7 +102,7 @@ func (e *Enroll) later(
 }
 
 func adopt(
-	held *record.Record,
+	held *record.Entry,
 	release record.Release,
 ) {
 	if held.Current == release {

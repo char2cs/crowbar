@@ -9,10 +9,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record/internal/refusal"
 )
 
-func TestDigestMismatch_IsADistinctRefusal(t *testing.T) {
-	err := refusal.DigestMismatch{Version: "1.0.0"}
-
-	require.ErrorIs(t, err, refusal.ErrDigestMismatch)
-	assert.Equal(t, refusal.ExitDigestMismatch, err.Exit())
-	assert.Contains(t, err.Error(), "a different package with this version is installed")
+func TestDigestMismatch(t *testing.T) {
+	tests := []struct {
+		name string
+		err  interface {
+			error
+			Exit() int
+		}
+		sentinel error
+		exit     int
+		message  string
+	}{
+		{"distinct refusal", refusal.DigestMismatch{Version: "1.0.0"}, refusal.ErrDigestMismatch, refusal.ExitDigestMismatch, "a different package with this version is installed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.ErrorIs(t, tt.err, tt.sentinel)
+			assert.Equal(t, tt.exit, tt.err.Exit())
+			assert.Contains(t, tt.err.Error(), tt.message)
+		})
+	}
 }

@@ -13,7 +13,7 @@ import (
 )
 
 func TestBootOwnersStanding(t *testing.T) {
-	records := fakeRecords{rows: map[domain.ExtensionID]record.Record{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
+	records := fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
 	tests := []struct {
 		name    string
 		records fakeRecords

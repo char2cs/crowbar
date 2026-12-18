@@ -1,6 +1,6 @@
 package attachment
 
-type AttachmentType struct {
+type Type struct {
 	ID    string
 	Title string
 	Icon  string

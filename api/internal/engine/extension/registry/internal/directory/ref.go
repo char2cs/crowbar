@@ -1,8 +1,11 @@
 package directory
 
 import (
+	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
@@ -44,4 +47,15 @@ func splitRef(
 ) {
 	name, version, ok = strings.Cut(ref, versionSeparator)
 	return name, version, ok && name != "" && major(version) != ""
+}
+
+func ValidateRefs(
+	offer contribution.Offer,
+) error {
+	for _, provided := range offer.Provides {
+		if _, _, ok := splitRef(provided.Ref); !ok {
+			return model.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
+		}
+	}
+	return nil
 }

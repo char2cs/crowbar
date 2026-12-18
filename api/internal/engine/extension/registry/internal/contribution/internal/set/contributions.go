@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
-type Set struct {
+type Contributions struct {
 	Folders         folder.Folders
 	Decorations     []string
 	Actions         []action.Declaration
@@ -25,7 +25,7 @@ type Set struct {
 	Views           []page.View
 	Sidebars        []page.Sidebar
 	Modals          []modal.Declaration
-	AttachmentTypes []attachment.AttachmentType
+	AttachmentTypes []attachment.Type
 	BlockRenderers  []attachment.BlockRenderer
 	Settings        []setting.Declaration
 	SettingsPage    string
@@ -37,9 +37,9 @@ type Set struct {
 
 func From(
 	parsed manifest.Manifest,
-) Set {
+) Contributions {
 	declared := parsed.Contributes
-	return Set{
+	return Contributions{
 		Folders:         folder.From(declared.Folders),
 		Decorations:     declared.Decorations,
 		Actions:         convert.Each(declared.Actions, action.From),

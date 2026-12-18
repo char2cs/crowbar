@@ -19,7 +19,7 @@ import (
 var errRead = errors.New("read failed")
 
 type fakeRecords struct {
-	rows map[domain.ExtensionID]record.Record
+	rows map[domain.ExtensionID]record.Entry
 	err  error
 }
 
@@ -27,7 +27,7 @@ func (f fakeRecords) Find(
 	_ context.Context,
 	id domain.ExtensionID,
 ) (
-	*record.Record,
+	*record.Entry,
 	error,
 ) {
 	if f.err != nil {
@@ -93,27 +93,27 @@ func TestReaderOf(t *testing.T) {
 	}{
 		{
 			name:    "an enabled and approved extension",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Record{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
+			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
 			grants:  fakeGrants{held: map[domain.ExtensionID][]grant.Grant{"alpha": approved(grant.Approved)}},
 			decls:   fakeDeclarations{"alpha": declared("Alpha", "does things", true)},
 			want:    standing.Held{Name: "Alpha", Description: "does things", On: true, Approved: true},
 		},
 		{
 			name:    "a revoked grant is not approved",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Record{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
+			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
 			grants:  fakeGrants{held: map[domain.ExtensionID][]grant.Grant{"alpha": approved(grant.Revoked)}},
 			decls:   fakeDeclarations{"alpha": declared("Alpha", "", true)},
 			want:    standing.Held{Name: "Alpha", On: true},
 		},
 		{
 			name:    "a disabled extension",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Record{"alpha": {ID: "alpha", Desired: record.DesiredDisabled}}},
+			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredDisabled}}},
 			decls:   fakeDeclarations{"alpha": declared("Alpha", "", false)},
 			want:    standing.Held{Name: "Alpha", Approved: true},
 		},
 		{
 			name:    "an undeclared extension is named by its id",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Record{"alpha": {ID: "alpha"}}},
+			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha"}}},
 			want:    standing.Held{Name: "alpha", Approved: true},
 		},
 		{
@@ -127,7 +127,7 @@ func TestReaderOf(t *testing.T) {
 		},
 		{
 			name:    "a grant read failure",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Record{"alpha": {ID: "alpha"}}},
+			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha"}}},
 			grants:  fakeGrants{err: errRead},
 			failure: true,
 		},

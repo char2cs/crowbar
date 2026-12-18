@@ -8,29 +8,29 @@ import (
 )
 
 const (
-	exitFailure    = 1
-	exitBadPackage = 10
+	failure    = 1
+	badPackage = 10
 )
 
-func exitRules() []exitRule {
-	return []exitRule{
+func rules() []rule {
+	return []rule{
 		{record.ErrReserved.Error(), record.ExitReserved},
 		{record.ErrDowngrade.Error(), record.ExitDowngrade},
 		{record.ErrNeedsNewer.Error(), record.ExitNeedsNewer},
 		{record.ErrStillOn.Error(), record.ExitStillOn},
 		{record.ErrBundled.Error(), record.ExitBundled},
 		{record.ErrDigestMismatch.Error(), record.ExitDigestMismatch},
-		{manifest.ErrBadPackage.Error(), exitBadPackage},
+		{manifest.ErrBadPackage.Error(), badPackage},
 	}
 }
 
 func Of(
 	message string,
 ) int {
-	for _, rule := range exitRules() {
-		if strings.Contains(message, rule.message) {
-			return rule.exit
+	for _, candidate := range rules() {
+		if strings.Contains(message, candidate.message) {
+			return candidate.exit
 		}
 	}
-	return exitFailure
+	return failure
 }

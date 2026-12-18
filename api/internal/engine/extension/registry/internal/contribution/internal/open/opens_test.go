@@ -17,7 +17,7 @@ func TestFrom(t *testing.T) {
 	}{
 		{"nothing declared", nil, nil},
 		{"every target", &manifest.Opens{Modal: "m", OnClose: "c", When: "work-at-risk", IDETab: "t", Sidebar: "s"}, &open.Opens{Modal: "m", OnClose: "c", When: "work-at-risk", IDETab: "t", Sidebar: "s"}},
-		{"new thread", &manifest.Opens{NewThread: &manifest.NewThreadOpen{Mode: "import"}}, &open.Opens{NewThread: &open.NewThreadOpen{Mode: "import"}}},
+		{"new thread", &manifest.Opens{NewThread: &manifest.NewThreadOpen{Mode: "import"}}, &open.Opens{NewThread: &open.NewThread{Mode: "import"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -92,17 +92,6 @@ func (d *Declarations) RequireFree(
 	return nil
 }
 
-func (d *Declarations) ValidateRefs(
-	offer contribution.Offer,
-) error {
-	for _, provided := range offer.Provides {
-		if _, _, ok := splitRef(provided.Ref); !ok {
-			return model.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
-		}
-	}
-	return nil
-}
-
 func byInterface(
 	a Provision,
 	b Provision,

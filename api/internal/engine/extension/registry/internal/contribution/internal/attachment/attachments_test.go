@@ -12,7 +12,7 @@ import (
 func TestTypeFrom(t *testing.T) {
 	got := attachment.TypeFrom(manifest.AttachmentType{ID: "pr", Title: "PR", Icon: "i", Mime: []string{"text/x"}, Open: "a.open"})
 
-	assert.Equal(t, attachment.AttachmentType{ID: "pr", Title: "PR", Icon: "i", Mime: []string{"text/x"}, Open: "a.open"}, got)
+	assert.Equal(t, attachment.Type{ID: "pr", Title: "PR", Icon: "i", Mime: []string{"text/x"}, Open: "a.open"}, got)
 }
 
 func TestRendererFrom(t *testing.T) {

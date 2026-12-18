@@ -1,6 +1,7 @@
 package contribution_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -21,62 +22,9 @@ func ids(snapshot contribution.Snapshot) (found []string) {
 	return found
 }
 
-func TestCatalog_StartsEmpty(t *testing.T) {
-	snapshot := contribution.NewCatalog().Snapshot()
-
-	assert.Zero(t, snapshot.Revision)
-	assert.Empty(t, snapshot.Entries)
-}
-
-func TestCatalog_EnableListsTheExtensionAndAdvancesTheRevision(t *testing.T) {
-	catalog := contribution.NewCatalog()
-
-	require.NoError(t, catalog.Enable(entry("git")))
-	require.NoError(t, catalog.Enable(entry("flow")))
-
-	snapshot := catalog.Snapshot()
-	assert.Equal(t, uint64(2), snapshot.Revision)
-	assert.Equal(t, []string{"git", "flow"}, ids(snapshot))
-	assert.Equal(t, "sha256:git", snapshot.Entries[0].UIDigest)
-}
-
-func TestCatalog_EnableAgainReplacesInPlace(t *testing.T) {
-	catalog := contribution.NewCatalog()
-	require.NoError(t, catalog.Enable(entry("git")))
-	require.NoError(t, catalog.Enable(entry("flow")))
+func TestCatalog(t *testing.T) {
 	updated := entry("git")
 	updated.Name = "Git 2"
-
-	require.NoError(t, catalog.Enable(updated))
-
-	snapshot := catalog.Snapshot()
-	assert.Equal(t, uint64(3), snapshot.Revision)
-	assert.Equal(t, []string{"git", "flow"}, ids(snapshot))
-	assert.Equal(t, "Git 2", snapshot.Entries[0].Name)
-}
-
-func TestCatalog_DisableRemovesTheContributions(t *testing.T) {
-	catalog := contribution.NewCatalog()
-	require.NoError(t, catalog.Enable(entry("git")))
-
-	catalog.Disable("git")
-
-	snapshot := catalog.Snapshot()
-	assert.Equal(t, uint64(2), snapshot.Revision)
-	assert.Empty(t, snapshot.Entries)
-}
-
-func TestCatalog_DisablingAnExtensionThatIsNotListedChangesNothing(t *testing.T) {
-	catalog := contribution.NewCatalog()
-	require.NoError(t, catalog.Enable(entry("git")))
-
-	catalog.Disable("ghost")
-
-	assert.Equal(t, uint64(1), catalog.Snapshot().Revision)
-}
-
-func TestCatalog_ListsAnExtensionWithOnlyUI(t *testing.T) {
-	catalog := contribution.NewCatalog()
 	uiOnly := contribution.Entry{
 		ID:       "board",
 		Name:     "Board",
@@ -85,27 +33,65 @@ func TestCatalog_ListsAnExtensionWithOnlyUI(t *testing.T) {
 			Views: []contribution.View{{ID: "board", Entry: "ui/index.html", For: "folder"}},
 		},
 	}
+	badView := entry("git")
+	badView.Contributions.Views = []contribution.View{{ID: "board", Entry: "ui/index.html", For: "space"}}
+	tests := []struct {
+		name         string
+		run          func(catalog *contribution.Catalog) error
+		wantErr      bool
+		wantRevision uint64
+		wantIDs      []string
+		wantName     string
+	}{
+		{"starts empty", func(*contribution.Catalog) error { return nil }, false, 0, []string{}, ""},
+		{"enable lists the extension and advances the revision", func(c *contribution.Catalog) error {
+			return errors.Join(c.Enable(entry("git")), c.Enable(entry("flow")))
+		}, false, 2, []string{"git", "flow"}, "git"},
+		{"enable again replaces in place", func(c *contribution.Catalog) error {
+			return errors.Join(c.Enable(entry("git")), c.Enable(entry("flow")), c.Enable(updated))
+		}, false, 3, []string{"git", "flow"}, "Git 2"},
+		{"disable removes the contributions", func(c *contribution.Catalog) error {
+			err := c.Enable(entry("git"))
+			c.Disable("git")
+			return err
+		}, false, 2, []string{}, ""},
+		{"disabling an unlisted extension changes nothing", func(c *contribution.Catalog) error {
+			err := c.Enable(entry("git"))
+			c.Disable("ghost")
+			return err
+		}, false, 1, []string{"git"}, "git"},
+		{"lists an extension with only UI", func(c *contribution.Catalog) error {
+			return c.Enable(uiOnly)
+		}, false, 1, []string{"board"}, "Board"},
+		{"refuses a bad view and keeps the revision", func(c *contribution.Catalog) error {
+			return c.Enable(badView)
+		}, true, 0, []string{}, ""},
+		{"refuses a nameless entry and keeps the revision", func(c *contribution.Catalog) error {
+			return c.Enable(entry(""))
+		}, true, 0, []string{}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			catalog := contribution.NewCatalog()
 
-	require.NoError(t, catalog.Enable(uiOnly))
+			err := tt.run(catalog)
 
-	assert.Equal(t, []string{"board"}, ids(catalog.Snapshot()))
+			if tt.wantErr {
+				require.ErrorIs(t, err, contribution.ErrRejected)
+			} else {
+				require.NoError(t, err)
+			}
+			snapshot := catalog.Snapshot()
+			assert.Equal(t, tt.wantRevision, snapshot.Revision)
+			assert.Equal(t, tt.wantIDs, ids(snapshot))
+			if tt.wantName != "" {
+				assert.Equal(t, tt.wantName, snapshot.Entries[0].Name)
+			}
+		})
+	}
 }
 
-func TestCatalog_EnableRefusesABadEntryAndKeepsTheRevision(t *testing.T) {
-	catalog := contribution.NewCatalog()
-	bad := entry("git")
-	bad.Contributions.Views = []contribution.View{{ID: "board", Entry: "ui/index.html", For: "space"}}
-	nameless := entry("")
-
-	require.ErrorIs(t, catalog.Enable(bad), contribution.ErrRejected)
-	require.ErrorIs(t, catalog.Enable(nameless), contribution.ErrRejected)
-
-	snapshot := catalog.Snapshot()
-	assert.Zero(t, snapshot.Revision)
-	assert.Empty(t, snapshot.Entries)
-}
-
-func TestCatalog_SnapshotIsNotAffectedByLaterChanges(t *testing.T) {
+func TestCatalogSnapshotIsNotAffectedByLaterChanges(t *testing.T) {
 	catalog := contribution.NewCatalog()
 	require.NoError(t, catalog.Enable(entry("git")))
 	held := catalog.Snapshot()

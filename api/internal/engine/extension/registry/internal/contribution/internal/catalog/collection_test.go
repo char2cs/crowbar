@@ -38,7 +38,7 @@ func TestCollectionEnableRejects(t *testing.T) {
 		entry set.Entry
 	}{
 		{"an entry without an id", set.Entry{}},
-		{"an invalid contribution", set.Entry{ID: "alpha", Contributions: set.Set{Slots: []string{"nowhere"}}}},
+		{"an invalid contribution", set.Entry{ID: "alpha", Contributions: set.Contributions{Slots: []string{"nowhere"}}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

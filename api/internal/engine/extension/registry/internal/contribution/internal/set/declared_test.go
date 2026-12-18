@@ -12,21 +12,21 @@ import (
 func TestCheckRejectsUndeclaredNames(t *testing.T) {
 	tests := []struct {
 		name   string
-		change func(*set.Set)
+		change func(*set.Contributions)
 		bad    bool
 	}{
-		{"known names", func(s *set.Set) {
+		{"known names", func(s *set.Contributions) {
 			s.Decorations = []string{"row.subtitle", "row.badges", "thread-header.chips", "thread.notices"}
 			s.Slots = []string{"new-thread.footer"}
 			s.Constraints = []string{"move", "file-write"}
 		}, false},
-		{"unknown slot", func(s *set.Set) { s.Slots = []string{"somewhere"} }, true},
-		{"unknown constraint", func(s *set.Set) { s.Constraints = []string{"nothing"} }, true},
-		{"repeated decoration", func(s *set.Set) { s.Decorations = []string{"row.badges", "row.badges"} }, true},
+		{"unknown slot", func(s *set.Contributions) { s.Slots = []string{"somewhere"} }, true},
+		{"unknown constraint", func(s *set.Contributions) { s.Constraints = []string{"nothing"} }, true},
+		{"repeated decoration", func(s *set.Contributions) { s.Decorations = []string{"row.badges", "row.badges"} }, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var declared set.Set
+			var declared set.Contributions
 			tt.change(&declared)
 
 			err := set.Check(declared)

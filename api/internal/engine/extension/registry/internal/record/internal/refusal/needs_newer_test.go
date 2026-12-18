@@ -10,15 +10,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record/internal/refusal"
 )
 
-func TestNeedsNewer_IsADistinctRefusal(t *testing.T) {
+func TestNeedsNewer(t *testing.T) {
 	err := refusal.NeedsNewer{ID: "quill"}
-
-	require.ErrorIs(t, err, refusal.ErrNeedsNewer)
-	assert.Equal(t, refusal.ExitNeedsNewer, err.Exit())
-	assert.Contains(t, err.Error(), "needs a newer Crowbar: quill")
-}
-
-func TestNeedsNewer_SharesTheManifestSentinel(t *testing.T) {
-	assert.Same(t, manifest.ErrNeedsNewer, refusal.ErrNeedsNewer)
-	assert.Equal(t, manifest.NeedsNewerReason, refusal.NeedsNewerReason)
+	tests := []struct {
+		name  string
+		check func(t *testing.T)
+	}{
+		{"distinct refusal", func(t *testing.T) {
+			require.ErrorIs(t, err, refusal.ErrNeedsNewer)
+			assert.Equal(t, refusal.ExitNeedsNewer, err.Exit())
+			assert.Contains(t, err.Error(), "needs a newer Crowbar: quill")
+		}},
+		{"shares the manifest sentinel", func(t *testing.T) {
+			assert.Same(t, manifest.ErrNeedsNewer, refusal.ErrNeedsNewer)
+			assert.Equal(t, manifest.NeedsNewerReason, refusal.NeedsNewerReason)
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
 }

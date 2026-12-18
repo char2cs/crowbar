@@ -13,7 +13,7 @@ import (
 )
 
 func TestCallDirectoryStanding(t *testing.T) {
-	enabled := fakeRecords{rows: map[domain.ExtensionID]record.Record{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
+	enabled := fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
 	tests := []struct {
 		name    string
 		records fakeRecords

@@ -14,16 +14,16 @@ import (
 func TestCheck(t *testing.T) {
 	tests := []struct {
 		name   string
-		change func(*set.Set)
+		change func(*set.Contributions)
 		bad    bool
 	}{
-		{"valid", func(*set.Set) {}, false},
-		{"unknown folder reference", func(s *set.Set) { s.Folders = folder.Folders{Rename: "nothing"} }, true},
-		{"repeated modal", func(s *set.Set) {
+		{"valid", func(*set.Contributions) {}, false},
+		{"unknown folder reference", func(s *set.Contributions) { s.Folders = folder.Folders{Rename: "nothing"} }, true},
+		{"repeated modal", func(s *set.Contributions) {
 			item := modal.Declaration{ID: "m", Title: "M", Entry: "m.html", Size: "small"}
 			s.Modals = []modal.Declaration{item, item}
 		}, true},
-		{"unknown decoration", func(s *set.Set) { s.Decorations = []string{"row.nothing"} }, true},
+		{"unknown decoration", func(s *set.Contributions) { s.Decorations = []string{"row.nothing"} }, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

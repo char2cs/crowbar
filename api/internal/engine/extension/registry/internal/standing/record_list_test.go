@@ -12,14 +12,14 @@ import (
 )
 
 type fakeLister struct {
-	rows []*record.Record
+	rows []*record.Entry
 	err  error
 }
 
 func (f fakeLister) List(
 	_ context.Context,
 ) (
-	[]*record.Record,
+	[]*record.Entry,
 	error,
 ) {
 	return f.rows, f.err
@@ -29,11 +29,11 @@ func TestRecordListDereferencesTheStoredRecords(t *testing.T) {
 	tests := []struct {
 		name   string
 		lister fakeLister
-		want   []record.Record
+		want   []record.Entry
 		err    error
 	}{
-		{"two records", fakeLister{rows: []*record.Record{{ID: "alpha"}, {ID: "beta"}}}, []record.Record{{ID: "alpha"}, {ID: "beta"}}, nil},
-		{"none", fakeLister{}, []record.Record{}, nil},
+		{"two records", fakeLister{rows: []*record.Entry{{ID: "alpha"}, {ID: "beta"}}}, []record.Entry{{ID: "alpha"}, {ID: "beta"}}, nil},
+		{"none", fakeLister{}, []record.Entry{}, nil},
 		{"a failure", fakeLister{err: errRead}, nil, errRead},
 	}
 	for _, tt := range tests {

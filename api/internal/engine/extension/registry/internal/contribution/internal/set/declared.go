@@ -12,7 +12,7 @@ const (
 	constraintFile     = "file-write"
 )
 
-func checkDeclared(set Set) error {
+func checkDeclared(set Contributions) error {
 	err := check.Names(check.Member(check.KeyContrib, "decorations"), set.Decorations, decorationSubtitle, decorationBadges, decorationChips, decorationNotices)
 	if err != nil {
 		return err

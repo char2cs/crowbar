@@ -9,10 +9,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record/internal/refusal"
 )
 
-func TestReserved_IsADistinctRefusal(t *testing.T) {
-	err := refusal.Reserved{ID: "git"}
-
-	require.ErrorIs(t, err, refusal.ErrReserved)
-	assert.Equal(t, refusal.ExitReserved, err.Exit())
-	assert.Contains(t, err.Error(), "id is reserved: git")
+func TestReserved(t *testing.T) {
+	tests := []struct {
+		name string
+		err  interface {
+			error
+			Exit() int
+		}
+		sentinel error
+		exit     int
+		message  string
+	}{
+		{"distinct refusal", refusal.Reserved{ID: "git"}, refusal.ErrReserved, refusal.ExitReserved, "id is reserved: git"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.ErrorIs(t, tt.err, tt.sentinel)
+			assert.Equal(t, tt.exit, tt.err.Exit())
+			assert.Contains(t, tt.err.Error(), tt.message)
+		})
+	}
 }

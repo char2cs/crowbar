@@ -10,17 +10,27 @@ import (
 )
 
 func TestDecode(t *testing.T) {
-	spec, err := contribution.Decode(manifestWith(t))
+	tests := []struct {
+		name    string
+		raw     []byte
+		wantErr bool
+	}{
+		{"git manifest", manifestWith(t), false},
+		{"bad manifest", []byte("manifest: 1\n"), true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			spec, err := contribution.Decode(tt.raw)
 
-	require.NoError(t, err)
-	assert.Equal(t, "git", spec.ID)
-	assert.Equal(t, "1.0.0", spec.Version)
-	assert.Equal(t, "extension.wasm", spec.Wasm)
-	assert.Len(t, spec.Files, 12)
-}
-
-func TestDecode_RefusesABadManifest(t *testing.T) {
-	_, err := contribution.Decode([]byte("manifest: 1\n"))
-
-	require.Error(t, err)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, "git", spec.ID)
+			assert.Equal(t, "1.0.0", spec.Version)
+			assert.Equal(t, "extension.wasm", spec.Wasm)
+			assert.Len(t, spec.Files, 12)
+		})
+	}
 }

@@ -22,7 +22,7 @@ func candidate(
 
 func installedAt(
 	version record.Version,
-) *record.Record {
+) *record.Entry {
 	installed := record.New(candidate(version, "a"))
 	return &installed
 }
@@ -56,7 +56,7 @@ func TestDecide(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		installed *record.Record
+		installed *record.Entry
 		offered   record.Candidate
 		want      record.Outcome
 		wantErr   error

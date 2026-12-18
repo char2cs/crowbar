@@ -1,6 +1,6 @@
 package exit
 
-type exitRule struct {
+type rule struct {
 	message string
 	exit    int
 }
