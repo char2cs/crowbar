@@ -4,7 +4,7 @@ import type { ComposerInputs } from '@/features/agent/composer/lib/composer-inpu
 import type { SignpostReason } from '@/features/agent/composer/lib/signpost-reason'
 import type { AskItem } from '@/features/agent/stores/lib/ask-item'
 
-export const COMPOSER_KIND = {
+const COMPOSER_KIND = {
   input: 'input',
   offline: 'offline',
   choices: 'choices',

@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchFileTree } from '@/features/files/lib/file-tree-api'
 import type { AppFile } from '@/features/file-system/types/app-file'
-
-export interface MentionItem {
-  id: string
-  insertText: string
-  description: string
-  name: string
-  dir: string
-  isDir: boolean
-}
+import type { MentionItem } from '@/features/agent/hooks/mention-item'
 
 const MAX_ITEMS = 50
 
