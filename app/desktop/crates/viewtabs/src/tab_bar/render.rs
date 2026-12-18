@@ -10,15 +10,15 @@ use gpui::{
 use layout::{DragSubject, TabId};
 use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
 
-use crate::event::Event;
 use crate::gesture::TabDrop;
-use crate::strip_metrics::{
+use crate::strip_facts::event::Event;
+use crate::strip_facts::strip_metrics::{
     BODY_HEIGHT, BODY_TOP, LEAD_TOGGLE_GAP, LIGHTS_CLIP, ROW_HEIGHT, TRAIL_TOGGLE_GAP,
 };
 use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
 use crate::tab_bar::render::lights_clip::LightsClip;
-use crate::tab_bar::sidebar_state::SidebarState;
+use crate::tab_bar::slots::sidebar_state::SidebarState;
 use crate::tab_bar::window_grip;
 
 const DROP_LINE_INSET: f32 = 4.0;
@@ -229,8 +229,8 @@ mod tests {
     use gpui::TestAppContext;
     use layout::TabId;
 
-    use crate::event::Event;
-    use crate::tab_bar::sidebar_state::SidebarState;
+    use crate::strip_facts::event::Event;
+    use crate::tab_bar::slots::sidebar_state::SidebarState;
     #[cfg(target_os = "macos")]
     use crate::test_support::open_pushed;
     use crate::test_support::{open, view};
@@ -281,7 +281,7 @@ mod tests {
 
     #[gpui::test]
     fn the_drop_line_shows_whole_at_either_flush_end_of_the_strip(cx: &mut TestAppContext) {
-        let filled = crate::strip_metrics::LIGHTS_PADDING + 477.0;
+        let filled = crate::strip_facts::strip_metrics::LIGHTS_PADDING + 477.0;
         let cases = [
             (SidebarState::Open, 900.0, 2.0),
             (SidebarState::OpenRight, filled, filled - 3.0),

@@ -1,27 +1,22 @@
-mod dropped_paths;
+mod clipboard;
 mod geometry;
 mod keyboard;
 mod modifiers;
-mod paste;
-mod paste_mode;
 mod pointer;
-mod screen_buffer;
-mod scroll_accumulator;
-mod scrollbar_thumb;
-mod wheel_route;
+mod scroll;
 
-pub use dropped_paths::format_dropped_paths;
+pub use clipboard::dropped_paths::format_dropped_paths;
+pub(crate) use clipboard::paste::encode_paste;
+pub(crate) use clipboard::paste_mode::PasteMode;
 pub use geometry::{CellHit, CellMetrics, CellSide, DragEdge, ViewPoint, cells_f32, floor_cells};
 pub use keyboard::KeyInput;
 pub(crate) use keyboard::{CursorKeys, encode_key};
 pub use modifiers::Modifiers;
-pub(crate) use paste::encode_paste;
-pub(crate) use paste_mode::PasteMode;
 pub use pointer::{
     ClickTracker, MouseAction, MouseButton, MouseEvent, MouseTracking, SelectionKind,
 };
 pub(crate) use pointer::{MouseEncoding, encode_mouse};
-pub use screen_buffer::ScreenBuffer;
-pub use scroll_accumulator::ScrollAccumulator;
-pub use scrollbar_thumb::ScrollbarThumb;
-pub use wheel_route::{WheelRoute, route_wheel};
+pub use scroll::screen_buffer::ScreenBuffer;
+pub use scroll::scroll_accumulator::ScrollAccumulator;
+pub use scroll::scrollbar_thumb::ScrollbarThumb;
+pub use scroll::wheel_route::{WheelRoute, route_wheel};

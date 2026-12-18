@@ -1,11 +1,7 @@
 #[cfg(feature = "mock")]
-mod alerts;
-#[cfg(feature = "mock")]
 mod call;
 #[cfg(feature = "mock")]
-mod choosing;
-#[cfg(feature = "mock")]
-mod menus;
+mod dialog;
 #[cfg(feature = "mock")]
 mod mock_platform;
 #[cfg(feature = "mock")]

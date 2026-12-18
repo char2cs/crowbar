@@ -1,4 +1,4 @@
-use crate::flip_board::dot_field::ROWS;
+use crate::flip_board::field::dot_field::ROWS;
 
 const AROUND_THE_DOTS: f32 = 461.0;
 pub(crate) const NUMBERS_HEIGHT: f32 = 34.0;

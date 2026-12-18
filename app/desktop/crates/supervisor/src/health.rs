@@ -1,31 +1,27 @@
-mod announced;
-mod attempt;
 pub(crate) mod client;
-pub(crate) mod halt_detail;
-mod halted_step;
-mod health_event;
-mod migration_progress;
+mod halt;
 mod probe;
+mod progress;
 #[cfg(test)]
 mod test_support;
 
 pub use client::fetch;
 pub(crate) use client::{SocketDial, get};
-pub use halt_detail::HaltDetail;
-pub use halted_step::HaltedStep;
-pub use migration_progress::MigrationProgress;
+pub use halt::halt_detail::HaltDetail;
+pub use halt::halted_step::HaltedStep;
 pub(crate) use probe::{Probe, probe_ready};
+pub use progress::migration_progress::MigrationProgress;
 
 use std::path::Path;
 
 use serde_json::Value;
 
-use crate::config::Timings;
-use crate::error::Error;
-use crate::health::announced::Announced;
-use crate::health::attempt::Attempt;
+use crate::boot::config::Timings;
+use crate::fault::error::Error;
 use crate::health::client::Dial;
-use crate::health::health_event::HealthEvent;
+use crate::health::halt::attempt::Attempt;
+use crate::health::progress::announced::Announced;
+use crate::health::progress::health_event::HealthEvent;
 
 const HEALTH_BODY_LIMIT: usize = 1024 * 1024;
 const HEALTH_TARGET: &str = "/v1/health";
@@ -106,12 +102,12 @@ async fn attempt<D: Dial>(
         },
         Ok(Err(Error::UpdateRequired)) => Attempt::Refused(Error::UpdateRequired),
         Ok(Err(error)) => {
-            crate::journal_sink::emit(&HealthEvent::Unreadable { error: &error });
+            crate::fault::journal_sink::emit(&HealthEvent::Unreadable { error: &error });
             Attempt::Failed
         },
         Err(elapsed) => {
             let after = timings.health_probe_timeout;
-            crate::journal_sink::emit(&HealthEvent::Unanswered { after, elapsed });
+            crate::fault::journal_sink::emit(&HealthEvent::Unanswered { after, elapsed });
             Attempt::Failed
         },
     }

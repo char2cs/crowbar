@@ -6,7 +6,7 @@ use hyper::{Method, Request, StatusCode};
 use hyper_util::rt::TokioIo;
 use tokio_util::task::AbortOnDropHandle;
 
-use crate::error::Error;
+use crate::fault::error::Error;
 use crate::health::client::dial::Dial;
 
 fn failed(

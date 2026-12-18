@@ -5,12 +5,12 @@ use gpui::{
 };
 use ui::{Palette, Surface, Theme, radius};
 
-use crate::strip_metrics::BODY_HEIGHT;
-use crate::tab::joined_outline::{CachedOutline, outline_in};
-use crate::tab::member_strip::member_strip;
-use crate::tab::member_view::MemberView;
-use crate::tab::shell_look::ShellLook;
-use crate::tab::strip_paint::StripPaint;
+use crate::strip_facts::strip_metrics::BODY_HEIGHT;
+use crate::tab::member::member_strip::member_strip;
+use crate::tab::member::member_view::MemberView;
+use crate::tab::paint::joined_outline::{CachedOutline, outline_in};
+use crate::tab::paint::shell_look::ShellLook;
+use crate::tab::paint::strip_paint::StripPaint;
 use crate::tab::tab_form::TabForm;
 use crate::tab::{CloseAction, MemberPress, close_of};
 
@@ -177,8 +177,8 @@ mod tests {
     use ui::Motion;
 
     use super::*;
-    use crate::tab::member_focus::MemberFocus;
-    use crate::tab::member_kind::MemberKind;
+    use crate::tab::member::member_focus::MemberFocus;
+    use crate::tab::member::member_kind::MemberKind;
 
     struct Probe {
         members: Vec<MemberView>,

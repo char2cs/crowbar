@@ -1,8 +1,8 @@
 use gpui::{ShapedLine, SharedString, TextRun, UnderlineStyle, Window, px};
 use terminal::{Row, Segment, StyleFlags, StyleSpan, Underline};
 
-use crate::settings::hsla_of;
-use crate::settings::styled_font;
+use crate::paint_inputs::hsla_of;
+use crate::paint_inputs::styled_font;
 use crate::terminal_view::paint::shaping::Shaping;
 use crate::terminal_view::paint::shaping::cached_row::CachedRow;
 use crate::terminal_view::paint::shaping::row_input::RowInput;
@@ -114,8 +114,8 @@ mod tests {
     use terminal::{CursorShape, DaemonFrame, Rgb, Terminal};
 
     use super::*;
-    use crate::settings::Settings;
-    use crate::settings::base_font;
+    use crate::paint_inputs::Settings;
+    use crate::paint_inputs::base_font;
     use crate::test_support::open;
 
     fn first_row(output: &str) -> Row {

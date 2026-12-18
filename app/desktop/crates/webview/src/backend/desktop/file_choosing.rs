@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use crate::chooser::FileChoice;
+use crate::dialog::chooser::FileChoice;
 use crate::error::Result;
-use crate::view::ParentWindow;
+use crate::hosted_page::view::ParentWindow;
 
 pub type ChosenFiles = Box<dyn FnOnce(Vec<PathBuf>) + Send + 'static>;
 

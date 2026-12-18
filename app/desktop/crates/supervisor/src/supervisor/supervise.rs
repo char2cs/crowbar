@@ -5,18 +5,18 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
+use crate::boot::leftover::{self, HomeClaim};
 use crate::health::HaltDetail;
-use crate::leftover::{self, HomeClaim};
-use crate::supervisor::daemon_event::DaemonEvent;
+use crate::supervisor::event::daemon_event::DaemonEvent;
+use crate::supervisor::lifecycle::readiness::{await_ready, pid_mismatch};
+use crate::supervisor::lifecycle::recovery::{idle, recover, stop_idle};
+use crate::supervisor::lifecycle::spawn::spawn_daemon;
 use crate::supervisor::monitoring::Guard;
 use crate::supervisor::monitoring::Running;
 use crate::supervisor::monitoring::WatchContext;
 use crate::supervisor::monitoring::refuse;
 use crate::supervisor::monitoring::watch;
 use crate::supervisor::monitoring::{monitor, stop_child};
-use crate::supervisor::readiness::{await_ready, pid_mismatch};
-use crate::supervisor::recovery::{idle, recover, stop_idle};
-use crate::supervisor::spawn::spawn_daemon;
 use crate::supervisor::supervise::supervise_event::SuperviseEvent;
 use crate::supervisor::supervision::Command;
 use crate::supervisor::supervision::Phase;
@@ -101,7 +101,7 @@ async fn after_startup(
             halt(supervision, detail)
         },
         Startup::NeverHealthy => {
-            crate::journal_sink::emit(&SuperviseEvent::Unserved);
+            crate::fault::journal_sink::emit(&SuperviseEvent::Unserved);
             monitor(supervision, start_watchdog(supervision, child), commands).await
         },
         Startup::Exited(reason) => Phase::Recover { reason },

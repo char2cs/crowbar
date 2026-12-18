@@ -1,17 +1,10 @@
-mod built_slots;
-mod easing;
-mod edge_merge;
-mod held;
-mod incoming;
+mod motion;
 mod pointer;
-mod preview;
 mod render;
-mod sidebar_state;
-mod slot;
-mod standing;
+mod slots;
 mod strip_geometry;
 
-pub use sidebar_state::SidebarState;
+pub use slots::sidebar_state::SidebarState;
 
 use std::ops::Range;
 use std::rc::Rc;
@@ -24,11 +17,11 @@ use gpui::{
 use layout::TabId;
 use ui::{CubicBezier, timing};
 
-use crate::event::Event;
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
+use crate::strip_facts::event::Event;
 use crate::tab::TabView;
-use crate::tab_bar::easing::merge_ease::MergeEase;
-use crate::tab_bar::easing::tab_fades::TabFades;
+use crate::tab_bar::motion::easing::merge_ease::MergeEase;
+use crate::tab_bar::motion::easing::tab_fades::TabFades;
 
 const HOVER_FADE: Duration = timing::SLOW;
 

@@ -6,12 +6,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use tokio::sync::{mpsc, oneshot};
 
-use crate::error::Error;
+use crate::fault::error::Error;
+use crate::supervisor::supervision::exchange::reply::reply;
 use crate::supervisor::supervision::log::daemon_log::daemon_log_event::DaemonLogEvent;
 use crate::supervisor::supervision::log::message::Message;
 use crate::supervisor::supervision::log::sink::Sink;
-use crate::supervisor::supervision::reply::reply;
-use crate::supervisor::{spawn::private_dir, supervision::log::adapters::Writer};
+use crate::supervisor::{lifecycle::spawn::private_dir, supervision::log::adapters::Writer};
 
 const QUEUE_LINES: usize = 512;
 
@@ -103,7 +103,7 @@ fn write_next(
     let written = note_drops(writer, dropped.swap(0, Ordering::Relaxed))
         .and_then(|()| write_message(writer, message));
     if let Err(e) = written {
-        crate::journal_sink::emit(&DaemonLogEvent::Unwritable { path, error: &e });
+        crate::fault::journal_sink::emit(&DaemonLogEvent::Unwritable { path, error: &e });
     }
 }
 
@@ -150,7 +150,7 @@ impl DaemonLog {
     pub(crate) async fn flush(&self) {
         let (done, written) = oneshot::channel();
         if self.queue.send(Message::Flush(done)).await.is_ok() && written.await.is_err() {
-            crate::journal_sink::emit(&DaemonLogEvent::FlushUnfinished);
+            crate::fault::journal_sink::emit(&DaemonLogEvent::FlushUnfinished);
         }
     }
 }

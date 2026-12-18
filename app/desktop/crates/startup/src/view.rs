@@ -3,13 +3,13 @@ use std::rc::Rc;
 use gpui::{Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div};
 use ui::{Surface, Theme};
 
-use crate::actions::Actions;
-use crate::content::Content;
-use crate::halt_panel::halt_panel;
-use crate::report::Input;
-use crate::stage::Stage;
-use crate::starting::starting_logo;
-use crate::upgrade_panel::upgrade_panel;
+use crate::host_contract::actions::Actions;
+use crate::host_contract::content::Content;
+use crate::host_contract::report::Input;
+use crate::panel::halt_panel::halt_panel;
+use crate::panel::stage::Stage;
+use crate::panel::starting::starting_logo;
+use crate::panel::upgrade_panel::upgrade_panel;
 
 const TITLEBAR_HEIGHT: f32 = 32.0;
 
@@ -113,9 +113,9 @@ mod tests {
     use ui::Motion;
 
     use super::*;
-    use crate::command::Command;
-    use crate::content::Content;
-    use crate::report::{HaltReport, MigrationStep, Outage};
+    use crate::host_contract::command::Command;
+    use crate::host_contract::content::Content;
+    use crate::host_contract::report::{HaltReport, MigrationStep, Outage};
     use crate::test_support::RecordingActions;
 
     struct Harness {

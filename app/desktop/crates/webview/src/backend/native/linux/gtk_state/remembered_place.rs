@@ -2,9 +2,9 @@ use std::cell::Cell;
 
 use wry::{Rect, WebView};
 
-use crate::backend::native::linux::gtk_state::placed::Placed;
+use crate::backend::native::linux::gtk_state::view::placed::Placed;
 use crate::error::Result;
-use crate::view::Visibility;
+use crate::hosted_page::view::Visibility;
 
 pub(crate) struct RememberedPlace {
     wanted: Cell<Rect>,

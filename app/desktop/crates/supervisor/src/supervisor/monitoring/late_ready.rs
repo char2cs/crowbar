@@ -1,8 +1,8 @@
 use super::running::Running;
 use super::stale_daemon::refuse;
-use crate::supervisor::daemon_event::DaemonEvent;
-use crate::supervisor::readiness::pid_mismatch;
-use crate::supervisor::served_now::served_now;
+use crate::supervisor::event::daemon_event::DaemonEvent;
+use crate::supervisor::lifecycle::readiness::pid_mismatch;
+use crate::supervisor::lifecycle::served_now::served_now;
 use crate::supervisor::supervision::Phase;
 use crate::supervisor::supervision::Supervision;
 

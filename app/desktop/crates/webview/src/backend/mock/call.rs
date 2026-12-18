@@ -1,14 +1,14 @@
-use crate::alert::AlertRequest;
-use crate::chooser::FileChoice;
-use crate::menu::MenuRequest;
-use crate::view::Bounds;
-use crate::view::Color;
-use crate::view::Corners;
-use crate::view::Id;
-use crate::view::Kind;
-use crate::view::ParentWindow;
-use crate::view::Placement;
-use crate::view::Visibility;
+use crate::dialog::alert::AlertRequest;
+use crate::dialog::chooser::FileChoice;
+use crate::dialog::menu::MenuRequest;
+use crate::hosted_page::view::Bounds;
+use crate::hosted_page::view::Color;
+use crate::hosted_page::view::Corners;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Kind;
+use crate::hosted_page::view::ParentWindow;
+use crate::hosted_page::view::Placement;
+use crate::hosted_page::view::Visibility;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Call {

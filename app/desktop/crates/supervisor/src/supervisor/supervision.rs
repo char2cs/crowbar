@@ -1,30 +1,23 @@
 pub(crate) mod adapters;
-pub(crate) mod bus;
-mod clock;
-mod command;
+pub(crate) mod exchange;
 pub(crate) mod log;
-mod phase;
-mod reply;
-pub(crate) mod restart_budget;
-mod startup;
-mod verdict;
+pub(crate) mod restart_state;
 
-pub(crate) use bus::Bus;
-pub(crate) use clock::Clock;
-pub(crate) use command::{Command, next_command};
+pub(crate) use exchange::bus::Bus;
+pub(crate) use exchange::command::{Command, next_command};
+pub(crate) use exchange::verdict::Verdict;
 pub(crate) use log::DaemonLog;
 pub(crate) use log::{MAX_LINE_BYTES, crash_report, crash_summary};
-pub(crate) use phase::Phase;
-pub(crate) use reply::reply;
-pub(crate) use startup::Startup;
-pub(crate) use verdict::Verdict;
+pub(crate) use restart_state::clock::Clock;
+pub(crate) use restart_state::phase::Phase;
+pub(crate) use restart_state::startup::Startup;
 
 use std::sync::Arc;
 
-use crate::config::Config;
-use crate::leftover::HomeClaim;
+use crate::boot::config::Config;
+use crate::boot::leftover::HomeClaim;
 use crate::supervisor::supervision::adapters::system_clock;
-use crate::supervisor::supervision::restart_budget::RestartBudget;
+use crate::supervisor::supervision::restart_state::restart_budget::RestartBudget;
 
 pub(crate) struct Supervision {
     pub(crate) config: Config,
@@ -80,7 +73,7 @@ impl Supervision {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::DaemonPaths;
+    use crate::boot::config::DaemonPaths;
 
     #[tokio::test]
     #[ignore = "real-infra: writes the real daemon log file"]

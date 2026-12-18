@@ -13,7 +13,7 @@ pub(crate) async fn refuse(
     child: &mut Child,
     reason: String,
 ) -> Phase {
-    crate::journal_sink::emit(&StaleDaemonEvent::Refused { reason: &reason });
+    crate::fault::journal_sink::emit(&StaleDaemonEvent::Refused { reason: &reason });
     supervision.note("===", &reason);
     if let Err(error) = stop_with(
         child,
@@ -22,7 +22,7 @@ pub(crate) async fn refuse(
     )
     .await
     {
-        crate::journal_sink::emit(&StaleDaemonEvent::Unstopped { error: &error });
+        crate::fault::journal_sink::emit(&StaleDaemonEvent::Unstopped { error: &error });
     }
     Phase::Recover { reason }
 }
@@ -32,8 +32,8 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::config::Config;
-    use crate::config::DaemonPaths;
+    use crate::boot::config::Config;
+    use crate::boot::config::DaemonPaths;
     use crate::supervisor::supervision::Bus;
 
     #[tokio::test]

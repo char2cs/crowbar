@@ -1,14 +1,10 @@
-mod daemon_event;
+mod event;
+mod lifecycle;
 pub(crate) mod monitoring;
-mod readiness;
-mod recovery;
-mod served_now;
-mod spawn;
 mod supervise;
 pub(crate) mod supervision;
-mod supervisor_event;
 
-pub use daemon_event::DaemonEvent;
+pub use event::daemon_event::DaemonEvent;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -16,14 +12,14 @@ use std::sync::Arc;
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
-use crate::config::Config;
-use crate::error::Error;
-use crate::leftover::{self, HomeClaim};
+use crate::boot::config::Config;
+use crate::boot::leftover::{self, HomeClaim};
+use crate::fault::error::Error;
+use crate::supervisor::event::supervisor_event::SupervisorEvent;
 use crate::supervisor::supervise::supervise;
 use crate::supervisor::supervision::Bus;
 use crate::supervisor::supervision::Command;
 use crate::supervisor::supervision::Supervision;
-use crate::supervisor::supervisor_event::SupervisorEvent;
 
 const COMMAND_QUEUE: usize = 8;
 
@@ -105,7 +101,7 @@ impl Supervisor {
     async fn ask_to_stop(&self) {
         let (done, finished) = oneshot::channel();
         if self.commands.send(Command::Stop(done)).await.is_ok() && finished.await.is_err() {
-            crate::journal_sink::emit(&SupervisorEvent::StopUnconfirmed);
+            crate::fault::journal_sink::emit(&SupervisorEvent::StopUnconfirmed);
         }
     }
 }

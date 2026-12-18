@@ -1,7 +1,7 @@
 use gpui::{App, Context, SharedString, Window};
 
-use crate::settings::Settings;
-use crate::settings::terminal_config;
+use crate::paint_inputs::Settings;
+use crate::paint_inputs::terminal_config;
 use crate::terminal_view::TerminalView;
 
 impl TerminalView {
@@ -87,7 +87,7 @@ impl TerminalView {
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::settings::Settings;
+    use crate::paint_inputs::Settings;
     use crate::terminal_view::TerminalView;
     use crate::test_support::{feed, open, typed};
 

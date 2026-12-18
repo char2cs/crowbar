@@ -5,10 +5,10 @@ use std::time::Duration;
 use tokio::process::Command;
 
 use crate::supervisor::monitoring::watchdog::adapters::proc_stat;
-use crate::supervisor::monitoring::watchdog::process_cpu::ps_event::PsEvent;
-use crate::supervisor::monitoring::watchdog::wedge::{
+use crate::supervisor::monitoring::watchdog::failure::wedge::{
     parse_proc_stat_cpu, parse_ps_cpu_time, proc_state_is_stopped,
 };
+use crate::supervisor::monitoring::watchdog::process_cpu::ps_event::PsEvent;
 
 const PS: &str = "/bin/ps";
 const UTF8_LOCALE: &str = "en_US.UTF-8";
@@ -34,7 +34,7 @@ pub(crate) async fn ps(
         }),
     };
     let finished = ran
-        .inspect_err(|event| crate::journal_sink::emit(event))
+        .inspect_err(|event| crate::fault::journal_sink::emit(event))
         .ok()?;
     finished
         .status

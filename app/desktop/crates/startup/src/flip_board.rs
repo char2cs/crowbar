@@ -1,11 +1,7 @@
 mod activity;
 mod board_fit;
 mod board_run;
-mod dot;
-mod dot_field;
-mod lit;
-mod tone;
-mod wave;
+mod field;
 
 use std::cmp::Ordering;
 
@@ -17,12 +13,12 @@ use gpui::{
 use ui::{Motion, Palette, Surface, Theme};
 
 pub(crate) use board_run::BoardRun;
-pub(crate) use tone::failed_ink;
+pub(crate) use field::tone::failed_ink;
 
 use crate::flip_board::activity::Activity;
 use crate::flip_board::board_fit::{BoardFit, NUMBERS_HEIGHT};
-use crate::flip_board::dot_field::{DotField, Drawn, ROWS, columns};
-use crate::report::MigrationStep;
+use crate::flip_board::field::dot_field::{DotField, Drawn, ROWS, columns};
+use crate::host_contract::report::MigrationStep;
 
 const WIDTH: f32 = 525.0;
 const LARGEST_CELL: f32 = 15.0;
@@ -217,7 +213,7 @@ mod tests {
     use gpui::{TestAppContext, VisualTestContext};
 
     use super::*;
-    use crate::flip_board::tone::Tone;
+    use crate::flip_board::field::tone::Tone;
 
     #[test]
     fn cells_shrink_only_once_the_blocks_no_longer_fit() {

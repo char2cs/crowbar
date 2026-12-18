@@ -1,7 +1,7 @@
 use protocol::ExtensionId;
 use wry::{NewWindowResponse, WebViewBuilder};
 
-use crate::view::{Config, Kind};
+use crate::hosted_page::view::{Config, Kind};
 
 const BUNDLES: &str = "/panes/ext/";
 

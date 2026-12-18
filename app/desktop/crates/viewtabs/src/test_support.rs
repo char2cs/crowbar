@@ -11,7 +11,7 @@ use layout::TabId;
 use protocol::PaneId;
 use ui::{DragGhost, DraggedRow, Motion, Theme};
 
-use crate::event::Event;
+use crate::strip_facts::event::Event;
 use crate::tab::MemberView;
 use crate::tab::TabView;
 use crate::tab_bar::TabBar;

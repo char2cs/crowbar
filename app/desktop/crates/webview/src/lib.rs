@@ -1,30 +1,28 @@
-mod alert;
 mod backend;
-mod chooser;
+mod dialog;
 mod error;
-mod host;
-mod menu;
-mod scheme;
+mod hosted_page;
 #[cfg(test)]
 mod test_support;
-mod view;
 
-pub use alert::{AlertButton, AlertRequest, AlertRole};
 pub use backend::{
     AlertAsking, BrowsingData, CaretBlink, CaretReport, ChosenButton, ChosenEntry, ChosenFiles,
     ColorScheme, DesktopSettings, FileChoosing, HostConfig, MenuPopping, MotionReport, PageControl,
     Platform, ViewCapture, ViewCutout, ViewFocus, ViewLayout, ViewLifecycle, ViewProbe,
 };
-pub use chooser::{ChoiceKind, FileChoice, FileFilter};
+pub use dialog::alert::{AlertButton, AlertRequest, AlertRole};
+pub use dialog::chooser::{ChoiceKind, FileChoice, FileFilter};
+pub use dialog::menu::{MenuEdge, MenuEntry, MenuRequest};
 pub use error::{Error, Result};
-pub use host::{Desktop, Handle, Host};
-pub use menu::{MenuEdge, MenuEntry, MenuRequest};
-pub use platform::MotionPreference;
-pub use scheme::{ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse};
-pub use view::{
+pub use hosted_page::host::{Desktop, Handle, Host};
+pub use hosted_page::scheme::{
+    ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse,
+};
+pub use hosted_page::view::{
     Bounds, Color, Config, Corners, Id, IpcHandler, Kind, PageEvent, PageHandler, ParentWindow,
     Placement, Snapshot, Visibility,
 };
+pub use platform::MotionPreference;
 
 #[cfg(feature = "mock")]
 pub use backend::Call;

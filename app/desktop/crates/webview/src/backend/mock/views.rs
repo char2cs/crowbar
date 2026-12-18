@@ -4,17 +4,17 @@ use crate::backend::desktop::desktop_settings::DesktopSettings;
 use crate::backend::desktop::motion_report::MotionReport;
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
-use crate::backend::view::browsing_data::BrowsingData;
-use crate::backend::view::view_focus::ViewFocus;
-use crate::backend::view::view_layout::ViewLayout;
-use crate::backend::view::view_lifecycle::ViewLifecycle;
+use crate::backend::view_driver::browsing_data::BrowsingData;
+use crate::backend::view_driver::view_focus::ViewFocus;
+use crate::backend::view_driver::view_layout::ViewLayout;
+use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
 use crate::error::{Error, Result};
-use crate::view::Color;
-use crate::view::Config;
-use crate::view::Id;
-use crate::view::ParentWindow;
-use crate::view::Placement;
-use crate::view::Visibility;
+use crate::hosted_page::view::Color;
+use crate::hosted_page::view::Config;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::ParentWindow;
+use crate::hosted_page::view::Placement;
+use crate::hosted_page::view::Visibility;
 
 impl ViewLifecycle for MockPlatform {
     fn create(
@@ -151,8 +151,8 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::view::Bounds;
-    use crate::view::Kind;
+    use crate::hosted_page::view::Bounds;
+    use crate::hosted_page::view::Kind;
 
     fn config() -> Config {
         let bounds = Bounds {
