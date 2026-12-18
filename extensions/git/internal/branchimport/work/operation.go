@@ -1,4 +1,4 @@
-package branchimport
+package work
 
 type Operation interface {
 	SaveState(state string)

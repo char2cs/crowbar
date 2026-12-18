@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -43,21 +44,21 @@ func (s *Service) RemoteBranches(
 
 func (s *Service) choicesFor(
 	repo string,
-	known roster,
-) (choices []choice) {
+	known plan.Roster,
+) (choices []plan.Choice) {
 	protected := s.deps.Forge.ProtectedBranches(repo)
 	defaultBranch := s.deps.Defaults.DefaultBranch(repo)
 	if !slices.Contains(protected, defaultBranch) {
 		protected = append(slices.Clone(protected), defaultBranch)
 	}
-	imported := known.branches()
+	imported := known.Branches()
 	branches, err := s.deps.Remotes.RemoteBranches(repo, protected, imported)
 	if err != nil {
 		s.warn(err)
-		return []choice{unavailable(labelUnreachable)}
+		return []plan.Choice{unavailable(labelUnreachable)}
 	}
 	if len(branches) == 0 {
-		return []choice{unavailable(labelNoBranches)}
+		return []plan.Choice{unavailable(labelNoBranches)}
 	}
 	blocked := slices.Concat(protected, imported)
 	base := s.pullBases(repo)
@@ -65,27 +66,27 @@ func (s *Service) choicesFor(
 		return slices.Contains(blocked, branch)
 	}
 	for _, branch := range branches {
-		parents := len(ancestorsOf(branch.Name, defaultBranch, base, stop))
+		parents := len(plan.AncestorsOf(branch.Name, defaultBranch, base, stop))
 		choices = append(choices, choiceOf(branch, parents))
 	}
 	return choices
 }
 
-func unavailable(label string) choice {
-	return choice{Label: label}
+func unavailable(label string) plan.Choice {
+	return plan.Choice{Label: label}
 }
 
 func choiceOf(
 	branch worktree.RemoteBranch,
 	parents int,
-) choice {
+) plan.Choice {
 	switch {
 	case branch.Protected:
-		return choice{Value: branch.Name, Label: branch.Name, Icon: pointer(iconProtected)}
+		return plan.Choice{Value: branch.Name, Label: branch.Name, Icon: pointer(iconProtected)}
 	case branch.Imported:
-		return choice{Value: branch.Name, Label: branch.Name, Icon: pointer(iconImported)}
+		return plan.Choice{Value: branch.Name, Label: branch.Name, Icon: pointer(iconImported)}
 	}
-	return choice{Value: branch.Name, Label: hintedLabel(branch.Name, parents), Enabled: true}
+	return plan.Choice{Value: branch.Name, Label: hintedLabel(branch.Name, parents), Enabled: true}
 }
 
 func hintedLabel(
@@ -103,4 +104,13 @@ func hintedLabel(
 
 func pointer(value string) *string {
 	return &value
+}
+
+const remoteBranchesAction = "git.remote-branches"
+
+func (s *Service) Actions() map[string]guest.ActionFunc {
+	return map[string]guest.ActionFunc{
+		plan.DetachAction:    s.Detach,
+		remoteBranchesAction: s.RemoteBranches,
+	}
 }

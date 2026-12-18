@@ -1,7 +1,7 @@
 package forge
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
@@ -32,7 +32,7 @@ func NewChecker(
 	return forge.NewChecker(runnerExec{runner: exec}, sink)
 }
 
-func (i *Instance) BranchImport() branchimport.Forge {
+func (i *Instance) BranchImport() repo.Forge {
 	return i.forge
 }
 

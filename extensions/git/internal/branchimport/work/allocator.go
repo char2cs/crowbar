@@ -1,4 +1,4 @@
-package branchimport
+package work
 
 type Allocator interface {
 	AllocatePath(

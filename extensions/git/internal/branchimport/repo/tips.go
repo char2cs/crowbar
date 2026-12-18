@@ -1,4 +1,4 @@
-package branchimport
+package repo
 
 type Tips interface {
 	LocalTip(

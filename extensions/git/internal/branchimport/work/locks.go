@@ -1,4 +1,4 @@
-package branchimport
+package work
 
 import "github.com/char2cs/crowbar/extensions/git/internal/lock"
 

@@ -1,6 +1,6 @@
-package branchimport
+package plan
 
-type choice struct {
+type Choice struct {
 	Value   string  `json:"value"`
 	Label   string  `json:"label"`
 	Icon    *string `json:"icon"`

@@ -10,12 +10,14 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -184,7 +186,7 @@ func (w *world) Start(
 	folderKey *string,
 	thread *string,
 ) (
-	operation branchimport.Operation,
+	operation work.Operation,
 	err error,
 ) {
 	if w.startErr != nil {
@@ -416,4 +418,275 @@ func requireKind(
 	}
 	expect(t, "error kind", failure.Kind, kind)
 	return failure.Message
+}
+
+type failureCase struct {
+	name        string
+	cause       error
+	holder      worktree.Holder
+	wantReason  string
+	wantActions []string
+	wantKind    guest.ErrorKind
+}
+
+func (c failureCase) run(t *testing.T) {
+	w := newWorld()
+	w.createErr[feature] = c.cause
+	w.holders[feature] = c.holder
+	key := worktreeKey(feature)
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	requireKind(t, err, c.wantKind)
+	stored := w.get(key)
+	expect(t, "phase", stored.Spec.State.Phase, record.PhaseFailed)
+	expect(t, "reason", stored.Spec.State.Detail, c.wantReason)
+	expectDeep(t, "pushed actions", w.pushed(key), c.wantActions)
+	expectDeep(t, "operation failures", w.failed, []string{c.wantReason})
+}
+
+func TestImportFailureShapesTheRow(t *testing.T) {
+	cases := []failureCase{
+		{
+			name:        "an unexplained failure offers retry",
+			cause:       errBoom,
+			wantReason:  "boom",
+			wantActions: []string{"git.retry"},
+			wantKind:    guest.KindFailed,
+		},
+		{
+			name:        "a branch that exists",
+			cause:       &worktree.BranchExistsError{Branch: feature, Cause: errBoom},
+			wantReason:  "branch feat/x already exists",
+			wantActions: []string{"git.retry"},
+			wantKind:    guest.KindFailed,
+		},
+		{
+			name:        "a missing grant",
+			cause:       guest.NeedsApproval("process:git"),
+			wantReason:  "needs approval",
+			wantActions: []string{"git.retry"},
+			wantKind:    guest.KindNeedsApproval,
+		},
+		{
+			name:        "held by a checkout inside the Space",
+			cause:       errBoom,
+			holder:      worktree.Holder{Kind: worktree.HeldByExternal, Path: "/work/other"},
+			wantReason:  "branch feat/x is checked out at /work/other",
+			wantActions: []string{"git.detach"},
+			wantKind:    guest.KindFailed,
+		},
+		{
+			name:        "held by the main checkout",
+			cause:       errBoom,
+			holder:      worktree.Holder{Kind: worktree.HeldByHome, Path: repoPath},
+			wantReason:  "branch feat/x is checked out at /work/app",
+			wantActions: []string{"git.detach"},
+			wantKind:    guest.KindFailed,
+		},
+		{
+			name:       "held by a checkout outside the Space",
+			cause:      errBoom,
+			holder:     worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"},
+			wantReason: "held outside this Space",
+			wantKind:   guest.KindFailed,
+		},
+		{
+			name:        "held by another Crowbar workspace",
+			cause:       errBoom,
+			holder:      worktree.Holder{Kind: worktree.HeldByManaged, Path: "/home/u/.crowbar/spaces/x"},
+			wantReason:  "branch is checked out in another Crowbar workspace",
+			wantActions: []string{"git.retry"},
+			wantKind:    guest.KindFailed,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestImportRetryClearsTheRepairActions(t *testing.T) {
+	w := newWorld()
+	w.createErr[feature] = errBoom
+	key := worktreeKey(feature)
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err == nil {
+		t.Fatal("first import succeeded")
+	}
+	delete(w.createErr, feature)
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	expect(t, "pushed actions", len(w.pushed(key)), 0)
+	expect(t, "phase", w.get(key).Spec.State.Phase, record.PhaseReady)
+}
+
+func TestImportLocksAFailedHeldBranch(t *testing.T) {
+	w := newWorld()
+	w.createErr[feature] = errBoom
+	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"}
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature, Lock: true})
+	requireKind(t, err, guest.KindFailed)
+	expect(t, "locks", len(w.locks), 1)
+	expect(t, "locked owner", w.locks[0].Owner, worktreeKey(feature))
+}
+
+func TestImportKeepsTheFailureWhenTheFailedRowCannotBeSaved(t *testing.T) {
+	w := newWorld()
+	w.createErr[feature] = errBoom
+	w.upsertFailAt = map[string]bool{"failed": true}
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	requireKind(t, err, guest.KindFailed)
+	expect(t, "warnings", len(w.warnings) > 0, true)
+}
+
+type nestCase struct {
+	name       string
+	links      []forge.PRLink
+	seeded     map[string]string
+	branch     string
+	wantParent map[string]string
+	wantMinted []string
+}
+
+func (c nestCase) run(t *testing.T) {
+	w := newWorld()
+	w.links = c.links
+	for branch, key := range c.seeded {
+		w.place(branch, key)
+	}
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: c.branch}); err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	for branch, parent := range c.wantParent {
+		expect(t, "parent of "+branch, deref(w.get(worktreeKey(branch)).Spec.Parent), parent)
+	}
+	assertMinted(t, w, c.wantMinted)
+}
+
+func assertMinted(
+	t *testing.T,
+	w *world,
+	wantKeys []string,
+) {
+	t.Helper()
+	var wantThreads []string
+	for _, key := range wantKeys {
+		wantThreads = append(wantThreads, space+":"+key)
+		minted := deref(w.get(key).Spec.ForThread)
+		expect(t, "base owns a minted thread", minted != "" && minted != pending, true)
+	}
+	expect(t, "threads", slices.Equal(w.threads, wantThreads), true)
+}
+
+func TestImportNestsUnderTheOpenPullRequestBases(t *testing.T) {
+	cases := []nestCase{
+		{
+			name:       "no pull request",
+			branch:     "feat/b",
+			wantParent: map[string]string{"feat/b": repoKey},
+		},
+		{
+			name:       "base is the default branch",
+			links:      []forge.PRLink{{Head: "feat/b", Base: main}},
+			branch:     "feat/b",
+			wantParent: map[string]string{"feat/b": repoKey},
+		},
+		{
+			name:       "base is not imported yet",
+			links:      []forge.PRLink{{Head: "feat/b", Base: "feat/a"}, {Head: "feat/a", Base: main}},
+			branch:     "feat/b",
+			wantParent: map[string]string{"feat/b": worktreeKey("feat/a"), "feat/a": repoKey},
+			wantMinted: []string{worktreeKey("feat/a")},
+		},
+		{
+			name:       "base is already imported",
+			links:      []forge.PRLink{{Head: "feat/b", Base: "feat/a"}},
+			seeded:     map[string]string{"feat/a": "repo:/work/app/wt:/elsewhere/a"},
+			branch:     "feat/b",
+			wantParent: map[string]string{"feat/b": "repo:/work/app/wt:/elsewhere/a"},
+		},
+		{
+			name: "two bases are created root first",
+			links: []forge.PRLink{
+				{Head: "feat/c", Base: "feat/b"},
+				{Head: "feat/b", Base: "feat/a"},
+				{Head: "feat/a", Base: main},
+			},
+			branch: "feat/c",
+			wantParent: map[string]string{
+				"feat/c": worktreeKey("feat/b"),
+				"feat/b": worktreeKey("feat/a"),
+				"feat/a": repoKey,
+			},
+			wantMinted: []string{worktreeKey("feat/a"), worktreeKey("feat/b")},
+		},
+		{
+			name:       "a cycle of bases stops at the first repeat",
+			links:      []forge.PRLink{{Head: "feat/a", Base: "feat/b"}, {Head: "feat/b", Base: "feat/a"}},
+			branch:     "feat/a",
+			wantParent: map[string]string{"feat/a": worktreeKey("feat/b"), "feat/b": repoKey},
+			wantMinted: []string{worktreeKey("feat/b")},
+		},
+		{
+			name:       "a pull request without a base is ignored",
+			links:      []forge.PRLink{{Head: "feat/b"}},
+			branch:     "feat/b",
+			wantParent: map[string]string{"feat/b": repoKey},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestImportKeepsGoingWhenABaseFails(t *testing.T) {
+	w := newWorld()
+	w.links = []forge.PRLink{{Head: "feat/b", Base: "feat/a"}}
+	w.createErr["feat/a"] = errBoom
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	base := w.get(worktreeKey("feat/a"))
+	expect(t, "base phase", string(base.Spec.State.Phase), "failed")
+	expect(t, "base owns a thread", deref(base.Spec.ForThread) != "", true)
+	expectDeep(t, "base actions", w.pushed(base.Spec.Key), []string{"git.retry"})
+	expect(t, "branch parent", deref(w.get(worktreeKey("feat/b")).Spec.Parent), base.Spec.Key)
+}
+
+func TestImportSkipsABaseWhoseThreadCannotBeMade(t *testing.T) {
+	w := newWorld()
+	w.links = []forge.PRLink{{Head: "feat/b", Base: "feat/a"}}
+	w.threadErr = errBoom
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	expect(t, "base thread", deref(w.get(worktreeKey("feat/a")).Spec.ForThread), "")
+	expect(t, "warned", len(w.warnings) > 0, true)
+}
+
+func TestImportSkipsABaseWhosePathCannotBeAllocated(t *testing.T) {
+	w := newWorld()
+	w.links = []forge.PRLink{{Head: "feat/b", Base: "feat/a"}}
+	w.allocateFailFor = "feat-a"
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	expect(t, "base folder", w.get(worktreeKey("feat/a")).ID, "")
+	expect(t, "branch parent", deref(w.get(worktreeKey("feat/b")).Spec.Parent), repoKey)
+}
+
+func TestTheRosterCountsWorktreesAndHeldBranchesButNotTheRepoOrOtherRepos(t *testing.T) {
+	w := newWorld()
+	w.remote = []string{"feat/wt", "feat/held", "feat/other", "feat/free"}
+	w.place("feat/wt", "repo:/work/app/wt:/elsewhere/wt")
+	w.place("ignored label", "repo:/work/app/branch:feat/held")
+	w.place("feat/other", "repo:/work/lib/wt:/elsewhere/other")
+	w.place("feat/free", owner.RepoKey(repoPath))
+	choices := choicesOf(t, w, repoKey)
+	enabled := map[string]bool{}
+	for _, entry := range choices {
+		enabled[entry.Value] = entry.Enabled
+	}
+	expect(t, "worktree is taken", enabled["feat/wt"], false)
+	expect(t, "held branch is taken", enabled["feat/held"], false)
+	expect(t, "other repository's branch is free", enabled["feat/other"], true)
+	expect(t, "repo row's label is not a branch", enabled["feat/free"], true)
 }

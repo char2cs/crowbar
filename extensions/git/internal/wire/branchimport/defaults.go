@@ -3,7 +3,7 @@ package branchimport
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/env"
 )
 
 const (
@@ -15,7 +15,7 @@ type defaults struct {
 	git Git
 }
 
-func NewDefaults(git Git) branchimport.Defaults {
+func NewDefaults(git Git) env.Defaults {
 	return defaults{git: git}
 }
 
