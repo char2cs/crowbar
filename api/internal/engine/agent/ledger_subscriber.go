@@ -12,14 +12,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type ledgerSubscriber struct {
-	threads  *snapshot.Threads
-	feed     *snapshot.Feed
+	threads  *store.Threads
+	feed     *feed.Feed
 	unviewed *lifecycle.UnviewedEnd
 	moves    *lifecycle.DueWatch
 	running  *thread.LiveRunning
@@ -46,26 +48,26 @@ func newLedgerSubscriber(
 func (s ledgerSubscriber) Changed(
 	threadID string,
 	rows []ledger.Row,
-	state ledger.State,
+	stateValue ledger.State,
 ) {
 	ctx := context.Background()
-	flip := s.threads.ApplyLedger(ctx, threadID, snapshot.LedgerChange{
-		Facts: snapshot.FactsOf(state),
-		Moved: movedTurn(rows, state),
+	flip := s.threads.ApplyLedger(ctx, threadID, state.LedgerChange{
+		Facts: state.FactsOf(stateValue),
+		Moved: movedTurn(rows, stateValue),
 	})
-	s.track(threadID, state)
+	s.track(threadID, stateValue)
 	s.announceBusy(ctx, threadID, flip)
 	s.feed.Appended(threadID, rows)
-	s.unviewed.Changed(threadID, state)
+	s.unviewed.Changed(threadID, stateValue)
 	if !movedRows(rows) {
-		s.moves.Changed(threadID, state)
+		s.moves.Changed(threadID, stateValue)
 	}
 }
 
 func (s ledgerSubscriber) announceBusy(
 	ctx context.Context,
 	threadID string,
-	flip snapshot.BusyFlip,
+	flip store.BusyFlip,
 ) {
 	if !flip.Flipped {
 		return

@@ -3,11 +3,11 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 )
 
 type threadContexts struct {
-	handoff *snapshot.Handoff
+	handoff *handoff.Handoff
 }
 
 func (t threadContexts) Context(

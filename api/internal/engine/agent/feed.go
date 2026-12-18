@@ -5,14 +5,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 )
 
 type Feed struct {
-	threads   *snapshot.Threads
-	feed      *snapshot.Feed
-	telemetry *snapshot.Telemetry
-	handoff   *snapshot.Handoff
+	threads   *store.Threads
+	feed      *feed.Feed
+	telemetry *telemetry.Telemetry
+	handoff   *handoff.Handoff
 	surface   *lifecycle.CapabilitiesTelemetry
 }
 

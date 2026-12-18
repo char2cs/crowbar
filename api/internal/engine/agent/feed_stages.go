@@ -3,18 +3,21 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 )
 
 const feedCapacity = 1024
 
 type feedStages struct {
-	telemetry     *snapshot.Telemetry
-	fanout        *snapshot.Fanout
-	feed          *snapshot.Feed
-	frames        *snapshot.Frames
-	conversations *snapshot.ConversationAssembler
-	handoff       *snapshot.Handoff
+	telemetry     *telemetry.Telemetry
+	fanout        *telemetry.Fanout
+	feed          *feed.Feed
+	frames        *feed.Frames
+	conversations *conversation.Assembler
+	handoff       *handoff.Handoff
 }
 
 func newFeedStages(
@@ -23,14 +26,14 @@ func newFeedStages(
 	root *stages,
 	presence threadLookup,
 ) feedStages {
-	fanout := snapshot.NewFanout(feedCapacity)
-	feed := snapshot.NewFeed(
+	fanout := telemetry.NewFanout(feedCapacity)
+	feedValue := feed.NewFeed(
 		presence,
 		feedLedger{ledger: ports.Ledger, reader: ports.LedgerReader, window: ports.LedgerWindow},
 		ports.Blobs,
 		feedDrafts{root: root},
 	)
-	conversations := snapshot.NewConversationAssembler(
+	conversations := conversation.NewAssembler(
 		presence,
 		root.transcript.turns,
 		ports.Ledger,
@@ -38,11 +41,11 @@ func newFeedStages(
 		ports.HandoffTexts.ResumeWrapper(),
 	)
 	return feedStages{
-		telemetry:     snapshot.NewTelemetry(ctx, ports.ChatTelemetry),
+		telemetry:     telemetry.NewTelemetry(ctx, ports.ChatTelemetry),
 		fanout:        fanout,
-		feed:          feed,
-		frames:        snapshot.NewFrames(feed, fanout, ports.Now),
+		feed:          feedValue,
+		frames:        feed.NewFrames(feedValue, fanout, ports.Now),
 		conversations: conversations,
-		handoff:       snapshot.NewHandoff(conversations, ports.PlacementTree, ports.HandoffTexts.Lineage()),
+		handoff:       handoff.NewHandoff(conversations, ports.PlacementTree, ports.HandoffTexts.Lineage()),
 	}
 }

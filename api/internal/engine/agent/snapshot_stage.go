@@ -1,18 +1,19 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/runstate"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 )
 
 func newSnapshot(
 	ports Ports,
 	root *stages,
-) *snapshot.Threads {
-	return snapshot.NewThreads(
+) *store.Threads {
+	return store.NewThreads(
 		ports.Now().UnixMicro(),
 		root.records,
 		ports.LedgerReader,
-		snapshot.Runtime{
+		runstate.Runtime{
 			Phases:    root.live.phases,
 			Waits:     terminalWaits{termwait: root.termwait},
 			Runners:   root.live.table,

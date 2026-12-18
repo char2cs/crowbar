@@ -11,7 +11,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
@@ -43,12 +47,12 @@ type Stages struct {
 	Injections     *prompt.Injections
 	Thread         *thread.Thread
 	Capabilities   *lifecycle.CapabilitiesContext
-	Telemetry      *snapshot.Telemetry
-	Fanout         *snapshot.Fanout
-	Feed           *snapshot.Feed
-	Frames         *snapshot.Frames
-	Conversations  *snapshot.ConversationAssembler
-	Handoff        *snapshot.Handoff
+	Telemetry      *telemetry.Telemetry
+	Fanout         *telemetry.Fanout
+	Feed           *feed.Feed
+	Frames         *feed.Frames
+	Conversations  *conversation.Assembler
+	Handoff        *handoff.Handoff
 	Ingest         *transcript.Ingest
 	Hook           *transcript.IngestHook
 	Termwait       *prompt.Termwait
@@ -72,7 +76,7 @@ type Stages struct {
 	Answer         *prompt.AnswerChoice
 	WaitAnswer     *prompt.TermwaitAnswer
 	WaitCommands   *prompt.TermwaitCommands
-	Snapshot       *snapshot.Threads
+	Snapshot       *store.Threads
 	Records        *thread.RecordStore
 }
 

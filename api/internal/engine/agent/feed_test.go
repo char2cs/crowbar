@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 )
 
 func TestFeedSnapshot_ReturnsTheThreadWithItsLiveState(t *testing.T) {
@@ -101,8 +101,8 @@ func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {
 	defer cancel()
 	frames, err := w.agent.Feed().Subscribe(ctx, "t1", 0, 1000)
 	require.NoError(t, err)
-	for frame := range frames {
-		if frame.Type == snapshot.FrameReady {
+	for frameValue := range frames {
+		if frameValue.Type == frame.Ready {
 			break
 		}
 	}
@@ -112,11 +112,11 @@ func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {
 	_, _, err = w.ledger.Append(ctx, "t1", row)
 
 	require.NoError(t, err)
-	frame := <-frames
-	for frame.Type == snapshot.FrameLive {
-		frame = <-frames
+	frameValue := <-frames
+	for frameValue.Type == frame.Live {
+		frameValue = <-frames
 	}
-	assert.Equal(t, snapshot.FrameRow, frame.Type)
-	require.NotNil(t, frame.Row)
-	assert.Equal(t, ledger.KindMove, frame.Row.Kind)
+	assert.Equal(t, frame.Row, frameValue.Type)
+	require.NotNil(t, frameValue.Row)
+	assert.Equal(t, ledger.KindMove, frameValue.Row.Kind)
 }
