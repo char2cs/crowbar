@@ -65,6 +65,18 @@ describe('SidebarToastOverlay with the sidebar open', () => {
     expect(document.querySelectorAll('[data-slot="toast-title"]')).toHaveLength(3)
   })
 
+  it('keeps a loading toast icon moving under reduced motion', () => {
+    render(<SidebarToastOverlay sidebarOpen sidebarSide="left" />)
+
+    act(() => {
+      track(toastManager.add({ title: 'Working', type: 'loading', timeout: 0 }))
+    })
+
+    expect(document.querySelector('[data-slot="toast-icon"]')).toHaveAttribute(
+      'data-essential-motion',
+    )
+  })
+
   it('spends the remaining slots on the NEWEST transient toasts', () => {
     render(<SidebarToastOverlay sidebarOpen sidebarSide="left" />)
 

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
-import type { Position, Range } from '@/features/editor/types/editor'
+import type { Position } from '@/features/editor/types/position'
+import type { Range } from '@/features/editor/types/range'
 import { createSelectors } from '@/utils/zustand-selectors'
 
 interface EditorViewState {

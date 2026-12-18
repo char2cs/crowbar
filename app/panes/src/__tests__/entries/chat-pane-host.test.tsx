@@ -110,14 +110,10 @@ describe('ChatPaneHost', () => {
   })
 
   it('draws no header over a draft, and asks the shell to dismiss it', () => {
+    const draftPane = { chatId: 'draft-1', runnerId: null, projectId: 'p1', workspaceId: 'ws-1' }
     windowPaneStore.setState((state) => {
       Object.assign(state, initialViewState())
-      fillPane(state, ROOT_PANE_ID, {
-        chatId: 'draft-1',
-        runnerId: null,
-        projectId: 'p1',
-        workspaceId: 'ws-1',
-      })
+      fillPane(state, ROOT_PANE_ID, draftPane)
       return state
     })
     chatSession.setState({ chatId: 'draft-1', active: true, surface: 'modal' })

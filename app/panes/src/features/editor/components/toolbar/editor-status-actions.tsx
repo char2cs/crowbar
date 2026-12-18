@@ -7,7 +7,7 @@ import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { setSyntaxHighlightingFilePath } from '@/features/editor/extensions/builtin/syntax-highlighting'
 import { isMarkdownPath } from '@/features/editor/markdown/plate/is-markdown-path'
 import { MarkdownViewToggle } from '@/features/editor/markdown/plate/markdown-view-toggle'
-import type { Position } from '@/features/editor/types/editor'
+import type { Position } from '@/features/editor/types/position'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import {
   getAllLanguages,
