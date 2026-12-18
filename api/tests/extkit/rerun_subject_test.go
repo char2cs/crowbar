@@ -16,8 +16,7 @@ import (
 )
 
 const (
-	caseWindow  = 3 * time.Minute
-	stuckWindow = 20 * time.Second
+	caseWindow = 3 * time.Minute
 )
 
 func samplePackage(

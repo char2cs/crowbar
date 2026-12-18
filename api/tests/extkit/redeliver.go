@@ -51,26 +51,11 @@ func (s *HarnessSession) Redeliver(
 		return fmt.Errorf("redeliver: %w", err)
 	}
 	for _, event := range subject.Events {
-		if eventErr := s.redeliverRetiring(ctx, subject, event); eventErr != nil {
+		if eventErr := s.redeliverEvent(ctx, subject, event); eventErr != nil {
 			err = errors.Join(err, fmt.Errorf("redeliver %s: %w", event, eventErr))
 		}
 	}
 	return err
-}
-
-func (s *HarnessSession) redeliverRetiring(
-	ctx context.Context,
-	subject RerunSubject,
-	event string,
-) (
-	err error,
-) {
-	keep, err := s.spaceIDs(ctx)
-	if err != nil {
-		return err
-	}
-	err = s.redeliverEvent(ctx, subject, event)
-	return errors.Join(err, s.retireSpaces(ctx, keep))
 }
 
 func (s *HarnessSession) redeliverEvent(

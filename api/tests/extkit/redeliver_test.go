@@ -33,10 +33,3 @@ func TestRedeliver(t *testing.T) {
 		})
 	}
 }
-
-func TestRedeliverLeavesNoSpaceOpen(t *testing.T) {
-	ctx, session, subject := fakeSubject(t, "")
-	subject.Events = []string{"space.opened", "thread.created"}
-	require.NoError(t, session.Redeliver(ctx, subject))
-	require.Empty(t, readWorld(t, session).Spaces)
-}
