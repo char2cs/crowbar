@@ -1,6 +1,8 @@
-package folder
+package create
 
 import (
+	"math"
+
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -8,6 +10,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 )
+
+const (
+	spaceParam  = "id"
+	appendIndex = math.MaxInt32
+	pathFolders = "/spaces/:id/folders"
+)
+
+func Register(
+	guarded *gin.RouterGroup,
+	folders usecase.Usecase,
+) {
+	guarded.POST(pathFolders, create(folders.Writer))
+}
 
 func create(
 	writer usecase.Writer,

@@ -1,4 +1,4 @@
-package folder
+package tree
 
 import "github.com/char2cs/crowbar/api/internal/app/model"
 

@@ -1,8 +1,9 @@
-package folder
+package patch
 
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -11,6 +12,20 @@ import (
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
+
+const (
+	spaceParam  = "id"
+	appendIndex = math.MaxInt32
+	folderParam = "fid"
+	pathFolder  = "/spaces/:id/folders/:fid"
+)
+
+func Register(
+	guarded *gin.RouterGroup,
+	folders usecase.Usecase,
+) {
+	guarded.PATCH(pathFolder, patch(folders.Reader, folders.Writer, folders.Arranger))
+}
 
 func patch(
 	reader usecase.Reader,
@@ -93,4 +108,15 @@ func parentOf(
 		}
 	}
 	return "", fmt.Errorf("folder %s: %w", id, problem.ErrNotFound)
+}
+
+func indexOf(
+	order *int,
+) (
+	index int,
+) {
+	if order == nil {
+		return appendIndex
+	}
+	return *order
 }

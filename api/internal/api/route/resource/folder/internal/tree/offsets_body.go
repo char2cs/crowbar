@@ -1,4 +1,4 @@
-package folder
+package tree
 
 type offsetsBody struct {
 	Folders int64 `json:"folders"`

@@ -1,4 +1,4 @@
-package folder
+package patch
 
 type patchBody struct {
 	Name     *string `json:"name"`

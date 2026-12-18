@@ -1,4 +1,4 @@
-package folder
+package tree
 
 import (
 	"github.com/gin-gonic/gin"
@@ -7,6 +7,18 @@ import (
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
 )
+
+const (
+	spaceParam = "id"
+	pathTree   = "/spaces/:id/tree"
+)
+
+func Register(
+	guarded *gin.RouterGroup,
+	folders usecase.Usecase,
+) {
+	guarded.GET(pathTree, tree(folders.Reader))
+}
 
 func tree(
 	reader usecase.Reader,

@@ -1,4 +1,4 @@
-package folder
+package create
 
 type createBody struct {
 	ID       string `json:"id"`
