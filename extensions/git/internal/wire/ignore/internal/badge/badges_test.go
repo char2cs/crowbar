@@ -1,4 +1,4 @@
-package ignore_test
+package badge_test
 
 import (
 	"errors"
@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
 )
 
 type outcome = cm.Result[witdecorations.Error, struct{}, witdecorations.Error]
@@ -63,7 +63,7 @@ func repoFolders() *folders {
 
 func TestBadgesSetShowsTheWarningOnTheRepoRow(t *testing.T) {
 	display := &screen{}
-	badges := wire.NewBadges(repoFolders(), display.imports())
+	badges := badge.NewBadges(repoFolders(), display.imports())
 	badge := ignore.Badge{Icon: ignore.IconWarning, Tone: ignore.ToneNegative, Tooltip: "too many patterns"}
 	if err := badges.Set("space", "repo:/r", badge); err != nil {
 		t.Fatalf("set: %v", err)
@@ -82,7 +82,7 @@ func TestBadgesSetShowsTheWarningOnTheRepoRow(t *testing.T) {
 
 func TestBadgesClearRemovesTheRowBadges(t *testing.T) {
 	display := &screen{}
-	if err := wire.NewBadges(repoFolders(), display.imports()).Clear("space", "repo:/r"); err != nil {
+	if err := badge.NewBadges(repoFolders(), display.imports()).Clear("space", "repo:/r"); err != nil {
 		t.Fatalf("clear: %v", err)
 	}
 	want := []shown{{target: types.TargetFolder("f1"), surface: "row.badges"}}
@@ -112,7 +112,7 @@ func (tc badgeFailureCase) check(
 }
 
 func (tc badgeFailureCase) run(t *testing.T) {
-	badges := wire.NewBadges(tc.folders, tc.display.imports())
+	badges := badge.NewBadges(tc.folders, tc.display.imports())
 	tc.check(t, badges.Set("space", "repo:/r", ignore.Badge{}))
 	tc.check(t, badges.Clear("space", "repo:/r"))
 }
@@ -127,4 +127,32 @@ func TestBadgesFailWhenTheFolderOrTheHostFails(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+type folders struct {
+	listed  []hostfolder.Folder
+	pushed  []patternPush
+	failure error
+}
+
+func (f *folders) List(space string) (
+	listed []hostfolder.Folder,
+	err error,
+) {
+	return f.listed, f.failure
+}
+
+func (f *folders) SetIgnorePatterns(
+	space string,
+	key string,
+	patterns []string,
+) error {
+	f.pushed = append(f.pushed, patternPush{space: space, key: key, patterns: patterns})
+	return f.failure
+}
+
+type patternPush struct {
+	space    string
+	key      string
+	patterns []string
 }
