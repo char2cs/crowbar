@@ -11,7 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const chatScopePrefix = "chat:"
+const (
+	chatScopePrefix = "chat:"
+	operationsScope = "operations"
+)
 
 func (e *fakeEngine) routeCauses(
 	mux *http.ServeMux,
@@ -100,12 +103,35 @@ func (e *fakeEngine) openStream(
 	if conn.ReadJSON(&sub) != nil {
 		return
 	}
+	if sub["scope"] == operationsScope {
+		e.streamOperations(conn)
+		return
+	}
 	e.viewed(sub["scope"])
 	frame := `{"event":"snapshot"}`
 	if e.bug == refuseBug {
 		frame = `{"t":"closed"}`
 	}
 	_ = conn.WriteMessage(websocket.TextMessage, []byte(frame))
+}
+
+func (e *fakeEngine) streamOperations(
+	conn *websocket.Conn,
+) {
+	if e.bug == closeOpsBug {
+		_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"t":"closed"}`))
+		return
+	}
+	for _, frame := range e.operationFrames() {
+		if conn.WriteMessage(websocket.TextMessage, []byte(frame)) != nil {
+			return
+		}
+	}
+	for {
+		if _, _, err := conn.ReadMessage(); err != nil {
+			return
+		}
+	}
 }
 
 func (e *fakeEngine) viewed(

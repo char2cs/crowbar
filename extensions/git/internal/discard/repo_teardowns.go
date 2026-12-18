@@ -2,16 +2,28 @@ package discard
 
 import "slices"
 
-func (s *Service) repoOf(req RepoRequest) (
+func (s *Service) folderOf(req RepoRequest) (
 	all []Folder,
-	repo Folder,
+	held Folder,
 	err error,
 ) {
 	all, err = s.listAll(req.Space)
 	if err != nil {
 		return nil, Folder{}, err
 	}
-	repo, err = find(all, req.Key)
+	held, err = find(all, req.Key)
+	if err != nil {
+		return nil, Folder{}, err
+	}
+	return all, held, nil
+}
+
+func (s *Service) repoOf(req RepoRequest) (
+	all []Folder,
+	repo Folder,
+	err error,
+) {
+	all, repo, err = s.folderOf(req)
 	if err != nil {
 		return nil, Folder{}, err
 	}

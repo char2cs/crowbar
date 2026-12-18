@@ -26,23 +26,34 @@ import (
 )
 
 const (
-	engineEnv     = "EXTKIT_FAKE_ENGINE"
-	bugEnv        = "EXTKIT_FAKE_BUG"
-	stateFile     = "world.json"
-	addressFile   = "world.sock"
-	ownerID       = "sample"
-	bundledBug    = "bundled="
-	foreignBug    = "foreign"
-	dupBug        = "dup"
-	refuseBug     = "refuse"
-	driftBug      = "drift"
-	shutdownBug   = "shutdown"
-	lateKillBug   = "latekill"
-	staleAction   = "sample.stale"
-	flakyAction   = "sample.flaky"
-	flakyRefusals = 2
-	envelopeOK    = `{"success":true,"data":`
-	envelopeClose = `}`
+	engineEnv       = "EXTKIT_FAKE_ENGINE"
+	bugEnv          = "EXTKIT_FAKE_BUG"
+	stateFile       = "world.json"
+	addressFile     = "world.sock"
+	ownerID         = "sample"
+	bundledBug      = "bundled="
+	foreignBug      = "foreign"
+	dupBug          = "dup"
+	refuseBug       = "refuse"
+	driftBug        = "drift"
+	shutdownBug     = "shutdown"
+	lateKillBug     = "latekill"
+	slowDeleteBug   = "slowdelete"
+	goneDeleteBug   = "gonedelete"
+	stuckDeleteBug  = "stuckdelete"
+	failDeleteBug   = "faildelete"
+	refuseDeleteBug = "refusedelete"
+	closeOpsBug     = "closeops"
+
+	stateAccepted  = "accepted"
+	stateRunning   = "running"
+	stateSucceeded = "succeeded"
+	stateFailed    = "failed"
+	staleAction    = "sample.stale"
+	flakyAction    = "sample.flaky"
+	flakyRefusals  = 2
+	envelopeOK     = `{"success":true,"data":`
+	envelopeClose  = `}`
 )
 
 type fakeFolder struct {
@@ -80,6 +91,7 @@ type fakeWorld struct {
 	Taken     []string
 	Retried   []string
 	Refusals  int
+	Deletions []string
 }
 
 type fakeEngine struct {
@@ -319,6 +331,7 @@ func (e *fakeEngine) routes() http.Handler {
 	mux.HandleFunc("POST /v1/extensions/{id}/{verb}", e.locked(e.power))
 	mux.HandleFunc("GET /v1/spaces", e.locked(e.spaces))
 	mux.HandleFunc("POST /v1/spaces", e.locked(e.openSpace))
+	mux.HandleFunc("DELETE /v1/spaces/{space}", e.locked(e.closeSpace))
 	mux.HandleFunc("GET /v1/spaces/{space}/tree", e.locked(e.tree))
 	mux.HandleFunc("POST /v1/spaces/{space}/threads", e.locked(e.createThread))
 	mux.HandleFunc("GET /v1/spaces/{space}/threads/{thread}", e.locked(e.thread))
@@ -486,6 +499,56 @@ func (e *fakeEngine) openSpace(
 	e.world.Spaces = append(e.world.Spaces, id)
 	e.emit("space.opened", id, "")
 	e.send(w, map[string]string{"id": id})
+}
+
+func (e *fakeEngine) closeSpace(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	if e.bug == refuseDeleteBug {
+		e.refuse(w, http.StatusInternalServerError)
+		return
+	}
+	e.world.Spaces = slices.DeleteFunc(e.world.Spaces, func(id string) bool { return id == r.PathValue("space") })
+	deletion := e.nextID("d")
+	e.world.Deletions = append(e.world.Deletions, deletion)
+	e.commit("")
+	w.WriteHeader(http.StatusAccepted)
+	e.send(w, map[string]any{"operation": map[string]string{"id": deletion, "state": stateAccepted}})
+}
+
+func (e *fakeEngine) operationFrames() (
+	frames []string,
+) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	final := stateSucceeded
+	switch e.bug {
+	case failDeleteBug:
+		final = stateFailed
+	case stuckDeleteBug:
+		final = ""
+	}
+	for _, id := range e.world.Deletions {
+		if e.bug == slowDeleteBug || e.bug == stuckDeleteBug {
+			frames = append(frames, operationFrame(id, stateRunning))
+		}
+		if e.bug == goneDeleteBug {
+			frames = append(frames, fmt.Sprintf(`{"t":"entity","kind":"operation","id":%q,"gone":true}`, id))
+			continue
+		}
+		if final != "" {
+			frames = append(frames, operationFrame(id, final))
+		}
+	}
+	return frames
+}
+
+func operationFrame(
+	id string,
+	state string,
+) string {
+	return fmt.Sprintf(`{"t":"entity","kind":"operation","id":%q,"data":{"id":%q,"state":%q}}`, id, id, state)
 }
 
 func (e *fakeEngine) tree(
