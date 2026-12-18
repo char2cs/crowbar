@@ -7,23 +7,32 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/dispatch"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
 type connection struct {
 	app         *app
-	wire        *wire
-	turns       *turns
+	wire        *wire.Wire
+	turns       *dispatch.Turns
 	running     sync.WaitGroup
 	fatal       chan error
 	exitDelayMS atomic.Int64
+	env         *turn.Env
 }
 
 func newConnection(
 	app *app,
 	out io.Writer,
-) *connection {
-	return &connection{app: app, wire: newWire(out), turns: newTurns(), fatal: make(chan error, 1)}
+) (
+	c *connection,
+) {
+	c = &connection{app: app, wire: wire.NewWire(out), turns: dispatch.NewTurns(), fatal: make(chan error, 1)}
+	c.env = &turn.Env{Wire: c.wire, Ids: app.ids, Pace: app.pace, Sessions: app.sessions, ExitDelayMS: &c.exitDelayMS, Play: dispatch.PlaySteps}
+	return c
 }
 
 func (c *connection) serve(
@@ -32,7 +41,7 @@ func (c *connection) serve(
 ) error {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer c.shutdown(cancel)
-	lines := readLines(ctx, in)
+	lines := wire.ReadLines(ctx, in)
 	for {
 		if finished, err := c.step(ctx, lines); finished {
 			return err
@@ -63,15 +72,15 @@ func (c *connection) step(
 
 func (c *connection) launch(
 	ctx context.Context,
-	t *turn,
-	steps []script.Step,
+	t *turn.Turn,
+	steps []sequence.Step,
 ) {
 	ctx, cancel := context.WithCancelCause(ctx)
-	c.turns.add(t.id, cancel)
+	c.turns.Add(t.ID, cancel)
 	c.spawn(func() error {
-		defer c.turns.remove(t.id)
+		defer c.turns.Remove(t.ID)
 		defer cancel(nil)
-		return runTurn(ctx, t, steps)
+		return dispatch.RunTurn(ctx, t, steps)
 	})
 }
 
@@ -99,7 +108,7 @@ func (c *connection) report(
 func (c *connection) shutdown(
 	cancel context.CancelCauseFunc,
 ) {
-	cancel(errShutdown)
+	cancel(dispatch.ErrShutdown)
 	c.running.Wait()
 }
 
@@ -117,15 +126,15 @@ func (c *connection) route(
 	ctx context.Context,
 	line []byte,
 ) error {
-	received, ok := decodeFrame(line)
+	received, ok := wire.DecodeFrame(line)
 	if !ok {
 		return nil
 	}
-	if received.isResponse() {
-		c.wire.answer(received)
+	if received.IsResponse() {
+		c.wire.Answer(received)
 		return nil
 	}
-	if received.isRequest() {
+	if received.IsRequest() {
 		return c.handle(ctx, received)
 	}
 	return nil
@@ -133,11 +142,11 @@ func (c *connection) route(
 
 func (c *connection) handle(
 	ctx context.Context,
-	request frame,
+	request wire.Frame,
 ) error {
 	handle, known := requestHandlers()[request.Method]
 	if !known {
-		return c.wire.reply(request.ID, map[string]any{})
+		return c.wire.Reply(request.ID, map[string]any{})
 	}
 	return handle(ctx, c, request)
 }

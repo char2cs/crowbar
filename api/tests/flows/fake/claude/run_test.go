@@ -10,14 +10,23 @@ import (
 	"strings"
 	"testing"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/session"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 type rig struct {
-	env      Environment
-	receiver *hookReceiver
-	out      *watchedBuffer
-	sleeper  *recordedSleeper
+	env      host.Environment
+	receiver *testkit.HookReceiver
+	out      *testkit.WatchedBuffer
+	sleeper  *testkit.RecordedSleeper
 	root     string
 }
 
@@ -28,7 +37,7 @@ func newRig(
 	stdin io.Reader,
 ) *rig {
 	t.Helper()
-	receiver := &hookReceiver{replies: map[string][]string{}, seen: make(chan string, 64)}
+	receiver := &testkit.HookReceiver{Replies: map[string][]string{}, Seen: make(chan string, 64)}
 	server := httptest.NewServer(receiver)
 	t.Cleanup(server.Close)
 	root := t.TempDir()
@@ -37,7 +46,7 @@ func newRig(
 	home := filepath.Join(root, "home")
 	require.NoError(t, os.MkdirAll(home, 0o700))
 	registrations := map[string][]map[string]any{}
-	for event, route := range hookRoutes() {
+	for event, route := range testkit.HookRoutes() {
 		if event == "statusLine" {
 			continue
 		}
@@ -48,11 +57,11 @@ func newRig(
 	require.NoError(t, err)
 	settingsPath := filepath.Join(root, "settings.json")
 	require.NoError(t, os.WriteFile(settingsPath, document, 0o600))
-	out := newWatchedBuffer()
-	sleeper := &recordedSleeper{}
-	env := Environment{
+	out := testkit.NewWatchedBuffer()
+	sleeper := &testkit.RecordedSleeper{}
+	env := host.Environment{
 		Args:    append([]string{"--settings", settingsPath}, args...),
-		Lookup:  lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": home}),
+		Lookup:  flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": home}).Lookup,
 		Cwd:     filepath.Join(root, "ws"),
 		Stdin:   stdin,
 		Stdout:  out,
@@ -61,12 +70,12 @@ func newRig(
 	return &rig{env: env, receiver: receiver, out: out, sleeper: sleeper, root: root}
 }
 
-func (r *rig) events() (
+func (r *rig) Events() (
 	names []string,
 ) {
-	r.receiver.mutex.Lock()
-	defer r.receiver.mutex.Unlock()
-	for _, body := range r.receiver.bodies {
+	r.receiver.Mutex.Lock()
+	defer r.receiver.Mutex.Unlock()
+	for _, body := range r.receiver.Bodies {
 		var decoded map[string]any
 		if json.Unmarshal([]byte(body), &decoded) == nil {
 			name, _ := decoded["hook_event_name"].(string)
@@ -97,7 +106,7 @@ func TestRunAnswersTheCliQueries(t *testing.T) {
 
 func TestRunFailsWithoutAScript(t *testing.T) {
 	r := newRig(t, "steps:\n  - {do: sleep, ms: 1}\n", nil, strings.NewReader(""))
-	r.env.Lookup = lookupOf(map[string]string{})
+	r.env.Lookup = flowskit.Environ(map[string]string{}).Lookup
 	require.Equal(t, 2, Run(context.Background(), r.env))
 	require.Contains(t, r.out.String(), "no script selected")
 }
@@ -106,7 +115,7 @@ func TestRunRefusesToResumeWhatItNeverSaw(t *testing.T) {
 	r := newRig(t, "steps:\n  - {do: sleep, ms: 1}\n", []string{"--resume", "old-session"}, strings.NewReader(""))
 	require.Equal(t, 1, Run(context.Background(), r.env))
 	require.Contains(t, r.out.String(), "No conversation found with session ID: old-session")
-	require.Empty(t, r.events())
+	require.Empty(t, r.Events())
 }
 
 func TestRunPlaysThePromptThenWaitsToBeKilled(t *testing.T) {
@@ -116,11 +125,11 @@ func TestRunPlaysThePromptThenWaitsToBeKilled(t *testing.T) {
 	defer cancel()
 	done := make(chan int, 1)
 	go func() { done <- Run(ctx, r.env) }()
-	<-r.out.held
+	<-r.out.Held
 	cancel()
 	require.Equal(t, 143, <-done)
-	require.Equal(t, []string{"SessionStart", "UserPromptSubmit", "MessageDisplay", "SessionEnd"}, r.events())
-	require.Equal(t, []int{25, 300}, r.sleeper.slept)
+	require.Equal(t, []string{"SessionStart", "UserPromptSubmit", "MessageDisplay", "SessionEnd"}, r.Events())
+	require.Equal(t, []int{25, 300}, r.sleeper.Slept)
 	require.Contains(t, r.out.String(), "claude ready")
 }
 
@@ -136,7 +145,7 @@ func TestRunReadsFurtherPromptsFromTheTerminal(t *testing.T) {
 		require.NoError(t, err)
 	}
 	stops := 0
-	for route := range r.receiver.seen {
+	for route := range r.receiver.Seen {
 		if route == "turn_stop" {
 			stops++
 		}
@@ -147,13 +156,13 @@ func TestRunReadsFurtherPromptsFromTheTerminal(t *testing.T) {
 	cancel()
 	require.Equal(t, 143, <-done)
 	require.NoError(t, writer.Close())
-	require.Equal(t, 2, strings.Count(strings.Join(r.events(), " "), "UserPromptSubmit"))
+	require.Equal(t, 2, strings.Count(strings.Join(r.Events(), " "), "UserPromptSubmit"))
 }
 
 func TestRunExitsWithTheScriptedCode(t *testing.T) {
 	r := newRig(t, "steps:\n  - {do: exit, code: 3}\n", []string{"--", "go"}, strings.NewReader(""))
 	require.Equal(t, 3, Run(context.Background(), r.env))
-	require.NotContains(t, r.events(), "SessionEnd")
+	require.NotContains(t, r.Events(), "SessionEnd")
 }
 
 func TestRunRefusesToResumeASessionTheScriptLost(t *testing.T) {
@@ -162,7 +171,7 @@ func TestRunRefusesToResumeASessionTheScriptLost(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan int, 1)
 	go func() { done <- Run(ctx, first.env) }()
-	for route := range first.receiver.seen {
+	for route := range first.receiver.Seen {
 		if route == "turn_stop" {
 			break
 		}
@@ -171,7 +180,7 @@ func TestRunRefusesToResumeASessionTheScriptLost(t *testing.T) {
 	require.Equal(t, 143, <-done)
 	second := first.env
 	second.Args = []string{"--settings", first.env.Args[1], "--resume", "keep"}
-	second.Stdout = newWatchedBuffer()
+	second.Stdout = testkit.NewWatchedBuffer()
 	require.Equal(t, 1, Run(context.Background(), second))
 }
 
@@ -180,4 +189,48 @@ func TestRunReportsBrokenSettings(t *testing.T) {
 	r.env.Args = []string{"--settings", filepath.Join(r.root, "missing.json")}
 	require.Equal(t, 2, Run(context.Background(), r.env))
 	require.Contains(t, r.out.String(), "load hooks")
+}
+
+func TestPaintComposer(t *testing.T) {
+	tests := []struct {
+		name  string
+		ghost string
+		draft utter.Draft
+		want  string
+	}{
+		{name: "empty box", want: "\r\x1b[2K❯\u00a0"},
+		{name: "draft with the cursor after it", draft: utter.Draft{Text: "half"}, want: "\r\x1b[2K❯\u00a0half"},
+		{name: "draft behind the cursor", draft: utter.Draft{Text: "half", CaretHome: true}, want: "\r\x1b[2K❯\u00a0half\x1b[4D"},
+		{name: "faint suggestion", ghost: "run", want: "\r\x1b[2K❯\u00a0\x1b[2mrun\x1b[0m\x1b[3D"},
+		{name: "a draft hides the suggestion", ghost: "run", draft: utter.Draft{Text: "half"}, want: "\r\x1b[2K❯\u00a0half"},
+		{name: "wide draft behind the cursor", draft: utter.Draft{Text: "日本", CaretHome: true}, want: "\r\x1b[2K❯\u00a0日本\x1b[4D"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var out strings.Builder
+			terminal.PaintComposer(terminal.NewScreen(&out), tc.ghost, tc.draft)
+			require.Equal(t, tc.want, out.String())
+		})
+	}
+}
+
+func TestRepaint(t *testing.T) {
+	tests := []struct {
+		name    string
+		typing  *script.Composer
+		drafted utter.Draft
+		want    string
+	}{
+		{name: "no composer paints nothing"},
+		{name: "the box is empty again", typing: &script.Composer{}, want: "\r\x1b[2K❯\u00a0"},
+		{name: "the suggestion stays", typing: &script.Composer{Ghost: "run"}, want: "\r\x1b[2K❯\u00a0\x1b[2mrun\x1b[0m\x1b[3D"},
+		{name: "a draft the user left stays", typing: &script.Composer{}, drafted: utter.Draft{Text: "half"}, want: "\r\x1b[2K❯\u00a0half"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var out strings.Builder
+			repaint(terminal.NewScreen(&out), Launch{Session: &session.Session{Drafted: tc.drafted}, Typing: tc.typing})
+			require.Equal(t, tc.want, out.String())
+		})
+	}
 }

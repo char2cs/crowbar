@@ -13,8 +13,13 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
 )
 
 const (
@@ -29,7 +34,7 @@ var ErrNoAddress = errors.New("storm: the running engine does not report an addr
 
 type Rig struct {
 	guard    sync.RWMutex
-	host     *fault.Host
+	host     *boot.Host
 	bindings *binding.Binding
 	workdir  string
 	home     string
@@ -46,7 +51,7 @@ func Start(
 	if err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
-	home, err := engine.NewHome(config.Workdir)
+	home, err := sandbox.NewHome(config.Workdir)
 	if err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
@@ -58,11 +63,11 @@ func Start(
 		Binary:   config.Binary,
 		Home:     home,
 		Env:      env,
-		Version:  engine.V1,
+		Version:  daemon.V1,
 		Timeouts: engine.DefaultTimeouts(),
-		Fakes:    engine.FakesDir(),
+		Fakes:    provider.FakesDir(),
 	}
-	host := fault.NewHost(spec, fault.StartProcess)
+	host := boot.NewHost(spec, boot.StartProcess)
 	if err = host.Boot(ctx); err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
@@ -78,7 +83,7 @@ func engineEnv(
 ) {
 	env = map[string]string{}
 	if config.Path != "" {
-		env[engine.EnvPath] = config.Path
+		env[sandbox.EnvPath] = config.Path
 		shell, pinErr := pinLoginPath(homeRoot, config.Path)
 		if pinErr != nil {
 			return nil, pinErr
@@ -88,12 +93,12 @@ func engineEnv(
 	if config.Provider == "" {
 		return env, nil
 	}
-	isolated, err := engine.IsolateProvider(config.Workdir, config.Provider)
+	isolated, err := sandbox.IsolateProvider(config.Workdir, config.Provider)
 	if err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
 	env[script.EnvScript] = isolated.Script
-	env[engine.EnvClaudeConfig] = isolated.ClaudeConfig
+	env[sandbox.EnvClaudeConfig] = isolated.ClaudeConfig
 	return env, nil
 }
 
@@ -132,7 +137,7 @@ func (r *Rig) Do(
 }
 
 func (r *Rig) Resolve(
-	version engine.APIVersion,
+	version daemon.APIVersion,
 	action string,
 	args map[string]any,
 ) (
@@ -147,10 +152,10 @@ func (r *Rig) Kill(
 ) error {
 	r.guard.Lock()
 	defer r.guard.Unlock()
-	if err := fault.NewKill9(r.host, nil, fault.KillGroup, 0).Inject(ctx, ""); err != nil {
+	if err := crash.NewKill9(r.host, nil, boot.KillGroup, 0).Inject(ctx, ""); err != nil {
 		return fmt.Errorf("rig kill: %w", err)
 	}
-	if err := fault.NewRestart(r.host).Inject(ctx, ""); err != nil {
+	if err := crash.NewRestart(r.host).Inject(ctx, ""); err != nil {
 		return fmt.Errorf("rig kill: restart: %w", err)
 	}
 	return nil
@@ -160,7 +165,7 @@ func (r *Rig) Advance(
 	ctx context.Context,
 	by time.Duration,
 ) error {
-	return fault.NewEngineClock(r.address).Advance(ctx, by)
+	return arm.NewEngineClock(r.address).Advance(ctx, by)
 }
 
 func (r *Rig) Healthy(

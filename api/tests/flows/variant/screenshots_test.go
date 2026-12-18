@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -31,7 +31,7 @@ func (s stillShot) Screenshot(
 func (s stillShot) launch(
 	context.Context,
 	string,
-	engine.Home,
+	sandbox.Home,
 ) (
 	variant.Shell,
 	func(context.Context) error,

@@ -14,7 +14,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -25,7 +26,7 @@ type rig struct {
 	failOn     map[string]error
 	status     int
 	body       string
-	result     client.CLIResult
+	result     cli.CLIResult
 	paneText   string
 	paneValue  string
 	shellless  bool
@@ -67,7 +68,7 @@ func (r *rig) ops() []string {
 }
 
 func (r *rig) Resolve(
-	_ engine.APIVersion,
+	_ daemon.APIVersion,
 	action string,
 	args map[string]any,
 ) (
@@ -157,7 +158,7 @@ func (r *rig) Run(
 	stdin string,
 	args ...string,
 ) (
-	client.CLIResult,
+	cli.CLIResult,
 	error,
 ) {
 	r.mu.Lock()
@@ -361,7 +362,7 @@ func (r *rig) Open(
 	}
 	return variant.Session{
 		Engine:   engineClock,
-		Version:  engine.V1,
+		Version:  daemon.V1,
 		Root:     r.root,
 		Resolver: r,
 		Scope:    variant.NewScope(r.testdata),
@@ -405,7 +406,7 @@ func post(
 func TestPlayerRunsWhenThenAndClosesTheSession(t *testing.T) {
 	r := newRig()
 	job := jobOf(scenario.VariantSteady, []scenario.Step{post("thread.create"), {WaitFor: &scenario.WaitFor{Event: "turn.finished", Deadline: time.Second}}}, []scenario.Check{{Stream: "turn.finished"}})
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 	require.Equal(t, []string{
 		"open", "resolve:thread.create", "do:/thread.create", "read:turn.finished", "read:turn.finished", "close",
 	}, r.ops())
@@ -414,7 +415,7 @@ func TestPlayerRunsWhenThenAndClosesTheSession(t *testing.T) {
 func TestPlayerFailureKeepsArtifactsAndStillCloses(t *testing.T) {
 	r := newRig()
 	r.failOn["do:/thread.create"] = errBoom
-	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("thread.create")}, []scenario.Check{{Stream: "x"}}))
+	err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("thread.create")}, []scenario.Check{{Stream: "x"}}))
 	require.ErrorIs(t, err, errBoom)
 	require.Equal(t, []string{"open", "resolve:thread.create", "do:/thread.create", "keep", "close"}, r.ops())
 }
@@ -422,14 +423,14 @@ func TestPlayerFailureKeepsArtifactsAndStillCloses(t *testing.T) {
 func TestPlayerReportsCloseFailureOfAPassingRun(t *testing.T) {
 	r := newRig()
 	r.failOn["close"] = errBoom
-	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}}))
+	err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}}))
 	require.ErrorIs(t, err, errBoom)
 }
 
 func TestPlayerOpenFailure(t *testing.T) {
 	r := newRig()
 	r.failOn["open"] = errBoom
-	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, nil))
+	err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, nil))
 	require.ErrorIs(t, err, errBoom)
 	require.Equal(t, []string{"open"}, r.ops())
 }
@@ -444,7 +445,7 @@ func TestPlayerSkipsExtensionVariantsOnTheBaseline(t *testing.T) {
 	for _, name := range tests {
 		t.Run(string(name), func(t *testing.T) {
 			r := newRig()
-			err := variant.NewPlayer(engine.V0, r).Execute(context.Background(), jobOf(name, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}}))
+			err := variant.NewPlayer(daemon.V0, r).Execute(context.Background(), jobOf(name, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}}))
 			require.ErrorIs(t, err, variant.ErrSkipped)
 			require.ErrorIs(t, err, variant.ErrNeedsExtensions)
 			require.Empty(t, r.ops())
@@ -454,7 +455,7 @@ func TestPlayerSkipsExtensionVariantsOnTheBaseline(t *testing.T) {
 
 func TestPlayerRunsSteadyOnTheBaseline(t *testing.T) {
 	r := newRig()
-	err := variant.NewPlayer(engine.V0, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}}))
+	err := variant.NewPlayer(daemon.V0, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}}))
 	require.NoError(t, err)
 }
 
@@ -462,7 +463,7 @@ func TestPlayerSettleFailureStopsBeforeThen(t *testing.T) {
 	r := newRig()
 	r.failOn["healthy"] = errBoom
 	job := jobOf(scenario.VariantExtCrash, []scenario.Step{post("a")}, []scenario.Check{{Stream: "x"}})
-	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
+	require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), errBoom)
 	require.NotContains(t, r.ops(), "read:x")
 }
 
@@ -480,7 +481,7 @@ func TestPlayerAppliesThePerVariantExpectation(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			job := jobOf(tc.variant, steps, []scenario.Check{{Stream: "x"}})
-			err := variant.NewPlayer(engine.V1, newRig()).Execute(context.Background(), job)
+			err := variant.NewPlayer(daemon.V1, newRig()).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -490,17 +491,17 @@ func TestPlayerAppliesThePerVersionExpectation(t *testing.T) {
 	steps := []scenario.Step{{
 		ID:   "create",
 		Post: &scenario.Call{Action: "a", Expect: map[string]any{"status": 200}},
-		Versions: map[engine.APIVersion]scenario.StepVersion{
-			engine.V0: {Expect: map[string]any{"status": 201}},
+		Versions: map[daemon.APIVersion]scenario.StepVersion{
+			daemon.V0: {Expect: map[string]any{"status": 201}},
 		},
 	}}
 	tests := []struct {
 		name    string
-		version engine.APIVersion
+		version daemon.APIVersion
 		wantErr error
 	}{
-		{name: "v0 expects the override status", version: engine.V0, wantErr: variant.ErrUnexpected},
-		{name: "v1 keeps the base status", version: engine.V1},
+		{name: "v0 expects the override status", version: daemon.V0, wantErr: variant.ErrUnexpected},
+		{name: "v1 keeps the base status", version: daemon.V1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

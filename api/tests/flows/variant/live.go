@@ -9,10 +9,17 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -61,7 +68,7 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, err
 	}
-	home, err := engine.NewHome(workdir)
+	home, err := sandbox.NewHome(workdir)
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -69,7 +76,7 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
-	if err = engine.InstallDescriptors(home, placement.Descriptors); err != nil {
+	if err = stage.InstallDescriptors(home, placement.Descriptors); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if placement.Host, placement.DeviceURL, err = l.mainDevice(ctx, job.Scenario.Given); err != nil {
@@ -79,17 +86,17 @@ func (l Live) assemble(
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if job.Case.Variant == scenario.VariantProviderHang {
-		placement.Provider = providerScript(l.config.Fixtures, string(script.KindHang))
+		placement.Provider = providerScript(l.config.Fixtures, string(stepkind.KindHang))
 	}
 	if placement.Provider != "" {
-		isolated, isolateErr := engine.IsolateProvider(workdir, placement.Provider)
+		isolated, isolateErr := sandbox.IsolateProvider(workdir, placement.Provider)
 		if isolateErr != nil {
 			return Session{}, fmt.Errorf("assemble: %w", isolateErr)
 		}
 		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
 	}
 	spec := l.specFor(home, placement, job.Scenario)
-	host := fault.NewHost(spec, l.config.Start)
+	host := boot.NewHost(spec, l.config.Start)
 	if err = host.Boot(ctx); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -126,15 +133,15 @@ func (l Live) attachShell(
 func (l Live) connect(
 	ctx context.Context,
 	job Job,
-	host *fault.Host,
-	home engine.Home,
+	host *boot.Host,
+	home sandbox.Home,
 	placement Placement,
 	stack *cleanups,
 ) (
 	session Session,
 	err error,
 ) {
-	cli := client.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
+	cli := cli.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
 	locate, drop, err := l.routeLink(ctx, job, host, stack)
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
@@ -152,8 +159,8 @@ func (l Live) connect(
 	if drop != nil {
 		drop.streams = link
 	}
-	restart := &reopenAfter{fault: fault.NewRestart(host), streams: link}
-	corrupt := &reopenAfter{fault: fault.NewCorruptLedger(host, home.Root), streams: link}
+	restart := &reopenAfter{fault: crash.NewRestart(host), streams: link}
+	corrupt := &reopenAfter{fault: crash.NewCorruptLedger(host, home.Root), streams: link}
 	control := extensionControl{
 		resolver: l.config.Resolver,
 		link:     link,
@@ -173,8 +180,8 @@ func (l Live) connect(
 		Device:     device,
 		Streams:    link,
 		Commands:   cli,
-		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, fault.NewEngineError(locateEngine(host))),
-		Engine:     fault.NewEngineClock(locateEngine(host)),
+		Faults:     fault.NewInjector(crash.NewKill9(host, watch, boot.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, arm.NewEngineError(locateEngine(host))),
+		Engine:     arm.NewEngineClock(locateEngine(host)),
 		Health:     hostHealth{host: host},
 		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control, Approver: control},
 	}, nil
@@ -226,16 +233,16 @@ func isolatedPath(
 	err error,
 ) {
 	if !declared.Real() {
-		return engine.IsolatePath(workdir, missing)
+		return provider.IsolatePath(workdir, missing)
 	}
 	if len(missing) == 0 {
 		return "", nil
 	}
-	return engine.PrunePath(workdir, missing)
+	return provider.PrunePath(workdir, missing)
 }
 
 func (l Live) specFor(
-	home engine.Home,
+	home sandbox.Home,
 	placement Placement,
 	declared scenario.Scenario,
 ) (
@@ -244,10 +251,10 @@ func (l Live) specFor(
 	env := map[string]string{}
 	if placement.Provider != "" {
 		env[script.EnvScript] = placement.Provider
-		env[engine.EnvClaudeConfig] = placement.ClaudeConfig
+		env[sandbox.EnvClaudeConfig] = placement.ClaudeConfig
 	}
 	if placement.Path != "" {
-		env[engine.EnvPath] = placement.Path
+		env[sandbox.EnvPath] = placement.Path
 	}
 	spec = engine.Spec{
 		Binary:   l.config.Binary,
@@ -258,7 +265,7 @@ func (l Live) specFor(
 		Host:     placement.Host,
 	}
 	if !declared.Real() {
-		spec.Fakes = engine.FakesDir()
+		spec.Fakes = provider.FakesDir()
 	}
 	return spec
 }
@@ -266,8 +273,8 @@ func (l Live) specFor(
 func (l Live) launchShell(
 	ctx context.Context,
 	job Job,
-	host *fault.Host,
-	home engine.Home,
+	host *boot.Host,
+	home sandbox.Home,
 	stack *cleanups,
 ) (
 	shell Shell,
@@ -291,10 +298,10 @@ func (l Live) launchShell(
 func (l Live) keeper(
 	ctx context.Context,
 	job Job,
-	home engine.Home,
+	home sandbox.Home,
 	shell Shell,
 ) func() error {
-	artifacts := engine.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
+	artifacts := stage.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
 	return func() error {
 		return errors.Join(
 			artifacts.KeepFile(engineLogName, home.LogPath()),
@@ -311,7 +318,7 @@ func jobDirName(
 }
 
 func stopper(
-	host *fault.Host,
+	host *boot.Host,
 ) func(ctx context.Context) error {
 	return host.Stop
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -52,8 +52,8 @@ func TestLiveReadsTheSpaceIDFromTheDevelopOperationEnvelope(t *testing.T) {
 	rig := newLiveRig(t)
 	rig.envelope = true
 	config := rig.config()
-	config.Version = engine.V0
-	config.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: tables()[engine.V1]})
+	config.Version = daemon.V0
+	config.Resolver = binding.New(map[daemon.APIVersion]binding.Table{daemon.V0: tables()[daemon.V1]})
 	session, err := variant.NewLive(config).Open(context.Background(), liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Space: "main"}))
 	require.NoError(t, err)
 	got, err := session.Scope.ExpandText("${space.main.id}")
@@ -65,7 +65,7 @@ func TestLiveReadsTheSpaceIDFromTheDevelopOperationEnvelope(t *testing.T) {
 func TestLiveRegistrationFailureCleansUp(t *testing.T) {
 	rig := newLiveRig(t)
 	cfg := rig.config()
-	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V1: {
+	cfg.Resolver = binding.New(map[daemon.APIVersion]binding.Table{daemon.V1: {
 		variant.ActionPairRedeem: {Method: "POST", Path: "/pair"},
 		variant.ActionStreamOpen: {Method: "GET", Path: "/stream"},
 	}})

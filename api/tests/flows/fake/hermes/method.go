@@ -1,5 +1,9 @@
 package hermesfake
 
-import "encoding/json"
+import (
+	"encoding/json"
 
-type method func(c *conn, params json.RawMessage) reply
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
+)
+
+type method func(c *rpc.Conn, params json.RawMessage) rpc.Reply

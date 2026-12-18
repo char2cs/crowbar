@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -14,7 +14,7 @@ func reservePorts(
 	names []string,
 ) error {
 	for _, name := range names {
-		port, err := engine.FreePort(ctx)
+		port, err := sandbox.FreePort(ctx)
 		if err != nil {
 			return fmt.Errorf("reserve port %q: %w", name, err)
 		}

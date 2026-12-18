@@ -15,8 +15,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
@@ -38,7 +42,7 @@ func attempt(
 	answer client.Response,
 	err error,
 ) {
-	request, err := rig.Resolve(engine.V1, action, args)
+	request, err := rig.Resolve(daemon.V1, action, args)
 	if err != nil {
 		return answer, err
 	}
@@ -119,7 +123,7 @@ func TestFillDiskOnALimitedVolume(t *testing.T) {
 	dir := t.TempDir()
 	release, err := storm.MountDiskFull(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, fault.ErrMountDenied)
+		require.ErrorIs(t, err, mount.ErrMountDenied)
 		t.Skipf("mounting is not permitted here: %v", err)
 	}
 	t.Cleanup(func() { require.NoError(t, release(context.Background())) })
@@ -136,7 +140,7 @@ func TestMountSlowServesTheBackingDirectory(t *testing.T) {
 	dir := t.TempDir()
 	release, err := storm.MountSlow(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, fault.ErrFuseUnavailable)
+		require.ErrorIs(t, err, slow.ErrFuseUnavailable)
 		t.Skipf("FUSE is not available here: %v", err)
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("x"), 0o600))
@@ -149,9 +153,9 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 	defer cancel()
 	shims, err := storm.BuildShim(ctx, "../../..", t.TempDir())
 	require.NoError(t, err)
-	rig := startRig(t, storm.Config{Path: shims + string(os.PathListSeparator) + os.Getenv(engine.EnvPath)})
+	rig := startRig(t, storm.Config{Path: shims + string(os.PathListSeparator) + os.Getenv(sandbox.EnvPath)})
 	world := seeded(ctx, t, rig)
-	repo, err := engine.BuildRepo(ctx, world.SpaceDir, engine.RepoSpec{Commits: 1})
+	repo, err := stage.BuildRepo(ctx, world.SpaceDir, stage.RepoSpec{Commits: 1})
 	require.NoError(t, err)
 	added := call(ctx, t, rig, "git.action", map[string]any{
 		"actionId": "git.add-repo", "origin": "user", "spaceId": world.SpaceID,
@@ -208,7 +212,7 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 }
 
 func TestSilentProviderStopIsBoundedAndTheThreadStaysUsable(t *testing.T) {
-	if engine.FakesDir() == "" {
+	if provider.FakesDir() == "" {
 		t.Skip("the silent provider is a fake CLI; set CROWBAR_FLOWS_FAKES")
 	}
 	script, err := filepath.Abs(filepath.Join(providerScripts, "hang.yaml"))
@@ -237,7 +241,7 @@ func TestDiskFullFailsEachWriteVisiblyAndNothingIsHalfStored(t *testing.T) {
 	dir := workdir(t)
 	release, err := storm.MountDiskFull(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, fault.ErrMountDenied)
+		require.ErrorIs(t, err, mount.ErrMountDenied)
 		t.Skipf("mounting is not permitted here: %v", err)
 	}
 	t.Cleanup(func() { require.NoError(t, release(context.Background())) })
@@ -282,7 +286,7 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 	dir := workdir(t)
 	release, err := storm.MountSlow(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, fault.ErrFuseUnavailable)
+		require.ErrorIs(t, err, slow.ErrFuseUnavailable)
 		t.Skipf("FUSE is not available here: %v", err)
 	}
 	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir+".backing")) })
@@ -339,7 +343,7 @@ func titledWithoutWorking(
 }
 
 func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T) {
-	if engine.FakesDir() == "" {
+	if provider.FakesDir() == "" {
 		t.Skip("a live runner needs the fake provider CLIs; set CROWBAR_FLOWS_FAKES")
 	}
 	script, err := filepath.Abs(filepath.Join(providerScripts, "claude-echo.yaml"))

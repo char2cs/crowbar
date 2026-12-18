@@ -5,7 +5,7 @@ import (
 	"io/fs"
 	"path"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 const tableGlob = "*.yaml"
@@ -16,8 +16,8 @@ func Load(
 	binding *Binding,
 	err error,
 ) {
-	tables := map[engine.APIVersion]Table{}
-	for _, version := range []engine.APIVersion{engine.V0, engine.V1} {
+	tables := map[daemon.APIVersion]Table{}
+	for _, version := range []daemon.APIVersion{daemon.V0, daemon.V1} {
 		tables[version], err = loadVersion(fsys, string(version))
 		if err != nil {
 			return nil, fmt.Errorf("load binding: %w", err)

@@ -5,7 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
 )
 
 func TestConnectionIgnoresNoise(t *testing.T) {
@@ -21,10 +22,10 @@ func TestConnectionIgnoresNoise(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := start(t, "steps: [{do: text, text: hi}]\n")
-			r.write(tc.line)
-			r.begin()
-			require.NotEmpty(t, r.thread)
+			r := testkit.Start(t, "steps: [{do: text, text: hi}]\n")
+			r.Write(tc.line)
+			r.Begin()
+			require.NotEmpty(t, r.Thread)
 		})
 	}
 }
@@ -41,11 +42,11 @@ func TestConnectionExitsWithTheScriptsCode(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := start(t, tc.source)
-			r.begin()
-			r.startTurn("go")
-			var exit *codex.ExitError
-			require.ErrorAs(t, r.waitDone(), &exit)
+			r := testkit.Start(t, tc.source)
+			r.Begin()
+			r.StartTurn("go")
+			var exit *port.ExitError
+			require.ErrorAs(t, r.WaitDone(), &exit)
 			require.Equal(t, tc.want, exit.Code)
 		})
 	}
@@ -62,11 +63,11 @@ func TestConnectionSlowExit(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := start(t, tc.source)
-			r.begin()
-			r.turn("go")
-			require.NoError(t, r.finish())
-			require.Equal(t, tc.wantPause, r.pauses.recorded())
+			r := testkit.Start(t, tc.source)
+			r.Begin()
+			r.Turn("go")
+			require.NoError(t, r.Finish())
+			require.Equal(t, tc.wantPause, r.Pauses.Recorded())
 		})
 	}
 }

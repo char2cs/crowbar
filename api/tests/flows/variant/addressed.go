@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 )
 
 var ErrNoAddress = errors.New("variant: the running engine does not report an address")
@@ -14,7 +14,7 @@ type addressed interface {
 }
 
 func addressOf(
-	host *fault.Host,
+	host *boot.Host,
 ) (
 	address string,
 	err error,

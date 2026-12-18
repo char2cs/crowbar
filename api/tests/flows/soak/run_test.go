@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
 )
 
@@ -20,7 +20,7 @@ const (
 )
 
 func TestSoak(t *testing.T) {
-	binary, err := engine.LocateBinary(os.Getenv)
+	binary, err := daemon.LocateBinary(os.Getenv)
 	if err != nil {
 		t.Skipf("the soak suite drives a built crowbar: %v", err)
 	}

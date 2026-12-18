@@ -1,7 +1,11 @@
 package budget
 
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/limit"
+)
+
 type Results struct {
-	Cold    Samples
-	Slot    Samples
-	Install Samples
+	Cold    limit.Samples
+	Slot    limit.Samples
+	Install limit.Samples
 }

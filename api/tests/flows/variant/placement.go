@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -89,7 +89,7 @@ func (p *Placement) copySpace(
 	name string,
 ) error {
 	path := filepath.Join(p.Workdir, spacesDirName, name)
-	if err := engine.CopyFixture(filepath.Join(fixtures, spacesDirName, name), path); err != nil {
+	if err := stage.CopyFixture(filepath.Join(fixtures, spacesDirName, name), path); err != nil {
 		return fmt.Errorf("place space %q: %w", name, err)
 	}
 	p.Spaces[name] = path
@@ -107,7 +107,7 @@ func (p *Placement) buildRepo(
 	if spec.Name != "" {
 		parent = filepath.Join(parent, spec.Name)
 	}
-	repo, err := engine.BuildRepo(ctx, parent, engine.RepoSpec{
+	repo, err := stage.BuildRepo(ctx, parent, stage.RepoSpec{
 		Commits: spec.Commits,
 		Origin:  spec.Origin,
 	})

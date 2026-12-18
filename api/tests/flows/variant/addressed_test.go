@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -37,7 +37,7 @@ func TestOpenNeedsTheEngineToReportItsAddress(t *testing.T) {
 		context.Context,
 		engine.Spec,
 	) (
-		fault.Engine,
+		boot.Engine,
 		error,
 	) {
 		return silentEngine{}, nil

@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 var ErrRefused = errors.New("soak: the engine refused the call")
@@ -24,7 +24,7 @@ func (b Bound) Call(
 	response client.Response,
 	err error,
 ) {
-	request, err := b.Transport.Resolve(engine.V1, action, args)
+	request, err := b.Transport.Resolve(daemon.V1, action, args)
 	if err != nil {
 		return response, fmt.Errorf("call %s: %w", action, err)
 	}

@@ -4,57 +4,50 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/internal/testkit"
 )
 
 const hangScript = "steps:\n  - do: hang\n"
 
 func TestResumeAcceptsTheBlockTheSessionWasCreatedWith(t *testing.T) {
-	r := newRig(t, hangScript)
-	session := r.client.create("crw")
+	r := testkit.NewRig(t, hangScript)
+	session := r.Client.Create("crw")
 
-	response := r.client.call("session.resume", map[string]any{"session_id": session, "omit_messages": true, "editor": editor("crw")})
+	response := r.Client.Call("session.resume", map[string]any{"session_id": session, "omit_messages": true, "editor": testkit.Editor("crw")})
 
-	require.Equal(t, session, object(response["result"])["session_id"])
+	require.Equal(t, session, testkit.Object(response["result"])["session_id"])
 }
 
 func TestResumeRefusesWhatTheGatewayPinnedDifferently(t *testing.T) {
 	tests := []struct {
 		name    string
-		session func(p *peer) string
+		session func(p *testkit.WirePeer) string
 		editor  map[string]any
 	}{
-		{name: "changed block", session: func(p *peer) string { return p.create("crw") }, editor: editor("crw", "crw_git")},
-		{name: "unknown session", session: func(*peer) string { return "gone" }, editor: editor("crw")},
+		{name: "changed block", session: func(p *testkit.WirePeer) string { return p.Create("crw") }, editor: testkit.Editor("crw", "crw_git")},
+		{name: "unknown session", session: func(*testkit.WirePeer) string { return "gone" }, editor: testkit.Editor("crw")},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := newRig(t, hangScript)
-			session := tc.session(r.client)
+			r := testkit.NewRig(t, hangScript)
+			session := tc.session(r.Client)
 
-			response := r.client.call("session.resume", map[string]any{"session_id": session, "omit_messages": true, "editor": tc.editor})
+			response := r.Client.Call("session.resume", map[string]any{"session_id": session, "omit_messages": true, "editor": tc.editor})
 
-			requireSessionLost(t, response)
+			testkit.RequireSessionLost(t, response)
 		})
 	}
-}
-
-func requireSessionLost(
-	t *testing.T,
-	response map[string]any,
-) {
-	t.Helper()
-	require.EqualValues(t, 4001, errorOf(response)["code"])
-	require.Equal(t, "acp_mcp_policy_conflict", errorOf(response)["message"])
 }
 
 func TestCallsWithMalformedParamsAreInvalid(t *testing.T) {
 	for _, method := range []string{"session.create", "session.resume", "prompt.submit", "session.interrupt"} {
 		t.Run(method, func(t *testing.T) {
-			r := newRig(t, hangScript)
+			r := testkit.NewRig(t, hangScript)
 
-			response := r.client.call(method, "not an object")
+			response := r.Client.Call(method, "not an object")
 
-			require.EqualValues(t, -32602, errorOf(response)["code"])
+			require.EqualValues(t, -32602, testkit.ErrorOf(response)["code"])
 		})
 	}
 }
@@ -62,42 +55,42 @@ func TestCallsWithMalformedParamsAreInvalid(t *testing.T) {
 func TestSubmitAndInterruptRefuseASessionTheGatewayLost(t *testing.T) {
 	for _, method := range []string{"prompt.submit", "session.interrupt"} {
 		t.Run(method, func(t *testing.T) {
-			r := newRig(t, hangScript)
+			r := testkit.NewRig(t, hangScript)
 
-			response := r.client.call(method, map[string]any{"session_id": "gone", "text": "hi", "execution_generation": "gen-1"})
+			response := r.Client.Call(method, map[string]any{"session_id": "gone", "text": "hi", "execution_generation": "gen-1"})
 
-			requireSessionLost(t, response)
+			testkit.RequireSessionLost(t, response)
 		})
 	}
 }
 
 func TestSubmitWhileATurnRunsIsBusy(t *testing.T) {
-	r := newRig(t, hangScript)
-	session := r.client.create()
-	require.Nil(t, errorOf(r.client.submit(session, "first")))
-	r.client.until("message.start")
+	r := testkit.NewRig(t, hangScript)
+	session := r.Client.Create()
+	require.Nil(t, testkit.ErrorOf(r.Client.Submit(session, "first")))
+	r.Client.Until("message.start")
 
-	response := r.client.submit(session, "second")
+	response := r.Client.Submit(session, "second")
 
-	require.EqualValues(t, -32000, errorOf(response)["code"])
-	require.Equal(t, "session_busy", errorOf(response)["message"])
+	require.EqualValues(t, -32000, testkit.ErrorOf(response)["code"])
+	require.Equal(t, "session_busy", testkit.ErrorOf(response)["message"])
 }
 
 func TestInterruptIsFencedOnTheRunningGeneration(t *testing.T) {
-	r := newRig(t, hangScript)
-	session := r.client.create()
-	submitted := r.client.submit(session, "go")
-	generation := object(submitted["result"])["execution_generation"]
-	r.client.until("message.start")
+	r := testkit.NewRig(t, hangScript)
+	session := r.Client.Create()
+	submitted := r.Client.Submit(session, "go")
+	generation := testkit.Object(submitted["result"])["execution_generation"]
+	r.Client.Until("message.start")
 
-	stale := r.client.call("session.interrupt", map[string]any{"session_id": session, "execution_generation": "gen-0"})
-	require.EqualValues(t, -32602, errorOf(stale)["code"])
-	require.Equal(t, "stale_generation", errorOf(stale)["message"])
+	stale := r.Client.Call("session.interrupt", map[string]any{"session_id": session, "execution_generation": "gen-0"})
+	require.EqualValues(t, -32602, testkit.ErrorOf(stale)["code"])
+	require.Equal(t, "stale_generation", testkit.ErrorOf(stale)["message"])
 
-	accepted := r.client.call("session.interrupt", map[string]any{"session_id": session, "execution_generation": generation})
-	require.Nil(t, errorOf(accepted))
-	events := r.client.until("message.complete")
+	accepted := r.Client.Call("session.interrupt", map[string]any{"session_id": session, "execution_generation": generation})
+	require.Nil(t, testkit.ErrorOf(accepted))
+	events := r.Client.Until("message.complete")
 	last := events[len(events)-1]
-	require.Equal(t, "interrupted", payloadOf(last)["status"])
+	require.Equal(t, "interrupted", testkit.PayloadOf(last)["status"])
 	require.Equal(t, generation, last["execution_generation"])
 }

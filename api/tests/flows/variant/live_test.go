@@ -21,8 +21,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -103,7 +108,7 @@ func (r *liveRig) start(
 	_ context.Context,
 	spec engine.Spec,
 ) (
-	started fault.Engine,
+	started boot.Engine,
 	err error,
 ) {
 	r.mu.Lock()
@@ -278,7 +283,7 @@ func (r *liveRig) serve() http.Handler {
 	return mux
 }
 
-func tables() map[engine.APIVersion]binding.Table {
+func tables() map[daemon.APIVersion]binding.Table {
 	table := binding.Table{
 		variant.ActionPairRedeem:        {Method: "POST", Path: "/pair"},
 		variant.ActionSpaceCreate:       {Method: "POST", Path: "/spaces"},
@@ -290,7 +295,7 @@ func tables() map[engine.APIVersion]binding.Table {
 		variant.ActionPermissionList:    {Method: "GET", Path: "/permissions"},
 		variant.ActionPermissionApprove: {Method: "POST", Path: "/permissions"},
 	}
-	return map[engine.APIVersion]binding.Table{engine.V1: table}
+	return map[daemon.APIVersion]binding.Table{daemon.V1: table}
 }
 
 func newLiveRig(
@@ -323,13 +328,13 @@ func (r *liveRig) config() variant.Config {
 	binary := filepath.Join(r.t.TempDir(), "crowbar")
 	require.NoError(r.t, os.WriteFile(binary, []byte(cliScript), 0o700))
 	return variant.Config{
-		Binary:    engine.Binary{Path: binary},
-		Version:   engine.V1,
+		Binary:    daemon.Binary{Path: binary},
+		Version:   daemon.V1,
 		Timeouts:  engine.DefaultTimeouts(),
 		Scratch:   r.scratch,
 		Fixtures:  r.fixtures,
 		Testdata:  r.testdata,
-		Artifacts: engine.Artifacts{Dir: r.artifact},
+		Artifacts: stage.Artifacts{Dir: r.artifact},
 		Resolver:  binding.New(tables()),
 		Start:     r.start,
 		Launch:    noLauncher,
@@ -373,7 +378,7 @@ func TestLiveOpenWiresAndClosesASession(t *testing.T) {
 	rig := newLiveRig(t)
 	ctx := context.Background()
 	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Space: "main"}))
-	require.Equal(t, engine.V1, session.Version)
+	require.Equal(t, daemon.V1, session.Version)
 	require.Equal(t, "main", filepath.Base(session.Root))
 	require.Equal(t, "spaces", filepath.Base(filepath.Dir(session.Root)))
 	require.NoError(t, session.Health.WaitHealthy(ctx))
@@ -385,10 +390,10 @@ func TestLiveOpenWiresAndClosesASession(t *testing.T) {
 
 func TestLiveCloseReportsAnEngineStopFailure(t *testing.T) {
 	rig := newLiveRig(t)
-	rig.stopErr = engine.ErrProviderEscaped
+	rig.stopErr = provider.ErrProviderEscaped
 	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
 
-	require.ErrorIs(t, session.Close(context.Background()), engine.ErrProviderEscaped)
+	require.ErrorIs(t, session.Close(context.Background()), provider.ErrProviderEscaped)
 }
 
 func TestLiveSessionLinkAndExtensionControls(t *testing.T) {
@@ -407,7 +412,7 @@ func TestLiveSessionLinkAndExtensionControls(t *testing.T) {
 func TestLiveExtensionControlFailures(t *testing.T) {
 	rig := newLiveRig(t)
 	cfg := rig.config()
-	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V1: {
+	cfg.Resolver = binding.New(map[daemon.APIVersion]binding.Table{daemon.V1: {
 		variant.ActionPairRedeem: {Method: "POST", Path: "/pair"},
 		variant.ActionStreamOpen: {Method: "GET", Path: "/stream"},
 	}})
@@ -433,7 +438,7 @@ func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
 			session := rig.open(t, liveJob(scenario.SurfaceAPI, tc.variant, scenario.Fixture{Provider: "scripted"}))
 			scriptPath := rig.specs[0].Env[script.EnvScript]
 			require.Equal(t, tc.want, filepath.Base(scriptPath))
-			require.Equal(t, filepath.Join(filepath.Dir(scriptPath), "claude-home"), rig.specs[0].Env[engine.EnvClaudeConfig])
+			require.Equal(t, filepath.Join(filepath.Dir(scriptPath), "claude-home"), rig.specs[0].Env[sandbox.EnvClaudeConfig])
 			require.NoError(t, session.Close(context.Background()))
 		})
 	}
@@ -461,7 +466,7 @@ func requireProvidersResolveTo(
 ) {
 	t.Helper()
 	t.Setenv("PATH", path)
-	for _, name := range engine.ProviderCLIs() {
+	for _, name := range provider.CLIs() {
 		resolved, err := exec.LookPath(name)
 		require.NoError(t, err)
 		require.Equal(t, want(name), resolved)
@@ -487,7 +492,7 @@ func TestLiveMissingCLIIsRemovedFromTheEnginePath(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := newLiveRig(t)
 			session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady, tc.given...))
-			require.Equal(t, tc.want, dirNames(t, filepath.SplitList(rig.specs[0].Env[engine.EnvPath])[0]))
+			require.Equal(t, tc.want, dirNames(t, filepath.SplitList(rig.specs[0].Env[sandbox.EnvPath])[0]))
 			require.NoError(t, session.Close(context.Background()))
 		})
 	}
@@ -503,7 +508,7 @@ func hostAndFakeProviders(
 	fakes, host := filepath.Join(root, "fakes"), filepath.Join(root, "host")
 	for _, dir := range []string{fakes, host} {
 		require.NoError(t, os.MkdirAll(dir, 0o700))
-		for _, name := range engine.ProviderCLIs() {
+		for _, name := range provider.CLIs() {
 			require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o700))
 		}
 	}
@@ -517,7 +522,7 @@ func TestLiveEngineOnlyResolvesFakeProviders(t *testing.T) {
 	rig := newLiveRig(t)
 	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
 	require.Equal(t, fakes, rig.specs[0].Fakes)
-	requireProvidersResolveTo(t, rig.specs[0].Env[engine.EnvPath], func(name string) string { return filepath.Join(fakes, name) })
+	requireProvidersResolveTo(t, rig.specs[0].Env[sandbox.EnvPath], func(name string) string { return filepath.Join(fakes, name) })
 	require.NoError(t, session.Close(context.Background()))
 }
 
@@ -528,7 +533,7 @@ func TestLiveRealScenarioKeepsTheHostPath(t *testing.T) {
 	job.Scenario.Tags = []scenario.Tag{scenario.TagReal}
 	session := rig.open(t, job)
 	require.Empty(t, rig.specs[0].Fakes)
-	require.NotContains(t, rig.specs[0].Env, engine.EnvPath)
+	require.NotContains(t, rig.specs[0].Env, sandbox.EnvPath)
 	require.NoError(t, session.Close(context.Background()))
 }
 
@@ -561,7 +566,7 @@ func checkOpenFailure(
 	rig.startErr = tc.startErr
 	cfg := rig.config()
 	if tc.noBindings {
-		cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{})
+		cfg.Resolver = binding.New(map[daemon.APIVersion]binding.Table{})
 	}
 	_, err := variant.NewLive(cfg).Open(context.Background(), tc.job)
 	require.ErrorIs(t, err, tc.wantErr)
@@ -655,7 +660,7 @@ func TestLiveMountsTheVolumeForItsVariantOnly(t *testing.T) {
 func TestLiveUnavailableVolumeSkipsTheCase(t *testing.T) {
 	rig := newLiveRig(t)
 	cfg := rig.config()
-	cfg.DiskFull = &recordingMounter{err: errors.Join(variant.ErrSkipped, fault.ErrMountDenied)}
+	cfg.DiskFull = &recordingMounter{err: errors.Join(variant.ErrSkipped, mount.ErrMountDenied)}
 	_, err := variant.NewLive(cfg).Open(context.Background(), liveJob(scenario.SurfaceAPI, scenario.VariantDiskFull))
 	require.ErrorIs(t, err, variant.ErrSkipped)
 	require.Empty(t, rig.leftovers())
@@ -665,7 +670,7 @@ func TestLiveUnavailableVolumeSkipsTheCase(t *testing.T) {
 func noLauncher(
 	context.Context,
 	string,
-	engine.Home,
+	sandbox.Home,
 ) (
 	variant.Shell,
 	func(context.Context) error,
@@ -682,7 +687,7 @@ type shellRecorder struct {
 func (s *shellRecorder) launch(
 	_ context.Context,
 	address string,
-	_ engine.Home,
+	_ sandbox.Home,
 ) (
 	variant.Shell,
 	func(context.Context) error,
@@ -745,7 +750,7 @@ func TestLiveRegistersTheGivenSpacesBeforeTheShellLaunches(t *testing.T) {
 	cfg.Launch = func(
 		context.Context,
 		string,
-		engine.Home,
+		sandbox.Home,
 	) (
 		variant.Shell,
 		func(context.Context) error,

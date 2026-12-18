@@ -11,6 +11,10 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/persist"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 )
 
 const (
@@ -22,15 +26,15 @@ const (
 func Serve(
 	script string,
 ) error {
-	behaviour, err := parseBehaviour(script)
+	behaviour, err := flags.Parse(script)
 	if err != nil {
 		return err
 	}
-	store, err := loadStore(behaviour)
+	store, err := persist.Load(behaviour)
 	if err != nil {
 		return err
 	}
-	if err = store.migrateBoot(); err != nil {
+	if err = store.MigrateBoot(); err != nil {
 		return err
 	}
 	block := make(chan os.Signal, 1)
@@ -39,8 +43,8 @@ func Serve(
 	if err != nil {
 		return fmt.Errorf("serve: listen: %w", err)
 	}
-	daemon := &fakeDaemon{behaviour: behaviour, store: store}
-	server := &http.Server{Handler: daemon.routes(), ReadHeaderTimeout: fakeReadHeaderTimeout}
+	daemon := &serving.Daemon{Behaviour: behaviour, Store: store}
+	server := &http.Server{Handler: routes(daemon), ReadHeaderTimeout: fakeReadHeaderTimeout}
 	served := make(chan error, 1)
 	go func() { served <- server.Serve(listener) }()
 	fmt.Printf(fakeReadyFmt, listener.Addr().String())

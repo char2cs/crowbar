@@ -1,11 +1,17 @@
 package codex
 
-import "github.com/char2cs/crowbar/api/tests/flows/fake/script"
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/dispatch"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
+)
 
 func unsupportedKind(
-	steps []script.Step,
+	steps []sequence.Step,
 ) (
-	kind script.Kind,
+	kind stepkind.Kind,
 	found bool,
 ) {
 	for _, step := range steps {
@@ -20,33 +26,33 @@ func unsupportedKind(
 }
 
 func unsupportedStep(
-	step script.Step,
+	step sequence.Step,
 ) bool {
-	if _, known := handlerFor(step.Kind); !known {
+	if _, known := dispatch.HandlerFor(step.Kind); !known {
 		return true
 	}
 	return asksQuestions(step)
 }
 
 func asksQuestions(
-	step script.Step,
+	step sequence.Step,
 ) bool {
 	switch action := step.Action.(type) {
-	case *script.Ask:
+	case *inquiry.Ask:
 		return len(action.Questions) > 0
-	case *script.Tool:
+	case *toolcall.Tool:
 		return action.Ask != nil && len(action.Ask.Questions) > 0
 	}
 	return false
 }
 
 func nestedSteps(
-	step script.Step,
-) []script.Step {
+	step sequence.Step,
+) []sequence.Step {
 	switch action := step.Action.(type) {
-	case *script.Subagent:
+	case *sequence.Subagent:
 		return action.Steps
-	case *script.Repeat:
+	case *sequence.Repeat:
 		return action.Steps
 	}
 	return nil

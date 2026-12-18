@@ -5,6 +5,14 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/emission"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/mcp"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/session"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/setting"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
+
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
@@ -16,17 +24,17 @@ var (
 )
 
 type Launch struct {
-	Session *Session
-	Input   *Input
+	Session *session.Session
+	Input   *terminal.Input
 	Resumed bool
 	Prompt  string
 	Typing  *script.Composer
 }
 
 func OpenLaunch(
-	env Environment,
+	env host.Environment,
 	invocation Invocation,
-	screen *Screen,
+	screen *terminal.Screen,
 ) (
 	launch Launch,
 	err error,
@@ -39,15 +47,15 @@ func OpenLaunch(
 		return Launch{}, fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
 	}
 	scriptPath, _ := env.Lookup(script.EnvScript)
-	home, err := OpenHome(env.Lookup, scriptPath)
+	home, err := host.OpenHome(env.Lookup, scriptPath)
 	if err != nil {
 		return Launch{}, err
 	}
-	hooks, err := LoadHooks(invocation.Settings)
+	hooks, err := setting.LoadHooks(invocation.Settings)
 	if err != nil {
 		return Launch{}, err
 	}
-	servers, err := LoadMCPConfig(invocation.MCPConfig)
+	servers, err := rpc.LoadMCPConfig(invocation.MCPConfig)
 	if err != nil {
 		return Launch{}, err
 	}
@@ -62,16 +70,16 @@ func OpenLaunch(
 	if err != nil {
 		return Launch{}, err
 	}
-	session := NewSession(SessionConfig{
+	session := session.NewSession(emission.SessionConfig{
 		ID:      id,
 		Cwd:     env.Cwd,
 		Home:    home,
 		Script:  selected,
-		Emitter: NewEmitter(hooks, screen),
+		Emitter: emission.NewEmitter(hooks, screen),
 		Screen:  screen,
 		Sleeper: env.Sleeper,
 		Input:   input,
-		MCP:     NewMCPClient(servers),
+		MCP:     mcp.NewMCPClient(servers),
 	})
 	return Launch{Session: session, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer}, nil
 }
@@ -89,19 +97,19 @@ func sessionID(
 }
 
 func openInput(
-	env Environment,
+	env host.Environment,
 	selected script.Script,
-	screen *Screen,
+	screen *terminal.Screen,
 ) (
-	*Input,
+	*terminal.Input,
 	error,
 ) {
 	if selected.Composer == nil {
-		return NewInput(env.Stdin), nil
+		return terminal.NewInput(env.Stdin), nil
 	}
-	if err := enterRawMode(env.Stdin); err != nil {
+	if err := terminal.EnterRawMode(env.Stdin); err != nil {
 		return nil, err
 	}
 	screen.UseRawLines()
-	return NewComposerInput(env.Stdin), nil
+	return terminal.NewComposerInput(env.Stdin), nil
 }

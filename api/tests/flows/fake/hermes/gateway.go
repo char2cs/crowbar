@@ -11,6 +11,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/ambient"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/session"
+
 	"github.com/gorilla/websocket"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
@@ -26,7 +30,7 @@ var ErrUnknownSession = errors.New("hermes: no such session")
 
 type Gateway struct {
 	script   script.Script
-	deps     Deps
+	deps     ambient.Deps
 	listener net.Listener
 	server   *http.Server
 	handlers sync.WaitGroup
@@ -34,8 +38,8 @@ type Gateway struct {
 
 	mu       sync.Mutex
 	closing  bool
-	sessions map[string]*session
-	conns    map[*conn]struct{}
+	sessions map[string]*session.Session
+	conns    map[*rpc.Conn]struct{}
 	created  int
 
 	serveErr error
@@ -44,7 +48,7 @@ type Gateway struct {
 func NewGateway(
 	ctx context.Context,
 	selected script.Script,
-	deps Deps,
+	deps ambient.Deps,
 ) (
 	gateway *Gateway,
 	err error,
@@ -60,8 +64,8 @@ func NewGateway(
 		script:   selected,
 		deps:     deps,
 		listener: listener,
-		sessions: map[string]*session{},
-		conns:    map[*conn]struct{}{},
+		sessions: map[string]*session.Session{},
+		conns:    map[*rpc.Conn]struct{}{},
 	}
 	gateway.server = &http.Server{Handler: http.HandlerFunc(gateway.accept), ReadHeaderTimeout: readHeaderTimeout}
 	gateway.workers.Go(func() { gateway.serveErr = gateway.server.Serve(listener) })
@@ -95,11 +99,11 @@ func (g *Gateway) ListTools(
 	if found == nil {
 		return nil, fmt.Errorf("list tools: %s: %w", sessionID, ErrUnknownSession)
 	}
-	client, err := found.relay(ctx, server, g.deps.Spawn)
+	client, err := found.Relay(ctx, server, g.deps.Spawn)
 	if err != nil {
 		return nil, fmt.Errorf("list tools: %w", err)
 	}
-	return client.tools(ctx)
+	return client.Tools(ctx)
 }
 
 func (g *Gateway) Close() error {
@@ -107,8 +111,8 @@ func (g *Gateway) Close() error {
 	g.closing = true
 	g.mu.Unlock()
 	closeErr := g.server.Close()
-	g.dropConns()
-	lostErr := g.loseSessions()
+	g.DropConns()
+	lostErr := g.LoseSessions()
 	g.handlers.Wait()
 	g.workers.Wait()
 	if errors.Is(g.serveErr, http.ErrServerClosed) {
@@ -126,9 +130,9 @@ func (g *Gateway) accept(
 	if err != nil {
 		return
 	}
-	c := newConn(ws)
+	c := rpc.NewConn(ws)
 	if !g.track(c) {
-		c.close()
+		c.Close()
 		return
 	}
 	defer g.handlers.Done()
@@ -136,7 +140,7 @@ func (g *Gateway) accept(
 	g.serve(c)
 }
 
-func (g *Gateway) track(c *conn) bool {
+func (g *Gateway) track(c *rpc.Conn) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.closing {
@@ -147,21 +151,21 @@ func (g *Gateway) track(c *conn) bool {
 	return true
 }
 
-func (g *Gateway) untrack(c *conn) {
+func (g *Gateway) untrack(c *rpc.Conn) {
 	g.mu.Lock()
 	delete(g.conns, c)
 	g.mu.Unlock()
-	c.close()
+	c.Close()
 }
 
-func (g *Gateway) serve(c *conn) {
+func (g *Gateway) serve(c *rpc.Conn) {
 	methods := g.methods()
 	for {
-		_, data, err := c.ws.ReadMessage()
+		_, data, err := c.WebSocket.ReadMessage()
 		if err != nil {
 			return
 		}
-		var received frame
+		var received rpc.Frame
 		if json.Unmarshal(data, &received) != nil {
 			continue
 		}
@@ -170,55 +174,55 @@ func (g *Gateway) serve(c *conn) {
 }
 
 func (g *Gateway) dispatch(
-	c *conn,
+	c *rpc.Conn,
 	methods map[string]method,
-	received frame,
+	received rpc.Frame,
 ) {
 	hasID := len(received.ID) > 0
 	if hasID && received.Method == "" {
-		c.resolve(received)
+		c.Resolve(received)
 		return
 	}
 	if !hasID {
 		return
 	}
 	handle, known := methods[received.Method]
-	outcome := reply{fail: &failure{Code: codeMethodMissing, Message: received.Method}}
+	outcome := rpc.Reply{Fail: &rpc.Failure{Code: rpc.CodeMethodMissing, Message: received.Method}}
 	if known {
 		outcome = handle(c, received.Params)
 	}
-	if err := c.respond(received.ID, outcome); err == nil && outcome.after != nil {
-		outcome.after()
+	if err := c.Respond(received.ID, outcome); err == nil && outcome.After != nil {
+		outcome.After()
 	}
 }
 
-func (g *Gateway) session(id string) *session {
+func (g *Gateway) session(id string) *session.Session {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.sessions[id]
 }
 
-func (g *Gateway) dropConns() {
+func (g *Gateway) DropConns() {
 	g.mu.Lock()
-	open := make([]*conn, 0, len(g.conns))
+	open := make([]*rpc.Conn, 0, len(g.conns))
 	for c := range g.conns {
 		open = append(open, c)
 	}
 	g.mu.Unlock()
 	for _, c := range open {
-		c.close()
+		c.Close()
 	}
 }
 
-func (g *Gateway) loseSessions() error {
+func (g *Gateway) LoseSessions() error {
 	g.mu.Lock()
 	lost := g.sessions
-	g.sessions = map[string]*session{}
+	g.sessions = map[string]*session.Session{}
 	g.mu.Unlock()
 	var errs []error
 	for _, found := range lost {
-		found.abort()
-		errs = append(errs, found.closeRelays())
+		found.Abort()
+		errs = append(errs, found.CloseRelays())
 	}
 	return errors.Join(errs...)
 }

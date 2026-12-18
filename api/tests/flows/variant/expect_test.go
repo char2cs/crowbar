@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -21,7 +21,7 @@ func runExpectation(
 	r := newRig()
 	r.body = body
 	job := jobOf(scenario.VariantSteady, []scenario.Step{{Get: &call}}, []scenario.Check{{Stream: "x"}})
-	return variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	return variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 }
 
 func TestOrderedExpectationsRequireTheListInOrder(t *testing.T) {
@@ -116,7 +116,7 @@ func TestExpectedValuesCompareAsJSON(t *testing.T) {
 			r.status = cmp.Or(tc.status, r.status)
 			step := scenario.Step{Get: &scenario.Call{Action: "a", Expect: tc.expect}}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
-			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}

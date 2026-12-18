@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
 
@@ -38,7 +39,7 @@ func NewLauncher(
 	return func(
 		ctx context.Context,
 		_ string,
-		home engine.Home,
+		home sandbox.Home,
 	) (
 		shell variant.Shell,
 		stop func(ctx context.Context) error,
@@ -149,7 +150,7 @@ func openBus(
 
 func environment(
 	config Config,
-	home engine.Home,
+	home sandbox.Home,
 	display string,
 	bus string,
 ) []string {
@@ -169,14 +170,14 @@ func environment(
 }
 
 func socketPath(
-	home engine.Home,
+	home sandbox.Home,
 ) string {
 	return filepath.Join(home.Logs, socketFileName)
 }
 
 func startShell(
 	config Config,
-	home engine.Home,
+	home sandbox.Home,
 	env []string,
 ) func(ctx context.Context) (*Process, *Conn, error) {
 	return func(

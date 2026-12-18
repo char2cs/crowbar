@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -25,7 +25,7 @@ func TestPasteSetsTheClipboardThenPressesThePasteChord(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig()
 			job := jobOf(scenario.VariantSteady, []scenario.Step{{Paste: &tc.paste}}, []scenario.Check{{Stream: "x"}})
-			require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+			require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 			require.Subset(t, r.ops(), tc.want)
 			require.Less(t, slices.Index(r.ops(), tc.want[0]), slices.Index(r.ops(), tc.want[1]))
 		})

@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 )
 
 type hostHealth struct {
-	host *fault.Host
+	host *boot.Host
 }
 
 func (h hostHealth) WaitHealthy(

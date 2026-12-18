@@ -7,6 +7,9 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
@@ -18,18 +21,18 @@ func TestParse(t *testing.T) {
 	tests := []struct {
 		name      string
 		source    string
-		wantKinds []script.Kind
+		wantKinds []stepkind.Kind
 		wantErr   error
 	}{
 		{
 			name:      "six behaviours",
 			source:    "steps:\n- {do: hang}\n- {do: exit, code: 9}\n- {do: garbage, event: tool_post}\n- {do: ask, message: ok}\n- {do: subagent, id: a}\n- {do: compact, hold: true}\n",
-			wantKinds: []script.Kind{script.KindHang, script.KindExit, script.KindGarbage, script.KindAsk, script.KindSubagent, script.KindCompact},
+			wantKinds: []stepkind.Kind{stepkind.KindHang, stepkind.KindExit, stepkind.KindGarbage, stepkind.KindAsk, stepkind.KindSubagent, stepkind.KindCompact},
 		},
-		{name: "description", source: "description: d\nsteps: [{do: hang}]\n", wantKinds: []script.Kind{script.KindHang}},
+		{name: "description", source: "description: d\nsteps: [{do: hang}]\n", wantKinds: []stepkind.Kind{stepkind.KindHang}},
 		{name: "empty", source: "steps: []\n", wantErr: script.ErrEmptyScript},
-		{name: "unknown kind", source: "steps: [{do: dance}]\n", wantErr: script.ErrUnknownKind},
-		{name: "invalid step", source: "steps: [{do: text}]\n", wantErr: script.ErrMissingField},
+		{name: "unknown kind", source: "steps: [{do: dance}]\n", wantErr: stepkind.ErrUnknownKind},
+		{name: "invalid step", source: "steps: [{do: text}]\n", wantErr: contract.ErrMissingField},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -62,7 +65,7 @@ func TestParseComposer(t *testing.T) {
 func kindsOf(
 	parsed script.Script,
 ) (
-	kinds []script.Kind,
+	kinds []stepkind.Kind,
 ) {
 	for _, step := range parsed.Steps {
 		kinds = append(kinds, step.Kind)

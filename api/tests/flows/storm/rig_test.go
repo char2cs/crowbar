@@ -11,7 +11,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
@@ -35,7 +36,7 @@ func startRig(
 	config storm.Config,
 ) *storm.Rig {
 	t.Helper()
-	binary, err := engine.LocateBinary(os.Getenv)
+	binary, err := daemon.LocateBinary(os.Getenv)
 	if err != nil {
 		t.Skipf("the storm suite drives a built crowbar: %v", err)
 	}
@@ -80,14 +81,14 @@ func spaceDir(
 ) {
 	t.Helper()
 	dir = filepath.Join(workdir(t), "space")
-	return dir, engine.CopyFixture(fixtureSpace, dir)
+	return dir, stage.CopyFixture(fixtureSpace, dir)
 }
 
 func TestRigAnswersHealthAndSurvivesAKill(t *testing.T) {
 	rig := startRig(t, storm.Config{})
 	ctx, cancel := context.WithTimeout(context.Background(), bootDeadline)
 	defer cancel()
-	health, err := rig.Resolve(engine.V1, "health.get", nil)
+	health, err := rig.Resolve(daemon.V1, "health.get", nil)
 	require.NoError(t, err)
 
 	answer, err := rig.Do(ctx, health)

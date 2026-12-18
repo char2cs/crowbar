@@ -5,6 +5,10 @@ import (
 	"io"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
@@ -12,15 +16,15 @@ import (
 )
 
 func TestServeEndsWhenInputCloses(t *testing.T) {
-	r := start(t, "steps: [{do: hang}]\n")
-	r.begin()
-	require.NoError(t, r.finish())
+	r := testkit.Start(t, "steps: [{do: hang}]\n")
+	r.Begin()
+	require.NoError(t, r.Finish())
 }
 
 func TestServeEndsWhenContextIsCanceled(t *testing.T) {
 	plan, err := script.Parse([]byte("steps: [{do: hang}]\n"))
 	require.NoError(t, err)
-	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
+	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)
 	reader, writer := io.Pipe()
 	t.Cleanup(func() { _ = writer.Close() })

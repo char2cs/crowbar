@@ -1,10 +1,15 @@
 package engine
 
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+)
+
 type Spec struct {
-	Binary   Binary
-	Home     Home
+	Binary   daemon.Binary
+	Home     sandbox.Home
 	Env      map[string]string
-	Version  APIVersion
+	Version  daemon.APIVersion
 	Timeouts Timeouts
 	Host     string
 	Fakes    string

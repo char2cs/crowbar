@@ -1,6 +1,10 @@
 package codex
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
+)
 
 type textPart struct {
 	Type string `json:"type"`
@@ -11,7 +15,7 @@ func promptOf(
 	parts []textPart,
 ) string {
 	index := slices.IndexFunc(parts, func(part textPart) bool {
-		return part.Type == contentText
+		return part.Type == wire.ContentText
 	})
 	if index < 0 {
 		return ""

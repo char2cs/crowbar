@@ -10,6 +10,16 @@ import (
 	"os/exec"
 	"runtime"
 	"syscall"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine/await"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/address"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/owner"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 )
 
 const (
@@ -39,15 +49,15 @@ func Start(
 	process *Process,
 	err error,
 ) {
-	log, err := os.OpenFile(spec.Home.LogPath(), logOpenFlags, fileMode)
+	log, err := os.OpenFile(spec.Home.LogPath(), logOpenFlags, stage.FileMode)
 	if err != nil {
 		return nil, fmt.Errorf("start engine: open log: %w", err)
 	}
-	ready := NewReadyWriter()
-	process = &Process{spec: spec, log: log, tag: NewReapTag(), exited: make(chan struct{})}
+	ready := health.NewReadyWriter()
+	process = &Process{spec: spec, log: log, tag: reap.NewReapTag(), exited: make(chan struct{})}
 	process.cmd = serveCommandFor(spec, process.tag, io.MultiWriter(log, ready), log)
 	started := make(chan error, 1)
-	go process.run(started)
+	go process.Run(started)
 	if err = <-started; err != nil {
 		return nil, errors.Join(fmt.Errorf("start engine: %w", err), log.Close())
 	}
@@ -70,7 +80,7 @@ func serveCommandFor(
 		Env:         spec.Home.Env(tagged(spec.Env, tag)),
 		Stdout:      stdout,
 		Stderr:      stderr,
-		SysProcAttr: dieWithOwner(),
+		SysProcAttr: owner.Group(),
 		WaitDelay:   pipeDrain,
 	}
 }
@@ -83,7 +93,7 @@ func tagged(
 	if pairs == nil {
 		pairs = map[string]string{}
 	}
-	pairs[EnvReapTag] = tag
+	pairs[reap.EnvReapTag] = tag
 	return pairs
 }
 
@@ -98,7 +108,7 @@ func (p *Process) PID() int {
 func (p *Process) WaitHealthy(
 	ctx context.Context,
 ) error {
-	health, err := NewHealth(p.address, p.spec.Version, p.spec.Timeouts.Poll)
+	health, err := health.NewHealth(p.address, p.spec.Version, p.spec.Timeouts.Poll)
 	if err != nil {
 		return fmt.Errorf("wait healthy: %w", err)
 	}
@@ -126,22 +136,22 @@ func (p *Process) WaitHealthy(
 func (p *Process) Stop(
 	ctx context.Context,
 ) error {
-	providerErr := VerifyProviders(ctx, p.tag, p.spec.Fakes)
+	providerErr := provider.VerifyProviders(ctx, p.tag, p.spec.Fakes)
 	stopErr := errors.Join(providerErr, p.terminate(ctx))
-	members, err := GroupMembers(ctx, p.PID())
-	reapErr := KillTagged(ctx, p.tag)
+	members, err := reap.GroupMembers(ctx, p.PID())
+	reapErr := reap.KillTagged(ctx, p.tag)
 	if err != nil || len(members) == 0 {
 		return errors.Join(stopErr, err, reapErr)
 	}
-	killErr := KillGroup(p.PID())
-	awaitErr := AwaitExit(p.spec.Timeouts.Stop, members)
-	return errors.Join(stopErr, &LeftoverError{Members: members}, killErr, awaitErr, reapErr)
+	killErr := reap.KillGroup(p.PID())
+	awaitErr := await.Exit(p.spec.Timeouts.Stop, members)
+	return errors.Join(stopErr, &reap.LeftoverError{Members: members}, killErr, awaitErr, reapErr)
 }
 
 func (p *Process) Preserve(
-	artifacts Artifacts,
+	artifacts stage.Artifacts,
 ) error {
-	return artifacts.KeepFile(logFileName, p.spec.Home.LogPath())
+	return artifacts.KeepFile(sandbox.LogFileName, p.spec.Home.LogPath())
 }
 
 func (p *Process) terminate(
@@ -163,7 +173,7 @@ func (p *Process) terminate(
 func (p *Process) recordSlowStop() (
 	err error,
 ) {
-	log, err := os.OpenFile(p.spec.Home.LogPath(), logOpenFlags, fileMode)
+	log, err := os.OpenFile(p.spec.Home.LogPath(), logOpenFlags, stage.FileMode)
 	if err != nil {
 		return fmt.Errorf("record slow stop: %w", err)
 	}
@@ -183,11 +193,11 @@ func (p *Process) exitError() error {
 
 func (p *Process) awaitReady(
 	ctx context.Context,
-	ready *ReadyWriter,
+	ready *health.ReadyWriter,
 ) error {
 	ctx, cancel := context.WithTimeout(ctx, p.spec.Timeouts.Ready)
 	defer cancel()
-	if p.spec.Binary.Readiness == ReadyHealth {
+	if p.spec.Binary.Readiness == daemon.ReadyHealth {
 		return p.resolveAddress(ctx)
 	}
 	select {
@@ -205,19 +215,19 @@ func (p *Process) resolveAddress(
 ) (
 	err error,
 ) {
-	p.address, err = developAddress(ctx, p.spec)
+	p.address, err = address.Develop(ctx, p.spec.Binary.Path, p.spec.Home, p.spec.Env)
 	return err
 }
 
 func (p *Process) kill(
 	ctx context.Context,
 ) error {
-	err := errors.Join(KillGroup(p.PID()), KillTagged(ctx, p.tag))
+	err := errors.Join(reap.KillGroup(p.PID()), reap.KillTagged(ctx, p.tag))
 	<-p.exited
 	return err
 }
 
-func (p *Process) run(
+func (p *Process) Run(
 	started chan<- error,
 ) {
 	runtime.LockOSThread()

@@ -4,27 +4,29 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 const (
-	exitKilled        = 143
-	exitRefused       = 1
-	exitFailure       = 2
-	exitReplyMismatch = 3
-	exitClean         = 0
-	versionText       = "2.1.281 (Claude Code)"
-	pluginListing     = "[]"
-	readyNotice       = "claude ready"
-	refusedNotice     = "No conversation found with session ID: "
+	exitKilled    = 143
+	exitRefused   = 1
+	exitFailure   = 2
+	exitClean     = 0
+	versionText   = "2.1.281 (Claude Code)"
+	pluginListing = "[]"
+	readyNotice   = "claude ready"
+	refusedNotice = "No conversation found with session ID: "
 )
 
 func Run(
 	ctx context.Context,
-	env Environment,
+	env host.Environment,
 ) int {
 	invocation := ParseInvocation(env.Args)
-	screen := NewScreen(env.Stdout)
+	screen := terminal.NewScreen(env.Stdout)
 	if invocation.Version {
 		screen.Line(versionText)
 		return exitClean
@@ -48,17 +50,17 @@ func Run(
 func converse(
 	ctx context.Context,
 	launch Launch,
-	screen *Screen,
+	screen *terminal.Screen,
 ) int {
 	screen.Line(readyNotice)
 	startSession(ctx, launch)
 	if launch.Typing != nil {
-		screen.Paint(enableBracketed)
-		paintComposer(screen, launch.Typing.Ghost, script.Draft{})
+		screen.Paint(terminal.EnableBracketed)
+		terminal.PaintComposer(screen, launch.Typing.Ghost, utter.Draft{})
 		screen.Mute()
 	}
 	err := serve(ctx, launch, screen)
-	var exit ExitError
+	var exit host.ExitError
 	if errors.As(err, &exit) {
 		return exit.Code
 	}
@@ -73,7 +75,7 @@ func converse(
 func serve(
 	ctx context.Context,
 	launch Launch,
-	screen *Screen,
+	screen *terminal.Screen,
 ) error {
 	if launch.Prompt != "" {
 		if err := launch.Session.Prompt(ctx, launch.Prompt); err != nil {
@@ -102,11 +104,11 @@ func serve(
 }
 
 func repaint(
-	screen *Screen,
+	screen *terminal.Screen,
 	launch Launch,
 ) {
 	if launch.Typing != nil {
-		paintComposer(screen, launch.Typing.Ghost, launch.Session.drafted)
+		terminal.PaintComposer(screen, launch.Typing.Ghost, launch.Session.Drafted)
 	}
 }
 

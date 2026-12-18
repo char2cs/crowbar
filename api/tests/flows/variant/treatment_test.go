@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -62,7 +62,7 @@ func TestTreatmentsPerVariant(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig()
-			require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), jobOf(tc.variant, two, then, tc.given...)))
+			require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), jobOf(tc.variant, two, then, tc.given...)))
 			require.Equal(t, tc.want, r.ops())
 		})
 	}
@@ -99,7 +99,7 @@ func TestTreatmentFailuresAreNamedAfterTheVariant(t *testing.T) {
 			r := newRig()
 			r.failOn[tc.failOn] = errBoom
 			job := jobOf(tc.variant, []scenario.Step{post("first")}, []scenario.Check{{Stream: "done"}}, tc.given...)
-			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
+			require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), errBoom)
 			require.NotContains(t, r.ops(), "read:done")
 		})
 	}

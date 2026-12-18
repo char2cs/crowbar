@@ -9,14 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 func TestLoad(t *testing.T) {
 	tests := []struct {
 		name    string
 		files   map[string]string
-		want    map[engine.APIVersion]string
+		want    map[daemon.APIVersion]string
 		wantErr error
 	}{
 		{
@@ -26,7 +26,7 @@ func TestLoad(t *testing.T) {
 				"v0/spc.yaml": "space.list: {method: GET, path: /v0/projects}\n",
 				"v1/thr.yaml": `thread.get: {method: GET, path: "/v1/threads/{id}"}` + "\n",
 			},
-			want: map[engine.APIVersion]string{engine.V0: "/v0/threads/t", engine.V1: "/v1/threads/t"},
+			want: map[daemon.APIVersion]string{daemon.V0: "/v0/threads/t", daemon.V1: "/v1/threads/t"},
 		},
 		{
 			name: "duplicate action in one version",
@@ -64,7 +64,7 @@ func TestShippedV0NamesTheAttachmentIDWireField(t *testing.T) {
 	}
 	for action, args := range actions {
 		t.Run(action, func(t *testing.T) {
-			request, resolveErr := loaded.Resolve(engine.V0, action, args)
+			request, resolveErr := loaded.Resolve(daemon.V0, action, args)
 			require.NoError(t, resolveErr)
 			var body map[string]any
 			require.NoError(t, json.Unmarshal(request.Body, &body))
@@ -77,7 +77,7 @@ func TestShippedV0NamesTheAttachmentIDWireField(t *testing.T) {
 func TestShippedV0BindsTheConsoleLogs(t *testing.T) {
 	loaded, err := binding.Load(os.DirFS("."))
 	require.NoError(t, err)
-	request, err := loaded.Resolve(engine.V0, "console.logs", nil)
+	request, err := loaded.Resolve(daemon.V0, "console.logs", nil)
 	require.NoError(t, err)
 	require.Equal(t, "/v0/console/logs", request.Path)
 }
@@ -85,7 +85,7 @@ func TestShippedV0BindsTheConsoleLogs(t *testing.T) {
 func TestShippedV1BindsTheExtensionAction(t *testing.T) {
 	loaded, err := binding.Load(os.DirFS("."))
 	require.NoError(t, err)
-	request, err := loaded.Resolve(engine.V1, "extension.action", map[string]any{"id": "git", "consent": "discard-work-at-risk"})
+	request, err := loaded.Resolve(daemon.V1, "extension.action", map[string]any{"id": "git", "consent": "discard-work-at-risk"})
 	require.NoError(t, err)
 	require.Equal(t, "POST", request.Method)
 	require.Equal(t, "/v1/ext/git/action", request.Path)
@@ -107,7 +107,7 @@ func mapFS(
 func requirePaths(
 	t *testing.T,
 	loaded *binding.Binding,
-	want map[engine.APIVersion]string,
+	want map[daemon.APIVersion]string,
 ) {
 	t.Helper()
 	for version, path := range want {

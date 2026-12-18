@@ -6,7 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 var (
@@ -21,8 +21,8 @@ type StepVersion struct {
 	WaitFor *WaitFor          `yaml:"wait-for"`
 }
 
-func apiVersions() []engine.APIVersion {
-	return []engine.APIVersion{engine.V0, engine.V1}
+func apiVersions() []daemon.APIVersion {
+	return []daemon.APIVersion{daemon.V0, daemon.V1}
 }
 
 func (v StepVersion) empty() bool {
@@ -45,7 +45,7 @@ func (s Step) validateVersions(
 }
 
 func (s Step) validateVersion(
-	version engine.APIVersion,
+	version daemon.APIVersion,
 	declared []Surface,
 ) error {
 	override := s.Versions[version]
@@ -64,7 +64,7 @@ func (s Step) validateVersion(
 }
 
 func (s Step) forVersion(
-	version engine.APIVersion,
+	version daemon.APIVersion,
 ) Step {
 	override, found := s.Versions[version]
 	s.Versions = nil

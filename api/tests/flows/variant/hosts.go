@@ -7,8 +7,11 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -19,8 +22,8 @@ var ErrNoBuild = errors.New("variant: no develop build is configured for the hos
 func (l Live) hostRuntime(
 	remote scenario.HostFixture,
 ) (
-	binary engine.Binary,
-	version engine.APIVersion,
+	binary daemon.Binary,
+	version daemon.APIVersion,
 	err error,
 ) {
 	if remote.Build == "" {
@@ -28,9 +31,9 @@ func (l Live) hostRuntime(
 	}
 	binary, found := l.config.Builds[remote.Build]
 	if !found {
-		return engine.Binary{}, "", fmt.Errorf("host build %q: %w", string(remote.Build), ErrNoBuild)
+		return daemon.Binary{}, "", fmt.Errorf("host build %q: %w", string(remote.Build), ErrNoBuild)
 	}
-	return binary, engine.V0, nil
+	return binary, daemon.V0, nil
 }
 
 func (l Live) startHosts(
@@ -62,7 +65,7 @@ func (l Live) startHost(
 	started Host,
 	err error,
 ) {
-	home, err := engine.NewHome(filepath.Join(workdir, hostsDirName, remote.Name))
+	home, err := sandbox.NewHome(filepath.Join(workdir, hostsDirName, remote.Name))
 	if err != nil {
 		return Host{}, err
 	}
@@ -75,7 +78,7 @@ func (l Live) startHost(
 	if err != nil {
 		return Host{}, err
 	}
-	engineHost := fault.NewHost(spec, l.config.Start)
+	engineHost := boot.NewHost(spec, l.config.Start)
 	if err = engineHost.Boot(ctx); err != nil {
 		return Host{}, err
 	}
@@ -99,12 +102,12 @@ func (l Live) pairHost(
 	err error,
 ) {
 	home := boot.home
-	cli := client.CLI{Binary: boot.binary.Path, Dir: home.Root, Env: home.Env(nil)}
-	code, err := mintFor(ctx, cli, boot.url)
+	command := cli.CLI{Binary: boot.binary.Path, Dir: home.Root, Env: home.Env(nil)}
+	code, err := mintFor(ctx, command, boot.url)
 	if err != nil {
 		return Host{}, err
 	}
-	link, err := dialLink(ctx, l.config.Resolver, cli, boot.version, locateEngine(boot.engine), home.Logs)
+	link, err := dialLink(ctx, l.config.Resolver, command, boot.version, locateEngine(boot.engine), home.Logs)
 	if err != nil {
 		return Host{}, err
 	}
@@ -113,12 +116,12 @@ func (l Live) pairHost(
 	if code != "" {
 		scope.Set(scenario.HostCode(boot.name), code)
 	}
-	return Host{Link: link, Commands: cli}, nil
+	return Host{Link: link, Commands: command}, nil
 }
 
 func mintFor(
 	ctx context.Context,
-	cli client.CLI,
+	command cli.CLI,
 	address string,
 ) (
 	code string,
@@ -127,7 +130,7 @@ func mintFor(
 	if client.IsUnixAddress(address) {
 		return "", nil
 	}
-	return client.MintCode(ctx, cli)
+	return cli.MintCode(ctx, command)
 }
 
 func (l Live) hostEndpoint(
@@ -166,11 +169,11 @@ func deviceListener(
 	url string,
 	err error,
 ) {
-	port, err := engine.FreePort(ctx)
+	port, err := sandbox.FreePort(ctx)
 	if err != nil {
 		return "", "", err
 	}
-	flag, url = engine.DeviceListener(port)
+	flag, url = sandbox.DeviceListener(port)
 	return flag, url, nil
 }
 
