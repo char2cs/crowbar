@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -34,7 +34,7 @@ func requireEscapeRejected(
 	t.Helper()
 	for _, tc := range escapeCases() {
 		t.Run(tc.name, func(t *testing.T) {
-			require.ErrorIs(t, call(tc.path), model.ErrPathEscapesWorkspace)
+			require.ErrorIs(t, call(tc.path), safepath.ErrPathEscapesWorkspace)
 		})
 	}
 }
@@ -235,7 +235,7 @@ func TestDelete_RejectsSymlinkEscape(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.Symlink(outside, filepath.Join(root, "link")))
 
-	require.ErrorIs(t, Delete(root, "link/victim.txt"), model.ErrPathEscapesWorkspace)
+	require.ErrorIs(t, Delete(root, "link/victim.txt"), safepath.ErrPathEscapesWorkspace)
 	_, err := os.Stat(filepath.Join(outside, "victim.txt"))
 	require.NoError(t, err, "victim outside the root must survive")
 }
@@ -315,8 +315,8 @@ func TestCopy_FailsWhenDestinationParentIsAFile(t *testing.T) {
 func TestCopy_RejectsPathEscape(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"), []byte("a"))
-	require.ErrorIs(t, Copy(dir, "a.txt", "../escape.txt"), model.ErrPathEscapesWorkspace)
-	require.ErrorIs(t, Copy(dir, "../etc/passwd", "stolen.txt"), model.ErrPathEscapesWorkspace)
+	require.ErrorIs(t, Copy(dir, "a.txt", "../escape.txt"), safepath.ErrPathEscapesWorkspace)
+	require.ErrorIs(t, Copy(dir, "../etc/passwd", "stolen.txt"), safepath.ErrPathEscapesWorkspace)
 }
 
 func TestCopy_RemovesPartialDestinationOnFailure(t *testing.T) {

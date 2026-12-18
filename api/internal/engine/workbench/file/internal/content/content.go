@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 )
 
 const maxReadBytes = 25 << 20
@@ -19,7 +20,7 @@ func Read(
 	model.FileContent,
 	error,
 ) {
-	full, err := model.Resolve(repoPath, filePath)
+	full, err := safepath.Resolve(repoPath, filePath)
 	if err != nil {
 		return model.FileContent{}, fmt.Errorf("content: read %s: %w", filePath, err)
 	}
@@ -70,7 +71,7 @@ func checkSize(
 		return err
 	}
 	if info.Size() > maxReadBytes {
-		return model.ErrFileTooLarge
+		return safepath.ErrFileTooLarge
 	}
 	return nil
 }
@@ -90,7 +91,7 @@ func readCapped(
 		return nil, err
 	}
 	if int64(len(data)) > maxReadBytes {
-		return nil, model.ErrFileTooLarge
+		return nil, safepath.ErrFileTooLarge
 	}
 	return data, nil
 }
@@ -109,7 +110,7 @@ func requireAbs(
 ) error {
 	isClean := filepath.Clean(abs) == abs
 	if !filepath.IsAbs(abs) || !isClean {
-		return model.ErrNotAbsolute
+		return safepath.ErrNotAbsolute
 	}
 	return nil
 }

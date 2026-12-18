@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 )
 
 const (
@@ -25,7 +25,7 @@ func Write(
 	if err != nil {
 		return fmt.Errorf("content: write %s: %w", filePath, err)
 	}
-	full, err := model.Resolve(repoPath, filePath)
+	full, err := safepath.Resolve(repoPath, filePath)
 	if err != nil {
 		return fmt.Errorf("content: write %s: %w", filePath, err)
 	}
@@ -148,7 +148,7 @@ func writeThrough(
 ) error {
 	f, err := os.OpenFile(filepath.Clean(link), os.O_WRONLY|os.O_TRUNC, 0)
 	if errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("%w: %s", model.ErrDanglingSymlink, link)
+		return fmt.Errorf("%w: %s", safepath.ErrDanglingSymlink, link)
 	}
 	if err != nil {
 		return err

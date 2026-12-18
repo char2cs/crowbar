@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 )
 
 const (
@@ -21,7 +21,7 @@ func CreateFile(
 	repoPath string,
 	filePath string,
 ) error {
-	full, err := model.Resolve(repoPath, filePath)
+	full, err := safepath.Resolve(repoPath, filePath)
 	if err != nil {
 		return fmt.Errorf("mutate: create %s: %w", filePath, err)
 	}
@@ -39,7 +39,7 @@ func CreateDir(
 	repoPath string,
 	dirPath string,
 ) error {
-	full, err := model.Resolve(repoPath, dirPath)
+	full, err := safepath.Resolve(repoPath, dirPath)
 	if err != nil {
 		return fmt.Errorf("mutate: mkdir %s: %w", dirPath, err)
 	}
@@ -54,11 +54,11 @@ func Copy(
 	sourcePath string,
 	destPath string,
 ) error {
-	srcFull, err := model.Resolve(repoPath, sourcePath)
+	srcFull, err := safepath.Resolve(repoPath, sourcePath)
 	if err != nil {
 		return fmt.Errorf("mutate: copy source %s: %w", sourcePath, err)
 	}
-	destFull, err := model.Resolve(repoPath, destPath)
+	destFull, err := safepath.Resolve(repoPath, destPath)
 	if err != nil {
 		return fmt.Errorf("mutate: copy dest %s: %w", destPath, err)
 	}
@@ -169,11 +169,11 @@ func Rename(
 	oldPath string,
 	newPath string,
 ) error {
-	oldFull, err := model.Resolve(repoPath, oldPath)
+	oldFull, err := safepath.Resolve(repoPath, oldPath)
 	if err != nil {
 		return fmt.Errorf("mutate: rename old %s: %w", oldPath, err)
 	}
-	newFull, err := model.Resolve(repoPath, newPath)
+	newFull, err := safepath.Resolve(repoPath, newPath)
 	if err != nil {
 		return fmt.Errorf("mutate: rename new %s: %w", newPath, err)
 	}
@@ -205,7 +205,7 @@ func Delete(
 	repoPath string,
 	filePath string,
 ) error {
-	full, err := model.Resolve(repoPath, filePath)
+	full, err := safepath.Resolve(repoPath, filePath)
 	if err != nil {
 		return fmt.Errorf("mutate: delete %s: %w", filePath, err)
 	}

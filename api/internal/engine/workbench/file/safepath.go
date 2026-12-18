@@ -1,16 +1,9 @@
 package file
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
-
-var (
-	ErrPathEscapesWorkspace = model.ErrPathEscapesWorkspace
-	ErrNotAbsolute          = model.ErrNotAbsolute
-	ErrDanglingSymlink      = model.ErrDanglingSymlink
-	ErrFileTooLarge         = model.ErrFileTooLarge
-)
+import "github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 
 func Canonical(path string) string {
-	return model.Canonical(path)
+	return safepath.Canonical(path)
 }
 
 func Locate(
@@ -20,5 +13,5 @@ func Locate(
 	hits []int,
 	rel string,
 ) {
-	return model.Locate(path, roots)
+	return safepath.Locate(path, roots)
 }

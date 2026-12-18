@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/content"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -100,8 +100,8 @@ func TestWrite_RefusesDanglingSymlink(t *testing.T) {
 	planted := filepath.Join(t.TempDir(), "planted")
 	require.NoError(t, os.Symlink(planted, filepath.Join(root, "link")))
 
-	require.ErrorIs(t, content.Write(root, "link", "x", ""), model.ErrDanglingSymlink)
-	require.ErrorIs(t, content.WriteAbs(filepath.Join(root, "link"), "x", ""), model.ErrDanglingSymlink)
+	require.ErrorIs(t, content.Write(root, "link", "x", ""), safepath.ErrDanglingSymlink)
+	require.ErrorIs(t, content.WriteAbs(filepath.Join(root, "link"), "x", ""), safepath.ErrDanglingSymlink)
 	_, err := os.Lstat(planted)
 	assert.ErrorIs(t, err, fs.ErrNotExist, "no write may create the link's target")
 }
@@ -120,7 +120,7 @@ func TestWrite_RejectsPathEscape(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			err := content.Write(root, tc.path, "pwned", "")
-			require.ErrorIs(t, err, model.ErrPathEscapesWorkspace)
+			require.ErrorIs(t, err, safepath.ErrPathEscapesWorkspace)
 		})
 	}
 	assert.Empty(t, entryNames(t, outside))
@@ -132,7 +132,7 @@ func TestWrite_RejectsSymlinkEscape(t *testing.T) {
 	require.NoError(t, os.Symlink(outside, filepath.Join(root, "link")))
 
 	err := content.Write(root, "link/escaped.txt", "pwned", "")
-	require.ErrorIs(t, err, model.ErrPathEscapesWorkspace)
+	require.ErrorIs(t, err, safepath.ErrPathEscapesWorkspace)
 	assert.Empty(t, entryNames(t, outside), "write must not land outside the root via symlink")
 }
 
@@ -162,7 +162,7 @@ func TestWrite_FailsWhenParentIsAFile(t *testing.T) {
 func TestWriteAbs_RejectsRelativeAndUncleanPaths(t *testing.T) {
 	for _, p := range []string{"notes.md", "/tmp/a/../notes.md", "/tmp//notes.md"} {
 		t.Run(p, func(t *testing.T) {
-			require.ErrorIs(t, content.WriteAbs(p, "x", ""), model.ErrNotAbsolute)
+			require.ErrorIs(t, content.WriteAbs(p, "x", ""), safepath.ErrNotAbsolute)
 		})
 	}
 }

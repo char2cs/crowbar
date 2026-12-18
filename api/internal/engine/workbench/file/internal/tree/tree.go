@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/exclude"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 )
 
 func List(
@@ -17,7 +19,7 @@ func List(
 	nodes []model.FileNode,
 	err error,
 ) {
-	full, err := model.Resolve(root, dir)
+	full, err := safepath.Resolve(root, dir)
 	if err != nil {
 		return nil, fmt.Errorf("tree: readdir %s: %w", dir, err)
 	}
@@ -27,7 +29,7 @@ func List(
 	}
 	nodes = make([]model.FileNode, 0, len(entries))
 	for _, entry := range entries {
-		if IsDefaultExcluded(entry.Name()) {
+		if exclude.Is(entry.Name()) {
 			continue
 		}
 		nodes = append(nodes, newNode(dir, entry))
