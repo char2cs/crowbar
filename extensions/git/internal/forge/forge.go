@@ -2,13 +2,14 @@ package forge
 
 import (
 	"fmt"
+	"slices"
+	"strings"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/cache"
 	forgekind "github.com/char2cs/crowbar/extensions/git/internal/forge/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/port"
 	forgepull "github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
-	"slices"
-	"strings"
 )
 
 type Forge struct {

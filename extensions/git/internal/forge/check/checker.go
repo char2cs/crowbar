@@ -1,9 +1,10 @@
 package check
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
 )
 
 const (

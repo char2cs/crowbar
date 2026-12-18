@@ -412,3 +412,88 @@ func TestDiscardFailsWhenTheRowsCannotBeListed(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func TestDiscardResumesWithTheCheckedStateOnly(t *testing.T) {
+	cases := []discardCase{
+		{
+			name:  "a resume holding the checked state removes without checking again",
+			setup: atRisk,
+			request: discardrequest.Request{
+				Space: space, Key: bKey, Consent: discardrequest.ConsentKeep, RetryState: checkedJSON,
+			},
+			wantCalls: removeB(),
+		},
+		{
+			name:  "a resume with unreadable state checks again",
+			setup: atRisk,
+			request: discardrequest.Request{
+				Space: space, Key: bKey, Consent: discardrequest.ConsentKeep, RetryState: "{",
+			},
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+		{
+			name:  "state that is not checked checks again",
+			setup: atRisk,
+			request: discardrequest.Request{
+				Space: space, Key: bKey, RetryState: `{"checked":false}`,
+			},
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+		{
+			name:  "state of another kind checks again",
+			setup: atRisk,
+			request: discardrequest.Request{
+				Space: space, Key: bKey, RetryState: `{"kind":"integrate","checked":true}`,
+			},
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestDiscardRefusesRowsThatCannotBeDiscarded(t *testing.T) {
+	cases := []discardCase{
+		{name: "a repository row", setup: nothing, request: request(repoKey), wantErr: requireType[fault.RefusedError]},
+		{name: "a locked row", setup: nothing, request: request(lockedKey), wantErr: requireType[fault.RefusedError]},
+		{name: "an unknown row", setup: nothing, request: request("wt:none"), wantErr: requireType[fault.NotFoundError]},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestRequestConsentDecidesWhetherTheCheckRuns(t *testing.T) {
+	cases := []discardCase{
+		{
+			name:      "an absent consent checks like keep",
+			setup:     atRisk,
+			request:   request(bKey),
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+		{
+			name:      "keep checks",
+			setup:     atRisk,
+			request:   withConsent(request(bKey), discardrequest.ConsentKeep),
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestMalformedValuesAreInvalid(t *testing.T) {
+	for _, id := range []string{discard.ActionDiscard, discard.ActionWorkAtRisk, discard.ActionFolderLabel} {
+		t.Run(id, func(t *testing.T) {
+			_, err := invoke(t, newWorld(), id, guest.Call{FolderKey: aKey}, `{`)
+			requireKind(t, err, guest.KindInvalid)
+		})
+	}
+}

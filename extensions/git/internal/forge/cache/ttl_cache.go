@@ -1,8 +1,9 @@
 package cache
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/port"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/port"
 )
 
 const (

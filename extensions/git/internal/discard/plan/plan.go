@@ -1,9 +1,10 @@
 package plan
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	"slices"
 )
 
 type Plan struct {

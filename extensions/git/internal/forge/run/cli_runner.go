@@ -1,9 +1,10 @@
 package run
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/fault"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/fault"
 )
 
 const callTimeout = 30 * time.Second

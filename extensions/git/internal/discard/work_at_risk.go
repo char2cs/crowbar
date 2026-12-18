@@ -2,6 +2,7 @@ package discard
 
 import (
 	"fmt"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	discardplan "github.com/char2cs/crowbar/extensions/git/internal/discard/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"

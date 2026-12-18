@@ -2,12 +2,13 @@ package discard
 
 import (
 	"fmt"
+	"slices"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	discardplan "github.com/char2cs/crowbar/extensions/git/internal/discard/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"slices"
 )
 
 func (s *Service) Remove(req request.RepoRequest) error {

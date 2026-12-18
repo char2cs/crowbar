@@ -1,8 +1,9 @@
 package plan
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 )
 
 type Teardown struct {

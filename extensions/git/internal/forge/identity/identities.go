@@ -1,10 +1,11 @@
 package identity
 
 import (
+	"strings"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/provider"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
-	"strings"
 )
 
 type Identities struct {

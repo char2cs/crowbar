@@ -2,11 +2,12 @@ package branchout_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 const (

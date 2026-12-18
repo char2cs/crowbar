@@ -1,8 +1,9 @@
 package kind
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/run"
 )
 
 type Kind string
