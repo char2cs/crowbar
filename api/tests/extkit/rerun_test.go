@@ -3,6 +3,8 @@ package extkit_test
 import (
 	"encoding/json"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -32,6 +34,12 @@ func TestRerun(t *testing.T) {
 			require.ErrorIs(t, session.Rerun(ctx, subject), tt.wantErr)
 		})
 	}
+}
+
+func TestRerunLeavesNoSpaceOpen(t *testing.T) {
+	ctx, session, subject := fakeSubject(t, "")
+	require.NoError(t, session.Rerun(ctx, subject))
+	require.Empty(t, readWorld(t, session).Spaces)
 }
 
 func actionsOr(
@@ -99,8 +107,10 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 				t *testing.T,
 				world fakeWorld,
 			) {
-				require.True(t, slices.ContainsFunc(world.Spaces, func(space string) bool {
-					return slices.Contains(ownerKeys(world), "board-"+space)
+				require.True(t, slices.ContainsFunc(ownerKeys(world), func(key string) bool {
+					number, found := strings.CutPrefix(key, "board-s")
+					_, numbered := strconv.Atoi(number)
+					return found && numbered == nil
 				}))
 			},
 		},

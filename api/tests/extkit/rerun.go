@@ -21,7 +21,7 @@ func (s *HarnessSession) Rerun(
 		if subject.shellOnly(id) {
 			continue
 		}
-		err = errors.Join(err, s.rerunAction(ctx, subject, id))
+		err = errors.Join(err, s.retiring(ctx, func() error { return s.rerunAction(ctx, subject, id) }))
 	}
 	return err
 }

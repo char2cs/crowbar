@@ -65,11 +65,20 @@ func (s *HarnessSession) redeliverRetiring(
 ) (
 	err error,
 ) {
+	return s.retiring(ctx, func() error { return s.redeliverEvent(ctx, subject, event) })
+}
+
+func (s *HarnessSession) retiring(
+	ctx context.Context,
+	run func() error,
+) (
+	err error,
+) {
 	keep, err := s.spaceIDs(ctx)
 	if err != nil {
 		return err
 	}
-	err = s.redeliverEvent(ctx, subject, event)
+	err = run()
 	return errors.Join(err, s.retireSpaces(ctx, keep))
 }
 
