@@ -73,6 +73,7 @@
         "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
         "@eslint/js": "^10.0.1",
         "@tailwindcss/vite": "^4.3.3",
+        "@tanstack/router-generator": "^1.167.36",
         "@tanstack/router-plugin": "^1.168.32",
         "@testing-library/jest-dom": "^7.0.1",
         "@testing-library/react": "^16.0.0",

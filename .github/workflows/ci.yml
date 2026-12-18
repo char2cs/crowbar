@@ -416,6 +416,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install deps
         run: cd app/panes && bun install --frozen-lockfile
+      - name: Generate route tree
+        run: cd app/panes && bun run generate:routes
       - name: Prettier
         run: cd app/panes && bun prettier --check .
       - name: ESLint (warnings fail)
