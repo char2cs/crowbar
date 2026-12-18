@@ -3,7 +3,7 @@ package command
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -30,15 +30,15 @@ func (c OwnerUpsert) ShouldSnapshot() bool {
 }
 
 func (c OwnerUpsert) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
 func (c OwnerUpsert) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next, err := c.next(current)
 	if err != nil {
 		return unchanged(current, c.Space)
@@ -47,22 +47,22 @@ func (c OwnerUpsert) EmitEvent(
 }
 
 func (c OwnerUpsert) next(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	aggregate, tree, err := load(current, c.Space)
 	if err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	spec, err := c.checked()
 	if err != nil {
-		return store.Aggregate{}, c.wrap(err)
+		return ledger.Aggregate{}, c.wrap(err)
 	}
 	written, err := c.write(tree, spec)
 	if err != nil {
-		return store.Aggregate{}, c.wrap(err)
+		return ledger.Aggregate{}, c.wrap(err)
 	}
 	return aggregate.WithTree(written), nil
 }

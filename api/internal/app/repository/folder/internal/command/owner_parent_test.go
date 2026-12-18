@@ -7,14 +7,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 func placedUnderAUserFolder(
 	t *testing.T,
 ) (
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 ) {
 	t.Helper()
 	owner := extensionOwner(t, "git")

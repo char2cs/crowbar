@@ -3,6 +3,7 @@ package newthread
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -10,7 +11,7 @@ import (
 type CreateStarter interface {
 	Start(
 		ctx context.Context,
-		spec operation.Spec,
+		spec fact.Spec,
 	) (
 		domainoperation.Operation,
 		error,

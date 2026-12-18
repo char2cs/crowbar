@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"maps"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -29,15 +29,15 @@ func (c OwnerRemove) ShouldSnapshot() bool {
 }
 
 func (c OwnerRemove) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
 func (c OwnerRemove) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next, err := c.next(current)
 	if err != nil {
 		return unchanged(current, c.Space)
@@ -46,24 +46,24 @@ func (c OwnerRemove) EmitEvent(
 }
 
 func (c OwnerRemove) next(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	aggregate, tree, err := load(current, c.Space)
 	if err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	if c.Owner.IsUser() {
-		return store.Aggregate{}, c.wrap(ErrUserOwner)
+		return ledger.Aggregate{}, c.wrap(ErrUserOwner)
 	}
 	stored, found := findOwned(tree, c.Owner, c.Key)
 	if !found {
 		return aggregate, nil
 	}
 	if err = c.permitted(stored); err != nil {
-		return store.Aggregate{}, c.wrap(err)
+		return ledger.Aggregate{}, c.wrap(err)
 	}
 	return c.apply(aggregate, tree, stored)
 }
@@ -89,11 +89,11 @@ func (c OwnerRemove) permitted(
 }
 
 func (c OwnerRemove) apply(
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 	tree folder.Tree,
 	stored folder.Folder,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	if c.leavesDetached(tree, stored) {
@@ -101,7 +101,7 @@ func (c OwnerRemove) apply(
 	}
 	removed, err := tree.RemoveFolder(stored.ID, c.Working)
 	if err != nil {
-		return store.Aggregate{}, c.wrap(err)
+		return ledger.Aggregate{}, c.wrap(err)
 	}
 	return aggregate.WithTree(removed), nil
 }
@@ -116,16 +116,16 @@ func (c OwnerRemove) leavesDetached(
 }
 
 func (c OwnerRemove) detach(
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 	tree folder.Tree,
 	stored folder.Folder,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	detached, err := tree.Detach(stored.ID)
 	if err != nil {
-		return store.Aggregate{}, c.wrap(err)
+		return ledger.Aggregate{}, c.wrap(err)
 	}
 	next = aggregate.WithTree(detached)
 	next.Ignore = withoutIgnore(next.Ignore, stored.ID)

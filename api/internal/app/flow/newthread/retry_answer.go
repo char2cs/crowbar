@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -40,7 +41,7 @@ func (r *retryRun) store(
 	if err != nil {
 		return fmt.Errorf("newthread: retry %s: intent: %w", r.req.ID, err)
 	}
-	stored := operation.Intent{
+	stored := fact.Intent{
 		Origin:        r.op.Origin,
 		Action:        &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: r.req.ID, Values: intent},
 		Consent:       r.op.Consent,

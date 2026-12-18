@@ -9,18 +9,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 type Writer struct {
-	ax    asynx.Asynx[store.Aggregate]
+	ax    asynx.Asynx[ledger.Aggregate]
 	rows  store.Store
 	blobs *blob.Store
 	home  string
 }
 
 func NewWriter(
-	ax asynx.Asynx[store.Aggregate],
+	ax asynx.Asynx[ledger.Aggregate],
 	rows store.Store,
 	blobs *blob.Store,
 	home string,
@@ -36,21 +37,21 @@ func (w *Writer) Close(
 
 func (w *Writer) send(
 	ctx context.Context,
-	cmd asynxModels.Command[store.Aggregate],
+	cmd asynxModels.Command[ledger.Aggregate],
 ) (
-	asynxModels.Event[store.Aggregate],
+	asynxModels.Event[ledger.Aggregate],
 	error,
 ) {
 	evt, err := w.ax.SendWait(ctx, cmd)
 	if errors.Is(err, ErrUnchanged) {
-		return asynxModels.Event[store.Aggregate]{}, nil
+		return asynxModels.Event[ledger.Aggregate]{}, nil
 	}
 	return evt, err
 }
 
 func (w *Writer) tree(
 	ctx context.Context,
-	cmd asynxModels.Command[store.Aggregate],
+	cmd asynxModels.Command[ledger.Aggregate],
 ) (
 	folder.Tree,
 	error,

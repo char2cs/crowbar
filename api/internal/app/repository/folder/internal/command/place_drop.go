@@ -3,7 +3,7 @@ package command
 import (
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -12,7 +12,7 @@ func DropThread(
 	space string,
 	thread domain.ThreadID,
 	working folder.Working,
-) asynxModels.Command[store.Aggregate] {
+) asynxModels.Command[ledger.Aggregate] {
 	return treeEdit{
 		space: space,
 		name:  "dropped",

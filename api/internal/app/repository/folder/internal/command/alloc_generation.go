@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 )
 
 const (
@@ -14,7 +14,7 @@ const (
 )
 
 func nextGeneration(
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 	base string,
 ) uint64 {
 	latest := uint64(firstGeneration - 1)

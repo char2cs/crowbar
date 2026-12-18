@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -65,7 +65,7 @@ func ownedFolder(
 func seeded(
 	t *testing.T,
 	folders ...folder.Folder,
-) store.Aggregate {
+) ledger.Aggregate {
 	t.Helper()
 	tree := folder.Empty(testSpace)
 	for _, stored := range folders {
@@ -73,13 +73,13 @@ func seeded(
 		tree, err = tree.InsertFolder(stored, endOfLevel)
 		require.NoError(t, err)
 	}
-	return store.NewAggregate(testSpace).WithTree(tree)
+	return ledger.NewAggregate(testSpace).WithTree(tree)
 }
 
 func withThreadIn(
 	t *testing.T,
-	aggregate store.Aggregate,
-) store.Aggregate {
+	aggregate ledger.Aggregate,
+) ledger.Aggregate {
 	t.Helper()
 	tree, err := aggregate.Tree()
 	require.NoError(t, err)
@@ -90,7 +90,7 @@ func withThreadIn(
 
 func treeOf(
 	t *testing.T,
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 ) folder.Tree {
 	t.Helper()
 	tree, err := aggregate.Tree()
@@ -124,7 +124,7 @@ func upsertOf(
 func requireUntouched(
 	t *testing.T,
 	cmd command.OwnerUpsert,
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) {
 	t.Helper()
 	untouched := cmd.EmitEvent(current)
@@ -138,8 +138,8 @@ func requireUntouched(
 func settle(
 	t *testing.T,
 	cmd command.OwnerUpsert,
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	t.Helper()
 	require.NoError(t, cmd.Validate(current))
 	return cmd.EmitEvent(current)
@@ -251,7 +251,7 @@ func TestOwnerUpsert_Refusals(t *testing.T) {
 
 type upsertRefusal struct {
 	name    string
-	current *store.Aggregate
+	current *ledger.Aggregate
 	change  func(*command.OwnerUpsert)
 	want    problem.Code
 	because error

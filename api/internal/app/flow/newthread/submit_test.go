@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -27,7 +28,7 @@ type submitRig struct {
 	calls      []newthread.SubmitCall
 	places     []newthread.PlaceInput
 	pulls      []newthread.PullInput
-	stored     []operation.Intent
+	stored     []fact.Intent
 	items      []domainoperation.Item
 	failed     []string
 	failing    map[domain.ExtensionID]error
@@ -81,7 +82,7 @@ func (r *submitRig) Resolve(
 func (r *submitRig) Store(
 	_ context.Context,
 	_ string,
-	intent operation.Intent,
+	intent fact.Intent,
 ) error {
 	r.log = append(r.log, "store")
 	r.stored = append(r.stored, intent)

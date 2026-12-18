@@ -12,11 +12,12 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	operationfact "github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/probe"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -40,67 +41,10 @@ var (
 	_ structure.SpaceSettler     = operation.Settler(nil)
 )
 
-const (
-	kind     = domainoperation.Kind("git.worktree-add")
-	firstID  = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d101"
-	secondID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d102"
-	space    = "space-1"
-)
-
-type stepClock struct {
-	at *time.Time
-}
-
-func (c stepClock) Now() time.Time {
-	*c.at = c.at.Add(time.Second)
-	return *c.at
-}
-
 type emitted struct {
 	Name   string `json:"name"`
 	Target string `json:"target"`
 	Space  string `json:"space"`
-}
-
-type repository struct {
-	operation.Reader
-	operation.Starter
-	operation.Progressor
-	operation.Settler
-	operation.Dismisser
-}
-
-func newRepo(
-	t *testing.T,
-) (
-	repo *repository,
-	db *gorm.DB,
-) {
-	t.Helper()
-	db, err := sqlite.OpenDB(":memory:")
-	require.NoError(t, err)
-	at := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
-	repo = &repository{}
-	repo.Reader, repo.Starter, repo.Progressor, repo.Settler, repo.Dismisser, err = operation.New(
-		context.Background(),
-		db,
-		stepClock{at: &at},
-	)
-	require.NoError(t, err)
-	return repo, db
-}
-
-func spec(
-	id string,
-	folder string,
-) operation.Spec {
-	return operation.Spec{
-		ID:      id,
-		Kind:    kind,
-		Label:   "Adding worktree",
-		Subject: operation.Subject{Space: space, Folder: folder},
-		Items:   []domainoperation.Item{{ID: "a", Label: "A", State: domainoperation.Running}},
-	}
 }
 
 func facts(
@@ -124,7 +68,7 @@ func facts(
 
 type Ending func(
 	ctx context.Context,
-	repo *repository,
+	repo *probe.Repository,
 ) (
 	domainoperation.Operation,
 	error,
@@ -132,32 +76,32 @@ type Ending func(
 
 func finishing(
 	ctx context.Context,
-	repo *repository,
+	repo *probe.Repository,
 ) (
 	domainoperation.Operation,
 	error,
 ) {
-	return repo.Finish(ctx, firstID)
+	return repo.Finish(ctx, probe.FirstID)
 }
 
 func failing(
 	ctx context.Context,
-	repo *repository,
+	repo *probe.Repository,
 ) (
 	domainoperation.Operation,
 	error,
 ) {
-	return repo.Fail(ctx, firstID, errors.New("boom"))
+	return repo.Fail(ctx, probe.FirstID, errors.New("boom"))
 }
 
 func cancelling(
 	ctx context.Context,
-	repo *repository,
+	repo *probe.Repository,
 ) (
 	domainoperation.Operation,
 	error,
 ) {
-	return repo.Cancel(ctx, firstID)
+	return repo.Cancel(ctx, probe.FirstID)
 }
 
 func TestRunningOperationLifecycle(t *testing.T) {
@@ -183,25 +127,25 @@ func (c lifecycleCase) check(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	repo, db := newRepo(t)
-	started, err := repo.Start(ctx, spec(firstID, "folder-1"))
+	repo, db := probe.NewRepo(t)
+	started, err := repo.Start(ctx, probe.Spec(probe.FirstID, "folder-1"))
 	require.NoError(t, err)
 	require.Equal(t, domainoperation.Running, started.State)
-	_, err = repo.Progress(ctx, firstID, domainoperation.Item{ID: "a", Label: "A", State: domainoperation.Running})
+	_, err = repo.Progress(ctx, probe.FirstID, domainoperation.Item{ID: "a", Label: "A", State: domainoperation.Running})
 	require.NoError(t, err)
 
 	settled, err := c.end(ctx, repo)
 
 	require.NoError(t, err)
 	assert.Equal(t, c.wantState, settled.State)
-	got, err := repo.Get(ctx, firstID)
+	got, err := repo.Get(ctx, probe.FirstID)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	assert.Equal(t, settled, *got)
 	assert.Equal(t, []emitted{
-		{Name: "operation.changed", Target: firstID, Space: space},
-		{Name: "operation.changed", Target: firstID, Space: space},
-		{Name: "operation.changed", Target: firstID, Space: space},
+		{Name: "operation.changed", Target: probe.FirstID, Space: probe.Space},
+		{Name: "operation.changed", Target: probe.FirstID, Space: probe.Space},
+		{Name: "operation.changed", Target: probe.FirstID, Space: probe.Space},
 	}, facts(t, db))
 }
 
@@ -209,10 +153,10 @@ func TestStartRefusals(t *testing.T) {
 	t.Parallel()
 
 	tests := []refusalCase{
-		{name: "same id replays", again: spec(firstID, "folder-1")},
-		{name: "same id other subject conflicts", again: spec(firstID, "folder-2"), wantCode: problem.OperationIDConflict},
-		{name: "same kind and subject is busy", again: spec(secondID, "folder-1"), wantCode: problem.OperationRunning},
-		{name: "other subject runs", again: spec(secondID, "folder-2")},
+		{name: "same id replays", again: probe.Spec(probe.FirstID, "folder-1")},
+		{name: "same id other subject conflicts", again: probe.Spec(probe.FirstID, "folder-2"), wantCode: problem.OperationIDConflict},
+		{name: "same kind and subject is busy", again: probe.Spec(probe.SecondID, "folder-1"), wantCode: problem.OperationRunning},
+		{name: "other subject runs", again: probe.Spec(probe.SecondID, "folder-2")},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -221,7 +165,7 @@ func TestStartRefusals(t *testing.T) {
 
 type refusalCase struct {
 	name     string
-	again    operation.Spec
+	again    operationfact.Spec
 	wantCode problem.Code
 }
 
@@ -229,8 +173,8 @@ func (c refusalCase) check(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	repo, _ := newRepo(t)
-	_, err := repo.Start(ctx, spec(firstID, "folder-1"))
+	repo, _ := probe.NewRepo(t)
+	_, err := repo.Start(ctx, probe.Spec(probe.FirstID, "folder-1"))
 	require.NoError(t, err)
 
 	_, err = repo.Start(ctx, c.again)
@@ -251,35 +195,35 @@ func TestDismissAndSnapshot(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	repo, _ := newRepo(t)
-	_, err := repo.Start(ctx, spec(firstID, "folder-1"))
+	repo, _ := probe.NewRepo(t)
+	_, err := repo.Start(ctx, probe.Spec(probe.FirstID, "folder-1"))
 	require.NoError(t, err)
-	_, err = repo.Dismiss(ctx, firstID)
+	_, err = repo.Dismiss(ctx, probe.FirstID)
 	require.Equal(t, problem.OperationRunning, problem.CodeOf(err))
-	_, err = repo.Record(ctx, spec(secondID, "folder-2"), errors.New("boom"))
+	_, err = repo.Record(ctx, probe.Spec(probe.SecondID, "folder-2"), errors.New("boom"))
 	require.NoError(t, err)
-	require.NoError(t, repo.DismissFailed(ctx, kind, operation.Subject{Space: space, Folder: "folder-2"}))
-	_, err = repo.Finish(ctx, firstID)
+	require.NoError(t, repo.DismissFailed(ctx, probe.Kind, operationfact.Subject{Space: probe.Space, Folder: "folder-2"}))
+	_, err = repo.Finish(ctx, probe.FirstID)
 	require.NoError(t, err)
 
-	dismissed, err := repo.Dismiss(ctx, firstID)
+	dismissed, err := repo.Dismiss(ctx, probe.FirstID)
 
 	require.NoError(t, err)
 	assert.True(t, dismissed.Dismissed)
 	all, err := repo.Snapshot(ctx)
 	require.NoError(t, err)
 	require.Len(t, all, 2)
-	assert.Equal(t, secondID, all[0].ID)
+	assert.Equal(t, probe.SecondID, all[0].ID)
 	assert.True(t, all[0].Dismissed)
-	assert.Equal(t, firstID, all[1].ID)
+	assert.Equal(t, probe.FirstID, all[1].ID)
 }
 
 func TestGetUnknownIsNil(t *testing.T) {
 	t.Parallel()
 
-	repo, _ := newRepo(t)
+	repo, _ := probe.NewRepo(t)
 
-	got, err := repo.Get(context.Background(), firstID)
+	got, err := repo.Get(context.Background(), probe.FirstID)
 
 	require.NoError(t, err)
 	assert.Nil(t, got)
@@ -289,12 +233,12 @@ func TestCountExpired(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	repo, _ := newRepo(t)
-	started, err := repo.Start(ctx, spec(firstID, "folder-1"))
+	repo, _ := probe.NewRepo(t)
+	started, err := repo.Start(ctx, probe.Spec(probe.FirstID, "folder-1"))
 	require.NoError(t, err)
-	_, err = repo.Start(ctx, spec(secondID, "folder-2"))
+	_, err = repo.Start(ctx, probe.Spec(probe.SecondID, "folder-2"))
 	require.NoError(t, err)
-	_, err = repo.Finish(ctx, secondID)
+	_, err = repo.Finish(ctx, probe.SecondID)
 	require.NoError(t, err)
 
 	live, err := repo.CountExpired(ctx, started.CreatedAt)
@@ -309,26 +253,26 @@ func TestCountExpired(t *testing.T) {
 func TestOpenListsOnlyTheOpenOperationsOfAKindInASpace(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	repo, db := newRepo(t)
+	repo, db := probe.NewRepo(t)
 	const thirdID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d103"
 	const fourthID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d104"
 	const fifthID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d105"
-	elsewhere := spec(thirdID, "folder-3")
+	elsewhere := probe.Spec(thirdID, "folder-3")
 	elsewhere.Subject.Space = "space-2"
-	otherKind := spec(fourthID, "folder-4")
+	otherKind := probe.Spec(fourthID, "folder-4")
 	otherKind.Kind = domainoperation.Kind("git.remove")
-	for _, s := range []operation.Spec{spec(firstID, "folder-1"), spec(secondID, "folder-2"), elsewhere, otherKind, spec(fifthID, "folder-5")} {
+	for _, s := range []operationfact.Spec{probe.Spec(probe.FirstID, "folder-1"), probe.Spec(probe.SecondID, "folder-2"), elsewhere, otherKind, probe.Spec(fifthID, "folder-5")} {
 		_, err := repo.Start(ctx, s)
 		require.NoError(t, err)
 	}
-	_, err := repo.Finish(ctx, secondID)
+	_, err := repo.Finish(ctx, probe.SecondID)
 	require.NoError(t, err)
 	var read int64
 	require.NoError(t, db.Callback().Query().After("gorm:query").Register("count-rows-read", func(tx *gorm.DB) {
 		read += tx.Statement.RowsAffected
 	}))
 
-	open, err := repo.Open(ctx, kind, space)
+	open, err := repo.Open(ctx, probe.Kind, probe.Space)
 
 	require.NoError(t, err)
 	assert.EqualValues(t, 2, read)
@@ -336,25 +280,25 @@ func TestOpenListsOnlyTheOpenOperationsOfAKindInASpace(t *testing.T) {
 	for _, op := range open {
 		ids = append(ids, op.ID)
 	}
-	assert.ElementsMatch(t, []string{firstID, fifthID}, ids)
+	assert.ElementsMatch(t, []string{probe.FirstID, fifthID}, ids)
 }
 
 func TestOpenOfThreadReadsOnlyTheOpenOperationsOfThatThread(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	repo, db := newRepo(t)
+	repo, db := probe.NewRepo(t)
 	const thirdID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d103"
-	mine := spec(firstID, "folder-1")
+	mine := probe.Spec(probe.FirstID, "folder-1")
 	mine.Subject.Thread = "thread-1"
-	settled := spec(secondID, "folder-2")
+	settled := probe.Spec(probe.SecondID, "folder-2")
 	settled.Subject.Thread = "thread-1"
-	other := spec(thirdID, "folder-3")
+	other := probe.Spec(thirdID, "folder-3")
 	other.Subject.Thread = "thread-2"
-	for _, s := range []operation.Spec{mine, settled, other} {
+	for _, s := range []operationfact.Spec{mine, settled, other} {
 		_, err := repo.Start(ctx, s)
 		require.NoError(t, err)
 	}
-	_, err := repo.Finish(ctx, secondID)
+	_, err := repo.Finish(ctx, probe.SecondID)
 	require.NoError(t, err)
 	var read int64
 	require.NoError(t, db.Callback().Query().After("gorm:query").Register("count-rows-read", func(tx *gorm.DB) {
@@ -366,5 +310,5 @@ func TestOpenOfThreadReadsOnlyTheOpenOperationsOfThatThread(t *testing.T) {
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, read)
 	require.Len(t, open, 1)
-	assert.Equal(t, firstID, open[0].ID)
+	assert.Equal(t, probe.FirstID, open[0].ID)
 }

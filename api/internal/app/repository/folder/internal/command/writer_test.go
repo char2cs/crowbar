@@ -18,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -57,7 +58,7 @@ func openWriter(
 	require.NoError(t, err)
 	blobs, err := blob.Open(filepath.Join(t.TempDir(), "blobs"))
 	require.NoError(t, err)
-	ax, err := asynx.New[store.Aggregate]().
+	ax, err := asynx.New[ledger.Aggregate]().
 		WithEventStore(events).
 		WithSnapshotStore(snapshots).
 		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).

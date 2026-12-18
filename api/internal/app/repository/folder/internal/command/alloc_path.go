@@ -5,7 +5,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 )
 
@@ -37,21 +38,21 @@ func (c AllocPath) CommandID() string {
 }
 
 func (c AllocPath) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.Path(current)
 	return err
 }
 
 func (c AllocPath) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next := unchanged(current, c.Space)
 	path, err := c.Path(current)
 	if err != nil {
 		return next
 	}
-	next.Allocations = append(slices.Clone(next.Allocations), store.AllocationRecord{
+	next.Allocations = append(slices.Clone(next.Allocations), record.AllocationRecord{
 		Space:     c.Space,
 		Path:      path,
 		Extension: c.Extension,
@@ -60,7 +61,7 @@ func (c AllocPath) EmitEvent(
 }
 
 func (c AllocPath) Path(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
 	path string,
 	err error,

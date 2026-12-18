@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
+	recordpkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -23,7 +24,7 @@ func (s Store) SpaceOfFolder(
 	space string,
 	err error,
 ) {
-	var record FolderRecord
+	var record recordpkg.FolderRecord
 	err = s.db.WithContext(ctx).Select("space").Where("id = ?", id).Take(&record).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return "", fmt.Errorf("folder store: space of folder %s: %w", id, ErrUnknownFolder)
@@ -41,7 +42,7 @@ func (s Store) SpaceOfThread(
 	space string,
 	err error,
 ) {
-	var record PlacementRecord
+	var record recordpkg.PlacementRecord
 	err = s.db.WithContext(ctx).Select("space").Where("thread = ?", thread.String()).Take(&record).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return "", fmt.Errorf("folder store: space of thread %s: %w", thread, ErrUnknownThread)

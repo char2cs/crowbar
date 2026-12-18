@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/operation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/control"
@@ -24,7 +25,7 @@ type fake struct {
 	err       error
 	cancelled []string
 	dismissed []string
-	failed    []repooperation.Subject
+	failed    []fact.Subject
 	retried   []string
 }
 
@@ -132,7 +133,7 @@ func (f *fake) Dismiss(
 func (f *fake) DismissFailed(
 	_ context.Context,
 	_ domainoperation.Kind,
-	subject repooperation.Subject,
+	subject fact.Subject,
 ) error {
 	f.failed = append(f.failed, subject)
 	return f.err
@@ -224,20 +225,20 @@ func TestDismiss(t *testing.T) {
 }
 
 func TestDismissFailed(t *testing.T) {
-	subject := repooperation.Subject{Space: "s", Folder: "f"}
+	subject := fact.Subject{Space: "s", Folder: "f"}
 	tests := []struct {
 		name     string
 		kind     domainoperation.Kind
 		fake     *fake
 		wantCode problem.Code
 		wantErr  error
-		wantSubj []repooperation.Subject
+		wantSubj []fact.Subject
 	}{
-		{name: "dismisses", kind: domainoperation.ThreadCreate, fake: &fake{}, wantSubj: []repooperation.Subject{subject}},
+		{name: "dismisses", kind: domainoperation.ThreadCreate, fake: &fake{}, wantSubj: []fact.Subject{subject}},
 		{name: "empty kind", fake: &fake{}, wantCode: problem.InvalidArgument},
 		{
 			name: "repository error", kind: domainoperation.ThreadCreate, fake: &fake{err: errBoom},
-			wantErr: errBoom, wantSubj: []repooperation.Subject{subject},
+			wantErr: errBoom, wantSubj: []fact.Subject{subject},
 		},
 	}
 	for _, tc := range tests {
@@ -294,12 +295,12 @@ func idsOf(
 const replayKey = "0b6f3f0e-5f5e-4a3e-9a4e-1d1e6f1a2b3c"
 
 func TestReplay(t *testing.T) {
-	subject := repooperation.Subject{Space: "s", Folder: "f"}
+	subject := fact.Subject{Space: "s", Folder: "f"}
 	stored := domainoperation.Operation{ID: replayKey, Kind: domainoperation.ThreadCreate, Space: "s", Folder: "f"}
 	tests := []struct {
 		name      string
 		key       string
-		subject   repooperation.Subject
+		subject   fact.Subject
 		fake      *fake
 		wantFound bool
 		wantCode  problem.Code
@@ -310,7 +311,7 @@ func TestReplay(t *testing.T) {
 		{name: "known key", key: replayKey, subject: subject, fake: &fake{ops: []domainoperation.Operation{stored}}, wantFound: true},
 		{name: "not a uuid", key: "nope", subject: subject, fake: &fake{}, wantCode: problem.InvalidArgument},
 		{
-			name: "other subject", key: replayKey, subject: repooperation.Subject{Space: "s", Folder: "g"},
+			name: "other subject", key: replayKey, subject: fact.Subject{Space: "s", Folder: "g"},
 			fake: &fake{ops: []domainoperation.Operation{stored}}, wantCode: problem.OperationIDConflict,
 		},
 		{name: "repository error", key: replayKey, subject: subject, fake: &fake{err: errBoom}, wantErr: errBoom},

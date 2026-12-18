@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
@@ -39,8 +40,8 @@ type storedFake struct {
 	attemptKeys int
 	startErr    error
 	storeErr    error
-	started     []operation.Spec
-	stored      []operation.Intent
+	started     []fact.Spec
+	stored      []fact.Intent
 	replayed    bool
 }
 
@@ -138,7 +139,7 @@ func (f *storedFake) Run(
 
 func (f *storedFake) Start(
 	_ context.Context,
-	spec operation.Spec,
+	spec fact.Spec,
 ) (
 	domainoperation.Operation,
 	error,
@@ -155,7 +156,7 @@ func (f *storedFake) Start(
 func (f *storedFake) Store(
 	_ context.Context,
 	_ string,
-	intent operation.Intent,
+	intent fact.Intent,
 ) error {
 	f.stored = append(f.stored, intent)
 	return f.storeErr
@@ -494,14 +495,14 @@ func TestStoredRemovalsHoldStoresTheOwnerActionOnTheFolder(t *testing.T) {
 	require.NoError(t, fake.removals().Hold(t.Context(), holdRequest()))
 
 	require.Len(t, fake.started, 1)
-	assert.Equal(t, operation.Spec{
+	assert.Equal(t, fact.Spec{
 		ID:      "rm",
 		Kind:    "git.discard",
 		Label:   "git.discard",
-		Subject: operation.Subject{Space: spaceID, Folder: "wt"},
+		Subject: fact.Subject{Space: spaceID, Folder: "wt"},
 		Origin:  domain.UserOrigin(),
 	}, fake.started[0])
-	assert.Equal(t, operation.Intent{
+	assert.Equal(t, fact.Intent{
 		Origin:        domain.UserOrigin(),
 		Action:        &domainoperation.Action{ID: "git.discard", Target: "wt", Values: []byte(`{"x":1}`)},
 		Consent:       domainoperation.KeepWorkAtRisk,

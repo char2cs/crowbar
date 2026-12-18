@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
@@ -149,7 +150,7 @@ type operations struct{}
 func (operations) HiddenTargets(
 	context.Context,
 ) (
-	[]operation.Subject,
+	[]fact.Subject,
 	error,
 ) {
 	return nil, nil

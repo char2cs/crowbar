@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -33,7 +34,7 @@ func (s *dismissService) Dismiss(
 func (s *dismissService) DismissFailed(
 	ctx context.Context,
 	kind domainoperation.Kind,
-	subject repooperation.Subject,
+	subject fact.Subject,
 ) error {
 	if kind == "" {
 		return problem.New(problem.InvalidArgument, "operation kind is required")

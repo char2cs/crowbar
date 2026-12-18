@@ -8,21 +8,23 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 func placedFixture(
 	t *testing.T,
-) fixture {
+) spy.Fixture {
 	t.Helper()
-	f := open(t)
-	tree, err := folder.Empty(testSpace).InsertFolder(userFolder(t, "holder"), 0)
+	f := spy.Open(t)
+	tree, err := folder.Empty(spy.TestSpace).InsertFolder(spy.UserFolder(t, "holder"), 0)
 	require.NoError(t, err)
 	tree, err = tree.InsertThread(domain.ThreadID("t1"), folder.Placement{Folder: "holder"}, 0)
 	require.NoError(t, err)
-	placed := store.NewAggregate(testSpace).WithTree(tree)
-	require.NoError(t, f.project(t, store.NewAggregate(testSpace), placed, 1))
+	placed := ledger.NewAggregate(spy.TestSpace).WithTree(tree)
+	require.NoError(t, f.Project(t, ledger.NewAggregate(spy.TestSpace), placed, 1))
 	return f
 }
 
@@ -33,13 +35,13 @@ func TestStore_SpaceOfFolder(t *testing.T) {
 		want    string
 		wantErr error
 	}{
-		{"a known folder", "holder", testSpace, nil},
+		{"a known folder", "holder", spy.TestSpace, nil},
 		{"an unknown folder", "ghost", "", store.ErrUnknownFolder},
 	}
 	f := placedFixture(t)
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := f.store.SpaceOfFolder(context.Background(), tc.id)
+			got, err := f.Store.SpaceOfFolder(context.Background(), tc.id)
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, got)
@@ -54,13 +56,13 @@ func TestStore_SpaceOfThread(t *testing.T) {
 		want    string
 		wantErr error
 	}{
-		{"a placed thread", "t1", testSpace, nil},
+		{"a placed thread", "t1", spy.TestSpace, nil},
 		{"an unplaced thread", "ghost", "", store.ErrUnknownThread},
 	}
 	f := placedFixture(t)
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := f.store.SpaceOfThread(context.Background(), tc.thread)
+			got, err := f.Store.SpaceOfThread(context.Background(), tc.thread)
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, got)

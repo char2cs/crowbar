@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 )
 
 func TestWriter_ImportStoresTheImageAndPointsTheFolderAtIt(t *testing.T) {
@@ -25,7 +25,7 @@ func TestWriter_ImportStoresTheImageAndPointsTheFolderAtIt(t *testing.T) {
 	stored, found := held.Tree.Folder(worktreeID)
 	require.True(t, found)
 	assert.Equal(t, command.IconRef(image), stored.Style.Icon)
-	assert.True(t, command.Allocated(&store.Aggregate{Allocations: held.Allocations}, extension, importedPath))
+	assert.True(t, command.Allocated(&ledger.Aggregate{Allocations: held.Allocations}, extension, importedPath))
 	kept, err := w.blobs.Get(blob.RefPrefix + digestOf(image))
 	require.NoError(t, err)
 	assert.Equal(t, image, kept)

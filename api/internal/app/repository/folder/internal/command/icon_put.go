@@ -3,7 +3,7 @@ package command
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -27,15 +27,15 @@ func (c IconPut) ShouldSnapshot() bool {
 }
 
 func (c IconPut) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
 func (c IconPut) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next, err := c.next(current)
 	if err != nil {
 		return unchanged(current, c.Space)
@@ -44,18 +44,18 @@ func (c IconPut) EmitEvent(
 }
 
 func (c IconPut) next(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	aggregate, tree, err := load(current, c.Space)
 	if err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	updated, err := c.styled(tree)
 	if err != nil {
-		return store.Aggregate{}, fmt.Errorf("folder: put icon of %s: %w", c.ID, err)
+		return ledger.Aggregate{}, fmt.Errorf("folder: put icon of %s: %w", c.ID, err)
 	}
 	return aggregate.WithTree(updated), nil
 }

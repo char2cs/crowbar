@@ -5,7 +5,7 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -27,15 +27,15 @@ func (c ImportFolder) ShouldSnapshot() bool {
 }
 
 func (c ImportFolder) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
 func (c ImportFolder) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next, err := c.next(current)
 	if err != nil {
 		return unchanged(current, c.Folder.Space)
@@ -44,35 +44,35 @@ func (c ImportFolder) EmitEvent(
 }
 
 func (c ImportFolder) next(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	if c.Folder.Space == "" {
-		return store.Aggregate{}, fmt.Errorf("folder: import %s: missing space: %w", c.Folder.ID, asynxModels.ErrValidation)
+		return ledger.Aggregate{}, fmt.Errorf("folder: import %s: missing space: %w", c.Folder.ID, asynxModels.ErrValidation)
 	}
 	aggregate, tree, err := load(current, c.Folder.Space)
 	if err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	if aggregate, err = c.allocated(aggregate); err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	if _, held := tree.Folder(c.Folder.ID); held {
 		return aggregate, nil
 	}
 	inserted, err := tree.InsertFolder(c.Folder, c.Folder.Order)
 	if err != nil {
-		return store.Aggregate{}, fmt.Errorf("folder: import %s: %w", c.Folder.ID, err)
+		return ledger.Aggregate{}, fmt.Errorf("folder: import %s: %w", c.Folder.ID, err)
 	}
 	return aggregate.WithTree(inserted), nil
 }
 
 func (c ImportFolder) allocated(
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	if c.Allocation == "" {
@@ -80,7 +80,7 @@ func (c ImportFolder) allocated(
 	}
 	owner := c.Folder.Owner()
 	if owner.IsUser() {
-		return store.Aggregate{}, fmt.Errorf("folder: import %s: %w", c.Folder.ID, ErrUserOwner)
+		return ledger.Aggregate{}, fmt.Errorf("folder: import %s: %w", c.Folder.ID, ErrUserOwner)
 	}
 	register := AllocRegister{Space: c.Folder.Space, Extension: owner.String(), Path: c.Allocation}
 	return register.next(&aggregate)

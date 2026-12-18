@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -18,7 +18,7 @@ const worktreeKey = "wt:/spaces/s/git/feat.1"
 func removeFixture(
 	t *testing.T,
 	state folder.State,
-) store.Aggregate {
+) ledger.Aggregate {
 	t.Helper()
 	owner := extensionOwner(t, "git")
 	repo := ownedFolder(t, "repo", noParent, owner, repoKey)
@@ -173,7 +173,7 @@ func TestOwnerRemove_UserFoldersInsideMoveUpWithTheRemoval(t *testing.T) {
 	tree, err := treeOf(t, removeFixture(t, folder.Ready())).InsertFolder(
 		ownedFolder(t, "mine", worktreeID, folder.UserOwner(), ""), endOfLevel)
 	require.NoError(t, err)
-	current := store.NewAggregate(testSpace).WithTree(tree)
+	current := ledger.NewAggregate(testSpace).WithTree(tree)
 	cmd := removeOf(t, func(c *command.OwnerRemove) { c.Removal.PathExists = true })
 
 	require.NoError(t, cmd.Validate(&current))

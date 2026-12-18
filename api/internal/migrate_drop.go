@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
@@ -22,7 +23,7 @@ const (
 )
 
 type migrateDrop struct {
-	operations *operation.Importer
+	operations *importer.Importer
 	view       string
 }
 

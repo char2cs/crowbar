@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 )
 
 var errAbort = errors.New("abort")
@@ -23,29 +25,29 @@ func (nativeless) Native() any {
 }
 
 func TestProject_RollbackRemovesRowsAndFacts(t *testing.T) {
-	f := open(t)
+	f := spy.Open(t)
 	ctx := context.Background()
-	after := aggregateOf(t, userFolder(t, "first"))
+	after := spy.AggregateOf(t, spy.UserFolder(t, "first"))
 
-	err := f.events.Atomically(ctx, func(tx models.Tx) error {
-		require.NoError(t, store.Project(ctx, tx, models.Event[store.Aggregate]{
+	err := f.Events.Atomically(ctx, func(tx models.Tx) error {
+		require.NoError(t, store.Project(ctx, tx, models.Event[ledger.Aggregate]{
 			Version:           1,
 			Aggregate:         after,
-			PreviousAggregate: store.NewAggregate(testSpace),
+			PreviousAggregate: ledger.NewAggregate(spy.TestSpace),
 		}))
 		return errAbort
 	})
 
 	require.ErrorIs(t, err, errAbort)
-	assert.Empty(t, f.facts(t))
-	snapshot, err := f.store.Get(ctx, testSpace)
+	assert.Empty(t, f.Facts(t))
+	snapshot, err := f.Store.Get(ctx, spy.TestSpace)
 	require.NoError(t, err)
 	assert.Empty(t, snapshot.Tree.Folders())
 	assert.Zero(t, snapshot.Rev)
 }
 
 func TestProject_RefusesATransactionWithoutASQLHandle(t *testing.T) {
-	err := store.Project(context.Background(), nativeless{}, models.Event[store.Aggregate]{})
+	err := store.Project(context.Background(), nativeless{}, models.Event[ledger.Aggregate]{})
 
 	assert.ErrorIs(t, err, store.ErrNativeTx)
 }

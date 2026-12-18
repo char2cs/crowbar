@@ -7,23 +7,23 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func withIgnore(
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 	id string,
 	patterns ...string,
-) store.Aggregate {
+) ledger.Aggregate {
 	aggregate.Ignore = map[string][]string{id: patterns}
 	return aggregate
 }
 
 func ownedFixture(
 	t *testing.T,
-) store.Aggregate {
+) ledger.Aggregate {
 	t.Helper()
 	owner := extensionOwner(t, "git")
 	repo := ownedFolder(t, "repo", noParent, owner, repoKey)
@@ -72,7 +72,7 @@ func TestDetach_Refusals(t *testing.T) {
 	user := ownedFolder(t, "mine", noParent, folder.UserOwner(), "")
 	tests := []struct {
 		name    string
-		current store.Aggregate
+		current ledger.Aggregate
 		id      string
 		want    problem.Code
 	}{

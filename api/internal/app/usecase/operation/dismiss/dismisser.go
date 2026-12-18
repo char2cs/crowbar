@@ -3,6 +3,7 @@ package dismiss
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -18,6 +19,6 @@ type Dismisser interface {
 	DismissFailed(
 		ctx context.Context,
 		kind domainoperation.Kind,
-		subject repooperation.Subject,
+		subject fact.Subject,
 	) error
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -55,5 +55,5 @@ func TestWriter_RegisterRefusesAPathHeldByAnotherExtension(t *testing.T) {
 	assert.Equal(t, problem.Conflict, problem.CodeOf(err))
 	held, err := w.rows.Get(ctx, testSpace)
 	require.NoError(t, err)
-	assert.True(t, command.Allocated(&store.Aggregate{Allocations: held.Allocations}, extension, importedPath))
+	assert.True(t, command.Allocated(&ledger.Aggregate{Allocations: held.Allocations}, extension, importedPath))
 }

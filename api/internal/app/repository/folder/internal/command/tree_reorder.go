@@ -5,7 +5,7 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -15,7 +15,7 @@ func ReorderFolder(
 	id string,
 	index int,
 	working folder.Working,
-) asynxModels.Command[store.Aggregate] {
+) asynxModels.Command[ledger.Aggregate] {
 	return treeEdit{
 		space: space,
 		name:  "reordered",

@@ -3,7 +3,7 @@ package command
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -25,15 +25,15 @@ func (c DetachAll) ShouldSnapshot() bool {
 }
 
 func (c DetachAll) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
 func (c DetachAll) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next, err := c.next(current)
 	if err != nil {
 		return unchanged(current, c.Space)
@@ -42,18 +42,18 @@ func (c DetachAll) EmitEvent(
 }
 
 func (c DetachAll) next(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	aggregate, tree, err := load(current, c.Space)
 	if err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	detached, err := tree.DetachOwnedBy(c.Owner)
 	if err != nil {
-		return store.Aggregate{}, fmt.Errorf("folder: detach all of %s: %w", c.Owner, err)
+		return ledger.Aggregate{}, fmt.Errorf("folder: detach all of %s: %w", c.Owner, err)
 	}
 	next = aggregate.WithTree(detached)
 	for _, id := range ownedIDs(tree, c.Owner) {

@@ -3,7 +3,7 @@ package command
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -26,15 +26,15 @@ func (c DetachReattach) ShouldSnapshot() bool {
 }
 
 func (c DetachReattach) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
 func (c DetachReattach) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next, err := c.next(current)
 	if err != nil {
 		return unchanged(current, c.Space)
@@ -43,21 +43,21 @@ func (c DetachReattach) EmitEvent(
 }
 
 func (c DetachReattach) next(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	aggregate, tree, err := load(current, c.Space)
 	if err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	if c.Owner.IsUser() {
-		return store.Aggregate{}, fmt.Errorf("folder: reattach %s: %w", c.Key, ErrUserOwner)
+		return ledger.Aggregate{}, fmt.Errorf("folder: reattach %s: %w", c.Key, ErrUserOwner)
 	}
 	stored, found := findOwned(tree, c.Owner, c.Key)
 	if !found {
-		return store.Aggregate{}, fmt.Errorf("folder: reattach %s: %w", c.Key, ErrFolderMissing)
+		return ledger.Aggregate{}, fmt.Errorf("folder: reattach %s: %w", c.Key, ErrFolderMissing)
 	}
 	if !stored.Detached {
 		return aggregate, nil
@@ -71,7 +71,7 @@ func (c DetachReattach) next(
 		ForThread: stored.ForThread(),
 	})
 	if err != nil {
-		return store.Aggregate{}, fmt.Errorf("folder: reattach %s: %w", c.Key, err)
+		return ledger.Aggregate{}, fmt.Errorf("folder: reattach %s: %w", c.Key, err)
 	}
 	return aggregate.WithTree(drawn), nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	operationimporter "github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
@@ -62,7 +63,7 @@ func importArgs(
 	if err != nil {
 		return args, err
 	}
-	operations, err := operation.NewImporter(ctx, in.adapters.Store(adapter.Operation))
+	operations, err := operationimporter.New(ctx, in.adapters.Store(adapter.Operation))
 	if err != nil {
 		return args, fmt.Errorf("operation importer: %w", err)
 	}

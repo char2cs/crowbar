@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -18,15 +19,15 @@ const (
 )
 
 type step interface {
-	Validate(current *store.Aggregate) error
-	EmitEvent(current *store.Aggregate) store.Aggregate
+	Validate(current *ledger.Aggregate) error
+	EmitEvent(current *ledger.Aggregate) ledger.Aggregate
 }
 
 func applied(
 	t *testing.T,
 	cmd step,
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	t.Helper()
 	require.NoError(t, cmd.Validate(current))
 	return cmd.EmitEvent(current)
@@ -35,7 +36,7 @@ func applied(
 func refusedWith(
 	t *testing.T,
 	cmd step,
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 	want problem.Code,
 ) {
 	t.Helper()
@@ -57,10 +58,10 @@ func allocateOf(
 
 func allocated(
 	paths ...string,
-) *store.Aggregate {
-	aggregate := store.NewAggregate(testSpace)
+) *ledger.Aggregate {
+	aggregate := ledger.NewAggregate(testSpace)
 	for _, path := range paths {
-		aggregate.Allocations = append(aggregate.Allocations, store.AllocationRecord{Space: testSpace, Path: path, Extension: extension})
+		aggregate.Allocations = append(aggregate.Allocations, record.AllocationRecord{Space: testSpace, Path: path, Extension: extension})
 	}
 	return &aggregate
 }
@@ -68,7 +69,7 @@ func allocated(
 func TestAllocate_ReturnsTheNextGenerationUnderTheExtensionDirectory(t *testing.T) {
 	tests := []struct {
 		name    string
-		current *store.Aggregate
+		current *ledger.Aggregate
 		hint    string
 		want    string
 	}{
@@ -98,7 +99,7 @@ func TestAllocate_RecordsTheAllocationDurablyWithoutTouchingTheInput(t *testing.
 
 	assert.Len(t, current.Allocations, 1)
 	require.Len(t, got.Allocations, 2)
-	assert.Equal(t, store.AllocationRecord{Space: testSpace, Path: extDir + "feat-x.2", Extension: extension}, got.Allocations[1])
+	assert.Equal(t, record.AllocationRecord{Space: testSpace, Path: extDir + "feat-x.2", Extension: extension}, got.Allocations[1])
 	assert.True(t, command.Allocated(&got, extension, extDir+"feat-x.2"))
 }
 

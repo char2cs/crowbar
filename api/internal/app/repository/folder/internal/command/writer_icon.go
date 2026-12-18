@@ -10,7 +10,8 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -34,22 +35,22 @@ func (w *Writer) PutIcon(
 
 func (w *Writer) sendWithBlob(
 	ctx context.Context,
-	cmd asynxModels.Command[store.Aggregate],
+	cmd asynxModels.Command[ledger.Aggregate],
 	image []byte,
 ) (
-	asynxModels.Event[store.Aggregate],
+	asynxModels.Event[ledger.Aggregate],
 	error,
 ) {
 	release := w.blobs.Naming()
 	defer release()
 	if _, err := w.blobs.Put(image); err != nil {
-		return asynxModels.Event[store.Aggregate]{}, fmt.Errorf("folder: store icon: %w", err)
+		return asynxModels.Event[ledger.Aggregate]{}, fmt.Errorf("folder: store icon: %w", err)
 	}
 	return w.send(ctx, cmd)
 }
 
 func replacedBlobs(
-	evt asynxModels.Event[store.Aggregate],
+	evt asynxModels.Event[ledger.Aggregate],
 ) (
 	refs []string,
 ) {
@@ -60,7 +61,7 @@ func replacedBlobs(
 }
 
 func treeOf(
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 ) folder.Tree {
 	tree, err := aggregate.Tree()
 	if err != nil {
@@ -75,7 +76,7 @@ func blobRefs(
 	refs []string,
 ) {
 	for _, stored := range tree.Folders() {
-		if digest, ok := store.ImageDigest(stored.Style.Icon); ok {
+		if digest, ok := record.ImageDigest(stored.Style.Icon); ok {
 			refs = append(refs, blob.RefPrefix+digest)
 		}
 	}

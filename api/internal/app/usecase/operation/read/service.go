@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -40,7 +41,7 @@ func (s *readService) Replay(
 	ctx context.Context,
 	key string,
 	kind domainoperation.Kind,
-	subject repooperation.Subject,
+	subject fact.Subject,
 ) (
 	op domainoperation.Operation,
 	found bool,
@@ -74,6 +75,6 @@ func (s *readService) Replay(
 
 func subjectOf(
 	op domainoperation.Operation,
-) repooperation.Subject {
-	return repooperation.Subject{Space: op.Space, Folder: op.Folder, Thread: op.Thread}
+) fact.Subject {
+	return fact.Subject{Space: op.Space, Folder: op.Folder, Thread: op.Thread}
 }

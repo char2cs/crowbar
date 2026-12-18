@@ -3,6 +3,7 @@ package operation
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -17,6 +18,6 @@ type Dismisser interface {
 	DismissFailed(
 		ctx context.Context,
 		kind domainoperation.Kind,
-		subject Subject,
+		subject fact.Subject,
 	) error
 }

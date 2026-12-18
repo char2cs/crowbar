@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
@@ -82,14 +83,14 @@ func (f fakeExtensions) Constraints(
 }
 
 type fakeOperations struct {
-	targets []operation.Subject
+	targets []fact.Subject
 	err     error
 }
 
 func (f fakeOperations) HiddenTargets(
 	context.Context,
 ) (
-	[]operation.Subject,
+	[]fact.Subject,
 	error,
 ) {
 	return f.targets, f.err

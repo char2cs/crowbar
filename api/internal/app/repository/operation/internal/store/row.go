@@ -1,10 +1,12 @@
 package store
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -141,4 +143,14 @@ func retryStateOf(
 		return nil
 	}
 	return json.RawMessage(text)
+}
+
+func (t Tx) AppendFact(
+	ctx context.Context,
+	fact []byte,
+) error {
+	if err := outbox.Append(ctx, t.rows, fact); err != nil {
+		return fmt.Errorf("repository/operation: fact: %w", err)
+	}
+	return nil
 }

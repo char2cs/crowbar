@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -44,15 +44,15 @@ func (s seeding) ShouldSnapshot() bool {
 }
 
 func (s seeding) Validate(
-	_ *store.Aggregate,
+	_ *ledger.Aggregate,
 ) error {
 	return nil
 }
 
 func (s seeding) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
-	base := store.NewAggregate(s.tree.Space())
+	current *ledger.Aggregate,
+) ledger.Aggregate {
+	base := ledger.NewAggregate(s.tree.Space())
 	if current != nil {
 		base = *current
 	}
@@ -61,9 +61,9 @@ func (s seeding) EmitEvent(
 
 func newAsynx(
 	t *testing.T,
-) asynx.Asynx[store.Aggregate] {
+) asynx.Asynx[ledger.Aggregate] {
 	t.Helper()
-	ax, err := asynx.New[store.Aggregate]().
+	ax, err := asynx.New[ledger.Aggregate]().
 		WithEventStore(asynxstore.New()).
 		WithSnapshotStore(asynxstore.NewSnapshots()).
 		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
@@ -75,8 +75,8 @@ func newAsynx(
 
 func send(
 	t *testing.T,
-	ax asynx.Asynx[store.Aggregate],
-	cmd asynxModels.Command[store.Aggregate],
+	ax asynx.Asynx[ledger.Aggregate],
+	cmd asynxModels.Command[ledger.Aggregate],
 ) (
 	folder.Tree,
 	error,
@@ -93,7 +93,7 @@ func send(
 
 func seed(
 	t *testing.T,
-	ax asynx.Asynx[store.Aggregate],
+	ax asynx.Asynx[ledger.Aggregate],
 	tree folder.Tree,
 ) {
 	t.Helper()
@@ -165,7 +165,7 @@ func fixture(
 
 func seededTree(
 	t *testing.T,
-) asynx.Asynx[store.Aggregate] {
+) asynx.Asynx[ledger.Aggregate] {
 	t.Helper()
 	ax := newAsynx(t)
 	seed(t, ax, fixture(t, testSpace))
@@ -280,8 +280,8 @@ func TestTreeEdit_DifferentSpacesEditInParallel(t *testing.T) {
 
 func applyAndCheck(
 	t *testing.T,
-	ax asynx.Asynx[store.Aggregate],
-	edit asynxModels.Command[store.Aggregate],
+	ax asynx.Asynx[ledger.Aggregate],
+	edit asynxModels.Command[ledger.Aggregate],
 ) {
 	t.Helper()
 	tree, err := send(t, ax, edit)
@@ -305,7 +305,7 @@ func FuzzTreeEdits(f *testing.F) {
 	) {
 		ax := newAsynx(t)
 		seed(t, ax, fixture(t, testSpace))
-		edits := []asynxModels.Command[store.Aggregate]{
+		edits := []asynxModels.Command[ledger.Aggregate]{
 			command.CreateFolder(testSpace, id, parent, label, index),
 			command.MoveFolder(testSpace, target, parent, at, workingSet{}),
 			command.ReorderFolder(testSpace, target, index, workingSet{}),

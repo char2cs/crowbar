@@ -5,7 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	storerecord "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 )
 
 type AllocRegister struct {
@@ -27,15 +28,15 @@ func (c AllocRegister) ShouldSnapshot() bool {
 }
 
 func (c AllocRegister) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
 func (c AllocRegister) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next, err := c.next(current)
 	if err != nil {
 		return unchanged(current, c.Space)
@@ -44,24 +45,24 @@ func (c AllocRegister) EmitEvent(
 }
 
 func (c AllocRegister) next(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	aggregate := unchanged(current, c.Space)
 	named := c.Space != "" && c.Extension != ""
 	if !named || !filepath.IsAbs(c.Path) {
-		return store.Aggregate{}, fmt.Errorf("folder: register %q: %w", c.Path, ErrAllocationScope)
+		return ledger.Aggregate{}, fmt.Errorf("folder: register %q: %w", c.Path, ErrAllocationScope)
 	}
 	path := filepath.Clean(c.Path)
 	if Allocated(&aggregate, c.Extension, path) {
 		return aggregate, nil
 	}
 	if allocatedToAnyone(aggregate, path) {
-		return store.Aggregate{}, fmt.Errorf("folder: register %q: %w", path, ErrAllocatedElsewhere)
+		return ledger.Aggregate{}, fmt.Errorf("folder: register %q: %w", path, ErrAllocatedElsewhere)
 	}
-	aggregate.Allocations = append(slices.Clone(aggregate.Allocations), store.AllocationRecord{
+	aggregate.Allocations = append(slices.Clone(aggregate.Allocations), storerecord.AllocationRecord{
 		Space:     c.Space,
 		Path:      path,
 		Extension: c.Extension,
@@ -70,10 +71,10 @@ func (c AllocRegister) next(
 }
 
 func allocatedToAnyone(
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 	path string,
 ) bool {
-	return slices.ContainsFunc(aggregate.Allocations, func(record store.AllocationRecord) bool {
+	return slices.ContainsFunc(aggregate.Allocations, func(record storerecord.AllocationRecord) bool {
 		return record.Path == path
 	})
 }

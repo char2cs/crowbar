@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -36,7 +37,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: %w", err)
 	}
-	ax, err := asynx.New[store.Aggregate]().
+	ax, err := asynx.New[ledger.Aggregate]().
 		WithEventStore(events).
 		WithSnapshotStore(snapshots).
 		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
@@ -173,7 +174,7 @@ func (r *Repository) Allocated(
 	if err != nil {
 		return false, err
 	}
-	return command.Allocated(&store.Aggregate{Allocations: held.Allocations}, extension, path), nil
+	return command.Allocated(&ledger.Aggregate{Allocations: held.Allocations}, extension, path), nil
 }
 
 func (r *Repository) IgnorePatterns(

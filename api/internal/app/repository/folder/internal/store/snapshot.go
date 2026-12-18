@@ -8,6 +8,8 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	aggregatepkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -21,7 +23,7 @@ const (
 type Snapshot struct {
 	Tree        folder.Tree
 	Ignore      map[string][]string
-	Allocations []AllocationRecord
+	Allocations []record.AllocationRecord
 	Rev         int64
 	Offset      int64
 }
@@ -49,7 +51,7 @@ func (s Store) read(
 	err error,
 ) {
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var aggregate Aggregate
+		var aggregate aggregatepkg.Aggregate
 		aggregate, snapshot.Rev, snapshot.Offset, err = readRows(tx, space)
 		if err != nil {
 			return err
@@ -69,14 +71,14 @@ func readRows(
 	tx *gorm.DB,
 	space string,
 ) (
-	aggregate Aggregate,
+	aggregate aggregatepkg.Aggregate,
 	rev int64,
 	offset int64,
 	err error,
 ) {
-	aggregate = NewAggregate(space)
-	var revisions []revisionRow
-	var ignored []ignoreRow
+	aggregate = aggregatepkg.NewAggregate(space)
+	var revisions []record.RevisionRow
+	var ignored []record.IgnoreRow
 	reads := []func() error{
 		func() error { return tx.Where("space = ?", space).Order("id").Find(&aggregate.Folders).Error },
 		func() error { return tx.Where("space = ?", space).Order("thread").Find(&aggregate.Threads).Error },
@@ -87,7 +89,7 @@ func readRows(
 	}
 	for _, read := range reads {
 		if err = read(); err != nil {
-			return Aggregate{}, 0, 0, err
+			return aggregatepkg.Aggregate{}, 0, 0, err
 		}
 	}
 	for _, row := range ignored {

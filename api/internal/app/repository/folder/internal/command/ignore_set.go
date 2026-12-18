@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -30,15 +30,15 @@ func (c IgnoreSet) ShouldSnapshot() bool {
 }
 
 func (c IgnoreSet) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	_, err := c.next(current)
 	return err
 }
 
 func (c IgnoreSet) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	next, err := c.next(current)
 	if err != nil {
 		return unchanged(current, c.Space)
@@ -47,17 +47,17 @@ func (c IgnoreSet) EmitEvent(
 }
 
 func (c IgnoreSet) next(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) (
-	next store.Aggregate,
+	next ledger.Aggregate,
 	err error,
 ) {
 	aggregate, tree, err := load(current, c.Space)
 	if err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	if err = c.permitted(tree); err != nil {
-		return store.Aggregate{}, fmt.Errorf("folder: set ignore patterns of %s: %w", c.ID, err)
+		return ledger.Aggregate{}, fmt.Errorf("folder: set ignore patterns of %s: %w", c.ID, err)
 	}
 	next = aggregate
 	next.Ignore = c.replaced(aggregate.Ignore)

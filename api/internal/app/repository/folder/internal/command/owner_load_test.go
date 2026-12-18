@@ -7,12 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 func TestOwnerLoad_AnUnreadableAggregateRefusesTheWrite(t *testing.T) {
-	broken := store.Aggregate{Space: testSpace, Folders: []store.FolderRecord{{ID: "x", Owner: "Not Valid"}}}
+	broken := ledger.Aggregate{Space: testSpace, Folders: []record.FolderRecord{{ID: "x", Owner: "Not Valid"}}}
 	cmd := upsertOf(t, func(*command.OwnerUpsert) {})
 
 	require.Error(t, cmd.Validate(&broken))
@@ -41,7 +42,7 @@ type keyCase struct {
 
 func (tc keyCase) run(
 	t *testing.T,
-	current store.Aggregate,
+	current ledger.Aggregate,
 ) {
 	t.Helper()
 	cmd := removeOf(t, func(c *command.OwnerRemove) {

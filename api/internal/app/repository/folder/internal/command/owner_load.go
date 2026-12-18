@@ -1,19 +1,19 @@
 package command
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 func load(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 	space string,
 ) (
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 	tree folder.Tree,
 	err error,
 ) {
-	aggregate = store.NewAggregate(space)
+	aggregate = ledger.NewAggregate(space)
 	if current != nil {
 		aggregate = *current
 	}
@@ -22,11 +22,11 @@ func load(
 }
 
 func unchanged(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 	space string,
-) store.Aggregate {
+) ledger.Aggregate {
 	if current == nil {
-		return store.NewAggregate(space)
+		return ledger.NewAggregate(space)
 	}
 	return *current
 }

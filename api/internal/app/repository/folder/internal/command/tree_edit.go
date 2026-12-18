@@ -7,7 +7,7 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -39,7 +39,7 @@ func (e treeEdit) ShouldSnapshot() bool {
 }
 
 func (e treeEdit) Validate(
-	current *store.Aggregate,
+	current *ledger.Aggregate,
 ) error {
 	if e.space == "" {
 		return fmt.Errorf("folder: %s: missing space: %w", e.name, asynxModels.ErrValidation)
@@ -49,8 +49,8 @@ func (e treeEdit) Validate(
 }
 
 func (e treeEdit) EmitEvent(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	base := e.base(current)
 	edited, err := e.edited(base)
 	if err != nil {
@@ -60,27 +60,27 @@ func (e treeEdit) EmitEvent(
 }
 
 func (e treeEdit) base(
-	current *store.Aggregate,
-) store.Aggregate {
+	current *ledger.Aggregate,
+) ledger.Aggregate {
 	if current == nil {
-		return store.NewAggregate(e.space)
+		return ledger.NewAggregate(e.space)
 	}
 	return *current
 }
 
 func (e treeEdit) edited(
-	aggregate store.Aggregate,
+	aggregate ledger.Aggregate,
 ) (
-	store.Aggregate,
+	ledger.Aggregate,
 	error,
 ) {
 	tree, err := aggregate.Tree()
 	if err != nil {
-		return store.Aggregate{}, fmt.Errorf("folder: %s: %w", e.name, err)
+		return ledger.Aggregate{}, fmt.Errorf("folder: %s: %w", e.name, err)
 	}
 	next, err := e.apply(tree)
 	if err != nil {
-		return store.Aggregate{}, err
+		return ledger.Aggregate{}, err
 	}
 	if reflect.DeepEqual(tree, next) {
 		return aggregate, ErrUnchanged
