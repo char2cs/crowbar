@@ -1,6 +1,6 @@
-package protocol
+package call
 
-type CallToolResult struct {
+type Result struct {
 	Content []any `json:"content"`
 	IsError bool  `json:"isError"`
 }

@@ -1,4 +1,4 @@
-package protocol
+package result
 
 type ServerInfo struct {
 	Name    string `json:"name"`

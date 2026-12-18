@@ -1,4 +1,4 @@
-package protocol
+package listing
 
 import (
 	"fmt"
@@ -11,15 +11,15 @@ func Page(
 	tools []Tool,
 	cursor string,
 ) (
-	result ToolsListResult,
+	result Result,
 	err error,
 ) {
 	start, err := cursorOffset(cursor, len(tools))
 	if err != nil {
-		return ToolsListResult{}, err
+		return Result{}, err
 	}
 	end := min(start+PageSize, len(tools))
-	result = ToolsListResult{Tools: append([]Tool{}, tools[start:end]...)}
+	result = Result{Tools: append([]Tool{}, tools[start:end]...)}
 	if end < len(tools) {
 		result.NextCursor = strconv.Itoa(end)
 	}

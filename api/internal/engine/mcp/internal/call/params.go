@@ -1,8 +1,8 @@
-package protocol
+package call
 
 import "encoding/json"
 
-type CallToolParams struct {
+type Params struct {
 	Name      string          `json:"name"`
 	Arguments json.RawMessage `json:"arguments"`
 }

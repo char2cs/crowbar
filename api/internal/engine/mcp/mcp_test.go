@@ -68,7 +68,7 @@ func serve(
 	send bool,
 ) {
 	t.Helper()
-	request := mcp.Request{Server: "crw_git", Version: "test", Instructions: "Reads reviews.", Body: []byte(body)}
+	request := mcp.Request{Server: "crw_git", Instructions: "Reads reviews.", Body: []byte(body)}
 	raw, send := mcp.New("test").Serve(context.Background(), request, tools)
 	return string(raw), send
 }
@@ -237,7 +237,7 @@ func TestServe_ToolsListRejectsBadParams(t *testing.T) {
 
 func TestServe_ServerNameIsPerCall(t *testing.T) {
 	for _, name := range []string{"crw", "crw_git"} {
-		out, _ := mcp.Serve(context.Background(), mcp.Request{
+		out, _ := mcp.New("1").Serve(context.Background(), mcp.Request{
 			Server: name,
 			Body:   []byte(`{"jsonrpc":"2.0","id":1,"method":"initialize"}`),
 		}, &fakeTools{})

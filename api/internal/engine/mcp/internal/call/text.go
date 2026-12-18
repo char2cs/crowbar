@@ -1,6 +1,6 @@
-package protocol
+package call
 
-type TextContent struct {
+type Text struct {
 	Type string `json:"type"`
 	Text string `json:"text"`
 }

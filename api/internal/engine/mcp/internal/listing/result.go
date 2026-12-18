@@ -1,6 +1,6 @@
-package protocol
+package listing
 
-type ToolsListResult struct {
+type Result struct {
 	Tools      []Tool `json:"tools"`
 	NextCursor string `json:"nextCursor,omitempty"`
 }

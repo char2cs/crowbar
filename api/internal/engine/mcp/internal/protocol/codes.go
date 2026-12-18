@@ -7,5 +7,3 @@ const (
 	CodeInvalidParams  = -32602
 	CodeInternalError  = -32603
 )
-
-const Version = "2025-11-25"
