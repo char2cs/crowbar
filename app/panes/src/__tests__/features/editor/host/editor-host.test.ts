@@ -59,6 +59,22 @@ describe('editor host', () => {
   )
 
   it(
+    'shows the opened buffer’s content in the model of the pane editor',
+    async () => {
+      const host = await loadEditorHost()
+      const content = 'const hello = 42\nexport default hello\n'
+      await open('repro-ws', 'src/app.ts', content)
+
+      show(host, 'p1', 'repro-ws', 'src/app.ts')
+
+      const own = host.documents.get(documentUri(workspaceRef('repro-ws', 'src/app.ts')))
+      expect(shownModel(host, 'p1')?.getValue()).toBe(content)
+      expect(shownModel(host, 'p1')?.uri.toString()).toBe(own?.uri)
+    },
+    MONACO_LOAD_MS,
+  )
+
+  it(
     'keeps two workspaces’ files at the same path apart',
     async () => {
       const host = await loadEditorHost()

@@ -42,18 +42,19 @@ describe('app root', () => {
     await expect(startApp(pageRouter())).rejects.toThrow('#root is missing from the page')
   })
 
-  it('mounts after the critical stores hydrate', async () => {
-    boot.hydrate.mockResolvedValue()
-    await startApp(pageRouter())
-    expect(await screen.findByText('app page')).toBeInTheDocument()
-    expect(reporting.report).not.toHaveBeenCalled()
-  })
+  const failure = new Error('layout unreadable')
 
-  it('reports a failed restore and still mounts the app', async () => {
-    const failure = new Error('layout unreadable')
-    boot.hydrate.mockRejectedValue(failure)
+  it.each([
+    ['mounts after the critical stores hydrate', () => Promise.resolve(), []],
+    [
+      'reports a failed restore and still mounts the app',
+      () => Promise.reject(failure),
+      [[failure, { action: 'Restore the last session' }]],
+    ],
+  ])('%s', async (_name, hydrate, reported) => {
+    boot.hydrate.mockImplementation(hydrate)
     await startApp(pageRouter())
-    expect(reporting.report).toHaveBeenCalledWith(failure, { action: 'Restore the last session' })
     expect(await screen.findByText('app page')).toBeInTheDocument()
+    expect(reporting.report.mock.calls).toEqual(reported)
   })
 })

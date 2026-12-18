@@ -3,8 +3,3 @@ export interface Position {
   column: number
   offset: number
 }
-
-export interface Range {
-  start: Position
-  end: Position
-}
