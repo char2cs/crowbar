@@ -12,6 +12,14 @@ interface FontSelectorProps {
   monospaceOnly?: boolean
 }
 
+function persistResolvedValue({
+  value,
+  resolvedValue,
+  onChange,
+}: Pick<FontSelectorProps, 'value' | 'onChange'> & { resolvedValue: string }) {
+  if (value !== resolvedValue) onChange(resolvedValue)
+}
+
 export const FontSelector = ({
   value,
   onChange,
@@ -21,7 +29,7 @@ export const FontSelector = ({
   const { resolvedValue, fontOptions } = useFontSelection(value, { monospaceOnly })
 
   useEffect(() => {
-    if (value !== resolvedValue) onChange(resolvedValue)
+    persistResolvedValue({ value, resolvedValue, onChange })
   }, [onChange, resolvedValue, value])
 
   const handleValueChange = (fontFamily: string | null) => {

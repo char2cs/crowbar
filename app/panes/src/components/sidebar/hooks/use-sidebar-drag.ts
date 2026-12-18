@@ -29,7 +29,7 @@ export function useSidebarDrag(options: UseSidebarDragOptions): SidebarDrag {
       }),
   )
 
-  useEffect(() => session.listen(), [session])
+  useEffect(() => session.attach(), [session])
   const onPointerDownDrag = useCallback(
     (row: SidebarRow, e: PointerEvent) => session.pointerDown(row, e),
     [session],

@@ -48,11 +48,11 @@ async function runConfirm(
   }
 }
 
-function openSequentially(filePaths: string[], open: OpenHandler): Promise<void> {
-  return filePaths.reduce<Promise<void>>(async (previous, filePath) => {
-    await previous
-    await Promise.resolve(open(filePath, false))
-  }, Promise.resolve())
+async function openSequentially(filePaths: string[], open: OpenHandler): Promise<void> {
+  const [filePath, ...rest] = filePaths
+  if (filePath === undefined) return
+  await Promise.resolve(open(filePath, false))
+  await openSequentially(rest, open)
 }
 
 async function scanDirectoryFiles(

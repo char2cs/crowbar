@@ -58,6 +58,8 @@ function useSidebarState({
   )
 }
 
+const WIDTHS = { '--sidebar-width': SIDEBAR_WIDTH, '--sidebar-width-icon': SIDEBAR_WIDTH_ICON }
+
 export function SidebarProvider(props: SidebarProviderProps): React.ReactElement {
   const {
     children,
@@ -69,7 +71,6 @@ export function SidebarProvider(props: SidebarProviderProps): React.ReactElement
     ...rest
   } = props
   const contextValue = useSidebarState(props)
-  const widths = { '--sidebar-width': SIDEBAR_WIDTH, '--sidebar-width-icon': SIDEBAR_WIDTH_ICON }
 
   return (
     <SidebarContext.Provider value={contextValue}>
@@ -79,7 +80,7 @@ export function SidebarProvider(props: SidebarProviderProps): React.ReactElement
           className,
         )}
         data-slot="sidebar-wrapper"
-        style={{ ...widths, ...style } as React.CSSProperties}
+        style={{ ...WIDTHS, ...style } as React.CSSProperties}
         {...rest}
       >
         {children}

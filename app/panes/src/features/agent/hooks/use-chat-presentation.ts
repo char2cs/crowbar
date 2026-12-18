@@ -207,6 +207,7 @@ function watchGridSlack(column: HTMLElement, setGridSlack: (slack: number) => vo
     cancelAnimationFrame(frame)
     resize.disconnect()
     mutation.disconnect()
+    setGridSlack(0)
   }
 }
 
@@ -215,9 +216,8 @@ export function useTerminalGridSlack(columnRef: Container | null) {
 
   useEffect(() => {
     const column = columnRef?.current
-    if (column) return watchGridSlack(column, setGridSlack)
-    setGridSlack(0)
-    return undefined
+    if (!column) return undefined
+    return watchGridSlack(column, setGridSlack)
   }, [columnRef])
 
   return gridSlack

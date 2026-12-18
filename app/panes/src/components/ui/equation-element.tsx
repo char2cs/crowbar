@@ -38,23 +38,28 @@ type EquationPreviewProps = {
   katexRef: React.RefObject<HTMLDivElement | null>
 }
 
+function equationTrigger({ isEmpty, selected }: { isEmpty: boolean; selected: boolean }) {
+  const className = cn(
+    'group flex cursor-pointer select-none items-center justify-center rounded-sm hover:bg-primary/10 data-[selected=true]:bg-primary/10',
+    isEmpty ? 'bg-muted p-3 pr-9' : 'px-2 py-1',
+  )
+  return (
+    <div
+      className={className}
+      data-selected={selected}
+      contentEditable={false}
+      role="button"
+      aria-label="Edit equation"
+    />
+  )
+}
+
 export function EquationElement(props: EquationElementProps) {
   const selected = useSelected()
   const [open, setOpen] = React.useState(selected)
   const katexRef = React.useRef<HTMLDivElement | null>(null)
   const isEmpty = props.element.texExpression.length === 0
-  const triggerClassName = cn(
-    'group flex cursor-pointer select-none items-center justify-center rounded-sm hover:bg-primary/10 data-[selected=true]:bg-primary/10',
-    isEmpty ? 'bg-muted p-3 pr-9' : 'px-2 py-1',
-  )
-  const trigger = (
-    <div
-      className={triggerClassName}
-      data-selected={selected}
-      contentEditable={false}
-      role="button"
-    />
-  )
+  const trigger = equationTrigger({ isEmpty, selected })
 
   useEquationElement({ element: props.element, katexRef, options: EQUATION_KATEX_OPTIONS })
 

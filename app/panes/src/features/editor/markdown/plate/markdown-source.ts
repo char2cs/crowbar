@@ -153,7 +153,9 @@ function releaseSplitLists(value: Value, blocks: SourceBlock[], at: number[]): v
   at.forEach((pos, b) => claimOwnership(owner, pos, blocks[b].keys.length, b))
   const ctx = { value, blocks, at, owner }
   let released = true
-  while (released) released = at.map((_, b) => releaseIfSplitting(ctx, b)).includes(true)
+  while (released) {
+    released = at.reduce((any, _, b) => releaseIfSplitting(ctx, b) || any, false)
+  }
 }
 
 class PieceCollector {

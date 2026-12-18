@@ -33,8 +33,9 @@ function memoizedActiveSessions(): (s: EntityState) => ActiveSession[] {
     const { chat: chats, presence } = s.byKind
     if (memo?.chats === chats && memo.presence === presence) return memo.list
     const list = Object.entries(chats)
-      .filter(([, { data }]) => data.liveRunnerId)
-      .map(([key, { data }]) => toActiveSession(key, data, presence))
+      .flatMap(([key, { data }]) =>
+        data.liveRunnerId ? [toActiveSession(key, data, presence)] : [],
+      )
       .sort(compareSessions)
     memo = { chats, presence, list }
     return list

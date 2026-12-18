@@ -20,7 +20,9 @@ export function searchSettingRecords(
   query: string,
 ): SearchResult[] {
   return records
-    .map((record) => ({ ...record, score: scoreRecord(record, query) }))
-    .filter((result) => result.score > 0)
+    .flatMap((record) => {
+      const score = scoreRecord(record, query)
+      return score > 0 ? [{ ...record, score }] : []
+    })
     .sort((a, b) => b.score - a.score)
 }

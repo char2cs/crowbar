@@ -60,16 +60,19 @@ function SingleCellTableFloatingToolbarContent() {
 function scheduleReady(setIsReady: React.Dispatch<boolean>) {
   const timeoutId = window.setTimeout(() => setIsReady(true), READY_DELAY_MS)
 
-  return () => window.clearTimeout(timeoutId)
+  return () => {
+    window.clearTimeout(timeoutId)
+    setIsReady(false)
+  }
 }
 
 function useExpandedSelectionReady({ isPending }: { isPending: boolean }) {
   const [isReady, setIsReady] = React.useState(false)
 
   React.useEffect(() => {
-    if (isPending) return scheduleReady(setIsReady)
+    if (!isPending) return
 
-    setIsReady(false)
+    return scheduleReady(setIsReady)
   }, [isPending])
 
   return isReady && isPending

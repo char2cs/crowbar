@@ -42,9 +42,10 @@ export function useMountedViews<T extends ViewSlot>(views: readonly T[]): T[] {
   const [mounted, setMounted] = useState<ReadonlySet<string>>(() => new Set())
   const surfacesPending = useStore(pendingChatSurfaces, (state) => state.pending.size > 0)
 
+  const unmountedShowing = views.filter((v) => v.showing && !mounted.has(v.id))
+  if (unmountedShowing.length > 0) setMounted(withIds(unmountedShowing))
+
   useEffect(() => {
-    const showing = views.filter((v) => v.showing && !mounted.has(v.id))
-    if (showing.length > 0) return setMounted(withIds(showing))
     if (surfacesPending) return undefined
     return mountWhenIdle(views, mounted, setMounted)
   }, [views, mounted, surfacesPending])

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { KEYS } from 'platejs'
 import { EventEditorStore, Plate, PlateContent, usePlateEditor } from 'platejs/react'
@@ -18,7 +19,9 @@ function Harness({ onEditor }: { onEditor: (editor: PlateEditor) => void }) {
     plugins: [...BasicBlocksKit, ...SlashKit],
     value: VALUE as never,
   })
-  onEditor(editor)
+  useEffect(() => {
+    onEditor(editor)
+  }, [editor, onEditor])
 
   return (
     <Plate editor={editor}>

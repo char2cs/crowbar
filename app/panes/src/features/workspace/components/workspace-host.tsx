@@ -51,6 +51,12 @@ function useWorkspaceSwitchSpan(activeWsId: string | null, retainer: WorkspaceRe
   }, [activeWsId, retainer])
 }
 
+function useDestroyEvictedStores(retainer: WorkspaceRetainer, mountedIds: readonly string[]) {
+  useEffect(() => {
+    retainer.destroyPending()
+  }, [retainer, mountedIds])
+}
+
 interface WorkspaceHostProps {
   activeWsId: string | null
   paneWsIds?: string[]
@@ -85,7 +91,7 @@ export function WorkspaceHost({
       }),
     [retainer],
   )
-  useEffect(() => retainer.destroyPending(), [retainer, mountedIds])
+  useDestroyEvictedStores(retainer, mountedIds)
   useEffect(() => () => retainer.teardown(), [retainer])
 
   return (

@@ -33,9 +33,9 @@ function ancestorPaths(targetPath: string): string[] {
 }
 
 function folderPaths(items: FileEntry[]): string[] {
-  return items
-    .filter((item) => item.isDir)
-    .flatMap((item) => [item.path, ...folderPaths(item.children ?? [])])
+  return items.flatMap((item) =>
+    item.isDir ? [item.path, ...folderPaths(item.children ?? [])] : [],
+  )
 }
 
 function expandedFor(state: FileTreeState, wsId: string): Set<string> {
@@ -58,9 +58,9 @@ function selectOnly(state: FileTreeState, path: string): void {
 function collapseWithin(state: FileTreeState, wsId: string, path: string): void {
   const expanded = state.expandedPathsByWorkspace[wsId]
   if (!expanded) return
-  Array.from(expanded)
-    .filter((expandedPath) => isPathWithinFolder(expandedPath, path))
-    .forEach((expandedPath) => expanded.delete(expandedPath))
+  expanded.forEach((expandedPath) => {
+    if (isPathWithinFolder(expandedPath, path)) expanded.delete(expandedPath)
+  })
 }
 
 function toggleFolderIn(state: FileTreeState, wsId: string, path: string): void {

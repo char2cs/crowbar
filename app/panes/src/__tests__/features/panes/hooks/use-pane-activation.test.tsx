@@ -1,4 +1,4 @@
-import { createRef } from 'react'
+import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { usePaneActivation } from '@/features/panes/hooks/use-pane-activation'
@@ -7,7 +7,7 @@ import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
 function Harness({ paneId }: { paneId: string }) {
-  const ref = createRef<HTMLDivElement>()
+  const ref = useRef<HTMLDivElement>(null)
   usePaneActivation(paneId, ref)
   return (
     <div ref={ref} data-testid="pane">

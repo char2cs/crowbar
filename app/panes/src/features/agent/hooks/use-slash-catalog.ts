@@ -173,17 +173,15 @@ function useSlashItems(
     [state, query],
   )
 
-  useEffect(() => {
-    if (selected >= items.length) setSelected(Math.max(0, items.length - 1))
-  }, [items.length, selected, setSelected])
+  const last = Math.max(0, items.length - 1)
 
   const move = useCallback(
     (direction: 1 | -1) =>
-      setSelected((current) => (current + direction + items.length) % items.length),
-    [items.length, setSelected],
+      setSelected((current) => (Math.min(current, last) + direction + items.length) % items.length),
+    [items.length, last, setSelected],
   )
 
-  return { items, move }
+  return { items, move, selected: Math.min(selected, last) }
 }
 
 export function useSlashCatalog(options: SlashCatalogOptions) {
@@ -191,9 +189,14 @@ export function useSlashCatalog(options: SlashCatalogOptions) {
   const menu = useSlashMenu(scope)
   const state = useCatalogProbe({ ...options, open: menu.open }, scope)
 
-  const { items, move } = useSlashItems(state, menu.query, menu.selected, menu.setSelected)
+  const { items, move, selected } = useSlashItems(
+    state,
+    menu.query,
+    menu.selected,
+    menu.setSelected,
+  )
   const total = state.state === READY ? state.catalog.items.length : 0
-  const highlighted = menu.open ? items[menu.selected] : undefined
+  const highlighted = menu.open ? items[selected] : undefined
 
   return {
     state,
@@ -201,7 +204,7 @@ export function useSlashCatalog(options: SlashCatalogOptions) {
     items,
     total,
     query: menu.query,
-    selected: menu.selected,
+    selected,
     highlighted,
     noteQuery: menu.noteQuery,
     close: menu.close,

@@ -70,7 +70,7 @@ function AnimatedStrip({ strip, stripRef }: SpinnerStripProps) {
     <span
       ref={stripRef}
       aria-hidden="true"
-      className="absolute inset-y-0 left-0 will-change-transform [&>svg]:block [&>svg]:size-full! [&>svg]:mx-0!"
+      className="absolute inset-y-0 left-0 [&>svg]:block [&>svg]:size-full! [&>svg]:mx-0!"
       style={style}
     />
   )
