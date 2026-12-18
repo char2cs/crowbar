@@ -8,7 +8,8 @@ import (
 	"os/exec"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
 
@@ -126,12 +127,12 @@ func relDiagnostics(
 	diagnostics []domlsp.Diagnostic,
 ) []domlsp.Diagnostic {
 	for i := range diagnostics {
-		diagnostics[i].FilePath = convert.WorkspaceRelPath(worktreePath, diagnostics[i].FilePath)
+		diagnostics[i].FilePath = fileuri.WorkspaceRelPath(worktreePath, diagnostics[i].FilePath)
 	}
 	return diagnostics
 }
 
-func closeServer[S Server](
+func closeServer[S launch.Server](
 	srv S,
 ) {
 	if err := srv.Close(); err != nil {

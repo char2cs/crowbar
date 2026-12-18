@@ -9,8 +9,8 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 )
 
 const (
@@ -25,7 +25,7 @@ const (
 )
 
 type documentSync[S interface {
-	manager.Server
+	launch.Server
 	Request(
 		ctx context.Context,
 		method string,
@@ -104,7 +104,7 @@ func (d *documentSync[S]) DidOpen(
 		return fmt.Errorf("lsp: %s: %w: %q is outside the workspace",
 			methodDidOpen, problem.ErrInvalidArgument, filePath)
 	}
-	uri := convert.URIFromPath(abs)
+	uri := fileuri.URIFromPath(abs)
 	params := map[string]any{
 		"textDocument": map[string]any{
 			"uri":        uri,
@@ -130,7 +130,7 @@ func (d *documentSync[S]) DidChange(
 	filePath string,
 	text string,
 ) error {
-	uri := convert.URIFromPath(absFilePath(worktreePath, filePath))
+	uri := fileuri.URIFromPath(absFilePath(worktreePath, filePath))
 	params := map[string]any{
 		"textDocument": map[string]any{
 			"uri":     uri,
@@ -156,7 +156,7 @@ func (d *documentSync[S]) DidClose(
 	worktreePath string,
 	filePath string,
 ) error {
-	uri := convert.URIFromPath(absFilePath(worktreePath, filePath))
+	uri := fileuri.URIFromPath(absFilePath(worktreePath, filePath))
 	params := map[string]any{
 		"textDocument": map[string]any{"uri": uri},
 	}
@@ -180,7 +180,7 @@ func (d *documentSync[S]) DidSave(
 ) error {
 	params := map[string]any{
 		"textDocument": map[string]any{
-			"uri": convert.URIFromPath(absFilePath(worktreePath, filePath)),
+			"uri": fileuri.URIFromPath(absFilePath(worktreePath, filePath)),
 		},
 	}
 	srv, found, err := d.served.running(cwd, filePath)

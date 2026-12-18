@@ -3,6 +3,8 @@ package manager
 import (
 	"context"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 )
 
 func (m *Manager[S]) Release(
@@ -79,7 +81,7 @@ func (m *Manager[S]) detach(
 	}
 }
 
-func settle[S Server](
+func settle[S launch.Server](
 	cwd string,
 	departing departure[S],
 ) {

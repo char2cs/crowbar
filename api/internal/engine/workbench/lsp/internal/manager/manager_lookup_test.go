@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
 
@@ -61,7 +62,7 @@ func TestManager_ServerForFileFailures(
 		name      string
 		file      string
 		harness   *harness
-		lookPath  lookPathFunc
+		lookPath  launch.LookPath
 		wantIs    error
 		wantSpawn int
 	}{

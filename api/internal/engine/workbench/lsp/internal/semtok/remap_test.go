@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok/internal/shape"
 )
 
 func rustLikeSupport(t *testing.T) semtok.Support {
@@ -68,7 +69,7 @@ func TestRemapDeltaCommutesWithApplyingTheEdits(t *testing.T) {
 	cases := []struct {
 		name  string
 		old   []uint32
-		edits []semtok.Edit
+		edits []shape.Edit
 	}{
 		{
 			name: "single edit",
@@ -77,12 +78,12 @@ func TestRemapDeltaCommutesWithApplyingTheEdits(t *testing.T) {
 				1, 2, 4, 1, 2,
 				1, 0, 2, 0, 0,
 			},
-			edits: []semtok.Edit{{Start: 7, DeleteCount: 4, Data: []uint32{9, 0, 0, 2}}},
+			edits: []shape.Edit{{Start: 7, DeleteCount: 4, Data: []uint32{9, 0, 0, 2}}},
 		},
 		{
 			name: "multiple edits use the shifted offset",
 			old:  alternating(20),
-			edits: []semtok.Edit{
+			edits: []shape.Edit{
 				{Start: 15, DeleteCount: 5, Data: []uint32{1, 1, 1, 1, 1}},
 				{Start: 0, DeleteCount: 0, Data: []uint32{0, 0, 1, 0, 1}},
 			},
@@ -103,7 +104,7 @@ func TestRemapDeltaCommutesWithApplyingTheEdits(t *testing.T) {
 
 func TestRemapDeltaRejectsEditsThatMoveKeptTokensOffTheirSlots(t *testing.T) {
 	support := rustLikeSupport(t)
-	raw, err := json.Marshal(semtok.Delta{Edits: []semtok.Edit{
+	raw, err := json.Marshal(shape.Delta{Edits: []shape.Edit{
 		{Start: 0, DeleteCount: 0, Data: []uint32{1, 2}},
 		{Start: 10, DeleteCount: 2},
 	}})
@@ -118,11 +119,11 @@ func remapData(
 	data []uint32,
 ) []uint32 {
 	t.Helper()
-	raw, err := json.Marshal(semtok.Tokens{Data: data})
+	raw, err := json.Marshal(shape.Tokens{Data: data})
 	require.NoError(t, err)
 	out, err := support.Remap(raw)
 	require.NoError(t, err)
-	var got semtok.Tokens
+	var got shape.Tokens
 	require.NoError(t, json.Unmarshal(out, &got))
 	return got.Data
 }
@@ -130,14 +131,14 @@ func remapData(
 func remapEdits(
 	t *testing.T,
 	support semtok.Support,
-	edits []semtok.Edit,
-) []semtok.Edit {
+	edits []shape.Edit,
+) []shape.Edit {
 	t.Helper()
-	raw, err := json.Marshal(semtok.Delta{Edits: edits})
+	raw, err := json.Marshal(shape.Delta{Edits: edits})
 	require.NoError(t, err)
 	out, err := support.Remap(raw)
 	require.NoError(t, err)
-	var got semtok.Delta
+	var got shape.Delta
 	require.NoError(t, json.Unmarshal(out, &got))
 	return got.Edits
 }
@@ -153,15 +154,15 @@ func alternating(
 }
 
 func compareByStart(
-	a semtok.Edit,
-	b semtok.Edit,
+	a shape.Edit,
+	b shape.Edit,
 ) int {
 	return cmp.Compare(a.Start, b.Start)
 }
 
 func apply(
 	old []uint32,
-	edits []semtok.Edit,
+	edits []shape.Edit,
 ) []uint32 {
 	sorted := slices.Clone(edits)
 	slices.SortStableFunc(sorted, compareByStart)
@@ -173,4 +174,20 @@ func apply(
 		pos = edit.Start + edit.DeleteCount
 	}
 	return append(out, old[pos:]...)
+}
+
+func supportWithLegend(
+	t *testing.T,
+	types []string,
+	modifiers []string,
+) semtok.Support {
+	t.Helper()
+	raw, err := json.Marshal(map[string]any{
+		"semanticTokensProvider": map[string]any{
+			"legend": map[string]any{"tokenTypes": types, "tokenModifiers": modifiers},
+			"full":   true,
+		},
+	})
+	require.NoError(t, err)
+	return semtok.FromCapabilities(raw)
 }

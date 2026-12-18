@@ -6,13 +6,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/opendoc"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/transport"
 )
 
 const (
@@ -24,7 +28,7 @@ const (
 )
 
 type Session struct {
-	spawn spawnFunc
+	spawn transport.Spawn
 
 	mu           sync.Mutex
 	transport    io.ReadWriteCloser
@@ -36,12 +40,12 @@ type Session struct {
 	rootDir      string
 	openParams   map[string]json.RawMessage
 	initOptions  map[string]any
-	features     serverFeatures
+	features     capability.Features
 	commandEdits *[]json.RawMessage
 	execMu       sync.Mutex
 
 	writeMu sync.Mutex
-	docs    *OpenDocs
+	docs    *opendoc.Set
 	loops   sync.WaitGroup
 }
 
@@ -51,12 +55,12 @@ func newSession(
 	return &Session{
 		waiters:     make(map[int]chan waiterResult),
 		openParams:  make(map[string]json.RawMessage),
-		docs:        NewOpenDocs(),
+		docs:        opendoc.New(),
 		initOptions: initOptions,
 	}
 }
 
-func (s *Session) OpenDocs() *OpenDocs {
+func (s *Session) OpenDocs() *opendoc.Set {
 	return s.docs
 }
 
@@ -74,11 +78,11 @@ func (s *Session) handshake(
 	ctx context.Context,
 	rootDir string,
 ) error {
-	rootURI := convert.URIFromPath(rootDir)
+	rootURI := fileuri.URIFromPath(rootDir)
 	params := map[string]any{
 		"processId":        os.Getpid(),
 		"rootUri":          rootURI,
-		"capabilities":     clientCapabilities(),
+		"capabilities":     capability.Client(),
 		"workspaceFolders": []any{map[string]any{"uri": rootURI, "name": rootFolderName}},
 	}
 	if len(s.initOptions) > 0 {
@@ -97,7 +101,7 @@ func (s *Session) handshake(
 func (s *Session) SemanticTokens() semtok.Support {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.features.semTok
+	return s.features.SemTok
 }
 
 func (s *Session) CanExecute(
@@ -105,7 +109,7 @@ func (s *Session) CanExecute(
 ) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.features.commands[command]
+	return s.features.Commands[command]
 }
 
 func (s *Session) OnDiagnostics(
@@ -339,4 +343,26 @@ func marshalParams(
 		return nil, fmt.Errorf("params: marshal: %w", err)
 	}
 	return raw, nil
+}
+
+func (s *Session) recordFeatures(
+	result json.RawMessage,
+) error {
+	features, err := capability.FromInitialize(result)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.features = features
+	s.mu.Unlock()
+	return nil
+}
+
+func closeLogged(
+	what string,
+	c io.Closer,
+) {
+	if err := c.Close(); err != nil {
+		slog.Warn("lsp: "+what, "err", err)
+	}
 }

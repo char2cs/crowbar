@@ -7,8 +7,8 @@ import (
 	"fmt"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/outbound"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 )
 
@@ -19,7 +19,7 @@ const (
 )
 
 type semanticTokens[S interface {
-	manager.Server
+	launch.Server
 	Request(
 		ctx context.Context,
 		method string,
@@ -68,7 +68,7 @@ func (t *semanticTokens[S]) SemanticTokensRange(
 	out json.RawMessage,
 	err error,
 ) {
-	params := convert.SemanticTokensRangeParams(absFilePath(worktreePath, filePath), rng)
+	params := outbound.SemanticTokensRangeParams(absFilePath(worktreePath, filePath), rng)
 	_, err = t.served.serve(ctx, cwd, worktreePath, filePath, func(
 		reqCtx context.Context,
 		srv S,
@@ -104,7 +104,7 @@ func (t *semanticTokens[S]) fetch(
 	if usable || err != nil {
 		return out, err
 	}
-	raw, err := srv.Request(ctx, methodSemanticTokensFull, convert.DocumentSymbolParams(path))
+	raw, err := srv.Request(ctx, methodSemanticTokensFull, outbound.DocumentSymbolParams(path))
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +127,7 @@ func (t *semanticTokens[S]) delta(
 		return nil, false, nil
 	}
 	raw, err := srv.Request(ctx, methodSemanticTokensDelta,
-		convert.SemanticTokensDeltaParams(path, previousResultID))
+		outbound.SemanticTokensDeltaParams(path, previousResultID))
 	serverRefused := err != nil && ctx.Err() == nil
 	if serverRefused {
 		return nil, false, nil

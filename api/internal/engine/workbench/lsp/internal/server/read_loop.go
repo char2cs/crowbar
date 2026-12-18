@@ -6,7 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/protocol"
 )
 
@@ -80,8 +81,8 @@ func (s *Session) handleDiagnostics(
 	}
 
 	var p struct {
-		URI         string                  `json:"uri"`
-		Diagnostics []convert.LSPDiagnostic `json:"diagnostics"`
+		URI         string            `json:"uri"`
+		Diagnostics []wire.Diagnostic `json:"diagnostics"`
 	}
 	if err := json.Unmarshal(params, &p); err != nil {
 		return
@@ -89,7 +90,7 @@ func (s *Session) handleDiagnostics(
 
 	diags := make([]lsp.Diagnostic, 0, len(p.Diagnostics))
 	for _, raw := range p.Diagnostics {
-		diags = append(diags, convert.DiagnosticFromLSP(p.URI, raw))
+		diags = append(diags, inbound.DiagnosticFromLSP(p.URI, raw))
 	}
 	fn(lsp.DiagnosticsEvent{Diagnostics: diags})
 }

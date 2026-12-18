@@ -7,8 +7,9 @@ import (
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/client"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/outbound"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 )
 
 const (
@@ -18,7 +19,7 @@ const (
 )
 
 type executeCommand[S interface {
-	manager.Server
+	launch.Server
 	Request(
 		ctx context.Context,
 		method string,
@@ -47,7 +48,7 @@ func (c *executeCommand[S]) ExecuteCommand(
 	err error,
 ) {
 	out = domlsp.CommandResult{Edits: []json.RawMessage{}}
-	params := convert.ExecuteCommandParams(command, arguments)
+	params := outbound.ExecuteCommandParams(command, arguments)
 	_, err = c.served.serve(ctx, cwd, worktreePath, filePath, func(
 		reqCtx context.Context,
 		srv S,
@@ -61,7 +62,7 @@ func (c *executeCommand[S]) ExecuteCommand(
 		}
 		out.Result = result
 		for _, edit := range edits {
-			out.Edits = append(out.Edits, convert.RelWorkspaceEdit(worktreePath, edit))
+			out.Edits = append(out.Edits, client.RelWorkspaceEdit(worktreePath, edit))
 		}
 		return nil
 	})
@@ -82,13 +83,13 @@ func (c *executeCommand[S]) CodeAction(
 	out json.RawMessage,
 	err error,
 ) {
-	params := convert.CodeActionParams(absFilePath(worktreePath, filePath), rng, diagnostics)
+	params := outbound.CodeActionParams(absFilePath(worktreePath, filePath), rng, diagnostics)
 	return c.commandRequest(ctx, cwd, worktreePath, filePath, methodCodeAction, params,
 		func(
 			raw json.RawMessage,
 			canRun func(string) bool,
 		) json.RawMessage {
-			return convert.ClientCodeActions(worktreePath, raw, canRun)
+			return client.ClientCodeActions(worktreePath, raw, canRun)
 		})
 }
 
@@ -101,9 +102,9 @@ func (c *executeCommand[S]) CodeLens(
 	out json.RawMessage,
 	err error,
 ) {
-	params := convert.DocumentSymbolParams(absFilePath(worktreePath, filePath))
+	params := outbound.DocumentSymbolParams(absFilePath(worktreePath, filePath))
 	return c.commandRequest(ctx, cwd, worktreePath, filePath, methodCodeLens, params,
-		convert.ClientLenses)
+		client.ClientLenses)
 }
 
 func (c *executeCommand[S]) CodeLensResolve(
@@ -117,7 +118,7 @@ func (c *executeCommand[S]) CodeLensResolve(
 	err error,
 ) {
 	return c.commandRequest(ctx, cwd, worktreePath, filePath, methodCodeLensResolve, lens,
-		convert.ClientLenses)
+		client.ClientLenses)
 }
 
 func (c *executeCommand[S]) commandRequest(

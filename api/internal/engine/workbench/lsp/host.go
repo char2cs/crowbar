@@ -1,12 +1,13 @@
 package lsp
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
 
 type host[S interface {
-	manager.Server
+	launch.Server
 	messenger
 	executor
 	restorer
@@ -20,7 +21,7 @@ type host[S interface {
 }
 
 func newHost[S interface {
-	manager.Server
+	launch.Server
 	messenger
 	executor
 	restorer

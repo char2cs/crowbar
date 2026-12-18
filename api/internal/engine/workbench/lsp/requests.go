@@ -9,7 +9,10 @@ import (
 	"time"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/client"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/outbound"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
@@ -26,7 +29,7 @@ const (
 )
 
 type requests[S interface {
-	manager.Server
+	launch.Server
 	Request(
 		ctx context.Context,
 		method string,
@@ -48,7 +51,7 @@ func (r *requests[S]) Completion(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodCompletion, params)
 }
 
@@ -62,7 +65,7 @@ func (r *requests[S]) Hover(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodHover, params)
 }
 
@@ -76,7 +79,7 @@ func (r *requests[S]) Definition(
 	locs []domlsp.Location,
 	err error,
 ) {
-	params := convert.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
 	return r.locations(ctx, cwd, worktreePath, filePath, methodDefinition, params)
 }
 
@@ -90,7 +93,7 @@ func (r *requests[S]) References(
 	locs []domlsp.Location,
 	err error,
 ) {
-	params := convert.ReferenceParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.ReferenceParams(absFilePath(worktreePath, filePath), pos)
 	return r.locations(ctx, cwd, worktreePath, filePath, methodReferences, params)
 }
 
@@ -105,12 +108,12 @@ func (r *requests[S]) Rename(
 	edit domlsp.WorkspaceEdit,
 	err error,
 ) {
-	params := convert.RenameParams(absFilePath(worktreePath, filePath), pos, newName)
+	params := outbound.RenameParams(absFilePath(worktreePath, filePath), pos, newName)
 	raw, ok, err := r.request(ctx, cwd, worktreePath, filePath, methodRename, params)
 	if err != nil || !ok {
 		return domlsp.WorkspaceEdit{}, err
 	}
-	edit, err = convert.WorkspaceEditFromResult(raw)
+	edit, err = client.WorkspaceEditFromResult(raw)
 	if err != nil {
 		return domlsp.WorkspaceEdit{}, err
 	}
@@ -127,7 +130,7 @@ func (r *requests[S]) SignatureHelp(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodSignatureHelp, params)
 }
 
@@ -141,7 +144,7 @@ func (r *requests[S]) Formatting(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.FormattingParams(absFilePath(worktreePath, filePath), options)
+	params := outbound.FormattingParams(absFilePath(worktreePath, filePath), options)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodFormatting, params)
 }
 
@@ -154,7 +157,7 @@ func (r *requests[S]) DocumentSymbol(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := convert.DocumentSymbolParams(absFilePath(worktreePath, filePath))
+	params := outbound.DocumentSymbolParams(absFilePath(worktreePath, filePath))
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodDocumentSymbol, params)
 }
 
@@ -173,7 +176,7 @@ func (r *requests[S]) locations(
 	if err != nil || !ok {
 		return nil, err
 	}
-	locs, err = convert.LocationsFromResult(raw)
+	locs, err = client.LocationsFromResult(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +306,7 @@ func relLocations(
 	locations []domlsp.Location,
 ) []domlsp.Location {
 	for i := range locations {
-		locations[i].FilePath = convert.WorkspaceRelPath(worktreePath, locations[i].FilePath)
+		locations[i].FilePath = fileuri.WorkspaceRelPath(worktreePath, locations[i].FilePath)
 	}
 	return locations
 }
@@ -317,7 +320,7 @@ func relWorkspaceEdit(
 	}
 	changes := make(map[string][]domlsp.TextEdit, len(edit.Changes))
 	for path, edits := range edit.Changes {
-		changes[convert.WorkspaceRelPath(worktreePath, path)] = edits
+		changes[fileuri.WorkspaceRelPath(worktreePath, path)] = edits
 	}
 	return domlsp.WorkspaceEdit{Changes: changes}
 }
