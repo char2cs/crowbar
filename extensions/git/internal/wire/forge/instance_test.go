@@ -123,7 +123,7 @@ func newRig() *rig {
 	debug := &recordedDebug{}
 	instance := wireforge.New(wireforge.Deps{
 		Exec:    runner,
-		Clock:   clock.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
+		Clock:   clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
 		Debug:   debug,
 		Fetcher: netFetcher{network: network},
 	})

@@ -2,14 +2,28 @@ package cache
 
 const cacheEntries = 32
 
-type Cache[V any] struct {
-	entries map[CacheKey]V
-	order   []CacheKey
+type Cache[V any] interface {
+	Get(
+		key Key,
+		load func(key Key) (V, error),
+	) (
+		value V,
+		err error,
+	)
 }
 
-func (c *Cache[V]) Get(
-	key CacheKey,
-	load func(key CacheKey) (V, error),
+type cache[V any] struct {
+	entries map[Key]V
+	order   []Key
+}
+
+func New[V any]() Cache[V] {
+	return &cache[V]{entries: make(map[Key]V, cacheEntries)}
+}
+
+func (c *cache[V]) Get(
+	key Key,
+	load func(key Key) (V, error),
 ) (
 	value V,
 	err error,
@@ -25,13 +39,10 @@ func (c *Cache[V]) Get(
 	return value, nil
 }
 
-func (c *Cache[V]) store(
-	key CacheKey,
+func (c *cache[V]) store(
+	key Key,
 	value V,
 ) {
-	if c.entries == nil {
-		c.entries = make(map[CacheKey]V, cacheEntries)
-	}
 	if _, exists := c.entries[key]; !exists {
 		c.order = append(c.order, key)
 	}

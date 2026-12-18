@@ -1,14 +1,15 @@
 package decorate
 
 import (
+	"strconv"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	decoratetarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	"strconv"
 )
 
 func (s *Service) pushSubtitle(checkout checkout.Checkout) error {
-	target := decoratetarget.Target{Kind: decoratetarget.TargetFolder, ID: checkout.Folder}
+	target := decoratetarget.Target{Kind: decoratetarget.Folder, ID: checkout.Folder}
 	return s.set(target, decoratetarget.SurfaceSubtitle, subtitleOf(checkout))
 }
 

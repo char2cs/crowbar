@@ -34,7 +34,7 @@ func TestClock(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			clock := clock.NewClock(start)
+			clock := clock.New(start)
 			tc.act(clock)
 			expect.Equal(t, clock.Now(), tc.wantNow)
 			expect.Equal(t, clock.Slept(), tc.wantSlept)

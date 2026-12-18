@@ -83,7 +83,7 @@ func newWaits() (
 	clock *fakeclock.Clock,
 	waits call.Waits,
 ) {
-	clock = fakeclock.NewClock(time.Unix(0, 0))
+	clock = fakeclock.New(time.Unix(0, 0))
 	source = fakecall.NewCalls(fakefault.NewFaults(), clock)
 	return source, clock, call.New(tableOf(source))
 }
@@ -161,7 +161,7 @@ func TestCompletePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fakefault.NewFaults()
 			faults.Inject(fakefault.CallCallsComplete, fakefault.NewError(tc.kind, "fault"), 1)
-			source := fakecall.NewCalls(faults, fakeclock.NewClock(time.Unix(0, 0)))
+			source := fakecall.NewCalls(faults, fakeclock.New(time.Unix(0, 0)))
 			waits := call.New(tableOf(source))
 			waitID, err := waits.Pending(1000, guest.ToolResult{}, "owner-a")
 			requireEqual(t, err, nil)

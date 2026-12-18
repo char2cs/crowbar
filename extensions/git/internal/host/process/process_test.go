@@ -140,7 +140,7 @@ type runnerCase struct {
 
 func (tc runnerCase) run(t *testing.T) {
 	table := newTable(fault.NewFaults())
-	runner := cli.New(process.New(table.imports()), clock.NewClock(time.Time{}), nil)
+	runner := cli.New(process.New(table.imports()), clock.New(time.Time{}), nil)
 	got, err := runner.Run(cli.Request{Template: "sh", Args: []string{"-c", tc.script}, Cwd: t.TempDir()})
 	if err != nil || got != tc.want {
 		t.Fatalf("got %+v, %v; want %+v", got, err, tc.want)

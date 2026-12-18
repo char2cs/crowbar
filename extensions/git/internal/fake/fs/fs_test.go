@@ -15,7 +15,7 @@ func newFs() (
 	*fakefs.Fs,
 	*clock.Clock,
 ) {
-	clock := clock.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	clock := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
 	return fakefs.NewFs(fault.NewFaults(), clock), clock
 }
 
@@ -138,7 +138,7 @@ func TestFsRenameMovesSubtrees(t *testing.T) {
 
 func TestFsInjectedFaults(t *testing.T) {
 	faults := fault.NewFaults()
-	fs := fakefs.NewFs(faults, clock.NewClock(time.Time{}))
+	fs := fakefs.NewFs(faults, clock.New(time.Time{}))
 	faults.Inject(fault.CallFsWrite, fault.NewError(fault.KindDeniedNeedsApproval, "fs:read-write"), 1)
 	expect.Kind(t, fs.Write("/w/a", nil), fault.KindDeniedNeedsApproval)
 	_, err := fs.Stat("/w/a")

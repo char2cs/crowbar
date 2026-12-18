@@ -8,6 +8,6 @@ import (
 )
 
 func TestFullErrorNamesTheTarget(t *testing.T) {
-	err := decorate.FullError{Target: target.Target{Kind: target.TargetFile, ID: "space-1"}}
+	err := decorate.FullError{Target: target.Target{Kind: target.File, ID: "space-1"}}
 	requireEqual(t, err.Error(), "decorate: decorations full for file space-1")
 }

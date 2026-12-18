@@ -16,7 +16,7 @@ func newCalls() (
 	*call.Calls,
 	*clock.Clock,
 ) {
-	clock := clock.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	clock := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
 	return call.NewCalls(fault.NewFaults(), clock), clock
 }
 
@@ -115,7 +115,7 @@ func TestCallsExpire(t *testing.T) {
 
 func TestCallsInjectedFaults(t *testing.T) {
 	faults := fault.NewFaults()
-	calls := call.NewCalls(faults, clock.NewClock(time.Time{}))
+	calls := call.NewCalls(faults, clock.New(time.Time{}))
 	waitID := calls.Pending(1, turn.ToolResult{}, "wt")
 	faults.Inject(fault.CallCallsComplete, fault.NewError(fault.KindUnavailable, "down"), 1)
 	faults.Inject(fault.CallCallsFail, fault.NewError(fault.KindUnavailable, "down"), 1)

@@ -9,7 +9,7 @@ import (
 )
 
 type OwnedRoots struct {
-	SpaceRoots
+	Space   Roots
 	Folders *hostfolder.Port
 }
 
@@ -17,7 +17,7 @@ func (r OwnedRoots) Roots(spaceID string) (
 	roots []string,
 	err error,
 ) {
-	roots, err = r.SpaceRoots.Roots(spaceID)
+	roots, err = r.Space.Roots(spaceID)
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,9 @@
 package change_test
 
 import (
+	"reflect"
+	"testing"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/payload"
@@ -9,8 +12,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
-	"reflect"
-	"testing"
 )
 
 const (

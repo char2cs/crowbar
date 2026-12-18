@@ -16,7 +16,7 @@ func TestDecorateOtherFailuresStayGuestErrors(t *testing.T) {
 	faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFailed, "boom"), 1)
 	faults.Inject(fault.CallDecorationsClear, fault.NewError(fault.KindFailed, "boom"), 1)
 	decorations := decoration.NewDecorate(tableOf(fakedecoration.NewDecorations(faults)))
-	target := target.Target{Kind: target.TargetFolder, ID: "f"}
+	target := target.Target{Kind: target.Folder, ID: "f"}
 	for _, err := range []error{decorations.Set(target, "row.badges", nil), decorations.Clear(target, "row.badges")} {
 		var failure guest.Error
 		requireEqual(t, errors.As(err, &failure), true)

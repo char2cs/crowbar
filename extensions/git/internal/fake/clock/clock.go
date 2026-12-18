@@ -10,7 +10,7 @@ type Clock struct {
 	slept []time.Duration
 }
 
-func NewClock(start time.Time) *Clock {
+func New(start time.Time) *Clock {
 	return &Clock{now: start}
 }
 

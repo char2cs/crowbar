@@ -14,5 +14,9 @@ type Reader struct {
 }
 
 func New(git port.Git) *Reader {
-	return &Reader{git: git}
+	return &Reader{
+		git:      git,
+		counts:   diffcache.New[map[string]summary.Count](),
+		outlines: diffcache.New[[]scan.FileOutline](),
+	}
 }

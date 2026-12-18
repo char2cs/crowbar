@@ -2,10 +2,11 @@ package folder
 
 import (
 	"fmt"
+	"path/filepath"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
-	"path/filepath"
 )
 
 func (s *Service) restyle(

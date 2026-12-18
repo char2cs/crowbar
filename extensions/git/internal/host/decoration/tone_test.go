@@ -18,7 +18,7 @@ type toneCase struct {
 
 func (c toneCase) run(t *testing.T) {
 	source := fakedecoration.NewDecorations(fault.NewFaults())
-	target := target.Target{Kind: target.TargetFolder, ID: "f"}
+	target := target.Target{Kind: target.Folder, ID: "f"}
 	badge := []view.Decoration{{Badge: &view.Badge{Tone: c.tone}}}
 	requireEqual(t, decoration.NewDecorate(tableOf(source)).Set(target, "row.badges", badge), nil)
 	requireEqual(t, source.Get(fakeview.Target{Kind: fakeview.TargetFolder, ID: "f"}, "row.badges")[0].Badge.Tone, c.want)

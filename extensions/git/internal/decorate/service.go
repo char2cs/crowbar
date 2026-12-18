@@ -3,6 +3,7 @@ package decorate
 import (
 	"errors"
 	"fmt"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"

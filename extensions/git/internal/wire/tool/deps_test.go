@@ -188,7 +188,7 @@ func newRig(t *testing.T) (built *rig) {
 		Events:  host.Events,
 		Calls:   waits,
 		Avatars: noAvatars{},
-		Clock:   clock.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
+		Clock:   clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
 		Minter:  &sequentialMinter{},
 	})
 	built = &rig{host: host, diff: &scriptedDiff{}, refs: &fixedRefs{}}

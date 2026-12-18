@@ -25,7 +25,7 @@ type nowCase struct {
 }
 
 func (tc nowCase) run(t *testing.T) {
-	got := clock.New(tableOver(fakeclock.NewClock(tc.start))).Now()
+	got := clock.New(tableOver(fakeclock.New(tc.start))).Now()
 	if !got.Equal(tc.start) {
 		t.Fatalf("got %v, want %v", got, tc.start)
 	}

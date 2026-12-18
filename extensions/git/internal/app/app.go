@@ -12,7 +12,7 @@ func Build(host port.Imports) (
 	err error,
 ) {
 	calls := &appsession.Session{}
-	p := port.NewPorts(host)
+	p := port.New(host)
 	c := flow.NewCore(p, calls)
 	s := flow.NewState(p, c)
 	w := flow.NewWorktreeFlows(p, c, s)

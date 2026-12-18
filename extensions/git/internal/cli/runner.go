@@ -2,10 +2,11 @@ package cli
 
 import (
 	"fmt"
+	"time"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"time"
 )
 
 const (

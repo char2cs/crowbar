@@ -3,13 +3,14 @@ package decorate
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"path/filepath"
+	"slices"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	decoratemark "github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	"maps"
-	"path/filepath"
-	"slices"
 )
 
 const (
@@ -48,7 +49,7 @@ func (s *Service) badgesOf(checkout checkout.Checkout) (badges map[string]view.B
 		return badges
 	}
 	compact := s.setting(settingCompact) == settingOn
-	for rel, status := range decoratemark.MarksOf(checkout.Entries) {
+	for rel, status := range decoratemark.Of(checkout.Entries) {
 		badge := status.Badge()
 		badge.Compact = compact
 		badges[absolute(checkout, rel)] = badge
@@ -110,5 +111,5 @@ func fileTarget(
 	space string,
 	file string,
 ) target.Target {
-	return target.Target{Kind: target.TargetFile, ID: space, Path: file}
+	return target.Target{Kind: target.File, ID: space, Path: file}
 }

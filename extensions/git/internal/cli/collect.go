@@ -2,8 +2,9 @@ package cli
 
 import (
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 )
 
 func collect(

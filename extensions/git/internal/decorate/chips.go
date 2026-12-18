@@ -2,11 +2,12 @@ package decorate
 
 import (
 	"errors"
+	"strconv"
+	"strings"
+
 	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	"strconv"
-	"strings"
 )
 
 const (
@@ -37,7 +38,7 @@ func (s *Service) Release(thread string) error {
 }
 
 func threadTarget(thread string) target.Target {
-	return target.Target{Kind: target.TargetThread, ID: thread}
+	return target.Target{Kind: target.Thread, ID: thread}
 }
 
 func chipsOf(checkout decoratecheckout.Checkout) (items []view.Decoration) {

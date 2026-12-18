@@ -25,7 +25,7 @@ type outlineScan struct {
 	newRemaining int
 }
 
-func ScanOutline(text string) []FileOutline {
+func Outline(text string) []FileOutline {
 	scan := &outlineScan{files: []FileOutline{}}
 	for line := range strings.SplitSeq(strings.TrimSuffix(text, LineFeed), LineFeed) {
 		scan.line(line)

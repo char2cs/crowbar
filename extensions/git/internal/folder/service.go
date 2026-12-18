@@ -3,12 +3,13 @@ package folder
 import (
 	"errors"
 	"fmt"
+	"reflect"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"reflect"
 )
 
 type Service struct {

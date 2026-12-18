@@ -125,7 +125,7 @@ func newFiles(t *testing.T) (
 ) {
 	t.Helper()
 	faults = fault.NewFaults()
-	source = fakefs.NewFs(faults, clock.NewClock(time.UnixMilli(modifiedMs)))
+	source = fakefs.NewFs(faults, clock.New(time.UnixMilli(modifiedMs)))
 	return fs.New(tableOver(source)), source, faults
 }
 

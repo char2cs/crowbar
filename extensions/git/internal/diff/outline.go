@@ -23,11 +23,11 @@ func (r *Reader) Outline(
 	}
 	tree, treeErr := tree.ReadWorkingTree(r.git, dir)
 	if treeErr != nil || tree.HasTracked() {
-		return r.scan(diffcache.CacheKey{Dir: dir, Ref: ref})
+		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
 	}
 	head, found := r.Head(dir)
 	if !found {
-		return r.scan(diffcache.CacheKey{Dir: dir, Ref: ref})
+		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
 	}
 	return r.cachedOutline(dir, ref, head)
 }
@@ -53,11 +53,11 @@ func (r *Reader) cachedOutline(
 	files []scan.FileOutline,
 	err error,
 ) {
-	files, err = r.outlines.Get(diffcache.CacheKey{Dir: dir, Ref: ref, Head: head}, r.scan)
+	files, err = r.outlines.Get(diffcache.Key{Dir: dir, Ref: ref, Head: head}, r.scan)
 	return slices.Clone(files), err
 }
 
-func (r *Reader) scan(key diffcache.CacheKey) (
+func (r *Reader) scan(key diffcache.Key) (
 	files []scan.FileOutline,
 	err error,
 ) {
@@ -68,5 +68,5 @@ func (r *Reader) scan(key diffcache.CacheKey) (
 	if err = cli.RequireSuccess("diff: review outline", out); err != nil {
 		return nil, err
 	}
-	return scan.ScanOutline(out.Stdout), nil
+	return scan.Outline(out.Stdout), nil
 }

@@ -2,7 +2,7 @@ package mark
 
 import "path"
 
-func MarksOf(entries []Entry) (marks map[string]mark) {
+func Of(entries []Entry) (marks map[string]mark) {
 	marks = map[string]mark{}
 	for _, entry := range entries {
 		if entry.Kind != KindIgnored {

@@ -14,7 +14,7 @@ type sleepCase struct {
 }
 
 func (tc sleepCase) run(t *testing.T) {
-	source := fakeclock.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	source := fakeclock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
 	port := clock.New(tableOver(source))
 	before := port.Now()
 	var total time.Duration

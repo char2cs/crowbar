@@ -88,7 +88,7 @@ func (r *Reader) countLines(
 	if !cacheable {
 		return r.numstat(dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow)
 	}
-	committed, err := r.counts.Get(diffcache.CacheKey{Dir: dir, Ref: ref, Head: head}, r.treeCounts)
+	committed, err := r.counts.Get(diffcache.Key{Dir: dir, Ref: ref, Head: head}, r.treeCounts)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +100,7 @@ func (r *Reader) countLines(
 	return difftree.MergeCounts(entries, committed, stale, fresh), nil
 }
 
-func (r *Reader) treeCounts(key diffcache.CacheKey) (
+func (r *Reader) treeCounts(key diffcache.Key) (
 	counts map[string]summary.Count,
 	err error,
 ) {

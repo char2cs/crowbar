@@ -192,7 +192,7 @@ func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 		{Badge: &view.Badge{Text: &text, Tone: view.ToneWarning, Compact: true}},
 		{Chip: &view.Chip{Icon: &icon, Segments: []view.Segment{{Text: "-1", Tone: view.ToneNegative}}, Action: &action}},
 	}
-	target := target.Target{Kind: target.TargetFolder, ID: "folder-1"}
+	target := target.Target{Kind: target.Folder, ID: "folder-1"}
 	requireEqual(t, decorations.Set(target, "row.subtitle", items), nil)
 	requireEqual(t, source.Get(fakeview.Target{Kind: fakeview.TargetFolder, ID: "folder-1"}, "row.subtitle"), []fakedecoration.Decoration{
 		{Subtitle: &fakeview.Subtitle{Segments: []fakeview.Segment{{Text: "+3", Tone: "positive", Mono: true}}, Priority: 2}},
@@ -205,7 +205,7 @@ func TestDecorateFullResultMapsToFullError(t *testing.T) {
 	faults := fakefault.NewFaults()
 	faults.Inject(fakefault.CallDecorationsSet, fakefault.NewError(fakefault.KindFull, "cap"), 1)
 	decorations := decoration.NewDecorate(tableOf(fakedecoration.NewDecorations(faults)))
-	target := target.Target{Kind: target.TargetFile, ID: "space-1", Path: "a.go"}
+	target := target.Target{Kind: target.File, ID: "space-1", Path: "a.go"}
 	err := decorations.Set(target, "row.badges", nil)
 	var full decorate.FullError
 	requireEqual(t, errors.As(err, &full), true)

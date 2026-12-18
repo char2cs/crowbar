@@ -1,7 +1,7 @@
 package target
 
 type Target struct {
-	Kind TargetKind
+	Kind Kind
 	ID   string
 	Path string
 }

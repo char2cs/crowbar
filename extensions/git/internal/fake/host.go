@@ -50,7 +50,7 @@ type Host struct {
 
 func NewHost(root string) *Host {
 	faults := fault.NewFaults()
-	clock := clock.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	clock := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
 	folders := folder.NewFolders(faults, filepath.Join(root, allocatedDir))
 	return &Host{
 		Clock:       clock,

@@ -74,7 +74,7 @@ func TestRunnerKillsTheChildWhenReadTimesOut(t *testing.T) {
 		result.SetErr(types.ErrorTimeout())
 		return result
 	}
-	runner := cli.New(process.New(imports), clock.NewClock(time.Time{}), nil)
+	runner := cli.New(process.New(imports), clock.New(time.Time{}), nil)
 	_, err := runner.Run(cli.Request{Template: "sh", Args: []string{"-c", "printf out"}, Cwd: t.TempDir()})
 	var failure guest.Error
 	if !errors.As(err, &failure) || failure.Kind != guest.KindTimeout {

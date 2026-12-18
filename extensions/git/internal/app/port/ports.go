@@ -53,7 +53,7 @@ type Ports struct {
 	Handoff         *migration.Source
 }
 
-func NewPorts(host Imports) Ports {
+func New(host Imports) Ports {
 	return Ports{
 		Process:         process.New(host.Process),
 		Clock:           clock.New(host.Clock),
