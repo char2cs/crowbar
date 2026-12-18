@@ -9,6 +9,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
+func FailLive(
+	c *gin.Context,
+	err error,
+) {
+	if c.Request.Context().Err() != nil {
+		return
+	}
+	Fail(c, err)
+}
+
 func Fail(
 	c *gin.Context,
 	err error,

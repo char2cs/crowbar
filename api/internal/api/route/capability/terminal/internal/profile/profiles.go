@@ -1,4 +1,4 @@
-package terminal
+package profile
 
 import (
 	"github.com/gin-gonic/gin"

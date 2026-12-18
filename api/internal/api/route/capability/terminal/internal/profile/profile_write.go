@@ -1,4 +1,4 @@
-package terminal
+package profile
 
 import (
 	"net/http"

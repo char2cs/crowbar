@@ -3,6 +3,7 @@ package terminal
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/terminal/internal/profile"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
 )
 
@@ -11,9 +12,6 @@ const (
 	sessionsPath = "/terminals"
 	sessionPath  = "/terminals/:sessionId"
 	socketPath   = "/terminals/:sessionId/ws"
-	themePath    = "/theme"
-	profilesPath = "/profiles"
-	profilePath  = "/profiles/:id"
 )
 
 func Register(
@@ -28,13 +26,7 @@ func Register(
 	profiles terminalaccess.Profiles,
 	editor terminalaccess.ProfileEditor,
 ) {
-	host.GET(themePath, getTheme(theme))
-	host.PUT(themePath, setTheme(theme))
-	host.GET(profilesPath, listProfiles(profiles))
-	host.POST(profilesPath, createProfile(editor))
-	host.GET(profilePath, getProfile(profiles))
-	host.PUT(profilePath, updateProfile(profiles, editor))
-	host.DELETE(profilePath, deleteProfile(profiles, editor))
+	profile.Register(host, theme, profiles, editor)
 	mountScope(threads, threadScope(launcher, roster), reaper, attachment)
 	mountScope(spaces, spaceScope(launcher, roster), reaper, attachment)
 }

@@ -1,4 +1,4 @@
-package terminal_test
+package profile_test
 
 import (
 	"net/http"
