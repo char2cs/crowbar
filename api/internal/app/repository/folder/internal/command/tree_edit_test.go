@@ -2,6 +2,7 @@ package command_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -245,7 +246,9 @@ func TestTreeEdit_ConcurrentEditsInOneSpaceNeverInterleave(t *testing.T) {
 		wg.Go(func() {
 			id := fmt.Sprintf("u-%02d", i)
 			_, err := send(t, ax, command.ReorderFolder(testSpace, id, (i*7)%folders, workingSet{}))
-			assert.NoError(t, err)
+			if !errors.Is(err, command.ErrUnchanged) {
+				assert.NoError(t, err)
+			}
 		})
 	}
 	wg.Wait()

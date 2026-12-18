@@ -1,5 +1,7 @@
 package operation
 
+import "slices"
+
 type State string
 
 const (
@@ -11,8 +13,12 @@ const (
 	Cancelled State = "cancelled"
 )
 
+func OpenStates() []State {
+	return []State{Accepted, Running}
+}
+
 func (s State) Open() bool {
-	return s == Accepted || s == Running
+	return slices.Contains(OpenStates(), s)
 }
 
 func (s State) Retryable() bool {

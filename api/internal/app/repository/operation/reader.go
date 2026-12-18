@@ -24,6 +24,13 @@ type Reader interface {
 		[]domainoperation.Operation,
 		error,
 	)
+	OpenOfThread(
+		ctx context.Context,
+		thread string,
+	) (
+		[]domainoperation.Operation,
+		error,
+	)
 	CountExpired(
 		ctx context.Context,
 		now time.Time,

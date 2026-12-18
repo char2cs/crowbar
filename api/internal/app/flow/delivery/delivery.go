@@ -3,8 +3,10 @@ package delivery
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
 const subscriber = "delivery"
@@ -71,6 +73,13 @@ func (d *Delivery) syncFolder(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
+	live, err := d.spaces.List(ctx)
+	if err != nil {
+		return fmt.Errorf("delivery: list spaces: %w", err)
+	}
+	if !slices.ContainsFunc(live, func(held space.Space) bool { return held.ID == fact.Space }) {
+		return nil
+	}
 	return d.syncSpace(ctx, fact.Space, folderID(fact.Target))
 }
 

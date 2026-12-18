@@ -41,15 +41,13 @@ func (r *Reconcile) cancelOperationsOf(
 	ctx context.Context,
 	thread string,
 ) error {
-	operations, err := r.threadSnapshots.Snapshot(ctx)
+	operations, err := r.threadOperations.OpenOfThread(ctx, thread)
 	if err != nil {
 		return fmt.Errorf("reconcile: thread %s: list operations: %w", thread, err)
 	}
 	var failures []error
 	for _, op := range operations {
-		if op.State.Open() && op.Thread.String() == thread {
-			failures = append(failures, r.cancelOperation(ctx, op.ID))
-		}
+		failures = append(failures, r.cancelOperation(ctx, op.ID))
 	}
 	return errors.Join(failures...)
 }

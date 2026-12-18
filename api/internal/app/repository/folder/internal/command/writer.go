@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"errors"
 
 	"github.com/char2cs/asynx"
 	asynxModels "github.com/char2cs/asynx/models"
@@ -40,7 +41,11 @@ func (w *Writer) send(
 	asynxModels.Event[store.Aggregate],
 	error,
 ) {
-	return w.ax.SendWait(ctx, cmd)
+	evt, err := w.ax.SendWait(ctx, cmd)
+	if errors.Is(err, ErrUnchanged) {
+		return asynxModels.Event[store.Aggregate]{}, nil
+	}
+	return evt, err
 }
 
 func (w *Writer) tree(
@@ -53,6 +58,10 @@ func (w *Writer) tree(
 	evt, err := w.send(ctx, cmd)
 	if err != nil {
 		return folder.Tree{}, err
+	}
+	if evt.AggregateID == "" {
+		held, err := w.rows.Get(ctx, cmd.AggregateID())
+		return held.Tree, err
 	}
 	return evt.Aggregate.Tree()
 }

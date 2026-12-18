@@ -220,7 +220,8 @@ func TestStartHeard(t *testing.T) {
 		{name: "an operation of another space is left alone", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, func(op *domainoperation.Operation) { op.Space = "space-2" })}},
 		{name: "a fact that is not a folder change is ignored", state: domainfolder.Ready(), fact: event.Fact{Name: event.ThreadDeleted, Space: spaceID, Target: repoFolder}, operations: []domainoperation.Operation{awaiting(threadID, nil)}},
 		{name: "an unlistable operation set is an error", state: domainfolder.Ready(), fact: changed, configure: func(r *startRig) { r.snapshotErr = errStore }, wantErr: errStore},
-		{name: "an unreadable tree is an error", state: domainfolder.Ready(), fact: changed, configure: func(r *startRig) { r.treeErr = errStore }, wantErr: errStore},
+		{name: "a folder change nothing waits on does not read the tree", state: domainfolder.Ready(), fact: changed, configure: func(r *startRig) { r.treeErr = errStore }},
+		{name: "an unreadable tree is an error", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.treeErr = errStore }, wantErr: errStore},
 		{name: "a thread that cannot start is reported", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.startErr = errStore }, wantLog: []string{"start:" + threadID}, wantErr: errStore},
 	}
 	for _, tc := range tests {

@@ -64,6 +64,16 @@ func (f *fake) Open(
 	return nil, f.err
 }
 
+func (f *fake) OpenOfThread(
+	_ context.Context,
+	_ string,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return nil, f.err
+}
+
 func (f *fake) CountExpired(
 	_ context.Context,
 	_ time.Time,

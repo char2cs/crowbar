@@ -6,9 +6,10 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
-type ThreadSnapshots interface {
-	Snapshot(
+type ThreadOperations interface {
+	OpenOfThread(
 		ctx context.Context,
+		thread string,
 	) (
 		[]domainoperation.Operation,
 		error,

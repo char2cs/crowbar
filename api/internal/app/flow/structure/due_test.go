@@ -435,7 +435,7 @@ func TestDueFolderChanged(t *testing.T) {
 			name:       "busy folder waits on",
 			state:      domainfolder.Busy("op1"),
 			target:     dueTarget,
-			wantWaited: nil,
+			wantWaited: []string{dueTarget},
 		},
 		{
 			name:       "failed folder fails every waiting move",
@@ -458,12 +458,22 @@ func TestDueFolderChanged(t *testing.T) {
 	}
 }
 
+func TestDueFolderChangedWithNothingWaitingDoesNotReadTheTree(t *testing.T) {
+	rig := newDueRig(domainfolder.Ready())
+	rig.folders.err = errBoom
+	require.NoError(t, rig.start(t)(context.Background(), targetChanged(dueTarget)))
+	assert.Empty(t, rig.threads.applied)
+}
+
 func TestDueFolderChangedErrors(t *testing.T) {
 	tests := []struct {
 		name    string
 		arrange func(r *dueRig)
 	}{
-		{name: "tree read", arrange: func(r *dueRig) { r.folders.err = errBoom }},
+		{name: "tree read", arrange: func(r *dueRig) {
+			r.moves.waiting = []structure.DueMove{{Thread: "t1", RequestID: "m1"}}
+			r.folders.err = errBoom
+		}},
 		{name: "waiting lookup", arrange: func(r *dueRig) { r.moves.waitErr = errBoom }},
 		{name: "fail", arrange: func(r *dueRig) {
 			r.moves.waiting = []structure.DueMove{{Thread: "t1", RequestID: "m1"}}

@@ -12,14 +12,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func TestDropThread_RemovesOnlyAPlacedThread(t *testing.T) {
+func TestDropThread_RemovesAPlacedThread(t *testing.T) {
 	cases := []struct {
 		name string
 		id   domain.ThreadID
 		want []string
 	}{
 		{"placed thread", "t-a", []string{"u-deep", "u-deep2"}},
-		{"unplaced thread", "nowhere", []string{"u-deep", "u-deep2", "t-a"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -32,6 +31,14 @@ func TestDropThread_RemovesOnlyAPlacedThread(t *testing.T) {
 			gapFree(t, tree)
 		})
 	}
+}
+
+func TestDropThread_OfAnUnplacedThreadLeavesTheTreeUnchanged(t *testing.T) {
+	ax := seededTree(t)
+
+	_, err := send(t, ax, command.DropThread(testSpace, "nowhere", workingSet{}))
+
+	require.ErrorIs(t, err, command.ErrUnchanged)
 }
 
 func TestDropThread_RefusesAWorkingThread(t *testing.T) {

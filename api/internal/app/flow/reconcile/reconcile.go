@@ -11,19 +11,19 @@ import (
 const subscriber = "reconcile"
 
 type Reconcile struct {
-	bus             Bus
-	spaces          PathSpaces
-	lapseOperations LapseOperations
-	lapseFolders    LapseFolders
-	lapseThreads    LapseThreads
-	pathFolders     PathFolders
-	paths           PathStat
-	threadSnapshots ThreadSnapshots
-	threadCancel    ThreadCancel
-	decorations     RemovedDecorations
-	terminals       RemovedTerminals
-	placement       ThreadPlacement
-	working         domainfolder.Working
+	bus              Bus
+	spaces           PathSpaces
+	lapseOperations  LapseOperations
+	lapseFolders     LapseFolders
+	lapseThreads     LapseThreads
+	pathFolders      PathFolders
+	paths            PathStat
+	threadOperations ThreadOperations
+	threadCancel     ThreadCancel
+	decorations      RemovedDecorations
+	terminals        RemovedTerminals
+	placement        ThreadPlacement
+	working          domainfolder.Working
 
 	reactions map[event.Name]func(ctx context.Context, fact event.Fact) error
 }
@@ -36,7 +36,7 @@ func New(
 	lapseThreads LapseThreads,
 	pathFolders PathFolders,
 	paths PathStat,
-	threadSnapshots ThreadSnapshots,
+	threadOperations ThreadOperations,
 	threadCancel ThreadCancel,
 	decorations RemovedDecorations,
 	terminals RemovedTerminals,
@@ -46,19 +46,19 @@ func New(
 	r *Reconcile,
 ) {
 	r = &Reconcile{
-		bus:             bus,
-		spaces:          spaces,
-		lapseOperations: lapseOperations,
-		lapseFolders:    lapseFolders,
-		lapseThreads:    lapseThreads,
-		pathFolders:     pathFolders,
-		paths:           paths,
-		threadSnapshots: threadSnapshots,
-		threadCancel:    threadCancel,
-		decorations:     decorations,
-		terminals:       terminals,
-		placement:       placement,
-		working:         working,
+		bus:              bus,
+		spaces:           spaces,
+		lapseOperations:  lapseOperations,
+		lapseFolders:     lapseFolders,
+		lapseThreads:     lapseThreads,
+		pathFolders:      pathFolders,
+		paths:            paths,
+		threadOperations: threadOperations,
+		threadCancel:     threadCancel,
+		decorations:      decorations,
+		terminals:        terminals,
+		placement:        placement,
+		working:          working,
 	}
 	r.reactions = map[event.Name]func(ctx context.Context, fact event.Fact) error{
 		event.OperationLapsed: r.applyLapse,

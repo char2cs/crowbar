@@ -118,16 +118,19 @@ func (d *Due) applyWaiting(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
+	waiting, err := d.moves.Waiting(ctx, fact.Space, fact.Target)
+	if err != nil {
+		return fmt.Errorf("structure: due: moves waiting for folder %s: %w", fact.Target, err)
+	}
+	if len(waiting) == 0 {
+		return nil
+	}
 	state, err := d.targetState(ctx, fact.Space, fact.Target)
 	if err != nil {
 		return err
 	}
 	if state.Kind == domainfolder.StateBusy {
 		return nil
-	}
-	waiting, err := d.moves.Waiting(ctx, fact.Space, fact.Target)
-	if err != nil {
-		return fmt.Errorf("structure: due: moves waiting for folder %s: %w", fact.Target, err)
 	}
 	var failures []error
 	for _, move := range waiting {

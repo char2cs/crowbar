@@ -76,6 +76,11 @@ func TestWatchOnFacts(t *testing.T) {
 			fact:   event.Fact{Name: event.ThreadCreated, Target: "t1", Space: spaceID},
 		},
 		{
+			name:   "a folder fact of a space that is gone touches nothing",
+			owners: fakeOwners{gitOwner: nil},
+			fact:   event.Fact{Name: event.FolderChanged, Target: "repo", Space: "gone"},
+		},
+		{
 			name:   "a fact about another folder touches nothing",
 			owners: fakeOwners{gitOwner: nil},
 			fact:   event.Fact{Name: event.FolderChanged, Target: "elsewhere", Space: spaceID},

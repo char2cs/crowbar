@@ -70,6 +70,9 @@ func (s *Start) Heard(
 	if err != nil {
 		return fmt.Errorf("newthread: start: list operations: %w", err)
 	}
+	if len(operations) == 0 {
+		return nil
+	}
 	snapshot, err := s.folders.Tree(ctx, fact.Space)
 	if err != nil {
 		return fmt.Errorf("newthread: start: read tree: %w", err)

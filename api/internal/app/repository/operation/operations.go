@@ -61,6 +61,16 @@ func (r *operations) Open(
 	return r.rows.Open(ctx, kind, space)
 }
 
+func (r *operations) OpenOfThread(
+	ctx context.Context,
+	thread string,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return r.rows.OpenOfThread(ctx, thread)
+}
+
 func (r *operations) CountExpired(
 	ctx context.Context,
 	now time.Time,

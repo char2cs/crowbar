@@ -80,13 +80,19 @@ func (f *fakeOperations) Get(
 	return nil, f.getErr
 }
 
-func (f *fakeOperations) Snapshot(
-	context.Context,
+func (f *fakeOperations) OpenOfThread(
+	_ context.Context,
+	thread string,
 ) (
-	[]domainoperation.Operation,
-	error,
+	open []domainoperation.Operation,
+	err error,
 ) {
-	return f.held, f.snapshotErr
+	for _, op := range f.held {
+		if op.Thread.String() == thread && op.State.Open() {
+			open = append(open, op)
+		}
+	}
+	return open, f.snapshotErr
 }
 
 func (f *fakeOperations) Cancel(

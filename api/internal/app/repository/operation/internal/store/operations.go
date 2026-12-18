@@ -51,18 +51,39 @@ func (o Operations) Open(
 	kind domainoperation.Kind,
 	space string,
 ) (
-	ops []domainoperation.Operation,
-	err error,
+	[]domainoperation.Operation,
+	error,
 ) {
-	var rows []row
-	for _, state := range []domainoperation.State{domainoperation.Accepted, domainoperation.Running} {
-		found, err := o.rows.FindWhere(ctx, row{Kind: string(kind), Space: space, State: string(state)})
+	return o.open(ctx, row{Kind: string(kind), Space: space})
+}
+
+func (o Operations) OpenOfThread(
+	ctx context.Context,
+	thread string,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return o.open(ctx, row{Thread: thread})
+}
+
+func (o Operations) open(
+	ctx context.Context,
+	match row,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	var open []row
+	for _, state := range domainoperation.OpenStates() {
+		match.State = string(state)
+		found, err := o.rows.FindWhere(ctx, match)
 		if err != nil {
-			return nil, fmt.Errorf("repository/operation: list open %s: %w", kind, err)
+			return nil, fmt.Errorf("repository/operation: list open: %w", err)
 		}
-		rows = append(rows, found...)
+		open = append(open, found...)
 	}
-	return decodeAll(rows)
+	return decodeAll(open)
 }
 
 func (o Operations) Atomically(

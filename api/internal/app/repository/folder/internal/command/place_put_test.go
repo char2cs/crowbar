@@ -47,7 +47,6 @@ func TestPlaceThread_AMovedSubThreadKeepsItsParent(t *testing.T) {
 	}{
 		{"into another folder", folder.Placement{Folder: "u-b"}, folder.Placement{Folder: "u-b", ParentThread: "t-a"}},
 		{"under another thread", folder.Placement{Folder: "u-a", ParentThread: "t-b"}, folder.Placement{Folder: "u-a", ParentThread: "t-b"}},
-		{"same placement", folder.Placement{Folder: "u-a", ParentThread: "t-a"}, folder.Placement{Folder: "u-a", ParentThread: "t-a"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -72,11 +71,20 @@ func TestPlaceThread_IdenticalCallsLeaveOneRow(t *testing.T) {
 
 	first, err := send(t, ax, command.PlaceThread(testSpace, "t-new", at, workingSet{}))
 	require.NoError(t, err)
-	second, err := send(t, ax, command.PlaceThread(testSpace, "t-new", at, workingSet{}))
+	_, err = send(t, ax, command.PlaceThread(testSpace, "t-new", at, workingSet{}))
 
-	require.NoError(t, err)
-	assert.Equal(t, first.Placements(), second.Placements())
-	assert.Equal(t, first.Folders(), second.Folders())
+	require.ErrorIs(t, err, command.ErrUnchanged)
+	assert.Contains(t, first.Placements(), domain.ThreadID("t-new"))
+}
+
+func TestPlaceThread_ToTheSamePlacementLeavesTheTreeUnchanged(t *testing.T) {
+	ax := newAsynx(t)
+	tree := withThread(t, fixture(t, testSpace), "t-b", folder.Placement{Folder: "u-a"})
+	seed(t, ax, withThread(t, tree, "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}))
+
+	_, err := send(t, ax, command.PlaceThread(testSpace, "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}, workingSet{}))
+
+	require.ErrorIs(t, err, command.ErrUnchanged)
 }
 
 func TestPlaceThread_Refusals(t *testing.T) {

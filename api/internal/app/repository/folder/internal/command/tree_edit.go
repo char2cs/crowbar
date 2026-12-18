@@ -1,7 +1,9 @@
 package command
 
 import (
+	"errors"
 	"fmt"
+	"reflect"
 
 	asynxModels "github.com/char2cs/asynx/models"
 
@@ -10,6 +12,8 @@ import (
 )
 
 const eventPrefix = "folder."
+
+var ErrUnchanged = errors.New("folder: edit leaves the tree unchanged")
 
 type treeEdit struct {
 	space string
@@ -77,6 +81,9 @@ func (e treeEdit) edited(
 	next, err := e.apply(tree)
 	if err != nil {
 		return store.Aggregate{}, err
+	}
+	if reflect.DeepEqual(tree, next) {
+		return aggregate, ErrUnchanged
 	}
 	return aggregate.WithTree(next), nil
 }

@@ -35,6 +35,9 @@ func (d *Delivery) syncSpace(
 	if err != nil {
 		return fmt.Errorf("delivery: read tree of %s: %w", spaceID, err)
 	}
+	if len(snapshot.Tree.Folders()) == 0 {
+		return nil
+	}
 	patterns, err := d.folders.IgnorePatterns(ctx, spaceID)
 	if err != nil {
 		return fmt.Errorf("delivery: read ignore patterns of %s: %w", spaceID, err)

@@ -22,22 +22,22 @@ import (
 )
 
 var (
-	_ newthread.StartReader     = operation.Reader(nil)
-	_ newthread.RetryReader     = operation.Reader(nil)
-	_ newthread.CreateStarter   = operation.Starter(nil)
-	_ newthread.SubmitProgress  = operation.Progressor(nil)
-	_ newthread.RetryProgress   = operation.Progressor(nil)
-	_ newthread.StartProgress   = operation.Progressor(nil)
-	_ newthread.CreateSettler   = operation.Settler(nil)
-	_ newthread.StartSettler    = operation.Settler(nil)
-	_ newthread.FailOperations  = operation.Settler(nil)
-	_ reconcile.ThreadSnapshots = operation.Reader(nil)
-	_ reconcile.BootOpReader    = operation.Reader(nil)
-	_ reconcile.RetryOperations = operation.Reader(nil)
-	_ reconcile.ThreadCancel    = operation.Settler(nil)
-	_ reconcile.BootOpSettler   = operation.Settler(nil)
-	_ structure.SpaceStarter    = operation.Starter(nil)
-	_ structure.SpaceSettler    = operation.Settler(nil)
+	_ newthread.StartReader      = operation.Reader(nil)
+	_ newthread.RetryReader      = operation.Reader(nil)
+	_ newthread.CreateStarter    = operation.Starter(nil)
+	_ newthread.SubmitProgress   = operation.Progressor(nil)
+	_ newthread.RetryProgress    = operation.Progressor(nil)
+	_ newthread.StartProgress    = operation.Progressor(nil)
+	_ newthread.CreateSettler    = operation.Settler(nil)
+	_ newthread.StartSettler     = operation.Settler(nil)
+	_ newthread.FailOperations   = operation.Settler(nil)
+	_ reconcile.ThreadOperations = operation.Reader(nil)
+	_ reconcile.BootOpReader     = operation.Reader(nil)
+	_ reconcile.RetryOperations  = operation.Reader(nil)
+	_ reconcile.ThreadCancel     = operation.Settler(nil)
+	_ reconcile.BootOpSettler    = operation.Settler(nil)
+	_ structure.SpaceStarter     = operation.Starter(nil)
+	_ structure.SpaceSettler     = operation.Settler(nil)
 )
 
 const (
@@ -309,7 +309,7 @@ func TestCountExpired(t *testing.T) {
 func TestOpenListsOnlyTheOpenOperationsOfAKindInASpace(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	repo, _ := newRepo(t)
+	repo, db := newRepo(t)
 	const thirdID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d103"
 	const fourthID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d104"
 	const fifthID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d105"
@@ -323,13 +323,48 @@ func TestOpenListsOnlyTheOpenOperationsOfAKindInASpace(t *testing.T) {
 	}
 	_, err := repo.Finish(ctx, secondID)
 	require.NoError(t, err)
+	var read int64
+	require.NoError(t, db.Callback().Query().After("gorm:query").Register("count-rows-read", func(tx *gorm.DB) {
+		read += tx.Statement.RowsAffected
+	}))
 
 	open, err := repo.Open(ctx, kind, space)
 
 	require.NoError(t, err)
+	assert.EqualValues(t, 2, read)
 	ids := make([]string, 0, len(open))
 	for _, op := range open {
 		ids = append(ids, op.ID)
 	}
 	assert.ElementsMatch(t, []string{firstID, fifthID}, ids)
+}
+
+func TestOpenOfThreadReadsOnlyTheOpenOperationsOfThatThread(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	repo, db := newRepo(t)
+	const thirdID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d103"
+	mine := spec(firstID, "folder-1")
+	mine.Subject.Thread = "thread-1"
+	settled := spec(secondID, "folder-2")
+	settled.Subject.Thread = "thread-1"
+	other := spec(thirdID, "folder-3")
+	other.Subject.Thread = "thread-2"
+	for _, s := range []operation.Spec{mine, settled, other} {
+		_, err := repo.Start(ctx, s)
+		require.NoError(t, err)
+	}
+	_, err := repo.Finish(ctx, secondID)
+	require.NoError(t, err)
+	var read int64
+	require.NoError(t, db.Callback().Query().After("gorm:query").Register("count-rows-read", func(tx *gorm.DB) {
+		read += tx.Statement.RowsAffected
+	}))
+
+	open, err := repo.OpenOfThread(ctx, "thread-1")
+
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, read)
+	require.Len(t, open, 1)
+	assert.Equal(t, firstID, open[0].ID)
 }
