@@ -11,7 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const chatScopePrefix = "chat:"
+const (
+	chatScopePrefix = "chat:"
+	operationsScope = "operations"
+)
 
 func (e *fakeEngine) routeCauses(
 	mux *http.ServeMux,
@@ -100,7 +103,7 @@ func (e *fakeEngine) openStream(
 	if conn.ReadJSON(&sub) != nil {
 		return
 	}
-	if sub["scope"] == "operations" {
+	if sub["scope"] == operationsScope {
 		e.streamOperations(conn)
 		return
 	}

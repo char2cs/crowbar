@@ -21,6 +21,7 @@ func TestRedeliverRetiresTheSpacesItOpened(t *testing.T) {
 	}{
 		{name: "a deletion that succeeds at once", window: caseWindow},
 		{name: "a deletion that runs before it succeeds", bug: slowDeleteBug, window: caseWindow},
+		{name: "a deletion reported as gone", bug: goneDeleteBug, window: caseWindow},
 		{
 			name: "a deletion that never settles", bug: stuckDeleteBug,
 			window: stuckWindow, wantErr: extkit.ErrEventNotSeen,

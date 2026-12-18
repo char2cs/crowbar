@@ -39,6 +39,7 @@ const (
 	shutdownBug     = "shutdown"
 	lateKillBug     = "latekill"
 	slowDeleteBug   = "slowdelete"
+	goneDeleteBug   = "gonedelete"
 	stuckDeleteBug  = "stuckdelete"
 	failDeleteBug   = "faildelete"
 	refuseDeleteBug = "refusedelete"
@@ -531,6 +532,10 @@ func (e *fakeEngine) operationFrames() (
 	for _, id := range e.world.Deletions {
 		if e.bug == slowDeleteBug || e.bug == stuckDeleteBug {
 			frames = append(frames, operationFrame(id, stateRunning))
+		}
+		if e.bug == goneDeleteBug {
+			frames = append(frames, fmt.Sprintf(`{"t":"entity","kind":"operation","id":%q,"gone":true}`, id))
+			continue
 		}
 		if final != "" {
 			frames = append(frames, operationFrame(id, final))

@@ -119,12 +119,19 @@ func settledDeletion(
 	}
 	var held struct {
 		ID   string         `json:"id"`
+		Gone bool           `json:"gone"`
 		Data operationState `json:"data"`
 	}
 	if err = json.Unmarshal(frame.Raw, &held); err != nil {
 		return operationState{}, false, fmt.Errorf("await space deletion: operation frame: %w", err)
 	}
-	if !slices.Contains(pending, held.ID) || held.Data.open() {
+	if !slices.Contains(pending, held.ID) {
+		return operationState{}, false, nil
+	}
+	if held.Gone {
+		return operationState{ID: held.ID, State: operationSucceeded}, true, nil
+	}
+	if held.Data.open() {
 		return operationState{}, false, nil
 	}
 	return operationState{ID: held.ID, State: held.Data.State}, true, nil
