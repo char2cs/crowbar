@@ -47,17 +47,13 @@ describe('DOM resolver', () => {
     expect(removeSpy).toHaveBeenCalledOnce()
   })
 
-  it('readSyntaxPalette returns a hex for every syntax key', () => {
-    const palette = readSyntaxPalette()
-    expect(palette.keyword).toBe('#ffffff')
+  it.each([
+    ['syntax', readSyntaxPalette, 'keyword', 'markdown-quote'],
+    ['terminal', readTerminalPalette, 'red', 'bright-white'],
+  ])('the %s palette returns a hex for every key', (_name, read, sampleKey, lastKey) => {
+    const palette: Record<string, string> = read()
+    expect(palette[sampleKey]).toBe('#ffffff')
     expect(Object.values(palette).every((hex) => hex === '#ffffff')).toBe(true)
-    expect(Object.keys(palette)).toContain('markdown-quote')
-  })
-
-  it('readTerminalPalette returns a hex for every ANSI key', () => {
-    const palette = readTerminalPalette()
-    expect(palette.red).toBe('#ffffff')
-    expect(Object.values(palette).every((hex) => hex === '#ffffff')).toBe(true)
-    expect(Object.keys(palette)).toContain('bright-white')
+    expect(Object.keys(palette)).toContain(lastKey)
   })
 })
