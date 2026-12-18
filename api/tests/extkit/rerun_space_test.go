@@ -319,6 +319,8 @@ func (e *fakeEngine) routes() http.Handler {
 	mux.HandleFunc("POST /v1/extensions/{id}/{verb}", e.locked(e.power))
 	mux.HandleFunc("GET /v1/spaces", e.locked(e.spaces))
 	mux.HandleFunc("POST /v1/spaces", e.locked(e.openSpace))
+	mux.HandleFunc("DELETE /v1/spaces/{space}", e.locked(e.closeSpace))
+	mux.HandleFunc("GET /v1/operations", e.reply(`[]`))
 	mux.HandleFunc("GET /v1/spaces/{space}/tree", e.locked(e.tree))
 	mux.HandleFunc("POST /v1/spaces/{space}/threads", e.locked(e.createThread))
 	mux.HandleFunc("GET /v1/spaces/{space}/threads/{thread}", e.locked(e.thread))
@@ -486,6 +488,16 @@ func (e *fakeEngine) openSpace(
 	e.world.Spaces = append(e.world.Spaces, id)
 	e.emit("space.opened", id, "")
 	e.send(w, map[string]string{"id": id})
+}
+
+func (e *fakeEngine) closeSpace(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	e.world.Spaces = slices.DeleteFunc(e.world.Spaces, func(id string) bool { return id == r.PathValue("space") })
+	e.commit("")
+	w.WriteHeader(http.StatusAccepted)
+	e.reply(`{"operation":{"id":"d1","state":"succeeded"}}`)(w, r)
 }
 
 func (e *fakeEngine) tree(
