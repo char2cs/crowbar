@@ -49,6 +49,11 @@ func TestRemoveSumsWorkAtRiskOverEveryRepoBeforeStoppingAnything(t *testing.T) {
 			wantRisks: spaceRisks(),
 		},
 		{
+			name:    "a root that holds no repository is nothing to tear down",
+			setup:   seedRepo,
+			request: repoRequest(holderKey, discard.ConsentKeep),
+		},
+		{
 			name:    "a busy folder of the Space refuses with nothing removed",
 			setup:   busy(otherWtKey),
 			request: repoRequest(repoKey, discard.ConsentKeep),
