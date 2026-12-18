@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestPlayPlan(t *testing.T) {
@@ -19,7 +20,7 @@ func TestPlayPlan(t *testing.T) {
 		map[string]any{"step": "c", "status": "pending"},
 		map[string]any{"step": "d", "status": "pending"},
 	}, update.Params["plan"])
-	testkit.RequireShape(t, "plan", update.Params, testkit.FixtureParams(t, "turn_plan_updated.json"))
+	shape.RequireShape(t, "plan", update.Params, shape.FixtureParams(t, "turn_plan_updated.json"))
 }
 
 func TestPlayDiff(t *testing.T) {
@@ -27,7 +28,7 @@ func TestPlayDiff(t *testing.T) {
 	r.Begin()
 	update := testkit.Find(r.Turn("go"), "turn/diff/updated")
 	require.Equal(t, "diff --git a b", update.Params["diff"])
-	testkit.RequireShape(t, "diff", update.Params, testkit.FixtureParams(t, "turn_diff_updated.schema.json"))
+	shape.RequireShape(t, "diff", update.Params, shape.FixtureParams(t, "turn_diff_updated.schema.json"))
 }
 
 func TestPlayTelemetry(t *testing.T) {
@@ -64,8 +65,8 @@ func TestPlayTelemetryKeepsTheRecordedWireShape(t *testing.T) {
 	r := testkit.Start(t, "steps: [{do: telemetry, input_tokens: 5, output_tokens: 2, context: {used_tokens: 7, capacity_tokens: 100}, rate_limits: {five_hour: {used_percent: 1, resets_at: 2}}}]\n")
 	r.Begin()
 	messages := r.Turn("go")
-	testkit.RequireShape(t, "usage", testkit.Find(messages, "thread/tokenUsage/updated").Params, testkit.FixtureParams(t, "thread_tokenUsage_updated.json"))
-	testkit.RequireShape(t, "limits", testkit.Find(messages, "account/rateLimits/updated").Params, testkit.FixtureParams(t, "account_rateLimits_updated.json"))
+	shape.RequireShape(t, "usage", testkit.Find(messages, "thread/tokenUsage/updated").Params, shape.FixtureParams(t, "thread_tokenUsage_updated.json"))
+	shape.RequireShape(t, "limits", testkit.Find(messages, "account/rateLimits/updated").Params, shape.FixtureParams(t, "account_rateLimits_updated.json"))
 }
 
 func TestPlayTelemetryValues(t *testing.T) {
@@ -73,16 +74,16 @@ func TestPlayTelemetryValues(t *testing.T) {
 	r.Begin()
 	messages := r.Turn("go")
 	usage := testkit.Find(messages, "thread/tokenUsage/updated").Params["tokenUsage"]
-	require.EqualValues(t, 84200, testkit.At(usage, "total", "totalTokens"))
-	require.EqualValues(t, 80000, testkit.At(usage, "total", "inputTokens"))
-	require.EqualValues(t, 4200, testkit.At(usage, "total", "outputTokens"))
-	require.EqualValues(t, 81000, testkit.At(usage, "last", "totalTokens"))
-	require.EqualValues(t, 200000, testkit.At(usage, "modelContextWindow"))
+	require.EqualValues(t, 84200, shape.At(usage, "total", "totalTokens"))
+	require.EqualValues(t, 80000, shape.At(usage, "total", "inputTokens"))
+	require.EqualValues(t, 4200, shape.At(usage, "total", "outputTokens"))
+	require.EqualValues(t, 81000, shape.At(usage, "last", "totalTokens"))
+	require.EqualValues(t, 200000, shape.At(usage, "modelContextWindow"))
 	limits := testkit.Find(messages, "account/rateLimits/updated").Params["rateLimits"]
-	require.EqualValues(t, 35, testkit.At(limits, "primary", "usedPercent"))
-	require.EqualValues(t, 300, testkit.At(limits, "primary", "windowDurationMins"))
-	require.EqualValues(t, 9, testkit.At(limits, "secondary", "resetsAt"))
-	require.EqualValues(t, 10080, testkit.At(limits, "secondary", "windowDurationMins"))
+	require.EqualValues(t, 35, shape.At(limits, "primary", "usedPercent"))
+	require.EqualValues(t, 300, shape.At(limits, "primary", "windowDurationMins"))
+	require.EqualValues(t, 9, shape.At(limits, "secondary", "resetsAt"))
+	require.EqualValues(t, 10080, shape.At(limits, "secondary", "windowDurationMins"))
 }
 
 func TestPlayCompact(t *testing.T) {
@@ -91,5 +92,5 @@ func TestPlayCompact(t *testing.T) {
 	messages := r.Turn("go")
 	require.Equal(t, []string{"item/started:contextCompaction", "item/completed:contextCompaction", "item/started:agentMessage", "item/completed:agentMessage"}, testkit.PlayedItems(messages))
 	require.Equal(t, []int{800}, r.Pauses.Recorded())
-	testkit.RequireShape(t, "compaction", testkit.Items(messages, "item/started", "contextCompaction")[0], testkit.FixtureParams(t, "item_started.contextCompaction.json")["item"])
+	shape.RequireShape(t, "compaction", testkit.Items(messages, "item/started", "contextCompaction")[0], shape.FixtureParams(t, "item_started.contextCompaction.json")["item"])
 }

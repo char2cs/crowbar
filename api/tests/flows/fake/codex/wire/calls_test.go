@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestCallsRouteEachAnswerToItsRequest(t *testing.T) {
@@ -25,7 +26,7 @@ func TestCallsRouteEachAnswerToItsRequest(t *testing.T) {
 	for len(statuses) < 2 {
 		received := r.Next()
 		if received.Method == "item/completed" {
-			statuses[testkit.At(received.Params, "item", "id")] = testkit.At(received.Params, "item", "status")
+			statuses[shape.At(received.Params, "item", "id")] = shape.At(received.Params, "item", "status")
 		}
 	}
 	require.Equal(t, "completed", statuses[requests[0].Params["itemId"]])

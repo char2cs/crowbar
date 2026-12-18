@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func childMessages(
@@ -72,12 +73,12 @@ func TestPlaySubagent(t *testing.T) {
 			require.Len(t, started, 1)
 			require.Equal(t, tc.wantPath, started[0]["agentPath"])
 			require.Equal(t, "kid", started[0]["agentThreadId"])
-			testkit.RequireShape(t, "subagent", started[0], testkit.FixtureParams(t, "item_started.subAgentActivity.json")["item"])
+			shape.RequireShape(t, "subagent", started[0], shape.FixtureParams(t, "item_started.subAgentActivity.json")["item"])
 			child := childMessages(messages, "kid")
 			require.Equal(t, "turn/started", child[0].Method)
-			ended := testkit.At(testkit.Find(child, "turn/completed").Params, "turn")
-			require.Equal(t, tc.wantStatus, testkit.At(ended, "status"))
-			require.Equal(t, tc.wantText, testkit.At(ended, "items", 0, "text"))
+			ended := shape.At(testkit.Find(child, "turn/completed").Params, "turn")
+			require.Equal(t, tc.wantStatus, shape.At(ended, "status"))
+			require.Equal(t, tc.wantText, shape.At(ended, "items", 0, "text"))
 			require.Equal(t, "completed", testkit.Completion(messages)["status"])
 		})
 	}

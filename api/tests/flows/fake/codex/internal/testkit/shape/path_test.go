@@ -1,10 +1,11 @@
-package testkit_test
+package shape_test
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestAt(t *testing.T) {
@@ -21,7 +22,7 @@ func TestAt(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, testkit.At(tree, tc.path...))
+			require.Equal(t, tc.want, shape.At(tree, tc.path...))
 		})
 	}
 }

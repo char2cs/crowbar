@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestTurnEndFailureInfo(t *testing.T) {
@@ -23,8 +24,8 @@ func TestTurnEndFailureInfo(t *testing.T) {
 			r := testkit.Start(t, tc.source)
 			r.Begin()
 			failure := testkit.Completion(r.Turn("go"))["error"]
-			require.Equal(t, "why", testkit.At(failure, "message"))
-			require.Equal(t, tc.wantInfo, testkit.At(failure, "codexErrorInfo"))
+			require.Equal(t, "why", shape.At(failure, "message"))
+			require.Equal(t, tc.wantInfo, shape.At(failure, "codexErrorInfo"))
 		})
 	}
 }

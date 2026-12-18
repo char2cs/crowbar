@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestToolItemsKeepTheRecordedWireShape(t *testing.T) {
@@ -61,8 +62,8 @@ func TestToolItemsKeepTheRecordedWireShape(t *testing.T) {
 			ended := testkit.Items(messages, "item/completed", tc.itemType)
 			require.Len(t, started, 1)
 			require.Len(t, ended, 1)
-			testkit.RequireShape(t, "started", started[0], testkit.FixtureParams(t, tc.startedFile)["item"])
-			testkit.RequireShape(t, "completed", ended[0], testkit.FixtureParams(t, tc.endedFile)["item"])
+			shape.RequireShape(t, "started", started[0], shape.FixtureParams(t, tc.startedFile)["item"])
+			shape.RequireShape(t, "completed", ended[0], shape.FixtureParams(t, tc.endedFile)["item"])
 		})
 	}
 }
@@ -102,7 +103,7 @@ func TestToolItemFields(t *testing.T) {
 			r := testkit.Start(t, tc.source)
 			r.Decision = "decline"
 			r.Begin()
-			require.Equal(t, tc.want, testkit.At(testkit.LastItem(r.Turn("go")), tc.path...))
+			require.Equal(t, tc.want, shape.At(testkit.LastItem(r.Turn("go")), tc.path...))
 		})
 	}
 }

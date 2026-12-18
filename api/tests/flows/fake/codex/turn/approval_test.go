@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestApprovalVerdict(t *testing.T) {
@@ -60,7 +61,7 @@ func TestApprovalRequestShape(t *testing.T) {
 			r := testkit.Start(t, tc.source)
 			r.Begin()
 			request := testkit.Find(r.Turn("go"), tc.method)
-			testkit.RequireShape(t, "request", request.Params, testkit.FixtureParams(t, tc.fixture))
+			shape.RequireShape(t, "request", request.Params, shape.FixtureParams(t, tc.fixture))
 			requireAbsent(t, request.Params, tc.wantMissing)
 		})
 	}

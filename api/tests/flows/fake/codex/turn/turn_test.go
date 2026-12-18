@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestTurnScopesEveryNotification(t *testing.T) {
@@ -27,9 +28,9 @@ func TestTurnScopesEveryNotification(t *testing.T) {
 func TestTurnReplyIsTheLastTopLevelText(t *testing.T) {
 	r := testkit.Start(t, "steps: [{do: text, text: first}, {do: text, text: second}]\n")
 	r.Begin()
-	closing := testkit.At(testkit.Completion(r.Turn("go")), "items", 0)
-	require.Equal(t, "second", testkit.At(closing, "text"))
-	require.Equal(t, "final_answer", testkit.At(closing, "phase"))
+	closing := shape.At(testkit.Completion(r.Turn("go")), "items", 0)
+	require.Equal(t, "second", shape.At(closing, "text"))
+	require.Equal(t, "final_answer", shape.At(closing, "phase"))
 }
 
 func TestTurnWithoutTextClosesWithoutItems(t *testing.T) {

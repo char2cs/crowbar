@@ -1,4 +1,4 @@
-package testkit
+package shape
 
 import (
 	"encoding/json"
@@ -53,7 +53,7 @@ func FixtureParams(
 	return recorded.Params
 }
 
-const fixtureRelative = "../../../../../../internal/engine/agent/internal/protocol/testdata/fixtures/codex"
+const fixtureRelative = "../../../../../../../internal/engine/agent/internal/protocol/testdata/fixtures/codex"
 
 func fixtureDir() string {
 	_, thisFile, _, _ := runtime.Caller(0)

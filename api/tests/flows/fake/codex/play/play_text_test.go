@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestPlayText(t *testing.T) {
@@ -70,7 +71,7 @@ func TestPlayTextKeepsItsIdentityAndPhase(t *testing.T) {
 	require.Equal(t, "msg-1", recorded[0]["id"])
 	require.Equal(t, "commentary", recorded[0]["phase"])
 	require.Equal(t, "done", recorded[0]["text"])
-	testkit.RequireShape(t, "agentMessage", recorded[0], testkit.FixtureParams(t, "item_completed.agentMessage-schema.json")["item"])
+	shape.RequireShape(t, "agentMessage", recorded[0], shape.FixtureParams(t, "item_completed.agentMessage-schema.json")["item"])
 }
 
 func TestPlayTextSplitsOnCharactersNotBytes(t *testing.T) {

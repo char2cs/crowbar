@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 
 	"github.com/stretchr/testify/require"
 )
@@ -40,5 +41,5 @@ func userPrompt(
 	if len(users) == 0 {
 		return nil
 	}
-	return testkit.At(users[0], "content", 0, "text")
+	return shape.At(users[0], "content", 0, "text")
 }

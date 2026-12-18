@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
 
@@ -15,9 +16,9 @@ func TestRequestThreadStart(t *testing.T) {
 	reply := r.Call("thread/start", map[string]any{"cwd": "/work"})
 	started := r.Next()
 	require.Equal(t, "thread/started", started.Method)
-	require.Equal(t, testkit.At(reply.Result, "thread", "id"), testkit.At(started.Params, "thread", "id"))
-	require.Equal(t, "/work", testkit.At(started.Params, "thread", "cwd"))
-	testkit.RequireShape(t, "thread", started.Params, testkit.FixtureParams(t, "thread_started.json"))
+	require.Equal(t, shape.At(reply.Result, "thread", "id"), shape.At(started.Params, "thread", "id"))
+	require.Equal(t, "/work", shape.At(started.Params, "thread", "cwd"))
+	shape.RequireShape(t, "thread", started.Params, shape.FixtureParams(t, "thread_started.json"))
 }
 
 func TestRequestThreadResume(t *testing.T) {
@@ -56,7 +57,7 @@ func TestRequestThreadResume(t *testing.T) {
 			r := testkit.StartPlan(t, plan, sessions)
 			reply := r.Call("thread/resume", map[string]any{"threadId": "old"})
 			require.Equal(t, tc.wantCode, reply.Error["code"])
-			require.Equal(t, tc.wantThread, testkit.At(reply.Result, "thread", "id"))
+			require.Equal(t, tc.wantThread, shape.At(reply.Result, "thread", "id"))
 		})
 	}
 }
@@ -87,7 +88,7 @@ func TestRequestTurnStartAnswersBeforeItPlays(t *testing.T) {
 	r.Begin()
 	input := []any{map[string]any{"type": "text", "text": "go"}}
 	reply := r.Call("turn/start", map[string]any{"threadId": r.Thread, "input": input})
-	require.Equal(t, "inProgress", testkit.At(reply.Result, "turn", "status"))
+	require.Equal(t, "inProgress", shape.At(reply.Result, "turn", "status"))
 	require.Equal(t, "turn/started", r.Next().Method)
 }
 
@@ -104,7 +105,7 @@ func TestRequestCompaction(t *testing.T) {
 	require.Nil(t, r.Call("thread/compact/start", map[string]any{"threadId": r.Thread}).Error)
 	messages := r.Collect()
 	require.Equal(t, []string{"turn/started", "item/started:contextCompaction", "item/completed:contextCompaction", "thread/status/changed", "turn/completed"}, testkit.Trace(messages))
-	testkit.RequireShape(t, "turn started", messages[0].Params, testkit.FixtureParams(t, "turn_started.json"))
+	shape.RequireShape(t, "turn started", messages[0].Params, shape.FixtureParams(t, "turn_started.json"))
 }
 
 func TestRequestInitialize(t *testing.T) {

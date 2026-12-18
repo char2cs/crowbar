@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit/shape"
 )
 
 func TestPlayControlEndsTheTurn(t *testing.T) {
@@ -49,9 +50,9 @@ func TestPlayControlEndsTheTurn(t *testing.T) {
 			messages := r.Turn("go")
 			ended := testkit.Completion(messages)
 			require.Equal(t, tc.wantStatus, ended["status"])
-			require.Equal(t, tc.wantInfo, testkit.At(ended["error"], "codexErrorInfo"))
-			require.Equal(t, tc.wantDetails, testkit.At(ended["error"], "additionalDetails"))
-			require.Equal(t, tc.wantText, testkit.At(ended, "items", 0, "text"))
+			require.Equal(t, tc.wantInfo, shape.At(ended["error"], "codexErrorInfo"))
+			require.Equal(t, tc.wantDetails, shape.At(ended["error"], "additionalDetails"))
+			require.Equal(t, tc.wantText, shape.At(ended, "items", 0, "text"))
 		})
 	}
 }

@@ -4,8 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
 )
 
 func TestPauseLogPace(t *testing.T) {
