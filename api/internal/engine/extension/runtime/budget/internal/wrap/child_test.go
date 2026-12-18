@@ -5,19 +5,22 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
 
 type clockedChild struct {
-	wit.ProcessChild
+	witprocess.Child
 	clock *manualClock
 }
 
 func (child clockedChild) Read(
 	_ context.Context,
 ) (
-	result wit.Result[*wit.ProcessChunk, wit.Error],
+	result witabi.Result[*witprocess.Chunk, wittypes.Error],
 	err error,
 ) {
 	child.clock.Advance(wrappedCallDuration)
@@ -27,7 +30,7 @@ func (child clockedChild) Read(
 func (child clockedChild) Wait(
 	_ context.Context,
 ) (
-	result wit.Result[int32, wit.Error],
+	result witabi.Result[int32, wittypes.Error],
 	err error,
 ) {
 	child.clock.Advance(wrappedCallDuration)
@@ -41,7 +44,7 @@ func (child clockedChild) Kill(_ context.Context) (err error) {
 
 func invokeChild(
 	ctx context.Context,
-	child wit.ProcessChild,
+	child witprocess.Child,
 	call string,
 ) (
 	err error,
@@ -92,12 +95,12 @@ func verifyChild(
 
 func runChild(
 	ctx context.Context,
-	process wit.Process,
+	process witprocess.Host,
 	call string,
 ) (
 	err error,
 ) {
-	started, err := process.Run(ctx, wit.ProcessCommand{})
+	started, err := process.Run(ctx, witprocess.Command{})
 	if err != nil {
 		return err
 	}

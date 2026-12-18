@@ -6,20 +6,23 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
 
 type clockedProcess struct {
-	wit.Process
+	witprocess.Host
 	clock *manualClock
 }
 
 func (process clockedProcess) Run(
 	_ context.Context,
-	_ wit.ProcessCommand,
+	_ witprocess.Command,
 ) (
-	result wit.Result[wit.ProcessChild, wit.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
 	process.clock.Advance(wrappedCallDuration)
@@ -28,14 +31,14 @@ func (process clockedProcess) Run(
 }
 
 type failingProcess struct {
-	wit.Process
+	witprocess.Host
 }
 
 func (failingProcess) Run(
 	_ context.Context,
-	_ wit.ProcessCommand,
+	_ witprocess.Command,
 ) (
-	result wit.Result[wit.ProcessChild, wit.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
 	result.Failed = true
@@ -52,7 +55,7 @@ func TestBudgetProcessRunIsBlocking(t *testing.T) {
 			ctx context.Context,
 			wrapped wit.Imports,
 		) error {
-			_, err := wrapped.Process.Run(ctx, wit.ProcessCommand{})
+			_, err := wrapped.Process.Run(ctx, witprocess.Command{})
 			return err
 		},
 	)
@@ -62,7 +65,7 @@ func TestBudgetProcessRunIsBlocking(t *testing.T) {
 func TestBudgetProcessRunFailureHasNoChild(t *testing.T) {
 	metered := budget.New(newManualClock())
 	wrapped := metered.Wrap(wit.Imports{Process: failingProcess{}})
-	started, err := wrapped.Process.Run(t.Context(), wit.ProcessCommand{})
+	started, err := wrapped.Process.Run(t.Context(), witprocess.Command{})
 	require.NoError(t, err)
 	require.True(t, started.Failed)
 	require.Nil(t, started.Ok)

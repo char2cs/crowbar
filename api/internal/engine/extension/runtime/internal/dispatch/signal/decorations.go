@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxDecorations struct {
@@ -12,10 +14,10 @@ type ctxDecorations struct {
 
 func (dispatch ctxDecorations) Get(
 	ctx context.Context,
-	target wit.Target,
+	target wittypes.Target,
 	surface string,
 ) (
-	result []wit.Decoration,
+	result []wittypes.Decoration,
 	err error,
 ) {
 	return dispatch.resolve(ctx).Decorations.Get(ctx, target, surface)
@@ -23,11 +25,11 @@ func (dispatch ctxDecorations) Get(
 
 func (dispatch ctxDecorations) Set(
 	ctx context.Context,
-	target wit.Target,
+	target wittypes.Target,
 	surface string,
-	items []wit.Decoration,
+	items []wittypes.Decoration,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Decorations.Set(ctx, target, surface, items)
@@ -35,10 +37,10 @@ func (dispatch ctxDecorations) Set(
 
 func (dispatch ctxDecorations) Clear(
 	ctx context.Context,
-	target wit.Target,
+	target wittypes.Target,
 	surface string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Decorations.Clear(ctx, target, surface)

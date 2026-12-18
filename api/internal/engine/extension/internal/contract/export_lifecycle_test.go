@@ -9,17 +9,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 )
 
 func TestActivate(t *testing.T) {
 	tests := []struct {
 		name   string
-		result wit.Result[wit.Unit, string]
+		result witabi.Result[witabi.Unit, string]
 		is     error
 	}{
-		{name: "ok", result: wit.Result[wit.Unit, string]{}},
-		{name: "guest says no", result: wit.Result[wit.Unit, string]{Err: "no repo", Failed: true}, is: model.ErrFailed},
+		{name: "ok", result: witabi.Result[witabi.Unit, string]{}},
+		{name: "guest says no", result: witabi.Result[witabi.Unit, string]{Err: "no repo", Failed: true}, is: model.ErrFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -4,6 +4,9 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxNet struct {
@@ -12,9 +15,9 @@ type ctxNet struct {
 
 func (dispatch ctxNet) Fetch(
 	ctx context.Context,
-	req wit.NetRequest,
+	req witnet.Request,
 ) (
-	result wit.Result[wit.NetResponse, wit.Error],
+	result witabi.Result[witnet.Response, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Net.Fetch(ctx, req)

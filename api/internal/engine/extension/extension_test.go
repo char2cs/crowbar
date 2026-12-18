@@ -41,6 +41,8 @@ import (
 	runguest "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -218,10 +220,10 @@ type guest struct {
 	hosts      []wit.Imports
 	during     func()
 	within     func(ctx context.Context)
-	outcome    wit.ToolOutcome
-	migrated   wit.Result[wit.Unit, string]
+	outcome    wittypes.ToolOutcome
+	migrated   witabi.Result[witabi.Unit, string]
 	failure    error
-	items      []wit.SlotItem
+	items      []wittypes.SlotItem
 	value      string
 }
 
@@ -286,15 +288,15 @@ func (i guestInstance) Call(
 		if i.guest.failure != nil {
 			return nil, i.guest.failure
 		}
-		return []any{wit.Result[wit.ActionResult, wit.Error]{Ok: wit.ActionResult{Value: i.guest.answer()}}}, nil
+		return []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{Ok: wittypes.ActionResult{Value: i.guest.answer()}}}, nil
 	case "mcp-call":
-		return []any{wit.Result[wit.ToolOutcome, wit.Error]{Ok: i.guest.outcome}}, nil
+		return []any{witabi.Result[wittypes.ToolOutcome, wittypes.Error]{Ok: i.guest.outcome}}, nil
 	case "on-event":
-		return []any{wit.Result[wit.Unit, wit.Error]{}}, nil
+		return []any{witabi.Result[witabi.Unit, wittypes.Error]{}}, nil
 	case "slot":
-		return []any{[][]wit.SlotItem{i.guest.items}}, nil
+		return []any{[][]wittypes.SlotItem{i.guest.items}}, nil
 	case "serve":
-		return []any{wit.Result[string, wit.Error]{Ok: "{}"}}, nil
+		return []any{witabi.Result[string, wittypes.Error]{Ok: "{}"}}, nil
 	case "migrate":
 		return []any{i.guest.migrated}, nil
 	}
@@ -535,7 +537,7 @@ func newRig(
 	spaces := openSpaces{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignore := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
-	taken := &guest{outcome: wit.ToolOutcomeDone{Value: wit.ToolResult{Text: "ok"}}}
+	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
 	ports := extension.Ports{
 		Registry: reg,

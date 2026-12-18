@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func pendingThread(
@@ -83,5 +83,5 @@ func TestFoldersUpsertFailsWhenAMoveFails(t *testing.T) {
 	result, err := w.api().Upsert(w.userCtx(t), readySpec(repoKey, "/work/a"), nil)
 
 	require.NoError(t, err)
-	require.IsType(t, wit.ErrorFailed{}, wiredError(t, result.Err))
+	require.IsType(t, wittypes.ErrorFailed{}, wiredError(t, result.Err))
 }

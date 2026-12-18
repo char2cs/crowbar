@@ -5,7 +5,9 @@ package roundtrip
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rtprocess "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/process"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 type child struct {
@@ -16,13 +18,13 @@ type child struct {
 func (c *child) Read(
 	_ context.Context,
 ) (
-	bindings.Result[*bindings.ProcessChunk, bindings.Error],
+	rtabi.Result[*rtprocess.Chunk, rttypes.Error],
 	error,
 ) {
 	c.reads++
-	chunks := []*bindings.ProcessChunk{
-		ptr[bindings.ProcessChunk](bindings.ProcessChunkStdout{Value: []uint8{1}}),
-		ptr[bindings.ProcessChunk](bindings.ProcessChunkStderr{Value: []uint8{2, 3}}),
+	chunks := []*rtprocess.Chunk{
+		ptr[rtprocess.Chunk](rtprocess.ChunkStdout{Value: []uint8{1}}),
+		ptr[rtprocess.Chunk](rtprocess.ChunkStderr{Value: []uint8{2, 3}}),
 		nil,
 	}
 	return ok(chunks[(c.reads-1)%len(chunks)])
@@ -31,7 +33,7 @@ func (c *child) Read(
 func (c *child) Wait(
 	_ context.Context,
 ) (
-	bindings.Result[int32, bindings.Error],
+	rtabi.Result[int32, rttypes.Error],
 	error,
 ) {
 	return ok(int32(-3))

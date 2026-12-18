@@ -16,6 +16,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -67,7 +69,7 @@ func activateOverflowing() (code int) {
 	if err != nil {
 		return 1
 	}
-	params := []wit.Tuple2[string, string]{{F0: "mode", F1: "stack-overflow"}}
+	params := []witabi.Tuple2[string, string]{{F0: "mode", F1: "stack-overflow"}}
 	if _, err = instance.Call(ctx, "activate", guestContext(params)); err != nil {
 		return 3
 	}
@@ -94,11 +96,11 @@ func mustRead(
 }
 
 func guestContext(
-	params []wit.Tuple2[string, string],
+	params []witabi.Tuple2[string, string],
 ) (
-	value wit.Context,
+	value wittypes.Context,
 ) {
-	return wit.Context{SpaceId: testSpace, Origin: wit.OriginUser{}, Params: params}
+	return wittypes.Context{SpaceId: testSpace, Origin: wittypes.OriginUser{}, Params: params}
 }
 
 func newEngine(
@@ -162,14 +164,14 @@ func act(
 	id string,
 	values string,
 ) (
-	result wit.Result[wit.ActionResult, wit.Error],
+	result witabi.Result[wittypes.ActionResult, wittypes.Error],
 	err error,
 ) {
 	results, err := instance.Call(ctx, "action", id, guestContext(nil), values)
 	if err != nil {
 		return result, err
 	}
-	result, isAction := results[0].(wit.Result[wit.ActionResult, wit.Error])
+	result, isAction := results[0].(witabi.Result[wittypes.ActionResult, wittypes.Error])
 	if !isAction {
 		return result, errUnexpectedResult
 	}

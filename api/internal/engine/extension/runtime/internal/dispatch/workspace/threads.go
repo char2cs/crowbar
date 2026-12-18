@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxThreads struct {
@@ -12,9 +14,9 @@ type ctxThreads struct {
 
 func (dispatch ctxThreads) Create(
 	ctx context.Context,
-	spec wit.ThreadSpec,
+	spec wittypes.ThreadSpec,
 ) (
-	result wit.Result[string, wit.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Threads.Create(ctx, spec)
@@ -24,7 +26,7 @@ func (dispatch ctxThreads) List(
 	ctx context.Context,
 	folder string,
 ) (
-	result wit.Result[[]wit.ThreadInfo, wit.Error],
+	result witabi.Result[[]wittypes.ThreadInfo, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Threads.List(ctx, folder)
@@ -37,7 +39,7 @@ func (dispatch ctxThreads) Move(
 	prepare *string,
 	prepareValues *string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Threads.Move(ctx, id, folder, prepare, prepareValues)
@@ -47,7 +49,7 @@ func (dispatch ctxThreads) Get(
 	ctx context.Context,
 	id string,
 ) (
-	result wit.Result[wit.ThreadInfo, wit.Error],
+	result witabi.Result[wittypes.ThreadInfo, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Threads.Get(ctx, id)
@@ -58,7 +60,7 @@ func (dispatch ctxThreads) Post(
 	id string,
 	text string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Threads.Post(ctx, id, text)
@@ -68,7 +70,7 @@ func (dispatch ctxThreads) Delete(
 	ctx context.Context,
 	id string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Threads.Delete(ctx, id)

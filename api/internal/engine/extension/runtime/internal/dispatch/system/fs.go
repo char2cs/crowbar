@@ -4,6 +4,9 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxFs struct {
@@ -16,7 +19,7 @@ func (dispatch ctxFs) Read(
 	offset uint64,
 	length uint32,
 ) (
-	result wit.Result[[]uint8, wit.Error],
+	result witabi.Result[[]uint8, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Fs.Read(ctx, path, offset, length)
@@ -27,7 +30,7 @@ func (dispatch ctxFs) Write(
 	path string,
 	data []uint8,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Fs.Write(ctx, path, data)
@@ -37,7 +40,7 @@ func (dispatch ctxFs) List(
 	ctx context.Context,
 	path string,
 ) (
-	result wit.Result[[]wit.FsEntry, wit.Error],
+	result witabi.Result[[]witfs.Entry, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Fs.List(ctx, path)
@@ -47,7 +50,7 @@ func (dispatch ctxFs) Stat(
 	ctx context.Context,
 	path string,
 ) (
-	result wit.Result[wit.FsEntry, wit.Error],
+	result witabi.Result[witfs.Entry, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Fs.Stat(ctx, path)
@@ -56,9 +59,9 @@ func (dispatch ctxFs) Stat(
 func (dispatch ctxFs) Remove(
 	ctx context.Context,
 	path string,
-	depth wit.FsDepth,
+	depth witfs.Depth,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Fs.Remove(ctx, path, depth)
@@ -69,7 +72,7 @@ func (dispatch ctxFs) Rename(
 	from string,
 	to string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Fs.Rename(ctx, from, to)
@@ -79,7 +82,7 @@ func (dispatch ctxFs) Mkdir(
 	ctx context.Context,
 	path string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Fs.Mkdir(ctx, path)

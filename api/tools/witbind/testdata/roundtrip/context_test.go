@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
 )
 
 func TestContextActivateRoundTrip(t *testing.T) {
 	host := newHost(t)
 	activated, err := host.Guest.Activate(context.Background(), FullContext())
 	require.NoError(t, err)
-	assert.Equal(t, bindings.Result[bindings.Unit, string]{}, activated)
+	assert.Equal(t, rtabi.Result[rtabi.Unit, string]{}, activated)
 }

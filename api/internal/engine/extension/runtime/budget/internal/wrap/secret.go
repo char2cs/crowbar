@@ -3,13 +3,15 @@ package wrap
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witsecret "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/secret"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget/internal/block"
 )
 
 type budgetSecret struct {
-	wit.Secret
+	witsecret.Host
 	budget block.Suspender
 }
 
@@ -17,11 +19,11 @@ func (secret budgetSecret) Get(
 	ctx context.Context,
 	name string,
 ) (
-	result wit.Result[*string, wit.Error],
+	result witabi.Result[*string, wittypes.Error],
 	err error,
 ) {
 	defer secret.budget.Suspend(block.SecretGet)()
-	return secret.Secret.Get(ctx, name)
+	return secret.Host.Get(ctx, name)
 }
 
 func (secret budgetSecret) Set(
@@ -29,9 +31,9 @@ func (secret budgetSecret) Set(
 	name string,
 	value string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	defer secret.budget.Suspend(block.SecretSet)()
-	return secret.Secret.Set(ctx, name, value)
+	return secret.Host.Set(ctx, name, value)
 }

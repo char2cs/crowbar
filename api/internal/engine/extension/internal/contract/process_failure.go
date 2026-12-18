@@ -6,21 +6,22 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func brokerFailed[O any](
 	err error,
 ) (
-	result wit.Result[O, wit.Error],
+	result witabi.Result[O, wittypes.Error],
 ) {
-	return wit.Result[O, wit.Error]{Err: wireImportError(err), Failed: true}
+	return witabi.Result[O, wittypes.Error]{Err: wireImportError(err), Failed: true}
 }
 
 func wireImportError(
 	err error,
 ) (
-	wired wit.Error,
+	wired wittypes.Error,
 ) {
 	wired, typed := wireTyped(err)
 	if typed {
@@ -28,11 +29,11 @@ func wireImportError(
 	}
 	switch {
 	case errors.Is(err, model.ErrCancelled), errors.Is(err, context.Canceled):
-		return wit.ErrorCancelled{}
+		return wittypes.ErrorCancelled{}
 	case errors.Is(err, model.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
-		return wit.ErrorTimeout{}
+		return wittypes.ErrorTimeout{}
 	case errors.Is(err, model.ErrFull):
-		return wit.ErrorFull{}
+		return wittypes.ErrorFull{}
 	}
 	return wireCoded(err)
 }
@@ -40,7 +41,7 @@ func wireImportError(
 func wireTyped(
 	err error,
 ) (
-	wired wit.Error,
+	wired wittypes.Error,
 	typed bool,
 ) {
 	var denied model.Denied
@@ -50,15 +51,15 @@ func wireTyped(
 	var failure model.Failed
 	switch {
 	case errors.As(err, &denied):
-		return wit.ErrorDenied{Value: wireDenial(denied.Denial)}, true
+		return wittypes.ErrorDenied{Value: wireDenial(denied.Denial)}, true
 	case errors.As(err, &invalid):
-		return wit.ErrorInvalid{Value: invalid.Reason}, true
+		return wittypes.ErrorInvalid{Value: invalid.Reason}, true
 	case errors.As(err, &unavailable):
-		return wit.ErrorUnavailable{Value: unavailable.Reason}, true
+		return wittypes.ErrorUnavailable{Value: unavailable.Reason}, true
 	case errors.As(err, &notFound):
-		return wit.ErrorNotFound{Value: notFound.What}, true
+		return wittypes.ErrorNotFound{Value: notFound.What}, true
 	case errors.As(err, &failure):
-		return wit.ErrorFailed{Value: failure.Reason}, true
+		return wittypes.ErrorFailed{Value: failure.Reason}, true
 	}
 	return nil, false
 }
@@ -66,34 +67,34 @@ func wireTyped(
 func wireCoded(
 	err error,
 ) (
-	wired wit.Error,
+	wired wittypes.Error,
 ) {
 	code := problem.CodeOf(err)
 	if code == problem.Forbidden {
-		return wit.ErrorDenied{Value: wit.DenialRefused{Value: err.Error()}}
+		return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: err.Error()}}
 	}
 	if code == problem.InvalidArgument || code == problem.TooLarge {
-		return wit.ErrorInvalid{Value: err.Error()}
+		return wittypes.ErrorInvalid{Value: err.Error()}
 	}
 	if code == problem.NotFound {
-		return wit.ErrorNotFound{Value: err.Error()}
+		return wittypes.ErrorNotFound{Value: err.Error()}
 	}
 	if code == problem.Unavailable {
-		return wit.ErrorUnavailable{Value: err.Error()}
+		return wittypes.ErrorUnavailable{Value: err.Error()}
 	}
-	return wit.ErrorFailed{Value: err.Error()}
+	return wittypes.ErrorFailed{Value: err.Error()}
 }
 
 func wireDenial(
 	denial model.Denial,
 ) (
-	wired wit.Denial,
+	wired wittypes.Denial,
 ) {
 	switch value := denial.(type) {
 	case model.NeedsApproval:
-		return wit.DenialNeedsApproval{Value: value.Grant}
+		return wittypes.DenialNeedsApproval{Value: value.Grant}
 	case model.Refused:
-		return wit.DenialRefused{Value: value.Reason}
+		return wittypes.DenialRefused{Value: value.Reason}
 	}
-	return wit.DenialRefused{Value: denial.Error()}
+	return wittypes.DenialRefused{Value: denial.Error()}
 }

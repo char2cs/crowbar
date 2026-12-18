@@ -5,62 +5,63 @@ package roundtrip
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 const folderRevision = uint64(1) << 40
 
 type foldersFake struct{ v *Verifier }
 
-func folderSpec() bindings.FolderSpec {
-	return bindings.FolderSpec{
+func folderSpec() rttypes.FolderSpec {
+	return rttypes.FolderSpec{
 		SpaceId: "space-1",
 		Key:     "fk",
 		Parent:  ptr("pk"),
 		Path:    ptr("/p"),
-		Style: bindings.Style{
+		Style: rttypes.Style{
 			Icon:      "git",
-			Font:      bindings.FontMono,
+			Font:      rttypes.FontMono,
 			Label:     "Git",
 			Subtext:   ptr("sub"),
-			TitleFrom: bindings.TitleFromLabel,
+			TitleFrom: rttypes.TitleFromLabel,
 			View:      ptr("view"),
 		},
-		State:     bindings.FolderStateBusy{Value: "working"},
+		State:     rttypes.FolderStateBusy{Value: "working"},
 		ForThread: ptr("th"),
 	}
 }
 
 func plainSpec(
-	font bindings.Font,
-	state bindings.FolderState,
-) bindings.FolderSpec {
-	return bindings.FolderSpec{
+	font rttypes.Font,
+	state rttypes.FolderState,
+) rttypes.FolderSpec {
+	return rttypes.FolderSpec{
 		SpaceId: "space-1",
 		Key:     "fk2",
-		Style:   bindings.Style{Font: font, Label: "Plain", TitleFrom: bindings.TitleFromThread},
+		Style:   rttypes.Style{Font: font, Label: "Plain", TitleFrom: rttypes.TitleFromThread},
 		State:   state,
 	}
 }
 
-func busyFolder() bindings.Folder {
-	return bindings.Folder{Spec: folderSpec(), Id: "id-1", Rev: folderRevision, Detached: true}
+func busyFolder() rttypes.Folder {
+	return rttypes.Folder{Spec: folderSpec(), Id: "id-1", Rev: folderRevision, Detached: true}
 }
 
-func folderList() []bindings.Folder {
-	return []bindings.Folder{
+func folderList() []rttypes.Folder {
+	return []rttypes.Folder{
 		busyFolder(),
-		{Spec: plainSpec(bindings.FontHeading, bindings.FolderStateReady{}), Id: "id-2"},
-		{Spec: plainSpec(bindings.FontText, bindings.FolderStateFailed{Value: "broken"}), Id: "id-3", Rev: 1},
+		{Spec: plainSpec(rttypes.FontHeading, rttypes.FolderStateReady{}), Id: "id-2"},
+		{Spec: plainSpec(rttypes.FontText, rttypes.FolderStateFailed{Value: "broken"}), Id: "id-3", Rev: 1},
 	}
 }
 
 func (f foldersFake) Upsert(
 	_ context.Context,
-	spec bindings.FolderSpec,
+	spec rttypes.FolderSpec,
 	expectedRev *uint64,
 ) (
-	bindings.Result[bindings.Folder, bindings.Error],
+	rtabi.Result[rttypes.Folder, rttypes.Error],
 	error,
 ) {
 	got := []any{spec, expectedRev}
@@ -72,7 +73,7 @@ func (f foldersFake) Remove(
 	spaceID string,
 	key string,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	return replyUnit(f.v, "folders.remove", []string{spaceID, key}, []string{"space-1", "fk"})
@@ -82,7 +83,7 @@ func (f foldersFake) List(
 	_ context.Context,
 	spaceID string,
 ) (
-	bindings.Result[[]bindings.Folder, bindings.Error],
+	rtabi.Result[[]rttypes.Folder, rttypes.Error],
 	error,
 ) {
 	return reply(f.v, "folders.list", spaceID, "space-1", folderList())
@@ -93,7 +94,7 @@ func (f foldersFake) AllocatePath(
 	spaceID string,
 	hint string,
 ) (
-	bindings.Result[string, bindings.Error],
+	rtabi.Result[string, rttypes.Error],
 	error,
 ) {
 	return reply(f.v, "folders.allocate-path", []string{spaceID, hint}, []string{"space-1", "hint"}, "/alloc")
@@ -103,7 +104,7 @@ func (f foldersFake) PutIcon(
 	_ context.Context,
 	image []uint8,
 ) (
-	bindings.Result[string, bindings.Error],
+	rtabi.Result[string, rttypes.Error],
 	error,
 ) {
 	return reply(f.v, "folders.put-icon", image, []uint8{1, 2, 255}, "icon-1")
@@ -115,7 +116,7 @@ func (f foldersFake) SetIgnorePatterns(
 	key string,
 	patterns []string,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	got := []any{spaceID, key, patterns}

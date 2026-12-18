@@ -6,7 +6,9 @@ import (
 	"context"
 	"math"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rtfs "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/fs"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 const (
@@ -16,8 +18,8 @@ const (
 
 type fsFake struct{ v *Verifier }
 
-func fsEntries() []bindings.FsEntry {
-	return []bindings.FsEntry{
+func fsEntries() []rtfs.Entry {
+	return []rtfs.Entry{
 		{Name: "a", Dir: true, ModifiedMs: modifiedMs},
 		{Name: "b", Size: math.MaxUint64},
 	}
@@ -29,7 +31,7 @@ func (f fsFake) Read(
 	offset uint64,
 	length uint32,
 ) (
-	bindings.Result[[]uint8, bindings.Error],
+	rtabi.Result[[]uint8, rttypes.Error],
 	error,
 ) {
 	got := []any{path, offset, length}
@@ -41,7 +43,7 @@ func (f fsFake) Write(
 	path string,
 	data []uint8,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	return replyUnit(f.v, "fs.write", []any{path, data}, []any{"p", []uint8{4, 5}})
@@ -51,7 +53,7 @@ func (f fsFake) List(
 	_ context.Context,
 	path string,
 ) (
-	bindings.Result[[]bindings.FsEntry, bindings.Error],
+	rtabi.Result[[]rtfs.Entry, rttypes.Error],
 	error,
 ) {
 	return reply(f.v, "fs.list", path, "d", fsEntries())
@@ -61,7 +63,7 @@ func (f fsFake) Stat(
 	_ context.Context,
 	path string,
 ) (
-	bindings.Result[bindings.FsEntry, bindings.Error],
+	rtabi.Result[rtfs.Entry, rttypes.Error],
 	error,
 ) {
 	return reply(f.v, "fs.stat", path, "p", fsEntries()[1])
@@ -70,12 +72,12 @@ func (f fsFake) Stat(
 func (f fsFake) Remove(
 	_ context.Context,
 	path string,
-	depth bindings.FsDepth,
+	depth rtfs.Depth,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
-	if depth == bindings.FsDepthSingle {
+	if depth == rtfs.DepthSingle {
 		return replyUnit(f.v, "fs.remove-single", path, "p")
 	}
 	return replyUnit(f.v, "fs.remove-tree", path, "p")
@@ -86,7 +88,7 @@ func (f fsFake) Rename(
 	from string,
 	to string,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	return replyUnit(f.v, "fs.rename", []string{from, to}, []string{"a", "b"})
@@ -96,7 +98,7 @@ func (f fsFake) Mkdir(
 	_ context.Context,
 	path string,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	return replyUnit(f.v, "fs.mkdir", path, "d")

@@ -2,11 +2,12 @@ package extui
 
 import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func followUpOf(
-	then *wit.FollowUp,
+	then *wittypes.FollowUp,
 ) (
 	view *model.ActionFollowUp,
 ) {
@@ -14,26 +15,26 @@ func followUpOf(
 		return nil
 	}
 	switch f := (*then).(type) {
-	case wit.FollowUpOpenIdeTab:
+	case wittypes.FollowUpOpenIdeTab:
 		return &model.ActionFollowUp{Kind: model.FollowUpOpenIDETab, Tab: f.Value.F0, Params: paramsOf(f.Value.F1)}
-	case wit.FollowUpOpenThread:
+	case wittypes.FollowUpOpenThread:
 		return &model.ActionFollowUp{Kind: model.FollowUpOpenThread, Thread: f.Value}
-	case wit.FollowUpEnterFolder:
+	case wittypes.FollowUpEnterFolder:
 		return &model.ActionFollowUp{Kind: model.FollowUpEnterFolder, Folder: f.Value}
-	case wit.FollowUpRevealFolder:
+	case wittypes.FollowUpRevealFolder:
 		return &model.ActionFollowUp{Kind: model.FollowUpRevealFolder, Folder: f.Value}
-	case wit.FollowUpShowPanel:
+	case wittypes.FollowUpShowPanel:
 		return &model.ActionFollowUp{Kind: model.FollowUpShowPanel, Panel: f.Value}
-	case wit.FollowUpOpenNewThread:
+	case wittypes.FollowUpOpenNewThread:
 		return &model.ActionFollowUp{Kind: model.FollowUpOpenNewThread, Parent: f.Value.Parent, Mode: f.Value.Mode}
-	case wit.FollowUpAttach:
+	case wittypes.FollowUpAttach:
 		return &model.ActionFollowUp{Kind: model.FollowUpAttach, AttachmentType: f.Value.F0, Blob: f.Value.F1}
 	}
 	return nil
 }
 
 func paramsOf(
-	pairs []wit.Tuple2[string, string],
+	pairs []witabi.Tuple2[string, string],
 ) (
 	params []model.ActionFollowUpParam,
 ) {

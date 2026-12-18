@@ -2,39 +2,42 @@
 
 package roundtrip
 
-import "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+import (
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
+)
 
 func bareField(
 	id string,
-	kind bindings.FieldKind,
-) bindings.Field {
-	return bindings.Field{Id: id, Label: id, Kind: kind}
+	kind rttypes.FieldKind,
+) rttypes.Field {
+	return rttypes.Field{Id: id, Label: id, Kind: kind}
 }
 
-func textField() bindings.Field {
-	field := bareField("name", bindings.FieldKindText{})
+func textField() rttypes.Field {
+	field := bareField("name", rttypes.FieldKindText{})
 	field.Required = true
 	field.Default = ptr("d")
 	field.Placeholder = ptr("p")
 	field.Pattern = ptr("^a+$")
-	field.ShowIf = &bindings.Tuple2[string, string]{F0: "other", F1: "yes"}
+	field.ShowIf = &rtabi.Tuple2[string, string]{F0: "other", F1: "yes"}
 	return field
 }
 
-func SlotItems() [][]bindings.SlotItem {
-	fixed := bindings.OptionsSourceFixed{Value: []bindings.Choice{
+func SlotItems() [][]rttypes.SlotItem {
+	fixed := rttypes.OptionsSourceFixed{Value: []rttypes.Choice{
 		{Value: "a", Label: "label-a", Icon: ptr("icon"), Enabled: true},
 		{Value: "b", Label: "label-b"},
 	}}
-	footer := bindings.Footer{
-		Fields: []bindings.Field{
+	footer := rttypes.Footer{
+		Fields: []rttypes.Field{
 			textField(),
-			bareField("on", bindings.FieldKindToggle{Value: true}),
-			bareField("off", bindings.FieldKindToggle{Value: false}),
-			bareField("one", bindings.FieldKindSelect{Value: fixed}),
-			bareField("many", bindings.FieldKindMultiselect{Value: bindings.OptionsSourceFromAction{Value: "opts"}}),
+			bareField("on", rttypes.FieldKindToggle{Value: true}),
+			bareField("off", rttypes.FieldKindToggle{Value: false}),
+			bareField("one", rttypes.FieldKindSelect{Value: fixed}),
+			bareField("many", rttypes.FieldKindMultiselect{Value: rttypes.OptionsSourceFromAction{Value: "opts"}}),
 		},
 		Submit: "go",
 	}
-	return [][]bindings.SlotItem{{bindings.SlotItemFooter{Value: footer}}, {}}
+	return [][]rttypes.SlotItem{{rttypes.SlotItemFooter{Value: footer}}, {}}
 }

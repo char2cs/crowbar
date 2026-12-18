@@ -4,13 +4,15 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
 
 type operationFake struct {
-	wit.OperationsOperation
+	witoperations.Operation
 	drops int
 	err   error
 }
@@ -21,7 +23,7 @@ func (operation *operationFake) Drop(context.Context) (err error) {
 }
 
 type operationsFake struct {
-	wit.Operations
+	witoperations.Host
 	operation *operationFake
 	failed    bool
 }
@@ -33,13 +35,13 @@ func (fake operationsFake) Start(
 	*string,
 	*string,
 ) (
-	result wit.Result[wit.OperationsOperation, wit.Error],
+	result witabi.Result[witoperations.Operation, wittypes.Error],
 	err error,
 ) {
 	if fake.failed {
-		return wit.Result[wit.OperationsOperation, wit.Error]{Failed: true}, nil
+		return witabi.Result[witoperations.Operation, wittypes.Error]{Failed: true}, nil
 	}
-	return wit.Result[wit.OperationsOperation, wit.Error]{Ok: fake.operation}, nil
+	return witabi.Result[witoperations.Operation, wittypes.Error]{Ok: fake.operation}, nil
 }
 
 func TestOwnedOperationsStart(t *testing.T) {

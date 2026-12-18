@@ -4,21 +4,23 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/owned/internal/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type operations struct {
-	wit.Operations
+	witoperations.Host
 	ledger lease.Ledger
 }
 
 func Wrap(
-	inner wit.Operations,
+	inner witoperations.Host,
 	ledger lease.Ledger,
 ) (
-	wrapped wit.Operations,
+	wrapped witoperations.Host,
 ) {
-	return operations{Operations: inner, ledger: ledger}
+	return operations{Host: inner, ledger: ledger}
 }
 
 func (owned operations) Start(
@@ -28,14 +30,14 @@ func (owned operations) Start(
 	folder *string,
 	thread *string,
 ) (
-	result wit.Result[wit.OperationsOperation, wit.Error],
+	result witabi.Result[witoperations.Operation, wittypes.Error],
 	err error,
 ) {
-	result, err = owned.Operations.Start(ctx, kind, label, folder, thread)
+	result, err = owned.Host.Start(ctx, kind, label, folder, thread)
 	if err != nil || result.Failed {
 		return result, err
 	}
-	started := &operation{OperationsOperation: result.Ok, ledger: owned.ledger}
+	started := &operation{Operation: result.Ok, ledger: owned.ledger}
 	owned.ledger.Track(started)
 	result.Ok = started
 	return result, nil

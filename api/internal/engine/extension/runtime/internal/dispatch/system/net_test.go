@@ -7,6 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,9 +18,9 @@ type netSpy struct{ calls []string }
 
 func (spy *netSpy) Fetch(
 	context.Context,
-	wit.NetRequest,
+	witnet.Request,
 ) (
-	result wit.Result[wit.NetResponse, wit.Error],
+	result witabi.Result[witnet.Response, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Fetch")
@@ -30,7 +33,7 @@ func TestCtxNetForwardsToTheImportsOnTheContext(t *testing.T) {
 		call func(ctx context.Context) error
 	}{
 		{name: "Fetch", call: func(ctx context.Context) error {
-			_, err := ctxNet{resolve: scope.From}.Fetch(ctx, *new(wit.NetRequest))
+			_, err := ctxNet{resolve: scope.From}.Fetch(ctx, *new(witnet.Request))
 			return err
 		}},
 	}

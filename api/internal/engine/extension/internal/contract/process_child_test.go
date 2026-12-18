@@ -7,7 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestProcessChildKillStopsTheProcess(t *testing.T) {
@@ -19,7 +21,7 @@ func TestProcessChildKillStopsTheProcess(t *testing.T) {
 
 	waited, err := result.Ok.Wait(h.ctx())
 	require.NoError(t, err)
-	require.Equal(t, wit.Result[int32, wit.Error]{Err: wit.ErrorCancelled{}, Failed: true}, waited)
+	require.Equal(t, witabi.Result[int32, wittypes.Error]{Err: wittypes.ErrorCancelled{}, Failed: true}, waited)
 	require.NoError(t, result.Ok.Drop(h.ctx()))
 }
 
@@ -34,13 +36,13 @@ func TestProcessChildReadsStdoutThenStderrThenEnds(t *testing.T) {
 	require.Equal(t, "err\n", stderr)
 	ended, err := result.Ok.Read(h.ctx())
 	require.NoError(t, err)
-	require.Equal(t, wit.Result[*wit.ProcessChunk, wit.Error]{}, ended)
+	require.Equal(t, witabi.Result[*witprocess.Chunk, wittypes.Error]{}, ended)
 }
 
 func drain(
 	t *testing.T,
 	h *harness,
-	child wit.ProcessChild,
+	child witprocess.Child,
 ) (
 	stdout string,
 	stderr string,
@@ -56,9 +58,9 @@ func drain(
 func nextChunk(
 	t *testing.T,
 	h *harness,
-	child wit.ProcessChild,
+	child witprocess.Child,
 ) (
-	chunk *wit.ProcessChunk,
+	chunk *witprocess.Chunk,
 ) {
 	t.Helper()
 	result, err := child.Read(h.ctx())
@@ -68,14 +70,14 @@ func nextChunk(
 }
 
 func record(
-	chunk wit.ProcessChunk,
+	chunk witprocess.Chunk,
 	stdout *strings.Builder,
 	stderr *strings.Builder,
 ) {
 	switch value := chunk.(type) {
-	case wit.ProcessChunkStdout:
+	case witprocess.ChunkStdout:
 		stdout.Write(value.Value)
-	case wit.ProcessChunkStderr:
+	case witprocess.ChunkStderr:
 		stderr.Write(value.Value)
 	}
 }

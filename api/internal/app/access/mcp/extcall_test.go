@@ -11,7 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestRunner_ToolsCallOnExtension(t *testing.T) {
@@ -19,7 +20,7 @@ func TestRunner_ToolsCallOnExtension(t *testing.T) {
 	tests := []struct {
 		name     string
 		standing mcp.ExtcallStanding
-		result   wit.ToolResult
+		result   wittypes.ToolResult
 		err      error
 		text     string
 		isError  bool
@@ -29,30 +30,30 @@ func TestRunner_ToolsCallOnExtension(t *testing.T) {
 		{
 			name:     "result is prefixed",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result:   wit.ToolResult{Text: "hello"},
+			result:   wittypes.ToolResult{Text: "hello"},
 			text:     "[from extension git]\nhello",
 			ran:      true,
 		},
 		{
 			name:     "control and tag characters are stripped",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result:   wit.ToolResult{Text: "a\x00b\u001b[0m\U000E0041c\nd\xff"},
+			result:   wittypes.ToolResult{Text: "a\x00b\u001b[0m\U000E0041c\nd\xff"},
 			text:     "[from extension git]\nab[0mc\nd",
 			ran:      true,
 		},
 		{
 			name:     "result over 1 MiB is cut and says so",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result:   wit.ToolResult{Text: long},
+			result:   wittypes.ToolResult{Text: long},
 			text:     "[from extension git]\n" + strings.Repeat("a", 1<<20) + "\n[result truncated: it exceeded 1 MiB]",
 			ran:      true,
 		},
 		{
 			name:     "images count toward the cap",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result: wit.ToolResult{
+			result: wittypes.ToolResult{
 				Text: "shot",
-				Images: []wit.Tuple2[string, []uint8]{
+				Images: []witabi.Tuple2[string, []uint8]{
 					{F0: "image/png", F1: []byte("png")},
 					{F0: "image/png", F1: make([]byte, 1<<20)},
 				},
@@ -64,7 +65,7 @@ func TestRunner_ToolsCallOnExtension(t *testing.T) {
 		{
 			name:     "guest error result is an isError result",
 			standing: mcp.ExtcallStanding{Name: "Git", Enabled: true, Granted: true},
-			result:   wit.ToolResult{Text: "no such branch", IsError: true},
+			result:   wittypes.ToolResult{Text: "no such branch", IsError: true},
 			text:     "[from extension git]\nno such branch",
 			isError:  true,
 			ran:      true,

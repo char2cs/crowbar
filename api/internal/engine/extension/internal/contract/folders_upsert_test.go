@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func ptr[T any](value T) *T { return &value }
@@ -32,40 +32,40 @@ func TestFoldersUpsertRefusals(t *testing.T) {
 	tests := []struct {
 		name   string
 		folder []folder.Folder
-		spec   func() wit.FolderSpec
+		spec   func() wittypes.FolderSpec
 		rev    *uint64
-		want   wit.Error
+		want   wittypes.Error
 	}{
 		{
 			name:   "stale revision",
 			folder: []folder.Folder{storedFolder(repoKey, "/work/a", folder.Ready(), "")},
-			spec:   func() wit.FolderSpec { return readySpec(repoKey, "/work/a") },
+			spec:   func() wittypes.FolderSpec { return readySpec(repoKey, "/work/a") },
 			rev:    ptr(uint64(2)),
-			want:   wit.ErrorConflict{Value: 3},
+			want:   wittypes.ErrorConflict{Value: 3},
 		},
 		{
 			name: "revision of a folder that does not exist",
-			spec: func() wit.FolderSpec { return readySpec(repoKey, "/work/a") },
+			spec: func() wittypes.FolderSpec { return readySpec(repoKey, "/work/a") },
 			rev:  ptr(uint64(1)),
-			want: wit.ErrorConflict{Value: 0},
+			want: wittypes.ErrorConflict{Value: 0},
 		},
 		{
 			name: "style over one kibibyte",
-			spec: func() wit.FolderSpec {
+			spec: func() wittypes.FolderSpec {
 				spec := readySpec(repoKey, "/work/a")
 				spec.Style.Label = strings.Repeat("x", model.MaxFolderStyle+1)
 				return spec
 			},
-			want: wit.ErrorInvalid{Value: "invalid: folder style exceeds 1024 bytes"},
+			want: wittypes.ErrorInvalid{Value: "invalid: folder style exceeds 1024 bytes"},
 		},
 		{
 			name: "busy without an open operation",
-			spec: func() wit.FolderSpec {
+			spec: func() wittypes.FolderSpec {
 				spec := readySpec(repoKey, "/work/a")
-				spec.State = wit.FolderStateBusy{Value: "Cloning"}
+				spec.State = wittypes.FolderStateBusy{Value: "Cloning"}
 				return spec
 			},
-			want: wit.ErrorInvalid{Value: "invalid: a busy folder needs an open operation in its call"},
+			want: wittypes.ErrorInvalid{Value: "invalid: a busy folder needs an open operation in its call"},
 		},
 	}
 	for _, tt := range tests {
@@ -98,10 +98,10 @@ func TestFoldersUpsertCapsTheOwnedFolders(t *testing.T) {
 		name  string
 		count int
 		key   string
-		want  wit.Error
+		want  wittypes.Error
 	}{
 		{name: "a new folder under the cap", count: model.MaxOwnedFolders - 1, key: "new"},
-		{name: "a new folder at the cap", count: model.MaxOwnedFolders, key: "new", want: wit.ErrorFull{}},
+		{name: "a new folder at the cap", count: model.MaxOwnedFolders, key: "new", want: wittypes.ErrorFull{}},
 		{name: "an existing folder at the cap", count: model.MaxOwnedFolders, key: "folder-0"},
 	}
 	for _, tt := range tests {
@@ -120,7 +120,7 @@ func TestFoldersUpsertCapsTheOwnedFolders(t *testing.T) {
 func TestFoldersUpsertBindsBusyToTheOpenOperation(t *testing.T) {
 	w := newWorld().arrange(withOpenOperation())
 	spec := readySpec(repoKey, "/work/a")
-	spec.State = wit.FolderStateBusy{Value: "Cloning"}
+	spec.State = wittypes.FolderStateBusy{Value: "Cloning"}
 
 	result, err := w.api().Upsert(w.userCtx(t), spec, nil)
 

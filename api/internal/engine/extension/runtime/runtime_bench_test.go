@@ -12,6 +12,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
+	witconstraints "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/constraints"
+	witdecorations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/decorations"
+	witevents "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/events"
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
+	witmigration "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/migration"
+	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	witsecret "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/secret"
+	witsettings "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/settings"
+	witspaces "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/spaces"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+	witthreads "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/threads"
+	witwallclock "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 
@@ -61,19 +79,19 @@ type wallClockFake struct{}
 func (wallClockFake) Now(
 	context.Context,
 ) (
-	datetime wit.WallClockDatetime,
+	datetime witwallclock.Datetime,
 	err error,
 ) {
-	return wit.WallClockDatetime{}, nil
+	return witwallclock.Datetime{}, nil
 }
 
 func (wallClockFake) Resolution(
 	context.Context,
 ) (
-	datetime wit.WallClockDatetime,
+	datetime witwallclock.Datetime,
 	err error,
 ) {
-	return wit.WallClockDatetime{}, nil
+	return witwallclock.Datetime{}, nil
 }
 
 type randomFake struct{}
@@ -103,23 +121,23 @@ func benchHost() (
 	return wit.Imports{
 		WallClock:   wallClockFake{},
 		Random:      randomFake{},
-		Calls:       struct{ wit.Calls }{},
-		Constraints: struct{ wit.Constraints }{},
-		Decorations: struct{ wit.Decorations }{},
-		Events:      struct{ wit.Events }{},
-		Folders:     struct{ wit.Folders }{},
-		Fs:          struct{ wit.Fs }{},
-		Interop:     struct{ wit.Interop }{},
-		Log:         struct{ wit.Log }{},
-		Migration:   struct{ wit.Migration }{},
-		Net:         struct{ wit.Net }{},
-		Operations:  struct{ wit.Operations }{},
-		Process:     struct{ wit.Process }{},
-		Secret:      struct{ wit.Secret }{},
-		Settings:    struct{ wit.Settings }{},
-		Spaces:      struct{ wit.Spaces }{},
-		Storage:     struct{ wit.Storage }{},
-		Threads:     struct{ wit.Threads }{},
+		Calls:       struct{ witcalls.Host }{},
+		Constraints: struct{ witconstraints.Host }{},
+		Decorations: struct{ witdecorations.Host }{},
+		Events:      struct{ witevents.Host }{},
+		Folders:     struct{ witfolders.Host }{},
+		Fs:          struct{ witfs.Host }{},
+		Interop:     struct{ witinterop.Host }{},
+		Log:         struct{ witlog.Host }{},
+		Migration:   struct{ witmigration.Host }{},
+		Net:         struct{ witnet.Host }{},
+		Operations:  struct{ witoperations.Host }{},
+		Process:     struct{ witprocess.Host }{},
+		Secret:      struct{ witsecret.Host }{},
+		Settings:    struct{ witsettings.Host }{},
+		Spaces:      struct{ witspaces.Host }{},
+		Storage:     struct{ witstorage.Host }{},
+		Threads:     struct{ witthreads.Host }{},
 	}
 }
 

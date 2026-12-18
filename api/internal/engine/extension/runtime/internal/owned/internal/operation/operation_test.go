@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
 
 	"github.com/stretchr/testify/require"
 )
@@ -12,7 +12,7 @@ import (
 func dropOperation(
 	ctx context.Context,
 	_ *ledgerFake,
-	operation wit.OperationsOperation,
+	operation witoperations.Operation,
 ) (
 	err error,
 ) {
@@ -22,7 +22,7 @@ func dropOperation(
 func releaseOperations(
 	ctx context.Context,
 	set *ledgerFake,
-	_ wit.OperationsOperation,
+	_ witoperations.Operation,
 ) (
 	err error,
 ) {
@@ -32,7 +32,7 @@ func releaseOperations(
 func TestOwnedOperation(t *testing.T) {
 	tests := []struct {
 		name string
-		act  func(context.Context, *ledgerFake, wit.OperationsOperation) error
+		act  func(context.Context, *ledgerFake, witoperations.Operation) error
 	}{
 		{name: "drop forgets the operation", act: dropOperation},
 		{name: "release drops the operation", act: releaseOperations},

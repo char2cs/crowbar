@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rtoperations "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/operations"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 type Operations struct {
@@ -15,7 +17,7 @@ type Operations struct {
 	mu       sync.Mutex
 	started  int
 	drops    int
-	finished []bindings.OperationsOutcome
+	finished []rtoperations.Outcome
 }
 
 func (o *Operations) Drops() int {
@@ -24,10 +26,10 @@ func (o *Operations) Drops() int {
 	return o.drops
 }
 
-func (o *Operations) Finished() []bindings.OperationsOutcome {
+func (o *Operations) Finished() []rtoperations.Outcome {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	return append([]bindings.OperationsOutcome(nil), o.finished...)
+	return append([]rtoperations.Outcome(nil), o.finished...)
 }
 
 func (o *Operations) Start(
@@ -37,7 +39,7 @@ func (o *Operations) Start(
 	folder *string,
 	thread *string,
 ) (
-	bindings.Result[bindings.OperationsOperation, bindings.Error],
+	rtabi.Result[rtoperations.Operation, rttypes.Error],
 	error,
 ) {
 	o.mu.Lock()
@@ -45,5 +47,5 @@ func (o *Operations) Start(
 	id := fmt.Sprintf("op-%d", o.started)
 	o.mu.Unlock()
 	got := []any{kind, label, folder, thread}
-	return reply[bindings.OperationsOperation](o.v, "operations.start", got, []any{"kind", "label", ptr("fk"), (*string)(nil)}, &operation{owner: o, id: id})
+	return reply[rtoperations.Operation](o.v, "operations.start", got, []any{"kind", "label", ptr("fk"), (*string)(nil)}, &operation{owner: o, id: id})
 }

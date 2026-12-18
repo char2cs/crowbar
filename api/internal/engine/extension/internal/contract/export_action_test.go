@@ -7,24 +7,25 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestAction(t *testing.T) {
 	tests := []struct {
 		name   string
-		result wit.Result[wit.ActionResult, wit.Error]
-		want   wit.ActionResult
+		result witabi.Result[wittypes.ActionResult, wittypes.Error]
+		want   wittypes.ActionResult
 		is     error
 	}{
 		{
 			name:   "value",
-			result: wit.Result[wit.ActionResult, wit.Error]{Ok: wit.ActionResult{Value: "done"}},
-			want:   wit.ActionResult{Value: "done"},
+			result: witabi.Result[wittypes.ActionResult, wittypes.Error]{Ok: wittypes.ActionResult{Value: "done"}},
+			want:   wittypes.ActionResult{Value: "done"},
 		},
 		{
 			name:   "error",
-			result: wit.Result[wit.ActionResult, wit.Error]{Err: wit.ErrorFull{}, Failed: true},
+			result: witabi.Result[wittypes.ActionResult, wittypes.Error]{Err: wittypes.ErrorFull{}, Failed: true},
 			is:     model.ErrFull,
 		},
 	}
@@ -40,7 +41,7 @@ func TestAction(t *testing.T) {
 			call := instance.calls[0]
 			require.Equal(t, "action", call.export)
 			require.Equal(t, "git.merge", call.args[0])
-			require.Equal(t, wit.OriginUser{}, wiredArg(t, call, 1).Origin)
+			require.Equal(t, wittypes.OriginUser{}, wiredArg(t, call, 1).Origin)
 			require.Equal(t, `{"a":1}`, call.args[2])
 		})
 	}

@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestFoldersList(t *testing.T) {
@@ -22,30 +22,30 @@ func TestFoldersList(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, result.Failed)
 	require.Len(t, result.Ok, 2)
-	require.Equal(t, wit.Folder{
-		Spec: wit.FolderSpec{
+	require.Equal(t, wittypes.Folder{
+		Spec: wittypes.FolderSpec{
 			SpaceId:   spaceID,
 			Key:       worktreeKey,
 			Parent:    ptr(repoKey),
 			Path:      ptr("/work/a/wt"),
-			Style:     wit.Style{Icon: "star", Font: wit.FontMono, Label: "wt", Subtext: ptr("sub"), TitleFrom: wit.TitleFromThread, View: ptr("view")},
-			State:     wit.FolderStateFailed{Value: "boom"},
+			Style:     wittypes.Style{Icon: "star", Font: wittypes.FontMono, Label: "wt", Subtext: ptr("sub"), TitleFrom: wittypes.TitleFromThread, View: ptr("view")},
+			State:     wittypes.FolderStateFailed{Value: "boom"},
 			ForThread: ptr(string(threadOne)),
 		},
 		Id:  "id-" + worktreeKey,
 		Rev: 3,
 	}, result.Ok[1])
 	require.Nil(t, result.Ok[0].Spec.Parent)
-	require.Equal(t, wit.FolderStateReady{}, result.Ok[0].Spec.State)
+	require.Equal(t, wittypes.FolderStateReady{}, result.Ok[0].Spec.State)
 }
 
 func TestFoldersListFailure(t *testing.T) {
 	tests := []struct {
 		name string
-		want wit.Error
+		want wittypes.Error
 		err  error
 	}{
-		{name: "store failure", err: assertErr("disk"), want: wit.ErrorFailed{Value: "contract: folders list space-1: disk"}},
+		{name: "store failure", err: assertErr("disk"), want: wittypes.ErrorFailed{Value: "contract: folders list space-1: disk"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

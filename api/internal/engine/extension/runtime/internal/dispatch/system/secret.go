@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxSecret struct {
@@ -14,7 +16,7 @@ func (dispatch ctxSecret) Get(
 	ctx context.Context,
 	name string,
 ) (
-	result wit.Result[*string, wit.Error],
+	result witabi.Result[*string, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Secret.Get(ctx, name)
@@ -25,7 +27,7 @@ func (dispatch ctxSecret) Set(
 	name string,
 	value string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Secret.Set(ctx, name, value)
@@ -35,7 +37,7 @@ func (dispatch ctxSecret) Delete(
 	ctx context.Context,
 	name string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Secret.Delete(ctx, name)

@@ -7,7 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 func TestVerifierReplyMatch(t *testing.T) {
@@ -24,7 +25,7 @@ func TestVerifierReplyMismatch(t *testing.T) {
 	result, err := reply(verifier, "label", []string{"b"}, []string{"a"}, "value")
 	assert.NoError(t, err)
 	assert.True(t, result.Failed)
-	assert.Equal(t, bindings.ErrorFailed{Value: "mismatch: label"}, result.Err)
+	assert.Equal(t, rttypes.ErrorFailed{Value: "mismatch: label"}, result.Err)
 	assert.Len(t, verifier.Failures(), 1)
 }
 
@@ -40,5 +41,5 @@ func TestUnitAndPair(t *testing.T) {
 	result, err := unit()
 	assert.NoError(t, err)
 	assert.False(t, result.Failed)
-	assert.Equal(t, bindings.Tuple2[string, string]{F0: "a", F1: "b"}, pair("a", "b"))
+	assert.Equal(t, rtabi.Tuple2[string, string]{F0: "a", F1: "b"}, pair("a", "b"))
 }

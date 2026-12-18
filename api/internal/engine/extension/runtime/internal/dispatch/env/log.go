@@ -4,6 +4,9 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxLog struct {
@@ -12,7 +15,7 @@ type ctxLog struct {
 
 func (dispatch ctxLog) Write(
 	ctx context.Context,
-	level wit.LogLevel,
+	level witlog.Level,
 	msg string,
 ) (
 	err error,
@@ -22,7 +25,7 @@ func (dispatch ctxLog) Write(
 
 func (dispatch ctxLog) Status(
 	ctx context.Context,
-	lines []wit.Tuple2[wit.Tone, string],
+	lines []witabi.Tuple2[wittypes.Tone, string],
 ) (
 	err error,
 ) {

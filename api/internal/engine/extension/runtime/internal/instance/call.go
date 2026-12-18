@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witguest "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/guest"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 var ErrUnknownExport = errors.New("unknown guest export")
@@ -22,7 +23,7 @@ const (
 
 type instanceCall func(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
@@ -58,14 +59,14 @@ func guestCallFor(
 
 func callActivate(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
 	err error,
 ) {
 	reader := newInstanceArgs(args)
-	value := take[wit.Context](reader)
+	value := take[wittypes.Context](reader)
 	if err = reader.finish(); err != nil {
 		return nil, err
 	}
@@ -75,7 +76,7 @@ func callActivate(
 
 func callDeactivate(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
@@ -89,7 +90,7 @@ func callDeactivate(
 
 func callMigrate(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
@@ -106,7 +107,7 @@ func callMigrate(
 
 func callOnEvent(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
@@ -116,7 +117,7 @@ func callOnEvent(
 	id := take[string](reader)
 	name := take[string](reader)
 	payload := take[string](reader)
-	value := take[wit.Context](reader)
+	value := take[wittypes.Context](reader)
 	if err = reader.finish(); err != nil {
 		return nil, err
 	}
@@ -126,7 +127,7 @@ func callOnEvent(
 
 func callSlot(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
@@ -134,7 +135,7 @@ func callSlot(
 ) {
 	reader := newInstanceArgs(args)
 	surface := take[string](reader)
-	contexts := take[[]wit.Context](reader)
+	contexts := take[[]wittypes.Context](reader)
 	if err = reader.finish(); err != nil {
 		return nil, err
 	}
@@ -144,7 +145,7 @@ func callSlot(
 
 func callAction(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
@@ -152,7 +153,7 @@ func callAction(
 ) {
 	reader := newInstanceArgs(args)
 	id := take[string](reader)
-	value := take[wit.Context](reader)
+	value := take[wittypes.Context](reader)
 	values := take[string](reader)
 	if err = reader.finish(); err != nil {
 		return nil, err
@@ -163,7 +164,7 @@ func callAction(
 
 func callMcpCall(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
@@ -172,7 +173,7 @@ func callMcpCall(
 	reader := newInstanceArgs(args)
 	name := take[string](reader)
 	arguments := take[string](reader)
-	value := take[wit.Context](reader)
+	value := take[wittypes.Context](reader)
 	if err = reader.finish(); err != nil {
 		return nil, err
 	}
@@ -182,7 +183,7 @@ func callMcpCall(
 
 func callServe(
 	ctx context.Context,
-	guest wit.Guest,
+	guest witguest.Exports,
 	args []any,
 ) (
 	results []any,
@@ -192,7 +193,7 @@ func callServe(
 	iface := take[string](reader)
 	function := take[string](reader)
 	arguments := take[string](reader)
-	value := take[wit.Context](reader)
+	value := take[wittypes.Context](reader)
 	if err = reader.finish(); err != nil {
 		return nil, err
 	}

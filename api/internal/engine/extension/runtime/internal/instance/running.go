@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witguest "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/guest"
 )
 
 const (
@@ -20,7 +21,7 @@ const (
 )
 
 type running struct {
-	guest    wit.Guest
+	guest    witguest.Exports
 	imports  wit.Imports
 	handles  handles
 	releases []func(context.Context) error
@@ -49,7 +50,7 @@ func (instance *running) assemble(
 		return err
 	}
 	instance.releases = append(instance.releases, component.Close)
-	if instance.guest, err = wit.BindGuest(caller, component); err != nil {
+	if instance.guest, err = witguest.Bind(caller, component); err != nil {
 		return fmt.Errorf(bindGuestFailure, err)
 	}
 	return nil

@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func repeated(
@@ -31,7 +31,7 @@ func TestFoldersSetIgnorePatterns(t *testing.T) {
 		arrange  []func(*world)
 		patterns []string
 		storeErr error
-		want     wit.Error
+		want     wittypes.Error
 		applied  int
 	}{
 		{name: "a folder at an allocated path", arrange: []func(*world){atAllocated}, patterns: []string{"node_modules/", "*.log"}, applied: 1},
@@ -60,31 +60,31 @@ func TestFoldersSetIgnorePatterns(t *testing.T) {
 			patterns: []string{"a"},
 			want:     refused("ignore patterns need a folder with a path"),
 		},
-		{name: "a folder that does not exist", patterns: []string{"a"}, want: wit.ErrorNotFound{Value: "not found: folder repo:/work/a"}},
+		{name: "a folder that does not exist", patterns: []string{"a"}, want: wittypes.ErrorNotFound{Value: "not found: folder repo:/work/a"}},
 		{
 			name:     "too many patterns",
 			arrange:  []func(*world){atAllocated},
 			patterns: make([]string, model.MaxIgnorePatternsPerFolder+1),
-			want:     wit.ErrorInvalid{Value: "invalid: ignore list exceeds 1000 patterns"},
+			want:     wittypes.ErrorInvalid{Value: "invalid: ignore list exceeds 1000 patterns"},
 		},
 		{
 			name:     "a pattern over one kibibyte",
 			arrange:  []func(*world){atAllocated},
 			patterns: []string{strings.Repeat("a", model.MaxIgnorePatternBytes+1)},
-			want:     wit.ErrorInvalid{Value: "invalid: ignore pattern exceeds 1024 bytes"},
+			want:     wittypes.ErrorInvalid{Value: "invalid: ignore pattern exceeds 1024 bytes"},
 		},
 		{
 			name:     "a list over sixty-four kibibytes",
 			arrange:  []func(*world){atAllocated},
 			patterns: repeated(model.MaxIgnorePatternBytes, model.MaxIgnorePatternsBytes/model.MaxIgnorePatternBytes+1),
-			want:     wit.ErrorInvalid{Value: "invalid: ignore list exceeds 65536 bytes"},
+			want:     wittypes.ErrorInvalid{Value: "invalid: ignore list exceeds 65536 bytes"},
 		},
 		{
 			name:     "the store fails",
 			arrange:  []func(*world){atAllocated},
 			patterns: []string{"a"},
 			storeErr: model.Failed{Reason: "disk"},
-			want:     wit.ErrorFailed{Value: "contract: folders set-ignore-patterns repo:/work/a: failed: disk"},
+			want:     wittypes.ErrorFailed{Value: "contract: folders set-ignore-patterns repo:/work/a: failed: disk"},
 			applied:  1,
 		},
 	}

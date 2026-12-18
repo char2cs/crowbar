@@ -8,12 +8,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 var errReleaseFailed = errors.New("release failed")
 
 type operationFake struct {
-	wit.OperationsOperation
+	witoperations.Operation
 	drops int
 	err   error
 }
@@ -24,7 +27,7 @@ func (operation *operationFake) Drop(context.Context) (err error) {
 }
 
 type operationsFake struct {
-	wit.Operations
+	witoperations.Host
 	operation *operationFake
 }
 
@@ -35,10 +38,10 @@ func (fake operationsFake) Start(
 	*string,
 	*string,
 ) (
-	result wit.Result[wit.OperationsOperation, wit.Error],
+	result witabi.Result[witoperations.Operation, wittypes.Error],
 	err error,
 ) {
-	return wit.Result[wit.OperationsOperation, wit.Error]{Ok: fake.operation}, nil
+	return witabi.Result[witoperations.Operation, wittypes.Error]{Ok: fake.operation}, nil
 }
 
 func trackedSet(

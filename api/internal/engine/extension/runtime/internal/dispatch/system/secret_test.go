@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +19,7 @@ func (spy *secretSpy) Get(
 	context.Context,
 	string,
 ) (
-	result wit.Result[*string, wit.Error],
+	result witabi.Result[*string, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Get")
@@ -29,7 +31,7 @@ func (spy *secretSpy) Set(
 	string,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Set")
@@ -40,7 +42,7 @@ func (spy *secretSpy) Delete(
 	context.Context,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Delete")

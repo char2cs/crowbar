@@ -4,7 +4,7 @@ import (
 	"context"
 	"math"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witwallclock "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 )
 
 const resolutionNanoseconds = 1
@@ -22,11 +22,11 @@ func NewWallClockImport(
 func (w *WallClockImport) Now(
 	_ context.Context,
 ) (
-	result wit.WallClockDatetime,
+	result witwallclock.Datetime,
 	err error,
 ) {
 	now := w.clock.Now()
-	return wit.WallClockDatetime{
+	return witwallclock.Datetime{
 		Seconds:     unsigned64(now.Unix()),
 		Nanoseconds: unsigned32(now.Nanosecond()),
 	}, nil
@@ -35,10 +35,10 @@ func (w *WallClockImport) Now(
 func (w *WallClockImport) Resolution(
 	_ context.Context,
 ) (
-	result wit.WallClockDatetime,
+	result witwallclock.Datetime,
 	err error,
 ) {
-	return wit.WallClockDatetime{Nanoseconds: resolutionNanoseconds}, nil
+	return witwallclock.Datetime{Nanoseconds: resolutionNanoseconds}, nil
 }
 
 func unsigned64(

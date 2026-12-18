@@ -7,7 +7,8 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 type Verifier struct {
@@ -38,27 +39,27 @@ func (v *Verifier) matches(
 func ok[O any](
 	value O,
 ) (
-	bindings.Result[O, bindings.Error],
+	rtabi.Result[O, rttypes.Error],
 	error,
 ) {
-	return bindings.Result[O, bindings.Error]{Ok: value}, nil
+	return rtabi.Result[O, rttypes.Error]{Ok: value}, nil
 }
 
 func unit() (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
-	return ok(bindings.Unit{})
+	return ok(rtabi.Unit{})
 }
 
 func refuse[O any](
 	label string,
 ) (
-	bindings.Result[O, bindings.Error],
+	rtabi.Result[O, rttypes.Error],
 	error,
 ) {
-	return bindings.Result[O, bindings.Error]{
-		Err:    bindings.ErrorFailed{Value: "mismatch: " + label},
+	return rtabi.Result[O, rttypes.Error]{
+		Err:    rttypes.ErrorFailed{Value: "mismatch: " + label},
 		Failed: true,
 	}, nil
 }
@@ -70,7 +71,7 @@ func reply[O any](
 	want any,
 	value O,
 ) (
-	bindings.Result[O, bindings.Error],
+	rtabi.Result[O, rttypes.Error],
 	error,
 ) {
 	if !v.matches(label, got, want) {
@@ -85,10 +86,10 @@ func replyUnit(
 	got any,
 	want any,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
-	return reply(v, label, got, want, bindings.Unit{})
+	return reply(v, label, got, want, rtabi.Unit{})
 }
 
 func ptr[T any](value T) *T {
@@ -98,6 +99,6 @@ func ptr[T any](value T) *T {
 func pair(
 	first string,
 	second string,
-) bindings.Tuple2[string, string] {
-	return bindings.Tuple2[string, string]{F0: first, F1: second}
+) rtabi.Tuple2[string, string] {
+	return rtabi.Tuple2[string, string]{F0: first, F1: second}
 }

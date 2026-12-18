@@ -16,6 +16,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestCheck1ImportsCarryValuesBothWays(t *testing.T) {
@@ -40,14 +46,14 @@ func TestGuestsKeepLoweredArgumentsAcrossCollections(t *testing.T) {
 }
 
 func TestCheck2ResourceHandlesAreReadAndDropped(t *testing.T) {
-	stdout := wit.ProcessChunk(wit.ProcessChunkStdout{Value: []uint8("out")})
+	stdout := witprocess.Chunk(witprocess.ChunkStdout{Value: []uint8("out")})
 	cases := []struct {
 		name   string
-		chunks []*wit.ProcessChunk
+		chunks []*witprocess.Chunk
 		reads  int32
 	}{
 		{name: "drained at once", reads: 1},
-		{name: "read in a loop", chunks: []*wit.ProcessChunk{&stdout, &stdout}, reads: 3},
+		{name: "read in a loop", chunks: []*witprocess.Chunk{&stdout, &stdout}, reads: 3},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -136,7 +142,7 @@ func TestCheck10PanicInImportIsContained(t *testing.T) {
 	ctx := context.Background()
 	engine := defaultEngine(ctx, t)
 	host := benchHost()
-	host.Storage = struct{ wit.Storage }{}
+	host.Storage = struct{ witstorage.Host }{}
 	crashing := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), host)
 	_, err := act(ctx, crashing, "panic-import", "")
 	requireCrash(t, err)
@@ -165,8 +171,8 @@ func TestWacogoInstantiateRefusesWhenBudgetFull(t *testing.T) {
 }
 
 type checkChild struct {
-	wit.ProcessChild
-	chunks  []*wit.ProcessChunk
+	witprocess.Child
+	chunks  []*witprocess.Chunk
 	reads   atomic.Int32
 	drops   atomic.Int32
 	blocked chan struct{}
@@ -176,7 +182,7 @@ type checkChild struct {
 func (child *checkChild) Read(
 	context.Context,
 ) (
-	result wit.Result[*wit.ProcessChunk, wit.Error],
+	result witabi.Result[*witprocess.Chunk, wittypes.Error],
 	err error,
 ) {
 	index := int(child.reads.Add(1)) - 1
@@ -201,9 +207,9 @@ type checkProcess struct {
 
 func (process checkProcess) Run(
 	context.Context,
-	wit.ProcessCommand,
+	witprocess.Command,
 ) (
-	result wit.Result[wit.ProcessChild, wit.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
 	result.Ok = process.child
@@ -211,8 +217,8 @@ func (process checkProcess) Run(
 }
 
 type checkFolders struct {
-	wit.Folders
-	failure wit.Error
+	witfolders.Host
+	failure wittypes.Error
 }
 
 func (folders checkFolders) AllocatePath(
@@ -220,18 +226,18 @@ func (folders checkFolders) AllocatePath(
 	spaceID string,
 	hint string,
 ) (
-	result wit.Result[string, wit.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	if folders.failure != nil {
-		return wit.Result[string, wit.Error]{Err: folders.failure, Failed: true}, nil
+		return witabi.Result[string, wittypes.Error]{Err: folders.failure, Failed: true}, nil
 	}
 	result.Ok = spaceID + "/" + hint
 	return result, nil
 }
 
 type checkFs struct {
-	wit.Fs
+	witfs.Host
 	approved atomic.Bool
 	reads    atomic.Int32
 }
@@ -242,7 +248,7 @@ func (fs *checkFs) Read(
 	uint64,
 	uint32,
 ) (
-	result wit.Result[[]uint8, wit.Error],
+	result witabi.Result[[]uint8, wittypes.Error],
 	err error,
 ) {
 	fs.reads.Add(1)
@@ -250,12 +256,12 @@ func (fs *checkFs) Read(
 		result.Ok = []uint8{1}
 		return result, nil
 	}
-	denial := wit.ErrorDenied{Value: wit.DenialNeedsApproval{Value: denialScope}}
-	return wit.Result[[]uint8, wit.Error]{Err: denial, Failed: true}, nil
+	denial := wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: denialScope}}
+	return witabi.Result[[]uint8, wittypes.Error]{Err: denial, Failed: true}, nil
 }
 
 type checkStorage struct {
-	wit.Storage
+	witstorage.Host
 	revision uint64
 	reads    atomic.Int32
 }
@@ -264,11 +270,11 @@ func (storage *checkStorage) Get(
 	context.Context,
 	string,
 ) (
-	result wit.Result[*wit.StorageEntry, wit.Error],
+	result witabi.Result[*witstorage.Entry, wittypes.Error],
 	err error,
 ) {
 	storage.reads.Add(1)
-	result.Ok = &wit.StorageEntry{Value: []uint8("shared"), Revision: storage.revision}
+	result.Ok = &witstorage.Entry{Value: []uint8("shared"), Revision: storage.revision}
 	return result, nil
 }
 
@@ -313,7 +319,7 @@ func guestFixtures() (fixtures []guestFixture) {
 type allocationCase struct {
 	name    string
 	path    string
-	failure wit.Error
+	failure wittypes.Error
 	want    string
 }
 
@@ -324,12 +330,12 @@ func allocationCases() (cases []allocationCase) {
 			allocationCase{
 				name:    fixture.name + " invalid variant",
 				path:    fixture.path,
-				failure: wit.ErrorInvalid{Value: "bad hint"},
+				failure: wittypes.ErrorInvalid{Value: "bad hint"},
 			},
 			allocationCase{
 				name:    fixture.name + " unavailable variant",
 				path:    fixture.path,
-				failure: wit.ErrorUnavailable{Value: "folders"},
+				failure: wittypes.ErrorUnavailable{Value: "folders"},
 			},
 		)
 	}
@@ -339,7 +345,7 @@ func allocationCases() (cases []allocationCase) {
 func requireAllocation(
 	t *testing.T,
 	path string,
-	failure wit.Error,
+	failure wittypes.Error,
 	want string,
 ) {
 	t.Helper()

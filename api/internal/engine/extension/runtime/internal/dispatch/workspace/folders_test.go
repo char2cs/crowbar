@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,10 +17,10 @@ type foldersSpy struct{ calls []string }
 
 func (spy *foldersSpy) Upsert(
 	context.Context,
-	wit.FolderSpec,
+	wittypes.FolderSpec,
 	*uint64,
 ) (
-	result wit.Result[wit.Folder, wit.Error],
+	result witabi.Result[wittypes.Folder, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Upsert")
@@ -30,7 +32,7 @@ func (spy *foldersSpy) Remove(
 	string,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Remove")
@@ -41,7 +43,7 @@ func (spy *foldersSpy) List(
 	context.Context,
 	string,
 ) (
-	result wit.Result[[]wit.Folder, wit.Error],
+	result witabi.Result[[]wittypes.Folder, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "List")
@@ -53,7 +55,7 @@ func (spy *foldersSpy) AllocatePath(
 	string,
 	string,
 ) (
-	result wit.Result[string, wit.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "AllocatePath")
@@ -64,7 +66,7 @@ func (spy *foldersSpy) PutIcon(
 	context.Context,
 	[]uint8,
 ) (
-	result wit.Result[string, wit.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "PutIcon")
@@ -77,7 +79,7 @@ func (spy *foldersSpy) SetIgnorePatterns(
 	string,
 	[]string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "SetIgnorePatterns")
@@ -90,7 +92,7 @@ func TestCtxFoldersForwardsToTheImportsOnTheContext(t *testing.T) {
 		call func(ctx context.Context) error
 	}{
 		{name: "Upsert", call: func(ctx context.Context) error {
-			_, err := ctxFolders{resolve: scope.From}.Upsert(ctx, *new(wit.FolderSpec), nil)
+			_, err := ctxFolders{resolve: scope.From}.Upsert(ctx, *new(wittypes.FolderSpec), nil)
 			return err
 		}},
 		{name: "Remove", call: func(ctx context.Context) error {

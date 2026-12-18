@@ -5,19 +5,19 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/owned/internal/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
 )
 
 type child struct {
-	wit.ProcessChild
+	witprocess.Child
 	ledger lease.Ledger
 }
 
 func (owned *child) Drop(ctx context.Context) (err error) {
 	owned.ledger.Forget(owned)
-	return owned.ProcessChild.Drop(ctx)
+	return owned.Child.Drop(ctx)
 }
 
 func (owned *child) Release(ctx context.Context) (err error) {
-	return errors.Join(owned.Kill(ctx), owned.ProcessChild.Drop(ctx))
+	return errors.Join(owned.Kill(ctx), owned.Child.Drop(ctx))
 }

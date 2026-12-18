@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 )
 
 type migrateTrace struct{ steps []string }
@@ -64,10 +64,10 @@ func (s traceSwap) Restore(
 
 func TestMigrate(t *testing.T) {
 	errSwap := errors.New("pointer locked")
-	guestNo := wit.Result[wit.Unit, string]{Err: "bad schema", Failed: true}
+	guestNo := witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
 	tests := []struct {
 		name     string
-		result   wit.Result[wit.Unit, string]
+		result   witabi.Result[witabi.Unit, string]
 		callErr  error
 		swap     traceSwap
 		steps    []string
@@ -122,7 +122,7 @@ func TestMigrate(t *testing.T) {
 
 func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	trace := &migrateTrace{}
-	instance := &fakeInstance{results: []any{wit.Result[wit.Unit, string]{}}}
+	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
 	migrator := newContract().Migrator(tracePool{trace}, traceStorage{trace}, traceSwap{trace: trace})
 
 	_, err := migrator.Migrate(context.Background(), contract.ExportMigrateRequest{Extension: "git", From: 3, Instance: instance})

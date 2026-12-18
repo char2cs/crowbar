@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -16,7 +18,7 @@ type migrationSpy struct{ calls []string }
 func (spy *migrationSpy) Handoff(
 	context.Context,
 ) (
-	result wit.Result[[]wit.Tuple2[string, []uint8], wit.Error],
+	result witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Handoff")

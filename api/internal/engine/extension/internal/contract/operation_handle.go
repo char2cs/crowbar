@@ -6,7 +6,9 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const handleFailure = "contract: operation %s: %s: %w"
@@ -67,15 +69,15 @@ func (h *operationHandle) Cancelled(
 
 func (h *operationHandle) Finish(
 	ctx context.Context,
-	outcome wit.OperationsOutcome,
+	outcome witoperations.Outcome,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	if err = h.live(ctx); err != nil {
-		return importResult(wit.Unit{}, err), nil
+		return importResult(witabi.Unit{}, err), nil
 	}
-	return importResult(wit.Unit{}, h.finish(ctx, outcome)), nil
+	return importResult(witabi.Unit{}, h.finish(ctx, outcome)), nil
 }
 
 func (h *operationHandle) live(
@@ -93,12 +95,12 @@ func (h *operationHandle) live(
 
 func (h *operationHandle) finish(
 	ctx context.Context,
-	outcome wit.OperationsOutcome,
+	outcome witoperations.Outcome,
 ) error {
-	if failure, failed := outcome.(wit.OperationsOutcomeFailed); failed {
+	if failure, failed := outcome.(witoperations.OutcomeFailed); failed {
 		return h.ports.Finisher.Fail(ctx, h.id, failure.Value)
 	}
-	succeeded, _ := outcome.(wit.OperationsOutcomeSucceeded)
+	succeeded, _ := outcome.(witoperations.OutcomeSucceeded)
 	return h.ports.Finisher.Succeed(ctx, h.id, text(succeeded.Value))
 }
 

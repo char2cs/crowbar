@@ -5,7 +5,8 @@ package roundtrip
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 type eventsFake struct{ v *Verifier }
@@ -15,7 +16,7 @@ func (f eventsFake) Emit(
 	name string,
 	payload string,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	return replyUnit(f.v, "events.emit", []string{name, payload}, []string{"name", "{}"})

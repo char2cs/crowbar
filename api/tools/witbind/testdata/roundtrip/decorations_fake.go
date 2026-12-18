@@ -5,87 +5,88 @@ package roundtrip
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 type decorationsFake struct{ v *Verifier }
 
-func AllTones() []bindings.Tone {
-	return []bindings.Tone{
-		bindings.ToneNeutral,
-		bindings.ToneMuted,
-		bindings.TonePositive,
-		bindings.ToneNegative,
-		bindings.ToneWarning,
-		bindings.ToneAccent,
+func AllTones() []rttypes.Tone {
+	return []rttypes.Tone{
+		rttypes.ToneNeutral,
+		rttypes.ToneMuted,
+		rttypes.TonePositive,
+		rttypes.ToneNegative,
+		rttypes.ToneWarning,
+		rttypes.ToneAccent,
 	}
 }
 
-func decorationList() []bindings.Decoration {
-	return []bindings.Decoration{
-		bindings.DecorationSubtitle{Value: bindings.Subtitle{
-			Segments: []bindings.Segment{
-				{Text: "a", Tone: bindings.TonePositive, Mono: true},
-				{Text: "b", Tone: bindings.ToneMuted},
+func decorationList() []rttypes.Decoration {
+	return []rttypes.Decoration{
+		rttypes.DecorationSubtitle{Value: rttypes.Subtitle{
+			Segments: []rttypes.Segment{
+				{Text: "a", Tone: rttypes.TonePositive, Mono: true},
+				{Text: "b", Tone: rttypes.ToneMuted},
 			},
 			Priority: -5,
 		}},
-		bindings.DecorationBadge{Value: bindings.Badge{
+		rttypes.DecorationBadge{Value: rttypes.Badge{
 			Icon:    ptr("i"),
-			Tone:    bindings.ToneNegative,
+			Tone:    rttypes.ToneNegative,
 			Tooltip: ptr("tip"),
 			Lead:    true,
 		}},
-		bindings.DecorationChip{Value: bindings.Chip{
-			Segments: []bindings.Segment{{Text: "c", Tone: bindings.ToneNeutral}},
+		rttypes.DecorationChip{Value: rttypes.Chip{
+			Segments: []rttypes.Segment{{Text: "c", Tone: rttypes.ToneNeutral}},
 			Action:   ptr("act"),
 		}},
-		bindings.DecorationNotice{Value: bindings.Notice{
+		rttypes.DecorationNotice{Value: rttypes.Notice{
 			Text:   "n",
-			Tone:   bindings.ToneWarning,
+			Tone:   rttypes.ToneWarning,
 			TurnId: ptr("turn"),
-			Params: []bindings.Tuple2[string, string]{pair("p", "q")},
+			Params: []rtabi.Tuple2[string, string]{pair("p", "q")},
 		}},
-		bindings.DecorationActions{Value: []bindings.ActionState{
-			{Id: "one", Enabled: true, Checked: ptr(false), Label: ptr("label"), Params: []bindings.Tuple2[string, string]{}},
-			{Id: "two", Params: []bindings.Tuple2[string, string]{}},
+		rttypes.DecorationActions{Value: []rttypes.ActionState{
+			{Id: "one", Enabled: true, Checked: ptr(false), Label: ptr("label"), Params: []rtabi.Tuple2[string, string]{}},
+			{Id: "two", Params: []rtabi.Tuple2[string, string]{}},
 		}},
 	}
 }
 
 func (f decorationsFake) Get(
 	_ context.Context,
-	target bindings.Target,
+	target rttypes.Target,
 	surface string,
 ) (
-	[]bindings.Decoration,
+	[]rttypes.Decoration,
 	error,
 ) {
-	f.v.matches("decorations.get", []any{target, surface}, []any{bindings.TargetPanel{Value: "p"}, "surface"})
+	f.v.matches("decorations.get", []any{target, surface}, []any{rttypes.TargetPanel{Value: "p"}, "surface"})
 	return decorationList(), nil
 }
 
 func (f decorationsFake) Set(
 	_ context.Context,
-	target bindings.Target,
+	target rttypes.Target,
 	surface string,
-	items []bindings.Decoration,
+	items []rttypes.Decoration,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	got := []any{target, surface, items}
-	want := []any{bindings.TargetFile{Value: pair("a", "b")}, "surface", decorationList()}
+	want := []any{rttypes.TargetFile{Value: pair("a", "b")}, "surface", decorationList()}
 	return replyUnit(f.v, "decorations.set", got, want)
 }
 
 func (f decorationsFake) Clear(
 	_ context.Context,
-	target bindings.Target,
+	target rttypes.Target,
 	surface string,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
-	return replyUnit(f.v, "decorations.clear", []any{target, surface}, []any{bindings.TargetSpace{Value: "s"}, "surface"})
+	return replyUnit(f.v, "decorations.clear", []any{target, surface}, []any{rttypes.TargetSpace{Value: "s"}, "surface"})
 }

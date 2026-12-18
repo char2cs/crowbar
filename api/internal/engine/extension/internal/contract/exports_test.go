@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type recordedCall struct {
@@ -70,9 +70,9 @@ func wiredArg(
 	t *testing.T,
 	call recordedCall,
 	index int,
-) wit.Context {
+) wittypes.Context {
 	t.Helper()
-	wired, isContext := call.args[index].(wit.Context)
+	wired, isContext := call.args[index].(wittypes.Context)
 	require.True(t, isContext)
 	return wired
 }

@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func (s *Slot) run(
@@ -23,7 +23,7 @@ func (s *Slot) settle(
 	ctx context.Context,
 	index int,
 	item planned,
-	items []wit.SlotItem,
+	items []wittypes.SlotItem,
 	err error,
 ) settled {
 	answered := Contribution{Extension: item.extension, Status: failureStatus(err)}
@@ -49,13 +49,13 @@ func failureStatus(
 }
 
 func firstFooter(
-	items []wit.SlotItem,
+	items []wittypes.SlotItem,
 ) (
-	footer wit.Footer,
+	footer wittypes.Footer,
 	found bool,
 ) {
 	for _, item := range items {
-		if shown, isFooter := item.(wit.SlotItemFooter); isFooter {
+		if shown, isFooter := item.(wittypes.SlotItemFooter); isFooter {
 			return shown.Value, true
 		}
 	}

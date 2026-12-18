@@ -5,25 +5,25 @@ package roundtrip
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtwallclock "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/wallclock"
 )
 
 type wallClockFake struct {
-	now        bindings.WallClockDatetime
-	resolution bindings.WallClockDatetime
+	now        rtwallclock.Datetime
+	resolution rtwallclock.Datetime
 }
 
 func newWallClockFake() wallClockFake {
 	return wallClockFake{
-		now:        bindings.WallClockDatetime{Seconds: uint64(1)<<40 | 9, Nanoseconds: 999},
-		resolution: bindings.WallClockDatetime{Nanoseconds: 1},
+		now:        rtwallclock.Datetime{Seconds: uint64(1)<<40 | 9, Nanoseconds: 999},
+		resolution: rtwallclock.Datetime{Nanoseconds: 1},
 	}
 }
 
 func (c wallClockFake) Now(
 	_ context.Context,
 ) (
-	bindings.WallClockDatetime,
+	rtwallclock.Datetime,
 	error,
 ) {
 	return c.now, nil
@@ -32,7 +32,7 @@ func (c wallClockFake) Now(
 func (c wallClockFake) Resolution(
 	_ context.Context,
 ) (
-	bindings.WallClockDatetime,
+	rtwallclock.Datetime,
 	error,
 ) {
 	return c.resolution, nil

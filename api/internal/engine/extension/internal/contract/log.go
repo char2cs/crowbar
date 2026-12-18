@@ -6,7 +6,9 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -37,7 +39,7 @@ func (l *Log) Dropped() uint64 {
 
 func (l *Log) Write(
 	ctx context.Context,
-	level wit.LogLevel,
+	level witlog.Level,
 	msg string,
 ) (
 	err error,
@@ -55,7 +57,7 @@ func (l *Log) Write(
 
 func (l *Log) Status(
 	ctx context.Context,
-	lines []wit.Tuple2[wit.Tone, string],
+	lines []witabi.Tuple2[wittypes.Tone, string],
 ) (
 	err error,
 ) {
@@ -70,14 +72,14 @@ func (l *Log) Status(
 }
 
 func slogLevel(
-	level wit.LogLevel,
+	level witlog.Level,
 ) slog.Level {
 	switch level {
-	case wit.LogLevelDebug:
+	case witlog.LevelDebug:
 		return slog.LevelDebug
-	case wit.LogLevelWarn:
+	case witlog.LevelWarn:
 		return slog.LevelWarn
-	case wit.LogLevelError:
+	case witlog.LevelError:
 		return slog.LevelError
 	}
 	return slog.LevelInfo

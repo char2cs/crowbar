@@ -3,23 +3,25 @@ package wrap
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget/internal/block"
 )
 
 type budgetNet struct {
-	wit.Net
+	witnet.Host
 	budget block.Suspender
 }
 
 func (net budgetNet) Fetch(
 	ctx context.Context,
-	req wit.NetRequest,
+	req witnet.Request,
 ) (
-	result wit.Result[wit.NetResponse, wit.Error],
+	result witabi.Result[witnet.Response, wittypes.Error],
 	err error,
 ) {
 	defer net.budget.Suspend(block.NetFetch)()
-	return net.Net.Fetch(ctx, req)
+	return net.Host.Fetch(ctx, req)
 }

@@ -15,7 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type fakeTimer struct {
@@ -197,7 +198,7 @@ func TestPermissionRoundTrip(t *testing.T) {
 			instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, fixture.path), host)
 			denied, err := act(ctx, instance, "denied", "")
 			require.NoError(t, err)
-			want := wit.ErrorDenied{Value: wit.DenialNeedsApproval{Value: denialScope}}
+			want := wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: denialScope}}
 			require.True(t, denied.Failed)
 			require.Equal(t, want, denied.Err)
 			require.Equal(t, int32(1), fs.reads.Load())
@@ -243,21 +244,21 @@ func TestGuestUsage(t *testing.T) {
 func TestWireTypesCarryAnActionCall(t *testing.T) {
 	cases := []struct {
 		name   string
-		origin wit.Origin
+		origin wittypes.Origin
 		id     string
 		want   string
 	}{
-		{name: "user origin", origin: wit.OriginUser{}, id: "ping", want: pingResult},
-		{name: "event origin", origin: wit.OriginEvent{Value: "fs.changed"}, id: "ping", want: pingResult},
+		{name: "user origin", origin: wittypes.OriginUser{}, id: "ping", want: pingResult},
+		{name: "event origin", origin: wittypes.OriginEvent{Value: "fs.changed"}, id: "ping", want: pingResult},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			instance := liveInstance(ctx, t)
-			value := wit.Context{SpaceId: testSpace, Origin: tc.origin}
+			value := wittypes.Context{SpaceId: testSpace, Origin: tc.origin}
 			results, err := instance.Call(ctx, "action", tc.id, value, "")
 			require.NoError(t, err)
-			result, isAction := results[0].(wit.Result[wit.ActionResult, wit.Error])
+			result, isAction := results[0].(witabi.Result[wittypes.ActionResult, wittypes.Error])
 			require.True(t, isAction)
 			require.False(t, result.Failed)
 			require.Equal(t, tc.want, result.Ok.Value)

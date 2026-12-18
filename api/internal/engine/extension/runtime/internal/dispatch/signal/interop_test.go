@@ -7,6 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -19,7 +22,7 @@ func (spy *interopSpy) Call(
 	string,
 	string,
 ) (
-	result wit.Result[string, wit.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Call")
@@ -40,7 +43,7 @@ func (spy *interopSpy) Available(
 func (spy *interopSpy) Catalogue(
 	context.Context,
 ) (
-	result []wit.InteropEntry,
+	result []witinterop.Entry,
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Catalogue")

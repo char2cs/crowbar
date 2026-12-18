@@ -6,16 +6,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestFoldersUpsertPathRule(t *testing.T) {
-	outside := wit.ErrorInvalid{Value: "invalid: folder path lies outside the Space root and the allocated directories"}
+	outside := wittypes.ErrorInvalid{Value: "invalid: folder path lies outside the Space root and the allocated directories"}
 	tests := []struct {
 		name    string
 		path    string
 		arrange []func(*world)
-		want    wit.Error
+		want    wittypes.Error
 	}{
 		{name: "inside the Space root", path: "/work/a"},
 		{name: "the Space root itself", path: "/work"},
@@ -24,7 +24,7 @@ func TestFoldersUpsertPathRule(t *testing.T) {
 		{name: "outside both", path: "/etc/passwd", want: outside},
 		{name: "a sibling sharing the root prefix", path: "/workshop", want: outside},
 		{name: "dot dot out of the root", path: "/work/../etc", want: outside},
-		{name: "relative", path: "work/a", want: wit.ErrorInvalid{Value: "invalid: folder path must be absolute"}},
+		{name: "relative", path: "work/a", want: wittypes.ErrorInvalid{Value: "invalid: folder path must be absolute"}},
 		{
 			name:    "a symlink inside the root pointing out",
 			path:    "/work/link/x",

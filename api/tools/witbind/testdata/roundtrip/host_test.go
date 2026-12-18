@@ -10,7 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 const (
@@ -37,7 +38,7 @@ func serve(
 	t *testing.T,
 	host *Host,
 	scenario string,
-) bindings.Result[string, bindings.Error] {
+) rtabi.Result[string, rttypes.Error] {
 	t.Helper()
 	result, err := host.Guest.Serve(context.Background(), serveIface, scenario, serveArgs, FullContext())
 	require.NoError(t, err)
@@ -52,14 +53,14 @@ func requireScenario(
 	host := newHost(t)
 	result := serve(t, host, scenario)
 	assert.Empty(t, host.Verifier.Failures())
-	assert.Equal(t, bindings.Result[string, bindings.Error]{Ok: serveDone}, result)
+	assert.Equal(t, rtabi.Result[string, rttypes.Error]{Ok: serveDone}, result)
 	return host
 }
 
 func TestHostServeUnknownScenario(t *testing.T) {
 	host := newHost(t)
 	assert.Equal(t,
-		bindings.Result[string, bindings.Error]{Err: bindings.ErrorNotFound{Value: "missing"}, Failed: true},
+		rtabi.Result[string, rttypes.Error]{Err: rttypes.ErrorNotFound{Value: "missing"}, Failed: true},
 		serve(t, host, "missing"),
 	)
 }
@@ -99,7 +100,7 @@ func TestHostTrapReturnsAsErrorAndEngineStaysUp(t *testing.T) {
 	defer func() { _ = fresh.Close(ctx) }()
 	result, err := fresh.Guest.Serve(ctx, serveIface, "spaces", serveArgs, FullContext())
 	require.NoError(t, err)
-	assert.Equal(t, bindings.Result[string, bindings.Error]{Ok: serveDone}, result)
+	assert.Equal(t, rtabi.Result[string, rttypes.Error]{Ok: serveDone}, result)
 }
 
 func TestLoadRejectsMissingWasm(t *testing.T) {

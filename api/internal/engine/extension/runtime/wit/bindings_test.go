@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 	"github.com/partite-ai/wacogo"
 	"github.com/stretchr/testify/require"
 )
@@ -13,19 +14,19 @@ type clockFake struct{}
 func (clockFake) Now(
 	context.Context,
 ) (
-	datetime WallClockDatetime,
+	datetime wallclock.Datetime,
 	err error,
 ) {
-	return WallClockDatetime{}, nil
+	return wallclock.Datetime{}, nil
 }
 
 func (clockFake) Resolution(
 	context.Context,
 ) (
-	datetime WallClockDatetime,
+	datetime wallclock.Datetime,
 	err error,
 ) {
-	return WallClockDatetime{}, nil
+	return wallclock.Datetime{}, nil
 }
 
 func TestBindingsCaller(t *testing.T) {

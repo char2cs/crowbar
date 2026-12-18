@@ -5,12 +5,15 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witsecret "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/secret"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
 
 type clockedSecret struct {
-	wit.Secret
+	witsecret.Host
 	clock *manualClock
 }
 
@@ -18,7 +21,7 @@ func (secret clockedSecret) Get(
 	_ context.Context,
 	_ string,
 ) (
-	result wit.Result[*string, wit.Error],
+	result witabi.Result[*string, wittypes.Error],
 	err error,
 ) {
 	secret.clock.Advance(wrappedCallDuration)
@@ -30,7 +33,7 @@ func (secret clockedSecret) Set(
 	_ string,
 	_ string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	secret.clock.Advance(wrappedCallDuration)
@@ -41,7 +44,7 @@ func (secret clockedSecret) Delete(
 	_ context.Context,
 	_ string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	secret.clock.Advance(wrappedCallDuration)
@@ -50,7 +53,7 @@ func (secret clockedSecret) Delete(
 
 func invokeSecret(
 	ctx context.Context,
-	secret wit.Secret,
+	secret witsecret.Host,
 	call string,
 ) (
 	err error,

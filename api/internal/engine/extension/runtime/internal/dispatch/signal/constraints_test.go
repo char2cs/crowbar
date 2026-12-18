@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,10 +17,10 @@ type constraintsSpy struct{ calls []string }
 
 func (spy *constraintsSpy) Set(
 	context.Context,
-	wit.Target,
-	[]wit.Constraint,
+	wittypes.Target,
+	[]wittypes.Constraint,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Set")
@@ -27,9 +29,9 @@ func (spy *constraintsSpy) Set(
 
 func (spy *constraintsSpy) Clear(
 	context.Context,
-	wit.Target,
+	wittypes.Target,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Clear")
@@ -42,11 +44,11 @@ func TestCtxConstraintsForwardsToTheImportsOnTheContext(t *testing.T) {
 		call func(ctx context.Context) error
 	}{
 		{name: "Set", call: func(ctx context.Context) error {
-			_, err := ctxConstraints{resolve: scope.From}.Set(ctx, *new(wit.Target), nil)
+			_, err := ctxConstraints{resolve: scope.From}.Set(ctx, *new(wittypes.Target), nil)
 			return err
 		}},
 		{name: "Clear", call: func(ctx context.Context) error {
-			_, err := ctxConstraints{resolve: scope.From}.Clear(ctx, *new(wit.Target))
+			_, err := ctxConstraints{resolve: scope.From}.Clear(ctx, *new(wittypes.Target))
 			return err
 		}},
 	}

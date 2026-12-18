@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestImportsWireEveryFailureKind(t *testing.T) {
@@ -21,23 +21,23 @@ func TestImportsWireEveryFailureKind(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
-		want wit.Error
+		want wittypes.Error
 	}{
-		{name: "refused", err: model.Denied{Denial: model.Refused{Reason: "nope"}}, want: wit.ErrorDenied{Value: wit.DenialRefused{Value: "nope"}}},
-		{name: "needs approval", err: needsApproval("fs:read"), want: wit.ErrorDenied{Value: wit.DenialNeedsApproval{Value: "fs:read"}}},
-		{name: "invalid", err: model.Invalid{Reason: "bad"}, want: wit.ErrorInvalid{Value: "bad"}},
-		{name: "unavailable", err: model.Unavailable{Reason: "no keychain"}, want: wit.ErrorUnavailable{Value: "no keychain"}},
-		{name: "not found", err: model.NotFound{What: "thing"}, want: wit.ErrorNotFound{Value: "thing"}},
-		{name: "failed", err: model.Failed{Reason: "broke"}, want: wit.ErrorFailed{Value: "broke"}},
-		{name: "cancelled", err: model.ErrCancelled, want: wit.ErrorCancelled{}},
-		{name: "context cancelled", err: context.Canceled, want: wit.ErrorCancelled{}},
-		{name: "timeout", err: model.ErrTimeout, want: wit.ErrorTimeout{}},
-		{name: "deadline", err: context.DeadlineExceeded, want: wit.ErrorTimeout{}},
-		{name: "full", err: model.ErrFull, want: wit.ErrorFull{}},
-		{name: "forbidden broker error", err: denied, want: wit.ErrorDenied{Value: wit.DenialRefused{Value: denied.Error()}}},
-		{name: "too large broker error", err: tooLarge, want: wit.ErrorInvalid{Value: tooLarge.Error()}},
-		{name: "missing broker program", err: missing, want: wit.ErrorNotFound{Value: missing.Error()}},
-		{name: "anything else", err: errors.New("boom"), want: wit.ErrorFailed{Value: "boom"}},
+		{name: "refused", err: model.Denied{Denial: model.Refused{Reason: "nope"}}, want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "nope"}}},
+		{name: "needs approval", err: needsApproval("fs:read"), want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs:read"}}},
+		{name: "invalid", err: model.Invalid{Reason: "bad"}, want: wittypes.ErrorInvalid{Value: "bad"}},
+		{name: "unavailable", err: model.Unavailable{Reason: "no keychain"}, want: wittypes.ErrorUnavailable{Value: "no keychain"}},
+		{name: "not found", err: model.NotFound{What: "thing"}, want: wittypes.ErrorNotFound{Value: "thing"}},
+		{name: "failed", err: model.Failed{Reason: "broke"}, want: wittypes.ErrorFailed{Value: "broke"}},
+		{name: "cancelled", err: model.ErrCancelled, want: wittypes.ErrorCancelled{}},
+		{name: "context cancelled", err: context.Canceled, want: wittypes.ErrorCancelled{}},
+		{name: "timeout", err: model.ErrTimeout, want: wittypes.ErrorTimeout{}},
+		{name: "deadline", err: context.DeadlineExceeded, want: wittypes.ErrorTimeout{}},
+		{name: "full", err: model.ErrFull, want: wittypes.ErrorFull{}},
+		{name: "forbidden broker error", err: denied, want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: denied.Error()}}},
+		{name: "too large broker error", err: tooLarge, want: wittypes.ErrorInvalid{Value: tooLarge.Error()}},
+		{name: "missing broker program", err: missing, want: wittypes.ErrorNotFound{Value: missing.Error()}},
+		{name: "anything else", err: errors.New("boom"), want: wittypes.ErrorFailed{Value: "boom"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

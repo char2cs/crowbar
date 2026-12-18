@@ -2,24 +2,27 @@
 
 package roundtrip
 
-import "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+import (
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
+)
 
-func followUps() map[string]*bindings.FollowUp {
-	followUp := func(value bindings.FollowUp) *bindings.FollowUp { return &value }
-	return map[string]*bindings.FollowUp{
+func followUps() map[string]*rttypes.FollowUp {
+	followUp := func(value rttypes.FollowUp) *rttypes.FollowUp { return &value }
+	return map[string]*rttypes.FollowUp{
 		"none": nil,
-		"open-ide-tab": followUp(bindings.FollowUpOpenIdeTab{
-			Value: bindings.Tuple2[string, []bindings.Tuple2[string, string]]{
+		"open-ide-tab": followUp(rttypes.FollowUpOpenIdeTab{
+			Value: rtabi.Tuple2[string, []rtabi.Tuple2[string, string]]{
 				F0: "diff",
-				F1: []bindings.Tuple2[string, string]{pair("a", "b")},
+				F1: []rtabi.Tuple2[string, string]{pair("a", "b")},
 			},
 		}),
-		"open-thread":     followUp(bindings.FollowUpOpenThread{Value: "t"}),
-		"enter-folder":    followUp(bindings.FollowUpEnterFolder{Value: "f"}),
-		"reveal-folder":   followUp(bindings.FollowUpRevealFolder{Value: "f"}),
-		"show-panel":      followUp(bindings.FollowUpShowPanel{Value: "p"}),
-		"open-new-thread": followUp(bindings.FollowUpOpenNewThread{Value: bindings.NewThreadOpen{Parent: "pk", Mode: "m"}}),
-		"attach":          followUp(bindings.FollowUpAttach{Value: pair("a", "b")}),
+		"open-thread":     followUp(rttypes.FollowUpOpenThread{Value: "t"}),
+		"enter-folder":    followUp(rttypes.FollowUpEnterFolder{Value: "f"}),
+		"reveal-folder":   followUp(rttypes.FollowUpRevealFolder{Value: "f"}),
+		"show-panel":      followUp(rttypes.FollowUpShowPanel{Value: "p"}),
+		"open-new-thread": followUp(rttypes.FollowUpOpenNewThread{Value: rttypes.NewThreadOpen{Parent: "pk", Mode: "m"}}),
+		"attach":          followUp(rttypes.FollowUpAttach{Value: pair("a", "b")}),
 	}
 }
 
@@ -36,6 +39,6 @@ func ActionIDs() []string {
 	}
 }
 
-func ActionResultFor(id string) bindings.ActionResult {
-	return bindings.ActionResult{Value: `{"ok":true}`, Then: followUps()[id]}
+func ActionResultFor(id string) rttypes.ActionResult {
+	return rttypes.ActionResult{Value: `{"ok":true}`, Then: followUps()[id]}
 }

@@ -2,7 +2,9 @@
 
 package roundtrip
 
-import "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+import (
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
+)
 
 const conflictRevision = uint64(1)<<40 | 7
 
@@ -24,20 +26,20 @@ func ErrorIDs() []string {
 func ErrorFor(
 	id string,
 ) (
-	bindings.Error,
+	rttypes.Error,
 	bool,
 ) {
-	errs := map[string]bindings.Error{
-		"denied-refused":        bindings.ErrorDenied{Value: bindings.DenialRefused{Value: "no"}},
-		"denied-needs-approval": bindings.ErrorDenied{Value: bindings.DenialNeedsApproval{Value: "fs"}},
-		"unavailable":           bindings.ErrorUnavailable{Value: "u"},
-		"invalid":               bindings.ErrorInvalid{Value: "i"},
-		"not-found":             bindings.ErrorNotFound{Value: "n"},
-		"conflict":              bindings.ErrorConflict{Value: conflictRevision},
-		"timeout":               bindings.ErrorTimeout{},
-		"cancelled":             bindings.ErrorCancelled{},
-		"failed":                bindings.ErrorFailed{Value: "f"},
-		"full":                  bindings.ErrorFull{},
+	errs := map[string]rttypes.Error{
+		"denied-refused":        rttypes.ErrorDenied{Value: rttypes.DenialRefused{Value: "no"}},
+		"denied-needs-approval": rttypes.ErrorDenied{Value: rttypes.DenialNeedsApproval{Value: "fs"}},
+		"unavailable":           rttypes.ErrorUnavailable{Value: "u"},
+		"invalid":               rttypes.ErrorInvalid{Value: "i"},
+		"not-found":             rttypes.ErrorNotFound{Value: "n"},
+		"conflict":              rttypes.ErrorConflict{Value: conflictRevision},
+		"timeout":               rttypes.ErrorTimeout{},
+		"cancelled":             rttypes.ErrorCancelled{},
+		"failed":                rttypes.ErrorFailed{Value: "f"},
+		"full":                  rttypes.ErrorFull{},
 	}
 	err, found := errs[id]
 	return err, found

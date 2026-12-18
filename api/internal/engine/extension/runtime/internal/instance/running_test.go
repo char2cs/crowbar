@@ -15,6 +15,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
+	witconstraints "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/constraints"
+	witdecorations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/decorations"
+	witevents "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/events"
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
+	witmigration "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/migration"
+	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	witsecret "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/secret"
+	witsettings "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/settings"
+	witspaces "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/spaces"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+	witthreads "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/threads"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	witwallclock "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 
 	"github.com/partite-ai/wacogo"
 	"github.com/stretchr/testify/require"
@@ -32,7 +52,7 @@ func fixtureNames() (names []string) {
 }
 
 type foldersFake struct {
-	wit.Folders
+	witfolders.Host
 	mu        sync.Mutex
 	allocated [][2]string
 }
@@ -42,18 +62,18 @@ func (fake *foldersFake) AllocatePath(
 	spaceID string,
 	hint string,
 ) (
-	result wit.Result[string, wit.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
 	fake.allocated = append(fake.allocated, [2]string{spaceID, hint})
-	return wit.Result[string, wit.Error]{Ok: "/allocated/" + hint}, nil
+	return witabi.Result[string, wittypes.Error]{Ok: "/allocated/" + hint}, nil
 }
 
 type fsFake struct {
-	wit.Fs
-	denial wit.Denial
+	witfs.Host
+	denial wittypes.Denial
 }
 
 func (fake fsFake) Read(
@@ -62,27 +82,27 @@ func (fake fsFake) Read(
 	uint64,
 	uint32,
 ) (
-	result wit.Result[[]uint8, wit.Error],
+	result witabi.Result[[]uint8, wittypes.Error],
 	err error,
 ) {
-	return wit.Result[[]uint8, wit.Error]{Failed: true, Err: wit.ErrorDenied{Value: fake.denial}}, nil
+	return witabi.Result[[]uint8, wittypes.Error]{Failed: true, Err: wittypes.ErrorDenied{Value: fake.denial}}, nil
 }
 
 type storageFake struct {
-	wit.Storage
+	witstorage.Host
 }
 
 func (storageFake) Get(
 	context.Context,
 	string,
 ) (
-	result wit.Result[*wit.StorageEntry, wit.Error],
+	result witabi.Result[*witstorage.Entry, wittypes.Error],
 	err error,
 ) {
 	values := make([]bool, 0)
 	position := len(values) + 1
 	_ = values[position]
-	return wit.Result[*wit.StorageEntry, wit.Error]{}, nil
+	return witabi.Result[*witstorage.Entry, wittypes.Error]{}, nil
 }
 
 type childFake struct {
@@ -97,7 +117,7 @@ type childFake struct {
 func (child *childFake) Read(
 	context.Context,
 ) (
-	result wit.Result[*wit.ProcessChunk, wit.Error],
+	result witabi.Result[*witprocess.Chunk, wittypes.Error],
 	err error,
 ) {
 	if child.entered != nil {
@@ -105,20 +125,20 @@ func (child *childFake) Read(
 		<-child.release
 	}
 	if child.reads == child.chunks {
-		return wit.Result[*wit.ProcessChunk, wit.Error]{}, nil
+		return witabi.Result[*witprocess.Chunk, wittypes.Error]{}, nil
 	}
 	child.reads++
-	var chunk wit.ProcessChunk = wit.ProcessChunkStdout{Value: []uint8{1}}
-	return wit.Result[*wit.ProcessChunk, wit.Error]{Ok: &chunk}, nil
+	var chunk witprocess.Chunk = witprocess.ChunkStdout{Value: []uint8{1}}
+	return witabi.Result[*witprocess.Chunk, wittypes.Error]{Ok: &chunk}, nil
 }
 
 func (child *childFake) Wait(
 	context.Context,
 ) (
-	result wit.Result[int32, wit.Error],
+	result witabi.Result[int32, wittypes.Error],
 	err error,
 ) {
-	return wit.Result[int32, wit.Error]{}, nil
+	return witabi.Result[int32, wittypes.Error]{}, nil
 }
 
 func (child *childFake) Kill(context.Context) (err error) {
@@ -137,12 +157,12 @@ type processFake struct {
 
 func (fake processFake) Run(
 	context.Context,
-	wit.ProcessCommand,
+	witprocess.Command,
 ) (
-	result wit.Result[wit.ProcessChild, wit.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
-	return wit.Result[wit.ProcessChild, wit.Error]{Ok: fake.child}, nil
+	return witabi.Result[witprocess.Child, wittypes.Error]{Ok: fake.child}, nil
 }
 
 type clockFake struct{}
@@ -150,19 +170,19 @@ type clockFake struct{}
 func (clockFake) Now(
 	context.Context,
 ) (
-	datetime wit.WallClockDatetime,
+	datetime witwallclock.Datetime,
 	err error,
 ) {
-	return wit.WallClockDatetime{}, nil
+	return witwallclock.Datetime{}, nil
 }
 
 func (clockFake) Resolution(
 	context.Context,
 ) (
-	datetime wit.WallClockDatetime,
+	datetime witwallclock.Datetime,
 	err error,
 ) {
-	return wit.WallClockDatetime{}, nil
+	return witwallclock.Datetime{}, nil
 }
 
 type randomFake struct{}
@@ -190,55 +210,55 @@ func withHostBasics(imports wit.Imports) wit.Imports {
 	imports.WallClock = clockFake{}
 	imports.Random = randomFake{}
 	if imports.Calls == nil {
-		imports.Calls = struct{ wit.Calls }{}
+		imports.Calls = struct{ witcalls.Host }{}
 	}
 	if imports.Constraints == nil {
-		imports.Constraints = struct{ wit.Constraints }{}
+		imports.Constraints = struct{ witconstraints.Host }{}
 	}
 	if imports.Decorations == nil {
-		imports.Decorations = struct{ wit.Decorations }{}
+		imports.Decorations = struct{ witdecorations.Host }{}
 	}
 	if imports.Events == nil {
-		imports.Events = struct{ wit.Events }{}
+		imports.Events = struct{ witevents.Host }{}
 	}
 	if imports.Folders == nil {
-		imports.Folders = struct{ wit.Folders }{}
+		imports.Folders = struct{ witfolders.Host }{}
 	}
 	if imports.Fs == nil {
-		imports.Fs = struct{ wit.Fs }{}
+		imports.Fs = struct{ witfs.Host }{}
 	}
 	if imports.Interop == nil {
-		imports.Interop = struct{ wit.Interop }{}
+		imports.Interop = struct{ witinterop.Host }{}
 	}
 	if imports.Log == nil {
-		imports.Log = struct{ wit.Log }{}
+		imports.Log = struct{ witlog.Host }{}
 	}
 	if imports.Migration == nil {
-		imports.Migration = struct{ wit.Migration }{}
+		imports.Migration = struct{ witmigration.Host }{}
 	}
 	if imports.Net == nil {
-		imports.Net = struct{ wit.Net }{}
+		imports.Net = struct{ witnet.Host }{}
 	}
 	if imports.Operations == nil {
-		imports.Operations = struct{ wit.Operations }{}
+		imports.Operations = struct{ witoperations.Host }{}
 	}
 	if imports.Process == nil {
-		imports.Process = struct{ wit.Process }{}
+		imports.Process = struct{ witprocess.Host }{}
 	}
 	if imports.Secret == nil {
-		imports.Secret = struct{ wit.Secret }{}
+		imports.Secret = struct{ witsecret.Host }{}
 	}
 	if imports.Settings == nil {
-		imports.Settings = struct{ wit.Settings }{}
+		imports.Settings = struct{ witsettings.Host }{}
 	}
 	if imports.Spaces == nil {
-		imports.Spaces = struct{ wit.Spaces }{}
+		imports.Spaces = struct{ witspaces.Host }{}
 	}
 	if imports.Storage == nil {
-		imports.Storage = struct{ wit.Storage }{}
+		imports.Storage = struct{ witstorage.Host }{}
 	}
 	if imports.Threads == nil {
-		imports.Threads = struct{ wit.Threads }{}
+		imports.Threads = struct{ witthreads.Host }{}
 	}
 	return imports
 }
@@ -314,15 +334,15 @@ func testAccount(
 	return account
 }
 
-func testContext() wit.Context {
-	return wit.Context{
+func testContext() wittypes.Context {
+	return wittypes.Context{
 		HostId:     "local",
 		SpaceId:    testSpaceID,
 		SpaceRoot:  "/space",
-		Origin:     wit.OriginAgent{Value: "claude"},
+		Origin:     wittypes.OriginAgent{Value: "claude"},
 		DeadlineMs: 1000,
 		TraceId:    "trace-1",
-		Params:     []wit.Tuple2[string, string]{{F0: "k", F1: "v"}},
+		Params:     []witabi.Tuple2[string, string]{{F0: "k", F1: "v"}},
 	}
 }
 
@@ -330,11 +350,11 @@ func actionOutcome(
 	tb testing.TB,
 	results []any,
 ) (
-	outcome wit.Result[wit.ActionResult, wit.Error],
+	outcome witabi.Result[wittypes.ActionResult, wittypes.Error],
 ) {
 	tb.Helper()
 	require.Len(tb, results, 1)
-	outcome, ok := results[0].(wit.Result[wit.ActionResult, wit.Error])
+	outcome, ok := results[0].(witabi.Result[wittypes.ActionResult, wittypes.Error])
 	require.True(tb, ok, "result is %T", results[0])
 	return outcome
 }
@@ -344,7 +364,7 @@ type actionCase struct {
 	id         string
 	values     string
 	wantValue  string
-	wantDenial wit.Denial
+	wantDenial wittypes.Denial
 }
 
 func verifyAction(
@@ -357,7 +377,7 @@ func verifyAction(
 	linker := newTestLoader(ctx, t)
 	module := compileFixture(ctx, t, linker, fixture)
 	folders := &foldersFake{}
-	denial := wit.DenialNeedsApproval{Value: "fs:read-write"}
+	denial := wittypes.DenialNeedsApproval{Value: "fs:read-write"}
 	instance := instantiateFixture(ctx, t, linker, module, wit.Imports{
 		Folders: folders,
 		Fs:      fsFake{denial: denial},
@@ -367,7 +387,7 @@ func verifyAction(
 	outcome := actionOutcome(t, results)
 	if tt.wantDenial != nil {
 		require.True(t, outcome.Failed)
-		require.Equal(t, wit.ErrorDenied{Value: tt.wantDenial}, outcome.Err)
+		require.Equal(t, wittypes.ErrorDenied{Value: tt.wantDenial}, outcome.Err)
 		return
 	}
 	require.False(t, outcome.Failed)
@@ -378,7 +398,7 @@ func verifyAction(
 }
 
 func TestInstanceCallActionReturnsTypedResults(t *testing.T) {
-	denial := wit.DenialNeedsApproval{Value: "fs:read-write"}
+	denial := wittypes.DenialNeedsApproval{Value: "fs:read-write"}
 	tests := []actionCase{
 		{name: "echo", id: "plain", wantValue: "plain"},
 		{name: "host result flows back", id: "allocate", values: "repo", wantValue: "/allocated/repo"},
@@ -406,34 +426,34 @@ func TestInstanceCallEveryExport(t *testing.T) {
 	module := compileFixture(ctx, t, linker, rustFixture)
 	instance := instantiateFixture(ctx, t, linker, module, wit.Imports{})
 	value := testContext()
-	toolDone := wit.ToolOutcomeDone{Value: wit.ToolResult{Text: "tool", Images: []wit.Tuple2[string, []uint8]{}}}
+	toolDone := wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "tool", Images: []witabi.Tuple2[string, []uint8]{}}}
 	tests := []struct {
 		name string
 		args []any
 		want []any
 	}{
-		{name: "activate", args: []any{value}, want: []any{wit.Result[wit.Unit, string]{}}},
+		{name: "activate", args: []any{value}, want: []any{witabi.Result[witabi.Unit, string]{}}},
 		{name: "deactivate", want: []any{}},
-		{name: "migrate", args: []any{uint32(1)}, want: []any{wit.Result[wit.Unit, string]{}}},
+		{name: "migrate", args: []any{uint32(1)}, want: []any{witabi.Result[witabi.Unit, string]{}}},
 		{
 			name: "on-event",
 			args: []any{"id", "name", "{}", value},
-			want: []any{wit.Result[wit.Unit, wit.Error]{}},
+			want: []any{witabi.Result[witabi.Unit, wittypes.Error]{}},
 		},
 		{
 			name: "slot",
-			args: []any{"files", []wit.Context{value, value}},
-			want: []any{[][]wit.SlotItem{{}, {}}},
+			args: []any{"files", []wittypes.Context{value, value}},
+			want: []any{[][]wittypes.SlotItem{{}, {}}},
 		},
 		{
 			name: "mcp-call",
 			args: []any{"tool", "{}", value},
-			want: []any{wit.Result[wit.ToolOutcome, wit.Error]{Ok: toolDone}},
+			want: []any{witabi.Result[wittypes.ToolOutcome, wittypes.Error]{Ok: toolDone}},
 		},
 		{
 			name: "serve",
 			args: []any{"iface", "fn", "{}", value},
-			want: []any{wit.Result[string, wit.Error]{Ok: "null"}},
+			want: []any{witabi.Result[string, wittypes.Error]{Ok: "null"}},
 		},
 	}
 	for _, tt := range tests {
@@ -498,11 +518,11 @@ func TestInstanceCloseReleasesOnlyItsOwnHandles(t *testing.T) {
 		Operations: operationsFake{operation: operation},
 	})
 	second := instantiateFixture(ctx, t, linker, module, wit.Imports{Process: processFake{child: surviving}})
-	_, err := first.imports.Process.Run(ctx, wit.ProcessCommand{})
+	_, err := first.imports.Process.Run(ctx, witprocess.Command{})
 	require.NoError(t, err)
 	_, err = first.imports.Operations.Start(ctx, "kind", "label", nil, nil)
 	require.NoError(t, err)
-	_, err = second.imports.Process.Run(ctx, wit.ProcessCommand{})
+	_, err = second.imports.Process.Run(ctx, witprocess.Command{})
 	require.NoError(t, err)
 	require.NoError(t, first.Close(ctx))
 	require.False(t, first.Held())
@@ -523,7 +543,7 @@ func TestInstanceCrashReleasesItsHandles(t *testing.T) {
 		Process: processFake{child: child},
 		Storage: storageFake{},
 	})
-	_, err := crashing.imports.Process.Run(ctx, wit.ProcessCommand{})
+	_, err := crashing.imports.Process.Run(ctx, witprocess.Command{})
 	require.NoError(t, err)
 	_, err = crashing.Call(ctx, "action", "panic-import", testContext(), "")
 	var crashed *crash.Error
@@ -627,7 +647,7 @@ func verifyEcho(
 	value.TraceId = hint
 	value.DeadlineMs = deadline
 	value.Origin = fuzzOrigin(origin, hint)
-	value.Params = []wit.Tuple2[string, string]{{F0: id, F1: hint}}
+	value.Params = []witabi.Tuple2[string, string]{{F0: id, F1: hint}}
 	echoed := "echo:" + id
 	results, err := instance.Call(ctx, "action", echoed, value, hint)
 	require.NoError(t, err)
@@ -640,21 +660,21 @@ func fuzzOrigin(
 	selector uint8,
 	text string,
 ) (
-	origin wit.Origin,
+	origin wittypes.Origin,
 ) {
 	switch selector % 4 {
 	case 0:
-		return wit.OriginUser{}
+		return wittypes.OriginUser{}
 	case 1:
-		return wit.OriginAgent{Value: text}
+		return wittypes.OriginAgent{Value: text}
 	case 2:
-		return wit.OriginEvent{Value: text}
+		return wittypes.OriginEvent{Value: text}
 	}
-	return wit.OriginPage{Value: text}
+	return wittypes.OriginPage{Value: text}
 }
 
 type operationFake struct {
-	wit.OperationsOperation
+	witoperations.Operation
 	drops int
 }
 
@@ -664,7 +684,7 @@ func (operation *operationFake) Drop(context.Context) (err error) {
 }
 
 type operationsFake struct {
-	wit.Operations
+	witoperations.Host
 	operation *operationFake
 }
 
@@ -675,8 +695,8 @@ func (fake operationsFake) Start(
 	*string,
 	*string,
 ) (
-	result wit.Result[wit.OperationsOperation, wit.Error],
+	result witabi.Result[witoperations.Operation, wittypes.Error],
 	err error,
 ) {
-	return wit.Result[wit.OperationsOperation, wit.Error]{Ok: fake.operation}, nil
+	return witabi.Result[witoperations.Operation, wittypes.Error]{Ok: fake.operation}, nil
 }

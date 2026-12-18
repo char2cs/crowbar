@@ -8,26 +8,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func drawing(
 	thread domain.ThreadID,
-) wit.FolderSpec {
+) wittypes.FolderSpec {
 	spec := readySpec(repoKey, "/work/a")
 	spec.ForThread = ptr(string(thread))
 	return spec
 }
 
 func TestFoldersUpsertForThreadRule(t *testing.T) {
-	foreign := wit.ErrorInvalid{Value: "invalid: for-thread names a thread this call may not draw"}
+	foreign := wittypes.ErrorInvalid{Value: "invalid: for-thread names a thread this call may not draw"}
 	drawn := withFolders(storedFolder(repoKey, "/work/a", folder.Ready(), threadOne))
 	tests := []struct {
 		name    string
 		thread  domain.ThreadID
 		arrange []func(*world)
 		context func(*model.Context)
-		want    wit.Error
+		want    wittypes.Error
 	}{
 		{
 			name:    "the pending thread of the new-thread submit",
@@ -54,7 +54,7 @@ func TestFoldersUpsertForThreadRule(t *testing.T) {
 			thread:  threadTwo,
 			arrange: []func(*world){drawn},
 			context: func(built *model.Context) { built.PendingThreadID = threadTwo },
-			want:    wit.ErrorInvalid{Value: "invalid: for-thread is write-once"},
+			want:    wittypes.ErrorInvalid{Value: "invalid: for-thread is write-once"},
 		},
 	}
 	for _, tt := range tests {

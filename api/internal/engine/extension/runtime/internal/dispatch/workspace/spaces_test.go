@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +19,7 @@ func (spy *spacesSpy) Get(
 	context.Context,
 	string,
 ) (
-	result wit.Result[wit.SpaceInfo, wit.Error],
+	result witabi.Result[wittypes.SpaceInfo, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Get")
@@ -27,7 +29,7 @@ func (spy *spacesSpy) Get(
 func (spy *spacesSpy) List(
 	context.Context,
 ) (
-	result []wit.SpaceInfo,
+	result []wittypes.SpaceInfo,
 	err error,
 ) {
 	spy.calls = append(spy.calls, "List")

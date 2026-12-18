@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,9 +18,9 @@ type clockedNet struct {
 
 func (net clockedNet) Fetch(
 	_ context.Context,
-	_ wit.NetRequest,
+	_ witnet.Request,
 ) (
-	result wit.Result[wit.NetResponse, wit.Error],
+	result witabi.Result[witnet.Response, wittypes.Error],
 	err error,
 ) {
 	net.clock.Advance(wrappedCallDuration)
@@ -34,7 +37,7 @@ func TestBudgetNet(t *testing.T) {
 			ctx context.Context,
 			wrapped wit.Imports,
 		) error {
-			_, err := wrapped.Net.Fetch(ctx, wit.NetRequest{})
+			_, err := wrapped.Net.Fetch(ctx, witnet.Request{})
 			return err
 		},
 	)

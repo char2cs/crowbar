@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witwallclock "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 
 	"github.com/stretchr/testify/require"
 )
@@ -16,7 +17,7 @@ type wallClockSpy struct{ calls []string }
 func (spy *wallClockSpy) Now(
 	context.Context,
 ) (
-	result wit.WallClockDatetime,
+	result witwallclock.Datetime,
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Now")
@@ -26,7 +27,7 @@ func (spy *wallClockSpy) Now(
 func (spy *wallClockSpy) Resolution(
 	context.Context,
 ) (
-	result wit.WallClockDatetime,
+	result witwallclock.Datetime,
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Resolution")

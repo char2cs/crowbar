@@ -7,6 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -19,7 +22,7 @@ func (spy *fsSpy) Read(
 	uint64,
 	uint32,
 ) (
-	result wit.Result[[]uint8, wit.Error],
+	result witabi.Result[[]uint8, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Read")
@@ -31,7 +34,7 @@ func (spy *fsSpy) Write(
 	string,
 	[]uint8,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Write")
@@ -42,7 +45,7 @@ func (spy *fsSpy) List(
 	context.Context,
 	string,
 ) (
-	result wit.Result[[]wit.FsEntry, wit.Error],
+	result witabi.Result[[]witfs.Entry, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "List")
@@ -53,7 +56,7 @@ func (spy *fsSpy) Stat(
 	context.Context,
 	string,
 ) (
-	result wit.Result[wit.FsEntry, wit.Error],
+	result witabi.Result[witfs.Entry, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Stat")
@@ -63,9 +66,9 @@ func (spy *fsSpy) Stat(
 func (spy *fsSpy) Remove(
 	context.Context,
 	string,
-	wit.FsDepth,
+	witfs.Depth,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Remove")
@@ -77,7 +80,7 @@ func (spy *fsSpy) Rename(
 	string,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Rename")
@@ -88,7 +91,7 @@ func (spy *fsSpy) Mkdir(
 	context.Context,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Mkdir")
@@ -117,7 +120,7 @@ func TestCtxFsForwardsToTheImportsOnTheContext(t *testing.T) {
 			return err
 		}},
 		{name: "Remove", call: func(ctx context.Context) error {
-			_, err := ctxFs{resolve: scope.From}.Remove(ctx, "", *new(wit.FsDepth))
+			_, err := ctxFs{resolve: scope.From}.Remove(ctx, "", *new(witfs.Depth))
 			return err
 		}},
 		{name: "Rename", call: func(ctx context.Context) error {

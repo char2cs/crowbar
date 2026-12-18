@@ -6,19 +6,19 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestFoldersWireState(t *testing.T) {
 	tests := []struct {
 		name   string
-		state  wit.FolderState
+		state  wittypes.FolderState
 		stored folder.State
-		back   wit.FolderState
+		back   wittypes.FolderState
 	}{
-		{name: "ready", state: wit.FolderStateReady{}, stored: folder.Ready(), back: wit.FolderStateReady{}},
-		{name: "busy keeps the operation, not the label", state: wit.FolderStateBusy{Value: "Cloning"}, stored: folder.Busy(openedOp), back: wit.FolderStateBusy{}},
-		{name: "failed keeps the reason", state: wit.FolderStateFailed{Value: "boom"}, stored: folder.Failed("boom"), back: wit.FolderStateFailed{Value: "boom"}},
+		{name: "ready", state: wittypes.FolderStateReady{}, stored: folder.Ready(), back: wittypes.FolderStateReady{}},
+		{name: "busy keeps the operation, not the label", state: wittypes.FolderStateBusy{Value: "Cloning"}, stored: folder.Busy(openedOp), back: wittypes.FolderStateBusy{}},
+		{name: "failed keeps the reason", state: wittypes.FolderStateFailed{Value: "boom"}, stored: folder.Failed("boom"), back: wittypes.FolderStateFailed{Value: "boom"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -44,5 +44,5 @@ func TestFoldersWireStateRefusesAnUnknownState(t *testing.T) {
 	result, err := w.api().Upsert(w.userCtx(t), spec, nil)
 
 	require.NoError(t, err)
-	require.Equal(t, wit.ErrorInvalid{Value: "invalid: unknown folder state"}, wiredError(t, result.Err))
+	require.Equal(t, wittypes.ErrorInvalid{Value: "invalid: unknown folder state"}, wiredError(t, result.Err))
 }

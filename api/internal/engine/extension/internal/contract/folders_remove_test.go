@@ -8,13 +8,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func refused(
 	reason string,
-) wit.Error {
-	return wit.ErrorDenied{Value: wit.DenialRefused{Value: reason}}
+) wittypes.Error {
+	return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: reason}}
 }
 
 func workAExists() func(*world) {
@@ -31,7 +31,7 @@ func TestFoldersRemoveRule(t *testing.T) {
 		name    string
 		arrange []func(*world)
 		origin  func(*testing.T) domain.Origin
-		want    wit.Error
+		want    wittypes.Error
 		removed int
 	}{
 		{
@@ -67,7 +67,7 @@ func TestFoldersRemoveRule(t *testing.T) {
 			name:    "a folder whose path exists and that holds threads",
 			arrange: []func(*world){withFolders(ready), workAExists(), withThreads(model.ThreadInfo{ID: threadOne})},
 			origin:  userOrigin,
-			want:    wit.ErrorInvalid{Value: "invalid: folder still holds threads: delete them first"},
+			want:    wittypes.ErrorInvalid{Value: "invalid: folder still holds threads: delete them first"},
 		},
 		{
 			name:    "a folder whose path is gone that holds threads",
@@ -107,5 +107,5 @@ func TestFoldersRemoveReportsAStoreFailure(t *testing.T) {
 	result, err := w.api().Remove(w.userCtx(t), spaceID, repoKey)
 
 	require.NoError(t, err)
-	require.Equal(t, wit.ErrorFailed{Value: "contract: folders remove repo:/work/a: failed: disk"}, wiredError(t, result.Err))
+	require.Equal(t, wittypes.ErrorFailed{Value: "contract: folders remove repo:/work/a: failed: disk"}, wiredError(t, result.Err))
 }

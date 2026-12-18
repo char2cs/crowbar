@@ -9,7 +9,7 @@ roundtrip: bindings guest.wasm
 	cd $(API) && go test -race -count=1 -tags 'noEmbed roundtrip' ./tools/witbind/testdata/roundtrip
 
 bindings:
-	cd $(API) && go run -tags noEmbed ./tools/witbind -wit wit/crowbar-extension@1 -out tools/witbind/testdata/roundtrip/bindings -pkg bindings
+	cd $(API) && go run -tags noEmbed ./tools/witbind -wit wit/crowbar-extension@1 -out tools/witbind/testdata/roundtrip/bindings -pkg bindings -import github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings
 
 guest: guest.wasm
 

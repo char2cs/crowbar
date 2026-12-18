@@ -7,16 +7,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const createImport = "threads.create"
 
 func (t *Threads) Create(
 	ctx context.Context,
-	wired wit.ThreadSpec,
+	wired wittypes.ThreadSpec,
 ) (
-	result wit.Result[string, wit.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	return importResult(t.create(ctx, modelThreadSpec(wired))), nil

@@ -7,7 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -35,7 +37,7 @@ func (f *Fsimport) Read(
 	offset uint64,
 	length uint32,
 ) (
-	result wit.Result[[]uint8, wit.Error],
+	result witabi.Result[[]uint8, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.reading(ctx)
@@ -57,12 +59,12 @@ func (f *Fsimport) Write(
 	path string,
 	data []uint8,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return brokerFailed[wit.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
 	return unit(f.broker.Write(scope, path, data)), nil
 }
@@ -71,18 +73,18 @@ func (f *Fsimport) List(
 	ctx context.Context,
 	path string,
 ) (
-	result wit.Result[[]wit.FsEntry, wit.Error],
+	result witabi.Result[[]witfs.Entry, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return brokerFailed[[]wit.FsEntry](err), nil
+		return brokerFailed[[]witfs.Entry](err), nil
 	}
 	entries, err := f.broker.List(scope, path)
 	if err != nil {
-		return brokerFailed[[]wit.FsEntry](err), nil
+		return brokerFailed[[]witfs.Entry](err), nil
 	}
-	wired := make([]wit.FsEntry, 0, len(entries))
+	wired := make([]witfs.Entry, 0, len(entries))
 	for _, entry := range entries {
 		wired = append(wired, wireEntry(entry))
 	}
@@ -93,16 +95,16 @@ func (f *Fsimport) Stat(
 	ctx context.Context,
 	path string,
 ) (
-	result wit.Result[wit.FsEntry, wit.Error],
+	result witabi.Result[witfs.Entry, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return brokerFailed[wit.FsEntry](err), nil
+		return brokerFailed[witfs.Entry](err), nil
 	}
 	entry, err := f.broker.Stat(scope, path)
 	if err != nil {
-		return brokerFailed[wit.FsEntry](err), nil
+		return brokerFailed[witfs.Entry](err), nil
 	}
 	return succeeded(wireEntry(entry)), nil
 }
@@ -110,14 +112,14 @@ func (f *Fsimport) Stat(
 func (f *Fsimport) Remove(
 	ctx context.Context,
 	path string,
-	depth wit.FsDepth,
+	depth witfs.Depth,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return brokerFailed[wit.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
 	return unit(f.broker.Remove(scope, path, brokerDepth(depth))), nil
 }
@@ -127,12 +129,12 @@ func (f *Fsimport) Rename(
 	from string,
 	to string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return brokerFailed[wit.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
 	return unit(f.broker.Rename(scope, from, to)), nil
 }
@@ -141,12 +143,12 @@ func (f *Fsimport) Mkdir(
 	ctx context.Context,
 	path string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return brokerFailed[wit.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
 	return unit(f.broker.Mkdir(scope, path)), nil
 }
@@ -184,14 +186,14 @@ func (f *Fsimport) scope(
 }
 
 func brokerDepth(
-	depth wit.FsDepth,
+	depth witfs.Depth,
 ) (
 	wired broker.Depth,
 ) {
-	if depth == wit.FsDepthSingle {
+	if depth == witfs.DepthSingle {
 		return broker.DepthSingle
 	}
-	if depth == wit.FsDepthTree {
+	if depth == witfs.DepthTree {
 		return broker.DepthTree
 	}
 	return unknownDepth

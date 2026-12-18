@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,9 +17,9 @@ type threadsSpy struct{ calls []string }
 
 func (spy *threadsSpy) Create(
 	context.Context,
-	wit.ThreadSpec,
+	wittypes.ThreadSpec,
 ) (
-	result wit.Result[string, wit.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Create")
@@ -28,7 +30,7 @@ func (spy *threadsSpy) List(
 	context.Context,
 	string,
 ) (
-	result wit.Result[[]wit.ThreadInfo, wit.Error],
+	result witabi.Result[[]wittypes.ThreadInfo, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "List")
@@ -42,7 +44,7 @@ func (spy *threadsSpy) Move(
 	*string,
 	*string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Move")
@@ -53,7 +55,7 @@ func (spy *threadsSpy) Get(
 	context.Context,
 	string,
 ) (
-	result wit.Result[wit.ThreadInfo, wit.Error],
+	result witabi.Result[wittypes.ThreadInfo, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Get")
@@ -65,7 +67,7 @@ func (spy *threadsSpy) Post(
 	string,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Post")
@@ -76,7 +78,7 @@ func (spy *threadsSpy) Delete(
 	context.Context,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Delete")
@@ -89,7 +91,7 @@ func TestCtxThreadsForwardsToTheImportsOnTheContext(t *testing.T) {
 		call func(ctx context.Context) error
 	}{
 		{name: "Create", call: func(ctx context.Context) error {
-			_, err := ctxThreads{resolve: scope.From}.Create(ctx, *new(wit.ThreadSpec))
+			_, err := ctxThreads{resolve: scope.From}.Create(ctx, *new(wittypes.ThreadSpec))
 			return err
 		}},
 		{name: "List", call: func(ctx context.Context) error {

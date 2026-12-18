@@ -5,7 +5,9 @@ package roundtrip
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rtinterop "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/interop"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 type interopFake struct{ v *Verifier }
@@ -16,7 +18,7 @@ func (f interopFake) Call(
 	function string,
 	args string,
 ) (
-	bindings.Result[string, bindings.Error],
+	rtabi.Result[string, rttypes.Error],
 	error,
 ) {
 	return reply(f.v, "interop.call", []string{iface, function, args}, []string{"iface", "fn", "{}"}, `{"r":1}`)
@@ -35,10 +37,10 @@ func (f interopFake) Available(
 func (f interopFake) Catalogue(
 	_ context.Context,
 ) (
-	[]bindings.InteropEntry,
+	[]rtinterop.Entry,
 	error,
 ) {
-	return []bindings.InteropEntry{
+	return []rtinterop.Entry{
 		{Iface: "iface", Functions: []string{"a", "b"}, Events: []string{"e"}, Provider: "p", Available: true},
 		{Iface: "other", Functions: []string{}, Events: []string{}},
 	}, nil

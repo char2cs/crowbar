@@ -3,7 +3,11 @@ package check
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	witrandom "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/random"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+	witwallclock "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 
 	"github.com/partite-ai/wacogo"
 	"github.com/stretchr/testify/require"
@@ -15,10 +19,10 @@ func TestImportAllowed(t *testing.T) {
 		module string
 		want   bool
 	}{
-		{name: "world interface", module: wit.FoldersID, want: true},
-		{name: "world types", module: wit.TypesID, want: true},
-		{name: "world wall clock", module: wit.WallClockID, want: true},
-		{name: "world random", module: wit.RandomID, want: true},
+		{name: "world interface", module: witfolders.ID, want: true},
+		{name: "world types", module: wittypes.ID, want: true},
+		{name: "world wall clock", module: witwallclock.ID, want: true},
+		{name: "world random", module: witrandom.ID, want: true},
 		{name: "stub poll", module: "wasi:io/poll@0.2.0", want: true},
 		{name: "stub filesystem", module: "wasi:filesystem/types@0.2.0", want: true},
 		{name: "stub monotonic clock", module: "wasi:clocks/monotonic-clock@0.2.0", want: true},
@@ -69,11 +73,11 @@ func TestCheckImports(t *testing.T) {
 		{name: "none"},
 		{
 			name:    "all allowed",
-			imports: []wacogo.ImportDesc{{Name: wit.FsID}, {Name: "wasi:io/streams@0.2.0"}},
+			imports: []wacogo.ImportDesc{{Name: witfs.ID}, {Name: "wasi:io/streams@0.2.0"}},
 		},
 		{
 			name:     "first rejected is named",
-			imports:  []wacogo.ImportDesc{{Name: wit.FsID}, {Name: "wasi:sockets/udp@0.2.0"}, {Name: "acme:x/y@1.0.0"}},
+			imports:  []wacogo.ImportDesc{{Name: witfs.ID}, {Name: "wasi:sockets/udp@0.2.0"}, {Name: "acme:x/y@1.0.0"}},
 			wantName: "wasi:sockets/udp@0.2.0",
 		},
 	}

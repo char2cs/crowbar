@@ -9,15 +9,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func wireOf(
 	t *testing.T,
 	built model.Context,
-) wit.Context {
+) wittypes.Context {
 	t.Helper()
-	instance := &fakeInstance{results: []any{wit.Result[wit.Unit, string]{}}}
+	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
 	require.NoError(t, newExports(instance).Activate(context.Background(), built))
 	return wiredArg(t, instance.calls[0], 0)
 }
@@ -26,12 +27,12 @@ func TestWireOrigin(t *testing.T) {
 	tests := []struct {
 		name   string
 		origin domain.Origin
-		want   wit.Origin
+		want   wittypes.Origin
 	}{
-		{name: "user", origin: domain.UserOrigin(), want: wit.OriginUser{}},
-		{name: "agent", origin: mustOrigin(t, domain.OriginKindAgent, "claude"), want: wit.OriginAgent{Value: "claude"}},
-		{name: "event", origin: mustOrigin(t, domain.OriginKindEvent, "slot"), want: wit.OriginEvent{Value: "slot"}},
-		{name: "page", origin: mustOrigin(t, domain.OriginKindPage, "review"), want: wit.OriginPage{Value: "review"}},
+		{name: "user", origin: domain.UserOrigin(), want: wittypes.OriginUser{}},
+		{name: "agent", origin: mustOrigin(t, domain.OriginKindAgent, "claude"), want: wittypes.OriginAgent{Value: "claude"}},
+		{name: "event", origin: mustOrigin(t, domain.OriginKindEvent, "slot"), want: wittypes.OriginEvent{Value: "slot"}},
+		{name: "page", origin: mustOrigin(t, domain.OriginKindPage, "review"), want: wittypes.OriginPage{Value: "review"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -48,11 +49,11 @@ func TestWireContextFields(t *testing.T) {
 	tests := []struct {
 		name    string
 		consent *operation.DeleteConsent
-		want    *wit.DeleteConsent
+		want    *wittypes.DeleteConsent
 	}{
 		{name: "no consent", consent: nil, want: nil},
-		{name: "keep", consent: &keep, want: consentOf(wit.DeleteConsentKeepWorkAtRisk)},
-		{name: "discard", consent: &discard, want: consentOf(wit.DeleteConsentDiscardWorkAtRisk)},
+		{name: "keep", consent: &keep, want: consentOf(wittypes.DeleteConsentKeepWorkAtRisk)},
+		{name: "discard", consent: &discard, want: consentOf(wittypes.DeleteConsentDiscardWorkAtRisk)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -71,7 +72,7 @@ func TestWireContextFields(t *testing.T) {
 			require.Equal(t, "thread-1", *wired.ThreadId)
 			require.Equal(t, "trace-1", wired.TraceId)
 			require.Equal(t, `{"n":1}`, *wired.RetryState)
-			require.Equal(t, []wit.Tuple2[string, string]{{F0: "mode", F1: "x"}}, wired.Params)
+			require.Equal(t, []witabi.Tuple2[string, string]{{F0: "mode", F1: "x"}}, wired.Params)
 			require.Nil(t, wired.Caller)
 			require.Nil(t, wired.PendingThreadId)
 		})
@@ -79,7 +80,7 @@ func TestWireContextFields(t *testing.T) {
 }
 
 func consentOf(
-	consent wit.DeleteConsent,
-) *wit.DeleteConsent {
+	consent wittypes.DeleteConsent,
+) *wittypes.DeleteConsent {
 	return &consent
 }

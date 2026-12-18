@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,10 +17,10 @@ type decorationsSpy struct{ calls []string }
 
 func (spy *decorationsSpy) Get(
 	context.Context,
-	wit.Target,
+	wittypes.Target,
 	string,
 ) (
-	result []wit.Decoration,
+	result []wittypes.Decoration,
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Get")
@@ -27,11 +29,11 @@ func (spy *decorationsSpy) Get(
 
 func (spy *decorationsSpy) Set(
 	context.Context,
-	wit.Target,
+	wittypes.Target,
 	string,
-	[]wit.Decoration,
+	[]wittypes.Decoration,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Set")
@@ -40,10 +42,10 @@ func (spy *decorationsSpy) Set(
 
 func (spy *decorationsSpy) Clear(
 	context.Context,
-	wit.Target,
+	wittypes.Target,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Clear")
@@ -56,15 +58,15 @@ func TestCtxDecorationsForwardsToTheImportsOnTheContext(t *testing.T) {
 		call func(ctx context.Context) error
 	}{
 		{name: "Get", call: func(ctx context.Context) error {
-			_, err := ctxDecorations{resolve: scope.From}.Get(ctx, *new(wit.Target), "")
+			_, err := ctxDecorations{resolve: scope.From}.Get(ctx, *new(wittypes.Target), "")
 			return err
 		}},
 		{name: "Set", call: func(ctx context.Context) error {
-			_, err := ctxDecorations{resolve: scope.From}.Set(ctx, *new(wit.Target), "", nil)
+			_, err := ctxDecorations{resolve: scope.From}.Set(ctx, *new(wittypes.Target), "", nil)
 			return err
 		}},
 		{name: "Clear", call: func(ctx context.Context) error {
-			_, err := ctxDecorations{resolve: scope.From}.Clear(ctx, *new(wit.Target), "")
+			_, err := ctxDecorations{resolve: scope.From}.Clear(ctx, *new(wittypes.Target), "")
 			return err
 		}},
 	}

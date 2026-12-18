@@ -5,12 +5,14 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	witthreads "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/threads"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestFromReadsWhatWithBound(t *testing.T) {
-	bound := wit.Imports{Fs: struct{ wit.Fs }{}, Threads: struct{ wit.Threads }{}}
+	bound := wit.Imports{Fs: struct{ witfs.Host }{}, Threads: struct{ witthreads.Host }{}}
 	tests := []struct {
 		name string
 		bind func() context.Context

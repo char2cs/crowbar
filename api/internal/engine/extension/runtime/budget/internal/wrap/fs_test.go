@@ -5,12 +5,15 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
 
 type clockedFs struct {
-	wit.Fs
+	witfs.Host
 	clock *manualClock
 }
 
@@ -20,7 +23,7 @@ func (fs clockedFs) Read(
 	_ uint64,
 	_ uint32,
 ) (
-	result wit.Result[[]uint8, wit.Error],
+	result witabi.Result[[]uint8, wittypes.Error],
 	err error,
 ) {
 	fs.clock.Advance(wrappedCallDuration)
@@ -32,7 +35,7 @@ func (fs clockedFs) Write(
 	_ string,
 	_ []uint8,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	fs.clock.Advance(wrappedCallDuration)
@@ -43,7 +46,7 @@ func (fs clockedFs) Mkdir(
 	_ context.Context,
 	_ string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	fs.clock.Advance(wrappedCallDuration)
@@ -52,7 +55,7 @@ func (fs clockedFs) Mkdir(
 
 func invokeFs(
 	ctx context.Context,
-	fs wit.Fs,
+	fs witfs.Host,
 	call string,
 ) (
 	err error,

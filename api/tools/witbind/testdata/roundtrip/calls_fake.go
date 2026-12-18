@@ -5,7 +5,8 @@ package roundtrip
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 type callsFake struct{ v *Verifier }
@@ -13,7 +14,7 @@ type callsFake struct{ v *Verifier }
 func (f callsFake) Pending(
 	_ context.Context,
 	timeoutMs uint64,
-	onTimeout bindings.ToolResult,
+	onTimeout rttypes.ToolResult,
 	topic string,
 ) (
 	string,
@@ -27,9 +28,9 @@ func (f callsFake) Pending(
 func (f callsFake) Complete(
 	_ context.Context,
 	waitID string,
-	value bindings.ToolResult,
+	value rttypes.ToolResult,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	return replyUnit(f.v, "calls.complete", []any{waitID, value}, []any{"wait-1", ToolResult()})
@@ -51,7 +52,7 @@ func (f callsFake) Fail(
 	waitID string,
 	reason string,
 ) (
-	bindings.Result[bindings.Unit, bindings.Error],
+	rtabi.Result[rtabi.Unit, rttypes.Error],
 	error,
 ) {
 	return replyUnit(f.v, "calls.fail", []string{waitID, reason}, []string{"wait-1", "why"})

@@ -6,6 +6,7 @@ WIT_DIR := wit/crowbar-extension@1
 WIT_VERSION := $(shell sed -n 's/^package crowbar:extension@\(.*\);$$/\1/p' $(WIT_DIR)/world.wit)
 WITBIND_OUT ?= internal/engine/extension/runtime/wit
 WITBIND_PKG ?= wit
+WITBIND_IMPORT ?= github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit
 RUNTIME_CHECKS := TestCheck|TestPermissionRoundTrip|TestAllowedWASIImports
 BUNDLE_LOCK := bundled-extensions.lock
 BUNDLE_STAGE ?= internal/engine/extension/internal/bundle/git.crowbar-ext
@@ -79,7 +80,7 @@ wit-check:
 	wasm-tools component wit $(WIT_DIR) >/dev/null
 
 witbind:
-	go run -tags noEmbed ./tools/witbind -wit $(WIT_DIR) -out $(WITBIND_OUT) -pkg $(WITBIND_PKG)
+	go run -tags noEmbed ./tools/witbind -wit $(WIT_DIR) -out $(WITBIND_OUT) -pkg $(WITBIND_PKG) -import $(WITBIND_IMPORT)
 
 runtime-checks: generate
 	go test -race -count=1 -tags noEmbed -run '$(RUNTIME_CHECKS)' ./internal/engine/extension/runtime/...

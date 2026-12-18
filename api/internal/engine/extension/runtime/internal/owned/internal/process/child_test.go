@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
 
 	"github.com/stretchr/testify/require"
 )
@@ -12,7 +12,7 @@ import (
 func dropChild(
 	ctx context.Context,
 	_ *ledgerFake,
-	child wit.ProcessChild,
+	child witprocess.Child,
 ) (
 	err error,
 ) {
@@ -22,7 +22,7 @@ func dropChild(
 func releaseChildren(
 	ctx context.Context,
 	set *ledgerFake,
-	_ wit.ProcessChild,
+	_ witprocess.Child,
 ) (
 	err error,
 ) {
@@ -32,7 +32,7 @@ func releaseChildren(
 func TestOwnedChild(t *testing.T) {
 	tests := []struct {
 		name      string
-		act       func(context.Context, *ledgerFake, wit.ProcessChild) error
+		act       func(context.Context, *ledgerFake, witprocess.Child) error
 		wantKills int
 		wantDrops int
 	}{
@@ -44,7 +44,7 @@ func TestOwnedChild(t *testing.T) {
 			ctx := context.Background()
 			set := newLedger()
 			fake := &childFake{}
-			result, err := Wrap(processFake{child: fake}, set).Run(ctx, wit.ProcessCommand{})
+			result, err := Wrap(processFake{child: fake}, set).Run(ctx, witprocess.Command{})
 			require.NoError(t, err)
 			require.NoError(t, tt.act(ctx, set, result.Ok))
 			require.False(t, set.Held())

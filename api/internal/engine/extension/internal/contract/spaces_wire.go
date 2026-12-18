@@ -2,13 +2,13 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func wireSpace(
 	stored space.Space,
 ) (
-	wired wit.SpaceInfo,
+	wired wittypes.SpaceInfo,
 ) {
-	return wit.SpaceInfo{Id: stored.ID, Name: stored.Name, Root: stored.Root}
+	return wittypes.SpaceInfo{Id: stored.ID, Name: stored.Name, Root: stored.Root}
 }

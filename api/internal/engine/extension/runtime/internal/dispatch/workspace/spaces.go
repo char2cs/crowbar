@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxSpaces struct {
@@ -14,7 +16,7 @@ func (dispatch ctxSpaces) Get(
 	ctx context.Context,
 	id string,
 ) (
-	result wit.Result[wit.SpaceInfo, wit.Error],
+	result witabi.Result[wittypes.SpaceInfo, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Spaces.Get(ctx, id)
@@ -23,7 +25,7 @@ func (dispatch ctxSpaces) Get(
 func (dispatch ctxSpaces) List(
 	ctx context.Context,
 ) (
-	result []wit.SpaceInfo,
+	result []wittypes.SpaceInfo,
 	err error,
 ) {
 	return dispatch.resolve(ctx).Spaces.List(ctx)

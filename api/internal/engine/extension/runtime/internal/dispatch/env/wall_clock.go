@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witwallclock "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/wallclock"
 )
 
 type ctxWallClock struct {
@@ -13,7 +14,7 @@ type ctxWallClock struct {
 func (dispatch ctxWallClock) Now(
 	ctx context.Context,
 ) (
-	result wit.WallClockDatetime,
+	result witwallclock.Datetime,
 	err error,
 ) {
 	return dispatch.resolve(ctx).WallClock.Now(ctx)
@@ -22,7 +23,7 @@ func (dispatch ctxWallClock) Now(
 func (dispatch ctxWallClock) Resolution(
 	ctx context.Context,
 ) (
-	result wit.WallClockDatetime,
+	result witwallclock.Datetime,
 	err error,
 ) {
 	return dispatch.resolve(ctx).WallClock.Resolution(ctx)

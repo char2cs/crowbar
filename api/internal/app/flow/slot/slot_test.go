@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -32,7 +32,7 @@ const (
 var errBoom = errors.New("boom")
 
 type answer struct {
-	items   []wit.SlotItem
+	items   []wittypes.SlotItem
 	err     error
 	release <-chan struct{}
 }
@@ -61,7 +61,7 @@ func (f *fakeCaller) Slot(
 	surface string,
 	call slot.Call,
 ) (
-	[]wit.SlotItem,
+	[]wittypes.SlotItem,
 	error,
 ) {
 	f.mu.Lock()
@@ -179,12 +179,12 @@ func footerItem(
 	submit string,
 	fieldsJSON string,
 ) (
-	items []wit.SlotItem,
+	items []wittypes.SlotItem,
 ) {
 	t.Helper()
-	footer := wit.Footer{Submit: submit}
+	footer := wittypes.Footer{Submit: submit}
 	require.NoError(t, json.Unmarshal([]byte(`{"Fields":`+fieldsJSON+`}`), &footer))
-	return []wit.SlotItem{wit.SlotItemFooter{Value: footer}}
+	return []wittypes.SlotItem{wittypes.SlotItemFooter{Value: footer}}
 }
 
 func sampleTree(

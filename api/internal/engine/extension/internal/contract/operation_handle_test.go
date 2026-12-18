@@ -7,14 +7,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type testOperationHandleFinishCase struct {
 	name      string
-	outcome   wit.OperationsOutcome
+	outcome   witoperations.Outcome
 	finishErr error
-	want      wit.Error
+	want      wittypes.Error
 	succeeded []string
 	failed    []string
 }
@@ -22,14 +23,14 @@ type testOperationHandleFinishCase struct {
 func TestOperationHandleFinish(t *testing.T) {
 	text := "Added"
 	tests := []testOperationHandleFinishCase{
-		{name: "succeeded with text", outcome: wit.OperationsOutcomeSucceeded{Value: &text}, succeeded: []string{"Added"}},
-		{name: "succeeded with none", outcome: wit.OperationsOutcomeSucceeded{}, succeeded: []string{""}},
-		{name: "failed with a reason", outcome: wit.OperationsOutcomeFailed{Value: "no space"}, failed: []string{"no space"}},
+		{name: "succeeded with text", outcome: witoperations.OutcomeSucceeded{Value: &text}, succeeded: []string{"Added"}},
+		{name: "succeeded with none", outcome: witoperations.OutcomeSucceeded{}, succeeded: []string{""}},
+		{name: "failed with a reason", outcome: witoperations.OutcomeFailed{Value: "no space"}, failed: []string{"no space"}},
 		{
 			name:      "after the lease lapsed",
-			outcome:   wit.OperationsOutcomeSucceeded{},
+			outcome:   witoperations.OutcomeSucceeded{},
 			finishErr: model.Invalid{Reason: "stale"},
-			want:      wit.ErrorInvalid{Value: "stale"},
+			want:      wittypes.ErrorInvalid{Value: "stale"},
 			succeeded: []string{""},
 		},
 	}
@@ -77,7 +78,7 @@ func TestOperationHandleLease(t *testing.T) {
 }
 
 func (tt testOperationHandleLeaseCase) act(
-	handle wit.OperationsOperation,
+	handle witoperations.Operation,
 ) error {
 	if tt.progress {
 		percent := uint8(40)
@@ -139,16 +140,16 @@ func TestOperationHandleDropIsFree(t *testing.T) {
 
 type testOperationHandleCancelledOpsCase struct {
 	name string
-	act  func(wit.OperationsOperation) error
+	act  func(witoperations.Operation) error
 }
 
 func TestOperationHandleRefusesAfterCancel(t *testing.T) {
 	tests := []testOperationHandleCancelledOpsCase{
-		{name: "progress", act: func(h wit.OperationsOperation) error {
+		{name: "progress", act: func(h witoperations.Operation) error {
 			percent := uint8(1)
 			return h.Progress(context.Background(), &percent, "x")
 		}},
-		{name: "save-state", act: func(h wit.OperationsOperation) error {
+		{name: "save-state", act: func(h witoperations.Operation) error {
 			return h.SaveState(context.Background(), "{}")
 		}},
 	}
@@ -172,10 +173,10 @@ func TestOperationHandleFinishAfterCancel(t *testing.T) {
 	handle := rig.open(t)
 	rig.cancelled = true
 
-	result, err := handle.Finish(context.Background(), wit.OperationsOutcomeSucceeded{})
+	result, err := handle.Finish(context.Background(), witoperations.OutcomeSucceeded{})
 
 	require.NoError(t, err)
-	require.Equal(t, wit.ErrorCancelled{}, failedWith(t, result))
+	require.Equal(t, wittypes.ErrorCancelled{}, failedWith(t, result))
 	require.Empty(t, rig.succeeded)
 	require.Empty(t, rig.failed)
 }

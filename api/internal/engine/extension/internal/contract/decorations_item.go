@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -15,7 +15,7 @@ const (
 )
 
 func decorationItem(
-	item wit.Decoration,
+	item wittypes.Decoration,
 ) (
 	converted decoration.Item,
 	err error,
@@ -32,22 +32,22 @@ func decorationItem(
 }
 
 func decorationPayload(
-	item wit.Decoration,
+	item wittypes.Decoration,
 ) (
 	kind decoration.Kind,
 	payload any,
 	err error,
 ) {
 	switch value := item.(type) {
-	case wit.DecorationSubtitle:
+	case wittypes.DecorationSubtitle:
 		return decoration.KindSubtitle, value.Value, nil
-	case wit.DecorationBadge:
+	case wittypes.DecorationBadge:
 		return decoration.KindBadge, value.Value, nil
-	case wit.DecorationChip:
+	case wittypes.DecorationChip:
 		return decoration.KindChip, value.Value, nil
-	case wit.DecorationNotice:
+	case wittypes.DecorationNotice:
 		return decoration.KindNotice, value.Value, nil
-	case wit.DecorationActions:
+	case wittypes.DecorationActions:
 		return decoration.KindActions, value.Value, nil
 	}
 	return "", nil, model.Invalid{Reason: unknownDecoration}
@@ -56,29 +56,29 @@ func decorationPayload(
 func storedDecoration(
 	item decoration.Item,
 ) (
-	restored wit.Decoration,
+	restored wittypes.Decoration,
 	err error,
 ) {
 	switch item.Kind {
 	case decoration.KindSubtitle:
-		return restore[wit.Subtitle](item, func(v wit.Subtitle) wit.Decoration { return wit.DecorationSubtitle{Value: v} })
+		return restore[wittypes.Subtitle](item, func(v wittypes.Subtitle) wittypes.Decoration { return wittypes.DecorationSubtitle{Value: v} })
 	case decoration.KindBadge:
-		return restore[wit.Badge](item, func(v wit.Badge) wit.Decoration { return wit.DecorationBadge{Value: v} })
+		return restore[wittypes.Badge](item, func(v wittypes.Badge) wittypes.Decoration { return wittypes.DecorationBadge{Value: v} })
 	case decoration.KindChip:
-		return restore[wit.Chip](item, func(v wit.Chip) wit.Decoration { return wit.DecorationChip{Value: v} })
+		return restore[wittypes.Chip](item, func(v wittypes.Chip) wittypes.Decoration { return wittypes.DecorationChip{Value: v} })
 	case decoration.KindNotice:
-		return restore[wit.Notice](item, func(v wit.Notice) wit.Decoration { return wit.DecorationNotice{Value: v} })
+		return restore[wittypes.Notice](item, func(v wittypes.Notice) wittypes.Decoration { return wittypes.DecorationNotice{Value: v} })
 	case decoration.KindActions:
-		return restore[[]wit.ActionState](item, func(v []wit.ActionState) wit.Decoration { return wit.DecorationActions{Value: v} })
+		return restore[[]wittypes.ActionState](item, func(v []wittypes.ActionState) wittypes.Decoration { return wittypes.DecorationActions{Value: v} })
 	}
 	return nil, fmt.Errorf(storedUnreadable, item.Kind, model.Invalid{Reason: unknownDecoration})
 }
 
 func restore[T any](
 	item decoration.Item,
-	wrap func(T) wit.Decoration,
+	wrap func(T) wittypes.Decoration,
 ) (
-	restored wit.Decoration,
+	restored wittypes.Decoration,
 	err error,
 ) {
 	var value T

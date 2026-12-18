@@ -4,35 +4,37 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/owned/internal/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type process struct {
-	wit.Process
+	witprocess.Host
 	ledger lease.Ledger
 }
 
 func Wrap(
-	inner wit.Process,
+	inner witprocess.Host,
 	ledger lease.Ledger,
 ) (
-	wrapped wit.Process,
+	wrapped witprocess.Host,
 ) {
-	return process{Process: inner, ledger: ledger}
+	return process{Host: inner, ledger: ledger}
 }
 
 func (owned process) Run(
 	ctx context.Context,
-	cmd wit.ProcessCommand,
+	cmd witprocess.Command,
 ) (
-	result wit.Result[wit.ProcessChild, wit.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
-	result, err = owned.Process.Run(ctx, cmd)
+	result, err = owned.Host.Run(ctx, cmd)
 	if err != nil || result.Failed {
 		return result, err
 	}
-	started := &child{ProcessChild: result.Ok, ledger: owned.ledger}
+	started := &child{Child: result.Ok, ledger: owned.ledger}
 	owned.ledger.Track(started)
 	result.Ok = started
 	return result, nil

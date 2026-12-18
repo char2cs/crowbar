@@ -2,12 +2,15 @@
 
 package roundtrip
 
-import "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+import (
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
+)
 
-func ToolResult() bindings.ToolResult {
-	return bindings.ToolResult{
+func ToolResult() rttypes.ToolResult {
+	return rttypes.ToolResult{
 		Text: "out",
-		Images: []bindings.Tuple2[string, []uint8]{
+		Images: []rtabi.Tuple2[string, []uint8]{
 			{F0: "a.png", F1: []uint8{0, 1, 255}},
 			{F0: "b"},
 		},
@@ -15,9 +18,9 @@ func ToolResult() bindings.ToolResult {
 	}
 }
 
-func ToolOutcomeFor(name string) bindings.ToolOutcome {
+func ToolOutcomeFor(name string) rttypes.ToolOutcome {
 	if name == "pending" {
-		return bindings.ToolOutcomePending{Value: "wait-1"}
+		return rttypes.ToolOutcomePending{Value: "wait-1"}
 	}
-	return bindings.ToolOutcomeDone{Value: ToolResult()}
+	return rttypes.ToolOutcomeDone{Value: ToolResult()}
 }

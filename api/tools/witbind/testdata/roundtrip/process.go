@@ -6,7 +6,9 @@ import (
 	"context"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtabi "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/abi"
+	rtprocess "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/process"
+	rttypes "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/types"
 )
 
 type Process struct {
@@ -28,12 +30,12 @@ func (p *Process) Drops() int {
 	return p.drops
 }
 
-func processCommand() bindings.ProcessCommand {
-	return bindings.ProcessCommand{
+func processCommand() rtprocess.Command {
+	return rtprocess.Command{
 		Template:  "git",
 		Args:      []string{"status", "-s"},
 		Cwd:       "/cwd",
-		Env:       []bindings.Tuple2[string, string]{pair("A", "B")},
+		Env:       []rtabi.Tuple2[string, string]{pair("A", "B")},
 		Stdin:     ptr([]uint8{1, 2}),
 		TimeoutMs: ptr(uint32(1000)),
 	}
@@ -41,10 +43,10 @@ func processCommand() bindings.ProcessCommand {
 
 func (p *Process) Run(
 	_ context.Context,
-	cmd bindings.ProcessCommand,
+	cmd rtprocess.Command,
 ) (
-	bindings.Result[bindings.ProcessChild, bindings.Error],
+	rtabi.Result[rtprocess.Child, rttypes.Error],
 	error,
 ) {
-	return reply[bindings.ProcessChild](p.v, "process.run", cmd, processCommand(), &child{owner: p})
+	return reply[rtprocess.Child](p.v, "process.run", cmd, processCommand(), &child{owner: p})
 }

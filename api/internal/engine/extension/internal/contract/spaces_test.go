@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestSpacesGet(t *testing.T) {
@@ -17,12 +17,12 @@ func TestSpacesGet(t *testing.T) {
 		name   string
 		id     string
 		spaceE error
-		want   wit.SpaceInfo
-		failed wit.Error
+		want   wittypes.SpaceInfo
+		failed wittypes.Error
 	}{
-		{name: "known space", id: spaceID, want: wit.SpaceInfo{Id: spaceID, Name: "Work", Root: spaceRoot}},
-		{name: "unknown space", id: "other", failed: wit.ErrorNotFound{Value: "not found: space other"}},
-		{name: "reader failure", id: spaceID, spaceE: model.Failed{Reason: "disk"}, failed: wit.ErrorFailed{Value: "failed: disk"}},
+		{name: "known space", id: spaceID, want: wittypes.SpaceInfo{Id: spaceID, Name: "Work", Root: spaceRoot}},
+		{name: "unknown space", id: "other", failed: wittypes.ErrorNotFound{Value: "not found: space other"}},
+		{name: "reader failure", id: spaceID, spaceE: model.Failed{Reason: "disk"}, failed: wittypes.ErrorFailed{Value: "failed: disk"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -44,14 +44,14 @@ func TestSpacesList(t *testing.T) {
 		name    string
 		spaces  []space.Space
 		spaceE  error
-		want    []wit.SpaceInfo
+		want    []wittypes.SpaceInfo
 		wantErr bool
 	}{
-		{name: "none", want: []wit.SpaceInfo{}},
+		{name: "none", want: []wittypes.SpaceInfo{}},
 		{
 			name:   "two",
 			spaces: []space.Space{{ID: "a", Name: "A", Root: "/a"}, {ID: "b", Name: "B", Root: "/b"}},
-			want:   []wit.SpaceInfo{{Id: "a", Name: "A", Root: "/a"}, {Id: "b", Name: "B", Root: "/b"}},
+			want:   []wittypes.SpaceInfo{{Id: "a", Name: "A", Root: "/a"}, {Id: "b", Name: "B", Root: "/b"}},
 		},
 		{name: "reader failure", spaceE: model.Failed{Reason: "disk"}, wantErr: true},
 	}

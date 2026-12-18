@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxCalls struct {
@@ -13,7 +15,7 @@ type ctxCalls struct {
 func (dispatch ctxCalls) Pending(
 	ctx context.Context,
 	timeoutMs uint64,
-	onTimeout wit.ToolResult,
+	onTimeout wittypes.ToolResult,
 	topic string,
 ) (
 	result string,
@@ -25,9 +27,9 @@ func (dispatch ctxCalls) Pending(
 func (dispatch ctxCalls) Complete(
 	ctx context.Context,
 	waitId string,
-	value wit.ToolResult,
+	value wittypes.ToolResult,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Calls.Complete(ctx, waitId, value)
@@ -48,7 +50,7 @@ func (dispatch ctxCalls) Fail(
 	waitId string,
 	reason string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Calls.Fail(ctx, waitId, reason)

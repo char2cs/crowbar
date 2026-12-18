@@ -7,7 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -29,10 +30,10 @@ func NewConstraints(
 
 func (c *Constraints) Set(
 	ctx context.Context,
-	target wit.Target,
-	rules []wit.Constraint,
+	target wittypes.Target,
+	rules []wittypes.Constraint,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return settledUnit(c.set(ctx, target, rules)), nil
@@ -40,9 +41,9 @@ func (c *Constraints) Set(
 
 func (c *Constraints) Clear(
 	ctx context.Context,
-	target wit.Target,
+	target wittypes.Target,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return settledUnit(c.clear(ctx, target)), nil
@@ -50,8 +51,8 @@ func (c *Constraints) Clear(
 
 func (c *Constraints) set(
 	ctx context.Context,
-	target wit.Target,
-	rules []wit.Constraint,
+	target wittypes.Target,
+	rules []wittypes.Constraint,
 ) (
 	err error,
 ) {
@@ -72,7 +73,7 @@ func (c *Constraints) set(
 
 func (c *Constraints) clear(
 	ctx context.Context,
-	target wit.Target,
+	target wittypes.Target,
 ) (
 	err error,
 ) {
@@ -85,13 +86,13 @@ func (c *Constraints) clear(
 
 func (c *Constraints) owned(
 	ctx context.Context,
-	target wit.Target,
+	target wittypes.Target,
 ) (
 	owned folder.Folder,
 	built model.Context,
 	err error,
 ) {
-	named, isFolder := target.(wit.TargetFolder)
+	named, isFolder := target.(wittypes.TargetFolder)
 	if !isFolder {
 		return folder.Folder{}, built, model.Invalid{Reason: folderTargetOnly}
 	}

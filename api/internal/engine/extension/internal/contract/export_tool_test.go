@@ -7,24 +7,25 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func TestMcpCall(t *testing.T) {
 	tests := []struct {
 		name   string
-		result wit.Result[wit.ToolOutcome, wit.Error]
-		want   wit.ToolOutcome
+		result witabi.Result[wittypes.ToolOutcome, wittypes.Error]
+		want   wittypes.ToolOutcome
 		is     error
 	}{
 		{
 			name:   "pending",
-			result: wit.Result[wit.ToolOutcome, wit.Error]{Ok: wit.ToolOutcomePending{Value: "wait-1"}},
-			want:   wit.ToolOutcomePending{Value: "wait-1"},
+			result: witabi.Result[wittypes.ToolOutcome, wittypes.Error]{Ok: wittypes.ToolOutcomePending{Value: "wait-1"}},
+			want:   wittypes.ToolOutcomePending{Value: "wait-1"},
 		},
 		{
 			name:   "error",
-			result: wit.Result[wit.ToolOutcome, wit.Error]{Err: wit.ErrorCancelled{}, Failed: true},
+			result: witabi.Result[wittypes.ToolOutcome, wittypes.Error]{Err: wittypes.ErrorCancelled{}, Failed: true},
 			is:     model.ErrCancelled,
 		},
 	}

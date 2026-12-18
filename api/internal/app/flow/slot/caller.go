@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type Caller interface {
@@ -14,7 +14,7 @@ type Caller interface {
 		surface string,
 		call Call,
 	) (
-		[]wit.SlotItem,
+		[]wittypes.SlotItem,
 		error,
 	)
 }

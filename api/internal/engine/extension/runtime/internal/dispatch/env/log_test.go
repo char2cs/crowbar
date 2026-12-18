@@ -7,6 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witlog "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/log"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,7 +18,7 @@ type logSpy struct{ calls []string }
 
 func (spy *logSpy) Write(
 	context.Context,
-	wit.LogLevel,
+	witlog.Level,
 	string,
 ) (
 	err error,
@@ -26,7 +29,7 @@ func (spy *logSpy) Write(
 
 func (spy *logSpy) Status(
 	context.Context,
-	[]wit.Tuple2[wit.Tone, string],
+	[]witabi.Tuple2[wittypes.Tone, string],
 ) (
 	err error,
 ) {
@@ -40,7 +43,7 @@ func TestCtxLogForwardsToTheImportsOnTheContext(t *testing.T) {
 		call func(ctx context.Context) error
 	}{
 		{name: "Write", call: func(ctx context.Context) error {
-			return ctxLog{resolve: scope.From}.Write(ctx, *new(wit.LogLevel), "")
+			return ctxLog{resolve: scope.From}.Write(ctx, *new(witlog.Level), "")
 		}},
 		{name: "Status", call: func(ctx context.Context) error {
 			return ctxLog{resolve: scope.From}.Status(ctx, nil)

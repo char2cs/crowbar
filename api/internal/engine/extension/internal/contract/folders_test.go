@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -387,18 +388,18 @@ func storedFolder(
 func readySpec(
 	key string,
 	path string,
-) wit.FolderSpec {
-	return wit.FolderSpec{
+) wittypes.FolderSpec {
+	return wittypes.FolderSpec{
 		SpaceId: spaceID, Key: key, Path: &path,
-		Style: wit.Style{Font: wit.FontText, TitleFrom: wit.TitleFromLabel, Label: key},
-		State: wit.FolderStateReady{},
+		Style: wittypes.Style{Font: wittypes.FontText, TitleFrom: wittypes.TitleFromLabel, Label: key},
+		State: wittypes.FolderStateReady{},
 	}
 }
 
 func wiredError(
 	t *testing.T,
-	err wit.Error,
-) wit.Error {
+	err wittypes.Error,
+) wittypes.Error {
 	t.Helper()
 	require.NotNil(t, err, "the call should have failed")
 	return err
@@ -471,7 +472,7 @@ func TestFoldersNeedACallContext(t *testing.T) {
 	result, err := w.api().Remove(context.Background(), spaceID, repoKey)
 
 	require.NoError(t, err)
-	require.IsType(t, wit.ErrorFailed{}, wiredError(t, result.Err))
+	require.IsType(t, wittypes.ErrorFailed{}, wiredError(t, result.Err))
 }
 
 func userOrigin(

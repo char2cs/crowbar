@@ -12,10 +12,11 @@ import (
 	"github.com/partite-ai/wacogo"
 
 	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+	rtguest "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings/guest"
 )
 
 type Host struct {
-	Guest      bindings.Guest
+	Guest      rtguest.Exports
 	Verifier   *Verifier
 	Operations *Operations
 	Process    *Process
@@ -102,7 +103,7 @@ func (h *Host) instantiate(
 		return fmt.Errorf("instantiate: %w", err)
 	}
 	h.closers = append(h.closers, instance.Close)
-	h.Guest, err = bindings.BindGuest(linked.Caller(), instance)
+	h.Guest, err = rtguest.Bind(linked.Caller(), instance)
 	if err != nil {
 		return fmt.Errorf("bind guest: %w", err)
 	}

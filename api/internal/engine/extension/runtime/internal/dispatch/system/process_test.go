@@ -7,6 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -15,9 +18,9 @@ type processSpy struct{ calls []string }
 
 func (spy *processSpy) Run(
 	context.Context,
-	wit.ProcessCommand,
+	witprocess.Command,
 ) (
-	result wit.Result[wit.ProcessChild, wit.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Run")
@@ -30,7 +33,7 @@ func TestCtxProcessForwardsToTheImportsOnTheContext(t *testing.T) {
 		call func(ctx context.Context) error
 	}{
 		{name: "Run", call: func(ctx context.Context) error {
-			_, err := ctxProcess{resolve: scope.From}.Run(ctx, *new(wit.ProcessCommand))
+			_, err := ctxProcess{resolve: scope.From}.Run(ctx, *new(witprocess.Command))
 			return err
 		}},
 	}

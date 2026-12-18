@@ -4,7 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +19,7 @@ type childFake struct {
 func (child *childFake) Read(
 	context.Context,
 ) (
-	result wit.Result[*wit.ProcessChunk, wit.Error],
+	result witabi.Result[*witprocess.Chunk, wittypes.Error],
 	err error,
 ) {
 	return result, nil
@@ -26,7 +28,7 @@ func (child *childFake) Read(
 func (child *childFake) Wait(
 	context.Context,
 ) (
-	result wit.Result[int32, wit.Error],
+	result witabi.Result[int32, wittypes.Error],
 	err error,
 ) {
 	return result, nil
@@ -48,30 +50,30 @@ type processFake struct {
 
 func (fake processFake) Run(
 	context.Context,
-	wit.ProcessCommand,
+	witprocess.Command,
 ) (
-	result wit.Result[wit.ProcessChild, wit.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
-	return wit.Result[wit.ProcessChild, wit.Error]{Ok: fake.child}, nil
+	return witabi.Result[witprocess.Child, wittypes.Error]{Ok: fake.child}, nil
 }
 
-type failedProcess struct{ wit.Process }
+type failedProcess struct{ witprocess.Host }
 
 func (failedProcess) Run(
 	context.Context,
-	wit.ProcessCommand,
+	witprocess.Command,
 ) (
-	result wit.Result[wit.ProcessChild, wit.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
-	return wit.Result[wit.ProcessChild, wit.Error]{Failed: true}, nil
+	return witabi.Result[witprocess.Child, wittypes.Error]{Failed: true}, nil
 }
 
 func TestOwnedProcessRun(t *testing.T) {
 	tests := []struct {
 		name     string
-		process  wit.Process
+		process  witprocess.Host
 		wantLive int
 	}{
 		{name: "started child is tracked", process: processFake{child: &childFake{}}, wantLive: 1},
@@ -80,7 +82,7 @@ func TestOwnedProcessRun(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			set := newLedger()
-			_, err := Wrap(tt.process, set).Run(context.Background(), wit.ProcessCommand{})
+			_, err := Wrap(tt.process, set).Run(context.Background(), witprocess.Command{})
 			require.NoError(t, err)
 			require.Equal(t, tt.wantLive > 0, set.Held())
 		})

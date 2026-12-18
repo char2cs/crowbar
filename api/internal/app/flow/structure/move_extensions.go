@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type MoveExtensions interface {
@@ -26,7 +26,7 @@ type MoveExtensions interface {
 		call extension.CallContext,
 		values string,
 	) (
-		result wit.ActionResult,
+		result wittypes.ActionResult,
 		err error,
 	)
 }

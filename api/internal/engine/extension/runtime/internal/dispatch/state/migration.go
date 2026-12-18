@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ctxMigration struct {
@@ -13,7 +15,7 @@ type ctxMigration struct {
 func (dispatch ctxMigration) Handoff(
 	ctx context.Context,
 ) (
-	result wit.Result[[]wit.Tuple2[string, []uint8], wit.Error],
+	result witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Error],
 	err error,
 ) {
 	return dispatch.resolve(ctx).Migration.Handoff(ctx)

@@ -7,6 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/dispatch/scope"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +20,7 @@ func (spy *storageSpy) Get(
 	context.Context,
 	string,
 ) (
-	result wit.Result[*wit.StorageEntry, wit.Error],
+	result witabi.Result[*witstorage.Entry, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Get")
@@ -30,7 +33,7 @@ func (spy *storageSpy) Set(
 	[]uint8,
 	*uint64,
 ) (
-	result wit.Result[uint64, wit.Error],
+	result witabi.Result[uint64, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Set")
@@ -42,7 +45,7 @@ func (spy *storageSpy) Delete(
 	string,
 	*uint64,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Delete")
@@ -51,9 +54,9 @@ func (spy *storageSpy) Delete(
 
 func (spy *storageSpy) Batch(
 	context.Context,
-	[]wit.StorageOp,
+	[]witstorage.Op,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "Batch")
@@ -64,7 +67,7 @@ func (spy *storageSpy) List(
 	context.Context,
 	string,
 ) (
-	result wit.Result[[]string, wit.Error],
+	result witabi.Result[[]string, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "List")
@@ -76,7 +79,7 @@ func (spy *storageSpy) BlobPut(
 	string,
 	[]uint8,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "BlobPut")
@@ -87,7 +90,7 @@ func (spy *storageSpy) BlobGet(
 	context.Context,
 	string,
 ) (
-	result wit.Result[*[]uint8, wit.Error],
+	result witabi.Result[*[]uint8, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "BlobGet")
@@ -98,7 +101,7 @@ func (spy *storageSpy) BlobDelete(
 	context.Context,
 	string,
 ) (
-	result wit.Result[wit.Unit, wit.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "BlobDelete")
@@ -109,7 +112,7 @@ func (spy *storageSpy) BlobList(
 	context.Context,
 	string,
 ) (
-	result wit.Result[[]string, wit.Error],
+	result witabi.Result[[]string, wittypes.Error],
 	err error,
 ) {
 	spy.calls = append(spy.calls, "BlobList")
