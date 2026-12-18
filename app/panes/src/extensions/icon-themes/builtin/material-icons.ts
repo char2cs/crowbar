@@ -2,20 +2,21 @@ import { iconThemeRegistry } from '../icon-theme-registry'
 
 type MaterialIcons = typeof import('material-file-icons')
 
-let icons: MaterialIcons | null = null
-let loading: Promise<void> | null = null
+const loaded: { icons: MaterialIcons | null; loading: Promise<void> | null } = {
+  icons: null,
+  loading: null,
+}
 
-/** @internal */
-export function loadMaterialIcons(): Promise<void> {
-  loading ??= import('material-file-icons').then((mod) => {
-    icons = mod
+function loadMaterialIcons(): Promise<void> {
+  loaded.loading ??= import('material-file-icons').then((mod) => {
+    loaded.icons = mod
     iconThemeRegistry.notifyChanged()
   })
-  return loading
+  return loaded.loading
 }
 
 export function materialIconSvg(fileName: string): string | null {
-  if (icons) return icons.getIcon(fileName).svg
+  if (loaded.icons) return loaded.icons.getIcon(fileName).svg
   void loadMaterialIcons()
   return null
 }

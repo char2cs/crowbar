@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import type { DocumentRef } from '@/lib/api/documents'
 import { getEditorHost } from '@/features/editor/host/editor-host'
-import { createRafCoalescer } from '@/features/editor/lib/raf-coalesce'
+import { createRafCoalescer } from '@/features/editor/lib/raf-coalescer'
 import { documentUri, refFromUri } from './document-ref'
 import { onDocumentOpen } from './document-text'
 
@@ -9,42 +9,67 @@ const RENDER_INTERVAL_MS = 150
 
 const modelText = (uri: string) => getEditorHost()?.documents.get(uri)?.getValue() ?? null
 
-function shownText(uri: string | null) {
-  let shown: { text: string | null } | null = null
-  const read = () => (shown ??= { text: uri ? modelText(uri) : null }).text
-  return {
-    read,
-    subscribe(notify: () => void): () => void {
-      const ref = uri ? refFromUri(uri) : null
-      if (!uri || !ref) return () => {}
-      const refresh = createRafCoalescer(
-        () => {
-          const next = modelText(uri)
-          if (next === read()) return
-          shown = { text: next }
-          notify()
-        },
-        { minIntervalMs: () => RENDER_INTERVAL_MS },
-      )
-      let content: { dispose(): void } | null = null
-      const follow = () => {
-        content?.dispose()
-        content = getEditorHost()?.documents.get(uri)?.onDidChangeContent(refresh.schedule) ?? null
-        if (modelText(uri) !== read()) refresh.schedule()
-      }
-      const stopOpen = onDocumentOpen(ref, follow)
-      follow()
-      return () => {
-        stopOpen()
-        content?.dispose()
-        refresh.cancel()
-      }
-    },
+class ShownText {
+  private shown: { text: string | null } | null = null
+
+  constructor(private readonly uri: string | null) {}
+
+  readonly read = (): string | null =>
+    (this.shown ??= { text: this.uri ? modelText(this.uri) : null }).text
+
+  readonly subscribe = (notify: () => void): (() => void) => {
+    const { uri } = this
+    const ref = uri ? refFromUri(uri) : null
+    if (!uri || !ref) return () => {}
+    return new TextSubscription(this, uri, ref, notify).start()
+  }
+
+  update(next: string | null): boolean {
+    if (next === this.read()) return false
+    this.shown = { text: next }
+    return true
+  }
+}
+
+class TextSubscription {
+  private content: { dispose(): void } | null = null
+  private readonly refresh: ReturnType<typeof createRafCoalescer>
+
+  constructor(
+    private readonly text: ShownText,
+    private readonly uri: string,
+    private readonly ref: DocumentRef,
+    private readonly notify: () => void,
+  ) {
+    this.refresh = createRafCoalescer(() => this.publish(), {
+      minIntervalMs: () => RENDER_INTERVAL_MS,
+    })
+  }
+
+  start(): () => void {
+    const stopOpen = onDocumentOpen(this.ref, () => this.follow())
+    this.follow()
+    return () => {
+      stopOpen()
+      this.content?.dispose()
+      this.refresh.cancel()
+    }
+  }
+
+  private publish(): void {
+    if (this.text.update(modelText(this.uri))) this.notify()
+  }
+
+  private follow(): void {
+    this.content?.dispose()
+    const model = getEditorHost()?.documents.get(this.uri)
+    this.content = model?.onDidChangeContent(this.refresh.schedule) ?? null
+    if (modelText(this.uri) !== this.text.read()) this.refresh.schedule()
   }
 }
 
 export function useDocumentText(ref: DocumentRef | null): string | null {
   const uri = ref ? documentUri(ref) : null
-  const text = useMemo(() => shownText(uri), [uri])
+  const text = useMemo(() => new ShownText(uri), [uri])
   return useSyncExternalStore(text.subscribe, text.read)
 }

@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { ToolCallBody } from '@/features/agent/api/chat-rows'
+import type { ToolCallBody } from '@/features/agent/api/tool-call-body'
 import { ItemMap } from '@/features/agent/stores/lib/item-map'
-import type {
-  ReasoningItem,
-  ToolItem,
-  TranscriptItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import type { ReasoningItem } from '@/features/agent/stores/lib/reasoning-item'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
 import { workedSeconds, workRows } from '@/features/agent/transcript/lib/work-groups'
 
@@ -88,13 +86,13 @@ describe('workRows', () => {
     const [read, edit] = [tool({ kind: 'read' }), tool({ kind: 'edit' })]
     const [before] = rowsOf([read, edit])
     const [after] = rowsOf([reasoning('turn-1'), read, edit])
-    expect(after!.id).toBe(before!.id)
-    expect(after!.members).toHaveLength(3)
+    expect(after?.id).toBe(before?.id)
+    expect(after?.members).toHaveLength(3)
   })
 
   it('names a group of thoughts alone after the first one', () => {
     const [first, second] = [reasoning('turn-1'), reasoning('turn-1')]
-    expect(rowsOf([first, second])[0]!.id).toBe(`g:${first.id}`)
+    expect(rowsOf([first, second])[0]?.id).toBe(`g:${first.id}`)
   })
 
   it.each([
@@ -123,8 +121,8 @@ describe('workRows', () => {
     const read = tool({ kind: 'read' })
     const answer = { ...text('m:1'), at: at(7) }
     const later = { ...tool({ kind: 'read' }, 'ok', 'turn-2'), at: at(9) }
-    expect(rowsOf([read, answer])[0]!.until).toBe(at(7))
-    expect(rowsOf([read, later])[0]!.until).toBeUndefined()
+    expect(rowsOf([read, answer])[0]?.until).toBe(at(7))
+    expect(rowsOf([read, later])[0]?.until).toBeUndefined()
   })
 
   it('keeps unchanged rows identical when a later row lands', () => {
@@ -136,7 +134,7 @@ describe('workRows', () => {
     expect(after[0]).toBe(before[0])
     expect(after[1]).toBe(before[1])
     expect(after[2]).not.toBe(before[2])
-    expect(after[2]!.open).toBeUndefined()
+    expect(after[2]?.open).toBeUndefined()
   })
 
   it('names the earlier work of the same run on a group that follows a broken-out call', () => {

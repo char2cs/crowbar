@@ -1,10 +1,6 @@
-import {
-  ALL_MODES,
-  EDGE_BAND_HEAVY,
-  NO_MODES,
-  type AllowedModes,
-  type DropPolicy,
-} from '@/components/tree-dnd/drop-core'
+import { ALL_MODES, EDGE_BAND_HEAVY, NO_MODES } from '@/components/tree-dnd/drop-core'
+import type { DropPolicy } from '@/components/tree-dnd/drop-policy'
+import type { AllowedModes } from '@/components/tree-dnd/allowed-modes'
 import { selectEntityBusy, operationsState } from '@/core/entities/operations'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 

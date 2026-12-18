@@ -3,6 +3,35 @@ import { layoutHeight } from '@/lib/layout-size'
 import { playArrival } from '@/features/agent/chat/lib/arrival-animation'
 import { measureScrollbarWidth } from '@/features/agent/chat/lib/scrollbar-width'
 
+const noop = () => undefined
+
+function dockMeasurer(
+  node: HTMLDivElement,
+  setHeight: (height: number) => void,
+  setTop: (top: number) => void,
+): () => void {
+  return () => {
+    const height = layoutHeight(node)
+    if (height <= 0) return
+    setHeight(height)
+    setTop(Math.round(window.innerHeight - node.getBoundingClientRect().top))
+  }
+}
+
+function observeResize(node: HTMLDivElement, onResize: () => void): ResizeObserver {
+  const observer = new ResizeObserver(onResize)
+  observer.observe(node)
+  return observer
+}
+
+function useRemeasureOnResize(measure: { current: () => void }) {
+  useEffect(() => {
+    const onResize = () => measure.current()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [measure])
+}
+
 export function useDock() {
   const [dockHeight, setDockHeight] = useState(0)
   const [dockTop, setDockTop] = useState(0)
@@ -10,34 +39,29 @@ export function useDock() {
   useEffect(() => setScrollbarWidth(measureScrollbarWidth()), [])
   const observer = useRef<ResizeObserver | null>(null)
   const arrivalOrigin = useRef<DOMRect | null>(null)
-  const measure = useRef<() => void>(() => {})
-  useEffect(() => {
-    const onResize = () => measure.current()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+  const measure = useRef<() => void>(noop)
+  useRemeasureOnResize(measure)
+  const release = useCallback(() => {
+    measure.current = noop
+    setDockHeight(0)
+    setDockTop(0)
   }, [])
-  const dockRef = useCallback((node: HTMLDivElement | null) => {
-    observer.current?.disconnect()
-    if (!node) {
-      measure.current = () => {}
-      setDockHeight(0)
-      setDockTop(0)
-      return
-    }
+  const attach = useCallback((node: HTMLDivElement) => {
     playArrival(node, arrivalOrigin.current)
     arrivalOrigin.current = null
-    const report = () => {
-      const height = layoutHeight(node)
-      if (height > 0) setDockHeight(height)
-      if (height > 0) setDockTop(Math.round(window.innerHeight - node.getBoundingClientRect().top))
-    }
+    const report = dockMeasurer(node, setDockHeight, setDockTop)
     measure.current = report
     report()
-    const next = new ResizeObserver(report)
-    // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- a ref callback: the null call above disconnects it
-    next.observe(node)
-    observer.current = next
+    observer.current = observeResize(node, report)
   }, [])
+  const dockRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      observer.current?.disconnect()
+      if (!node) return release()
+      attach(node)
+    },
+    [attach, release],
+  )
   const noteArrivalOrigin = useCallback((rect: DOMRect | null) => {
     arrivalOrigin.current = rect
   }, [])

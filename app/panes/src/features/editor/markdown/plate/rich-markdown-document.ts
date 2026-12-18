@@ -1,4 +1,4 @@
-import type { MarkdownAssetInfo } from './markdown-asset'
+import type { MarkdownAssetInfo } from './markdown-asset-info'
 
 export interface RichMarkdownDocument {
   scrollKey: string

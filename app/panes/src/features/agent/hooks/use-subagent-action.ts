@@ -1,17 +1,23 @@
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import type { ChatFeed } from '@/features/agent/stores/lib/transcript-items'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
 import { labelText, liveLabel } from '@/features/agent/transcript/lib/tool-label'
+
+const HIDDEN_FAMILIES: readonly string[] = ['meta', 'plan']
+
+function visibleTool(feed: ChatFeed | undefined, id: string): ToolItem | undefined {
+  const item = feed?.items.get(id)
+  if (item?.kind !== 'tool') return undefined
+  return HIDDEN_FAMILIES.includes(item.family) ? undefined : item
+}
 
 export function subagentAction(feed: ChatFeed | undefined, scope: string | undefined): string {
   const ids = scope ? (feed?.scoped[scope] ?? []) : []
-  let settled: string | undefined
-  for (let i = ids.length - 1; i >= 0; i--) {
-    const item = feed?.items.get(ids[i]!)
-    if (item?.kind !== 'tool' || item.family === 'meta' || item.family === 'plan') continue
-    if (item.status === 'running') return liveLabel(item)
-    settled ??= labelText(item)
-  }
-  return settled ?? 'Thinking…'
+  const tools = [...ids].reverse().flatMap((id) => visibleTool(feed, id) ?? [])
+  const running = tools.find((tool) => tool.status === 'running')
+  if (running) return liveLabel(running)
+  const newest = tools[0]
+  return newest ? labelText(newest) : 'Thinking…'
 }
 
 export function useSubagentAction(chatId: string, scope: string | undefined): string {

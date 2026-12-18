@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyRows, delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 import { applyDelta } from '@/features/agent/stores/lib/fold-live'
-import { emptyFeed } from '@/features/agent/stores/lib/fold-rows'
+import { emptyFeed } from '@/features/agent/stores/lib/feed-fold'
 import {
   deliveryPending,
   newestRetractable,
@@ -14,9 +14,9 @@ import {
   retryFailed,
   retryRow,
   SESSION_LOST_TEXT,
-  type OutboxItem,
 } from '@/features/agent/stores/lib/outbox'
-import type { UserItem } from '@/features/agent/stores/lib/transcript-items'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
+import type { UserItem } from '@/features/agent/stores/lib/user-item'
 
 const item = (requestId: string, extra: Partial<OutboxItem> = {}): OutboxItem => ({
   requestId,
@@ -37,42 +37,40 @@ function running(requestId = 'r0') {
 describe('nextToSend', () => {
   it('sends the head only when no turn runs and no prompt is pending', () => {
     const items = [item('a'), item('b')]
-    expect(nextToSend(items, emptyFeed(), false)?.requestId).toBe('a')
-    expect(nextToSend(items, running(), false)).toBeUndefined()
+    expect(nextToSend(items, emptyFeed())?.requestId).toBe('a')
+    expect(nextToSend(items, running())).toBeUndefined()
 
     const l = ledger()
     const pending = applyRows(emptyFeed(), [l.prompt('r0', 'held')])
-    expect(nextToSend(items, pending, false)).toBeUndefined()
-    expect(nextToSend(onSending(items, 'a'), emptyFeed(), false)).toBeUndefined()
+    expect(nextToSend(items, pending)).toBeUndefined()
+    expect(nextToSend(onSending(items, 'a'), emptyFeed())).toBeUndefined()
   })
 
-  it('holds the head while the chat compacts or a terminal prompt waits', () => {
-    const l = ledger()
-    const compacting = applyRows(emptyFeed(), [l.row('marker', { kind: 'compaction_started' })])
-    expect(nextToSend([item('a')], compacting, false)).toBeUndefined()
-    expect(nextToSend([item('a')], emptyFeed(), true)).toBeUndefined()
+  it.each([
+    [
+      'the chat compacts',
+      () => applyRows(emptyFeed(), [ledger().row('marker', { kind: 'compaction_started' })]),
+    ],
+    ['a reply streams ahead of its rows', () => ({ ...emptyFeed(), liveTail: ['m:turn-1:m1'] })],
+  ])('holds the head while %s', (_name, busyFeed) => {
+    expect(nextToSend([item('a')], busyFeed())).toBeUndefined()
   })
 
-  it('holds the head while a reply streams ahead of its rows', () => {
+  it('hands a prompt over while a reply streams ahead of its rows, to a CLI that takes one then', () => {
     const streaming = { ...emptyFeed(), liveTail: ['m:turn-1:m1'] }
-    expect(nextToSend([item('a')], streaming, false)).toBeUndefined()
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], streaming, false)?.requestId).toBe(
-      'a',
-    )
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], streaming)?.requestId).toBe('a')
   })
 
   it('hands a prompt over at once while a turn runs, to a CLI that takes one then', () => {
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], running(), false)?.requestId).toBe(
-      'a',
-    )
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], running())?.requestId).toBe('a')
   })
 
   it('hands a prompt over at once while the chat compacts, to a CLI that takes one then', () => {
     const l = ledger()
     const compacting = applyRows(emptyFeed(), [l.row('marker', { kind: 'compaction_started' })])
     const during = item('a', { acceptsDuring: ['compaction'] })
-    expect(nextToSend([during], compacting, false)?.requestId).toBe('a')
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], compacting, false)).toBeUndefined()
+    expect(nextToSend([during], compacting)?.requestId).toBe('a')
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], compacting)).toBeUndefined()
   })
 
   it('hands the next prompt over while the CLI holds the last, to a CLI that takes them', () => {
@@ -82,30 +80,30 @@ describe('nextToSend', () => {
       l.start('turn-1', 'r0'),
       l.sentInto('s1', 'then this', 'turn-s1'),
     ])
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], handed, false)?.requestId).toBe('a')
-    expect(nextToSend([item('a')], handed, false)).toBeUndefined()
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], handed)?.requestId).toBe('a')
+    expect(nextToSend([item('a')], handed)).toBeUndefined()
   })
 
   it('never hands a prompt to the turn Stop was pressed on: the prompt is the next turn', () => {
     const feed = running()
     const stopping = { ...feed, facts: { ...feed.facts, stopping: 'turn-1' } }
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], stopping, false)).toBeUndefined()
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], stopping)).toBeUndefined()
   })
 
   it('never sends a prompt Esc is taking back', () => {
-    expect(nextToSend([item('a', { retractOnAck: true })], emptyFeed(), false)).toBeUndefined()
+    expect(nextToSend([item('a', { retractOnAck: true })], emptyFeed())).toBeUndefined()
   })
 
   it('sends past a head the daemon refused, but never past one it may hold', () => {
     const refused = onSendFailed([item('a'), item('b')], 'a', { status: 422, message: 'no' })
-    expect(nextToSend(refused, emptyFeed(), false)?.requestId).toBe('b')
+    expect(nextToSend(refused, emptyFeed())?.requestId).toBe('b')
     for (const failure of [
       { message: 'offline' },
       { status: 502, message: 'bad gateway' },
       { status: 409, code: 'request_outcome_uncertain' as const, message: 'unsure' },
     ]) {
       const held = onSendFailed([item('a'), item('b')], 'a', failure)
-      expect(nextToSend(held, emptyFeed(), false)).toBeUndefined()
+      expect(nextToSend(held, emptyFeed())).toBeUndefined()
     }
   })
 
@@ -113,9 +111,9 @@ describe('nextToSend', () => {
     const l = ledger()
     const rows = [l.prompt('r0', 'earlier'), l.start('turn-1', 'r0')]
     const busy = applyRows(emptyFeed(), rows)
-    expect(nextToSend([item('a')], busy, false)).toBeUndefined()
+    expect(nextToSend([item('a')], busy)).toBeUndefined()
     const done = applyRows(busy, [l.end('turn-1')])
-    expect(nextToSend([item('a')], done, false)?.requestId).toBe('a')
+    expect(nextToSend([item('a')], done)?.requestId).toBe('a')
   })
 })
 

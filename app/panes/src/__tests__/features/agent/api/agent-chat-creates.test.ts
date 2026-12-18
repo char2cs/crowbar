@@ -14,58 +14,47 @@ vi.mock('@/lib/workspace-scope', () => ({
 
 import * as api from '@/features/agent/api/agent-chat-creates'
 
+type Born = { parentId?: string; surface?: 'terminal' }
+
+const CREATE = { id: 'c9', opId: 'op1', wsId: 'w1', provider: 'codex' }
+
 describe('agent-chat-creates', () => {
   beforeEach(() => apiFetch.mockReset())
 
   it('createChat sends the client-minted id under its operation key', async () => {
     apiFetch.mockResolvedValue({ id: 'c9' })
-    await api.createChat('c9', 'op1', 'w1', 'codex')
+    await api.createChat(CREATE)
     expect(apiFetch.mock.calls[0][1]).toMatchObject({ headers: { 'Idempotency-Key': 'op1' } })
   })
 
-  it('createChat POSTs the provider and returns the new id', async () => {
+  it.each<[string, Born, object]>([
+    [
+      'POSTs the provider and the workspaceId in the body, not just the URL',
+      {},
+      { id: 'c9', provider: 'codex', parentId: '', workspaceId: 'w1' },
+    ],
+    [
+      'carries the PARENT, so the edge exists before the runner starts',
+      { parentId: 'parent-chat' },
+      { id: 'c9', provider: 'codex', parentId: 'parent-chat', workspaceId: 'w1' },
+    ],
+    [
+      'carries the SURFACE the chat is born on',
+      { surface: 'terminal' },
+      { id: 'c9', provider: 'codex', parentId: '', workspaceId: 'w1', surface: 'terminal' },
+    ],
+  ])('createChat %s', async (_name, born, body) => {
     apiFetch.mockResolvedValue({ id: 'c9' })
-    const id = await api.createChat('c9', 'op1', 'w1', 'codex')
+    const id = await api.createChat({ ...CREATE, ...born })
     expect(id).toBe('c9')
-    const [url, init] = apiFetch.mock.calls[0]
-    expect(url).toBe('/v1/spaces/p1/threads')
-    expect(init).toMatchObject({
-      method: 'POST',
-      body: JSON.stringify({ id: 'c9', provider: 'codex', parentId: '', workspaceId: 'w1' }),
-    })
-  })
-
-  it('createChat sends workspaceId in the body, not just the URL', async () => {
-    apiFetch.mockResolvedValue({ id: 'c9' })
-    await api.createChat('c9', 'op1', 'w1', 'codex')
-    const body = JSON.parse((apiFetch.mock.calls[0][1] as RequestInit).body as string)
-    expect(body.workspaceId).toBe('w1')
-  })
-
-  it('createChat carries the PARENT, so the edge exists before the runner starts', async () => {
-    apiFetch.mockResolvedValue({ id: 'c9' })
-    await api.createChat('c9', 'op1', 'w1', 'codex', 'parent-chat')
-    expect(apiFetch.mock.calls[0][1]).toMatchObject({
-      body: JSON.stringify({
-        id: 'c9',
-        provider: 'codex',
-        parentId: 'parent-chat',
-        workspaceId: 'w1',
-      }),
-    })
     expect(apiFetch).toHaveBeenCalledTimes(1)
-  })
-
-  it('createChat carries the SURFACE the chat is born on', async () => {
-    apiFetch.mockResolvedValue({ id: 'c9' })
-    await api.createChat('c9', 'op1', 'w1', 'codex', '', 'terminal')
-    const body = JSON.parse((apiFetch.mock.calls[0][1] as RequestInit).body as string)
-    expect(body.surface).toBe('terminal')
+    expect(apiFetch.mock.calls[0][0]).toBe('/v1/spaces/p1/threads')
+    expect(apiFetch.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify(body) })
   })
 
   it('createChat omits surface entirely when none is asked for', async () => {
     apiFetch.mockResolvedValue({ id: 'c9' })
-    await api.createChat('c9', 'op1', 'w1', 'codex')
+    await api.createChat(CREATE)
     const body = JSON.parse((apiFetch.mock.calls[0][1] as RequestInit).body as string)
     expect('surface' in body).toBe(false)
   })

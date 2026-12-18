@@ -10,22 +10,21 @@ export function chatMarkdownToValue(md: string): Value {
 
 type Node = { type?: string; text?: string; code?: boolean; children?: Node[] }
 
-const VERBATIM = new Set(['code_block', 'code_line'])
+const VERBATIM = ['code_block', 'code_line']
 
 function clone(node: Node): Node {
   return node.children ? { ...node, children: node.children.map(clone) } : { ...node }
 }
 
-function leavesOf(nodes: Node[], into: Node[] = []): Node[] {
-  for (const node of nodes) {
-    if (typeof node.text === 'string') into.push(node)
-    else if (node.children) leavesOf(node.children, into)
-  }
-  return into
+function leavesOf(nodes: Node[]): Node[] {
+  return nodes.flatMap((node) => {
+    if (typeof node.text === 'string') return [node]
+    return node.children ? leavesOf(node.children) : []
+  })
 }
 
 function trimLineEdges(node: Node): Node {
-  if (node.type && VERBATIM.has(node.type)) return node
+  if (node.type && VERBATIM.includes(node.type)) return node
   const children = node.children
   if (!children) return node
   if (!children.some((child) => typeof child.text === 'string')) {

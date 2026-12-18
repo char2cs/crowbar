@@ -1,5 +1,6 @@
-import type { MarkerItem, TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
-import type { NoticeActions } from '@/features/agent/transcript/lib/marker-failure'
+import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
+import type { NoticeActions } from '@/features/agent/transcript/lib/notice-actions'
 import { warningHeadline } from '@/features/agent/transcript/lib/turn-failure'
 
 interface NoticeWords {

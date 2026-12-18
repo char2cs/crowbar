@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Operation } from '@/core/entities/operations'
+import type { Operation } from '@/core/entities/operation'
 import {
   forgetLocalOperation,
   forgetUnstreamedReplies,

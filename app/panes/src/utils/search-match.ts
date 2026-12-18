@@ -1,19 +1,21 @@
+import type { SearchCandidateField } from '@/utils/search-candidate-field'
+
+const COMBINING_MARKS = /[̀-ͯ]/g
+const NON_ALPHANUMERIC = /[^a-z0-9]+/g
+const DEFAULT_WEIGHT = 1
+const NO_MATCH = 0
+
 function normalizeSearchText(value: string) {
   return value
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(COMBINING_MARKS, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(NON_ALPHANUMERIC, ' ')
     .trim()
 }
 
 function compactSearchText(value: string) {
   return normalizeSearchText(value).replace(/\s+/g, '')
-}
-
-export interface SearchCandidateField {
-  value: string
-  weight?: number
 }
 
 function searchTextIncludes(value: string, normalizedQuery: string, compactQuery: string) {
@@ -34,25 +36,20 @@ export function matchesSearchQuery(query: string, candidates: string[]) {
   )
 }
 
+function scoreToken(token: string, fields: SearchCandidateField[]) {
+  const compactToken = compactSearchText(token)
+  const matched = fields.filter((field) => searchTextIncludes(field.value, token, compactToken))
+  if (matched.length === 0) return null
+  return matched.reduce((total, field) => total + (field.weight ?? DEFAULT_WEIGHT), NO_MATCH)
+}
+
 export function scoreSearchQuery(query: string, fields: SearchCandidateField[]) {
   const tokens = normalizeSearchText(query).split(/\s+/).filter(Boolean)
+  const tokenScores = tokens.map((token) => scoreToken(token, fields))
 
-  if (tokens.length === 0) return 0
-
-  let score = 0
-
-  for (const token of tokens) {
-    const compactToken = compactSearchText(token)
-    let tokenMatched = false
-
-    for (const field of fields) {
-      if (!searchTextIncludes(field.value, token, compactToken)) continue
-      tokenMatched = true
-      score += field.weight ?? 1
-    }
-
-    if (!tokenMatched) return 0
-  }
-
-  return score
+  if (tokenScores.includes(null)) return NO_MATCH
+  return tokenScores.reduce<number>(
+    (total, tokenScore) => total + (tokenScore ?? NO_MATCH),
+    NO_MATCH,
+  )
 }

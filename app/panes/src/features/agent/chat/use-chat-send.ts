@@ -5,14 +5,27 @@ import {
   retryPrompt,
   sendPrompt,
   stopTurn,
-  type PromptInput,
 } from '@/features/agent/stores/chat-outbox'
-import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
+import type { PromptInput } from '@/features/agent/stores/prompt-input'
+import type { PromptMoment } from '@/features/agent/api/prompt-moment'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { deliveryPending, type OutboxItem } from '@/features/agent/stores/lib/outbox'
-import type { PromptActions } from '@/features/agent/transcript/rows/user-row'
+import { deliveryPending } from '@/features/agent/stores/lib/outbox'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
+import type { PromptActions } from '@/features/agent/transcript/rows/prompt-actions'
 
 const NO_ITEMS: OutboxItem[] = []
+
+const editAction =
+  (chatId: string, onEdit: (text: string) => void) => (requestId: string, text: string) => {
+    discardPrompt(chatId, requestId)
+    onEdit(text)
+  }
+
+async function withdrawNewest(wsId: string, chatId: string): Promise<string | null> {
+  const text = await (retractNewest(wsId, chatId) ?? null)
+  if (text === null) await stopTurn(wsId, chatId)
+  return text
+}
 
 export function useChatSend(
   wsId: string,
@@ -25,10 +38,7 @@ export function useChatSend(
   const actions = useMemo<PromptActions>(
     () => ({
       retry: (requestId) => retryPrompt(wsId, chatId, requestId, acceptsDuring),
-      edit: (requestId, text) => {
-        discardPrompt(chatId, requestId)
-        onEdit(text)
-      },
+      edit: editAction(chatId, onEdit),
     }),
     [wsId, chatId, acceptsDuring, onEdit],
   )
@@ -41,10 +51,6 @@ export function useChatSend(
     send: (input: Omit<PromptInput, 'acceptsDuring'>) =>
       sendPrompt(wsId, chatId, { ...input, acceptsDuring }),
     retract: () => retractNewest(wsId, chatId),
-    withdraw: async () => {
-      const text = await (retractNewest(wsId, chatId) ?? null)
-      if (text === null) await stopTurn(wsId, chatId)
-      return text
-    },
+    withdraw: () => withdrawNewest(wsId, chatId),
   }
 }

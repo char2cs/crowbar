@@ -1,5 +1,5 @@
 import { iconThemeRegistry } from './icon-theme-registry'
-import type { IconThemeSource } from './types'
+import type { IconThemeSource } from '@/extensions/icon-themes/icon-theme-source'
 import { classicIconTheme } from './builtin/classic-theme'
 import { materialIconTheme } from './builtin/material-theme'
 import { colorfulMaterialIconTheme } from './builtin/colorful-material-theme'

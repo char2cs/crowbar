@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
 import { useChatShells } from '@/features/agent/hooks/use-chat-shells'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'

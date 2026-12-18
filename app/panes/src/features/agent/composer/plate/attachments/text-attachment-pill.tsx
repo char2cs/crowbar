@@ -5,6 +5,8 @@ import { FileText } from '@phosphor-icons/react'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { ATTACHMENT_BOX_CLASS } from './attachment-box'
 
+const PILL_ICON_SIZE = 28
+
 interface TextAttachmentPillProps {
   text: string
 }
@@ -20,7 +22,7 @@ export function TextAttachmentPill({ text }: TextAttachmentPillProps) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={ATTACHMENT_BOX_CLASS}>
-        <FileText size={28} className="shrink-0 text-muted-foreground" />
+        <FileText size={PILL_ICON_SIZE} className="shrink-0 text-muted-foreground" />
         <span className="line-clamp-2 w-full break-words px-1 font-medium text-foreground text-xs">
           Pasted text
         </span>

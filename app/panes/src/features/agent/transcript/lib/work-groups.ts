@@ -1,9 +1,7 @@
 import type { ItemMap } from '@/features/agent/stores/lib/item-map'
-import type {
-  ReasoningItem,
-  ToolItem,
-  TranscriptItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import type { ReasoningItem } from '@/features/agent/stores/lib/reasoning-item'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 
 const HIDDEN = new Set<ToolItem['family']>(['meta', 'plan'])

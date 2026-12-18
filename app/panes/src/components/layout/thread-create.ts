@@ -3,8 +3,8 @@ import {
   createSurfaceFor,
   defaultProvider,
   listGlobalProviders,
-  type AgentProvider,
 } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {
   providersOf,
@@ -15,7 +15,8 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { runOperation } from '@/core/entities/run-operation'
-import type { EntityRef, OperationItem } from '@/core/entities/operations'
+import type { EntityRef } from '@/core/entities/entity-ref'
+import type { OperationItem } from '@/core/entities/operation-item'
 import { toast } from '@/features/window/stores/toast-store'
 import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/host-failure-notice'
 
@@ -55,6 +56,22 @@ async function providerOnceHostsRead(
   return hostsReady ? enabledProvider(spec.projectId, spec.providerId) : null
 }
 
+function chatRequest(
+  spec: ThreadCreate,
+  provider: AgentProvider,
+  ids: { chatId: string; opId: string },
+  surface: LandingChatPresentation | undefined,
+) {
+  return {
+    id: ids.chatId,
+    opId: ids.opId,
+    wsId: spec.workspaceId,
+    provider: provider.id,
+    parentId: spec.parentId,
+    surface,
+  }
+}
+
 function createThreadChat(
   spec: ThreadCreate,
   provider: AgentProvider,
@@ -72,7 +89,7 @@ function createThreadChat(
       items: [threadItem(chatId, parentId, 'accepted')],
     },
     (opId) => {
-      created = createChat(chatId, opId, workspaceId, provider.id, parentId, surface)
+      created = createChat(chatRequest(spec, provider, { chatId, opId }, surface))
       return created.then(() => ({ items: [threadItem(chatId, parentId, 'succeeded')] }))
     },
   )

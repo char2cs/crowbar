@@ -5,6 +5,20 @@ import {
   resolveCssVar,
 } from '@/features/editor/theme/resolve-css-color'
 
+const rootStyle = {
+  getPropertyValue: (name: string) =>
+    name === '--syntax-comment' ? 'var(--muted-foreground)' : '',
+} as unknown as CSSStyleDeclaration
+
+const probeStyle = {
+  color: 'rgb(105, 105, 105)',
+  getPropertyValue: () => '',
+} as unknown as CSSStyleDeclaration
+
+function styleForVarChain(el: Element) {
+  return el === document.documentElement ? rootStyle : probeStyle
+}
+
 describe('DOM resolver', () => {
   beforeEach(() => {
     vi.spyOn(window, 'getComputedStyle').mockReturnValue({
@@ -25,18 +39,7 @@ describe('DOM resolver', () => {
   })
 
   it('resolveCssVar resolves var() chains via a temporary element', () => {
-    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
-      if (el === document.documentElement) {
-        return {
-          getPropertyValue: (name: string) =>
-            name === '--syntax-comment' ? 'var(--muted-foreground)' : '',
-        } as unknown as CSSStyleDeclaration
-      }
-      return {
-        color: 'rgb(105, 105, 105)',
-        getPropertyValue: () => '',
-      } as unknown as CSSStyleDeclaration
-    })
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(styleForVarChain)
     const appendSpy = vi.spyOn(document.body, 'appendChild').mockImplementation((n) => n as never)
     const removeSpy = vi.spyOn(document.body, 'removeChild').mockImplementation((n) => n as never)
     expect(resolveCssVar('--syntax-comment')).toBe('#696969')

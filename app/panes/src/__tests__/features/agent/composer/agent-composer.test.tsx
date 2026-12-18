@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { askItem } from '@/__tests__/__fixtures__/ledger-rows'
 import * as uploadApi from '@/features/agent/api/upload-chat-attachment'
-import type { UploadedChatAttachment } from '@/features/agent/api/upload-chat-attachment'
+import type { UploadedChatAttachment } from '@/features/agent/api/uploaded-chat-attachment'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
-import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import * as tauriDrop from '@/features/file-system/lib/tauri-file-drop'
 import * as reports from '@/__tests__/__fixtures__/reports'
 
@@ -194,7 +194,7 @@ describe('AgentComposer', () => {
     } as DOMRect)
     const { pill } = draw()
 
-    expect(pill().classList.contains('multi')).toBe(true)
+    expect(pill()).toHaveAttribute('data-multiline', 'true')
   })
 
   it('places the same editor in the document with its own controls and banner', () => {
@@ -232,7 +232,11 @@ describe('AgentComposer drag-and-drop', () => {
     await act(async () => tauriHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt']))
 
     expect(registered).toBe(surface)
-    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+    expect(upload).toHaveBeenCalledWith({
+      wsId: 'w1',
+      chatId: 'c1',
+      input: { path: '/Users/me/c.txt' },
+    })
   })
 
   it('ignores a drop that carries no files', () => {
@@ -251,7 +255,9 @@ describe('AgentComposer drag-and-drop', () => {
     fireEvent.dragOver(pill(), { dataTransfer: { types: ['Files'] } })
     drop(pill(), [file])
 
-    await waitFor(() => expect(upload).toHaveBeenCalledWith('w1', 'c1', { file }))
+    await waitFor(() =>
+      expect(upload).toHaveBeenCalledWith({ wsId: 'w1', chatId: 'c1', input: { file } }),
+    )
     await waitFor(() => expect(markdown()).toContain('![a.png](chats/c1/attachments/x-a.png)'))
   })
 
@@ -315,7 +321,9 @@ describe('AgentComposer drag-and-drop', () => {
 
     drop(pill(), [file])
 
-    await waitFor(() => expect(upload).toHaveBeenCalledWith('w1', 'c1', { file }))
+    await waitFor(() =>
+      expect(upload).toHaveBeenCalledWith({ wsId: 'w1', chatId: 'c1', input: { file } }),
+    )
     await waitFor(() =>
       expect(markdown()).toContain('[ragged.csv](chats/c1/attachments/x-ragged.csv)'),
     )
@@ -338,7 +346,11 @@ describe('AgentComposer drag-and-drop', () => {
     const onDrop = tauriHook.mock.calls.at(-1)?.[1]
     await act(async () => onDrop?.(['/Users/me/c.txt']))
 
-    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+    expect(upload).toHaveBeenCalledWith({
+      wsId: 'w1',
+      chatId: 'c1',
+      input: { path: '/Users/me/c.txt' },
+    })
     await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
   })
 
@@ -425,5 +437,20 @@ describe('AgentComposer drag-and-drop', () => {
     draw({ terminalWait: { kind: 'workspace_trust' }, sending: true, canStop: true, onStop })
     fireEvent.click(screen.getByRole('button', { name: 'Stop this turn' }))
     expect(onStop).toHaveBeenCalled()
+  })
+})
+
+describe('AgentComposer pill compaction rain', () => {
+  it('rains behind the pill while compacting, leaving the input usable', () => {
+    const { container } = draw({ compacting: true })
+
+    expect(container.querySelector('.pill svg.rain')).not.toBeNull()
+    expect(screen.getByRole('textbox')).toBeVisible()
+  })
+
+  it('draws no rain otherwise', () => {
+    const { container } = draw()
+
+    expect(container.querySelector('svg.rain')).toBeNull()
   })
 })

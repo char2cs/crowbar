@@ -25,6 +25,8 @@ import {
 import { HrElement } from '@/components/ui/hr-element'
 import { ParagraphElement } from '@/components/ui/paragraph-element'
 
+const RESET_EMPTY_BREAK = { empty: 'reset' } as const
+
 export const BasicBlocksKit = [
   ParagraphPlugin.withComponent(ParagraphElement),
   H1Plugin.configure({
@@ -33,7 +35,7 @@ export const BasicBlocksKit = [
       component: H1Element,
     },
     rules: {
-      break: { empty: 'reset' },
+      break: RESET_EMPTY_BREAK,
     },
     shortcuts: { toggle: { keys: 'mod+alt+1' } },
   }),
@@ -43,7 +45,7 @@ export const BasicBlocksKit = [
       component: H2Element,
     },
     rules: {
-      break: { empty: 'reset' },
+      break: RESET_EMPTY_BREAK,
     },
     shortcuts: { toggle: { keys: 'mod+alt+2' } },
   }),
@@ -53,7 +55,7 @@ export const BasicBlocksKit = [
       component: H3Element,
     },
     rules: {
-      break: { empty: 'reset' },
+      break: RESET_EMPTY_BREAK,
     },
     shortcuts: { toggle: { keys: 'mod+alt+3' } },
   }),
@@ -63,7 +65,7 @@ export const BasicBlocksKit = [
       component: H4Element,
     },
     rules: {
-      break: { empty: 'reset' },
+      break: RESET_EMPTY_BREAK,
     },
     shortcuts: { toggle: { keys: 'mod+alt+4' } },
   }),
@@ -73,7 +75,7 @@ export const BasicBlocksKit = [
       component: H5Element,
     },
     rules: {
-      break: { empty: 'reset' },
+      break: RESET_EMPTY_BREAK,
     },
     shortcuts: { toggle: { keys: 'mod+alt+5' } },
   }),
@@ -83,7 +85,7 @@ export const BasicBlocksKit = [
       component: H6Element,
     },
     rules: {
-      break: { empty: 'reset' },
+      break: RESET_EMPTY_BREAK,
     },
     shortcuts: { toggle: { keys: 'mod+alt+6' } },
   }),

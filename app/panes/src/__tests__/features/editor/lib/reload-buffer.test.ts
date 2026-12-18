@@ -64,14 +64,18 @@ describe('reloadBufferFromDisk', () => {
     error.mockRestore()
   })
 
-  it('reloads a clean buffer from disk without asking', async () => {
+  it.each([
+    ['a clean buffer without asking', null, 0],
+    ['a dirty buffer once confirmed', 'unsaved edit', 1],
+  ])('reloads %s from disk', async (_label, edit, asks) => {
     const id = await openBuffer('old')
+    if (edit) replaceDocumentText(A, edit)
     readDisk.mockResolvedValue('disk')
     const confirm = vi.fn(() => true)
 
     expect(await reloadBufferFromDisk(id, confirm)).toBe('reloaded')
 
-    expect(confirm).not.toHaveBeenCalled()
+    expect(confirm).toHaveBeenCalledTimes(asks)
     expect(readDisk).toHaveBeenCalledWith(workspaceRef('ws-1', 'src/a.ts'))
     expect(state()).toEqual({ text: 'disk', saved: 'disk', dirty: false })
   })
@@ -94,16 +98,6 @@ describe('reloadBufferFromDisk', () => {
 
     expect(readDisk).not.toHaveBeenCalled()
     expect(state()).toEqual({ text: 'unsaved edit', saved: 'old', dirty: true })
-  })
-
-  it('a confirmed reload of a dirty buffer takes the disk content', async () => {
-    const id = await openBuffer('old')
-    replaceDocumentText(A, 'unsaved edit')
-    readDisk.mockResolvedValue('disk')
-
-    expect(await reloadBufferFromDisk(id, () => true)).toBe('reloaded')
-
-    expect(state()).toEqual({ text: 'disk', saved: 'disk', dirty: false })
   })
 
   it('does not overwrite edits typed while the disk read was in flight', async () => {

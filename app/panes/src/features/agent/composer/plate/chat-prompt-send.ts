@@ -1,50 +1,51 @@
+import type { SendMemo } from '@/features/agent/composer/plate/send-memo'
 import { chatMarkdownToValue } from '@/features/agent/composer/plate/chat-composer-serialization'
 
 const PARSE_BUDGET = 16
 const LENGTH_CAP = 2000
+const NEEDLESS_ESCAPE = /\\[!-/:-@[-`{-~]/g
 
-let last = { draft: '', sent: '' }
-
-export function chatPromptToSend(draft: string): string {
-  if (last.draft !== draft) last = { draft, sent: withoutNeedlessEscapes(draft) }
-  return last.sent
+interface Search {
+  md: string
+  target: string
+  dropped: Set<number>
+  budget: number
 }
 
+const readValue = (text: string) => JSON.stringify(chatMarkdownToValue(text))
+
+const without = (md: string, skip: Set<number>) =>
+  md
+    .split('')
+    .filter((_, index) => !skip.has(index))
+    .join('')
+
 function escapesIn(md: string): number[] {
-  const at: number[] = []
-  for (let i = 0; i < md.length - 1; i++) {
-    if (md[i] !== '\\' || !/[!-/:-@[-`{-~]/.test(md[i + 1] ?? '')) continue
-    at.push(i)
-    i++
+  return [...md.matchAll(NEEDLESS_ESCAPE)].map((match) => match.index)
+}
+
+function tryDrop(search: Search, group: number[]): void {
+  if (group.length === 0 || search.budget === 0) return
+  search.budget--
+  const trial = without(search.md, new Set([...search.dropped, ...group]))
+  if (readValue(trial) === search.target) {
+    for (const index of group) search.dropped.add(index)
+    return
   }
-  return at
+  if (group.length === 1) return
+  const half = Math.ceil(group.length / 2)
+  tryDrop(search, group.slice(0, half))
+  tryDrop(search, group.slice(half))
 }
 
 function withoutNeedlessEscapes(md: string): string {
   const escapes = md.length > LENGTH_CAP ? [] : escapesIn(md)
   if (escapes.length === 0) return md
-  const read = (text: string) => JSON.stringify(chatMarkdownToValue(text))
-  const target = read(md)
-  const dropped = new Set<number>()
-  const without = (extra: number[]) => {
-    const skip = new Set([...dropped, ...extra])
-    let out = ''
-    for (let i = 0; i < md.length; i++) if (!skip.has(i)) out += md[i]
-    return out
-  }
-  let budget = PARSE_BUDGET
-  const tryDrop = (group: number[]) => {
-    if (group.length === 0 || budget === 0) return
-    budget--
-    if (read(without(group)) === target) {
-      for (const i of group) dropped.add(i)
-      return
-    }
-    if (group.length === 1) return
-    const half = Math.ceil(group.length / 2)
-    tryDrop(group.slice(0, half))
-    tryDrop(group.slice(half))
-  }
-  tryDrop(escapes)
-  return without([])
+  const search = { md, target: readValue(md), dropped: new Set<number>(), budget: PARSE_BUDGET }
+  tryDrop(search, escapes)
+  return without(md, search.dropped)
+}
+
+export function chatPromptToSend(memo: SendMemo, draft: string): string {
+  return memo.resolve(draft, withoutNeedlessEscapes)
 }

@@ -1,7 +1,7 @@
 import ignore, { type Ignore } from 'ignore'
 import type { FileEntry } from '@/features/file-system/types/file-entry'
 import { frontendTrace } from '@/utils/frontend-trace'
-import { getRelativePath } from '@/utils/path-helpers'
+import { getRelativePath } from '@/utils/file-paths'
 import { isAlwaysHiddenFileName, isHiddenFileTreeName } from './open-all'
 
 interface FileTreeFilterRules {

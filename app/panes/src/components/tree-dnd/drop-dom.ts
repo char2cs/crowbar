@@ -1,90 +1,123 @@
-import {
-  anyModeAllowed,
-  dropModeAt,
-  type DragSubjectBase,
-  type DropMode,
-  type DropPolicy,
-  type DropTargetBase,
-  type RowRect,
-} from './drop-core'
+import { anyModeAllowed, dropModeAt } from './drop-core'
+import type { DropPolicy } from './drop-policy'
+import type { DropTargetBase } from './drop-target-base'
+import type { DragSubjectBase } from './drag-subject-base'
+import type { DropRowSpec } from './drop-row-spec'
+import type { RowHit } from './row-hit'
+import type { DropRowDom } from './drop-row-dom'
+import type { DropZone } from './drop-zone'
 
-export interface DropRowSpec {
-  kinds: Readonly<Record<string, string>>
-  parentAttr: string
-  strings?: Readonly<Record<string, string>>
-  flags?: Readonly<Record<string, string>>
+const GHOST_SELECTOR = '[data-drag-ghost]'
+
+const X_AXIS_SELECTOR = '[data-drop-axis="x"]'
+
+const AXIS = { x: 'x', y: 'y' } as const
+
+type Fields = Record<string, unknown>
+
+function rowProps(spec: DropRowSpec, row: DragSubjectBase): Record<string, string | undefined> {
+  const fields = row as unknown as Fields
+  const props: Record<string, string | undefined> = {
+    [spec.kinds[row.kind]]: row.id,
+    [spec.parentAttr]: row.parentId ?? '',
+  }
+  for (const [field, attr] of Object.entries(spec.strings ?? {})) {
+    props[attr] = fields[field] as string | undefined
+  }
+  for (const [field, attr] of Object.entries(spec.flags ?? {})) {
+    props[attr] = fields[field] ? '' : undefined
+  }
+  return props
 }
 
-type Resolved<Row> = Row & { mode: DropMode }
-
-export interface RowHit<Row> {
-  kind: 'row'
-  row: Resolved<Row>
-  rect: RowRect
-  axis: 'x' | 'y'
+function rowOfKind(spec: DropRowSpec, kind: string, el: Element, id: string): Fields {
+  const row: Fields = { kind, id, parentId: el.getAttribute(spec.parentAttr) ?? '' }
+  for (const [field, attr] of Object.entries(spec.strings ?? {})) {
+    row[field] = el.getAttribute(attr) ?? undefined
+  }
+  for (const [field, attr] of Object.entries(spec.flags ?? {})) row[field] = el.hasAttribute(attr)
+  return row
 }
 
-export interface DropRowDom<Row> {
-  props(row: Row): Record<string, string | undefined>
-  read(el: Element): Row | null
-  readAll(selector: string, root?: ParentNode): Row[]
-  elementFor(subject: { kind: string; id: string }, root?: ParentNode): HTMLElement | null
+function readRow<Row>(spec: DropRowSpec, el: Element): Row | null {
+  const kind = Object.keys(spec.kinds).find((k) => el.hasAttribute(spec.kinds[k]))
+  if (kind === undefined) return null
+  const id = el.getAttribute(spec.kinds[kind]) as string
+  return rowOfKind(spec, kind, el, id) as Row
+}
+
+function elementOf(
+  spec: DropRowSpec,
+  subject: { kind: string; id: string },
+  root: ParentNode,
+): HTMLElement | null {
+  const attr = spec.kinds[subject.kind]
+  if (!attr) return null
+  return root.querySelector<HTMLElement>(`[${attr}="${subject.id}"]`)
 }
 
 export function createDropRowDom<Row extends DragSubjectBase>(spec: DropRowSpec): DropRowDom<Row> {
-  const kinds = Object.keys(spec.kinds)
-  const strings = Object.entries(spec.strings ?? {})
-  const flags = Object.entries(spec.flags ?? {})
-
-  const props = (row: Row): Record<string, string | undefined> => {
-    const fields = row as unknown as Record<string, unknown>
-    const out: Record<string, string | undefined> = {
-      [spec.kinds[row.kind]]: row.id,
-      [spec.parentAttr]: row.parentId ?? '',
-    }
-    for (const [field, attr] of strings) out[attr] = fields[field] as string | undefined
-    for (const [field, attr] of flags) out[attr] = fields[field] ? '' : undefined
-    return out
-  }
-
-  const read = (el: Element): Row | null => {
-    for (const kind of kinds) {
-      const id = el.getAttribute(spec.kinds[kind])
-      if (id === null) continue
-      const row: Record<string, unknown> = {
-        kind,
-        id,
-        parentId: el.getAttribute(spec.parentAttr) ?? '',
-      }
-      for (const [field, attr] of strings) row[field] = el.getAttribute(attr) ?? undefined
-      for (const [field, attr] of flags) row[field] = el.hasAttribute(attr)
-      return row as Row
-    }
-    return null
-  }
-
+  const read = (el: Element) => readRow<Row>(spec, el)
   return {
-    props,
+    props: (row) => rowProps(spec, row),
     read,
-    readAll: (selector: string, root: ParentNode = document): Row[] => {
-      const out: Row[] = []
-      for (const el of root.querySelectorAll(selector)) {
-        const row = read(el)
-        if (row) out.push(row)
-      }
-      return out
-    },
-    elementFor: (subject, root: ParentNode = document): HTMLElement | null => {
-      const attr = spec.kinds[subject.kind]
-      if (!attr) return null
-      return root.querySelector<HTMLElement>(`[${attr}="${subject.id}"]`)
-    },
+    readAll: (selector, root: ParentNode = document) =>
+      Array.from(root.querySelectorAll(selector), read).filter((row): row is Row => row !== null),
+    elementFor: (subject, root: ParentNode = document) => elementOf(spec, subject, root),
   }
 }
 
-export interface DropZone<S extends DragSubjectBase, Hit> {
-  attr: string
-  hit(subjects: readonly S[], el: Element, point: { x: number; y: number }): Hit | null
+interface Point {
+  x: number
+  y: number
+}
+
+interface RowProbe<S extends DragSubjectBase, Row extends DropTargetBase> {
+  point: Point
+  subjects: readonly S[]
+  policy: DropPolicy<S, Row>
+}
+
+function resolveRow<S extends DragSubjectBase, Row extends DropTargetBase>(
+  row: Row,
+  el: Element,
+  probe: RowProbe<S, Row>,
+): RowHit<Row> | null {
+  const { point, subjects, policy } = probe
+  const allowed = policy.allowedModes(subjects, row)
+  if (!anyModeAllowed(allowed)) return null
+  const rect = el.getBoundingClientRect()
+  if (rect.height <= 0 || rect.width <= 0) return null
+  const axis = el.closest(X_AXIS_SELECTOR) ? AXIS.x : AXIS.y
+  const ratio =
+    axis === AXIS.x ? (point.x - rect.left) / rect.width : (point.y - rect.top) / rect.height
+  const mode = dropModeAt(ratio, allowed, policy.edgeBandFor(row.kind))
+  return mode === null ? null : { kind: 'row', row: { ...row, mode }, rect, axis }
+}
+
+function hitAt<S extends DragSubjectBase, Row extends DropTargetBase, Hit>(
+  el: Element,
+  zones: ReadonlyArray<DropZone<S, Hit>>,
+  dom: DropRowDom<Row>,
+  probe: RowProbe<S, Row>,
+): { hit: RowHit<Row> | Hit | null } | null {
+  const matched = zones.find((z) => el.hasAttribute(z.attr))
+  if (matched) return { hit: matched.hit(probe.subjects, el, probe.point) }
+  const row = dom.read(el)
+  return row ? { hit: resolveRow(row, el, probe) } : null
+}
+
+function firstHit<S extends DragSubjectBase, Row extends DropTargetBase, Hit>(
+  candidates: Element[],
+  zones: ReadonlyArray<DropZone<S, Hit>>,
+  dom: DropRowDom<Row>,
+  probe: RowProbe<S, Row>,
+): RowHit<Row> | Hit | null {
+  for (const el of candidates) {
+    const found = hitAt(el, zones, dom, probe)
+    if (found) return found.hit
+  }
+  return null
 }
 
 export function createDropHitTest<
@@ -99,22 +132,8 @@ export function createDropHitTest<
   const zones: ReadonlyArray<DropZone<S, Hit>> =
     zone === undefined ? [] : Array.isArray(zone) ? zone : [zone]
   return (x, y, subjects) => {
-    for (const el of document.elementsFromPoint(x, y)) {
-      if (el.closest('[data-drag-ghost]')) continue
-      for (const z of zones) {
-        if (el.hasAttribute(z.attr)) return z.hit(subjects, el, { x, y })
-      }
-      const row = dom.read(el)
-      if (!row) continue
-      const allowed = policy.allowedModes(subjects, row)
-      if (!anyModeAllowed(allowed)) return null
-      const rect = el.getBoundingClientRect()
-      if (rect.height <= 0 || rect.width <= 0) return null
-      const axis = el.closest('[data-drop-axis="x"]') ? 'x' : 'y'
-      const ratio = axis === 'x' ? (x - rect.left) / rect.width : (y - rect.top) / rect.height
-      const mode = dropModeAt(ratio, allowed, policy.edgeBandFor(row.kind))
-      return mode === null ? null : { kind: 'row', row: { ...row, mode }, rect, axis }
-    }
-    return null
+    const probe = { point: { x, y }, subjects, policy }
+    const candidates = document.elementsFromPoint(x, y).filter((el) => !el.closest(GHOST_SELECTOR))
+    return firstHit(candidates, zones, dom, probe)
   }
 }

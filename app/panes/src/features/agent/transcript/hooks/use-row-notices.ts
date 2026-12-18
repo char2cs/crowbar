@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import { noticesByRow } from '@/features/agent/transcript/lib/notices-by-row'
 import { useThreadNotices } from '@/features/agent/transcript/rows/thread-notices-provider'
 

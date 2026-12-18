@@ -1,6 +1,6 @@
 import { useEffect, useMemo, type RefObject } from 'react'
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual'
-import { fileOpenBenchmark } from '@/features/editor/utils/file-open-benchmark'
+import { fileOpenBenchmark } from '@/features/editor/lib/file-open-benchmark'
 import { FILE_TREE_DENSITY_CONFIG } from '@/features/file-explorer/lib/file-tree-density'
 import { buildVisibleFileTreeRows } from '@/features/file-explorer/lib/visible-file-tree-rows'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'

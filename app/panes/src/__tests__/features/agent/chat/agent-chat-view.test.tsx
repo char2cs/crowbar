@@ -7,11 +7,13 @@ import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as reads from '@/features/agent/api/agent-chat-reads'
+import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
 import { chatStore } from '@/features/agent/stores/chat-store'
+import { entityStore } from '@/core/entities/entity-store'
 import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed-folds'
-import { slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
+import { provider, slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
 import {
   box,
   COMPOSER,
@@ -57,7 +59,16 @@ afterEach(() => {
 
 const DOCUMENT = /describe the change/i
 
-const plainSend = (text: string) => [text, expect.any(String), '', '', '', undefined]
+const plainSend = (text: string) => ({
+  wsId: 'w1',
+  id: 'c1',
+  text,
+  clientRequestId: expect.any(String),
+  provider: '',
+  model: '',
+  effort: '',
+  retryOf: undefined,
+})
 
 const transcriptReads = () =>
   fetchSpy.mock.calls.filter(([url]) => /\/(messages|activity)\b/.test(String(url)))
@@ -98,7 +109,7 @@ describe('AgentChatView', () => {
     await type('what changed?')
     await press('Enter')
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    const requestId = String(submit.mock.calls[0]?.[3])
+    const requestId = String(submit.mock.calls[0]?.[0].clientRequestId)
 
     act(() =>
       seedFeed('c1', [
@@ -187,7 +198,7 @@ describe('AgentChatView', () => {
     await type('/compact')
     await press('Enter')
 
-    await waitFor(() => expect(submit).toHaveBeenCalledWith('w1', 'c1', ...plainSend('/compact')))
+    await waitFor(() => expect(submit).toHaveBeenCalledWith(plainSend('/compact')))
   })
 
   it('lists the commands a `/` matches in a chat with nothing in it yet', async () => {
@@ -217,11 +228,11 @@ describe('AgentChatView', () => {
     )
     await press('Enter', DOCUMENT, { metaKey: true })
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    const requestId = String(submit.mock.calls[0]?.[3])
+    const requestId = String(submit.mock.calls[0]?.[0].clientRequestId)
     act(() => seedFeed('c1', [l.prompt(requestId, long), l.start('turn-1', requestId)]))
     act(() => seedFeed('c1', [l.text('turn-1', 'm1', 0, '1\n2\n3', true), l.end('turn-1')]))
 
-    expect(submit.mock.calls[0]?.[2]).toBe(`# ${long}`)
+    expect(submit.mock.calls[0]?.[0].text).toBe(`# ${long}`)
     expect(await screen.findByText(/line 60 of the count/)).toBeInTheDocument()
     expect(String(consoleError.mock.calls)).not.toMatch(/Maximum update depth/)
   })
@@ -257,7 +268,7 @@ describe('AgentChatView one composer', () => {
     await press('Enter')
 
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    expect(submit.mock.calls[0]?.[2]).toBe('ship snake_case_file.py')
+    expect(submit.mock.calls[0]?.[0].text).toBe('ship snake_case_file.py')
     expect(serialize).toHaveBeenCalledTimes(1)
   })
 
@@ -288,9 +299,7 @@ describe('AgentChatView one composer', () => {
     await press('Enter', DOCUMENT, { metaKey: true })
 
     expect(await screen.findByTestId('queued-prompt')).toHaveTextContent('add a flag')
-    await waitFor(() =>
-      expect(submit).toHaveBeenCalledWith('w1', 'c1', ...plainSend('# add a flag')),
-    )
+    await waitFor(() => expect(submit).toHaveBeenCalledWith(plainSend('# add a flag')))
     expect(screen.getAllByRole('textbox')).toEqual([box()])
     expect(box()).toBe(editable)
     expect(markdown()).toBe('')
@@ -316,7 +325,11 @@ describe('AgentChatView one composer', () => {
     act(() => void (taken = deliverShellFileDrop({ x: 10, y: 10 }, ['/Users/me/c.txt'])))
 
     expect([hovering, taken, outlined()]).toEqual([true, true, false])
-    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+    expect(upload).toHaveBeenCalledWith({
+      wsId: 'w1',
+      chatId: 'c1',
+      input: { path: '/Users/me/c.txt' },
+    })
     await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
   })
 })
@@ -351,7 +364,7 @@ describe('AgentChatView Esc', () => {
     await type('held')
     await press('Enter')
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    act(() => seedFeed('c1', [l.prompt(String(submit.mock.calls[0]?.[3]), 'held')]))
+    act(() => seedFeed('c1', [l.prompt(String(submit.mock.calls[0]?.[0].clientRequestId), 'held')]))
 
     await act(async () => vi.advanceTimersByTime(60_000))
     expect(screen.queryByRole('button', { name: /open terminal/i })).not.toBeInTheDocument()
@@ -454,5 +467,37 @@ describe('AgentChatView on a phone', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Send prompt' }))
     expect(await screen.findByTestId('queued-prompt')).toHaveTextContent('hello')
+  })
+})
+
+describe('AgentChatView model name', () => {
+  const selectable = [
+    provider('provider-b', 'Provider B', { modelSelect: true, models: ['model-five'] }),
+  ]
+
+  it('names the launch model on the blank document handle too', () => {
+    seedFeed('c1', [])
+    draw('c1', { providers: selectable, launchModel: 'model-luna' })
+
+    expect(screen.getByTestId('agent-selection-picker')).toHaveAccessibleName(
+      'Agent: Provider B, model model-luna, effort Default',
+    )
+  })
+
+  it('keeps the reported display name when a live runner reports its raw launch id', () => {
+    const report: AgentTelemetry = {
+      observedAt: '2026-09-23T00:00:00Z',
+      source: 'callback',
+      model: { id: 'model-x-4-5', displayName: 'Model X 4.5' },
+    }
+    entityStore.setState((s) => ({
+      byKind: { ...s.byKind, telemetry: { ...s.byKind.telemetry, c1: { v: 1, data: report } } },
+    }))
+    seedFeed('c1', spokenIn('c1'))
+    draw('c1', { providers: selectable, launchModel: 'model-x-4-5' })
+
+    const picker = screen.getByTestId('agent-selection-picker')
+    expect(picker).toHaveTextContent('Model X 4.5')
+    expect(picker).toHaveAccessibleName('Agent: Provider B, model Model X 4.5, effort Default')
   })
 })

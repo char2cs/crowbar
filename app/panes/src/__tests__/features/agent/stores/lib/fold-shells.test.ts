@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyFeed } from '@/features/agent/stores/lib/fold-rows'
+import { emptyFeed } from '@/features/agent/stores/lib/feed-fold'
 import { shellsOf } from '@/features/agent/stores/lib/fold-shells'
 import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 

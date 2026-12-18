@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useConnectionStore } from '@/lib/ws/connection-store'
+import type { ConnectionStatus } from '@/lib/ws/connection-status'
 import type { Migrating } from '@/lib/ws/migrating'
 import { toast } from '@/features/window/stores/toast-store'
 
@@ -18,44 +19,60 @@ function migratingToast(migrating: Migrating) {
   }
 }
 
+function announceReconnected() {
+  toast.dismissByKey(TOAST_KEY)
+  toast.show({
+    message: 'Reconnected',
+    description: 'Backend connection restored.',
+    type: 'success',
+    key: TOAST_KEY,
+  })
+}
+
+function announceBackendUnavailable() {
+  toast.show({
+    message: 'Backend unavailable',
+    description: 'Reconnecting…',
+    type: 'warning',
+    key: TOAST_KEY,
+    duration: 0,
+  })
+}
+
+type ShownFlag = { current: boolean }
+
+function scheduleUnavailableToast(shown: ShownFlag): () => void {
+  const timer = setTimeout(() => {
+    shown.current = true
+    announceBackendUnavailable()
+  }, SHOW_DELAY_MS)
+  return () => clearTimeout(timer)
+}
+
+function syncConnectionToast(
+  status: ConnectionStatus,
+  migrating: Migrating | null,
+  shown: ShownFlag,
+): (() => void) | undefined {
+  if (status === 'migrating' && migrating) {
+    shown.current = true
+    toast.show(migratingToast(migrating))
+    return
+  }
+  if (status !== 'disconnected') {
+    if (shown.current) announceReconnected()
+    shown.current = false
+    return
+  }
+  return scheduleUnavailableToast(shown)
+}
+
 export function ConnectionIndicator() {
   const status = useConnectionStore((state) => state.status)
   const migrating = useConnectionStore((state) => state.migrating)
   const shownRef = useRef(false)
 
-  useEffect(() => {
-    if (status === 'migrating' && migrating) {
-      shownRef.current = true
-      toast.show(migratingToast(migrating))
-      return
-    }
-    if (status !== 'disconnected') {
-      if (shownRef.current) {
-        shownRef.current = false
-        toast.dismissByKey(TOAST_KEY)
-        toast.show({
-          message: 'Reconnected',
-          description: 'Backend connection restored.',
-          type: 'success',
-          key: TOAST_KEY,
-        })
-      }
-      return
-    }
-
-    const timer = setTimeout(() => {
-      shownRef.current = true
-      toast.show({
-        message: 'Backend unavailable',
-        description: 'Reconnecting…',
-        type: 'warning',
-        key: TOAST_KEY,
-        duration: 0,
-      })
-    }, SHOW_DELAY_MS)
-
-    return () => clearTimeout(timer)
-  }, [status, migrating])
+  useEffect(() => syncConnectionToast(status, migrating, shownRef), [status, migrating])
 
   return null
 }

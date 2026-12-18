@@ -1,24 +1,19 @@
 import { useShallow } from 'zustand/react/shallow'
 import { selectAgentChat, useSelect } from '@/core/entities/select'
+import type { SelectState } from '@/core/entities/select-state'
+import type { RecentsChat } from './recents-chat'
 
-export interface RecentsChat {
-  id: string
-  title: string
-  workspaceId: string
-  working: boolean
+function recentsChatOf(s: SelectState, workspaceId: string, chatId: string): RecentsChat | null {
+  const chat = selectAgentChat(s, chatId)
+  if (!chat) return null
+  return {
+    id: chat.id,
+    title: chat.title,
+    workspaceId: chat.workspaceId || workspaceId,
+    working: chat.working ?? false,
+  }
 }
 
 export function useRecentsChat(workspaceId: string, chatId: string): RecentsChat | null {
-  return useSelect(
-    useShallow((s) => {
-      const chat = selectAgentChat(s, chatId)
-      if (!chat) return null
-      return {
-        id: chat.id,
-        title: chat.title,
-        workspaceId: chat.workspaceId || workspaceId,
-        working: chat.working ?? false,
-      }
-    }),
-  )
+  return useSelect(useShallow((s) => recentsChatOf(s, workspaceId, chatId)))
 }

@@ -64,20 +64,23 @@ describe('useChatPresentation — on the phone', () => {
 })
 
 describe('useChatPresentation — a view the daemon holds', () => {
-  const withSplit = (enabled: boolean) =>
+  const withSplit = (setting: 'split' | 'no-split') =>
     useSettingsStore.setState({
-      settings: { ...getDefaultSettingsSnapshot(), chatSplitPresentationEnabled: enabled },
+      settings: {
+        ...getDefaultSettingsSnapshot(),
+        chatSplitPresentationEnabled: setting === 'split',
+      },
     })
   afterEach(() => {
     platform.mobile = false
     chatStore.setState({ presentations: {} })
-    withSplit(false)
+    withSplit('no-split')
   })
   const render = (held: 'chat' | 'terminal') =>
     renderHook(() => useChatPresentation('chat-h', { current: null }, held)).result
 
   it('shows the terminal it holds over any pick, split included', () => {
-    withSplit(true)
+    withSplit('split')
     presetChatLandingPresentation('chat-h', 'chat')
     const result = render('terminal')
     expect(result.current.presentation).toBe('terminal')
@@ -86,13 +89,13 @@ describe('useChatPresentation — a view the daemon holds', () => {
   })
 
   it('shows the chat it holds over a terminal pick, and a split only while split exists', () => {
-    withSplit(true)
+    withSplit('split')
     presetChatLandingPresentation('chat-h', 'terminal')
     const result = render('chat')
     expect(result.current.presentation).toBe('chat')
     act(() => result.current.setPresentation('split'))
     expect(result.current.presentation).toBe('split')
-    act(() => withSplit(false))
+    act(() => withSplit('no-split'))
     expect(result.current.presentation).toBe('chat')
   })
 
@@ -204,56 +207,52 @@ describe('presetChatLandingPresentation — choosing a new chat’s surface at c
 
 describe('usePaneViewPresentation', () => {
   it('is tabs when the split is off, regardless of size', () => {
-    const { result } = renderHook(() =>
-      usePaneViewPresentation(false, ref({ clientWidth: 2000, clientHeight: 2000 })),
-    )
+    const { result } = renderHook(() => usePaneViewPresentation(null))
     expect(result.current).toBe('tabs')
   })
 
-  it('below the side-by-side floor on both axes, tabs is the only presentation even with the split on', () => {
-    const { result } = renderHook(() => usePaneViewPresentation(true, ref({ clientWidth: 600 })))
-    expect(result.current).toBe('tabs')
-  })
-
-  it('wide enough and landscape presents side by side', () => {
-    const { result } = renderHook(() =>
-      usePaneViewPresentation(true, ref({ clientWidth: SIDE_BY_SIDE_MIN_PX + 100 })),
-    )
-    expect(result.current).toBe('side-by-side')
-  })
-
-  it('tall enough and portrait presents stacked', () => {
-    const { result } = renderHook(() =>
-      usePaneViewPresentation(
-        true,
-        ref({ clientWidth: 500, clientHeight: SIDE_BY_SIDE_MIN_PX + 200 }),
-      ),
-    )
-    expect(result.current).toBe('stacked')
+  it.each([
+    [
+      'below the side-by-side floor on both axes, tabs even with the split on',
+      { clientWidth: 600 },
+      'tabs',
+    ],
+    [
+      'wide enough and landscape presents side by side',
+      { clientWidth: SIDE_BY_SIDE_MIN_PX + 100 },
+      'side-by-side',
+    ],
+    [
+      'tall enough and portrait presents stacked',
+      { clientWidth: 500, clientHeight: SIDE_BY_SIDE_MIN_PX + 200 },
+      'stacked',
+    ],
+    [
+      'a square pane at exactly the floor is side by side (width >= height wins ties)',
+      { clientWidth: SIDE_BY_SIDE_MIN_PX, clientHeight: SIDE_BY_SIDE_MIN_PX },
+      'side-by-side',
+    ],
+  ])('%s', (_name, size, expected) => {
+    const container = ref(size)
+    const { result } = renderHook(() => usePaneViewPresentation(container))
+    expect(result.current).toBe(expected)
   })
 
   it('an unmeasured (0x0) container defaults to side-by-side rather than flashing to tabs first', () => {
-    const { result } = renderHook(() => usePaneViewPresentation(true, { current: null }))
-    expect(result.current).toBe('side-by-side')
-  })
-
-  it('a square pane at exactly the floor is side by side (width >= height wins ties)', () => {
-    const { result } = renderHook(() =>
-      usePaneViewPresentation(
-        true,
-        ref({
-          clientWidth: SIDE_BY_SIDE_MIN_PX,
-          clientHeight: SIDE_BY_SIDE_MIN_PX,
-        }),
-      ),
-    )
+    const { result } = renderHook(() => usePaneViewPresentation({ current: null }))
     expect(result.current).toBe('side-by-side')
   })
 })
 
 describe('usePaneViewPresentation — a resize that does not change the answer does not re-render', () => {
-  function withObservedResize(run: (fire: () => void) => void) {
-    const callbacks: ResizeObserverCallback[] = []
+  const callbacks: ResizeObserverCallback[] = []
+  const fire = () =>
+    act(() => {
+      for (const cb of callbacks) cb([], {} as ResizeObserver)
+    })
+
+  beforeEach(() => {
+    callbacks.length = 0
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -265,42 +264,35 @@ describe('usePaneViewPresentation — a resize that does not change the answer d
         disconnect() {}
       },
     )
-    try {
-      run(() => {
-        act(() => {
-          for (const cb of callbacks) cb([], {} as ResizeObserver)
-        })
-      })
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  }
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
 
   it('stays at one render across a whole drag inside the same bucket, and still switches at the threshold', () => {
-    withObservedResize((fire) => {
-      const box = { clientWidth: 1200, clientHeight: 900 }
-      const container = ref(box)
-      let renders = 0
-      const { result } = renderHook(() => {
-        renders++
-        return usePaneViewPresentation(true, container)
-      })
-
-      expect(result.current).toBe('side-by-side')
-      const rendersAtRest = renders
-
-      for (let w = 1200; w > 900; w -= 5) {
-        box.clientWidth = w
-        fire()
-      }
-      expect(result.current).toBe('side-by-side')
-      expect(renders).toBe(rendersAtRest)
-
-      box.clientWidth = 700
-      box.clientHeight = 500
-      fire()
-      expect(result.current).toBe('tabs')
-      expect(renders).toBeGreaterThan(rendersAtRest)
+    const box = { clientWidth: 1200, clientHeight: 900 }
+    const container = ref(box)
+    let renders = 0
+    const { result } = renderHook(() => {
+      renders++
+      return usePaneViewPresentation(container)
     })
+
+    expect(result.current).toBe('side-by-side')
+    const rendersAtRest = renders
+
+    for (let w = 1200; w > 900; w -= 5) {
+      box.clientWidth = w
+      fire()
+    }
+    expect(result.current).toBe('side-by-side')
+    expect(renders).toBe(rendersAtRest)
+
+    box.clientWidth = 700
+    box.clientHeight = 500
+    fire()
+    expect(result.current).toBe('tabs')
+    expect(renders).toBeGreaterThan(rendersAtRest)
   })
 })

@@ -1,96 +1,17 @@
-import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
-import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
-import { ApiError } from '@/lib/errors/api-error'
+import { isNotFoundError } from '@/lib/errors/api-error'
 import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace-scope-url'
+import type { AgentChat } from '@/features/agent/api/agent-chat'
+import type { AgentChatFolder } from '@/features/agent/api/agent-chat-folder'
+import type { AgentChatFolderWire } from '@/features/agent/api/agent-chat-folder-wire'
+import type { FolderShift } from '@/features/agent/api/folder-shift'
+import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
 
 export function chatBase(wsId: string): string {
   return threadsBaseForWorkspace(wsId)
 }
 
-export interface AgentChat {
-  id: string
-  workspaceId: string
-  title: string
-  liveRunnerId: string
-  terminalSessionId: string
-  surface?: LandingChatPresentation
-  activeProviderId: string
-  working: boolean
-  createdAt: string
-  version: number
-  phase: ChatPhase
-  parentId?: string
-  order: number
-  model?: string
-  effort?: string
-  launchModel?: string
-  launchEffort?: string
-  permissionLevel?: PermissionLevel
-  terminalWait?: AgentTerminalWait
-  pendingMove?: PendingMove
-}
-
-interface PendingMove {
-  requestId: string
-  workspaceId?: string
-  parentId?: string
-  label?: string
-}
-
-type ChatPhase = 'dormant' | 'starting' | 'live' | 'switching' | 'stopping'
-
-export interface AgentTerminalWait {
-  kind: string
-  answers?: AgentTerminalAnswer[]
-}
-
-export interface AgentTerminalAnswer {
-  id: string
-  label: string
-}
-
 export const TERMINAL_WAIT_TRUST = 'workspace_trust'
-
-export interface AgentChatFolder {
-  id: string
-  workspaceId: string
-  parentId?: string
-  name: string
-  kind?: 'read' | 'edit' | 'execute' | 'search' | 'fetch' | 'other' | string
-  order: number
-}
-
-interface AgentChatFolderWire {
-  id: string
-  workspaceId: string
-  parentId: string
-  title: string
-  order: number
-}
-
-export interface FolderShift {
-  shifted: AgentChatFolderWire[]
-}
-
-type SlashCatalogCompleteness = 'complete' | 'model_visible' | 'plugin_only'
-
-export interface SlashCatalogItem {
-  id: string
-  kind: 'skill' | 'builtin' | 'command'
-  label: string
-  description: string
-  insertText: string
-  source: string
-  terminal?: boolean
-}
-
-export interface SlashCatalog {
-  providerId: string
-  completeness: SlashCatalogCompleteness
-  items: SlashCatalogItem[]
-  warnings: string[]
-}
 
 export function mapChat(c: AgentChat): AgentChat {
   return {
@@ -143,32 +64,9 @@ export async function readBlob(
   try {
     return await (await apiFetchRaw(url, { signal })).text()
   } catch (err: unknown) {
-    if (err instanceof ApiError && err.status === 404) return null
+    if (isNotFoundError(err)) return null
     throw err
   }
-}
-
-interface AgentContextUsage {
-  capacityTokens?: number
-  usedTokens?: number
-  usedPercent?: number
-  remainingPercent?: number
-}
-
-interface AgentRateLimit {
-  id: string
-  label?: string
-  usedPercent?: number
-  resetsAt?: string
-}
-
-export interface AgentTelemetry {
-  observedAt: string
-  source: 'callback' | 'probe'
-  context?: AgentContextUsage
-  rateLimits?: AgentRateLimit[]
-  cost?: { totalUsd?: number; apiDurationMs?: number }
-  model?: { id: string; displayName?: string }
 }
 
 export async function getSlashCatalog(

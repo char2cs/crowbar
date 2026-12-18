@@ -1,4 +1,4 @@
-import type { ChangeEvent, DragEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, ComponentProps, DragEvent, KeyboardEvent, RefObject } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { XIcon } from '@phosphor-icons/react'
 import { Dialog } from '@/components/ui/dialog'
@@ -10,9 +10,23 @@ import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { NativeAttachSheetView } from '@/features/agent/composer/native-attach-sheet-view'
 import { useOnCancel } from '@/features/agent/composer/use-on-cancel'
 import { attachSheetFiles, LIMIT_MB, summarize } from '@/features/agent/composer/lib/attach-staged'
+import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/lib/staged'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { IS_MOBILE } from '@/utils/platform'
+
+const CLOSE_ICON_SIZE = 13
+const FILES_TYPE = 'Files'
+const IMAGE_ACCEPT = 'image/*'
+const SOURCES = [
+  { id: 'photos', title: 'Photos', icon: 'Images' },
+  { id: 'camera', title: 'Camera', icon: 'Camera' },
+  { id: 'files', title: 'Files', icon: 'Folder' },
+] as const
+
+type InputRef = RefObject<HTMLInputElement | null>
+type Staging = ReturnType<typeof useStagedUploads>
+type Controller = ReturnType<typeof useAttachController>
 
 interface AttachFileModalProps {
   wsId: string
@@ -22,264 +36,282 @@ interface AttachFileModalProps {
   onInsertMarkdown: (markdown: string) => void
 }
 
-export function AttachFileModal({
-  wsId,
-  chatId,
-  open,
-  onClose,
-  onInsertMarkdown,
-}: AttachFileModalProps) {
+const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes(FILES_TYPE)
+
+function useDropZone(stage: Staging['stage']) {
   const [dropTarget, setDropTarget] = useState(false)
-  const [picking, setPicking] = useState(false)
   const dropzoneRef = useRef<HTMLDivElement>(null)
-  const filesRef = useRef<HTMLInputElement>(null)
-  const photosRef = useRef<HTMLInputElement>(null)
-  const cameraRef = useRef<HTMLInputElement>(null)
-
-  const { items, stage, remove, abortAll } = useStagedUploads(wsId, chatId)
-
-  const handleTauriDrop = useCallback(
+  const onTauriDrop = useCallback(
     (paths: string[]) => {
       setDropTarget(false)
       for (const path of paths) stage({ path })
     },
     [stage],
   )
-  useTauriFileDrop(dropzoneRef, handleTauriDrop)
-
-  const handleDragOver = useCallback((e: DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
+  useTauriFileDrop(dropzoneRef, onTauriDrop)
+  const onDragOver = useCallback((event: DragEvent) => {
+    if (!carriesFiles(event)) return
+    event.preventDefault()
     setDropTarget(true)
   }, [])
-  const handleDragLeave = useCallback(() => setDropTarget(false), [])
-
-  const handleDrop = useCallback(
-    (e: DragEvent) => {
+  const onDragLeave = useCallback(() => setDropTarget(false), [])
+  const onDrop = useCallback(
+    (event: DragEvent) => {
       setDropTarget(false)
-      if (!e.dataTransfer.types.includes('Files')) return
-      e.preventDefault()
-      for (const file of Array.from(e.dataTransfer.files)) stage({ file })
+      if (!carriesFiles(event)) return
+      event.preventDefault()
+      for (const file of Array.from(event.dataTransfer.files)) stage({ file })
     },
     [stage],
   )
+  return { dropzoneRef, dropTarget, onDragOver, onDragLeave, onDrop }
+}
 
-  const handleBrowse = (e: ChangeEvent<HTMLInputElement>) => {
-    setPicking(false)
-    for (const file of Array.from(e.target.files ?? [])) stage({ file })
-    e.target.value = ''
-  }
+function useSourcePicker() {
+  const [picking, setPicking] = useState(false)
+  const photos = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
+  const files = useRef<HTMLInputElement>(null)
+  const back = useCallback(() => setPicking(false), [])
+  const onCancel = picking ? back : null
+  useOnCancel(photos, onCancel)
+  useOnCancel(camera, onCancel)
+  useOnCancel(files, onCancel)
+  const refs = { photos, camera, files }
+  const sources = SOURCES.map((source) => ({ ...source, input: refs[source.id] }))
+  return { picking, setPicking, refs, sources }
+}
 
-  const { ready, attachLabel, hint } = summarize(items)
+function insertableMarkdown(items: Staged[]): string[] {
+  return items.flatMap((item) =>
+    item.status === UPLOAD_STATUS.done && item.markdown ? [item.markdown] : [],
+  )
+}
 
+function useAttachController(props: AttachFileModalProps) {
+  const { wsId, chatId, onClose, onInsertMarkdown } = props
+  const staging = useStagedUploads(wsId, chatId)
+  const zone = useDropZone(staging.stage)
+  const picker = useSourcePicker()
+  const summary = summarize(staging.items)
   const attach = () => {
-    if (!ready) return
-    for (const item of items)
-      if (item.status === 'done' && item.markdown) onInsertMarkdown(item.markdown)
+    if (!summary.ready) return
+    for (const markdown of insertableMarkdown(staging.items)) onInsertMarkdown(markdown)
     onClose()
   }
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' || e.target instanceof HTMLButtonElement) return
-    e.preventDefault()
-    attach()
-  }
-
   const cancel = () => {
-    abortAll()
+    staging.abortAll()
     onClose()
   }
+  const browse = (event: ChangeEvent<HTMLInputElement>) => {
+    picker.setPicking(false)
+    for (const file of Array.from(event.target.files ?? [])) staging.stage({ file })
+    event.target.value = ''
+  }
+  return { staging, zone, picker, summary, attach, cancel, browse }
+}
 
-  const chosen = (
+function AttachButton(props: ComponentProps<'button'>) {
+  return <button type="button" className="attach-btn" {...props} />
+}
+
+function SourceInput({ label, inputRef, ctl, ...rest }: SourceInputProps) {
+  return (
+    <input ref={inputRef} type="file" hidden aria-label={label} onChange={ctl.browse} {...rest} />
+  )
+}
+
+interface SourceInputProps extends Omit<ComponentProps<'input'>, 'ref'> {
+  label: string
+  inputRef: InputRef
+  ctl: Controller
+}
+
+function PhotosInput({ ctl }: { ctl: Controller }) {
+  return (
+    <SourceInput
+      label="Photos"
+      inputRef={ctl.picker.refs.photos}
+      ctl={ctl}
+      accept={IMAGE_ACCEPT}
+      multiple
+    />
+  )
+}
+
+function CameraInput({ ctl }: { ctl: Controller }) {
+  return (
+    <SourceInput
+      label="Camera"
+      inputRef={ctl.picker.refs.camera}
+      ctl={ctl}
+      accept={IMAGE_ACCEPT}
+      capture="environment"
+    />
+  )
+}
+
+function FilesInput({ ctl }: { ctl: Controller }) {
+  return <SourceInput label="Choose files" inputRef={ctl.picker.refs.files} ctl={ctl} multiple />
+}
+
+interface NativeActions {
+  pickSource: (id: string) => void
+  removeFile: (id: number) => void
+  retryFile: (id: string) => void
+  attach: () => void
+  cancel: () => void
+}
+
+function runNativeIntent(intent: NativeChromeIntent, run: NativeActions) {
+  if (intent.type === 'pickAttachSource') return run.pickSource(intent.id)
+  if (intent.type === 'removeAttachFile') return run.removeFile(Number(intent.id))
+  if (intent.type === 'retryAttachFile') return run.retryFile(intent.id)
+  if (intent.type === 'attachFiles') return run.attach()
+  if (intent.type === 'closeAttachSheet') return run.cancel()
+}
+
+function nativeActions(ctl: Controller): NativeActions {
+  const { staging, picker } = ctl
+  const pickSource = (id: string) => {
+    picker.setPicking(true)
+    picker.sources.find((source) => source.id === id)?.input.current?.click()
+  }
+  return {
+    pickSource,
+    removeFile: staging.remove,
+    retryFile: (id) => staging.items.find((item) => String(item.id) === id)?.retry?.(),
+    attach: ctl.attach,
+    cancel: ctl.cancel,
+  }
+}
+
+function NativeAttach({ open, ctl }: { open: boolean; ctl: Controller }) {
+  const { summary, staging, picker } = ctl
+  const sheet = {
+    title: 'Attach files',
+    note: `Images, PDFs, text and code, up to ${LIMIT_MB} MB each.`,
+    sources: SOURCES.map(({ id, title, icon }) => ({ id, title, icon })),
+    files: attachSheetFiles(staging.items),
+    hint: summary.hint,
+    attachLabel: summary.attachLabel,
+    canAttach: summary.ready,
+  }
+  return (
     <>
-      <AttachFileList items={items} onRemove={remove} />
-      <div className="attach-foot">
-        {hint && <span className="attach-hint">{hint}</span>}
-        <span className="attach-grow" />
-        <button type="button" className="attach-btn" onClick={cancel}>
-          Cancel
-          {!IS_MOBILE && <kbd>esc</kbd>}
-        </button>
-        <button
-          type="button"
-          className="attach-btn"
-          data-primary={ready || undefined}
-          disabled={!ready}
-          onClick={attach}
-        >
-          {attachLabel}
-          {!IS_MOBILE && <kbd>↵</kbd>}
-        </button>
+      <NativeAttachSheetView
+        open={open && !picker.picking}
+        sheet={sheet}
+        onIntent={(intent) => runNativeIntent(intent, nativeActions(ctl))}
+      />
+      <PhotosInput ctl={ctl} />
+      <CameraInput ctl={ctl} />
+      <FilesInput ctl={ctl} />
+    </>
+  )
+}
+
+function MobileSources({ ctl }: { ctl: Controller }) {
+  return (
+    <>
+      <div className="attach-sources">
+        {ctl.picker.sources.map((source) => (
+          <AttachButton key={source.id} onClick={() => source.input.current?.click()}>
+            {source.title}
+          </AttachButton>
+        ))}
+      </div>
+      <div className="attach-help">Images, PDFs, text and code, up to {LIMIT_MB} MB each.</div>
+      <PhotosInput ctl={ctl} />
+      <CameraInput ctl={ctl} />
+    </>
+  )
+}
+
+function DesktopDrop({ ctl, onClose }: { ctl: Controller; onClose: () => void }) {
+  const { zone, picker } = ctl
+  return (
+    <>
+      <AttachButton className="attach-close" aria-label="Close" onClick={onClose}>
+        <XIcon size={CLOSE_ICON_SIZE} />
+      </AttachButton>
+      <div
+        ref={zone.dropzoneRef}
+        data-testid="attach-file-dropzone"
+        className="attach-drop"
+        data-drop-target={zone.dropTarget || undefined}
+        onDragOver={zone.onDragOver}
+        onDragLeave={zone.onDragLeave}
+        onDrop={zone.onDrop}
+      >
+        <span className="attach-drop-big">
+          Drop files here or{' '}
+          <AttachButton className="attach-link" onClick={() => picker.refs.files.current?.click()}>
+            choose from your computer
+          </AttachButton>
+        </span>
+        <span className="attach-drop-sm">
+          Images, PDFs, text and code, up to {LIMIT_MB} MB each
+        </span>
       </div>
     </>
   )
+}
 
-  const sources = [
-    { id: 'photos', title: 'Photos', icon: 'Images', input: photosRef },
-    { id: 'camera', title: 'Camera', icon: 'Camera', input: cameraRef },
-    { id: 'files', title: 'Files', icon: 'Folder', input: filesRef },
-  ]
-  const onNativeIntent = (intent: NativeChromeIntent) => {
-    if (intent.type === 'pickAttachSource') {
-      setPicking(true)
-      sources.find((source) => source.id === intent.id)?.input.current?.click()
-    }
-    if (intent.type === 'removeAttachFile') remove(Number(intent.id))
-    if (intent.type === 'retryAttachFile') {
-      items.find((item) => String(item.id) === intent.id)?.retry?.()
-    }
-    if (intent.type === 'attachFiles') attach()
-    if (intent.type === 'closeAttachSheet') cancel()
-  }
-
-  const back = useCallback(() => setPicking(false), [])
-  const onCancel = picking ? back : null
-  useOnCancel(photosRef, onCancel)
-  useOnCancel(cameraRef, onCancel)
-  useOnCancel(filesRef, onCancel)
-
-  if (hasNativeChrome()) {
-    return (
-      <>
-        <NativeAttachSheetView
-          open={open && !picking}
-          sheet={{
-            title: 'Attach files',
-            note: `Images, PDFs, text and code, up to ${LIMIT_MB} MB each.`,
-            sources: sources.map(({ id, title, icon }) => ({ id, title, icon })),
-            files: attachSheetFiles(items),
-            hint,
-            attachLabel,
-            canAttach: ready,
-          }}
-          onIntent={onNativeIntent}
-        />
-        <input
-          ref={photosRef}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          aria-label="Photos"
-          onChange={handleBrowse}
-        />
-        <input
-          ref={cameraRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          aria-label="Camera"
-          onChange={handleBrowse}
-        />
-        <input
-          ref={filesRef}
-          type="file"
-          multiple
-          hidden
-          aria-label="Choose files"
-          onChange={handleBrowse}
-        />
-      </>
-    )
-  }
-
+function AttachFooter({ ctl }: { ctl: Controller }) {
+  const { staging, summary, attach, cancel } = ctl
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && cancel()}>
+    <>
+      <AttachFileList items={staging.items} onRemove={staging.remove} />
+      <div className="attach-foot">
+        {summary.hint && <span className="attach-hint">{summary.hint}</span>}
+        <span className="attach-grow" />
+        <AttachButton onClick={cancel}>
+          Cancel
+          {!IS_MOBILE && <kbd>esc</kbd>}
+        </AttachButton>
+        <AttachButton
+          data-primary={summary.ready || undefined}
+          disabled={!summary.ready}
+          onClick={attach}
+        >
+          {summary.attachLabel}
+          {!IS_MOBILE && <kbd>↵</kbd>}
+        </AttachButton>
+      </div>
+    </>
+  )
+}
+
+function AttachDialog({
+  open,
+  onClose,
+  ctl,
+}: Pick<AttachFileModalProps, 'open' | 'onClose'> & { ctl: Controller }) {
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || event.target instanceof HTMLButtonElement) return
+    event.preventDefault()
+    ctl.attach()
+  }
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && ctl.cancel()}>
       <DialogContent
         className={IS_MOBILE ? 'attach-sheet' : 'attach-dlg'}
         showCloseButton={false}
-        onKeyDown={handleKeyDown}
+        onKeyDown={onKeyDown}
       >
         {IS_MOBILE && <span className="plus-grab" aria-hidden="true" />}
         <DialogTitle className="attach-title">Attach files</DialogTitle>
-        {IS_MOBILE ? (
-          <>
-            <div className="attach-sources">
-              <button
-                type="button"
-                className="attach-btn"
-                onClick={() => photosRef.current?.click()}
-              >
-                Photos
-              </button>
-              <button
-                type="button"
-                className="attach-btn"
-                onClick={() => cameraRef.current?.click()}
-              >
-                Camera
-              </button>
-              <button
-                type="button"
-                className="attach-btn"
-                onClick={() => filesRef.current?.click()}
-              >
-                Files
-              </button>
-            </div>
-            <div className="attach-help">
-              Images, PDFs, text and code, up to {LIMIT_MB} MB each.
-            </div>
-            <input
-              ref={photosRef}
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              aria-label="Photos"
-              onChange={handleBrowse}
-            />
-            <input
-              ref={cameraRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              hidden
-              aria-label="Camera"
-              onChange={handleBrowse}
-            />
-          </>
-        ) : (
-          <>
-            <button type="button" className="attach-close" aria-label="Close" onClick={onClose}>
-              <XIcon size={13} />
-            </button>
-            <div
-              ref={dropzoneRef}
-              data-testid="attach-file-dropzone"
-              className="attach-drop"
-              data-drop-target={dropTarget || undefined}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-            >
-              <span className="attach-drop-big">
-                Drop files here or{' '}
-                <button
-                  type="button"
-                  className="attach-link"
-                  onClick={() => filesRef.current?.click()}
-                >
-                  choose from your computer
-                </button>
-              </span>
-              <span className="attach-drop-sm">
-                Images, PDFs, text and code, up to {LIMIT_MB} MB each
-              </span>
-            </div>
-          </>
-        )}
-        <input
-          ref={filesRef}
-          type="file"
-          multiple
-          hidden
-          aria-label="Choose files"
-          onChange={handleBrowse}
-        />
-        {chosen}
+        {IS_MOBILE ? <MobileSources ctl={ctl} /> : <DesktopDrop ctl={ctl} onClose={onClose} />}
+        <FilesInput ctl={ctl} />
+        <AttachFooter ctl={ctl} />
       </DialogContent>
     </Dialog>
   )
+}
+
+export function AttachFileModal(props: AttachFileModalProps) {
+  const ctl = useAttachController(props)
+  if (hasNativeChrome()) return <NativeAttach open={props.open} ctl={ctl} />
+  return <AttachDialog open={props.open} onClose={props.onClose} ctl={ctl} />
 }

@@ -36,16 +36,19 @@ describe('the root route', () => {
     expect(screen.queryByText(/could not start/i)).toBeNull()
   })
 
-  it('replaces the route with the halt screen when a daemon refuses to open its home', async () => {
-    renderRootOn('/add-host')
-    await screen.findByText('landing screen')
+  it.each([REASON, 'this home was written by a newer Crowbar than this one'])(
+    'replaces the route with the halt screen showing %s',
+    async (reason) => {
+      renderRootOn('/add-host')
+      await screen.findByText('landing screen')
 
-    act(() => useDaemonHaltStore.getState().halt(REASON))
+      act(() => useDaemonHaltStore.getState().halt(reason))
 
-    expect(await screen.findByText(/could not start/i)).toBeTruthy()
-    expect(screen.getByText(REASON)).toBeTruthy()
-    expect(screen.queryByText('landing screen')).toBeNull()
-  })
+      expect(await screen.findByText(/could not start/i)).toBeTruthy()
+      expect(screen.getByText(reason)).toBeTruthy()
+      expect(screen.queryByText('landing screen')).toBeNull()
+    },
+  )
 
   it('returns to the route once the halt is cleared', async () => {
     renderRootOn('/add-host')

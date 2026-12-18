@@ -25,21 +25,30 @@ beforeEach(() => {
   paneActions.openChat('chat-b', { workspaceId: 'ws-1' })
 })
 
-describe('focusRecent', () => {
-  it('switches to the row’s view, then routes to its chat', () => {
-    const navigate = vi.fn()
-    focusRecent(viewOf('chat-a'), navigate as never)
-    expect(windowPaneStore.getState().activeViewId).toBe(viewOf('chat-a'))
-    expect(openChatRoute).toHaveBeenCalledWith('chat-a', navigate)
-  })
+function groupWithChatBFocused(): void {
+  const { paneActions } = windowPaneStore.getState()
+  const paneA = chatPaneIndex(windowPaneStore.getState().panes).get('chat-a')!
+  paneActions.dropChatOnPane('chat-b', paneA, 'right')
+  paneActions.setActivePane(chatPaneIndex(windowPaneStore.getState().panes).get('chat-b')!)
+}
 
-  it('focuses the member of a group that was focused last', () => {
-    const { paneActions } = windowPaneStore.getState()
-    const paneA = chatPaneIndex(windowPaneStore.getState().panes).get('chat-a')!
-    paneActions.dropChatOnPane('chat-b', paneA, 'right')
-    paneActions.setActivePane(chatPaneIndex(windowPaneStore.getState().panes).get('chat-b')!)
+describe('focusRecent', () => {
+  it.each([
+    {
+      name: 'switches to the row’s view, then routes to its chat',
+      arrange: () => undefined,
+      routed: 'chat-a',
+    },
+    {
+      name: 'focuses the member of a group that was focused last',
+      arrange: groupWithChatBFocused,
+      routed: 'chat-b',
+    },
+  ])('$name', ({ arrange, routed }) => {
+    arrange()
     focusRecent(viewOf('chat-a'), vi.fn() as never)
-    expect(openChatRoute).toHaveBeenCalledWith('chat-b', expect.anything())
+    expect(windowPaneStore.getState().activeViewId).toBe(viewOf('chat-a'))
+    expect(openChatRoute).toHaveBeenCalledWith(routed, expect.anything())
   })
 
   it('is a no-op for a row that no longer exists', () => {

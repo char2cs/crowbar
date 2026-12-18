@@ -23,57 +23,56 @@ beforeEach(() => {
   toastError = watchToasts()
 })
 
+const COULD_NOT_ATTACH = 'Could not attach that file'
+const PNG_MARKDOWN = '![a.png](chats/c1/attachments/x-a.png)'
+const png = () => new File(['bytes'], 'a.png', { type: 'image/png' })
+
+type Wiring = 'plain' | 'preview'
+
+function mount(wiring: Wiring) {
+  const calls = { onInsert: vi.fn(), onInsertPendingImage: vi.fn(), onSettlePendingImage: vi.fn() }
+  const options = wiring === 'preview' ? calls : { onInsert: calls.onInsert }
+  const { result } = renderHook(() => useAttachmentUpload({ wsId: 'w1', chatId: 'c1', ...options }))
+  return { ...calls, result }
+}
+
 describe('useAttachmentUpload', () => {
   it('inserts the resolved markdown on a successful upload', async () => {
-    vi.mocked(uploadAttachmentMarkdown).mockResolvedValue('![a.png](chats/c1/attachments/x-a.png)')
-    const onInsert = vi.fn()
-    const { result } = renderHook(() => useAttachmentUpload('w1', 'c1', onInsert))
-    const file = new File(['bytes'], 'a.png', { type: 'image/png' })
+    vi.mocked(uploadAttachmentMarkdown).mockResolvedValue(PNG_MARKDOWN)
+    const { onInsert, result } = mount('plain')
+    const file = png()
 
     await act(async () => {
       await result.current.uploadAndInsert({ file })
     })
 
     expect(uploadAttachmentMarkdown).toHaveBeenCalledWith('w1', 'c1', { file })
-    expect(onInsert).toHaveBeenCalledWith('![a.png](chats/c1/attachments/x-a.png)')
+    expect(onInsert).toHaveBeenCalledWith(PNG_MARKDOWN)
     expect(toastError).not.toHaveBeenCalled()
   })
 
-  it('reports the daemon’s reason and does not insert', async () => {
-    vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(refusal('413 Payload Too Large'))
-    const onInsert = vi.fn()
-    const { result } = renderHook(() => useAttachmentUpload('w1', 'c1', onInsert))
-
-    await act(async () => {
-      await result.current.uploadAndInsert({ path: '/tmp/a.png' })
-    })
-
-    expectReported(toastError, 'Could not attach that file', '413 Payload Too Large')
-    expect(onInsert).not.toHaveBeenCalled()
-  })
-
-  it('words an upload that threw no Error as an unreachable daemon', async () => {
-    vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(UNWORDED)
-    const { result } = renderHook(() => useAttachmentUpload('w1', 'c1', vi.fn(), vi.fn(), vi.fn()))
-
-    await act(async () => {
-      await result.current.uploadAndInsert({ path: '/tmp/a.png' })
-      await result.current.uploadAndInsert({
-        file: new File(['b'], 'a.png', { type: 'image/png' }),
-      })
-    })
-
-    expect(toastError).toHaveBeenCalledTimes(2)
-    expectReported(
-      toastError,
-      'Could not attach that file',
+  it.each([
+    ['the daemon’s reason', refusal('413 Payload Too Large'), '413 Payload Too Large'],
+    [
+      'an unreachable daemon for an upload that threw no Error',
+      UNWORDED,
       'Crowbar could not reach the daemon — try again.',
-    )
+    ],
+  ])('reports %s and does not insert', async (_, rejection, reason) => {
+    vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(rejection)
+    const { onInsert, result } = mount('plain')
+
+    await act(async () => {
+      await result.current.uploadAndInsert({ path: '/tmp/a.png' })
+    })
+
+    expectReported(toastError, COULD_NOT_ATTACH, reason)
+    expect(onInsert).not.toHaveBeenCalled()
   })
 
   it('an upload refused while the daemon migrates shows the migrating state, not a toast', async () => {
     vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(migratingRefusal())
-    const { result } = renderHook(() => useAttachmentUpload('w1', 'c1', vi.fn()))
+    const { result } = mount('plain')
 
     await act(async () => {
       await result.current.uploadAndInsert({ path: '/tmp/a.png' })
@@ -91,17 +90,11 @@ describe('useAttachmentUpload — optimistic image preview', () => {
         resolveUpload = resolve
       }),
     )
-    const onInsert = vi.fn()
-    const onInsertPendingImage = vi.fn()
-    const onSettlePendingImage = vi.fn()
-    const { result } = renderHook(() =>
-      useAttachmentUpload('w1', 'c1', onInsert, onInsertPendingImage, onSettlePendingImage),
-    )
-    const file = new File(['bytes'], 'a.png', { type: 'image/png' })
+    const { onInsert, onInsertPendingImage, onSettlePendingImage, result } = mount('preview')
 
     let uploadPromise!: Promise<void>
     act(() => {
-      uploadPromise = result.current.uploadAndInsert({ file })
+      uploadPromise = result.current.uploadAndInsert({ file: png() })
     })
 
     expect(onInsertPendingImage).toHaveBeenCalledTimes(1)
@@ -111,67 +104,46 @@ describe('useAttachmentUpload — optimistic image preview', () => {
     expect(onInsert).not.toHaveBeenCalled()
     expect(onSettlePendingImage).not.toHaveBeenCalled()
 
-    resolveUpload('![a.png](chats/c1/attachments/x-a.png)')
+    resolveUpload(PNG_MARKDOWN)
     await act(async () => {
       await uploadPromise
     })
 
-    expect(onSettlePendingImage).toHaveBeenCalledWith(
-      objectUrl,
-      '![a.png](chats/c1/attachments/x-a.png)',
-    )
+    expect(onSettlePendingImage).toHaveBeenCalledWith(objectUrl, PNG_MARKDOWN)
   })
 
   it('settles the pending image to null (not a toast-only failure) when the upload fails', async () => {
     vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(refusal('413 Payload Too Large'))
-    const onInsertPendingImage = vi.fn()
-    const onSettlePendingImage = vi.fn()
-    const { result } = renderHook(() =>
-      useAttachmentUpload('w1', 'c1', vi.fn(), onInsertPendingImage, onSettlePendingImage),
-    )
-    const file = new File(['bytes'], 'a.png', { type: 'image/png' })
+    const { onInsertPendingImage, onSettlePendingImage, result } = mount('preview')
 
     await act(async () => {
-      await result.current.uploadAndInsert({ file })
+      await result.current.uploadAndInsert({ file: png() })
     })
 
     const [objectUrl] = onInsertPendingImage.mock.calls[0]!
     expect(onSettlePendingImage).toHaveBeenCalledWith(objectUrl, null)
-    expectReported(toastError, 'Could not attach that file', '413 Payload Too Large')
+    expectReported(toastError, COULD_NOT_ATTACH, '413 Payload Too Large')
   })
 
-  it('does not use the optimistic path for a non-image file, even with callbacks supplied', async () => {
-    vi.mocked(uploadAttachmentMarkdown).mockResolvedValue(
+  it.each([
+    [
+      'a non-image file',
+      { file: new File(['bytes'], 'report.pdf', { type: 'application/pdf' }) },
       '[report.pdf](chats/c1/attachments/report.pdf)',
-    )
-    const onInsert = vi.fn()
-    const onInsertPendingImage = vi.fn()
-    const { result } = renderHook(() =>
-      useAttachmentUpload('w1', 'c1', onInsert, onInsertPendingImage, vi.fn()),
-    )
-    const file = new File(['bytes'], 'report.pdf', { type: 'application/pdf' })
+    ],
+    ['a Tauri path input', { path: '/tmp/a.png' }, '![a.png](chats/c1/attachments/a.png)'],
+  ])(
+    'does not use the optimistic path for %s, even with callbacks supplied',
+    async (_, input, markdown) => {
+      vi.mocked(uploadAttachmentMarkdown).mockResolvedValue(markdown)
+      const { onInsert, onInsertPendingImage, result } = mount('preview')
 
-    await act(async () => {
-      await result.current.uploadAndInsert({ file })
-    })
+      await act(async () => {
+        await result.current.uploadAndInsert(input)
+      })
 
-    expect(onInsertPendingImage).not.toHaveBeenCalled()
-    expect(onInsert).toHaveBeenCalledWith('[report.pdf](chats/c1/attachments/report.pdf)')
-  })
-
-  it('does not use the optimistic path for a Tauri path input, even with callbacks supplied', async () => {
-    vi.mocked(uploadAttachmentMarkdown).mockResolvedValue('![a.png](chats/c1/attachments/a.png)')
-    const onInsert = vi.fn()
-    const onInsertPendingImage = vi.fn()
-    const { result } = renderHook(() =>
-      useAttachmentUpload('w1', 'c1', onInsert, onInsertPendingImage, vi.fn()),
-    )
-
-    await act(async () => {
-      await result.current.uploadAndInsert({ path: '/tmp/a.png' })
-    })
-
-    expect(onInsertPendingImage).not.toHaveBeenCalled()
-    expect(onInsert).toHaveBeenCalledWith('![a.png](chats/c1/attachments/a.png)')
-  })
+      expect(onInsertPendingImage).not.toHaveBeenCalled()
+      expect(onInsert).toHaveBeenCalledWith(markdown)
+    },
+  )
 })

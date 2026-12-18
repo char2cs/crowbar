@@ -27,8 +27,11 @@ describe('sidebar selectors over the entity store', () => {
     seedHomeTree('p1', { chats: [HOME_CHAT], folders: [] })
   })
 
-  it('selectWorkspaces answers the same record while nothing changes', () => {
-    expect(readSelect(selectWorkspaces)).toBe(readSelect(selectWorkspaces))
+  it.each([
+    ['selectWorkspaces', () => readSelect(selectWorkspaces)],
+    ['selectHomeTrees', () => readSelect(selectHomeTrees)],
+  ])('%s answers the same value while nothing changes', (_name, read) => {
+    expect(read()).toBe(read())
   })
 
   it('selectHomeTrees gives every project a home tree, even an empty one', () => {

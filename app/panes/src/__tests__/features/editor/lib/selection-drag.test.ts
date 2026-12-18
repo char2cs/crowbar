@@ -3,7 +3,6 @@ import {
   beginSelectionDrag,
   endSelectionDrag,
   isSelectionDragging,
-  releaseSelectionDrag,
 } from '@/features/editor/lib/selection-drag'
 
 const attr = () => document.documentElement.getAttribute('data-editor-selecting')
@@ -13,31 +12,25 @@ describe('selection-drag', () => {
     while (isSelectionDragging()) endSelectionDrag()
   })
 
-  it('publishes the drag as both a flag and the CSS attribute', () => {
-    expect(isSelectionDragging()).toBe(false)
-    expect(attr()).toBeNull()
+  it.each([
+    ['a single drag', 1],
+    ['overlapping drags from separate panes', 2],
+  ])(
+    'publishes %s as both a flag and the CSS attribute until the last one ends',
+    (_label, drags) => {
+      expect(isSelectionDragging()).toBe(false)
+      expect(attr()).toBeNull()
 
-    beginSelectionDrag()
-    expect(isSelectionDragging()).toBe(true)
-    expect(attr()).toBe('1')
+      for (let i = 0; i < drags; i++) beginSelectionDrag()
+      for (let i = 1; i < drags; i++) endSelectionDrag()
+      expect(isSelectionDragging()).toBe(true)
+      expect(attr()).toBe('1')
 
-    endSelectionDrag()
-    expect(isSelectionDragging()).toBe(false)
-    expect(attr()).toBeNull()
-  })
-
-  it('refcounts overlapping drags from separate panes', () => {
-    beginSelectionDrag()
-    beginSelectionDrag()
-    endSelectionDrag()
-
-    expect(isSelectionDragging()).toBe(true)
-    expect(attr()).toBe('1')
-
-    endSelectionDrag()
-    expect(isSelectionDragging()).toBe(false)
-    expect(attr()).toBeNull()
-  })
+      endSelectionDrag()
+      expect(isSelectionDragging()).toBe(false)
+      expect(attr()).toBeNull()
+    },
+  )
 
   it('ignores an end with no drag in flight', () => {
     endSelectionDrag()
@@ -48,16 +41,6 @@ describe('selection-drag', () => {
     beginSelectionDrag()
     expect(attr()).toBe('1')
     endSelectionDrag()
-    expect(attr()).toBeNull()
-  })
-
-  it('releaseSelectionDrag drops only a claim the caller actually held', () => {
-    beginSelectionDrag()
-    releaseSelectionDrag(false)
-    expect(isSelectionDragging()).toBe(true)
-
-    releaseSelectionDrag(true)
-    expect(isSelectionDragging()).toBe(false)
     expect(attr()).toBeNull()
   })
 })

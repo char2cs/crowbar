@@ -1,3 +1,4 @@
+import { CONTENT_TYPE, JSON_HEADERS } from '@/features/agent/api/json-headers'
 import { nanoid } from 'nanoid'
 import { chatBase } from '@/features/agent/api/agent-chat-reads'
 import { CHUNK_BYTES, uploadInChunks } from '@/features/agent/api/upload-chunked'
@@ -5,43 +6,30 @@ import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { apiFetchRaw } from '@/lib/api/fetch'
 import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/desktop-file-upload'
 import { splitHostPath } from '@/lib/host-path'
+import type { UploadedChatAttachment } from '@/features/agent/api/uploaded-chat-attachment'
+import type { UploadChatAttachmentOptions } from '@/features/agent/api/upload-chat-attachment-options'
 
-export interface UploadedChatAttachment {
-  ref: string
-  filename: string
-  size: number
-  contentType: string
-}
-
-export type UploadChatAttachmentInput = { file: File } | { path: string }
-
-export interface UploadOptions {
-  onProgress?: (loaded: number, total: number) => void
-  signal?: AbortSignal
-}
+const FILE = 'file'
 
 interface UploadAttachmentResponseBody {
   data: { ref: string; size: number; contentType: string }
 }
 
 export async function uploadChatAttachment(
-  wsId: string,
-  chatId: string,
-  input: UploadChatAttachmentInput,
-  id: string = nanoid(),
-  options: UploadOptions = {},
+  uploadOptions: UploadChatAttachmentOptions,
 ): Promise<UploadedChatAttachment> {
+  const { wsId, chatId, input, id = nanoid(), ...options } = uploadOptions
   const base = chatBase(wsId)
   const path = `${base}/${encodeURIComponent(chatId)}/attachments`
-  const file = 'file' in input ? input.file : await fileForRemoteChat(base, input.path)
-  const filename = 'file' in input ? input.file.name : fileNameOf(input.path)
+  const file = FILE in input ? input.file : await fileForRemoteChat(base, input.path)
+  const filename = FILE in input ? input.file.name : fileNameOf(input.path)
   const response = file
     ? file.size > CHUNK_BYTES
       ? await uploadInChunks(`${path}/uploads`, file, id, options)
       : await postMultipartAttachment(path, file, id, options.signal)
     : await apiFetchRaw(path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: JSON_HEADERS,
         body: JSON.stringify({ path: (input as { path: string }).path, id }),
         signal: options.signal,
       })
@@ -62,10 +50,10 @@ async function postMultipartAttachment(
   id: string,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const { body, contentType } = await encodeMultipart({ id }, 'file', file)
+  const { body, contentType } = await encodeMultipart({ id }, FILE, file)
   return apiFetchRaw(path, {
     method: 'POST',
-    headers: { 'Content-Type': contentType },
+    headers: { [CONTENT_TYPE]: contentType },
     body,
     signal,
   })

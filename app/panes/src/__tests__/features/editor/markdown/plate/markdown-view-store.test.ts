@@ -11,9 +11,9 @@ describe('markdown view store', () => {
     expect(selectMarkdownView('b1')(useMarkdownViewStore.getState())).toBe('rich')
   })
 
-  it('setView records the mode', () => {
-    useMarkdownViewStore.getState().setView('b1', 'source')
-    expect(selectMarkdownView('b1')(useMarkdownViewStore.getState())).toBe('source')
+  it.each(['source', 'rich'] as const)('setView records the %s mode', (mode) => {
+    useMarkdownViewStore.getState().setView('b1', mode)
+    expect(selectMarkdownView('b1')(useMarkdownViewStore.getState())).toBe(mode)
   })
 
   it('toggleView flips rich<->source from the default', () => {

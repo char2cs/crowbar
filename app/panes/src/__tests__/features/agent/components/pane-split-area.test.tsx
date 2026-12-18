@@ -1,12 +1,12 @@
 import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentChat } from '@/features/agent/api/agent-chat'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
-import { emptyFeed } from '@/features/agent/stores/lib/fold-rows'
+import { emptyFeed } from '@/features/agent/stores/lib/feed-fold'
 import { stubPaneChrome } from '@/__tests__/__fixtures__/agent-pane'
 stubPaneChrome()
 import * as readsApi from '@/features/agent/api/agent-chat-reads'
@@ -26,7 +26,8 @@ import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-term
 import { handed, xtermStub } from '@/__tests__/__fixtures__/split-pane-stubs'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(xtermStub)
 
-import { ChatHeaderSlot, ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
 import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/agent-chat-pane-gate'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'

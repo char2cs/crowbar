@@ -1,12 +1,18 @@
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 
 const BUCKETS = 64
+const HASH_MULTIPLIER = 31
 type Bucket = Map<string, TranscriptItem>
 
 function bucketOf(id: string): number {
-  let hash = 0
-  for (let i = 0; i < id.length; i++) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) | 0
+  const hash = id
+    .split('')
+    .reduce((acc, char) => (Math.imul(acc, HASH_MULTIPLIER) + char.charCodeAt(0)) | 0, 0)
   return (hash >>> 0) % BUCKETS
+}
+
+function bucketAt(buckets: readonly Bucket[], at: number): Bucket {
+  return buckets[at] ?? new Map()
 }
 
 export class ItemMap {
@@ -14,8 +20,8 @@ export class ItemMap {
 
   private constructor(private readonly buckets: readonly Bucket[]) {}
 
-  get = (id: string) => this.buckets[bucketOf(id)]!.get(id)
-  has = (id: string) => this.buckets[bucketOf(id)]!.has(id)
+  get = (id: string) => bucketAt(this.buckets, bucketOf(id)).get(id)
+  has = (id: string) => bucketAt(this.buckets, bucketOf(id)).has(id)
 
   all(): TranscriptItem[] {
     return this.buckets.flatMap((bucket) => [...bucket.values()])
@@ -31,23 +37,23 @@ export class ItemMap {
     let buckets: Bucket[] | null = null
     let finished: ItemMap | null = null
     const owned = new Set<number>()
-    const read = (at: number) => (buckets ?? this.buckets)[at]!
+    const read = (at: number) => bucketAt(buckets ?? this.buckets, at)
     const writable = (at: number) => {
       buckets ??= [...this.buckets]
-      if (owned.has(at)) return buckets[at]!
+      if (owned.has(at)) return bucketAt(buckets, at)
       owned.add(at)
-      buckets[at] = new Map(buckets[at])
-      return buckets[at]!
+      const copy = new Map(buckets[at])
+      buckets[at] = copy
+      return copy
+    }
+    const remove = (id: string) => {
+      if (read(bucketOf(id)).has(id)) writable(bucketOf(id)).delete(id)
     }
     return {
       get: (id: string) => read(bucketOf(id)).get(id),
       set: (item: TranscriptItem) => void writable(bucketOf(item.id)).set(item.id, item),
-      delete: (id: string) => {
-        if (read(bucketOf(id)).has(id)) writable(bucketOf(id)).delete(id)
-      },
+      delete: remove,
       finish: (): ItemMap => (buckets ? (finished ??= new ItemMap(buckets)) : this),
     }
   }
 }
-
-export type ItemDraft = ReturnType<ItemMap['edit']>

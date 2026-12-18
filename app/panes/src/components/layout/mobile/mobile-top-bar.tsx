@@ -7,6 +7,8 @@ import { MobileChatTitle } from './mobile-chat-title'
 
 const NATIVE_CHROME = hasNativeChrome()
 
+const TITLE_INSET_PX = 68
+
 interface CornerButton {
   label: string
   icon: ReactNode
@@ -17,7 +19,10 @@ interface CornerButton {
 export function MobileTopBar({ trailing }: { trailing?: CornerButton }) {
   return (
     <header className="relative h-[calc(env(safe-area-inset-top)+44px)] shrink-0 pt-[env(safe-area-inset-top)]">
-      <div className="min-w-0" style={{ paddingLeft: 68, paddingRight: 68 }}>
+      <div
+        className="min-w-0"
+        style={{ paddingLeft: TITLE_INSET_PX, paddingRight: TITLE_INSET_PX }}
+      >
         <MobileChatTitle className={cn(CHAT_TITLE_TEXT, 'truncate text-[22px] leading-[44px]')} />
       </div>
       {trailing && (

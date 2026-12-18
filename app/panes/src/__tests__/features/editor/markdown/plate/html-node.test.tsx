@@ -7,14 +7,14 @@ import { markdownPlugins } from '@/features/editor/markdown/plate/markdown-plugi
 import { parseMarkdown } from '@/features/editor/markdown/plate/markdown-serialization'
 
 const HOSTILE_HTML = `<div>
-<img src=x onerror="window.__xss=1">
-<script>window.__xss=1</script>
-<a href="javascript:window.__xss=1">x</a>
+<img src=x onerror="document.body.dataset.xss=1">
+<script>document.body.dataset.xss=1</script>
+<a href="javascript:document.body.dataset.xss=1">x</a>
 <b>kept</b>
 </div>
 `
 
-const xssFlag = () => (window as unknown as { __xss?: number }).__xss
+const xssFlag = () => document.body.dataset.xss
 
 function MarkdownDocument({ markdown }: { markdown: string }) {
   const value = useMemo(() => parseMarkdown(markdown).value, [markdown])
@@ -27,7 +27,7 @@ function MarkdownDocument({ markdown }: { markdown: string }) {
 }
 
 beforeEach(() => {
-  delete (window as unknown as { __xss?: number }).__xss
+  delete document.body.dataset.xss
 })
 
 async function renderBlock() {

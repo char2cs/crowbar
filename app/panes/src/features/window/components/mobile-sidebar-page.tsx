@@ -9,10 +9,10 @@ import {
 } from '@/components/sidebar/lib/row-metrics'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 import { HostViewsContext } from '@/features/hosts/hooks/use-host-status'
+import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import { cn } from '@/lib/class-names'
-import { NativeReadoutView } from '@/components/layout/build-readout'
-import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
+import { NativeReadoutView } from '@/components/layout/native-readout-view'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell-page-bridge'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 

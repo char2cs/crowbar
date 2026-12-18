@@ -1,0 +1,18 @@
+import type { ReactNode } from 'react'
+import { cn } from '@/utils/cn'
+import { READOUT_INK } from './readout-ink'
+
+export function ReadoutFace({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={{ color: READOUT_INK }}
+      className={cn(
+        'pointer-events-none z-50 flex select-none flex-col whitespace-pre-wrap font-mono text-[10px] leading-3 tabular-nums [text-shadow:0_0_2px_#000,0_1px_1px_#000,1px_0_1px_#000]',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}

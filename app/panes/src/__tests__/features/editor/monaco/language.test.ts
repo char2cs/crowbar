@@ -3,17 +3,17 @@ import { hasGrammar, toMonacoLanguageId } from '@/features/editor/monaco/languag
 
 describe('toMonacoLanguageId', () => {
   it.each([
-    ['bash', 'shell'],
-    ['javascriptreact', 'javascript'],
-    ['protobuf', 'proto'],
-    ['dotenv', 'plaintext'],
-    ['unknown-language', 'unknown-language'],
     [null, 'plaintext'],
     [undefined, 'plaintext'],
     ['', 'plaintext'],
-    ['constructor', 'constructor'],
-  ])('maps %s to %s', (languageId, expected) => {
-    expect(toMonacoLanguageId(languageId)).toBe(expected)
+    ['bash', 'shell'],
+    ['typescriptreact', 'typescript'],
+    ['jsonc', 'json'],
+    ['nix', 'plaintext'],
+    ['cobol', 'cobol'],
+    ['toString', 'toString'],
+  ])('maps %s to %s', (id, expected) => {
+    expect(toMonacoLanguageId(id)).toBe(expected)
   })
 })
 
@@ -21,11 +21,11 @@ describe('hasGrammar', () => {
   it.each([
     ['typescript', true],
     ['bash', true],
-    ['dotenv', false],
+    ['nix', false],
     ['text', false],
-    ['unknown-language', false],
+    ['cobol', false],
     ['constructor', false],
-  ])('%s has a grammar: %s', (languageId, expected) => {
-    expect(hasGrammar(languageId)).toBe(expected)
+  ])('%s gives %s', (id, expected) => {
+    expect(hasGrammar(id)).toBe(expected)
   })
 })

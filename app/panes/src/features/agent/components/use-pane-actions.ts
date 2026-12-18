@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { Dispatch, MouseEvent, SetStateAction } from 'react'
 import { switchProvider } from '@/features/agent/api/agent-chat-commands'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { AgentChatPaneBodyProps } from '@/features/agent/components/agent-chat-pane-body-props'
 import { IDLE, REVIVING, TERMINAL_VIEW, ATTACHED } from '@/features/agent/components/pane-views'
 import type { PaneState } from '@/features/agent/components/pane-state'
@@ -104,9 +104,15 @@ function usePaneSwitch(props: AgentChatPaneBodyProps, state: PaneState, escort: 
   }
   const chords = useEffectiveChordMap()
   const watched = props.isActivePane && props.isVisible
-  useWindowChord(chords[AGENT_CYCLE_PROVIDER], watched, props.wsId, () => {
+  const cycleProvider = () => {
     const next = nextProvider(state.providers, state.fields.activeProviderId)
     if (next) void handleSwitch(next.id)
+  }
+  useWindowChord({
+    chord: chords[AGENT_CYCLE_PROVIDER],
+    enabled: watched,
+    wsId: props.wsId,
+    onChord: cycleProvider,
   })
   return { switchBlocked, handleSwitch }
 }

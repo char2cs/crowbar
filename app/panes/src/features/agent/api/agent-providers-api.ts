@@ -1,39 +1,12 @@
+import { CONTENT_TYPE, JSON_HEADERS } from '@/features/agent/api/json-headers'
 import { getDefaultChatPresentation } from '@/features/settings/lib/chat-presentation'
 import { type LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { apiFetch } from '@/lib/api/fetch'
 import { chatBase } from '@/features/agent/api/agent-chat-reads'
-
-export type PromptMoment = 'turn' | 'compaction'
-
-export interface AgentProvider {
-  id: string
-  displayName: string
-  icon: string
-  connected: boolean
-  enabled: boolean
-  mcpEnabled: boolean
-  modelSelect: boolean
-  effortSelect: boolean
-  activityEvents?: string[]
-  compaction: boolean
-  shellStop?: boolean
-  hasTerminal: boolean
-  hotswap: boolean
-  promptAcceptsDuring?: PromptMoment[]
-  terminalStartHere: boolean
-  signIn?: string
-  models?: string[]
-  defaultModel?: string
-  efforts?: Record<string, string[]>
-  defaultEfforts?: Record<string, string>
-  permissionLevels?: PermissionLevel[]
-}
-
-export interface ProviderPreference {
-  id: string
-  disabled: boolean
-  mcpDisabled: boolean
-}
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { ProviderPreference } from '@/features/agent/api/provider-preference'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
+import type { DescriptorReport } from '@/features/agent/api/descriptor-report'
 
 function mapProvider(p: AgentProvider): AgentProvider {
   return {
@@ -80,7 +53,7 @@ export async function updateProviderPreferences(
     `/v1/providers`,
     {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
       body: JSON.stringify({ providers: prefs }),
     },
     undefined,
@@ -93,8 +66,6 @@ export async function listGlobalProviders(hostId?: string): Promise<AgentProvide
   const raw = await apiFetch<AgentProvider[]>('/v1/providers', undefined, undefined, hostId)
   return (raw ?? []).map(mapProvider)
 }
-
-export type PermissionLevel = 'guarded' | 'trusted' | 'full-auto'
 
 export const PERMISSION_LEVEL_OPTIONS: ReadonlyArray<{
   value: PermissionLevel
@@ -110,22 +81,6 @@ export const PERMISSION_LEVEL_OPTIONS: ReadonlyArray<{
   },
 ]
 
-interface DescriptorFinding {
-  rule: string
-  severity: 'error' | 'warning'
-  path: string
-  line: number
-  message: string
-  hint?: string
-}
-
-export interface DescriptorReport {
-  id: string
-  source?: string
-  findings: DescriptorFinding[]
-  fellBack?: boolean
-}
-
 export async function getDescriptorReports(): Promise<DescriptorReport[]> {
   const raw = await apiFetch<DescriptorReport[]>(`/v1/providers/descriptors`)
   return (raw ?? []).map((r) => ({ ...r, findings: r.findings ?? [] }))
@@ -135,7 +90,7 @@ export async function uploadDescriptor(file: File): Promise<DescriptorReport> {
   const body = new Uint8Array(await file.arrayBuffer())
   return apiFetch<DescriptorReport>('/v1/providers/descriptors', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/yaml' },
+    headers: { [CONTENT_TYPE]: 'application/yaml' },
     body,
   })
 }
@@ -158,7 +113,7 @@ export async function updateDefaultPermissionLevel(
     `/v1/providers/permission-level`,
     {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
       body: JSON.stringify({ level }),
     },
     undefined,

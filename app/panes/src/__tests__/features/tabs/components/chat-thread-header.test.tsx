@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
+import type { AgentChat } from '@/features/agent/api/agent-chat'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { ChatThreadHeader } from '@/features/tabs/components/chat-thread-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'

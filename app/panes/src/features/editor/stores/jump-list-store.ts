@@ -16,9 +16,11 @@ interface JumpListEntry {
   timestamp: number
 }
 
+type NewEntry = Omit<JumpListEntry, 'timestamp'>
+
 interface JumpListActions {
-  pushEntry: (entry: Omit<JumpListEntry, 'timestamp'>) => void
-  goBack: (currentPosition?: Omit<JumpListEntry, 'timestamp'>) => JumpListEntry | null
+  pushEntry: (entry: NewEntry) => void
+  goBack: (currentPosition?: NewEntry) => JumpListEntry | null
   goForward: () => JumpListEntry | null
   canGoBack: () => boolean
   canGoForward: () => boolean
@@ -38,152 +40,127 @@ interface JumpListState {
 
 const DEFAULT_MAX_ENTRIES = 100
 const DUPLICATE_LINE_THRESHOLD = 5
+const NO_POSITION = -1
+
+type Recipe = (state: JumpListState) => void
+type Mutate = (recipe: Recipe) => void
+
+function trimToMax(state: JumpListState): void {
+  if (state.entries.length > state.maxEntries) state.entries.shift()
+}
+
+function replacesLast(last: JumpListEntry, next: JumpListEntry): boolean {
+  const isSameFile = sameDocument(last.doc, next.doc)
+  const isNearbyLine = Math.abs(last.line - next.line) <= DUPLICATE_LINE_THRESHOLD
+  return isSameFile && isNearbyLine
+}
+
+function recordEntry(state: JumpListState, entry: NewEntry): void {
+  const newEntry: JumpListEntry = { ...entry, timestamp: Date.now() }
+  const behindHead = state.currentIndex >= 0 && state.currentIndex < state.entries.length - 1
+  if (behindHead) state.entries = state.entries.slice(0, state.currentIndex + 1)
+  state.currentIndex = NO_POSITION
+  const lastEntry = state.entries[state.entries.length - 1]
+  if (lastEntry && replacesLast(lastEntry, newEntry)) {
+    state.entries[state.entries.length - 1] = newEntry
+    return
+  }
+  state.entries.push(newEntry)
+  trimToMax(state)
+}
+
+function appendCurrent(state: JumpListState, position: NewEntry): void {
+  state.entries.push({ ...position, timestamp: Date.now() })
+  trimToMax(state)
+}
+
+function focusEntry(state: JumpListState, index: number, bufferId: string): void {
+  state.currentIndex = index
+  state.navigationTargetBufferId = bufferId
+}
+
+function resetList(state: JumpListState): void {
+  state.entries = []
+  state.currentIndex = NO_POSITION
+  state.navigationTargetBufferId = null
+}
+
+function setTarget(state: JumpListState, bufferId: string | null): void {
+  state.navigationTargetBufferId = bufferId
+}
+
+class JumpListNavigator implements JumpListActions {
+  constructor(
+    private readonly set: Mutate,
+    private readonly get: () => JumpListState,
+  ) {}
+
+  readonly pushEntry = (entry: NewEntry): void => this.set((state) => recordEntry(state, entry))
+
+  readonly goBack = (currentPosition?: NewEntry): JumpListEntry | null => {
+    if (this.get().entries.length === 0) return null
+    const index = this.previousIndex(currentPosition)
+    return index < 0 ? null : this.visit(index)
+  }
+
+  readonly goForward = (): JumpListEntry | null => {
+    const { currentIndex, entries } = this.get()
+    if (currentIndex === NO_POSITION || currentIndex >= entries.length - 1) return null
+    return this.visit(currentIndex + 1)
+  }
+
+  readonly canGoBack = (): boolean => {
+    const { currentIndex, entries } = this.get()
+    if (entries.length === 0) return false
+    return currentIndex === NO_POSITION || currentIndex > 0
+  }
+
+  readonly canGoForward = (): boolean => {
+    const { currentIndex, entries } = this.get()
+    return currentIndex !== NO_POSITION && currentIndex < entries.length - 1
+  }
+
+  readonly clear = (): void => this.set(resetList)
+
+  readonly consumeNavigationTarget = (bufferId: string): boolean => {
+    if (this.get().navigationTargetBufferId !== bufferId) return false
+    this.set((state) => setTarget(state, null))
+    return true
+  }
+
+  readonly retargetNavigation = (bufferId: string): void => {
+    if (this.get().navigationTargetBufferId === null) return
+    this.set((state) => setTarget(state, bufferId))
+  }
+
+  readonly clearNavigationTarget = (): void => {
+    if (this.get().navigationTargetBufferId === null) return
+    this.set((state) => setTarget(state, null))
+  }
+
+  private visit(index: number): JumpListEntry | null {
+    const entry = this.get().entries[index]
+    if (!entry) return null
+    this.set((s) => focusEntry(s, index, entry.bufferId))
+    return entry
+  }
+
+  private previousIndex(currentPosition?: NewEntry): number {
+    const { currentIndex } = this.get()
+    if (currentIndex !== NO_POSITION) return currentIndex > 0 ? currentIndex - 1 : NO_POSITION
+    if (currentPosition) this.set((s) => appendCurrent(s, currentPosition))
+    return this.get().entries.length - 2
+  }
+}
 
 export const useJumpListStore = createSelectors(
   createWithEqualityFn<JumpListState>()(
     immer((set, get) => ({
       entries: [],
-      currentIndex: -1,
+      currentIndex: NO_POSITION,
       maxEntries: DEFAULT_MAX_ENTRIES,
       navigationTargetBufferId: null,
-
-      actions: {
-        pushEntry: (entry) => {
-          set((state) => {
-            const newEntry: JumpListEntry = {
-              ...entry,
-              timestamp: Date.now(),
-            }
-
-            if (state.currentIndex >= 0 && state.currentIndex < state.entries.length - 1) {
-              state.entries = state.entries.slice(0, state.currentIndex + 1)
-            }
-
-            const lastEntry = state.entries[state.entries.length - 1]
-            if (lastEntry) {
-              const isSameFile = sameDocument(lastEntry.doc, newEntry.doc)
-              const isNearbyLine =
-                Math.abs(lastEntry.line - newEntry.line) <= DUPLICATE_LINE_THRESHOLD
-
-              if (isSameFile && isNearbyLine) {
-                state.entries[state.entries.length - 1] = newEntry
-                state.currentIndex = -1
-                return
-              }
-            }
-
-            state.entries.push(newEntry)
-
-            if (state.entries.length > state.maxEntries) {
-              state.entries.shift()
-            }
-
-            state.currentIndex = -1
-          })
-        },
-
-        goBack: (currentPosition) => {
-          const state = get()
-
-          if (state.entries.length === 0) {
-            return null
-          }
-
-          let newIndex: number
-          if (state.currentIndex === -1) {
-            if (currentPosition) {
-              set((s) => {
-                s.entries.push({
-                  ...currentPosition,
-                  timestamp: Date.now(),
-                })
-                if (s.entries.length > s.maxEntries) {
-                  s.entries.shift()
-                }
-              })
-            }
-            newIndex = get().entries.length - 2
-          } else if (state.currentIndex > 0) {
-            newIndex = state.currentIndex - 1
-          } else {
-            return null
-          }
-
-          if (newIndex < 0) return null
-
-          const entry = get().entries[newIndex]
-          if (!entry) return null
-
-          set((s) => {
-            s.currentIndex = newIndex
-            s.navigationTargetBufferId = entry.bufferId
-          })
-
-          return entry
-        },
-
-        goForward: () => {
-          const state = get()
-
-          if (state.currentIndex === -1 || state.currentIndex >= state.entries.length - 1) {
-            return null
-          }
-
-          const newIndex = state.currentIndex + 1
-          const entry = state.entries[newIndex]
-          if (!entry) return null
-
-          set((s) => {
-            s.currentIndex = newIndex
-            s.navigationTargetBufferId = entry.bufferId
-          })
-
-          return entry
-        },
-
-        canGoBack: () => {
-          const state = get()
-          if (state.entries.length === 0) return false
-          if (state.currentIndex === -1) return true
-          return state.currentIndex > 0
-        },
-
-        canGoForward: () => {
-          const state = get()
-          if (state.currentIndex === -1) return false
-          return state.currentIndex < state.entries.length - 1
-        },
-
-        clear: () => {
-          set((state) => {
-            state.entries = []
-            state.currentIndex = -1
-            state.navigationTargetBufferId = null
-          })
-        },
-
-        consumeNavigationTarget: (bufferId) => {
-          if (get().navigationTargetBufferId !== bufferId) return false
-          set((state) => {
-            state.navigationTargetBufferId = null
-          })
-          return true
-        },
-
-        retargetNavigation: (bufferId) => {
-          if (get().navigationTargetBufferId === null) return
-          set((state) => {
-            state.navigationTargetBufferId = bufferId
-          })
-        },
-
-        clearNavigationTarget: () => {
-          if (get().navigationTargetBufferId === null) return
-          set((state) => {
-            state.navigationTargetBufferId = null
-          })
-        },
-      },
+      actions: new JumpListNavigator(set, get),
     })),
     isEqual,
   ),

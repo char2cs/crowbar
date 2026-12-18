@@ -1,6 +1,6 @@
 import { TrashIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { AgentReturnToChatNotice } from '@/features/agent/components/agent-terminal-wait-banner'
+import { AgentReturnToChatNotice } from '@/features/agent/components/agent-return-to-chat-notice'
 import type { PaneActions } from '@/features/agent/components/pane-actions'
 import type { PaneState } from '@/features/agent/components/pane-state'
 import { CHAT_VIEW, TERMINAL_VIEW } from '@/features/agent/components/pane-views'

@@ -1,7 +1,5 @@
-import {
-  PERMISSION_LEVEL_OPTIONS,
-  type PermissionLevel,
-} from '@/features/agent/api/agent-providers-api'
+import { PERMISSION_LEVEL_OPTIONS } from '@/features/agent/api/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import { Select, SelectContent } from '@/components/ui/select'
 import { SelectItem } from '@/components/ui/select-item'
 import { SelectTrigger } from '@/components/ui/select-trigger'

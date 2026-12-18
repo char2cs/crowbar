@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/composer-choice-carousel'
 import { choice } from '@/__tests__/__fixtures__/agent-choice'
 
@@ -68,10 +68,13 @@ describe('ComposerChoiceCarousel', () => {
     expect(visible()[0].dataset.choiceId).toBe('k1')
   })
 
-  it('draws no stepper for a single ask', () => {
-    mount([ask('k1')])
+  it.each([
+    [1, false],
+    [2, true],
+  ])('with %d asks, draws a stepper: %s', (count, stepped) => {
+    mount(Array.from({ length: count }, (_, i) => ask(`k${i}`)))
 
-    expect(screen.queryByTestId('agent-choice-position')).toBeNull()
+    expect(screen.queryAllByTestId('agent-choice-position').length > 0).toBe(stepped)
   })
 
   it('keeps the picks of an ask set aside', () => {

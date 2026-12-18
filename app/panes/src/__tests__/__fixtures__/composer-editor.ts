@@ -1,8 +1,7 @@
 import { createElement, useImperativeHandle, useRef } from 'react'
-import type {
-  ChatMarkdownEditorProps,
-  ComposerShape,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorProps } from '@/features/agent/composer/plate/chat-markdown-editor-props'
+import type { ShapeOrigin } from '@/features/agent/composer/plate/shape-origin'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 
 const shapeOf = (text: string): ComposerShape => ({
   empty: text.trim() === '',
@@ -20,12 +19,12 @@ export function TextareaComposerEditor({
   ref,
 }: ChatMarkdownEditorProps) {
   const box = useRef<HTMLTextAreaElement>(null)
-  const write = (text: string, edited: boolean) => {
+  const write = (text: string, origin: ShapeOrigin) => {
     if (box.current) box.current.value = text
-    onShapeChange(shapeOf(text), edited)
+    onShapeChange(shapeOf(text), origin)
   }
-  const load = (text: string) => write(text, false)
-  const append = (markdown: string) => write(`${box.current?.value ?? ''}${markdown}`, true)
+  const load = (text: string) => write(text, 'load')
+  const append = (markdown: string) => write(`${box.current?.value ?? ''}${markdown}`, 'edit')
   const typed = () => box.current?.value.trimEnd() ?? ''
   useImperativeHandle(ref, () => ({
     insertAttachmentMarkdown: append,
@@ -36,15 +35,16 @@ export function TextareaComposerEditor({
     completeMention: (text: string) =>
       write(
         typed().replace(/@[^\s@]*$/, () => text),
-        true,
+        'edit',
       ),
     insertTrigger: (trigger: '@') =>
-      write(`${box.current?.value ?? ''}${/\S$/.test(typed()) ? ` ${trigger}` : trigger}`, true),
+      write(`${box.current?.value ?? ''}${/\S$/.test(typed()) ? ` ${trigger}` : trigger}`, 'edit'),
     startCommand: () =>
-      write(typed().startsWith('/') ? typed() : `/\n\n${typed()}`.trimEnd(), true),
+      write(typed().startsWith('/') ? typed() : `/\n\n${typed()}`.trimEnd(), 'edit'),
     completeCommand: (text: string) =>
-      write(`${text}${typed().includes('\n') ? typed().slice(typed().indexOf('\n')) : ''}`, true),
-    appendMarkdown: (text: string) => (typed() ? write(`${typed()}\n\n${text}`, true) : load(text)),
+      write(`${text}${typed().includes('\n') ? typed().slice(typed().indexOf('\n')) : ''}`, 'edit'),
+    appendMarkdown: (text: string) =>
+      typed() ? write(`${typed()}\n\n${text}`, 'edit') : load(text),
     typeIn: (text: string) => {
       box.current?.focus()
       append(text)
@@ -60,7 +60,7 @@ export function TextareaComposerEditor({
     'aria-controls': controls,
     placeholder,
     onChange: (event: { target: { value: string } }) =>
-      onShapeChange(shapeOf(event.target.value), true),
+      onShapeChange(shapeOf(event.target.value), 'edit'),
     onKeyDown: (event: { currentTarget: { value: string } }) =>
       onKeyDown(
         event as never,

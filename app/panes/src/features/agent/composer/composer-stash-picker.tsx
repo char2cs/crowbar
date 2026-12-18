@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash-persistence'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
+import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
 
 interface ComposerStashPickerProps {
   items: PromptStash[]
@@ -7,12 +7,15 @@ interface ComposerStashPickerProps {
   onClose: () => void
 }
 
+const SUMMARY_CHARS = 96
+const HEADING_PREFIX = /^#{1,6}\s+/
+
 function summary(markdown: string): string {
   const firstContentLine = markdown
     .split('\n')
     .map((line) => line.trim())
     .find(Boolean)
-  return (firstContentLine ?? 'Untitled draft').replace(/^#{1,6}\s+/, '').slice(0, 96)
+  return (firstContentLine ?? 'Untitled draft').replace(HEADING_PREFIX, '').slice(0, SUMMARY_CHARS)
 }
 
 function savedLabel(createdAt: string): string {
@@ -28,6 +31,11 @@ export function ComposerStashPicker({ items, onSelect, onClose }: ComposerStashP
   useEffect(() => {
     listRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
   }, [])
+  const closeOnEscape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    onClose()
+  }
 
   return (
     <div
@@ -35,11 +43,7 @@ export function ComposerStashPicker({ items, onSelect, onClose }: ComposerStashP
       className="stash-picker"
       role="menu"
       aria-label="Stashed prompts"
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return
-        event.preventDefault()
-        onClose()
-      }}
+      onKeyDown={closeOnEscape}
     >
       <div className="stash-picker-title">Restore a stashed prompt</div>
       {items.map((item) => (

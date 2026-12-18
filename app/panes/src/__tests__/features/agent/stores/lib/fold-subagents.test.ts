@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { emptyFeed, FeedFold } from '@/features/agent/stores/lib/fold-rows'
-import type {
-  PlanSnapshotItem,
-  ReasoningItem,
-  SubagentItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import { emptyFeed, FeedFold } from '@/features/agent/stores/lib/feed-fold'
+import type { PlanSnapshotItem } from '@/features/agent/stores/lib/plan-snapshot-item'
+import type { ReasoningItem } from '@/features/agent/stores/lib/reasoning-item'
+import type { SubagentItem } from '@/features/agent/stores/lib/subagent-item'
 import { applyRows, ledger, subagentSessionRows } from '@/__tests__/__fixtures__/ledger-rows'
 
 const spawn = (

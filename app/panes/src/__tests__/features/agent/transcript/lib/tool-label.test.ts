@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ToolCallBody } from '@/features/agent/api/chat-rows'
+import type { ToolCallBody } from '@/features/agent/api/tool-call-body'
 import {
   diffStat,
   formatDuration,
@@ -7,7 +7,7 @@ import {
   liveLabel,
 } from '@/features/agent/transcript/lib/tool-label'
 import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
-import type { ToolItem } from '@/features/agent/stores/lib/transcript-items'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
 
 function tool(body: Partial<ToolCallBody>, status: ToolItem['status'] = 'running'): ToolItem {
   const full = { toolId: 'tool-1', phase: 'pre' as const, ...body }

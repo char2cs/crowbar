@@ -6,13 +6,15 @@ import { CodeBlockPlugin, CodeLinePlugin, CodeSyntaxPlugin } from '@platejs/code
 import { CodeBlockElement } from '@/components/ui/code-block-element'
 import { CodeLineElement } from '@/components/ui/code-line-element'
 import { CodeSyntaxLeaf } from '@/components/ui/code-syntax-leaf'
-import { shikiLowlight } from './shiki-lowlight'
+import { createShikiLowlight } from './shiki-lowlight'
 
 export const CodeBlockKit = [
   CodeBlockPlugin.configure({
     inputRules: [CodeBlockRules.markdown({ on: 'match' })],
     node: { component: CodeBlockElement },
-    options: { lowlight: shikiLowlight as unknown as CodeBlockConfig['options']['lowlight'] },
+    options: {
+      lowlight: createShikiLowlight() as unknown as CodeBlockConfig['options']['lowlight'],
+    },
     shortcuts: { toggle: { keys: 'mod+alt+8' } },
   }),
   CodeLinePlugin.withComponent(CodeLineElement),

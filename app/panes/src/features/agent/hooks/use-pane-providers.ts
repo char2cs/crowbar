@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { watchScope } from '@/core/stream/stream'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {

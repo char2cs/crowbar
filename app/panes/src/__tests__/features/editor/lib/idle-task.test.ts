@@ -13,20 +13,18 @@ describe('scheduleIdleTask', () => {
     vi.unstubAllGlobals()
   })
 
-  it('runs the task on the next idle tick', () => {
-    const task = vi.fn()
-    scheduleIdleTask(task)
-    expect(task).not.toHaveBeenCalled()
-    vi.runAllTimers()
-    expect(task).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not run a cancelled task', () => {
+  it.each([
+    ['runs the task on the next idle tick', () => {}, 1],
+    ['does not run a cancelled task', (handle: { cancel: () => void }) => handle.cancel(), 0],
+  ])('%s', (_label, act, runs) => {
     const task = vi.fn()
     const handle = scheduleIdleTask(task)
-    handle.cancel()
-    vi.runAllTimers()
     expect(task).not.toHaveBeenCalled()
+
+    act(handle)
+    vi.runAllTimers()
+
+    expect(task).toHaveBeenCalledTimes(runs)
   })
 
   it('cancel is idempotent and a no-op after the task fired', () => {

@@ -1,5 +1,8 @@
 import type { MdRules } from '@platejs/markdown'
 
+type UnderlineRule = NonNullable<MdRules['underline']>
+type Serialized = ReturnType<NonNullable<UnderlineRule['serialize']>>
+
 export const underlineMarkdownRules: MdRules = {
   underline: {
     mark: true,
@@ -7,8 +10,7 @@ export const underlineMarkdownRules: MdRules = {
       return {
         type: 'html',
         value: `<u>${(node as { text?: string }).text ?? ''}</u>`,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- returns an mdast `html` node, narrower than the lib's MdRootContent union
-      } as any
+      } as unknown as Serialized
     },
   },
 }

@@ -10,7 +10,7 @@ import {
 import { useReadOnlyReason } from '@/features/editor/hooks/use-read-only-reason'
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import { useBufferById } from '@/features/workspace/stores/hooks/use-buffer-store'
-import type { MarkdownAssetInfo } from './markdown-asset'
+import type { MarkdownAssetInfo } from './markdown-asset-info'
 import type { RichMarkdownDocument } from './rich-markdown-document'
 
 const HOST_AUTHORITY = 'host'

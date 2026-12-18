@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { BottomTray } from '@/features/agent/trays/bottom-tray'
@@ -184,11 +184,18 @@ describe('BottomTray on a phone', () => {
     shell({ shellId: 'mon-1', kind: 'monitor', command: 'tail -f app.log' })
   }
 
-  it('shows one row for a single item', () => {
+  it.each([
+    { name: 'shows one row for a single item on a phone', mobile: true, mixed: false },
+    { name: 'leaves the desktop tray as it is', mobile: false, mixed: true },
+  ])('$name', ({ mobile, mixed }) => {
+    platform.mobile = mobile
     render(<BottomTray chatId="chat-1" />)
-    startSubagents(1)
-    expect(screen.getAllByRole('listitem')).toHaveLength(1)
-    expect(screen.queryByRole('button', { expanded: false })).toBeNull()
+    const start = mixed ? startMixed : () => startSubagents(1)
+    start()
+    const rows = screen.getAllByRole('listitem')
+    expect(rows.length > 1).toBe(mixed)
+    expect(screen.queryByRole('button', { name: /subagents ·/ })).toBeNull()
+    if (mobile) expect(screen.queryByRole('button', { expanded: false })).toBeNull()
   })
 
   it('folds two or more items into one summary row that opens to the rows and closes again', () => {
@@ -209,13 +216,5 @@ describe('BottomTray on a phone', () => {
 
     fireEvent.click(summary)
     expect(screen.queryByText('agent-1')).toBeNull()
-  })
-
-  it('leaves the desktop tray as it is', () => {
-    platform.mobile = false
-    render(<BottomTray chatId="chat-1" />)
-    startMixed()
-    expect(screen.getAllByRole('listitem').length).toBeGreaterThan(1)
-    expect(screen.queryByRole('button', { name: /subagents ·/ })).toBeNull()
   })
 })

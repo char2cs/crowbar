@@ -1,44 +1,33 @@
-import { createContext, useCallback, useContext, useId } from 'react'
-import { DotsSixVerticalIcon, TrashIcon } from '@phosphor-icons/react'
+import { useCallback, useContext, useId } from 'react'
 import {
   type DragMoveEvent,
-  type DraggableAttributes,
   type UniqueIdentifier,
   useDraggable,
   useDroppable,
 } from '@dnd-kit/core'
 import { type Path, PathApi, type TElement } from 'platejs'
 import { type PlateEditor, useComposedRef, useEditorRef } from 'platejs/react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/class-names'
-
-const ATTACHMENT_BUTTON_OPAQUE_BG = cn(
-  'bg-popover dark:bg-popover',
-  'hover:bg-popover dark:hover:bg-popover',
-  'data-pressed:bg-popover dark:data-pressed:bg-popover',
-)
-
-export type DropLine = 'top' | 'bottom'
-
-export interface AttachmentDndData {
-  editor: PlateEditor
-  element: TElement
-}
-
-export interface AttachmentDropTarget {
-  id: UniqueIdentifier
-  line: DropLine
-}
-
-export const AttachmentDropTargetContext = createContext<AttachmentDropTarget | null>(null)
-
-export interface AttachmentMove {
-  at: Path
-  to: Path
-}
+import type { AttachmentDndData } from '@/features/agent/composer/plate/attachment-dnd-data'
+import type { AttachmentHandleProps } from '@/features/agent/composer/plate/attachment-handle-props'
+import type { AttachmentMove } from '@/features/agent/composer/plate/attachment-move'
+import {
+  AttachmentDropTargetContext,
+  type AttachmentDropTarget,
+} from '@/features/agent/composer/plate/attachment-drop-target'
+import { DROP_LINE, type DropLine } from '@/features/agent/composer/plate/drop-line'
 
 function canDropAttachmentNode(dragPath: Path, dropPath: Path): boolean {
   return PathApi.equals(PathApi.parent(dragPath), PathApi.parent(dropPath))
+}
+
+function lineDropPath(line: DropLine, hoveredPath: Path): Path {
+  if (line === DROP_LINE.bottom) return hoveredPath
+  return [...hoveredPath.slice(0, -1), (hoveredPath.at(-1) ?? 0) - 1]
+}
+
+function dropsInPlace(line: DropLine, dragPath: Path, dropPath: Path): boolean {
+  const neighbour = line === DROP_LINE.bottom ? PathApi.next(dropPath) : dropPath
+  return PathApi.equals(dragPath, neighbour)
 }
 
 function attachmentDropMove(
@@ -49,20 +38,13 @@ function attachmentDropMove(
   if (drag.editor !== drop.editor || drag.element === drop.element) return null
   const dragPath = drag.editor.api.findPath(drag.element)
   const hoveredPath = drop.editor.api.findPath(drop.element)
-  if (!dragPath || !hoveredPath || !canDropAttachmentNode(dragPath, hoveredPath)) return null
-  let dropPath: Path
-  if (line === 'bottom') {
-    dropPath = hoveredPath
-    if (PathApi.equals(dragPath, PathApi.next(dropPath))) return null
-  } else {
-    dropPath = [...hoveredPath.slice(0, -1), hoveredPath.at(-1)! - 1]
-    if (PathApi.equals(dragPath, dropPath)) return null
-  }
-  const to =
+  if (!dragPath || !hoveredPath) return null
+  if (!canDropAttachmentNode(dragPath, hoveredPath)) return null
+  const dropPath = lineDropPath(line, hoveredPath)
+  if (dropsInPlace(line, dragPath, dropPath)) return null
+  const sameParentAfter =
     PathApi.isBefore(dragPath, dropPath) && PathApi.isSibling(dragPath, dropPath)
-      ? dropPath
-      : PathApi.next(dropPath)
-  return { at: dragPath, to }
+  return { at: dragPath, to: sameParentAfter ? dropPath : PathApi.next(dropPath) }
 }
 
 type DragEventLike = Pick<DragMoveEvent, 'active' | 'over' | 'activatorEvent' | 'delta'>
@@ -79,8 +61,10 @@ export function resolveAttachmentDrop(
   const drag = active.data.current as AttachmentDndData | undefined
   const drop = over?.data.current as AttachmentDndData | undefined
   const y = pointerY(event)
-  if (!over || !drag?.editor || !drop?.editor || y === undefined) return null
-  const line: DropLine = y < over.rect.top + over.rect.height / 2 ? 'top' : 'bottom'
+  if (!over || y === undefined) return null
+  if (!drag?.editor || !drop?.editor) return null
+  const upperHalf = y < over.rect.top + over.rect.height / 2
+  const line: DropLine = upperHalf ? DROP_LINE.top : DROP_LINE.bottom
   const move = attachmentDropMove(drag, drop, line)
   return move && { target: { id: over.id, line }, drag, move }
 }
@@ -105,11 +89,6 @@ function resolveDraggableBlockElement(editor: PlateEditor, element: TElement): T
   })
   return ancestor ? ancestor[0] : element
 }
-
-export type AttachmentHandleProps = {
-  ref: (node: HTMLElement | null) => void
-} & Partial<DraggableAttributes> &
-  Partial<Record<string, unknown>>
 
 export function useAttachmentDraggable(element: TElement) {
   const editor = useEditorRef()
@@ -143,71 +122,4 @@ export function useAttachmentDropTarget(element: TElement) {
   const data: AttachmentDndData = { editor, element }
   const { setNodeRef } = useDroppable({ id, data })
   return { nodeRef: setNodeRef, dropLine: useDropLine(id) }
-}
-
-function AttachmentDragHandle({ handleProps }: { handleProps?: AttachmentHandleProps }) {
-  return (
-    <div contentEditable={false} className="contents">
-      <Button
-        {...handleProps}
-        variant="outline"
-        size="icon-xs"
-        aria-label="Reorder this attachment"
-        className={cn(
-          ATTACHMENT_BUTTON_OPAQUE_BG,
-          'focus-visible:ring-0 focus-visible:ring-offset-0',
-          'cursor-grab touch-none active:cursor-grabbing',
-        )}
-      >
-        <DotsSixVerticalIcon className="text-muted-foreground" />
-      </Button>
-    </div>
-  )
-}
-
-function AttachmentDeleteButton({ onDelete }: { onDelete: () => void }) {
-  return (
-    <Button
-      variant="outline"
-      size="icon-xs"
-      aria-label="Remove this attachment"
-      className={cn(
-        ATTACHMENT_BUTTON_OPAQUE_BG,
-        'focus-visible:ring-0 focus-visible:ring-offset-0',
-      )}
-      onClick={onDelete}
-    >
-      <TrashIcon className="text-muted-foreground" />
-    </Button>
-  )
-}
-
-export function AttachmentControls({
-  handleProps,
-  onDelete,
-}: {
-  handleProps?: AttachmentHandleProps
-  onDelete: () => void
-}) {
-  return (
-    <div
-      contentEditable={false}
-      className="attachment-controls -translate-x-1/2 absolute top-1 left-1/2 z-51 flex flex-row items-center gap-1 opacity-0 transition-opacity duration-100 group-hover/attachment:opacity-100"
-    >
-      <AttachmentDragHandle handleProps={handleProps} />
-      <AttachmentDeleteButton onDelete={onDelete} />
-    </div>
-  )
-}
-
-export function AttachmentDropLine({ line }: { line: DropLine | undefined }) {
-  if (!line) return null
-  return (
-    <div
-      className={cn(
-        'absolute inset-x-0 left-2 z-50 h-0.5 bg-brand/50',
-        line === 'top' ? '-top-px' : '-bottom-px',
-      )}
-    />
-  )
 }

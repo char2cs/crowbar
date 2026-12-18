@@ -1,7 +1,7 @@
 import type { DragEvent, KeyboardEvent, ReactNode, Ref, RefObject } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AgentTerminalWait } from '@/features/agent/api/agent-chat-reads'
+import type { AgentTerminalWait } from '@/features/agent/api/agent-terminal-wait'
 import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
 import { useAttachFollow } from '@/features/agent/composer/slot/use-attach-follow'
 import { AttachFileModal } from '@/features/agent/composer/attach-file-modal'
@@ -10,11 +10,10 @@ import { ComposerField } from '@/features/agent/composer/composer-field'
 import { CompactionRain } from '@/features/agent/composer/compaction-rain'
 import { ComposerHandle } from '@/features/agent/composer/composer-handle'
 import { ComposerSignpost } from '@/features/agent/composer/composer-signpost'
-import type {
-  CaretEdges,
-  ChatMarkdownEditorHandle,
-  ComposerShape,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
+import type { ShapeOrigin } from '@/features/agent/composer/plate/shape-origin'
 import { ComposerPlusButton } from '@/features/agent/composer/composer-plus-button'
 import {
   acceptsTyping,
@@ -22,10 +21,8 @@ import {
   resolveComposerState,
   type ComposerState,
 } from '@/features/agent/composer/lib/composer-state'
-import {
-  AgentEmptyDocument,
-  type AgentEmptyDocumentHandle,
-} from '@/features/agent/chat/agent-empty-document'
+import { AgentEmptyDocument } from '@/features/agent/chat/agent-empty-document'
+import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/lib/plus-menu'
 import { isMultiline } from '@/features/agent/composer/lib/handle-geometry'
 import { IS_MOBILE } from '@/utils/platform'
@@ -34,7 +31,7 @@ import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/use-keyboard-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
 import { cn } from '@/lib/class-names'
 
 interface AgentComposerProps {
@@ -58,7 +55,7 @@ interface AgentComposerProps {
   greeting: string
   editorRef: RefObject<ChatMarkdownEditorHandle | null>
   slashOpen: boolean
-  onShapeChange: (shape: ComposerShape, edited: boolean) => void
+  onShapeChange: (shape: ComposerShape, origin: ShapeOrigin) => void
   onKeyDown: (
     event: KeyboardEvent<HTMLDivElement>,
     readMarkdown: () => string,
@@ -89,9 +86,9 @@ function useComposerShape(onShapeChange: AgentComposerProps['onShapeChange']) {
   const [fieldHeight, setFieldHeight] = useState(SINGLE_LINE_FIELD_PX)
   const [empty, setEmpty] = useState(true)
   const handleShape = useCallback(
-    (shape: ComposerShape, edited: boolean) => {
+    (shape: ComposerShape, origin: ShapeOrigin) => {
       setEmpty(shape.empty)
-      onShapeChange(shape, edited)
+      onShapeChange(shape, origin)
     },
     [onShapeChange],
   )
@@ -123,13 +120,13 @@ function useFileDrops(props: AgentComposerProps) {
   const { locked = false } = props
   const inserts = useEditorInserts(props.editorRef)
   useAttachFollow(inserts.insertAttachmentMarkdown)
-  const { uploadAndInsert } = useAttachmentUpload(
-    props.wsId,
-    props.chatId,
-    inserts.insertAttachmentMarkdown,
-    inserts.insertPendingImage,
-    inserts.settlePendingImage,
-  )
+  const { uploadAndInsert } = useAttachmentUpload({
+    wsId: props.wsId,
+    chatId: props.chatId,
+    onInsert: inserts.insertAttachmentMarkdown,
+    onInsertPendingImage: inserts.insertPendingImage,
+    onSettlePendingImage: inserts.settlePendingImage,
+  })
   const handleTauriDrop = useCallback(
     (paths: string[]) => {
       if (locked) return refuseLockedDrop()
@@ -248,14 +245,13 @@ interface ComposerPillProps extends ComposerBodyProps {
 function ComposerPill(pill: ComposerPillProps) {
   const { props, shape, drops } = pill
   const document = isDocument(props)
+  const multiline = !document && isMultiline(shape.fieldHeight)
   return (
     <div
       hidden={!pill.input}
       data-testid={document ? 'agent-empty-document' : undefined}
-      className={cn(
-        document ? 'docwrap' : 'pill',
-        !document && isMultiline(shape.fieldHeight) && 'multi',
-      )}
+      className={cn(document ? 'docwrap' : 'pill', multiline && 'multi')}
+      data-multiline={multiline || undefined}
       data-touch={IS_MOBILE || undefined}
       onKeyDown={pill.onAttachShortcut}
       onDragOver={drops.onDragOver}

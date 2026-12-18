@@ -8,6 +8,19 @@ import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
 
 const titleBox = () => screen.getByRole('banner').firstElementChild as HTMLElement
 
+const usageFrame = {
+  t: 'entity',
+  kind: 'telemetry',
+  id: 'c1',
+  scope: 'chat:c1',
+  v: 1,
+  data: {
+    observedAt: '2026-08-24T12:00:00Z',
+    source: 'callback',
+    context: { usedPercent: 6 },
+  },
+} as const
+
 beforeEach(() => {
   resetWindowPaneStoreForTests()
   resetChatStore()
@@ -22,20 +35,7 @@ describe('MobileTopBar', () => {
     render(<MobileTopBar />)
     expect(titleBox().style.paddingLeft).toBe('68px')
     expect(titleBox().style.paddingRight).toBe('68px')
-    act(() =>
-      applyEntityFrame('local', {
-        t: 'entity',
-        kind: 'telemetry',
-        id: 'c1',
-        scope: 'chat:c1',
-        v: 1,
-        data: {
-          observedAt: '2026-08-24T12:00:00Z',
-          source: 'callback',
-          context: { usedPercent: 6 },
-        },
-      }),
-    )
+    act(() => applyEntityFrame('local', usageFrame))
     expect(titleBox().style.paddingRight).toBe('68px')
   })
 })

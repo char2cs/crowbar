@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
 import { SendFailureTray } from '@/features/agent/trays/send-failure-tray'
 
 const { retryPrompt, discardPrompt } = vi.hoisted(() => ({
@@ -35,24 +35,30 @@ describe('SendFailureTray', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('says a dropped connection in plain words and offers Retry and Discard', () => {
-    const item = failed({ error: 'fetch failed: ECONNRESET', sameIdRetry: true })
+  it.each([
+    {
+      name: 'says a dropped connection in plain words and offers Retry and Discard',
+      item: failed({ error: 'fetch failed: ECONNRESET', sameIdRetry: true }),
+      said: 'Your message was not sent',
+      retry: true,
+    },
+    {
+      name: 'offers only Discard when a resend cannot work',
+      item: failed({ code: 'session_lost' }),
+      said: 'The session was lost',
+      retry: false,
+    },
+  ])('$name', ({ item, said, retry }) => {
     render(<SendFailureTray chatId="chat-1" item={item} onEdit={onEdit} />)
-    expect(screen.getByTestId('agent-send-failure')).toHaveTextContent('Your message was not sent')
+    expect(screen.getByTestId('agent-send-failure')).toHaveTextContent(said)
     expect(screen.queryByText(/ECONNRESET/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(retryPrompt).toHaveBeenCalledWith('ws-1', 'chat-1', 'r1', ['turn'])
+    expect(screen.queryByRole('button', { name: 'Retry' }) !== null).toBe(retry)
+    if (retry) {
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(retryPrompt).toHaveBeenCalledWith('ws-1', 'chat-1', 'r1', ['turn'])
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(discardPrompt).toHaveBeenCalledWith('chat-1', 'r1')
-  })
-
-  it('offers only Discard when a resend cannot work', () => {
-    render(
-      <SendFailureTray chatId="chat-1" item={failed({ code: 'session_lost' })} onEdit={onEdit} />,
-    )
-    expect(screen.getByTestId('agent-send-failure')).toHaveTextContent('The session was lost')
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Discard' })).toBeInTheDocument()
   })
 
   it('Edit puts the failed text back in the composer and discards the item, even when a resend cannot work', () => {

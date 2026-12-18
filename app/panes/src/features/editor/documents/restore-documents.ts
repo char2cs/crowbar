@@ -27,8 +27,8 @@ import {
   openFailure,
   setDocumentUnavailable,
   watchRefusal,
-  type OpenDocumentModel,
 } from './open-document'
+import type { OpenDocumentModel } from '@/features/editor/documents/open-document-model'
 
 type Failure = DocumentUnavailable & { path: string; workspaceId: string }
 type Failures = Failure[]

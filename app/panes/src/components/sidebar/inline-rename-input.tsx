@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type FocusEvent, type KeyboardEvent, type RefObject } from 'react'
 import { cn } from '@/lib/class-names'
 
 interface InlineRenameInputProps {
@@ -12,6 +12,57 @@ interface InlineRenameInputProps {
   errorId?: string
 }
 
+type RenameActions = Pick<InlineRenameInputProps, 'onConfirm' | 'onCancel' | 'cancelOnBlur'>
+
+function useSelectOnMount(ref: RefObject<HTMLInputElement | null>) {
+  useEffect(() => {
+    const input = ref.current
+    if (!input) return
+    input.focus()
+    input.select()
+    input.scrollIntoView({ block: 'nearest' })
+  }, [ref])
+}
+
+function useRenameActions(
+  { onConfirm, onCancel, cancelOnBlur }: RenameActions,
+  ref: RefObject<HTMLInputElement | null>,
+) {
+  const handledRef = useRef(false)
+  const reopen = () => {
+    handledRef.current = false
+    ref.current?.focus()
+  }
+  const tryConfirm = (value: string) => {
+    const trimmed = value.trim()
+    if (!trimmed) return onCancel()
+    const settled = onConfirm(trimmed)
+    if (!settled) return
+    void settled.catch(reopen)
+  }
+  const confirmOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+    e.preventDefault()
+    if (handledRef.current) return
+    handledRef.current = true
+    tryConfirm(e.currentTarget.value)
+  }
+  const cancelOnEscape = (e: KeyboardEvent<HTMLInputElement>) => {
+    e.preventDefault()
+    handledRef.current = true
+    onCancel()
+  }
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') return confirmOnEnter(e)
+    if (e.key === 'Escape') cancelOnEscape(e)
+  }
+  const handleBlur = (e: FocusEvent<HTMLInputElement>) => {
+    if (handledRef.current) return
+    if (cancelOnBlur) return onCancel()
+    tryConfirm(e.currentTarget.value)
+  }
+  return { handleKeyDown, handleBlur }
+}
+
 export function InlineRenameInput({
   defaultValue,
   mono,
@@ -23,45 +74,8 @@ export function InlineRenameInput({
   errorId,
 }: InlineRenameInputProps) {
   const ref = useRef<HTMLInputElement>(null)
-  const handledRef = useRef(false)
-
-  useEffect(() => {
-    const input = ref.current
-    if (!input) return
-    input.focus()
-    input.select()
-    input.scrollIntoView({ block: 'nearest' })
-  }, [])
-
-  function tryConfirm(value: string) {
-    const trimmed = value.trim()
-    if (!trimmed) return onCancel()
-    const settled = onConfirm(trimmed)
-    if (!settled) return
-    void settled.catch(() => {
-      handledRef.current = false
-      ref.current?.focus()
-    })
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      if (handledRef.current) return
-      handledRef.current = true
-      tryConfirm(e.currentTarget.value)
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      handledRef.current = true
-      onCancel()
-    }
-  }
-
-  function handleBlur(e: React.FocusEvent<HTMLInputElement>) {
-    if (handledRef.current) return
-    if (cancelOnBlur) onCancel()
-    else tryConfirm(e.currentTarget.value)
-  }
+  useSelectOnMount(ref)
+  const { handleKeyDown, handleBlur } = useRenameActions({ onConfirm, onCancel, cancelOnBlur }, ref)
 
   return (
     <input

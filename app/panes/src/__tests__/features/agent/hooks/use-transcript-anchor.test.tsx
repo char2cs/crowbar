@@ -1,11 +1,9 @@
 import { useLayoutEffect } from 'react'
 import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  useTranscriptAnchor,
-  type TranscriptAnchor,
-  type TranscriptScrollPosition,
-} from '@/features/agent/hooks/use-transcript-anchor'
+import { useTranscriptAnchor } from '@/features/agent/hooks/use-transcript-anchor'
+import type { TranscriptAnchor } from '@/features/agent/hooks/transcript-anchor'
+import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript-scroll-position'
 
 let scrollHeight = 1000
 let clientHeight = 400
@@ -22,30 +20,41 @@ interface HostProps {
   onPositionChange?: (position: TranscriptScrollPosition) => void
 }
 
+const clampTop = (top: number) =>
+  Math.max(0, Math.min(top, Math.max(0, scrollHeight - clientHeight)))
+
+class FakeScrollTop {
+  private top = 0
+
+  get value() {
+    return boxed ? this.top : 0
+  }
+
+  set value(next: number) {
+    if (boxed) this.top = clampTop(next)
+  }
+}
+
+function boxify(node: HTMLDivElement) {
+  if (Object.hasOwn(node, 'scrollHeight')) return
+  const fake = new FakeScrollTop()
+  const get = () => fake.value
+  const set = (next: number) => void (fake.value = next)
+  Object.defineProperty(node, 'scrollTop', { configurable: true, get, set })
+  Object.defineProperty(node, 'scrollHeight', { get: () => (boxed ? scrollHeight : 0) })
+  Object.defineProperty(node, 'clientHeight', { get: () => (boxed ? clientHeight : 0) })
+}
+
 function Host({ rev: _rev, measuring = false, arriving = true, ...options }: HostProps) {
   anchor = useTranscriptAnchor({ ...options, arriving })
-  const { afterCommit } = anchor
-  useLayoutEffect(() => afterCommit(measuring))
+  const { afterMeasuredCommit, afterSettledCommit } = anchor
+  useLayoutEffect(() => (measuring ? afterMeasuredCommit() : afterSettledCommit()))
+  const attach = (node: HTMLDivElement | null) => {
+    anchor.scrollRef.current = node
+    if (node) boxify(node)
+  }
   return (
-    <div
-      data-testid="scroller"
-      ref={(node) => {
-        anchor.scrollRef.current = node
-        if (!node || Object.hasOwn(node, 'scrollHeight')) return
-        let top = 0
-        Object.defineProperty(node, 'scrollTop', {
-          configurable: true,
-          get: () => (boxed ? top : 0),
-          set: (v: number) => {
-            if (boxed) top = Math.max(0, Math.min(v, Math.max(0, scrollHeight - clientHeight)))
-          },
-        })
-        Object.defineProperty(node, 'scrollHeight', { get: () => (boxed ? scrollHeight : 0) })
-        Object.defineProperty(node, 'clientHeight', { get: () => (boxed ? clientHeight : 0) })
-      }}
-      onScroll={() => anchor.onScroll()}
-      {...anchor.intent}
-    >
+    <div data-testid="scroller" ref={attach} onScroll={() => anchor.onScroll()} {...anchor.intent}>
       <pre data-testid="inner" />
       <input data-testid="field" />
     </div>

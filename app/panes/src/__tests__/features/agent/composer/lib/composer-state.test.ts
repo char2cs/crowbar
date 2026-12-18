@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { askItem } from '@/__tests__/__fixtures__/ledger-rows'
-import {
-  acceptsTyping,
-  resolveComposerState,
-  type ComposerInputs,
-} from '@/features/agent/composer/lib/composer-state'
+import { acceptsTyping, resolveComposerState } from '@/features/agent/composer/lib/composer-state'
+import type { ComposerState } from '@/features/agent/composer/lib/composer-state'
+import type { ComposerInputs } from '@/features/agent/composer/lib/composer-inputs'
 
 function inputs(overrides: Partial<ComposerInputs> = {}): ComposerInputs {
   return {
@@ -87,15 +85,16 @@ describe('resolveComposerState', () => {
   })
 })
 
-describe('acceptsTyping', () => {
-  it('accepts typing while compacting', () => {
-    expect(acceptsTyping({ kind: 'compacting' })).toBe(true)
-    expect(acceptsTyping({ kind: 'input' })).toBe(true)
-    expect(acceptsTyping({ kind: 'offline' })).toBe(true)
-  })
+const TYPING_CASES: [string, ComposerState, boolean][] = [
+  ['compacting', { kind: 'compacting' }, true],
+  ['input', { kind: 'input' }, true],
+  ['offline', { kind: 'offline' }, true],
+  ['choices', { kind: 'choices', asks: [askItem()] }, false],
+  ['signpost', { kind: 'signpost', reason: 'dormant', message: 'x' }, false],
+]
 
-  it('refuses typing for everything that is not an input', () => {
-    expect(acceptsTyping({ kind: 'choices', asks: [askItem()] })).toBe(false)
-    expect(acceptsTyping({ kind: 'signpost', reason: 'dormant', message: 'x' })).toBe(false)
+describe('acceptsTyping', () => {
+  it.each(TYPING_CASES)('for %s, accepts typing: %s', (_, state, accepts) => {
+    expect(acceptsTyping(state)).toBe(accepts)
   })
 })

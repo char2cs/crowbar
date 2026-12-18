@@ -1,56 +1,64 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { request, flushChange } = vi.hoisted(() => ({
-  request: vi.fn(),
-  flushChange: vi.fn(async () => {}),
+const { client, report } = vi.hoisted(() => ({
+  client: { flushChange: vi.fn(), request: vi.fn() },
+  report: vi.fn(),
 }))
 vi.mock('@/features/editor/lsp/lsp-client', () => ({
-  LspClient: { getInstance: () => ({ request, flushChange }) },
+  LspClient: { getInstance: () => client },
 }))
+vi.mock('@/lib/errors/report', () => ({ report }))
 
 import { formatDocumentWithLsp } from '@/features/editor/lsp/format-buffer'
 import { useSettingsStore } from '@/features/settings/store'
 import { workspaceRef } from '@/lib/api/documents'
-import { expectReported, refusal, watchToasts } from '@/__tests__/__fixtures__/reports'
 
-const DOC = workspaceRef('ws-1', 'src/a.ts')
-const WORD = { start: { line: 0, character: 0 }, end: { line: 0, character: 3 } }
+const REF = workspaceRef('ws-1', 'a.ts')
+const edit = (newText: string) => ({
+  range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+  newText,
+})
 
 beforeEach(() => {
-  request.mockReset()
-  flushChange.mockClear()
+  vi.clearAllMocks()
+  client.flushChange.mockResolvedValue(undefined)
 })
 
 describe('formatDocumentWithLsp', () => {
-  it('flushes pending edits, asks the server with the editor tab size and applies its edits', async () => {
-    request.mockResolvedValue([{ range: WORD, newText: 'let' }])
+  it('does not format host documents', async () => {
+    expect(await formatDocumentWithLsp({ authority: 'host', path: '/a.ts' }, 'x')).toBeNull()
+    expect(client.request).not.toHaveBeenCalled()
+  })
 
-    const formatted = await formatDocumentWithLsp(DOC, 'var x')
-
-    expect(formatted).toBe('let x')
-    expect(flushChange).toHaveBeenCalledWith('ws-1', 'src/a.ts')
-    expect(request).toHaveBeenCalledWith('ws-1', 'formatting', {
-      path: 'src/a.ts',
+  it('flushes pending changes, then asks for formatting with the tab size', async () => {
+    client.request.mockResolvedValue([edit('Y')])
+    await formatDocumentWithLsp(REF, 'x')
+    expect(client.flushChange).toHaveBeenCalledWith('ws-1', 'a.ts')
+    expect(client.request).toHaveBeenCalledWith('ws-1', 'formatting', {
+      path: 'a.ts',
       options: { tabSize: useSettingsStore.getState().settings.tabSize, insertSpaces: true },
     })
   })
 
-  it.each([
-    ['a document outside every workspace', { authority: 'host', path: '/tmp/a.ts' } as const, []],
-    ['a server with no answer', DOC, null],
-    ['no edits', DOC, []],
-    ['edits that change nothing', DOC, [{ range: WORD, newText: 'var' }]],
-  ])('leaves %s as it is', async (_name, doc, edits) => {
-    request.mockResolvedValue(edits)
-
-    expect(await formatDocumentWithLsp(doc, 'var x')).toBeNull()
+  it('returns the text with the edits applied', async () => {
+    client.request.mockResolvedValue([edit('Y')])
+    expect(await formatDocumentWithLsp(REF, 'x = 1')).toBe('Y = 1')
   })
 
-  it('reports a failed format and leaves the text as it is', async () => {
-    const toasts = watchToasts()
-    request.mockRejectedValue(refusal('gopls exited', 'failed_dependency'))
+  it.each([
+    ['no edits', []],
+    ['no answer', null],
+    ['edits that change nothing', [edit('x')]],
+  ])('returns null for %s', async (_name, edits) => {
+    client.request.mockResolvedValue(edits)
+    expect(await formatDocumentWithLsp(REF, 'x = 1')).toBeNull()
+    expect(report).not.toHaveBeenCalled()
+  })
 
-    expect(await formatDocumentWithLsp(DOC, 'var x')).toBeNull()
-    expectReported(toasts, 'Format the document', 'gopls exited')
+  it('reports a failed request and returns null', async () => {
+    const failure = new Error('server down')
+    client.request.mockRejectedValue(failure)
+    expect(await formatDocumentWithLsp(REF, 'x')).toBeNull()
+    expect(report).toHaveBeenCalledWith(failure, { action: 'Format the document' })
   })
 })

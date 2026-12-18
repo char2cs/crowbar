@@ -1,14 +1,12 @@
-import {
-  uploadChatAttachment,
-  type UploadChatAttachmentInput,
-  type UploadOptions,
-} from '@/features/agent/api/upload-chat-attachment'
+import { uploadChatAttachment } from '@/features/agent/api/upload-chat-attachment'
+import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment-input'
+import type { UploadOptions } from '@/features/agent/api/upload-options'
 import { markdownForUpload } from '@/features/agent/composer/lib/attachment-markdown'
 import {
   isCsvFile,
   resolveCsv,
   rowsToMarkdownTable,
-} from '@/features/agent/composer/plate/attachments/resolve-csv'
+} from '@/features/agent/composer/plate/attachments/csv-resolution'
 
 export async function uploadAttachmentMarkdown(
   wsId: string,
@@ -21,8 +19,6 @@ export async function uploadAttachmentMarkdown(
     const resolution = resolveCsv(bytes)
     if (resolution.kind === 'table') return rowsToMarkdownTable(resolution.rows)
   }
-  const result = options
-    ? await uploadChatAttachment(wsId, chatId, input, options.id, options)
-    : await uploadChatAttachment(wsId, chatId, input)
+  const result = await uploadChatAttachment({ wsId, chatId, input, ...options })
   return markdownForUpload(result)
 }

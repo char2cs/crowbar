@@ -174,8 +174,8 @@ describe('UserRow', () => {
     draw()
 
     await act(async () => retryPrompt('w1', 'c1', 'r1', []))
-    const retryId = submit.mock.calls[0]![3]
-    expect(submit.mock.calls[0]![7]).toBe('r1')
+    const retryId = submit.mock.calls[0]![0].clientRequestId
+    expect(submit.mock.calls[0]![0].retryOf).toBe('r1')
     act(() => applyFeedFrame('c1', { type: 'row', row: l.prompt(retryId, 'hello?', 'r1') }))
 
     expect(chatStore.getState().outbox.c1 ?? []).toHaveLength(0)

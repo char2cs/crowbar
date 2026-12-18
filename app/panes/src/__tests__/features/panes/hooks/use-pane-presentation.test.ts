@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { PaneViewPresentation } from '@/features/agent/hooks/use-chat-presentation'
+import type { PaneViewPresentation } from '@/features/agent/hooks/pane-view-presentation'
 
 const measured = vi.hoisted(() => ({ current: 'side-by-side' as PaneViewPresentation }))
 vi.mock('@/features/agent/hooks/use-chat-presentation', () => ({

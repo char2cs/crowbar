@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { MermaidDiagram, type MermaidRenderState } from './mermaid-diagram'
+import { MermaidDiagram } from './mermaid-diagram'
+import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid-render-state'
 
 interface MermaidCodeBlockProps {
   code: string

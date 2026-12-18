@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect } from 'react'
 import { elementScroll, useVirtualizer } from '@tanstack/react-virtual'
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import type { useTranscriptScroll } from '@/features/agent/transcript/hooks/use-transcript-scroll'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/row-virtualizer'
 import { estimateRowHeight, reachRange } from '@/features/agent/transcript/lib/row-reach'

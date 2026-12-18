@@ -36,13 +36,13 @@ describe('handleComposerKey', () => {
     const t = targets((query) => (query === 'tests' ? 'run the tests' : undefined))
     const event = key({ key: 'r', ctrlKey: true })
 
-    handleComposerKey(
-      t,
-      event,
-      () => 'tests',
-      { atStart: false, atEnd: true },
-      { empty: false, slashQuery: null, mentionQuery: null },
-    )
+    handleComposerKey({
+      targets: t,
+      event: event,
+      readMarkdown: () => 'tests',
+      caret: { atStart: false, atEnd: true },
+      shape: { empty: false, slashQuery: null, mentionQuery: null },
+    })
 
     expect(event.preventDefault).toHaveBeenCalled()
     expect(t.recall).toHaveBeenCalledWith('run the tests')
@@ -57,13 +57,13 @@ describe('handleComposerKey', () => {
       const nativeEvent = { isComposing: false, keyCode: 229 }
       const event = key({ key: pressed, nativeEvent } as never)
 
-      handleComposerKey(
-        t,
-        event,
-        () => 'draft',
-        { atStart: true, atEnd: true },
-        { empty: false, slashQuery: null, mentionQuery: null },
-      )
+      handleComposerKey({
+        targets: t,
+        event: event,
+        readMarkdown: () => 'draft',
+        caret: { atStart: true, atEnd: true },
+        shape: { empty: false, slashQuery: null, mentionQuery: null },
+      })
 
       expect(event.preventDefault).not.toHaveBeenCalled()
       for (const acted of [t.send, t.stop, t.recall, t.selectSlashItem]) {
@@ -76,13 +76,13 @@ describe('handleComposerKey', () => {
     const enter = (init: Partial<KeyboardEvent<HTMLDivElement>> = {}) =>
       key({ key: 'Enter', nativeEvent: { isComposing: false }, ...init } as never)
     const press = (t: ReturnType<typeof targets>, event: KeyboardEvent<HTMLDivElement>) =>
-      handleComposerKey(
-        t,
-        event,
-        () => 'draft',
-        { atStart: false, atEnd: true },
-        { empty: false, slashQuery: 'co', mentionQuery: null },
-      )
+      handleComposerKey({
+        targets: t,
+        event: event,
+        readMarkdown: () => 'draft',
+        caret: { atStart: false, atEnd: true },
+        shape: { empty: false, slashQuery: 'co', mentionQuery: null },
+      })
 
     it('never sends on plain Enter, leaving it as a new line', () => {
       const t = { ...targets(() => undefined), enterSends: false }
@@ -112,13 +112,13 @@ describe('handleComposerKey', () => {
     const withPicker = (draft: string) => {
       const t = targets(() => undefined)
       t.slash = { ...t.slash, highlighted: { insertText: '/compact ' } } as never
-      handleComposerKey(
-        t,
-        enter(),
-        () => draft,
-        { atStart: false, atEnd: true },
-        { empty: false, slashQuery: 'compact', mentionQuery: null },
-      )
+      handleComposerKey({
+        targets: t,
+        event: enter(),
+        readMarkdown: () => draft,
+        caret: { atStart: false, atEnd: true },
+        shape: { empty: false, slashQuery: 'compact', mentionQuery: null },
+      })
       return t
     }
 

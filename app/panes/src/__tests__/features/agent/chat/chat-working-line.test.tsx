@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
 import { ChatWorkingLine } from '@/features/agent/chat/chat-working-line'
 import { drawTranscript } from '@/__tests__/__fixtures__/agent-transcript'
 import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
