@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
@@ -28,7 +29,7 @@ type Extension struct {
 	home          string
 	bundled       []byte
 	bundles       *bundle.Server
-	incoming      *bundle.Incoming
+	incoming      *incoming.Incoming
 	wasm          Wasm
 	broker        *broker.Broker
 	contract      *contract.Contract
@@ -77,7 +78,7 @@ func New(
 		home:          ports.Home,
 		bundled:       ports.Bundled,
 		bundles:       bundle.NewServer(ports.Home, specDecoder(registry.Decode)),
-		incoming:      bundle.NewIncoming(ports.Home, ports.Logger),
+		incoming:      incoming.New(ports.Home, ports.Logger),
 		wasm:          ports.Wasm,
 		broker:        ports.Broker,
 		contract:      contract.New(clock, idempotency.New(ports.Stores.Idempotency, clock)),

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -44,7 +44,7 @@ func (i *Incoming) entryOf(
 	ctx context.Context,
 	path string,
 ) QueueEntry {
-	if bundle.IsUninstallRequest(path) {
+	if incoming.IsUninstallRequest(path) {
 		return requestEntry(path)
 	}
 	unpacked, err := i.extension.unpacker.Inspect(ctx, path)
@@ -66,7 +66,7 @@ func requestEntry(
 ) {
 	entry.Path = path
 	entry.Kind = QueuedUninstall
-	request, err := bundle.ReadUninstallRequest(path)
+	request, err := incoming.ReadUninstallRequest(path)
 	if err != nil {
 		entry.Invalid = err
 		return entry

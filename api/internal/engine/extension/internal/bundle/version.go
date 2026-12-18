@@ -147,7 +147,7 @@ func writeAtomic(
 	data []byte,
 ) error {
 	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, tempPattern)
+	tmp, err := os.CreateTemp(dir, TempPattern)
 	if err != nil {
 		return err
 	}
@@ -157,7 +157,7 @@ func writeAtomic(
 	if err := os.Rename(tmp.Name(), path); err != nil {
 		return errors.Join(err, os.Remove(tmp.Name()))
 	}
-	return syncDir(dir)
+	return SyncDir(dir)
 }
 
 func fillAndSync(
@@ -173,7 +173,7 @@ func fillAndSync(
 	return file.Close()
 }
 
-func syncDir(
+func SyncDir(
 	dir string,
 ) error {
 	handle, err := os.Open(filepath.Clean(dir))
@@ -222,4 +222,128 @@ func (v *bundleVersions) Discard(
 ) error {
 	_, err := v.discardLeftover(id, version, v.versionDir(id, version))
 	return err
+}
+
+const (
+	reasonFilePath = "file path %q must be relative, without .. segments"
+	whatFile       = "file %s"
+)
+
+func (v *bundleVersions) Manifest(
+	id domain.ExtensionID,
+) (
+	[]byte,
+	error,
+) {
+	return v.File(id, manifestName)
+}
+
+func (v *bundleVersions) File(
+	id domain.ExtensionID,
+	name string,
+) (
+	data []byte,
+	err error,
+) {
+	if !relativeUIPath(name) {
+		return nil, model.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
+	}
+	version, err := v.Current(id)
+	if err != nil {
+		return nil, err
+	}
+	return v.fileAt(id, version, name)
+}
+
+func (v *bundleVersions) fileAt(
+	id domain.ExtensionID,
+	version string,
+	name string,
+) (
+	data []byte,
+	err error,
+) {
+	if !relativeUIPath(name) {
+		return nil, model.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
+	}
+	root, err := os.OpenRoot(v.versionDir(id, version))
+	if err != nil {
+		return nil, err
+	}
+	data, err = root.ReadFile(filepath.FromSlash(name))
+	err = errors.Join(err, root.Close())
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, model.NotFound{What: fmt.Sprintf(whatFile, name)}
+	}
+	return data, err
+}
+
+func (v *bundleVersions) Installed() (
+	ids []domain.ExtensionID,
+	err error,
+) {
+	entries, err := os.ReadDir(v.home)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range entries {
+		id, named := installedID(entry)
+		if named && v.hasPointer(id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
+}
+
+func (v *bundleVersions) hasPointer(
+	id domain.ExtensionID,
+) bool {
+	_, err := os.Stat(filepath.Join(v.idDir(id), pointerName))
+	return err == nil
+}
+
+func installedID(
+	entry os.DirEntry,
+) (
+	id domain.ExtensionID,
+	named bool,
+) {
+	if !entry.IsDir() || !usableSegment(entry.Name()) {
+		return "", false
+	}
+	id, err := domain.NewExtensionID(entry.Name())
+	return id, err == nil
+}
+
+type Pinned struct {
+	versions *bundleVersions
+	version  string
+}
+
+func (v *bundleVersions) Pinned(
+	version string,
+) Pinned {
+	return Pinned{versions: v, version: version}
+}
+
+func (p Pinned) Manifest(
+	id domain.ExtensionID,
+) (
+	[]byte,
+	error,
+) {
+	return p.File(id, manifestName)
+}
+
+func (p Pinned) File(
+	id domain.ExtensionID,
+	name string,
+) (
+	[]byte,
+	error,
+) {
+	return p.versions.fileAt(id, p.version, name)
 }

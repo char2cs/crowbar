@@ -1,5 +1,7 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
+)
 
-type UninstallRequest = bundle.UninstallRequest
+type UninstallRequest = incoming.UninstallRequest

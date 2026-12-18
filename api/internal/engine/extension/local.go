@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -18,7 +19,7 @@ const (
 
 type Local struct {
 	unpacker *bundle.Unpacker
-	incoming *bundle.Incoming
+	incoming *incoming.Incoming
 	bundles  *bundle.Server
 	database string
 }
@@ -31,7 +32,7 @@ func NewLocal(
 	specs := specDecoder(registry.Decode)
 	return &Local{
 		unpacker: bundle.NewUnpacker(home, specs, nil),
-		incoming: bundle.NewIncoming(home, logger),
+		incoming: incoming.New(home, logger),
 		bundles:  bundle.NewServer(home, specs),
 		database: database,
 	}

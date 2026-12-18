@@ -1,4 +1,4 @@
-package bundle_test
+package incoming_test
 
 import (
 	"os"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 )
 
 func TestIsUninstallRequest(t *testing.T) {
@@ -21,7 +21,7 @@ func TestIsUninstallRequest(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.path, func(t *testing.T) {
-			require.Equal(t, tc.want, bundle.IsUninstallRequest(tc.path))
+			require.Equal(t, tc.want, incoming.IsUninstallRequest(tc.path))
 		})
 	}
 }
@@ -29,13 +29,13 @@ func TestIsUninstallRequest(t *testing.T) {
 type readCase struct {
 	name    string
 	content string
-	want    bundle.UninstallRequest
+	want    incoming.UninstallRequest
 	fails   bool
 }
 
 func TestReadUninstallRequest(t *testing.T) {
 	tests := []readCase{
-		{name: "a request", content: `{"id":"quill","version":"1.0.0","digest":"abc"}`, want: bundle.UninstallRequest{ID: "quill", Version: "1.0.0", Digest: "abc"}},
+		{name: "a request", content: `{"id":"quill","version":"1.0.0","digest":"abc"}`, want: incoming.UninstallRequest{ID: "quill", Version: "1.0.0", Digest: "abc"}},
 		{name: "not json", content: `nope`, fails: true},
 	}
 	for _, tc := range tests {
@@ -47,7 +47,7 @@ func (c readCase) check(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "uninstall-quill.json")
 	require.NoError(t, os.WriteFile(path, []byte(c.content), 0o600))
 
-	got, err := bundle.ReadUninstallRequest(path)
+	got, err := incoming.ReadUninstallRequest(path)
 
 	if c.fails {
 		require.Error(t, err)
@@ -58,7 +58,7 @@ func (c readCase) check(t *testing.T) {
 }
 
 func TestReadUninstallRequestOfAMissingFile(t *testing.T) {
-	_, err := bundle.ReadUninstallRequest(filepath.Join(t.TempDir(), "uninstall-quill.json"))
+	_, err := incoming.ReadUninstallRequest(filepath.Join(t.TempDir(), "uninstall-quill.json"))
 
 	require.ErrorIs(t, err, os.ErrNotExist)
 }

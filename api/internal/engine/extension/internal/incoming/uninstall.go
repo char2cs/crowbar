@@ -1,4 +1,4 @@
-package bundle
+package incoming
 
 import (
 	"encoding/json"
