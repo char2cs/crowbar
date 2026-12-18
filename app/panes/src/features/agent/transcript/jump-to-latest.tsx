@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId } from 'react'
 import { ArrowDownIcon } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import {
   hasNativeChrome,

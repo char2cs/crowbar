@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { stubLayout } from '@/__tests__/__mocks__/stub-layout'
 import { FileExplorerTree } from '@/features/file-explorer/components/file-explorer-tree'
 import type { FileEntry } from '@/features/file-system/types/file-entry'
-import { SIDEBAR_FILE_ROW_HEIGHT } from '@/components/sidebar/lib/sidebar-file-row-height'
+import { SIDEBAR_FILE_ROW_HEIGHT } from '@/components/sidebar/row/sidebar-file-row-height'
 
 vi.mock('@/features/file-system/controllers/platform', () => ({
   readDirectory: vi.fn(async () => []),

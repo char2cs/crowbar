@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/components/layout/sidebar-files-panel', () => ({
+vi.mock('@/components/layout/sidebar-panel/sidebar-files-panel', () => ({
   SidebarFilesPanel: ({ onFileOpened }: { onFileOpened: () => void }) => (
     <button onClick={onFileOpened}>open a file</button>
   ),

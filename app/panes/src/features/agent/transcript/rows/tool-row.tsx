@@ -8,8 +8,8 @@ import {
   XIcon,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
-import { FlickerSpinner } from '@/components/ui/flicker-spinner'
-import { WithTooltip } from '@/components/ui/with-tooltip'
+import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
+import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { TurnDiffPreview } from '@/features/agent/activity/turn-diff-preview'
 import { useLiveText } from '@/features/agent/hooks/use-chat-feed'
 import { describeResolvedChoice } from '@/features/agent/composer/lib/ask-labels'

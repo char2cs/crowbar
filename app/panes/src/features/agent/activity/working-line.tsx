@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { AnimatePresence, domAnimation, LazyMotion, m } from 'framer-motion'
-import { FlickerSpinner } from '@/components/ui/flicker-spinner'
+import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { reasoningHeadline } from '@/features/agent/activity/lib/reasoning-headline'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
 import { VERB_ROTATION_MS, verbAt } from '@/features/agent/activity/lib/verbs'

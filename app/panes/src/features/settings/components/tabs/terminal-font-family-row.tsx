@@ -5,7 +5,7 @@ import { SettingSelect } from '@/features/settings/components/setting-select'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import { buildTerminalFontOptions } from '@/features/settings/lib/terminal-font-options'
 import { useFontStore } from '@/features/settings/stores/font-store'
-import Tooltip from '@/components/ui/tooltip'
+import Tooltip from '@/components/ui/tooltip/tooltip'
 
 const FONT_HELP_TEXT =
   'Note: Selected font must be installed on your system to work correctly. If icons are missing, try installing a Nerd Font.'

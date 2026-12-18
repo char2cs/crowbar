@@ -12,8 +12,8 @@ import TabBarItem from '@/features/tabs/components/tab-bar-item'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import { bufferSession } from '@/entries/buffer-session'
 
-vi.mock('@/components/ui/sidebar-context', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/components/ui/sidebar-context')>()
+vi.mock('@/components/ui/sidebar/sidebar-context', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/sidebar/sidebar-context')>()
   return { ...actual, useSidebar: () => ({ open: true, toggleSidebar: () => {} }) }
 })
 

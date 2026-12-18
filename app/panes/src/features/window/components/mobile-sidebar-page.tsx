@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { SidebarProjectSwitcher } from '@/components/layout/sidebar-project-switcher'
-import { SidebarRow } from '@/components/sidebar/sidebar-row'
-import { compareSidebarRows } from '@/components/sidebar/lib/row-order'
+import { SidebarProjectSwitcher } from '@/components/layout/sidebar-panel/sidebar-project-switcher'
+import { SidebarRow } from '@/components/sidebar/row/sidebar-row'
+import { compareSidebarRows } from '@/components/sidebar/row/drag/row-order'
 import {
   RowMetricsContext,
   TOUCH_ROW_METRICS,
   rowIndent,
-} from '@/components/sidebar/lib/row-metrics'
+} from '@/components/sidebar/row/row-metrics'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 import { HostViewsContext } from '@/features/hosts/hooks/use-host-status'
 import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import { cn } from '@/lib/class-names'
-import { NativeReadoutView } from '@/components/layout/native-readout-view'
+import { NativeReadoutView } from '@/components/layout/readout/native-readout-view'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell-page-bridge'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 

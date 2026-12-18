@@ -4,7 +4,7 @@ import { useSettingsStore } from '@/features/settings/store'
 import type { SettingsTabsProps } from '@/features/settings/components/settings-tabs-props'
 import type { SettingsTab } from '@/features/window/stores/settings-tab'
 import type { SettingsTabItem } from '@/features/settings/components/settings-tab-item'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { cn } from '@/lib/class-names'
 
 interface SettingsVerticalTabsProps extends SettingsTabsProps {

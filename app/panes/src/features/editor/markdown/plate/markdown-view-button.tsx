@@ -1,5 +1,5 @@
 import { Code, Eye } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { RICH_VIEW, type MarkdownView } from '@/features/editor/markdown/plate/markdown-view'
 
 export function MarkdownViewButton({ view, onClick }: { view: MarkdownView; onClick: () => void }) {

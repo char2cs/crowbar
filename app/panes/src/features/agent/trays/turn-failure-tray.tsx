@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { limitResetsAt, useChatTelemetry } from '@/features/agent/hooks/use-chat-entity'
 import { openModelPicker } from '@/features/agent/controls/model-picker-open'

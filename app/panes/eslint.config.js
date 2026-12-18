@@ -8,8 +8,8 @@ import globals from 'globals'
 const MAX_LINES_BASELINE = [
   'src/__tests__/components/sidebar/hooks/use-sidebar-drag.test.ts',
   'src/__tests__/components/sidebar/lib/drop-actions.test.ts',
-  'src/__tests__/components/sidebar/lib/sidebar-drop-policy.test.ts',
-  'src/__tests__/components/sidebar/sidebar-row.test.tsx',
+  'src/__tests__/components/sidebar/drop/sidebar-drop-policy.test.ts',
+  'src/__tests__/components/sidebar/row/sidebar-row.test.tsx',
   'src/__tests__/features/agent/transcript/plate/streaming-value-patch.test.ts',
   'src/__tests__/features/panes/components/pane-container.test.tsx',
   'src/__tests__/features/settings/components/tabs/providers-settings.test.tsx',

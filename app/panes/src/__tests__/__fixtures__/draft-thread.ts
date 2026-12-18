@@ -1,9 +1,9 @@
 import { afterEach } from 'vitest'
 import { releaseOutboxHolds } from '@/__tests__/__fixtures__/agent-chat'
-import { openHomeChat } from '@/components/layout/open-actions'
-import type { NavigateFn } from '@/components/layout/navigate-fn'
-import { startThread } from '@/components/layout/thread-create'
-import type { DraftPrompt } from '@/components/layout/draft-prompt'
+import { openHomeChat } from '@/components/layout/action/open-actions'
+import type { NavigateFn } from '@/components/layout/action/navigate-fn'
+import { startThread } from '@/components/layout/action/thread-create'
+import type { DraftPrompt } from '@/components/layout/draft/draft-prompt'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 

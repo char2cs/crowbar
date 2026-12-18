@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { handleCreateHomeThread } from '../home-actions'
+import { handleCreateHomeThread } from '../action/home-actions'
 
 export function useLaunchDraft(
   projectId: string | null | undefined,

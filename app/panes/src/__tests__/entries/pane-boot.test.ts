@@ -14,7 +14,7 @@ import {
 import { toastManager } from '@/lib/toast-manager'
 import { openPreview } from '@/features/editor/documents/open-preview'
 import { workspaceRef } from '@/lib/api/documents'
-import { handleMarkdownAnchorContextMenu } from '@/components/ui/link-menu'
+import { handleMarkdownAnchorContextMenu } from '@/components/ui/link/link-menu'
 import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'
 import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 

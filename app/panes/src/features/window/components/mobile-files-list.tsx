@@ -1,7 +1,7 @@
 import '@/features/file-explorer/styles/file-explorer-tree.css'
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
-import { TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
+import { TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
 import {
   computeFileTreeSearchHits,
   filterFileTreeForFffHits,

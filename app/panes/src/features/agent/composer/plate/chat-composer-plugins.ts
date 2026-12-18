@@ -3,18 +3,18 @@ import { type CodeBlockConfig, CodeBlockRules } from '@platejs/code-block'
 import { CodeBlockPlugin, CodeLinePlugin, CodeSyntaxPlugin } from '@platejs/code-block/react'
 import remarkGfm from 'remark-gfm'
 
-import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit'
-import { CalloutKit } from '@/components/editor/plugins/callout-kit'
+import { BasicNodesKit } from '@/components/editor/plugins/basic/basic-nodes-kit'
+import { CalloutKit } from '@/components/editor/plugins/insert/callout-kit'
 import { IndentPlugin } from '@platejs/indent/react'
-import { ListKit } from '@/components/editor/plugins/list-kit'
+import { ListKit } from '@/components/editor/plugins/basic/list-kit'
 import { ParagraphPlugin } from 'platejs/react'
-import { ParagraphElement } from '@/components/ui/paragraph-element'
+import { ParagraphElement } from '@/components/ui/text-node/paragraph-element'
 import {
   ChatLinkKit,
   ChatLinkKitStatic,
 } from '@/features/agent/composer/plate/attachments/chat-link-kit'
 import { LinkPlugin } from '@platejs/link/react'
-import { CalloutKitStatic } from '@/components/editor/plugins/callout-kit-static'
+import { CalloutKitStatic } from '@/components/editor/plugins/insert/callout-kit-static'
 import { CalloutPlugin } from '@platejs/callout/react'
 import {
   TableCellHeaderPlugin,
@@ -22,7 +22,7 @@ import {
   TablePlugin,
   TableRowPlugin,
 } from '@platejs/table/react'
-import { MarkFloatingToolbarKit } from '@/components/editor/plugins/mark-floating-toolbar-kit'
+import { MarkFloatingToolbarKit } from '@/components/editor/plugins/inline/mark-floating-toolbar-kit'
 import { HtmlKit } from '@/features/editor/markdown/plate/html-node'
 import { MarkdownImageKit } from '@/features/editor/markdown/plate/markdown-image-node'
 import { calloutMarkdownRules } from '@/features/editor/markdown/plate/markdown-callout-rules'
@@ -30,11 +30,11 @@ import { htmlMarkdownRules } from '@/features/editor/markdown/plate/markdown-htm
 import { underlineMarkdownRules } from '@/features/editor/markdown/plate/markdown-underline-rules'
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/chat-missing-path-plugin'
-import { TypographicLigaturePlugin } from '@/components/editor/plugins/typographic-ligature-kit'
-import { createShikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
-import { CodeSyntaxLeaf } from '@/components/ui/code-syntax-leaf'
-import { CodeSyntaxLeafStatic } from '@/components/ui/code-syntax-leaf-static'
-import { CodeLeafStatic } from '@/components/ui/code-leaf-static'
+import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
+import { createShikiLowlight } from '@/components/editor/plugins/code-block/shiki-lowlight'
+import { CodeSyntaxLeaf } from '@/components/ui/code-leaf/code-syntax-leaf'
+import { CodeSyntaxLeafStatic } from '@/components/ui/code-leaf/code-syntax-leaf-static'
+import { CodeLeafStatic } from '@/components/ui/code-leaf/code-leaf-static'
 import { CodePlugin } from '@platejs/basic-nodes/react'
 import { CommentCodeLineElement } from '@/features/editor/markdown/plate/comment/comment-code-line-element'
 import { CommentTableCellElement } from '@/features/editor/markdown/plate/comment/comment-table-cell-element'

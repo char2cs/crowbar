@@ -14,7 +14,7 @@ vi.mock('@/features/tabs/hooks/use-chat-thread-header-model', async (importOrigi
   useChatThreadHeaderModel: () => header.model,
 }))
 
-vi.mock('@/components/sidebar/lib/row-actions', () => ({ performRenameChat: rename }))
+vi.mock('@/components/sidebar/row/row-actions', () => ({ performRenameChat: rename }))
 
 const { ChatPaneHeader, useThreadChips } = await import('@/entries/chat-pane-header')
 

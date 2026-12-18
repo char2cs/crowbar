@@ -6,9 +6,9 @@ import {
   CrosshairIcon,
 } from '@phosphor-icons/react'
 import { useStore } from 'zustand'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button/button'
+import { Badge } from '@/components/ui/badge/badge'
+import { Input } from '@/components/ui/input/input'
 import { report } from '@/lib/errors/report'
 import { useBufferActions, useBufferById } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { useBrowserOccluded } from '@/features/browser/hooks/use-browser-occluded'

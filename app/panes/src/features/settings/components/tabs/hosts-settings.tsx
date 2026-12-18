@@ -1,6 +1,6 @@
 import { Plus, Trash } from '@phosphor-icons/react'
 import { useCallback, useRef, useState, type ReactNode, type Ref } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { AddHostDialog } from '@/features/hosts/components/add-host-dialog'
 import { HostStatusIcon } from '@/features/hosts/components/host-status-icon'
 import { useHostView } from '@/features/hosts/hooks/use-host-status'

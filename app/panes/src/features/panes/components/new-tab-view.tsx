@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { FilePlusIcon, GlobeIcon, TerminalWindowIcon } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { CrowbarWordmark } from '@/components/ui/crowbar-wordmark'
+import { Button } from '@/components/ui/button/button'
+import { CrowbarWordmark } from '@/components/ui/decoration/crowbar-wordmark'
 import { usePaneNewTabActions } from '@/features/tabs/hooks/use-pane-new-tab-actions'
 import { IS_MOBILE } from '@/lib/platform'
 

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject 
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { useSettingsStore } from '@/features/settings/store'
 import { buildInnerViewStyle, buildPaneContentStyle } from '../lib/pane-border'
-import { useSidebarOptional } from '@/components/ui/sidebar-context'
+import { useSidebarOptional } from '@/components/ui/sidebar/sidebar-context'
 import { cn } from '@/lib/class-names'
 import { ROOT_PANE_POSITION, type PanePosition } from '../types/pane-position'
 import TabBar from '@/features/tabs/components/tab-bar'
@@ -14,7 +14,7 @@ import {
   useVisiblePaneCount,
 } from '@/features/workspace/stores/hooks/use-pane-store'
 import type { PaneGroup } from '../types/pane-group'
-import { PANE_DROP_ATTR } from '@/components/sidebar/lib/sidebar-drag-hover'
+import { PANE_DROP_ATTR } from '@/components/sidebar/drag/sidebar-drag-hover'
 import { SplitDropOverlay } from './split-drop-overlay'
 import { PaneSash } from './pane-sash'
 import { PaneAccentRing } from './pane-accent-ring'

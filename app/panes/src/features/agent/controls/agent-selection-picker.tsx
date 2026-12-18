@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MagnifyingGlass as Search } from '@phosphor-icons/react'
-import { Dropdown } from '@/components/ui/dropdown'
-import { Input } from '@/components/ui/input'
-import { ProviderIcon } from '@/components/ui/provider-icon'
+import { Dropdown } from '@/components/ui/dropdown/dropdown'
+import { Input } from '@/components/ui/input/input'
+import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import type { PermissionTarget } from '@/features/agent/composer/permission-target'
@@ -23,7 +23,7 @@ import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
 import { ModelSections } from '@/features/agent/controls/model-sections'
 import { NativeModelPicker } from '@/features/agent/controls/native-model-picker'
 import { buildSections, type ProviderSection } from '@/features/agent/controls/provider-section'
-import { WithTooltip } from '@/components/ui/with-tooltip'
+import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 
 const MENU_WIDTH_PX = 280
 const CHEVRON_PX = 12

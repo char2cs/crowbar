@@ -1,4 +1,4 @@
-import NumberInput from '@/components/ui/number-input'
+import NumberInput from '@/components/ui/input/number-input'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import type { Settings } from '@/features/settings/types/settings'
 import { SettingRow } from '@/features/settings/components/setting-row'

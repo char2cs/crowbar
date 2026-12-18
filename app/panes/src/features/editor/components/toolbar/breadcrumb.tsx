@@ -10,7 +10,7 @@ import { isEditorContent } from '@/features/panes/types/pane-content'
 import { documentRefOf, HOST_AUTHORITY } from '@/features/editor/documents/document-ref'
 import { documentText } from '@/features/editor/documents/document-text'
 import { useSettingsStore } from '@/features/settings/store'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { FilePathBreadcrumb } from './file-path-breadcrumb'
 
 const MARKDOWN_EXTENSIONS = ['md', 'markdown']

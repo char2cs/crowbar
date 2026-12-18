@@ -1,7 +1,7 @@
-import { Select, SelectContent } from '@/components/ui/select'
-import { SelectItem } from '@/components/ui/select-item'
-import { SelectTrigger } from '@/components/ui/select-trigger'
-import { SelectValue } from '@/components/ui/select-value'
+import { Select, SelectContent } from '@/components/ui/select/select'
+import { SelectItem } from '@/components/ui/select/select-item'
+import { SelectTrigger } from '@/components/ui/select/select-trigger'
+import { SelectValue } from '@/components/ui/select/select-value'
 import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings-control-widths'
 
 interface SettingSelectProps {

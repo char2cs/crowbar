@@ -3,9 +3,9 @@ import { Check, Eye, Funnel, EyeSlash } from '@phosphor-icons/react'
 import { useMemo, useRef, useState } from 'react'
 import { useSettingsStore } from '@/features/settings/store'
 import type { Settings } from '@/features/settings/types/settings'
-import { Button } from '@/components/ui/button'
-import { Dropdown } from '@/components/ui/dropdown'
-import type { MenuItem } from '@/components/ui/menu-item'
+import { Button } from '@/components/ui/button/button'
+import { Dropdown } from '@/components/ui/dropdown/dropdown'
+import type { MenuItem } from '@/components/ui/context-menu/menu-item'
 import { cn } from '@/lib/class-names'
 
 type FilterSetting = keyof Pick<

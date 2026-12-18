@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { primitiveConfirm } from '@/components/ui/primitive-dialog'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import Section from '@/features/settings/components/settings-section'
 import { SettingActionButton } from '@/features/settings/components/tabs/setting-action-button'

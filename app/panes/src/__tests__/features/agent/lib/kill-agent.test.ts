@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/features/agent/api/agent-chat-commands', () => ({ killChat: vi.fn() }))
-vi.mock('@/components/ui/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
+vi.mock('@/components/ui/primitive-dialog/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
 vi.mock('@/lib/errors/report', () => ({ report: vi.fn() }))
 
 import { confirmAndKillAgent } from '@/features/agent/lib/kill-agent'
 import { killChat } from '@/features/agent/api/agent-chat-commands'
-import { primitiveConfirm } from '@/components/ui/primitive-dialog'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
 import { report } from '@/lib/errors/report'
 
 const session = { hostId: 'host-1', chatId: 'c1', title: 'Fix login', viewers: 0 }

@@ -1,6 +1,6 @@
 import type { ChatDraft } from '@/features/agent/chat/chat-draft'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { useDraftSendingStore } from '@/components/layout/draft-thread'
+import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import { resolveChatProjectId } from '@/features/panes/lib/chat-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resumeChat } from '@/features/agent/api/agent-chat-commands'

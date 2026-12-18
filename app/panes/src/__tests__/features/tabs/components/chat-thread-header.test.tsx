@@ -15,7 +15,7 @@ import {
   type Chat,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 
-vi.mock('@/components/sidebar/lib/row-actions', () => ({
+vi.mock('@/components/sidebar/row/row-actions', () => ({
   performRenameChat: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -178,7 +178,7 @@ describe('ChatThreadHeader', () => {
   })
 
   it('confirming a changed name renames the chat', async () => {
-    const { performRenameChat } = await import('@/components/sidebar/lib/row-actions')
+    const { performRenameChat } = await import('@/components/sidebar/row/row-actions')
     renderHeader()
     fireEvent.doubleClick(screen.getByTestId('chat-thread-header'))
     const input = screen.getByDisplayValue('Seeding test')
@@ -189,7 +189,7 @@ describe('ChatThreadHeader', () => {
   })
 
   it('cancelling a rename leaves the title untouched', async () => {
-    const { performRenameChat } = await import('@/components/sidebar/lib/row-actions')
+    const { performRenameChat } = await import('@/components/sidebar/row/row-actions')
     renderHeader()
     fireEvent.doubleClick(screen.getByTestId('chat-thread-header'))
     fireEvent.keyDown(screen.getByDisplayValue('Seeding test'), { key: 'Escape' })

@@ -1,0 +1,150 @@
+import { describe, expect, it, vi } from 'vitest'
+import { act, render, screen, fireEvent } from '@testing-library/react'
+import { InlineRenameInput } from '@/components/sidebar/row/inline-rename-input'
+
+describe('InlineRenameInput', () => {
+  it('renders a real, focused, pre-selected input seeded with defaultValue', () => {
+    render(<InlineRenameInput defaultValue="feature-x" onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    const input = screen.getByRole('textbox') as HTMLInputElement
+    expect(input).toHaveValue('feature-x')
+    expect(input).toHaveFocus()
+    expect(input.selectionStart).toBe(0)
+    expect(input.selectionEnd).toBe('feature-x'.length)
+  })
+
+  it('shows the placeholder only while defaultValue is empty', () => {
+    const { rerender } = render(
+      <InlineRenameInput
+        defaultValue=""
+        placeholder="branch-name"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'branch-name')
+
+    rerender(
+      <InlineRenameInput
+        defaultValue="already-named"
+        placeholder="branch-name"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('textbox')).toHaveValue('already-named')
+  })
+
+  it('Enter confirms with the trimmed value', () => {
+    const onConfirm = vi.fn()
+    render(<InlineRenameInput defaultValue="old" onConfirm={onConfirm} onCancel={vi.fn()} />)
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: '  new-name  ' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onConfirm).toHaveBeenCalledWith('new-name')
+  })
+
+  it('blur confirms with the current value when Enter/Escape never fired', () => {
+    const onConfirm = vi.fn()
+    render(<InlineRenameInput defaultValue="old" onConfirm={onConfirm} onCancel={vi.fn()} />)
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'blurred-name' } })
+    fireEvent.blur(input)
+    expect(onConfirm).toHaveBeenCalledWith('blurred-name')
+  })
+
+  it('blur after Escape does not also fire confirm or a second cancel', () => {
+    const onConfirm = vi.fn()
+    const onCancel = vi.fn()
+    render(<InlineRenameInput defaultValue="old" onConfirm={onConfirm} onCancel={onCancel} />)
+    const input = screen.getByRole('textbox')
+    fireEvent.keyDown(input, { key: 'Escape' })
+    fireEvent.blur(input)
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('blur after Enter does not also fire a second confirm', () => {
+    const onConfirm = vi.fn()
+    render(<InlineRenameInput defaultValue="old" onConfirm={onConfirm} onCancel={vi.fn()} />)
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'new-name' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.blur(input)
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+
+  it('scrolls itself into view on mount, not only focuses', () => {
+    const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
+    try {
+      render(<InlineRenameInput defaultValue="feature-x" onConfirm={vi.fn()} onCancel={vi.fn()} />)
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('textbox'))
+      expect(scrollIntoView.mock.calls[0][0]).toEqual({ block: 'nearest' })
+    } finally {
+      scrollIntoView.mockRestore()
+    }
+  })
+
+  it('stays open after a refused confirm, takes no second Enter while one is out, and retries', async () => {
+    let refuse!: (err: Error) => void
+    const onConfirm = vi
+      .fn<(value: string) => Promise<void>>()
+      .mockImplementationOnce(() => new Promise((_, reject) => (refuse = reject)))
+      .mockResolvedValueOnce(undefined)
+    const onCancel = vi.fn()
+    render(<InlineRenameInput defaultValue="" onConfirm={onConfirm} onCancel={onCancel} />)
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'taken' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+
+    await act(async () => refuse(new Error('"taken" already exists')))
+    expect(input).toHaveFocus()
+    fireEvent.change(input, { target: { value: 'free' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onConfirm).toHaveBeenLastCalledWith('free')
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      name: 'Enter with a whitespace-only value',
+      props: {},
+      act: (input: HTMLElement) => {
+        fireEvent.change(input, { target: { value: '   ' } })
+        fireEvent.keyDown(input, { key: 'Enter' })
+      },
+    },
+    {
+      name: 'Escape',
+      props: {},
+      act: (input: HTMLElement) => {
+        fireEvent.change(input, { target: { value: 'new-name' } })
+        fireEvent.keyDown(input, { key: 'Escape' })
+      },
+    },
+    {
+      name: 'blur with an empty value',
+      props: {},
+      act: (input: HTMLElement) => {
+        fireEvent.change(input, { target: { value: '' } })
+        fireEvent.blur(input)
+      },
+    },
+    {
+      name: 'blur with cancelOnBlur set',
+      props: { cancelOnBlur: true },
+      act: (input: HTMLElement) => fireEvent.blur(input),
+    },
+  ])('cancels, never confirming, on $name', ({ props, act: interact }) => {
+    const onConfirm = vi.fn()
+    const onCancel = vi.fn()
+    render(
+      <InlineRenameInput defaultValue="old" {...props} onConfirm={onConfirm} onCancel={onCancel} />,
+    )
+    interact(screen.getByRole('textbox'))
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+})

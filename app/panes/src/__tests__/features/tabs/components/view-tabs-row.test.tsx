@@ -11,8 +11,8 @@ import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const sidebar = vi.hoisted(() => ({ open: true }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('@/components/ui/sidebar-context', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/components/ui/sidebar-context')>()),
+vi.mock('@/components/ui/sidebar/sidebar-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/components/ui/sidebar/sidebar-context')>()),
   useSidebar: () => ({ open: sidebar.open, toggleSidebar: vi.fn() }),
 }))
 vi.mock('@/features/panes/lib/release-closed-chat', () => ({

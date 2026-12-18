@@ -1,7 +1,7 @@
 import { ElementApi, TextApi, type DecoratedRange } from 'platejs'
 import type { PlateLeafProps } from 'platejs/react'
 import { createPlatePlugin, PlateLeaf } from 'platejs/react'
-import { TypographicLigaturePlugin } from '@/components/editor/plugins/typographic-ligature-kit'
+import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
 
 const CHIP = 'chip'
 const SLASH = 'slash'

@@ -1,4 +1,4 @@
-import { Switch } from '@/components/ui/switch'
+import { Switch } from '@/components/ui/toggle/switch'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import type { Settings } from '@/features/settings/types/settings'
 import { SettingRow } from '@/features/settings/components/setting-row'

@@ -1,4 +1,4 @@
-import { Switch } from '@/components/ui/switch'
+import { Switch } from '@/components/ui/toggle/switch'
 import type { SlotField } from '@/sdk/slot-field'
 import type { FieldValue } from './field-value'
 import { SelectChip } from './select-chip'

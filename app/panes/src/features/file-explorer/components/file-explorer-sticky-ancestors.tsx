@@ -4,7 +4,7 @@ import {
   SIDEBAR_FILE_ROW_BASE_INDENT,
   SIDEBAR_FILE_ROW_ICON_SIZE,
   SidebarFileRow,
-} from '@/components/sidebar/sidebar-file-row'
+} from '@/components/sidebar/row/sidebar-file-row'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { DirectoryChevron } from './directory-chevron'
 

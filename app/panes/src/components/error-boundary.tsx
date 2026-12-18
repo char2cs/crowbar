@@ -1,10 +1,10 @@
 import { Component } from 'react'
 import type { ReactNode, ErrorInfo } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { CardContent } from '@/components/ui/card-content'
-import { CardHeader } from '@/components/ui/card-header'
-import { CardTitle } from '@/components/ui/card-title'
+import { Button } from '@/components/ui/button/button'
+import { Card } from '@/components/ui/card/card'
+import { CardContent } from '@/components/ui/card/card-content'
+import { CardHeader } from '@/components/ui/card/card-header'
+import { CardTitle } from '@/components/ui/card/card-title'
 
 interface Props {
   children: ReactNode

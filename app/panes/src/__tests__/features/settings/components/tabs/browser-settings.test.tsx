@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
 vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
 
 const confirm = vi.hoisted(() => vi.fn())
-vi.mock('@/components/ui/primitive-dialog', () => ({ primitiveConfirm: confirm }))
+vi.mock('@/components/ui/primitive-dialog/primitive-dialog', () => ({ primitiveConfirm: confirm }))
 
 beforeEach(() => {
   api.capabilities.mockResolvedValue({ clearData: true })

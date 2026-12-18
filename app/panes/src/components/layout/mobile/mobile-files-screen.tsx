@@ -1,4 +1,4 @@
-import { SidebarFilesPanel } from '../sidebar-files-panel'
+import { SidebarFilesPanel } from '../sidebar-panel/sidebar-files-panel'
 
 export function MobileFilesScreen({ onFileOpened }: { onFileOpened: () => void }) {
   return (

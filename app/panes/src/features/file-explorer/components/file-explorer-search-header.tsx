@@ -1,5 +1,5 @@
 import type React from 'react'
-import { SidebarHeader } from '@/components/ui/sidebar-header'
+import { SidebarHeader } from '@/components/ui/sidebar/sidebar-header'
 import type { TreeSearch } from '../hooks/tree-search'
 import { FileExplorerFilterMenu } from './file-explorer-filter-menu'
 import { FileExplorerSearchInput } from './file-explorer-search-input'

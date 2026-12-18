@@ -8,7 +8,7 @@ vi.mock('@/features/editor/lib/monaco-adapters', () => {
   throw new Error('chunk load failed')
 })
 
-import { SidebarToastOverlay } from '@/components/layout/sidebar-toast-overlay'
+import { SidebarToastOverlay } from '@/components/layout/sidebar-panel/sidebar-toast-overlay'
 import { useEditorHost } from '@/features/editor/host/use-editor-host'
 import { toastManager } from '@/lib/toast-manager'
 

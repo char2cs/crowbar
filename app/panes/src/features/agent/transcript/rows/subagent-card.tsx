@@ -1,7 +1,7 @@
 import { memo, useState } from 'react'
 import { CaretRightIcon, CheckIcon, CircleDashedIcon, StopIcon, XIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
-import { FlickerSpinner } from '@/components/ui/flicker-spinner'
+import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
 import { useChatItem, useScopedRows } from '@/features/agent/hooks/use-chat-feed'
 import { useSubagentAction } from '@/features/agent/hooks/use-subagent-action'

@@ -1,4 +1,4 @@
-import { ProviderIcon } from '@/components/ui/provider-icon'
+import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { cn } from '@/lib/class-names'
 import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'

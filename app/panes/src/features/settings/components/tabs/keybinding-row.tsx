@@ -1,5 +1,5 @@
 import { Keyboard } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import type { Command } from '@/features/keymaps/types/command'
 import type { EffectiveBinding } from '@/features/keymaps/types/effective-binding'
 import { RebindControl } from '@/features/settings/components/tabs/rebind-control'

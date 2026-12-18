@@ -5,8 +5,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { WithTooltip } from '@/components/ui/with-tooltip'
+} from '@/components/ui/dropdown/dropdown-menu'
+import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { cn } from '@/lib/class-names'
 
 interface TabOverflowMenuProps {

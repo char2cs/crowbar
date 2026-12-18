@@ -18,7 +18,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   },
   Outlet: () => null,
 }))
-vi.mock('@/components/layout/ide-shell-workspace-content', () => ({
+vi.mock('@/components/layout/workspace/ide-shell-workspace-content', () => ({
   IdeShellWorkspaceContent: (props: { effectiveActiveWorkspaceId: string | null }) => (
     <div data-testid="workspace-content" data-ws={props.effectiveActiveWorkspaceId ?? ''} />
   ),

@@ -1,6 +1,6 @@
 import { DndContext, closestCenter } from '@dnd-kit/core'
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable'
-import { BuildReadout } from '@/components/layout/build-readout'
+import { BuildReadout } from '@/components/layout/readout/build-readout'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import TabBarItem from './tab-bar-item'
 import { TabBarContextMenu } from './tab-bar-context-menu'

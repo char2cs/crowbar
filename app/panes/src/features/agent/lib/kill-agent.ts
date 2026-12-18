@@ -1,5 +1,5 @@
 import { killChat } from '@/features/agent/api/agent-chat-commands'
-import { primitiveConfirm } from '@/components/ui/primitive-dialog'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
 import { report } from '@/lib/errors/report'
 import type { ActiveSession } from '@/core/entities/active-session'
 

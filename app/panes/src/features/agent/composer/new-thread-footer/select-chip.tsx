@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Popover, PopoverContent } from '@/components/ui/popover'
-import { PopoverTrigger } from '@/components/ui/popover-trigger'
+import { Popover, PopoverContent } from '@/components/ui/popover/popover'
+import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { SlotChoice } from '@/sdk/slot-choice'
 import type { SlotField } from '@/sdk/slot-field'

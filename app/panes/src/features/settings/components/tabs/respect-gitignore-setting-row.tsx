@@ -1,6 +1,6 @@
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
-import { Switch } from '@/components/ui/switch'
+import { Switch } from '@/components/ui/toggle/switch'
 
 export function RespectGitignoreSettingRow() {
   const field = useSettingField('showGitignoredFilesInFileTree')

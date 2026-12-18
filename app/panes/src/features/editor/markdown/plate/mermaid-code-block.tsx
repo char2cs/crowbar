@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { MermaidDiagram } from './mermaid-diagram'
 import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid-render-state'
 

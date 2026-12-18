@@ -1,5 +1,5 @@
 import { Info } from '@phosphor-icons/react'
-import { AppDialog as Dialog } from '@/components/ui/app-dialog'
+import { AppDialog as Dialog } from '@/components/ui/dialog-host/app-dialog'
 import type { FileProperties } from '@/features/file-explorer/lib/file-properties'
 
 const LABEL_CLASS = 'text-muted-foreground'

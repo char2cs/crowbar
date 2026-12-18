@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { CrowbarWordmark } from '@/components/ui/crowbar-wordmark'
+import { CrowbarWordmark } from '@/components/ui/decoration/crowbar-wordmark'
 import { CODE_SHAPE_NOTICE, usePairingFlow } from '@/features/hosts/hooks/use-pairing-flow'
 import type { PairingFlow } from '@/features/hosts/types/pairing-flow'
 import type { PairingPending } from '@/features/hosts/types/pairing-pending'

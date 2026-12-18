@@ -1,7 +1,7 @@
 import { DragOverlay } from '@dnd-kit/core'
 import { createPortal } from 'react-dom'
 import type { PaneContent } from '@/features/panes/types/pane-content'
-import { LIFTED } from '@/components/layout/drag-ghost'
+import { LIFTED } from '@/components/layout/drag-ghost/drag-ghost'
 import { cn } from '@/lib/class-names'
 
 const GHOST_CLASS =
