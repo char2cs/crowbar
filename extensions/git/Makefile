@@ -25,7 +25,7 @@ BINDINGS := internal/bindings
 
 ROOT := $(abspath ../..)
 ARTIFACT := $(ROOT)/tools/scripts/artifact.sh
-SUBJECT := tests/extkit-subject.json
+SUBJECT := report/extkit-subject.json
 EXTKIT_BINARY = $(or $(EXTKIT),$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION)))
 UI_LOCK := $(UI_DIR)/bun.lock
 PANE_SDK_TARBALL = $$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))
@@ -35,7 +35,7 @@ CROWBAR ?= $(WORK)/crowbar
 ENGINE_TAGS := testhooks,noEmbed,gitBundle
 STAGE := $(WORK)/stage
 WASM_TARGET := $(WORK)/wasip1-node.json
-WASM_RUNNER := $(CURDIR)/tests/wasm-runner.mjs
+WASM_RUNNER := $(CURDIR)/report/wasm-runner.mjs
 WASM_PACKAGES := branchimport change cli decorate discard folder forge guest guest/export ignore integrate lock migrate repoimport review schedule tool
 WASM_GITLESS_PACKAGES := branchout diff provision search
 WASM_GITLESS_TESTS := Codec
@@ -137,7 +137,7 @@ extkit: engine extkit-artifact
 	cp "$(EXTKIT_BINARY)" $(WORK)/extkit/extkit.test
 	chmod +x $(WORK)/extkit/extkit.test
 	$(WORK)/extkit/extkit.test -test.v -extension=$(PACKAGE) -crowbar=$(CROWBAR) -subject=$(SUBJECT) | tee $(EXTKIT_LOG)
-	GIT_PACKAGE=$(PACKAGE) GIT_EXTKIT_LOG=$(EXTKIT_LOG) go test -tags package -count=1 ./tests
+	GIT_PACKAGE=$(PACKAGE) GIT_EXTKIT_LOG=$(EXTKIT_LOG) go test -tags package -count=1 ./report
 
 clean:
 	rm -rf $(WORK) $(BINDINGS)
