@@ -1,5 +1,5 @@
 import { renderSegments } from '@/features/tabs/components/action-chip'
-import type { SlotChip } from '@/sdk/slot-chip'
+import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
 
 export function ChipRoute({ chip }: { chip: SlotChip }) {
   return (

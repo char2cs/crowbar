@@ -11,9 +11,9 @@ const isMobileSettings = hash.startsWith('#/mobile-settings')
 const isMobileFiles = hash.startsWith('#/mobile-files')
 
 void (isMobileSidebar
-  ? import('./mobile-sidebar-main')
+  ? import('./mobile/mobile-sidebar-main')
   : isMobileSettings
-    ? import('./mobile-settings-main')
+    ? import('./mobile/mobile-settings-main')
     : isMobileFiles
-      ? import('./mobile-files-main')
+      ? import('./mobile/mobile-files-main')
       : import('./app-main'))

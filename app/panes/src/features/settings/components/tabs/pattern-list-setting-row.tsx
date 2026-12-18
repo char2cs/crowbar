@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 type PatternSetting = 'hiddenFilePatterns' | 'hiddenDirectoryPatterns'
 

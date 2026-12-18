@@ -14,7 +14,7 @@ import {
   selectMarkdownView,
   useMarkdownViewStore,
 } from '@/features/editor/markdown/plate/markdown-view-store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 beforeEach(() => {
   vi.clearAllMocks()

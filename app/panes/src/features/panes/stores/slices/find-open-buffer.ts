@@ -1,4 +1,4 @@
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import { documentRefOf, sameDocument } from '@/features/editor/documents/document-ref'
 import { isEditorContent, type PaneContent } from '@/features/panes/types/pane-content'
 import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'

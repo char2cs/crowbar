@@ -5,7 +5,7 @@ import { LinkKit } from '@/components/editor/plugins/inline/link-kit'
 
 const openWorkspaceLinkInBrowserTab = vi.hoisted(() => vi.fn(async () => {}))
 
-vi.mock('@/lib/workspace-link', () => ({
+vi.mock('@/lib/workspace/workspace-link', () => ({
   openWorkspaceLink: vi.fn(async () => {}),
   openWorkspaceLinkInBrowserTab,
 }))

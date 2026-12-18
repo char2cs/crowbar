@@ -1,4 +1,4 @@
-import { readSelect, selectWorkspaces } from '@/core/entities/select'
+import { readSelect, selectWorkspaces } from '@/core/entities/selection/select'
 
 export function workspaceLabel(workspaceId: string): string {
   const workspace = readSelect(selectWorkspaces)[workspaceId]

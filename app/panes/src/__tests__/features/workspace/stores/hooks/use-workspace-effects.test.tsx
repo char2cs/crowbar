@@ -7,7 +7,7 @@ import {
   createWorkspaceStore,
   type WorkspaceStore,
 } from '@/features/workspace/stores/workspace-store'
-import { recordWorkspaceScope, setWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope, setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
 import {
   loadProjects,

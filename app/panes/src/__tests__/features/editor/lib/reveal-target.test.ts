@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import type { OpenDocumentOptions } from '@/features/editor/documents/open-document-options'
 import type { RevealTarget } from '@/features/editor/lib/reveal-target'
-import type { DocumentTarget } from '@/lib/api/documents'
+import type { DocumentTarget } from '@/lib/api/document/documents'
 
 describe('RevealTarget', () => {
   it('needs a document and shares pane and refusal options with opening', () => {

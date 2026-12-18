@@ -1,6 +1,6 @@
 import type { HostDotState } from '@/features/hosts/types/host-dot-state'
-import type { BuildInfo } from '@/lib/build-info'
-import type { FrameStats } from '@/lib/frame-stats'
+import type { BuildInfo } from '@/lib/build/build-info'
+import type { FrameStats } from '@/lib/perf/frame-stats'
 import type { NetState } from '../connection/net-state'
 import type { HostNetState } from '../connection/host-net-state'
 import type { ReadoutSnapshot } from './face/readout-snapshot'

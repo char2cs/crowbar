@@ -28,7 +28,7 @@ import { Button } from '@/components/ui/button/button'
 import { buttonVariants } from '@/components/ui/button/button-variants'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { dropdownItemClassName } from '@/components/ui/dropdown/dropdown-styles'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { LspStatusMenu } from './lsp-status-menu'
 
 const BUTTON_TYPE = 'button'

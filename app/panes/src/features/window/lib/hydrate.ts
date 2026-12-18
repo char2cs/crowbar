@@ -1,12 +1,12 @@
-import type { WorkspaceLayoutRecord } from '@/lib/persistence/workspace-layout-record'
+import type { WorkspaceLayoutRecord } from '@/lib/persistence/layout/workspace-layout-record'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import {
   loadWindowPaneLayout,
   saveWorkspaceLayout,
   WINDOW_LAYOUT_VERSION,
-} from '@/lib/persistence/workspace-layout'
-import { entityOf, entityStore, type EntityState } from '@/core/entities/entity-store'
-import { chatHostOf } from '@/lib/host-resolve'
+} from '@/lib/persistence/layout/workspace-layout'
+import { entityOf, entityStore, type EntityState } from '@/core/entities/entity/entity-store'
+import { chatHostOf } from '@/lib/host/host-resolve'
 import type { PaneGroup } from '@/features/panes/types/pane-group'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { restoreWindowPaneState } from '@/features/panes/lib/view-repair'

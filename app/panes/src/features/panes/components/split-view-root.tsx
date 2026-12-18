@@ -15,7 +15,7 @@ import { ROOT_PANE_POSITION } from '../types/pane-position'
 import { getFirstLeafId } from '../lib/pane-layout'
 import { useMountedViews } from '../hooks/use-mounted-views'
 import { useHasViewStrip } from '../hooks/use-tab-view-ids'
-import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
+import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
 import type { LayoutNode } from '../types/layout-node'
 import type { PaneGroup } from '../types/pane-group'
 

@@ -9,7 +9,7 @@ import {
 import type { PairingOffer } from '@/features/hosts/types/pairing-offer'
 import type { PairedDevice } from '@/features/hosts/types/paired-device'
 import type { DeviceAccess } from '@/features/hosts/types/device-access'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { userWords } from '@/lib/errors/report'
 
 const wording = (err: unknown): string => userWords(err, String(err)) ?? 'Something went wrong.'

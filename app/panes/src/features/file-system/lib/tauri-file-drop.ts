@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { RefObject } from 'react'
-import { isTauri } from '@/lib/tauri-runtime'
+import { isTauri } from '@/lib/native/tauri-runtime'
 
 interface TauriDropPosition {
   x: number

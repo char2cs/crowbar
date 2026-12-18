@@ -7,11 +7,11 @@ import {
   useMarkdownAsset,
 } from '@/features/editor/markdown/plate/markdown-asset'
 import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 
 const { readDisk } = vi.hoisted(() => ({ readDisk: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument: async (ref: DocumentRef) => ({ ref, text: await readDisk(ref) }),
 }))
 

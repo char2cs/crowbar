@@ -1,4 +1,4 @@
-import type { SlotBlockRenderer } from '@/sdk/slot-block-renderer'
+import type { SlotBlockRenderer } from '@/sdk/slot/feed/slot-block-renderer'
 
 const FRAME_SANDBOX = 'allow-scripts'
 

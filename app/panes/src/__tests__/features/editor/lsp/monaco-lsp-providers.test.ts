@@ -59,7 +59,7 @@ import { documentUri } from '@/features/editor/documents/document-ref'
 import { LspClient } from '@/features/editor/lsp/lsp-client'
 import { query } from '@/features/editor/lsp/lsp-query'
 import { registerLspProviders } from '@/features/editor/lsp/monaco-lsp-providers'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import {
   expectMigratingShown,
   expectReported,

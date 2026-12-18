@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { bufferSession } from '@/entries/buffer-session'
+import { bufferSession } from '@/entries/buffer/buffer-session'
 import { useReadOnlyReason } from '@/features/editor/hooks/use-read-only-reason'
 
 afterEach(() => bufferSession.setState({ readOnlyReason: null }))

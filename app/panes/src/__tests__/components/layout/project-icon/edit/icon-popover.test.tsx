@@ -18,8 +18,8 @@ vi.mock('@/components/ui/avatar/avatar-image', () => ({
 }))
 
 import * as fetchApi from '@/lib/api/fetch'
-import * as nativeDialog from '@/lib/native-dialog'
-import * as bridge from '@/lib/tauri-runtime'
+import * as nativeDialog from '@/lib/native/native-dialog'
+import * as bridge from '@/lib/native/tauri-runtime'
 
 const realApiFetch = fetchApi.apiFetch
 const apiFetch = vi.fn().mockResolvedValue(undefined)

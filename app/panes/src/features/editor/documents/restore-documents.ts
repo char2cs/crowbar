@@ -1,6 +1,6 @@
 import { workspaceLabel } from '@/lib/workspace/workspace-label'
-import { isNotFoundError } from '@/lib/errors/api-error'
-import { readDocument, type DocumentRef } from '@/lib/api/documents'
+import { isNotFoundError } from '@/lib/errors/problem/api-error'
+import { readDocument, type DocumentRef } from '@/lib/api/document/documents'
 import {
   getEditorHost,
   releaseWithDocument,

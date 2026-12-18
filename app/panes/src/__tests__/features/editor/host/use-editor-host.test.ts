@@ -10,7 +10,7 @@ vi.mock('@/features/editor/lib/monaco-adapters', () => {
 
 import { SidebarToastOverlay } from '@/components/layout/sidebar-panel/sidebar-toast-overlay'
 import { useEditorHost } from '@/features/editor/host/use-editor-host'
-import { toastManager } from '@/lib/toast-manager'
+import { toastManager } from '@/lib/toast/toast-manager'
 
 const LOAD_FAILED = expect.objectContaining({
   id: 'Editor failed to load',

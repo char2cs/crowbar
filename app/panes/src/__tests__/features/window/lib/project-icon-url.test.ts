@@ -3,8 +3,8 @@ import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-u
 
 const resolved = vi.hoisted(() => ({ value: true }))
 
-vi.mock('@/lib/host-resolve', () => ({ isHostResolved: () => resolved.value }))
-vi.mock('@/lib/project-url', () => ({
+vi.mock('@/lib/host/host-resolve', () => ({ isHostResolved: () => resolved.value }))
+vi.mock('@/lib/project/project-url', () => ({
   projectAssetURL: (id: string, path: string) => `asset://${id}/${path}`,
 }))
 

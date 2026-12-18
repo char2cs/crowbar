@@ -1,7 +1,7 @@
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { report } from '@/lib/errors/report'
 import type { EditorDraft } from '@/lib/persistence/editor-draft'
-import { commit, getDB } from '@/lib/persistence/idb'
+import { commit, getDB } from '@/lib/persistence/idb/idb'
 
 const DRAFT_STORE = 'editor-drafts'
 

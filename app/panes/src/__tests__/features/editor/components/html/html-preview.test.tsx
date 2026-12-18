@@ -3,14 +3,14 @@ import { render, waitFor } from '@testing-library/react'
 import { describe, expect, it, beforeAll, beforeEach, vi } from 'vitest'
 
 const { readDocument } = vi.hoisted(() => ({ readDocument: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
 }))
 
 import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { HtmlPreview } from '@/features/editor/components/html/html-preview'

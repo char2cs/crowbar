@@ -1,6 +1,6 @@
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
 import type { DocumentRegistry } from '@/features/editor/documents/document-registry'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import { installEditorHostBuild, type EditorHost } from './editor-host'
 
 const load = () =>

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-vi.mock('@/lib/remote-host-commands', () => ({
+vi.mock('@/lib/host/remote/remote-host-commands', () => ({
   registerRemoteHost: vi.fn(async () => {}),
   unregisterRemoteHost: vi.fn(),
   forgetHostToken: vi.fn(),
@@ -26,7 +26,7 @@ import {
   unregisterRemoteHost,
   forgetHostToken,
   probeRemoteFingerprint,
-} from '@/lib/remote-host-commands'
+} from '@/lib/host/remote/remote-host-commands'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   destroyHostRuntime,
@@ -37,13 +37,13 @@ import {
   reportChannelOpened,
   reportChannelClosed,
   useConnectionStore,
-} from '@/lib/ws/connection-store'
+} from '@/lib/ws/connection/connection-store'
 import { HostsSettings } from '@/features/settings/components/tabs/hosts-settings'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog/primitive-dialog-provider'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { startHostStatus } from '@/features/hosts/lib/host-status'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import type { Host } from '@/features/hosts/types/host'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 

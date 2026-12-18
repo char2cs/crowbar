@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { createRafCoalescer } from '@/features/editor/lib/raf-coalescer'
 import { documentUri, refFromUri } from './document-ref'

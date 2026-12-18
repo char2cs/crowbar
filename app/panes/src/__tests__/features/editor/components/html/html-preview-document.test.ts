@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import {
   buildHostPreviewDocument,
   buildHtmlPreviewDocument,

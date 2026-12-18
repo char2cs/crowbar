@@ -1,7 +1,7 @@
 import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import type { PendingClose } from '@/features/panes/types/pending-close'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 
 export interface BufferActions {
   openContent(spec: OpenEditorTabSpec, opts?: { paneId?: string; replaceTabId?: string }): string

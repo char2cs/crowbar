@@ -13,8 +13,8 @@ import { EQUATION_KATEX_OPTIONS } from '@/components/ui/equation/equation-katex-
 import { EquationPopoverContent } from '@/components/ui/equation/equation-popover-content'
 import { Popover } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
-import { cn } from '@/lib/class-names'
-import { inlineSuggestionVariants } from '@/lib/suggestion'
+import { cn } from '@/lib/styling/class-names'
+import { inlineSuggestionVariants } from '@/lib/styling/suggestion'
 
 const TRIGGER_BASE_CLASS =
   'after:-top-0.5 after:-left-1 after:absolute after:inset-0 after:z-1 after:h-[calc(100%)+4px] after:w-[calc(100%+8px)] after:rounded-sm after:content-[""]'

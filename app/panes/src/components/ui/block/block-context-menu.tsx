@@ -13,7 +13,7 @@ import { useEditorPlugin, useEditorReadOnly } from 'platejs/react'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { setBlockType } from '@/components/editor/transforms'
 import { ContextMenu, useContextMenu } from '@/components/ui/context-menu/context-menu'
-import { type ContextMenuItem } from '@/lib/context-menu-item'
+import { type ContextMenuItem } from '@/lib/menu/context-menu-item'
 
 type BlockEditor = ReturnType<typeof useEditorPlugin<typeof BlockMenuPlugin>>['editor']
 type Align = 'center' | 'left' | 'right'

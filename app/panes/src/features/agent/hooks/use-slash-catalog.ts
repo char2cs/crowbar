@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from
 import { getSlashCatalog } from '@/features/agent/api/agent-chat-reads'
 import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
 import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import type { SlashCatalogOptions } from '@/features/agent/hooks/slash-catalog-options'
 
 const SLASH_DEBOUNCE_MS = 150

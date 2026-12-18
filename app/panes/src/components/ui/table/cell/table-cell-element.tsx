@@ -14,7 +14,7 @@ import {
   useReadOnly,
 } from 'platejs/react'
 
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 import { blockSelectionVariants } from '@/components/ui/block/block-selection'
 import { TableCellResizeControls } from '../resize/table-cell-resize-controls'

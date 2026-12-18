@@ -8,15 +8,15 @@ import {
   renameFileNode,
 } from '@/features/files/lib/file-tree-api'
 import { openDocument } from '@/features/editor/documents/open-document'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import type { AppFile } from '@/features/file-system/types/app-file'
-import { revealItemInFinder } from '@/lib/reveal-in-finder'
+import { revealItemInFinder } from '@/lib/native/reveal-in-finder'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { report, reportBackground } from '@/lib/errors/report'
-import { isNotFoundError } from '@/lib/errors/api-error'
+import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import { joinPath } from '@/lib/file-paths'
+import { joinPath } from '@/lib/file/file-paths'
 import type { FileOpenTarget } from './file-open-target'
 
 function parentDir(path: string): string {

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { TabWithTooltip } from '@/features/tabs/components/tab-with-tooltip'
 import type { EditorContent } from '@/features/panes/types/editor-content'
-import { bufferSession } from '@/entries/buffer-session'
+import { bufferSession } from '@/entries/buffer/buffer-session'
 
 vi.mock('@/features/file-explorer/components/file-explorer-icon', () => ({
   FileExplorerIcon: () => <span data-testid="file-icon" />,

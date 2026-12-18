@@ -2,13 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/diagnostics-export', () => ({ exportDiagnostics: vi.fn() }))
+vi.mock('@/lib/diagnostic/diagnostics-export', () => ({ exportDiagnostics: vi.fn() }))
 vi.mock('@/features/window/stores/toast-store', () => ({ toast: { success: vi.fn() } }))
 vi.mock('@/lib/errors/report', () => ({ report: vi.fn() }))
 
 import { DiagnosticsSection } from '@/features/settings/components/tabs/diagnostics-section'
 import { toast } from '@/features/window/stores/toast-store'
-import { exportDiagnostics } from '@/lib/diagnostics-export'
+import { exportDiagnostics } from '@/lib/diagnostic/diagnostics-export'
 import { report } from '@/lib/errors/report'
 
 beforeEach(() => vi.clearAllMocks())

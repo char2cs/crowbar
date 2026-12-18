@@ -4,7 +4,7 @@ const manager = vi.hoisted(() => ({
   add: vi.fn(() => 'toast-id'),
   close: vi.fn(),
 }))
-vi.mock('@/lib/toast-manager', () => ({ toastManager: manager }))
+vi.mock('@/lib/toast/toast-manager', () => ({ toastManager: manager }))
 
 import { toast } from '@/features/window/stores/toast-store'
 

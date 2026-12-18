@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 describe('pane slice', () => {
   it('starts with the empty stage, no views and no project', () => {

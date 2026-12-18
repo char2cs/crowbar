@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Operation } from '@/core/entities/operation'
+import type { Operation } from '@/core/entities/operation/operation'
 
 export const useLocalOperationsStore = create<{ ops: Record<string, Operation> }>()(() => ({
   ops: {},

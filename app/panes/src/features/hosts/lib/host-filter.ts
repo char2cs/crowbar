@@ -1,7 +1,7 @@
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { type Host } from '@/features/hosts/types/host'
-import type { Project } from '@/lib/project'
+import type { Project } from '@/lib/project/project'
 
 export function sidebarHostIds(paired: readonly Host[]): string[] {
   return [...(hasLocalDaemon() ? [LOCAL_HOST.id] : []), ...paired.map((h) => h.id)]

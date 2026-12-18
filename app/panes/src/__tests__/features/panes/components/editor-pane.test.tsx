@@ -17,8 +17,8 @@ import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-hos
 import { documentText, replaceDocumentText } from '@/features/editor/documents/document-text'
 import { useMarkdownViewStore } from '@/features/editor/markdown/plate/markdown-view-store'
 const { readDocument } = vi.hoisted(() => ({ readDocument: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/api/documents')>()
+vi.mock('@/lib/api/document/documents', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/document/documents')>()
   readDocument.mockImplementation(actual.readDocument)
   return { ...actual, readDocument }
 })
@@ -27,14 +27,14 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { toast } from '@/features/window/stores/toast-store'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { putDrafts } from '@/features/editor/documents/draft-store'
 import { setDocumentUnavailable } from '@/features/editor/documents/open-document'
 import * as openDocumentModule from '@/features/editor/documents/open-document'
-import { toastManager } from '@/lib/toast-manager'
-import { ApiError } from '@/lib/errors/api-error'
+import { toastManager } from '@/lib/toast/toast-manager'
+import { ApiError } from '@/lib/errors/problem/api-error'
 
 const open = (path: string, opts: { isPreview?: boolean } = {}) =>
   openTestDocument(workspaceRef('ws-buffer', path), 'A', opts)

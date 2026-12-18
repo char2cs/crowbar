@@ -8,7 +8,7 @@ import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-sto
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/features/panes/components/pane-chat-view', () => ({

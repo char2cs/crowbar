@@ -1,4 +1,4 @@
-import { readSelect, selectAgentChat } from '@/core/entities/select'
+import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
 import type { PaneGroup } from '@/features/panes/types/pane-group'
 export function paneChatWorkspaceId(
   pane: Pick<PaneGroup, 'chatId' | 'workspaceId'> | undefined,

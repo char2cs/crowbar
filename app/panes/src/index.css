@@ -1,14 +1,14 @@
 @import 'tailwindcss' source('.');
 @import 'tw-animate-css';
-@import './styles/window-breakpoints.css';
-@import './styles/theme-fonts.css';
-@import './styles/theme-vars.css';
-@import './styles/theme.css';
-@import './styles/selection.css' layer(base);
-@import './styles/crowbar.css';
-@import './styles/mobile.css';
-@import './styles/wavy-rule.css';
-@import './styles/editor-theme.css';
+@import './styles/shell/window-breakpoints.css';
+@import './styles/theme/theme-fonts.css';
+@import './styles/theme/theme-vars.css';
+@import './styles/theme/theme.css';
+@import './styles/text/selection.css' layer(base);
+@import './styles/theme/crowbar.css';
+@import './styles/shell/mobile.css';
+@import './styles/text/wavy-rule.css';
+@import './styles/theme/editor-theme.css';
 
 @custom-variant dark (&:is(.dark *));
 

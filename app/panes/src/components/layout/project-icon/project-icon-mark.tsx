@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { BooksIcon } from '@phosphor-icons/react'
 import { RepoAvatarImg } from './repo-avatar-img'
-import { useHostResolved } from '@/lib/host-resolve'
-import { projectAssetURL } from '@/lib/project-url'
-import { cn } from '@/lib/class-names'
+import { useHostResolved } from '@/lib/host/host-resolve'
+import { projectAssetURL } from '@/lib/project/project-url'
+import { cn } from '@/lib/styling/class-names'
 import type { ProjectIconSize } from './project-icon-size'
 import type { ProjectIconSource } from './project-icon-source'
 

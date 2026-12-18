@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useJumpListStore } from '@/features/editor/stores/jump-list-store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import { sameDocument } from '@/features/editor/documents/document-ref'
 
 const at = (name: string, line = 1, workspaceId = 'w1') => ({

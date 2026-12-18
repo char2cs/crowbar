@@ -1,8 +1,8 @@
 import type { PromptStash } from '@/features/agent/composer/lib/prompt-stash'
 import type { StashRegistry } from '@/features/agent/composer/lib/stash-registry'
-import { IS_MAC } from '@/lib/platform'
+import { IS_MAC } from '@/lib/bridge/platform'
 import { nanoid } from 'nanoid'
-import { readLocal, removeLocal, writeLocal } from '@/lib/local-storage'
+import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-storage'
 
 interface StoredPromptStashesV1 {
   version: 1

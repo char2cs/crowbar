@@ -1,4 +1,4 @@
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import type { DocumentUnavailable } from './document-unavailable'
 import type { EditorTabBase } from './editor-tab-base'
 

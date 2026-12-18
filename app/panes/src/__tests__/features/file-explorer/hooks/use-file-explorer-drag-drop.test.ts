@@ -5,7 +5,7 @@ import { useFileExplorerDragDrop } from '@/features/file-explorer/hooks/use-file
 import type { FileEntry } from '@/features/file-system/types/file-entry'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { useDragStore } from '@/features/panes/stores/drag-store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import { moveFile } from '@/features/file-system/controllers/platform'
 
 vi.mock('@/features/file-system/controllers/platform', () => ({

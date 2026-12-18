@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { MIN_PANE_SIZE } from '../constants/pane'
 import { percentsToPx, pxToPercents } from '../lib/split-sizing'
 import type { SplitDirection } from '../types/split-direction'

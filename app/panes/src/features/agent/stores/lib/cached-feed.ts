@@ -1,4 +1,4 @@
-import type { CachedFeedRecord } from '@/lib/persistence/cached-feed-record'
+import type { CachedFeedRecord } from '@/lib/persistence/feed/cached-feed-record'
 import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 

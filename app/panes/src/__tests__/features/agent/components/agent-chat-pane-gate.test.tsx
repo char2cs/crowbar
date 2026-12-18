@@ -12,11 +12,11 @@ import { createWorkspaceStore } from '@/features/workspace/stores/workspace-stor
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
-import { hostIdForWorkspace } from '@/lib/host-resolve'
-import { entityStore } from '@/core/entities/entity-store'
-import { getDB } from '@/lib/persistence/idb'
+import { hostIdForWorkspace } from '@/lib/host/host-resolve'
+import { entityStore } from '@/core/entities/entity/entity-store'
+import { getDB } from '@/lib/persistence/idb/idb'
 import { IDBFactory } from 'fake-indexeddb'
 import {
   hydrateHostPlacements,
@@ -48,7 +48,7 @@ vi.mock('@/features/agent/chat/agent-chat-view', () => ({
 }))
 
 import { AgentChatPaneGate } from '@/features/agent/components/agent-chat-pane-gate'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const WAITING = 'Opening this chat…'
 

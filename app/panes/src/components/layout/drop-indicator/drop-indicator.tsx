@@ -1,6 +1,6 @@
 import { forwardRef } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 import type { RowRect } from '@/components/tree-dnd/hit/row-rect'
 import type { DropMode } from '@/components/tree-dnd/policy/drop-mode'
 import type { DropLineBox } from './drop-line-box'

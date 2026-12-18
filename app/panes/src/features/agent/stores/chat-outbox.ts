@@ -1,14 +1,14 @@
-import { ApiError, isNotFoundError } from '@/lib/errors/api-error'
+import { ApiError, isNotFoundError } from '@/lib/errors/problem/api-error'
 import { report } from '@/lib/errors/report'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
-import { toastManager } from '@/lib/toast-manager'
+import { toastManager } from '@/lib/toast/toast-manager'
 import {
   retractPrompt,
   stopChat,
   submitAgentPrompt,
 } from '@/features/agent/api/agent-chat-commands'
 import { attachFeed } from '@/features/agent/stores/chat-feed'
-import { chatHostOf } from '@/lib/host-resolve'
+import { chatHostOf } from '@/lib/host/host-resolve'
 import { promptStashRegistry } from '@/features/agent/stores/prompt-stash-registry'
 import {
   addPromptStash,
@@ -21,9 +21,9 @@ import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
 import type { SubmitAgentPromptOptions } from '@/features/agent/api/submit-agent-prompt-options'
 import type { PromptMoment } from '@/features/agent/api/prompt-moment'
 import { clearStopping, markStopping } from '@/features/agent/stores/feed-folds'
-import { entityOf, entityStore, patchEntities } from '@/core/entities/entity-store'
-import type { EntityState } from '@/core/entities/entity-state'
-import { entityKey } from '@/core/stream/host-scope'
+import { entityOf, entityStore, patchEntities } from '@/core/entities/entity/entity-store'
+import type { EntityState } from '@/core/entities/entity/entity-state'
+import { entityKey } from '@/core/stream/scope/host-scope'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
 import {
   mayBeHeld,

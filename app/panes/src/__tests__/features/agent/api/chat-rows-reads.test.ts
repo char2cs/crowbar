@@ -5,7 +5,7 @@ vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a
 
 import { readOlderRows, readRow } from '@/features/agent/api/chat-rows-reads'
 import { PAGE_BYTES } from '@/features/agent/lib/feed-window'
-import { qualify } from '@/lib/host-path'
+import { qualify } from '@/lib/host/host-path'
 import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 
 beforeEach(() => {

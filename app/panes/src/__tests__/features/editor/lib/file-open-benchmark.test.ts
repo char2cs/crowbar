@@ -5,7 +5,7 @@ const { logger, frontendTrace } = vi.hoisted(() => ({
   frontendTrace: vi.fn(),
 }))
 vi.mock('@/features/editor/lib/logger', () => ({ logger }))
-vi.mock('@/lib/frontend-trace', () => ({ frontendTrace }))
+vi.mock('@/lib/diagnostic/frontend-trace', () => ({ frontendTrace }))
 
 import { fileOpenBenchmark } from '@/features/editor/lib/file-open-benchmark'
 

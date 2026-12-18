@@ -5,7 +5,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/features/panes/components/terminal-pane', () => ({
@@ -16,8 +16,8 @@ vi.mock('@/features/panes/components/terminal-pane', () => ({
     }),
 }))
 const platform = vi.hoisted(() => ({ mobile: true }))
-vi.mock('@/lib/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/platform')>()),
+vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

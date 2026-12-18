@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 
-import { saveWorkspaceLayout } from '@/lib/persistence/workspace-layout'
+import { saveWorkspaceLayout } from '@/lib/persistence/layout/workspace-layout'
 import { windowPaneStore, type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import {
   freshWindowPaneStore,
@@ -17,7 +17,7 @@ import {
   getOrCreateWorkspaceStore,
   destroyWorkspaceStore,
 } from '@/features/workspace/stores/workspace-store-registry'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 
 function lastSavedLayout(): WorkspaceLayout {

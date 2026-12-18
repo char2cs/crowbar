@@ -1,7 +1,7 @@
 import { create } from 'zustand'
-import type { PaneClient } from '@/sdk/pane-client'
-import type { SlotFooter } from '@/sdk/slot-footer'
-import type { SlotFooterState } from '@/sdk/slot-footer-state'
+import type { PaneClient } from '@/sdk/pane/pane-client'
+import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
+import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
 
 type FooterSource = Pick<
   PaneClient,

@@ -6,13 +6,13 @@ import {
 } from '@/features/files/lib/file-tree-handlers'
 import * as fileTreeApi from '@/features/files/lib/file-tree-api'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { toastManager } from '@/lib/toast-manager'
+import { toastManager } from '@/lib/toast/toast-manager'
 import {
   expectMigratingShown,
   migratingRefusal,
   watchToasts,
 } from '@/__tests__/__fixtures__/reports'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
@@ -30,7 +30,7 @@ vi.mock('@/features/files/lib/file-tree-api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/files/lib/file-tree-api')>()
   return { ...actual, copyFileNode }
 })
-vi.mock('@/lib/reveal-in-finder', () => ({ revealItemInFinder }))
+vi.mock('@/lib/native/reveal-in-finder', () => ({ revealItemInFinder }))
 vi.mock('@/lib/workspace/resolve-root-path', () => ({ workspaceRootPath }))
 
 const toastAdd = vi.spyOn(toastManager, 'add')

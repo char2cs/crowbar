@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 import { useInlineComboboxContext, useRequiredComboboxStore } from './context/inline-combobox-context'
 import { comboboxItemVariants } from './group/inline-combobox-item-variants'

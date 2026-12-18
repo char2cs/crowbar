@@ -7,7 +7,7 @@ const opened = vi.hoisted(() => ({
   inDefault: vi.fn(() => Promise.resolve()),
   inTab: vi.fn(() => Promise.resolve()),
 }))
-vi.mock('@/lib/workspace-link', () => ({
+vi.mock('@/lib/workspace/workspace-link', () => ({
   isWebLink: () => true,
   openWorkspaceLink: opened.inDefault,
   openWorkspaceLinkInBrowserTab: opened.inTab,

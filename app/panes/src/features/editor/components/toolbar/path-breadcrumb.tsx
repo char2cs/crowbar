@@ -3,7 +3,7 @@ import { CaretRight as ChevronRight } from '@phosphor-icons/react'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { Button } from '@/components/ui/button/button'
 import Tooltip from '@/components/ui/tooltip/tooltip'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { breadcrumbSegmentPath } from './breadcrumb-directory'
 
 interface PathBreadcrumbProps {

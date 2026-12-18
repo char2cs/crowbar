@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/external-open', () => ({ openExternalUrl: vi.fn(async () => {}) }))
+vi.mock('@/lib/native/external-open', () => ({ openExternalUrl: vi.fn(async () => {}) }))
 
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
-import { openExternalUrl } from '@/lib/external-open'
-import { IS_MAC } from '@/lib/platform'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
+import { openExternalUrl } from '@/lib/native/external-open'
+import { IS_MAC } from '@/lib/bridge/platform'
 import { toast } from '@/features/window/stores/toast-store'
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
@@ -19,8 +19,8 @@ import {
   projectOn as remoteProject,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 beforeEach(() => {
   resetHostWorld()

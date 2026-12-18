@@ -2,8 +2,8 @@ import { editor as monacoEditor, Uri } from 'monaco-editor/esm/vs/editor/editor.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const { readDocumentFromDisk } = vi.hoisted(() => ({ readDocumentFromDisk: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocumentFromDisk,
 }))
 
@@ -14,7 +14,7 @@ import {
   modelFor,
   toMonacoLocations,
 } from '@/features/editor/lsp/peek-models'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 const range = { start: { line: 1, character: 2 }, end: { line: 3, character: 4 } }
 const uriOf = (path: string) => documentUri(workspaceRef('ws-1', path))

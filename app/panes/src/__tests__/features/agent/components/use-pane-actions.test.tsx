@@ -18,14 +18,14 @@ import {
   toastErrorFn,
 } from '@/__tests__/__fixtures__/agent-chat-pane'
 import { createElement } from 'react'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { useKeymapStore } from '@/features/keymaps/stores/store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
 vi.mock(
-  '@/lib/platform',
+  '@/lib/bridge/platform',
   async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
 )
 

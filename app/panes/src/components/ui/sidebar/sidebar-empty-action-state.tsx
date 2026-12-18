@@ -2,7 +2,7 @@
 
 import type * as React from 'react'
 import { Button } from '@/components/ui/button/button'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const TONE_CLASS_NAMES = { neutral: undefined, error: 'text-destructive', success: 'text-success' }
 

@@ -2,7 +2,7 @@ import { documentForPath } from '@/features/editor/documents/document-for-path'
 import { openPreview } from '@/features/editor/documents/open-preview'
 import { resolveAssetPath } from '@/features/editor/lib/asset-data-url'
 import { toast } from '@/features/window/stores/toast-store'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 
 const LOCATION = /(?:[?#].*|(?::\d+){1,2})$/
 const SCHEME = /^[a-z][a-z\d+.-]*:/i

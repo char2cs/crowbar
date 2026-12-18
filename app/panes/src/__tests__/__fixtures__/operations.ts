@@ -1,7 +1,7 @@
-import { entityStore } from '@/core/entities/entity-store'
-import { entityKey } from '@/core/stream/host-scope'
+import { entityStore } from '@/core/entities/entity/entity-store'
+import { entityKey } from '@/core/stream/scope/host-scope'
 import { forgetLocalOperation, useLocalOperationsStore } from '@/lib/store/local-operations'
-import type { Operation } from '@/core/entities/operation'
+import type { Operation } from '@/core/entities/operation/operation'
 
 let v = 0
 

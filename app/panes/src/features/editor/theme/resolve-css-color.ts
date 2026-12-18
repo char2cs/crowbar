@@ -1,4 +1,4 @@
-import { cssColorToHex } from '@/lib/css-color'
+import { cssColorToHex } from '@/lib/styling/css-color'
 import type { SyntaxTokenKey } from '@/features/editor/theme/syntax-token-key'
 import { SYNTAX_TOKEN_KEYS } from '@/features/editor/theme/syntax-token-key'
 import type { TerminalAnsiKey } from '@/features/editor/theme/terminal-ansi-key'

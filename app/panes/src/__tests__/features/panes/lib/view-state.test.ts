@@ -1,7 +1,7 @@
 import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/features/panes/lib/release-closed-chat', () => ({

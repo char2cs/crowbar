@@ -1,8 +1,8 @@
-import type { ContextMenuItem } from '@/lib/context-menu-item'
-import { isDesktopApp } from '@/lib/tauri-runtime'
-import { showNativeContextMenu } from '@/lib/native-context-menu'
-import { canAskShellMenu, popShellMenu } from '@/sdk/shell-menu'
-import type { ShellMenuEntry } from '@/sdk/shell-menu-entry'
+import type { ContextMenuItem } from '@/lib/menu/context-menu-item'
+import { isDesktopApp } from '@/lib/native/tauri-runtime'
+import { showNativeContextMenu } from '@/lib/native/native-context-menu'
+import { canAskShellMenu, popShellMenu } from '@/sdk/shell/shell-menu'
+import type { ShellMenuEntry } from '@/sdk/shell/shell-menu-entry'
 
 export function hasNativeMenu(): boolean {
   return canAskShellMenu() || isDesktopApp()

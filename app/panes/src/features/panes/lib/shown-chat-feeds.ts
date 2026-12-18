@@ -2,7 +2,7 @@ import type { attachFeed } from '@/features/agent/stores/chat-feed'
 import { showingLayout } from '@/features/panes/lib/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
-import { subscribeHostResolution } from '@/lib/host-resolve'
+import { subscribeHostResolution } from '@/lib/host/host-resolve'
 import { feedHostOf } from '@/features/hosts/lib/host-resolve-cached'
 
 const held = new Map<string, () => void>()

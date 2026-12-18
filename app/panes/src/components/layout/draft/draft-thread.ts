@@ -9,7 +9,7 @@ import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/
 import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { uploadDraftFiles } from '@/features/agent/composer/lib/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/chat-outbox'
-import { chatSession } from '@/entries/chat-session'
+import { chatSession } from '@/entries/chat-pane/chat-session'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import type { DraftPrompt } from './draft-prompt'

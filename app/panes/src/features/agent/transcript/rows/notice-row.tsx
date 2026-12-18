@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button/button'
-import type { SlotNotice } from '@/sdk/slot-notice'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 
 interface ThreadNoticeProps {
   notice: SlotNotice

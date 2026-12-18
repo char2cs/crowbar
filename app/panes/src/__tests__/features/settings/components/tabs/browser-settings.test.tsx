@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   capabilities: vi.fn(),
   clearData: vi.fn(),
 }))
-vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
+vi.mock('@/lib/browser/browser-bridge', () => ({ browserApi: api }))
 
 const confirm = vi.hoisted(() => vi.fn())
 vi.mock('@/components/ui/primitive-dialog/primitive-dialog', () => ({ primitiveConfirm: confirm }))

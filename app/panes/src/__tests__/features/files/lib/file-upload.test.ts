@@ -5,14 +5,14 @@ const { createFileNode, writeDocument } = vi.hoisted(() => ({
   writeDocument: vi.fn(async (_ref: unknown, _content: string, _options: unknown) => {}),
 }))
 vi.mock('@/features/files/lib/file-tree-api', () => ({ createFileNode }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   writeDocument,
 }))
 
 import { pickAndUploadFiles } from '@/features/files/lib/file-upload'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 function pickerReturning(files: File[]) {
   return function (this: HTMLInputElement) {

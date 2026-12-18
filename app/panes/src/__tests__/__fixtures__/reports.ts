@@ -1,7 +1,7 @@
 import { expect, vi } from 'vitest'
-import { ApiError } from '@/lib/errors/api-error'
-import { toastManager } from '@/lib/toast-manager'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import { toastManager } from '@/lib/toast/toast-manager'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 const MIGRATING = 'Crowbar is upgrading its data (step 2 of 7)'
 

@@ -1,8 +1,8 @@
 import { vi } from 'vitest'
-import type { Channel } from '@/lib/ws/channel'
-import type { ChannelContext } from '@/lib/ws/channel-context'
-import type { WsHostPorts } from '@/lib/ws/ws-host-ports'
-import type { WsLike } from '@/lib/ws/ws-like'
+import type { Channel } from '@/lib/ws/channel/channel'
+import type { ChannelContext } from '@/lib/ws/channel/channel-context'
+import type { WsHostPorts } from '@/lib/ws/daemon/ws-host-ports'
+import type { WsLike } from '@/lib/ws/socket/ws-like'
 
 export function fakeSocket(readyState = 1): WsLike {
   return {

@@ -1,4 +1,4 @@
-import type { DocumentTarget } from '@/lib/api/documents'
+import type { DocumentTarget } from '@/lib/api/document/documents'
 import type { OpenDocumentOptions } from '@/features/editor/documents/open-document-options'
 
 export interface RevealTarget extends Pick<OpenDocumentOptions, 'paneId' | 'onRefused'> {

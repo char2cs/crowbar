@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { PanePosition } from '../types/pane-position'
-import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
+import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
 
 const LEFT = 'left'
 const RIGHT = 'right'

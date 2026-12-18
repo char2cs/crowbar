@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useFileExplorerSync } from '@/features/file-explorer/hooks/use-file-explorer-sync'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 function openEditor(path: string): void {
   const spec = { type: 'editor', doc: workspaceRef('ws-1', path), name: path } as const

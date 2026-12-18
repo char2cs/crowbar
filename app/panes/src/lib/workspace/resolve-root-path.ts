@@ -1,7 +1,7 @@
-import { readSelect, selectWorkspaces } from '@/core/entities/select'
-import { entityOf, entityStore } from '@/core/entities/entity-store'
-import { resolvedHostOf } from '@/lib/host-resolve'
-import { getWorkspaceScope } from '@/lib/workspace-scope'
+import { readSelect, selectWorkspaces } from '@/core/entities/selection/select'
+import { entityOf, entityStore } from '@/core/entities/entity/entity-store'
+import { resolvedHostOf } from '@/lib/host/host-resolve'
+import { getWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 
 function projectPath(projectId: string): string | undefined {
   const hostId = resolvedHostOf({ projectId })

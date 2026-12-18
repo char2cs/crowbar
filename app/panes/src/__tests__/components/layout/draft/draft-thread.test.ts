@@ -9,7 +9,7 @@ import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/lib/d
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { toastManager } from '@/lib/toast-manager'
+import { toastManager } from '@/lib/toast/toast-manager'
 
 const { sendPrompt, setChatPermissionLevel, uploadDraftFiles } = vi.hoisted(() => ({
   sendPrompt: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock('@/features/agent/stores/chat-outbox', () => ({ sendPrompt }))
 vi.mock('@/features/agent/api/agent-chat-commands', () => ({ setChatPermissionLevel }))
 vi.mock('@/features/agent/composer/lib/upload-draft-files', () => ({ uploadDraftFiles }))
 
-import { chatSession } from '@/entries/chat-session'
+import { chatSession } from '@/entries/chat-pane/chat-session'
 import {
   draftLanding,
   draftOfPane,

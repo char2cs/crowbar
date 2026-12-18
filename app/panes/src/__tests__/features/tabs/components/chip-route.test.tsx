@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ChipRoute } from '@/features/tabs/components/chip-route'
-import type { SlotChip } from '@/sdk/slot-chip'
+import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
 
 function chip(texts: string[]): SlotChip {
   return {

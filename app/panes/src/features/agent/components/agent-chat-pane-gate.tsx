@@ -6,7 +6,7 @@ import { DraftChatPane } from '@/features/agent/components/draft-chat-pane'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { useChatPaneHost } from '@/features/hosts/lib/host-resolve-cached'
-import { useHostUnavailable } from '@/lib/host-unavailability'
+import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
 
 export function AgentChatPaneGate(props: AgentChatPaneProps) {
   const { paneId, wsId } = props

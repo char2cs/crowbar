@@ -9,7 +9,7 @@ import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings
 import Section from '@/features/settings/components/settings-section'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import type { Settings } from '@/features/settings/types/settings'
-import { getBuildInfo } from '@/lib/build-info'
+import { getBuildInfo } from '@/lib/build/build-info'
 
 type BuildBadgeMode = Settings['buildBadgeOverride']
 

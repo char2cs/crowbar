@@ -5,7 +5,7 @@ vi.mock('@/features/window/stores/toast-store', () => ({ toast: { error: toastEr
 
 import { actionErrorMessage, toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import { report } from '@/lib/errors/report'
-import { toastManager } from '@/lib/toast-manager'
+import { toastManager } from '@/lib/toast/toast-manager'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   destroyHostRuntime,
@@ -14,10 +14,10 @@ import {
 } from '@/features/hosts/stores/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
-import { ApiError } from '@/lib/errors/api-error'
-import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
-import { hostIdForProject, hostIdForWorkspace } from '@/lib/host-resolve'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
+import { hostIdForProject, hostIdForWorkspace } from '@/lib/host/host-resolve'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
@@ -25,7 +25,7 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 import { markProjectsSynced } from '@/__tests__/__fixtures__/sidebar-entities'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { attachFeed } from '@/features/agent/stores/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { wsManager } from '@/core/stream/ws-manager'

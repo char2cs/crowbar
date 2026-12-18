@@ -4,7 +4,7 @@ import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfac
 import { sidebarSurfaceRoot } from '@/features/panes/lib/sidebar-surface'
 import { ChatColumnHeader } from '@/features/tabs/components/chat-column-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const LazyAgentChatPane = lazy(() => preloadAgentChatPane().then((pane) => ({ default: pane })))
 

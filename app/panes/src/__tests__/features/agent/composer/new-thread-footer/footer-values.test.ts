@@ -8,7 +8,7 @@ import {
   useFooterValues,
   visibleFields,
 } from '@/features/agent/composer/new-thread-footer/footer-values'
-import type { SlotField } from '@/sdk/slot-field'
+import type { SlotField } from '@/sdk/slot/field/slot-field'
 
 const field = (over: Partial<SlotField> & Pick<SlotField, 'id' | 'kind'>): SlotField => ({
   label: over.id,

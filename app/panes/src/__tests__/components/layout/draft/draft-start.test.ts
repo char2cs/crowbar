@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { startDraftThread } from '@/components/layout/draft/draft-start'
-import { getWorkspaceScope } from '@/lib/workspace-scope'
+import { getWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 
 const calls = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -8,7 +8,7 @@ const calls = vi.hoisted(() => ({
   readUnreadHostProviders: vi.fn(),
 }))
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: calls.apiFetch }))
-vi.mock('@/lib/host-resolve', () => ({ hostIdForProject: () => 'local' }))
+vi.mock('@/lib/host/host-resolve', () => ({ hostIdForProject: () => 'local' }))
 vi.mock('@/components/layout/action/thread-create', () => ({
   enabledProvider: calls.enabledProvider,
   readUnreadHostProviders: calls.readUnreadHostProviders,

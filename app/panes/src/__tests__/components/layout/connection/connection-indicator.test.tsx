@@ -11,7 +11,7 @@ import {
   reportChannelOpened,
   reportChannelClosed,
   reportMigrating,
-} from '@/lib/ws/connection-store'
+} from '@/lib/ws/connection/connection-store'
 import { ConnectionIndicator } from '@/components/layout/connection/connection-indicator'
 
 const SHOW_DELAY_MS = 500

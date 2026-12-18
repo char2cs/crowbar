@@ -2,17 +2,17 @@ import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store
 import type { BufferOwnershipState } from '@/features/panes/lib/buffer-ownership-state'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 const terminalKill = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
-vi.mock('@/lib/terminal-sessions', async (importOriginal) => ({
+vi.mock('@/lib/terminal/terminal-sessions', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   terminalKill,
 }))
 
 const browserClose = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
-vi.mock('@/lib/browser-bridge', () => ({
+vi.mock('@/lib/browser/browser-bridge', () => ({
   browserApi: { close: browserClose },
 }))
 
@@ -21,9 +21,9 @@ import { type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { releaseUnreferencedBuffers } from '@/features/panes/lib/buffer-release'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import { workspaceRef } from '@/lib/api/documents'
-import { toastManager } from '@/lib/toast-manager'
-import { ApiError } from '@/lib/errors/api-error'
+import { workspaceRef } from '@/lib/api/document/documents'
+import { toastManager } from '@/lib/toast/toast-manager'
+import { ApiError } from '@/lib/errors/problem/api-error'
 
 function killed(): string[] {
   return terminalKill.mock.calls.map(([connectionId]) => String(connectionId).replace(/^conn-/, ''))

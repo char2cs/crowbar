@@ -7,17 +7,17 @@ import {
   reconcileWorkspaceDocuments,
   syncBufferWithDisk,
 } from '@/features/workspace/lib/external-buffer-sync'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import { holdScope, onSignal, watchScope } from '@/core/stream/stream'
 import { report, reportBackground } from '@/lib/errors/report'
-import { useResolvedHost } from '@/lib/host-resolve'
+import { useResolvedHost } from '@/lib/host/host-resolve'
 import { useWorkspaceStore } from '../workspace-context'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-import { isNotFoundError } from '@/lib/errors/api-error'
+import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import type { WorkspaceFileTreeOptions } from '@/features/workspace/types/workspace-file-tree-options'
 import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import type { AppFile } from '@/features/file-system/types/app-file'
-import type { Problem } from '@/lib/errors/problem'
+import type { Problem } from '@/lib/errors/problem/problem'
 
 const IDLE = 'idle'
 const LOADING = 'loading'

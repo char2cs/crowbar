@@ -1,6 +1,6 @@
 import { Separator as SeparatorPrimitive } from '@base-ui/react/separator'
 import type React from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 export function Separator({
   className,

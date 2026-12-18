@@ -8,7 +8,7 @@ import {
 import type { Snapshot } from '@/features/panes/types/snapshot'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 
 function snapshotOf(buffers: object[], panes: Record<string, object>): Snapshot {

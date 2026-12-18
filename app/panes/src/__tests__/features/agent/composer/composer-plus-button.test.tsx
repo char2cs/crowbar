@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComposerPlusButton } from '@/features/agent/composer/composer-plus-button'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
-import type { SlotComposerAction } from '@/sdk/slot-composer-action'
+import type { SlotComposerAction } from '@/sdk/slot/composer/slot-composer-action'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/platform')>()),
+vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

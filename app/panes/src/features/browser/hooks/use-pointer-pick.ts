@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { report } from '@/lib/errors/report'
-import { browserApi } from '@/lib/browser-bridge'
+import { browserApi } from '@/lib/browser/browser-bridge'
 import { toast } from '@/features/window/stores/toast-store'
 import { cancelPick, formatPointer, pickPointer } from '@/features/browser/lib/pointer'
 

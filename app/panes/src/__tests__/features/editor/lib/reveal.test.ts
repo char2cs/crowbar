@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 const { readDisk } = vi.hoisted(() => ({ readDisk: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument: async (target: DocumentTarget) => {
     const ref = 'absolutePath' in target ? { authority: 'host', path: target.absolutePath } : target
     return { ref, text: await readDisk(ref) }
@@ -24,7 +24,7 @@ import { documentUri } from '@/features/editor/documents/document-ref'
 import { revealInEditor } from '@/features/editor/lib/reveal'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { workspaceRef, type DocumentRef, type DocumentTarget } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef, type DocumentTarget } from '@/lib/api/document/documents'
 import { toast } from '@/features/window/stores/toast-store'
 
 function fakeEditor() {

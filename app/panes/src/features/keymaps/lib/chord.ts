@@ -1,4 +1,4 @@
-import { APPLE_KEYBOARD } from '@/lib/platform'
+import { APPLE_KEYBOARD } from '@/lib/bridge/platform'
 
 interface ParsedChord {
   mod: boolean

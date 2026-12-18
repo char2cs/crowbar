@@ -5,8 +5,8 @@ import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/chat-markdown-asset-provider'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
 import { resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 beforeEach(() => {
   resetHostWorld()

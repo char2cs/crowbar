@@ -9,7 +9,7 @@ import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
-vi.mock('@/lib/host-resolve', () => ({ useWorkspaceIsLocal: () => true }))
+vi.mock('@/lib/host/host-resolve', () => ({ useWorkspaceIsLocal: () => true }))
 vi.mock('@/features/files/lib/file-tree-handlers', () => ({ revealInFolder: vi.fn() }))
 
 function tab(id: string, extra: Partial<EditorContent> = {}): EditorContent {

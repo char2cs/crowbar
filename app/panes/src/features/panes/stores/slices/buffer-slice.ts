@@ -17,7 +17,7 @@ import { nanoid } from 'nanoid'
 import { report } from '@/lib/errors/report'
 import { browserTabName } from '@/features/browser/lib/browser-tab-name'
 import type { BufferActions } from './buffer-actions'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 
 const TERMINAL = 'terminal'
 const AUTO_EVICTION_PROTECTED = new Set<PaneContent['type']>([TERMINAL])

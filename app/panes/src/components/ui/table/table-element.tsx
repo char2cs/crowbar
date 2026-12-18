@@ -20,7 +20,7 @@ import {
   withHOC,
 } from 'platejs/react'
 
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 import { blockSelectionVariants } from '../block/block-selection'
 import { TableFloatingToolbar } from './toolbar/table-floating-toolbar'

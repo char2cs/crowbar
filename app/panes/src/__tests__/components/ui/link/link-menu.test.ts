@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/external-open', () => ({
+vi.mock('@/lib/native/external-open', () => ({
   openExternalUrl: vi.fn(async () => {}),
 }))
 
-import { openExternalUrl } from '@/lib/external-open'
+import { openExternalUrl } from '@/lib/native/external-open'
 import { handleMarkdownAnchorContextMenu } from '@/components/ui/link/link-menu'
 import { toast } from '@/features/window/stores/toast-store'
 

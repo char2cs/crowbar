@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority'
 import { buttonVariants } from '@/components/ui/button/button-variants'
 import type { DropdownTriggerVariant } from '@/components/ui/dropdown/dropdown-trigger-variant'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const DEFAULT_VARIANT = 'default'
 

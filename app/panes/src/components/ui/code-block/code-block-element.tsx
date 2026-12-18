@@ -8,7 +8,7 @@ import { type TCodeBlockElement, NodeApi } from 'platejs'
 import { type PlateElementProps, PlateElement } from 'platejs/react'
 
 import { Button } from '@/components/ui/button/button'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { useRedecorateWhenGrammarReady } from '@/components/editor/plugins/code-block/use-redecorate-when-grammar-ready'
 
 import { MermaidCodeBlock } from '@/features/editor/markdown/plate/mermaid-code-block'

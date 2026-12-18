@@ -5,7 +5,7 @@ import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/row-virtualizer'
 import { TranscriptRows } from '@/features/agent/transcript/transcript-rows'
-import type { SlotNotice } from '@/sdk/slot-notice'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 
 beforeEach(() => chatStore.setState({ feeds: {}, outbox: {}, expanded: {} }))
 

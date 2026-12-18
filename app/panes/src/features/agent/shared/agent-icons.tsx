@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const ICON_SIZES = {
   small: 12,

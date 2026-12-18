@@ -9,8 +9,8 @@ import { SIDEBAR_FILE_ROW_HEIGHT } from '@/components/sidebar/row/sidebar-file-r
 vi.mock('@/features/file-system/controllers/platform', () => ({
   readDirectory: vi.fn(async () => []),
 }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument: vi.fn(async (ref: unknown) => ({ ref, text: '' })),
 }))
 

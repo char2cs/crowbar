@@ -1,5 +1,5 @@
-import { entityOf, entityStore } from '@/core/entities/entity-store'
-import { chatHostOf, resolvedHostOf } from '@/lib/host-resolve'
+import { entityOf, entityStore } from '@/core/entities/entity/entity-store'
+import { chatHostOf, resolvedHostOf } from '@/lib/host/host-resolve'
 import { resolveChatWorkspaceId } from '@/features/panes/lib/pane-chat-workspace'
 
 export function resolveChatProjectId(chatId: string, workspaceHint?: string | null): string | null {

@@ -4,7 +4,7 @@ import {
   chatValueToMarkdown,
 } from '@/features/agent/composer/plate/chat-composer-serialization'
 import { blankParagraph } from '@/features/agent/composer/plate/chat-composer-structure'
-import { readLocal, removeLocal, writeLocal } from '@/lib/local-storage'
+import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-storage'
 
 interface DraftBox {
   read: () => string

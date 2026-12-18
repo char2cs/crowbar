@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { entityStore, type EntityState } from '@/core/entities/entity-store'
+import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import type { HomeWorkspaceState } from '@/features/workspace/types/home-workspace-state'
 
 const UNRESOLVED: HomeWorkspaceState = {

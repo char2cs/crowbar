@@ -1,13 +1,13 @@
 import { hostFailureKind } from '@/lib/api/errors'
 import { hostFailureReporting } from '@/lib/errors/host-failure-reporting'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { OperationFailedError } from '@/lib/errors/operation-failed-error'
-import { problemOf } from '@/lib/errors/problem'
-import type { ProblemCode } from '@/lib/errors/problem-code'
+import { problemOf } from '@/lib/errors/problem/problem'
+import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 import { UnreachableError } from '@/lib/errors/unreachable-error'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-import { toastManager } from '@/lib/toast-manager'
-import { reportDaemonRefusal } from '@/lib/ws/connection-store'
+import { toastManager } from '@/lib/toast/toast-manager'
+import { reportDaemonRefusal } from '@/lib/ws/connection/connection-store'
 
 interface BackgroundContext {
   action: string

@@ -7,7 +7,7 @@ import {
   subscribeHostStatuses,
 } from '@/features/hosts/stores/host-runtime-registry'
 import { registerHostFailureReporting } from '@/lib/errors/host-failure-reporting'
-import { registerHostSources } from '@/lib/host-sources'
+import { registerHostSources } from '@/lib/host/host-sources'
 
 export function installHostHooks(): void {
   registerHostSources({

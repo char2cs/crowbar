@@ -29,7 +29,7 @@ vi.mock('@tauri-apps/api/webview', () => ({
   getCurrentWebview: () => ({ onDragDropEvent }),
 }))
 
-vi.mock('@/lib/tauri-runtime', () => ({ isTauri: isTauriMock }))
+vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri: isTauriMock }))
 
 function containerRefWithRect(r: DOMRect): RefObject<HTMLElement | null> {
   const el = document.createElement('div')

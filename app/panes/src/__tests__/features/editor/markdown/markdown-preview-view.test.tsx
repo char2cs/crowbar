@@ -9,13 +9,13 @@ const { openPreview, exists, openWorkspaceLinkInBrowserTab } = vi.hoisted(() => 
 }))
 vi.mock('@/features/editor/documents/open-preview', () => ({ openPreview }))
 vi.mock('@/features/file-system/controllers/platform', () => ({ exists }))
-vi.mock('@/lib/workspace-link', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/workspace-link')>()),
+vi.mock('@/lib/workspace/workspace-link', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/workspace/workspace-link')>()),
   openWorkspaceLinkInBrowserTab,
 }))
 
 import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview-view'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 const DOC = workspaceRef('ws-1', 'docs/index.md')
 

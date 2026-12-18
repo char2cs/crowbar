@@ -1,4 +1,4 @@
-import { splitHostPath, type HostPath } from '@/lib/host-path'
+import { splitHostPath, type HostPath } from '@/lib/host/host-path'
 
 export function routeToHost(path: string, hostId?: string): HostPath {
   const routed = splitHostPath(path)

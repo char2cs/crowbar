@@ -39,17 +39,17 @@ import {
   defaultProvider,
   providerCanStartOnTerminal,
 } from '@/features/agent/api/agent-providers-api'
-import { IS_MOBILE } from '@/lib/platform'
+import { IS_MOBILE } from '@/lib/bridge/platform'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
 import { useDraftFit } from '@/features/agent/hooks/use-draft-fit'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import { refusal } from '@/features/agent/stores/lib/outbox'
-import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
+import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
-import { fileNameOf } from '@/lib/desktop-file-upload'
-import { isImeKey } from '@/lib/is-ime-key'
+import { fileNameOf } from '@/lib/bridge/desktop-file-upload'
+import { isImeKey } from '@/lib/keyboard/is-ime-key'
 
 interface DraftChatPaneProps {
   paneId: string

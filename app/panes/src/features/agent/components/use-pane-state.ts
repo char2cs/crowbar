@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
-import { selectRunnerChat, useSelect } from '@/core/entities/select'
+import { selectRunnerChat, useSelect } from '@/core/entities/selection/select'
 import { isBlankChat, useComposerFacts } from '@/features/agent/chat/use-composer-facts'
 import type { AgentChatPaneBodyProps } from '@/features/agent/components/agent-chat-pane-body-props'
 import {

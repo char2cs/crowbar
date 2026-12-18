@@ -4,7 +4,7 @@ const { openDocument } = vi.hoisted(() => ({ openDocument: vi.fn(async () => {})
 vi.mock('@/features/editor/documents/open-document', () => ({ openDocument }))
 
 import { installPreviewOpener, openPreview } from '@/features/editor/documents/open-preview'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 const DOC = workspaceRef('ws1', 'src/a.ts')
 

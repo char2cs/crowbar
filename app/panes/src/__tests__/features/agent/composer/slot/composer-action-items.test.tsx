@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { composerActionItems } from '@/features/agent/composer/slot/composer-action-items'
-import type { SlotComposerAction } from '@/sdk/slot-composer-action'
+import type { SlotComposerAction } from '@/sdk/slot/composer/slot-composer-action'
 
 const ACTION: SlotComposerAction = {
   extensionId: 'draw',

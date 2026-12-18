@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface RepoAvatarImgProps {
   src: string

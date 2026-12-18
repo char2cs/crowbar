@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
-import { selectWorkspaces, useSelect } from '@/core/entities/select'
-import type { SelectState } from '@/core/entities/select-state'
+import { selectWorkspaces, useSelect } from '@/core/entities/selection/select'
+import type { SelectState } from '@/core/entities/selection/select-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { selectIsFocusedPaneEmpty } from '@/features/panes/lib/view-selectors'
 import {
@@ -10,7 +10,7 @@ import {
   useViewWorkspaceIds,
 } from '@/features/panes/hooks/use-chat-workspace-id'
 import { holdScope } from '@/core/stream/stream'
-import { useResolvedHost } from '@/lib/host-resolve'
+import { useResolvedHost } from '@/lib/host/host-resolve'
 import type { IdeShellWorkspaceRetention } from './ide-shell-workspace-retention'
 import type { IdeShellWorkspaceRetentionInput } from './ide-shell-workspace-retention-input'
 import { usePublishFocusedWorkspaceContext } from './use-publish-focused-workspace-context'

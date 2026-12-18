@@ -6,10 +6,10 @@ vi.mock('@/lib/api/fetch', async () => {
 })
 
 import { apiFetch } from '@/lib/api/fetch'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { exists, moveFile, readDirectory } from '@/features/file-system/controllers/platform'
-import { setWorkspaceScope } from '@/lib/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const mockFetch = apiFetch as ReturnType<typeof vi.fn>
 

@@ -1,4 +1,4 @@
-import { readLocal, writeLocal } from '@/lib/local-storage'
+import { readLocal, writeLocal } from '@/lib/persistence/local-storage'
 import type { ConsoleDock } from './console-dock'
 import { CONSOLE_MODE, type ConsoleMode } from './console-mode'
 

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { isTauri } = vi.hoisted(() => ({ isTauri: vi.fn(() => true) }))
-vi.mock('@/lib/tauri-runtime', () => ({ isTauri }))
+vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
 
 import { apiBaseFor, apiFetch, apiFetchRaw, apiUrl } from '@/lib/api/fetch'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { routeToHost } from '@/lib/api/host-route'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 

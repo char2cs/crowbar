@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getDB } from '@/lib/persistence/idb'
+import { getDB } from '@/lib/persistence/idb/idb'
 import {
   hydrateHostPlacements,
   startHostPlacementCache,

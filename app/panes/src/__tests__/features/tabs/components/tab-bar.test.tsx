@@ -57,7 +57,7 @@ afterEach(() => {
 })
 import * as fileTreeHandlers from '@/features/files/lib/file-tree-handlers'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,

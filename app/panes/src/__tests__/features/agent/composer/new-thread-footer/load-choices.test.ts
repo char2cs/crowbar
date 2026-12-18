@@ -3,7 +3,7 @@ import { loadChoices } from '@/features/agent/composer/new-thread-footer/load-ch
 
 const fetched = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: fetched.apiFetch }))
-vi.mock('@/lib/host-resolve', () => ({ hostIdForProject: () => 'local' }))
+vi.mock('@/lib/host/host-resolve', () => ({ hostIdForProject: () => 'local' }))
 
 const source = { extensionId: 'git', action: 'git.remote-branches', spaceId: 's1', folderId: 'f1' }
 

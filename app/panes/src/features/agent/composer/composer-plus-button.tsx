@@ -33,7 +33,7 @@ import { report, UNREACHED } from '@/lib/errors/report'
 import { toast } from '@/features/window/stores/toast-store'
 import { NativePlusMenuSheet } from '@/features/agent/composer/native-plus-menu-sheet'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import { IS_MOBILE } from '@/lib/platform'
+import { IS_MOBILE } from '@/lib/bridge/platform'
 import { composerActionItems } from '@/features/agent/composer/slot/composer-action-items'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 

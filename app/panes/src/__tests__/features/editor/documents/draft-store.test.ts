@@ -4,8 +4,8 @@ import { documentUri } from '@/features/editor/documents/document-ref'
 import { clearDraft, loadDrafts, putDrafts } from '@/features/editor/documents/draft-store'
 import { loadEditorHost, type EditorHost } from '@/features/editor/host/editor-host'
 import { QUIET_PERIOD_MS } from '@/features/editor/lib/buffer-save'
-import { workspaceRef } from '@/lib/api/documents'
-import { toastManager } from '@/lib/toast-manager'
+import { workspaceRef } from '@/lib/api/document/documents'
+import { toastManager } from '@/lib/toast/toast-manager'
 import { abortDuring, watchUnhandled } from '@/__tests__/__fixtures__/aborted-write'
 
 const DOC = workspaceRef('ws-drafts', 'notes.md')

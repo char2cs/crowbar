@@ -15,7 +15,7 @@ fi
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
-cp "$panes"/src/sdk/*.ts "$stage"
+cp -r "$panes"/src/sdk/. "$stage"
 cp "$here/index.ts" "$here/package.json" "$here/tsconfig.json" "$stage"
 (cd "$panes" && bunx tsc -p "$stage/tsconfig.json")
 (cd "$stage" && npm pack --silent --pack-destination "$stage" >/dev/null)

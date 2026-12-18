@@ -9,7 +9,7 @@ import { CaretDownIcon } from '@phosphor-icons/react'
 
 import { tooltipContentPrimary } from '@/components/ui/tooltip/tooltip'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const DEFAULT = 'default'
 const TOOLTIP_SIDE_OFFSET = 4

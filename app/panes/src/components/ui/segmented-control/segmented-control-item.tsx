@@ -5,7 +5,7 @@ import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import { SegmentedControlContext } from '@/components/ui/segmented-control/segmented-control-context'
 import type { SegmentedControlSize } from '@/components/ui/segmented-control/segmented-control-size'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const BUTTON = 'button'
 

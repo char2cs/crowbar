@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Route } from '@/routes/_shell/ide/$projectId/$repoId/$wsId'
-import { putLocalOperation } from '@/core/entities/operations'
+import { putLocalOperation } from '@/core/entities/operation/list/operations'
 import { resetOperations } from '@/__tests__/__fixtures__/operations'
 import {
   markProjectsSynced,

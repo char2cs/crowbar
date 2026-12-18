@@ -4,7 +4,7 @@ import {
   ThreadNoticesProvider,
   useThreadNotices,
 } from '@/features/agent/transcript/rows/thread-notices-provider'
-import type { SlotNotice } from '@/sdk/slot-notice'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 
 const notice = (action?: string): SlotNotice => ({
   extensionId: 'git',

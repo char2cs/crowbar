@@ -13,7 +13,7 @@ import { attachSheetFiles, LIMIT_MB, summarize } from '@/features/agent/composer
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/lib/staged'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
-import { IS_MOBILE } from '@/lib/platform'
+import { IS_MOBILE } from '@/lib/bridge/platform'
 
 const CLOSE_ICON_SIZE = 13
 const FILES_TYPE = 'Files'

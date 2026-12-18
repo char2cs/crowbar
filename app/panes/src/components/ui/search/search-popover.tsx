@@ -8,7 +8,7 @@ import {
 import type { ReactNode, RefObject } from 'react'
 import { Button } from '@/components/ui/button/button'
 import { Input } from '@/components/ui/input/input'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface SearchToggleOption {
   id: string

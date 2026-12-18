@@ -1,4 +1,4 @@
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import type { DocumentListener } from '@/features/editor/documents/document-listener'
 import type { IModelLike } from '@/features/editor/documents/i-model-like'

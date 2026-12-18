@@ -202,7 +202,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/lib/host-path.ts', 'src/lib/project-url.ts', 'src/lib/workspace-scope-url.ts'],
+    files: ['src/lib/host/host-path.ts', 'src/lib/project/project-url.ts', 'src/lib/workspace/scope/workspace-scope-url.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -232,12 +232,12 @@ export default tseslint.config(
   },
   {
     files: [
-      'src/lib/tauri-runtime.ts',
-      'src/lib/native-context-menu.ts',
-      'src/lib/ws/tauri-web-socket.ts',
-      'src/lib/native-dialog.ts',
-      'src/lib/external-open.ts',
-      'src/lib/browser-bridge.ts',
+      'src/lib/native/tauri-runtime.ts',
+      'src/lib/native/native-context-menu.ts',
+      'src/lib/ws/socket/tauri-web-socket.ts',
+      'src/lib/native/native-dialog.ts',
+      'src/lib/native/external-open.ts',
+      'src/lib/browser/browser-bridge.ts',
       'src/features/window/native-chrome/native-chrome-bridge.ts',
     ],
     rules: {

@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import type { OpenDocumentModel } from '@/features/editor/documents/open-document-model'
 
 describe('OpenDocumentModel', () => {

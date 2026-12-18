@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newBuffer } from '@/features/panes/stores/slices/new-buffer'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'
 
 const source = workspaceRef('w1', '/docs/a.md')

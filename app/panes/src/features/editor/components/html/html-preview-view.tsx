@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { readDocument, type DocumentRef } from '@/lib/api/documents'
+import { readDocument, type DocumentRef } from '@/lib/api/document/documents'
 import { HOST_AUTHORITY, siblingRef } from '@/features/editor/documents/document-ref'
 import { mimeForPath, toDataUrl } from '@/features/editor/lib/asset-data-url'
 import { buildHostPreviewDocument, buildHtmlPreviewDocument } from './html-preview-document'

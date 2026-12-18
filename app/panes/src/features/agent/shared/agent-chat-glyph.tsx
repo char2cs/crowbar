@@ -1,6 +1,6 @@
 import { ChatGlyph } from '@/components/ui/chat/chat-glyph'
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface AgentChatGlyphProps {
   providerIcon: string

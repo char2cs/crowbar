@@ -3,7 +3,7 @@ import { immer } from 'zustand/middleware/immer'
 import type { WindowPaneState } from './window-pane-state'
 import { createPaneSlice } from './slices/pane-slice'
 import { createBufferSlice } from './slices/buffer-slice'
-import { saveWorkspaceLayout } from '@/lib/persistence/workspace-layout'
+import { saveWorkspaceLayout } from '@/lib/persistence/layout/workspace-layout'
 import { toPersistedBuffers } from '@/features/panes/lib/persisted-layout'
 import { viewIntegrityViolations } from '@/features/panes/lib/view-integrity'
 

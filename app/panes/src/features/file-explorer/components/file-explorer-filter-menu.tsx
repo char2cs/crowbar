@@ -6,7 +6,7 @@ import type { Settings } from '@/features/settings/types/settings'
 import { Button } from '@/components/ui/button/button'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import type { MenuItem } from '@/components/ui/context-menu/menu-item'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 type FilterSetting = keyof Pick<
   Settings,

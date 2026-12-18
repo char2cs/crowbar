@@ -13,7 +13,7 @@ import {
 } from '@/__tests__/__fixtures__/remote-host'
 import { toast } from '@/features/window/stores/toast-store'
 import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
-import type * as api from '@/lib/api'
+import type * as api from '@/lib/project/api'
 import * as agentApi from '@/features/agent/api/agent-chat-commands'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
 import { resetEntities, seedHome, seedHomeTree } from '@/__tests__/__fixtures__/sidebar-entities'
@@ -26,7 +26,7 @@ vi.mock('@/features/agent/api/agent-chat-commands', async (importOriginal) => ({
 vi.spyOn(toast, 'error').mockImplementation(() => '')
 vi.spyOn(toast, 'success').mockImplementation(() => '')
 
-vi.mock('@/lib/api', async (importOriginal) => ({
+vi.mock('@/lib/project/api', async (importOriginal) => ({
   ...(await importOriginal<typeof api>()),
 }))
 

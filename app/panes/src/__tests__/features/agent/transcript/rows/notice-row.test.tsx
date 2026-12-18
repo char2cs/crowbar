@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { NoticeRow } from '@/features/agent/transcript/rows/notice-row'
-import type { SlotNotice } from '@/sdk/slot-notice'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 
 const base: SlotNotice = { extensionId: 'git', text: 'Becoming a branch', tone: 'muted' }
 

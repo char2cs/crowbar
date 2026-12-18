@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import { entityStore } from '@/core/entities/entity-store'
-import { hostScope } from '@/core/stream/host-scope'
+import { entityStore } from '@/core/entities/entity/entity-store'
+import { hostScope } from '@/core/stream/scope/host-scope'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
@@ -9,7 +9,7 @@ import {
   subscribeHostResolution,
   useChatHost,
   useResolvedHost,
-} from '@/lib/host-resolve'
+} from '@/lib/host/host-resolve'
 import { persistedHostOf } from '@/features/hosts/lib/host-placements'
 
 function cachedHost(wsId: string, chatId: string): string | null {

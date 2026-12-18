@@ -5,8 +5,8 @@ import {
   specWorkspaceId,
 } from '@/features/panes/stores/slices/find-open-buffer'
 import { newBuffer } from '@/features/panes/stores/slices/new-buffer'
-import { workspaceRef } from '@/lib/api/documents'
-import type { DocumentRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'
 
 const doc = workspaceRef('w1', '/a.ts')

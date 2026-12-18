@@ -8,7 +8,7 @@ import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-r
 import type { ActiveBufferInfo } from '@/features/editor/lib/active-buffer-info'
 import type { PaneSwitchManager } from '@/features/editor/lib/pane-switch-manager'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 interface TestState {
   activeBufferId: string | null

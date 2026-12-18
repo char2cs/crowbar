@@ -1,6 +1,6 @@
 import { addPluginListener, invoke, type PluginListener } from '@tauri-apps/api/core'
-import { isTauri } from '@/lib/tauri-runtime'
-import { IS_MOBILE } from '@/lib/platform'
+import { isTauri } from '@/lib/native/tauri-runtime'
+import { IS_MOBILE } from '@/lib/bridge/platform'
 import type { NativeChrome } from '@/features/window/native-chrome/types/native-chrome'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import type { NativeHostsSettings } from '@/features/window/native-chrome/types/native-hosts-settings'

@@ -20,8 +20,8 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
 }))
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/platform')>()),
+vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

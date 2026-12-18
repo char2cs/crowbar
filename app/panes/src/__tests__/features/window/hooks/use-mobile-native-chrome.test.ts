@@ -20,7 +20,7 @@ import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { useSettingsStore } from '@/features/settings/store'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 const describeButtons = (list: ChromeButton[] | undefined) =>
   list?.map((b) => `${b.side}:${b.id}:${b.enabled}`)

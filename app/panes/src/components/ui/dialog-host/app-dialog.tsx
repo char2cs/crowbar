@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button/button'
 import { Dialog, DialogPortal } from '@/components/ui/dialog/dialog'
 import { DialogBackdrop } from '@/components/ui/primitive-dialog/dialog-backdrop'
 import { DialogViewport } from '@/components/ui/primitive-dialog/dialog-viewport'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const MEDIUM = 'md'
 const ICON_SIZE = 16

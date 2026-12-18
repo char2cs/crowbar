@@ -2,7 +2,7 @@
 
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import * as React from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 export function Tabs({ className, ...props }: TabsPrimitive.Root.Props): React.ReactElement {
   return (

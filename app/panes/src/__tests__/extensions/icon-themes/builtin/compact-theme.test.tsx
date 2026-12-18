@@ -6,12 +6,11 @@ describe('compactIconTheme', () => {
     expect(compactIconTheme.id).toBe('compact')
   })
 
-  it.each([
-    [true, false],
-    [true, true],
-    [false, false],
-  ])('renders a component for isDir=%s isExpanded=%s', (isDir, isExpanded) => {
-    const result = compactIconTheme.getFileIcon('file.ts', isDir, isExpanded)
-    expect(result.component).toBeTruthy()
-  })
+  it.each([['folder'], ['folder-open'], ['file']] as const)(
+    'renders a component for kind=%s',
+    (kind) => {
+      const result = compactIconTheme.getFileIcon('file.ts', kind)
+      expect(result.component).toBeTruthy()
+    },
+  )
 })

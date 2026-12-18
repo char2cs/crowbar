@@ -10,9 +10,9 @@ import {
   placeRestoredPanesOnceSynced,
 } from '@/features/window/lib/hydrate'
 import { loadDrafts } from '@/features/editor/documents/draft-store'
-import { getDB } from '@/lib/persistence/idb'
-import { entityStore } from '@/core/entities/entity-store'
-import { WINDOW_LAYOUT_VERSION, loadWindowPaneLayout } from '@/lib/persistence/workspace-layout'
+import { getDB } from '@/lib/persistence/idb/idb'
+import { entityStore } from '@/core/entities/entity/entity-store'
+import { WINDOW_LAYOUT_VERSION, loadWindowPaneLayout } from '@/lib/persistence/layout/workspace-layout'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'

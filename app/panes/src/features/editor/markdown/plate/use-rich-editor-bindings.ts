@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import { documentRefOf, documentUri, refFromUri } from '@/features/editor/documents/document-ref'
 import {
   documentText,

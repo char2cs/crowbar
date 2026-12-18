@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as commands from '@/features/agent/api/agent-chat-commands'
 import { offeredCompact } from '@/features/agent/chat/lib/offered-compact'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import * as errors from '@/lib/errors/report'
 
 afterEach(() => vi.restoreAllMocks())

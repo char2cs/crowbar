@@ -1,4 +1,4 @@
-import type { ProblemCode } from '@/lib/errors/problem-code'
+import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 import type { PromptMoment } from '@/features/agent/api/prompt-moment'
 
 export interface OutboxItem {

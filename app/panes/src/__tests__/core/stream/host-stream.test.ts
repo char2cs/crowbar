@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostStream } from '@/core/stream/host-stream'
-import type { Frame } from '@/core/stream/frame'
-import type { ScopeKindHandler } from '@/core/stream/scope-kind-handler'
+import type { Frame } from '@/core/stream/frame/frame'
+import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
 
 const wire = vi.hoisted(() => {
   const state = {

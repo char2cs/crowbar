@@ -12,7 +12,7 @@ vi.mock('@/features/editor/documents/open-document', () => ({ openDocument }))
 import { FilePathBreadcrumb } from '@/features/editor/components/toolbar/file-path-breadcrumb'
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 describe('FilePathBreadcrumb', () => {
   beforeEach(() => {

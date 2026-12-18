@@ -1,5 +1,5 @@
-import { useHostResolved } from '@/lib/host-resolve'
-import { projectAssetURL, projectBase } from '@/lib/project-url'
+import { useHostResolved } from '@/lib/host/host-resolve'
+import { projectAssetURL, projectBase } from '@/lib/project/project-url'
 import { IconPopover } from './edit/icon-popover'
 import { ProjectIconMark } from './project-icon-mark'
 import type { ProjectIconSize } from './project-icon-size'

@@ -25,14 +25,14 @@ import { AgentEmptyDocument } from '@/features/agent/chat/agent-empty-document'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/lib/plus-menu'
 import { isMultiline } from '@/features/agent/composer/lib/handle-geometry'
-import { IS_MOBILE } from '@/lib/platform'
+import { IS_MOBILE } from '@/lib/bridge/platform'
 import { useAttachmentUpload } from '@/features/agent/composer/lib/use-attachment-upload'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/use-keyboard-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { AskItem } from '@/features/agent/stores/lib/ask-item'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface AgentComposerProps {
   wsId: string

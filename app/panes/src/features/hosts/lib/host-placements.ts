@@ -1,9 +1,9 @@
-import { entityStore, type EntityState } from '@/core/entities/entity-store'
-import { entityKey, splitHostKey } from '@/core/stream/host-scope'
+import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
+import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
 import { onHostRemoved } from '@/features/hosts/stores/host-config-store'
-import { commit, getDB } from '@/lib/persistence/idb'
-import type { PlacementRecord } from '@/lib/persistence/placement-record'
-import { WriteQueue } from '@/lib/persistence/write-queue'
+import { commit, getDB } from '@/lib/persistence/idb/idb'
+import type { PlacementRecord } from '@/lib/persistence/layout/placement-record'
+import { WriteQueue } from '@/lib/persistence/idb/write-queue'
 
 type Placed = PlacementRecord['kind']
 const KINDS: readonly Placed[] = ['workspace', 'chat']

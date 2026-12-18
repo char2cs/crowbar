@@ -18,7 +18,7 @@ import { EditorStatusActions } from '@/features/editor/components/toolbar/editor
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useSettingsStore } from '@/features/settings/store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 function preferencesButton(): HTMLElement {
   return screen.getAllByRole('button').at(-1) as HTMLElement

@@ -36,13 +36,13 @@ import {
   typeAndSend,
   unseededWorkspace,
 } from '@/__tests__/__fixtures__/agent-chat-pane'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 
 vi.mock(
-  '@/lib/platform',
+  '@/lib/bridge/platform',
   async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
 )
 

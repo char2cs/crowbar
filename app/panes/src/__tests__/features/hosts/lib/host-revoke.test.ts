@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: vi.fn() }))
 vi.mock('@/components/ui/primitive-dialog/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
-vi.mock('@/lib/remote-host-commands', () => ({
+vi.mock('@/lib/host/remote/remote-host-commands', () => ({
   forgetHostToken: vi.fn(),
   unregisterRemoteHost: vi.fn(),
 }))
@@ -12,8 +12,8 @@ import { revokeHost } from '@/features/hosts/lib/host-revoke'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 import { apiFetch } from '@/lib/api/fetch'
-import { forgetHostToken, unregisterRemoteHost } from '@/lib/remote-host-commands'
-import { ApiError } from '@/lib/errors/api-error'
+import { forgetHostToken, unregisterRemoteHost } from '@/lib/host/remote/remote-host-commands'
+import { ApiError } from '@/lib/errors/problem/api-error'
 
 const host: Host = {
   id: 'home-lab',

@@ -1,7 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 import type { NetState } from '../connection/net-state'
 import type { ReadoutLines } from './readout-lines'
 import { NET_INK, READOUT_SEGMENT, READOUT_SEPARATOR } from './face/readout-ink'

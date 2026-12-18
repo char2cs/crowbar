@@ -3,7 +3,7 @@
 import { Input as InputPrimitive } from '@base-ui/react/input'
 import type * as React from 'react'
 import type { InputProps } from '@/components/ui/input/input-props'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const SMALL = 'sm'
 const DEFAULT = 'default'

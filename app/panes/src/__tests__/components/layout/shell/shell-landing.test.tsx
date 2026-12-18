@@ -9,7 +9,7 @@ import {
   useParams,
 } from '@tanstack/react-router'
 import { ShellLanding } from '@/components/layout/shell/shell-landing'
-import { useProjectStore } from '@/core/entities/active-project'
+import { useProjectStore } from '@/core/entities/selection/active-project'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 import { projectDTO, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api/fetch'
-import { isNotFoundError } from '@/lib/errors/api-error'
-import { filesBaseForWorkspace } from '@/lib/workspace-scope-url'
+import { isNotFoundError } from '@/lib/errors/problem/api-error'
+import { filesBaseForWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
 import type { DirectoryEntry } from './directory-entry'
 
 interface FileTreeNode {

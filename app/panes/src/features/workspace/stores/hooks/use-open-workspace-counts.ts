@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useStore } from 'zustand'
-import { entityStore, type EntityState } from '@/core/entities/entity-store'
+import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import {
   getAllActiveWorkspaceIds,
   subscribeWorkspaceRegistry,

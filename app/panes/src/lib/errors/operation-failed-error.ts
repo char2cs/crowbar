@@ -1,4 +1,4 @@
-import type { Problem } from '@/lib/errors/problem'
+import type { Problem } from '@/lib/errors/problem/problem'
 
 export class OperationFailedError extends Error {
   readonly problem: Problem

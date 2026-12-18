@@ -2,7 +2,7 @@ import { act, render, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
-import { applyEntityFrame } from '@/core/entities/entity-store'
+import { applyEntityFrame } from '@/core/entities/entity/entity-store'
 import {
   limitResetsAt,
   useChatTelemetry,
