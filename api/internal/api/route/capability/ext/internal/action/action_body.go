@@ -1,4 +1,4 @@
-package ext
+package action
 
 import (
 	"encoding/json"

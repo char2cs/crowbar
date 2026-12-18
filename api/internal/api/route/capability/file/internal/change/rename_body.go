@@ -1,4 +1,4 @@
-package file
+package change
 
 type renameBody struct {
 	Path    string `json:"path"`

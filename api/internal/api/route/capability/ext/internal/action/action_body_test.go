@@ -1,4 +1,4 @@
-package ext_test
+package action_test
 
 import (
 	"net/http"

@@ -1,4 +1,4 @@
-package ext
+package action
 
 import "github.com/char2cs/crowbar/api/internal/app/model"
 

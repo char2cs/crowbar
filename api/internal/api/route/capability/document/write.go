@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/document/internal/view"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	access "github.com/char2cs/crowbar/api/internal/app/access/document"
 )
@@ -25,6 +26,6 @@ func writeHandler(writer Writer) gin.HandlerFunc {
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, viewOf(ref))
+		response.WriteQueryOK(c, view.Of(ref))
 	}
 }

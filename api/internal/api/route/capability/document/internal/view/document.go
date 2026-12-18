@@ -1,7 +1,7 @@
-package document
+package view
 
-type documentView struct {
-	refView
+type Document struct {
+	Ref
 	Content  string `json:"content"`
 	Encoding string `json:"encoding,omitempty"`
 }

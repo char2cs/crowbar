@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/file/internal/change"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
 )
@@ -12,7 +13,6 @@ import (
 const (
 	filesPath  = "/files"
 	treePath   = "/files/tree"
-	copyPath   = "/files/copy"
 	idParam    = "id"
 	pathQuery  = "path"
 	rootDir    = "."
@@ -21,9 +21,7 @@ const (
 )
 
 const (
-	pathRequiredMsg   = "path is required"
-	copyRequiredMsg   = "sourcePath and destPath are required"
-	renameRequiredMsg = "path and newPath are required"
+	pathRequiredMsg = "path is required"
 )
 
 func Register(
@@ -34,8 +32,7 @@ func Register(
 ) {
 	rg.GET(treePath, treeHandler(viewer))
 	rg.POST(filesPath, createHandler(maker))
-	rg.POST(copyPath, copyHandler(changer))
-	rg.PATCH(filesPath, renameHandler(changer))
+	change.Register(rg, changer)
 	rg.DELETE(filesPath, deleteHandler(changer))
 }
 

@@ -1,18 +1,71 @@
-package ext_test
+package action_test
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext/internal/action"
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
+
+type fakeActions struct {
+	result extui.ActionResult
+	err    error
+	got    extui.ActionRequest
+	calls  int
+}
+
+func (f *fakeActions) Action(
+	_ context.Context,
+	req extui.ActionRequest,
+) (
+	extui.ActionResult,
+	error,
+) {
+	f.got = req
+	f.calls++
+	return f.result, f.err
+}
+
+type harness struct {
+	actions *fakeActions
+	engine  *gin.Engine
+}
+
+func newHarness(
+	t *testing.T,
+) (
+	h harness,
+) {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	h = harness{actions: &fakeActions{}, engine: gin.New()}
+	action.Register(h.engine.Group("/v1"), h.actions)
+	return h
+}
+
+func (h harness) send(
+	t *testing.T,
+	method string,
+	target string,
+	body string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), method, "/v1"+target, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h.engine.ServeHTTP(rec, req)
+	return rec
+}
 
 func TestActionRunsAndAnswersOnTheSameResponse(t *testing.T) {
 	h := newHarness(t)

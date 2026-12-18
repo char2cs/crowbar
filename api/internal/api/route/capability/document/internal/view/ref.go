@@ -1,6 +1,6 @@
-package document
+package view
 
-type refView struct {
+type Ref struct {
 	Authority string `json:"authority"`
 	ThreadID  string `json:"workspaceId,omitempty"`
 	Path      string `json:"path"`

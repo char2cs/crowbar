@@ -1,4 +1,4 @@
-package ext
+package action
 
 import (
 	"github.com/gin-gonic/gin"
@@ -10,7 +10,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func action(
+const (
+	pathAction = "/ext/:id/action"
+	idParam    = "id"
+)
+
+func Register(
+	guarded *gin.RouterGroup,
+	actions Actions,
+) {
+	guarded.POST(pathAction, handler(actions))
+}
+
+func handler(
 	actions Actions,
 ) (
 	handler gin.HandlerFunc,
