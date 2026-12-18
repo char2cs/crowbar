@@ -43,10 +43,12 @@ func walkRoots(
 	err error,
 ) {
 	for _, root := range roots {
-		err = filepath.WalkDir(root, collector(root, accept, pruned, &paths))
+		var found []string
+		err = filepath.WalkDir(root, collector(root, accept, pruned, &found))
 		if err != nil {
 			return nil, fmt.Errorf("walk %s: %w", root, err)
 		}
+		paths = append(paths, withoutIgnored(root, found)...)
 	}
 	slices.Sort(paths)
 	return paths, nil
