@@ -6,7 +6,7 @@ import { useRender } from '@base-ui/react/use-render'
 import type * as React from 'react'
 import { SegmentedControlContext } from '@/components/ui/segmented-control-context'
 import type { SegmentedControlSize } from '@/components/ui/segmented-control-size'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const DIV = 'div'
 

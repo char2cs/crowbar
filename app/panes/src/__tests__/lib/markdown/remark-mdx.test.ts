@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import remarkMdx from '@/lib/stubs/remark-mdx'
+import remarkMdx from '@/lib/markdown/remark-mdx'
 
 describe('remark-mdx stub', () => {
   it.each([

@@ -2,7 +2,7 @@ import { DragOverlay } from '@dnd-kit/core'
 import { createPortal } from 'react-dom'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { LIFTED } from '@/components/layout/drag-ghost'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const GHOST_CLASS =
   'tab-drag-preview ui-font flex items-center gap-1.5 rounded-lg px-2 py-1 ui-text-xs'

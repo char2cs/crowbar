@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ContextMenuItem } from '@/lib/ui/context-menu-item'
+import type { ContextMenuItem } from '@/lib/menu/context-menu-item'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { showTerminalUrlMenu } from '@/features/terminal/lib/terminal-url-menu'

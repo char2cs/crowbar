@@ -5,7 +5,7 @@ import { useRender } from '@base-ui/react/use-render'
 import type React from 'react'
 import type { BadgeProps } from '@/components/ui/badge-props'
 import { badgeVariants } from '@/components/ui/badge-variants'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const SPAN = 'span'
 

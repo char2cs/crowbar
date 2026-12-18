@@ -5,7 +5,7 @@ import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { ProjectIconMark } from '@/components/layout/project-icon-mark'
 import { ROW_GLYPH_BOX, ROW_SUBLABEL } from '@/components/layout/workspace-row-base'
 import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface ChatThreadHeaderViewProps {
   model: ChatHeaderModel

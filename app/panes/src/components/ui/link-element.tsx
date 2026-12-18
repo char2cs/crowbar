@@ -6,10 +6,10 @@ import type { PlateElementProps } from 'platejs/react'
 import { getLinkAttributes } from '@platejs/link'
 import { PlateElement } from 'platejs/react'
 
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { handleMarkdownAnchorContextMenu } from '@/components/ui/link-menu'
 import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/file/markdown-link'
-import { inlineSuggestionVariants } from '@/lib/ui/suggestion'
+import { inlineSuggestionVariants } from '@/lib/styling/suggestion'
 
 interface FileLink {
   href: string | undefined

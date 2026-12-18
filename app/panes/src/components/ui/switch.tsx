@@ -2,7 +2,7 @@
 
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch'
 import type React from 'react'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface SwitchProps extends SwitchPrimitive.Root.Props {
   size?: 'sm' | 'default'

@@ -22,7 +22,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
-      'remark-mdx': path.resolve(import.meta.dirname, './src/lib/stubs/remark-mdx.ts'),
+      'remark-mdx': path.resolve(import.meta.dirname, './src/lib/markdown/remark-mdx.ts'),
     },
     dedupe: ['react', 'react-dom'],
   },

@@ -1,4 +1,4 @@
-import { cssColorToHex } from '@/lib/ui/css-color'
+import { cssColorToHex } from '@/lib/styling/css-color'
 
 export interface NativePalette {
   surface: string

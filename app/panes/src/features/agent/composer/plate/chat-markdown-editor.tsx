@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { layoutHeight } from '@/lib/ui/layout-size'
+import { layoutHeight } from '@/lib/styling/layout-size'
 import type { DragEvent, KeyboardEvent, RefObject } from 'react'
 import { NodeApi, PointApi, RangeApi, type Value } from 'platejs'
 import type { PlateEditor } from 'platejs/react'
@@ -28,7 +28,7 @@ import {
   createChatPastePlugin,
 } from '@/features/agent/composer/plate/chat-paste-plugin'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 import {
   keepDraft,

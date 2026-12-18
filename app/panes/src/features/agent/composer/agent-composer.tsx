@@ -32,7 +32,7 @@ import { useKeyboardTarget } from '@/features/agent/composer/use-keyboard-target
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { AskItem } from '@/features/agent/stores/lib/ask-item'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface AgentComposerProps {
   wsId: string

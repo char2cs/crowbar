@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { layoutHeight } from '@/lib/ui/layout-size'
+import { layoutHeight } from '@/lib/styling/layout-size'
 
 function box(rect: { width: number; height: number }, offsetWidth: number): HTMLElement {
   const el = document.createElement('div')

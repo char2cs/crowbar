@@ -5,7 +5,7 @@ import * as React from 'react'
 import { Combobox } from '@ariakit/react'
 import { useComposedRef } from 'platejs/react'
 
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 import { useInlineComboboxContext, useRequiredComboboxStore } from './inline-combobox-context'
 

@@ -1,5 +1,5 @@
 import type { HostDotState } from '@/features/hosts/types/host-dot-state'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const LABEL: Record<HostDotState, string> = {
   unknown: 'Status unknown',

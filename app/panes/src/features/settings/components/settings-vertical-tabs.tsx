@@ -5,7 +5,7 @@ import type { SettingsTabsProps } from '@/features/settings/components/settings-
 import type { SettingsTab } from '@/features/window/stores/settings-tab'
 import type { SettingsTabItem } from '@/features/settings/components/settings-tab-item'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface SettingsVerticalTabsProps extends SettingsTabsProps {
   panelIdForTab?: (tab: SettingsTab) => string

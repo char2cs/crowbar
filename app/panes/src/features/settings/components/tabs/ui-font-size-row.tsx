@@ -8,7 +8,7 @@ import {
   UI_FONT_SIZE_MIN,
   UI_FONT_SIZE_STEP,
 } from '@/features/settings/lib/ui-font-size'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 export function UiFontSizeRow() {
   const field = useSettingField('uiFontSize')

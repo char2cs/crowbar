@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { Button } from '@/components/ui/button'
 import { WithTooltip } from '@/components/ui/with-tooltip'
 import { useLiveText } from '@/features/agent/hooks/use-chat-feed'

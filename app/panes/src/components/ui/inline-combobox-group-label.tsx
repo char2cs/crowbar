@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 import { ComboboxGroupLabel } from '@ariakit/react'
 
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 export function InlineComboboxGroupLabel({
   className,

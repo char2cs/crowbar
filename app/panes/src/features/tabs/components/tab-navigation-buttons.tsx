@@ -1,7 +1,7 @@
 import { SidebarToggleIcon } from '@/components/ui/sidebar-toggle-icon'
 import React from 'react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface TabNavigationButtonsProps {
   isBottomPane: boolean

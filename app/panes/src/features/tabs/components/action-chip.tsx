@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
 import type { SlotSegment } from '@/sdk/slot/field/slot-segment'
 import type { SlotTone } from '@/sdk/slot/footer/slot-tone'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const CHIP_ICONS: Record<string, Icon> = {
   'git-branch': GitBranchIcon,

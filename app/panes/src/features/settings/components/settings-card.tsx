@@ -1,5 +1,5 @@
 import type React from 'react'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 
 interface SettingsCardProps {

@@ -2,7 +2,7 @@
 
 import { OTPField as OTPFieldPrimitive } from '@base-ui/react/otp-field'
 import type React from 'react'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 export function OtpField({
   className,

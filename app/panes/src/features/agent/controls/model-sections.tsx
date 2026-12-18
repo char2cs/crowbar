@@ -1,6 +1,6 @@
 import { ProviderIcon } from '@/components/ui/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
 import type { ProviderSection } from '@/features/agent/controls/provider-section'
 

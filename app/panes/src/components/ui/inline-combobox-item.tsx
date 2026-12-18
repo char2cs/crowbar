@@ -4,7 +4,7 @@ import * as React from 'react'
 
 import { type ComboboxItemProps, ComboboxItem } from '@ariakit/react'
 
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 import { useInlineComboboxContext, useRequiredComboboxStore } from './inline-combobox-context'
 import { comboboxItemVariants } from './inline-combobox-item-variants'

@@ -1,5 +1,5 @@
 import { CaretRight } from '@phosphor-icons/react'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const CARET_CLASS = 'size-2.5 text-muted-foreground transition-transform duration-150'
 const CARET_OPEN_CLASS = cn(CARET_CLASS, 'rotate-90')

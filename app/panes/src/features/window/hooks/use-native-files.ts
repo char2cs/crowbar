@@ -10,7 +10,7 @@ import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { preloadEditorFor } from '@/features/panes/lib/editor-surface-loader'
 import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
-import { useIconDataUris } from '@/lib/ui/icon-data-uri'
+import { useIconDataUris } from '@/lib/icon/icon-data-uri'
 import { report } from '@/lib/errors/report'
 import { useSettingsStore } from '@/features/settings/store'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'

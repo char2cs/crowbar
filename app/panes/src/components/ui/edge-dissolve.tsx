@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 type DissolveEdge = 'top' | 'bottom'
 

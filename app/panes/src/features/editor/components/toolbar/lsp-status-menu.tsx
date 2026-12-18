@@ -8,7 +8,7 @@ import { workspaceRef } from '@/lib/api/document/documents'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Dropdown } from '@/components/ui/dropdown'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { report } from '@/lib/errors/report'
 
 const BUTTON_TYPE = 'button'

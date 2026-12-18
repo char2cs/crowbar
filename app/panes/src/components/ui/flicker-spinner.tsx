@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type React from 'react'
 import { buildFlickerStrip } from '@/components/ui/flicker-strip'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const SPINNERS = Object.values(
   import.meta.glob('./spinners/*.svg', { eager: true, query: '?raw', import: 'default' }),

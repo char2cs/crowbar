@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { WithTooltip } from '@/components/ui/with-tooltip'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface TabOverflowMenuProps {
   scrollRef: RefObject<HTMLDivElement | null>

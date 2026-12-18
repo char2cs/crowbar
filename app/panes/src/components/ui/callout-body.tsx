@@ -1,6 +1,6 @@
 import * as React from 'react'
 
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 export function calloutClassName(className?: string) {
   return cn('my-1 flex rounded-sm bg-muted p-4 pl-3', className)

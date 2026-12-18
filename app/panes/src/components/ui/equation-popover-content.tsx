@@ -12,7 +12,7 @@ import { createPrimitiveComponent, useEditorRef, useElement, useReadOnly } from 
 
 import { Button } from '@/components/ui/button'
 import { PopoverContent } from '@/components/ui/popover'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const EquationInput = createPrimitiveComponent(TextareaAutosize)({
   propsHook: useEquationInput,

@@ -1,6 +1,6 @@
 import type * as TauriMenu from '@tauri-apps/api/menu'
 
-import type { ContextMenuItem } from '@/lib/ui/context-menu-item'
+import type { ContextMenuItem } from '@/lib/menu/context-menu-item'
 import { tauriInvoke } from '@/lib/native/tauri-runtime'
 
 type NativeMenuEntry = TauriMenu.MenuItem | TauriMenu.Submenu | TauriMenu.PredefinedMenuItem

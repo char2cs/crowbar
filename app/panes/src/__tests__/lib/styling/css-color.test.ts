@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cssColorToHex, withAlpha } from '@/lib/ui/css-color'
+import { cssColorToHex, withAlpha } from '@/lib/styling/css-color'
 
 describe('withAlpha', () => {
   it.each([

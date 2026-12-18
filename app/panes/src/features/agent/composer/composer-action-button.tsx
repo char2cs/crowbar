@@ -1,7 +1,7 @@
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { WithTooltip } from '@/components/ui/with-tooltip'
 import { QueueIcon, StopIcon, UpIcon } from '@/features/agent/shared/agent-icons'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const ICON_SIZE = 16
 const MODE = {

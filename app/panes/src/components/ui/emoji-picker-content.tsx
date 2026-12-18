@@ -6,7 +6,7 @@ import type { Emoji } from '@emoji-mart/data'
 import { type EmojiCategoryList, type GridRow, EmojiSettings } from '@platejs/emoji'
 import type { UseEmojiPickerType } from '@platejs/emoji/react'
 
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const EMOJI_FONT_FAMILY =
   '"Apple Color Emoji", "Segoe UI Emoji", NotoColorEmoji, "Noto Color Emoji", "Segoe UI Symbol", "Android Emoji", EmojiSymbols'

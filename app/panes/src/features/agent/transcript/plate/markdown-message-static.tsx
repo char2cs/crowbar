@@ -8,7 +8,7 @@ import { CHAT_PROSE_STYLE } from '@/features/agent/transcript/plate/chat-prose-s
 import { StreamingFenceContext } from '@/features/agent/transcript/plate/streaming-fence'
 import { openDiagramFence } from '@/features/agent/transcript/plate/streaming-markdown-parse'
 import { onGrammarReady, readyLanguageIds } from '@/features/editor/lib/shiki-grammars'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface MarkdownMessageStaticProps {
   children: string

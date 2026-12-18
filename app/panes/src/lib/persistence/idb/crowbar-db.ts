@@ -7,7 +7,7 @@ import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
 import type { CachedFeedRecord } from '@/lib/persistence/feed/cached-feed-record'
 import type { PlacementRecord } from '@/lib/persistence/layout/placement-record'
 import type { EditorDraft } from '@/lib/persistence/editor-draft'
-import type { SidebarUi } from '../types/sidebar-ui'
+import type { SidebarUi } from '../sidebar/sidebar-ui'
 import type { WorkspaceLayoutRecord } from '@/lib/persistence/layout/workspace-layout-record'
 
 interface CachedRecord<T> {

@@ -10,7 +10,7 @@ import { usePermissionLevel } from '@/features/agent/composer/use-permission-lev
 import { useModelPickerOpen } from '@/features/agent/controls/model-picker-open'
 import { UpDownIcon } from '@/features/agent/shared/agent-icons'
 import { isImeKey } from '@/lib/keyboard/is-ime-key'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 import {

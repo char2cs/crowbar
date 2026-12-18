@@ -5,7 +5,7 @@ import Section from '@/features/settings/components/settings-section'
 import { ProvidersListNotice } from '@/features/settings/components/tabs/providers-list-notice'
 import { SortableProviderList } from '@/features/settings/components/tabs/sortable-provider-list'
 import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 
 interface ProvidersSettingsViewProps {

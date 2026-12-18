@@ -11,7 +11,7 @@ import type { ChatPresentation } from '@/features/settings/lib/chat-presentation
 import { LazyXtermTerminal } from '@/features/terminal/components/lazy-xterm-terminal'
 import type { TerminalFocusHandle } from '@/features/terminal/components/terminal-focus-handle'
 import { TerminalKeyBar } from '@/features/terminal/components/terminal-key-bar'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 
 interface AgentTerminalSurfaceProps {

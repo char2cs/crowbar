@@ -1,5 +1,5 @@
 import { cva } from 'class-variance-authority'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { keybindingToDisplay } from '@/features/keymaps/lib/keybinding-display'
 import { IS_MAC } from '@/lib/bridge/platform'
 

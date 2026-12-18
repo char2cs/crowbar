@@ -3,7 +3,7 @@ import { FileExplorerIcon } from '@/features/file-explorer/components/file-explo
 import { commandGroup } from '@/features/agent/hooks/use-slash-catalog'
 import { positioned } from '@/features/agent/composer/lib/positioned'
 import type { PickerItem } from '@/features/agent/composer/picker-item'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 const GROUPS = ['Commands', 'Runs in the terminal', 'Skills']
 const FILE_ICON_SIZE = 14

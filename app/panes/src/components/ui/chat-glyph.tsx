@@ -1,6 +1,6 @@
 import { ChatsCircle } from '@phosphor-icons/react'
 import { ProviderIcon } from './provider-icon'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface ChatGlyphProps {
   svg: string

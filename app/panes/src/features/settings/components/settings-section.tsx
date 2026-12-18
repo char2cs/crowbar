@@ -2,7 +2,7 @@ import React from 'react'
 import { SettingsCard } from '@/features/settings/components/settings-card'
 import { useSettingsStore } from '@/features/settings/store'
 import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 
 type RowVisibilityReporter = (rowId: string, visible: boolean | null) => void

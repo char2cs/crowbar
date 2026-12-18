@@ -13,7 +13,7 @@ import { CHAT_PROSE_STYLE } from '@/features/agent/transcript/plate/chat-prose-s
 import { StreamingFenceContext } from '@/features/agent/transcript/plate/streaming-fence'
 import { applyStreamedValue } from '@/features/agent/transcript/plate/streaming-value-patch'
 import { markEnd, markStart } from '@/lib/perf/instrumentation'
-import { cn } from '@/lib/ui/class-names'
+import { cn } from '@/lib/styling/class-names'
 
 interface MarkdownMessageProps {
   children: string
