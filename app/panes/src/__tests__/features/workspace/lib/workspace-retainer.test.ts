@@ -41,7 +41,8 @@ describe('WorkspaceRetainer', () => {
     const retainer = new WorkspaceRetainer()
     retainer.observe(inputs(overrides))
 
-    expect(retainer.reconcile()).toEqual(expected)
+    retainer.reconcile()
+    expect(retainer.mountedIds()).toEqual(expected)
     expect(getAllActiveWorkspaceIds().sort()).toEqual(expected)
     expect(getActiveWorkspaceId()).toBe('a')
   })
@@ -52,7 +53,8 @@ describe('WorkspaceRetainer', () => {
     retainer.reconcile()
 
     retainer.observe(inputs({ active: 'a', existing: new Set(['a']) }))
-    expect(retainer.reconcile()).toEqual(['a'])
+    retainer.reconcile()
+    expect(retainer.mountedIds()).toEqual(['a'])
     expect(getAllActiveWorkspaceIds().sort()).toEqual(['a', 'b'])
 
     retainer.destroyPending()
@@ -65,7 +67,8 @@ describe('WorkspaceRetainer', () => {
     retainer.reconcile()
 
     retainer.observe(inputs({ active: 'a', paneIds: ['b'] }))
-    expect(retainer.reconcile()).toEqual(['a', 'b'])
+    retainer.reconcile()
+    expect(retainer.mountedIds()).toEqual(['a', 'b'])
   })
 
   it.each([
@@ -102,5 +105,18 @@ describe('WorkspaceRetainer', () => {
 
     expect(getAllActiveWorkspaceIds()).toEqual([])
     expect(getActiveWorkspaceId()).toBeNull()
+  })
+
+  it('notifies subscribers on reconcile until they unsubscribe', () => {
+    const retainer = new WorkspaceRetainer()
+    const listener = vi.fn()
+    const unsubscribe = retainer.subscribe(listener)
+    retainer.observe(inputs({ active: 'a' }))
+
+    retainer.reconcile()
+    unsubscribe()
+    retainer.reconcile()
+
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 })

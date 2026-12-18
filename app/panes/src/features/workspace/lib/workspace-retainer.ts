@@ -17,6 +17,17 @@ export class WorkspaceRetainer {
   private readonly retained = new Set<string>()
   private pendingDestroy: string[] = []
   private inputs = NO_INPUTS
+  private mounted: string[] = []
+  private readonly listeners = new Set<() => void>()
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  mountedIds = () => this.mounted
 
   observe(inputs: RetentionInputs) {
     this.inputs = inputs
@@ -26,7 +37,7 @@ export class WorkspaceRetainer {
     return this.retained.has(wsId)
   }
 
-  reconcile(): string[] {
+  reconcile() {
     const { active, paneIds } = this.inputs
     if (active) this.retained.add(active)
     for (const id of paneIds) this.retained.add(id)
@@ -35,7 +46,8 @@ export class WorkspaceRetainer {
     for (const id of plan.evict) this.evict(id)
     setActiveWorkspaceId(active)
     for (const id of plan.retain) getOrCreateWorkspaceStore(id)
-    return plan.retain
+    this.mounted = plan.retain
+    this.listeners.forEach((listener) => listener())
   }
 
   evictRequested(wsId: string) {

@@ -99,13 +99,13 @@ function useScoped<T>(scope: string, initial: T) {
 
 function useSlashMenu(scope: string) {
   const [open, setOpen] = useScoped(scope, false)
-  const [selected, setSelected] = useState(0)
+  const [chosen, setChosen] = useState(0)
   const [query, setQuery] = useState('')
   const leadingRef = useRef(false)
   const close = useCallback(() => setOpen(false), [setOpen])
   const openAtTop = useCallback(() => {
     setOpen(true)
-    setSelected(0)
+    setChosen(0)
   }, [setOpen])
   const noteQuery = useCallback(
     (slashQuery: string | null) => {
@@ -131,7 +131,7 @@ function useSlashMenu(scope: string) {
     },
     [close],
   )
-  return { open, selected, setSelected, query, noteQuery, close, reset, accept }
+  return { open, chosen, setChosen, query, noteQuery, close, reset, accept }
 }
 
 function useCatalogProbe(input: ProbeInput, scope: string) {
@@ -165,24 +165,22 @@ function useCatalogProbe(input: ProbeInput, scope: string) {
 function useSlashItems(
   state: SlashCatalogState,
   query: string,
-  selected: number,
-  setSelected: Dispatch<number | ((current: number) => number)>,
+  chosen: number,
+  setChosen: Dispatch<number>,
 ) {
   const items = useMemo(
     () => [...rankCatalog(state, query)].sort((a, b) => commandGroup(a) - commandGroup(b)),
     [state, query],
   )
 
-  const last = Math.max(0, items.length - 1)
-  if (selected > last) setSelected(last)
+  const selected = Math.min(chosen, Math.max(0, items.length - 1))
 
   const move = useCallback(
-    (direction: 1 | -1) =>
-      setSelected((current) => (current + direction + items.length) % items.length),
-    [items.length, setSelected],
+    (direction: 1 | -1) => setChosen((selected + direction + items.length) % items.length),
+    [selected, items.length, setChosen],
   )
 
-  return { items, move }
+  return { items, selected, move }
 }
 
 export function useSlashCatalog(options: SlashCatalogOptions) {
@@ -190,9 +188,9 @@ export function useSlashCatalog(options: SlashCatalogOptions) {
   const menu = useSlashMenu(scope)
   const state = useCatalogProbe({ ...options, open: menu.open }, scope)
 
-  const { items, move } = useSlashItems(state, menu.query, menu.selected, menu.setSelected)
+  const { items, selected, move } = useSlashItems(state, menu.query, menu.chosen, menu.setChosen)
   const total = state.state === READY ? state.catalog.items.length : 0
-  const highlighted = menu.open ? items[menu.selected] : undefined
+  const highlighted = menu.open ? items[selected] : undefined
 
   return {
     state,
@@ -200,7 +198,7 @@ export function useSlashCatalog(options: SlashCatalogOptions) {
     items,
     total,
     query: menu.query,
-    selected: menu.selected,
+    selected,
     highlighted,
     noteQuery: menu.noteQuery,
     close: menu.close,

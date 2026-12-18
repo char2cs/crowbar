@@ -256,6 +256,7 @@ describe('FlickerSpinner off-screen gating', () => {
     observer.report(visible)
 
     expect(stripOf(container).style.animationPlayState).toBe(state)
+    expect(stripOf(container).hasAttribute('data-running')).toBe(visible)
   })
 
   it('disconnects on unmount', () => {

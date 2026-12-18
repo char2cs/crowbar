@@ -1,35 +1,28 @@
-import { useEffect } from 'react'
-import { useFontSelection } from '@/features/settings/hooks/use-font-selection'
 import { Select, SelectContent } from '@/components/ui/select'
 import { SelectTrigger } from '@/components/ui/select-trigger'
 import { SelectValue } from '@/components/ui/select-value'
 import { SelectItem } from '@/components/ui/select-item'
+import type { useFontSelection } from '@/features/settings/hooks/use-font-selection'
 
 interface FontSelectorProps {
   value: string
+  fontOptions: ReturnType<typeof useFontSelection>['fontOptions']
   onChange: (fontFamily: string) => void
   className?: string
-  monospaceOnly?: boolean
 }
 
 export const FontSelector = ({
   value,
+  fontOptions,
   onChange,
   className = '',
-  monospaceOnly = false,
 }: FontSelectorProps) => {
-  const { resolvedValue, fontOptions } = useFontSelection(value, { monospaceOnly })
-
-  useEffect(() => {
-    if (value !== resolvedValue) onChange(resolvedValue)
-  }, [onChange, resolvedValue, value])
-
   const handleValueChange = (fontFamily: string | null) => {
     if (fontFamily) onChange(fontFamily)
   }
 
   return (
-    <Select items={fontOptions} value={resolvedValue} onValueChange={handleValueChange}>
+    <Select items={fontOptions} value={value} onValueChange={handleValueChange}>
       <SelectTrigger size="sm" className={className}>
         <SelectValue placeholder="Select font" />
       </SelectTrigger>

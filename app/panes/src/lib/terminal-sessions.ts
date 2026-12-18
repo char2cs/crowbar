@@ -41,5 +41,5 @@ export async function terminalKill(sessionId: string): Promise<void> {
 
 export async function terminalListLive(base: string): Promise<string[]> {
   const list = await apiFetch<SessionSummary[]>(base)
-  return list.filter((session) => session.status !== 'ended').map((session) => session.id)
+  return list.flatMap((session) => (session.status === 'ended' ? [] : [session.id]))
 }
