@@ -1,10 +1,10 @@
-import type { DiffScope } from '../types/diff-scope'
-import type { FileOutline } from '../types/file-outline'
-import type { HunkShape } from '../types/hunk-shape'
-import type { ReviewPatch } from '../types/review-patch'
-import type { SearchDiffOptions } from '../types/search-diff-options'
-import type { SearchDiffResult } from '../types/search-diff-result'
-import type { SearchHit } from '../types/search-hit'
+import type { DiffScope } from '@/review/file/diff-scope'
+import type { FileOutline } from '@/review/file/file-outline'
+import type { HunkShape } from '@/review/file/hunk-shape'
+import type { ReviewPatch } from '@/review/window/patch/review-patch'
+import type { SearchDiffOptions } from '@/review/search/model/search-diff-options'
+import type { SearchDiffResult } from '@/review/search/model/search-diff-result'
+import type { SearchHit } from '@/review/search/model/search-hit'
 import { callGit, GIT_ACTION } from './git-call'
 
 export const DIFF_VIEW = {

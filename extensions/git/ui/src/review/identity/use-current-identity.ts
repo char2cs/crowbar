@@ -1,0 +1,37 @@
+import { useEffect, useState } from 'react'
+import { getIdentity } from '@/review/api/identity-api'
+import { deliverRead } from '@/review/read/deliver-read'
+import { IdentityCache } from './identity-cache'
+import { foundSink } from '@/review/read/loaded-sink'
+import type { CurrentIdentity } from './current-identity'
+import type { IdentityDto } from './identity-dto'
+import type { ReadSink } from '@/review/read/read-sink'
+
+const identities = new IdentityCache(getIdentity)
+
+export function resolveIdentity(wsId: string): Promise<IdentityDto> {
+  return identities.resolve(wsId)
+}
+
+function followIdentity(wsId: string, sink: ReadSink<IdentityDto | null>): () => void {
+  const watch = { cancelled: false }
+  void deliverRead(identities.resolve(wsId), sink, watch)
+  return () => {
+    watch.cancelled = true
+  }
+}
+
+export function useCurrentIdentity(wsId: string): CurrentIdentity {
+  const [identity, setIdentity] = useState<IdentityDto | null>(() => identities.cached(wsId))
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setFailed(false)
+    return followIdentity(
+      wsId,
+      foundSink(setIdentity, () => setFailed(true)),
+    )
+  }, [wsId])
+
+  return { identity, failed }
+}

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { pageFromHash } from '@/route'
+import { pageFromHash } from './route'
 
 export type { PaneClient } from '@crowbar/pane-sdk'
 

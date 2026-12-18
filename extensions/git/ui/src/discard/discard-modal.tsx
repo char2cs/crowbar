@@ -8,10 +8,10 @@ import {
   discardTitle,
   dropBranchLabel,
   riskSummary,
-} from '@/discard/discard-copy'
-import type { DiscardRisk } from '@/discard/discard-risk'
-import { useDiscardRisk } from '@/discard/use-discard-risk'
-import { DISCARD_CONSENT } from '@/discard/work-at-risk'
+} from './discard-copy'
+import type { DiscardRisk } from '@/discard/risk/discard-risk'
+import { useDiscardRisk } from './use-discard-risk'
+import { DISCARD_CONSENT } from '@/discard/risk/work-at-risk'
 
 export function DiscardModal() {
   const folder = modal.params().folder

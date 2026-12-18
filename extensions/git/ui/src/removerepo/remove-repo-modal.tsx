@@ -6,8 +6,8 @@ import {
   DELETE_LABEL,
   removeAtRiskTitle,
   removeTitle,
-} from '@/removerepo/remove-repo-copy'
-import { useRemoveRepo } from '@/removerepo/use-remove-repo'
+} from './remove-repo-copy'
+import { useRemoveRepo } from './use-remove-repo'
 
 export function RemoveRepoModal() {
   const { label, step, confirm, deleteAnyway } = useRemoveRepo(modal.params().folder)

@@ -1,6 +1,6 @@
-import type { DiffLayout } from '../components/diff-layout'
-import type { FileReveal } from '../components/file-reveal'
-import type { ReviewView } from '../components/review-view'
+import type { DiffLayout } from '@/review/tab/diff-layout'
+import type { FileReveal } from '@/review/scroll/file-reveal'
+import type { ReviewView } from '@/review/pane/review-view'
 
 export interface ReviewSession {
   wsId: string | null

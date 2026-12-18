@@ -1,9 +1,9 @@
 import { request } from '@crowbar/pane-sdk'
-import type { ChangesStatus } from '../types/changes-status'
-import type { FolderMark } from '../types/folder-mark'
-import type { MergeOutcome } from '../types/merge-outcome'
-import type { MergeStrategy } from '../types/merge-strategy'
-import type { ViewedMarks } from '../types/viewed-marks'
+import type { ChangesStatus } from '@/changes/feed/changes-status'
+import type { FolderMark } from '@/changes/tree/model/folder-mark'
+import type { MergeOutcome } from '@/changes/merge/run/merge-outcome'
+import type { MergeStrategy } from '@/changes/merge/strategy/merge-strategy'
+import type { ViewedMarks } from '@/changes/viewed/viewed-marks'
 
 const ACTION = {
   status: 'git.status',

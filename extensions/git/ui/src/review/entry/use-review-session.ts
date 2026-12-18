@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { DiffLayout } from '../components/diff-layout'
-import type { ReviewView } from '../components/review-view'
+import type { DiffLayout } from '@/review/tab/diff-layout'
+import type { ReviewView } from '@/review/pane/review-view'
 import { INITIAL_SESSION, reduceSession } from './reduce-session'
 import type { ReviewClient } from './review-client'
 import type { ReviewSession } from './review-session'
