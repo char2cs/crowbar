@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { stashPrompt } from '@/features/agent/composer/lib/prompt-stash-persistence'
@@ -14,6 +14,41 @@ interface TakeBackDeps {
   retract: () => Promise<string | null> | null
 }
 
+function keepTakenBack(wsId: string, chatId: string, text: string): void {
+  if (stashPrompt(promptStashRegistry, wsId, chatId, text)) return
+  report(new UserFacingError('The saved prompts are full or unavailable.'), {
+    action: 'Couldn’t keep the prompt you took back',
+  })
+}
+
+function clearShown(shown: RefObject<string | null>): () => void {
+  return () => {
+    shown.current = null
+  }
+}
+
+function useShownChat(chatId: string): RefObject<string | null> {
+  const shown = useRef<string | null>(null)
+  useEffect(() => {
+    shown.current = chatId
+    return clearShown(shown)
+  }, [chatId])
+  return shown
+}
+
+function settleTakeBack(shown: RefObject<string | null>, asked: string, deps: SettleDeps) {
+  return (text: string | null) => {
+    if (text === null) return
+    if (shown.current === asked && deps.putBackInComposer(text)) return
+    keepTakenBack(deps.wsId, asked, text)
+  }
+}
+
+interface SettleDeps {
+  wsId: string
+  putBackInComposer: (text: string) => boolean
+}
+
 export function usePromptTakeBack({
   wsId,
   chatId,
@@ -22,29 +57,14 @@ export function usePromptTakeBack({
   withdraw,
   retract,
 }: TakeBackDeps) {
-  const shownChat = useRef<string | null>(null)
-  useEffect(() => {
-    shownChat.current = chatId
-    return () => {
-      shownChat.current = null
-    }
-  }, [chatId])
+  const shown = useShownChat(chatId)
 
   const putBack = useCallback(
     (taken: Promise<string | null> | null) => {
-      const asked = chatId
-      void taken?.then((text) => {
-        if (text === null) return
-        if (shownChat.current === asked && putBackInComposer(text)) return
-        if (!stashPrompt(promptStashRegistry, wsId, asked, text)) {
-          report(new UserFacingError('The saved prompts are full or unavailable.'), {
-            action: 'Couldn’t keep the prompt you took back',
-          })
-        }
-      })
+      void taken?.then(settleTakeBack(shown, chatId, { wsId, putBackInComposer }))
       return taken !== null
     },
-    [wsId, chatId, putBackInComposer],
+    [shown, wsId, chatId, putBackInComposer],
   )
 
   return {
