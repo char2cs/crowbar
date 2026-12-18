@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
@@ -15,7 +15,7 @@ func text(value string) *string {
 type encodeCase struct {
 	name string
 	spec folder.Spec
-	want fake.FolderSpec
+	want fakefolder.FolderSpec
 }
 
 func TestUpsertEncodesEverySpecField(t *testing.T) {
@@ -23,7 +23,7 @@ func TestUpsertEncodesEverySpecField(t *testing.T) {
 		{
 			name: "minimal",
 			spec: repoSpec("s1", "repo:/a"),
-			want: fake.FolderSpec{SpaceID: "s1", Key: "repo:/a", Style: fake.Style{Font: "text", Label: "repo:/a", TitleFrom: "label"}, State: fake.FolderState{Phase: fake.PhaseReady}},
+			want: fakefolder.FolderSpec{SpaceID: "s1", Key: "repo:/a", Style: fakefolder.Style{Font: "text", Label: "repo:/a", TitleFrom: "label"}, State: fakefolder.FolderState{Phase: fakefolder.PhaseReady}},
 		},
 		{
 			name: "heading thread titled busy child",
@@ -32,10 +32,10 @@ func TestUpsertEncodesEverySpecField(t *testing.T) {
 				Style: folder.Style{Icon: "git", Font: folder.FontHeading, Label: "b", Subtext: text("main"), TitleFrom: folder.TitleFromThread, View: text("tree")},
 				State: folder.State{Phase: folder.PhaseBusy, Detail: "Creating"},
 			},
-			want: fake.FolderSpec{
+			want: fakefolder.FolderSpec{
 				SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), Path: text("/work/b"), ForThread: text("thread-1"),
-				Style: fake.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
-				State: fake.FolderState{Phase: fake.PhaseBusy, Detail: "Creating"},
+				Style: fakefolder.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
+				State: fakefolder.FolderState{Phase: fakefolder.PhaseBusy, Detail: "Creating"},
 			},
 		},
 		{
@@ -45,10 +45,10 @@ func TestUpsertEncodesEverySpecField(t *testing.T) {
 				Style: folder.Style{Font: folder.FontMono, TitleFrom: folder.TitleFromLabel},
 				State: folder.State{Phase: folder.PhaseFailed, Detail: "boom"},
 			},
-			want: fake.FolderSpec{
+			want: fakefolder.FolderSpec{
 				SpaceID: "s1", Key: "wt:/c",
-				Style: fake.Style{Font: "mono", TitleFrom: "label"},
-				State: fake.FolderState{Phase: fake.PhaseFailed, Detail: "boom"},
+				Style: fakefolder.Style{Font: "mono", TitleFrom: "label"},
+				State: fakefolder.FolderState{Phase: fakefolder.PhaseFailed, Detail: "boom"},
 			},
 		},
 	}

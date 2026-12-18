@@ -11,6 +11,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakeview "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 )
 
 const (
@@ -23,7 +26,7 @@ const (
 )
 
 type decorationsAdapter struct {
-	decorations *fake.Decorations
+	decorations *decoration.Decorations
 }
 
 func (a decorationsAdapter) Set(
@@ -31,13 +34,13 @@ func (a decorationsAdapter) Set(
 	surface string,
 	items []view.Decoration,
 ) error {
-	var shown []fake.Decoration
+	var shown []decoration.Decoration
 	for _, item := range items {
 		shown = append(shown, hostDecoration(item))
 	}
 	err := a.decorations.Set(hostTarget(target), surface, shown)
-	var failure fake.Error
-	if errors.As(err, &failure) && failure.Kind == fake.KindFull {
+	var failure fault.Error
+	if errors.As(err, &failure) && failure.Kind == fault.KindFull {
 		return decorate.FullError{Target: target}
 	}
 	return err
@@ -50,19 +53,19 @@ func (a decorationsAdapter) Clear(
 	return a.decorations.Clear(hostTarget(target), surface)
 }
 
-func hostTarget(target target.Target) fake.Target {
-	return fake.Target{Kind: fake.TargetKind(target.Kind), ID: target.ID, Path: target.Path}
+func hostTarget(target target.Target) fakeview.Target {
+	return fakeview.Target{Kind: fakeview.TargetKind(target.Kind), ID: target.ID, Path: target.Path}
 }
 
-func hostDecoration(item view.Decoration) (shown fake.Decoration) {
+func hostDecoration(item view.Decoration) (shown decoration.Decoration) {
 	if item.Subtitle != nil {
-		shown.Subtitle = &fake.Subtitle{Segments: hostSegments(item.Subtitle.Segments), Priority: item.Subtitle.Priority}
+		shown.Subtitle = &fakeview.Subtitle{Segments: hostSegments(item.Subtitle.Segments), Priority: item.Subtitle.Priority}
 	}
 	if item.Badge != nil {
-		shown.Badge = &fake.Badge{Text: item.Badge.Text, Tone: string(item.Badge.Tone), Compact: item.Badge.Compact}
+		shown.Badge = &decoration.Badge{Text: item.Badge.Text, Tone: string(item.Badge.Tone), Compact: item.Badge.Compact}
 	}
 	if item.Chip != nil {
-		shown.Chip = &fake.Chip{
+		shown.Chip = &decoration.Chip{
 			Icon:     item.Chip.Icon,
 			Segments: hostSegments(item.Chip.Segments),
 			Tooltip:  item.Chip.Tooltip,
@@ -72,9 +75,9 @@ func hostDecoration(item view.Decoration) (shown fake.Decoration) {
 	return shown
 }
 
-func hostSegments(segments []view.Segment) (shown []fake.Segment) {
+func hostSegments(segments []view.Segment) (shown []fakeview.Segment) {
 	for _, segment := range segments {
-		shown = append(shown, fake.Segment{Text: segment.Text, Tone: string(segment.Tone), Mono: segment.Mono})
+		shown = append(shown, fakeview.Segment{Text: segment.Text, Tone: string(segment.Tone), Mono: segment.Mono})
 	}
 	return shown
 }
@@ -114,17 +117,17 @@ func newRig(t *testing.T) *rig {
 	return &rig{host: host, service: service}
 }
 
-func (r *rig) subtitle() []fake.Decoration {
-	return r.host.Decorations.Get(fake.Target{Kind: fake.TargetFolder, ID: folderID}, subtitleKey)
+func (r *rig) subtitle() []decoration.Decoration {
+	return r.host.Decorations.Get(fakeview.Target{Kind: fakeview.TargetFolder, ID: folderID}, subtitleKey)
 }
 
-func (r *rig) badge(rel string) []fake.Decoration {
-	target := fake.Target{Kind: fake.TargetFile, ID: spaceID, Path: checkoutDir + "/" + rel}
+func (r *rig) badge(rel string) []decoration.Decoration {
+	target := fakeview.Target{Kind: fakeview.TargetFile, ID: spaceID, Path: checkoutDir + "/" + rel}
 	return r.host.Decorations.Get(target, badgesKey)
 }
 
-func (r *rig) chips(thread string) []fake.Decoration {
-	return r.host.Decorations.Get(fake.Target{Kind: fake.TargetThread, ID: thread}, chipsKey)
+func (r *rig) chips(thread string) []decoration.Decoration {
+	return r.host.Decorations.Get(fakeview.Target{Kind: fakeview.TargetThread, ID: thread}, chipsKey)
 }
 
 func checkout(entries ...mark.Entry) decoratecheckout.Checkout {
@@ -134,19 +137,19 @@ func checkout(entries ...mark.Entry) decoratecheckout.Checkout {
 func letter(
 	text string,
 	tone string,
-) []fake.Decoration {
-	return []fake.Decoration{{Badge: &fake.Badge{Text: &text, Tone: tone}}}
+) []decoration.Decoration {
+	return []decoration.Decoration{{Badge: &decoration.Badge{Text: &text, Tone: tone}}}
 }
 
 func compactLetter(
 	text string,
 	tone string,
-) []fake.Decoration {
-	return []fake.Decoration{{Badge: &fake.Badge{Text: &text, Tone: tone, Compact: true}}}
+) []decoration.Decoration {
+	return []decoration.Decoration{{Badge: &decoration.Badge{Text: &text, Tone: tone, Compact: true}}}
 }
 
-func dimmed() []fake.Decoration {
-	return []fake.Decoration{{Badge: &fake.Badge{Tone: "muted"}}}
+func dimmed() []decoration.Decoration {
+	return []decoration.Decoration{{Badge: &decoration.Badge{Tone: "muted"}}}
 }
 
 func requireNoError(
@@ -181,7 +184,7 @@ func TestRefreshSetsChipsOnEveryThread(t *testing.T) {
 
 func TestRefreshAttemptsEverySurfaceAndReportsEveryFailure(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallDecorationsSet, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFailed, "boom"), 1)
 	c := checkout(mark.Entry{Path: "a", Kind: mark.KindModified})
 	c.Added = 1
 	c.Place = decoratecheckout.Place{Repo: "crowbar", Branch: "feat"}
@@ -222,13 +225,13 @@ func TestRefreshBadgesEachReportedPathWithItsStatusTone(t *testing.T) {
 func TestRefreshDimsIgnoredPathsWithATextlessMutedBadge(t *testing.T) {
 	r := newRig(t)
 	requireNoError(t, r.service.Refresh(checkout(mark.Entry{Path: "node_modules/", Kind: mark.KindIgnored}), nil))
-	requireEqual(t, r.badge("node_modules"), []fake.Decoration{{Badge: &fake.Badge{Tone: "muted"}}})
+	requireEqual(t, r.badge("node_modules"), []decoration.Decoration{{Badge: &decoration.Badge{Tone: "muted"}}})
 }
 
 type rollupCase struct {
 	name    string
 	entries []mark.Entry
-	want    []fake.Decoration
+	want    []decoration.Decoration
 }
 
 func (tc rollupCase) run(t *testing.T) {

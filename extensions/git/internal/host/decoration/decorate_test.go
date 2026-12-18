@@ -10,7 +10,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakedecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+	fakeview "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"go.bytecodealliance.org/cm"
 )
@@ -33,8 +36,8 @@ func pointerTo[T any](value T) *T {
 }
 
 func encodeFault(err error) types.Error {
-	var fault fake.Error
-	if errors.As(err, &fault) && fault.Kind == fake.KindFull {
+	var fault fakefault.Error
+	if errors.As(err, &fault) && fault.Kind == fakefault.KindFull {
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(err.Error())
@@ -47,52 +50,52 @@ func settled(err error) outcome {
 	return cm.Err[outcome](encodeFault(err))
 }
 
-func targetOf(target witdecorations.Target) fake.Target {
+func targetOf(target witdecorations.Target) fakeview.Target {
 	switch {
 	case target.Folder() != nil:
-		return fake.Target{Kind: fake.TargetFolder, ID: *target.Folder()}
+		return fakeview.Target{Kind: fakeview.TargetFolder, ID: *target.Folder()}
 	case target.Thread() != nil:
-		return fake.Target{Kind: fake.TargetThread, ID: *target.Thread()}
+		return fakeview.Target{Kind: fakeview.TargetThread, ID: *target.Thread()}
 	case target.Space() != nil:
-		return fake.Target{Kind: fake.TargetSpace, ID: *target.Space()}
+		return fakeview.Target{Kind: fakeview.TargetSpace, ID: *target.Space()}
 	}
 	file := target.File()
-	return fake.Target{Kind: fake.TargetFile, ID: file[0], Path: file[1]}
+	return fakeview.Target{Kind: fakeview.TargetFile, ID: file[0], Path: file[1]}
 }
 
-func segmentsOf(segments cm.List[types.Segment]) (mapped []fake.Segment) {
+func segmentsOf(segments cm.List[types.Segment]) (mapped []fakeview.Segment) {
 	for _, segment := range segments.Slice() {
-		mapped = append(mapped, fake.Segment{Text: segment.Text, Tone: segment.Tone.String(), Mono: segment.Mono})
+		mapped = append(mapped, fakeview.Segment{Text: segment.Text, Tone: segment.Tone.String(), Mono: segment.Mono})
 	}
 	return mapped
 }
 
-func pairsOf(params cm.List[[2]string]) (mapped []fake.Pair) {
+func pairsOf(params cm.List[[2]string]) (mapped []pair.Pair) {
 	for _, param := range params.Slice() {
-		mapped = append(mapped, fake.Pair{Key: param[0], Value: param[1]})
+		mapped = append(mapped, pair.Pair{Key: param[0], Value: param[1]})
 	}
 	return mapped
 }
 
-func fakeOf(item types.Decoration) fake.Decoration {
+func fakeOf(item types.Decoration) fakedecoration.Decoration {
 	switch {
 	case item.Subtitle() != nil:
-		return fake.Decoration{Subtitle: &fake.Subtitle{Segments: segmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
+		return fakedecoration.Decoration{Subtitle: &fakeview.Subtitle{Segments: segmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
 	case item.Badge() != nil:
 		badge := item.Badge()
-		return fake.Decoration{Badge: &fake.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
+		return fakedecoration.Decoration{Badge: &fakedecoration.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
 	case item.Chip() != nil:
 		chip := item.Chip()
-		return fake.Decoration{Chip: &fake.Chip{Icon: chip.Icon.Some(), Segments: segmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
+		return fakedecoration.Decoration{Chip: &fakedecoration.Chip{Icon: chip.Icon.Some(), Segments: segmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
 	case item.Notice() != nil:
 		notice := item.Notice()
-		return fake.Decoration{Notice: &fake.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: pairsOf(notice.Params)}}
+		return fakedecoration.Decoration{Notice: &fakeview.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: pairsOf(notice.Params)}}
 	}
-	var states []fake.ActionState
+	var states []fakedecoration.ActionState
 	for _, state := range item.Actions().Slice() {
-		states = append(states, fake.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: pairsOf(state.Params)})
+		states = append(states, fakedecoration.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: pairsOf(state.Params)})
 	}
-	return fake.Decoration{Actions: states}
+	return fakedecoration.Decoration{Actions: states}
 }
 
 func toneNamed(name string) types.Tone {
@@ -111,7 +114,7 @@ func optionOf(value *string) cm.Option[string] {
 	return cm.Some(*value)
 }
 
-func wireSegments(segments []fake.Segment) cm.List[types.Segment] {
+func wireSegments(segments []fakeview.Segment) cm.List[types.Segment] {
 	var mapped []types.Segment
 	for _, segment := range segments {
 		mapped = append(mapped, types.Segment{Text: segment.Text, Tone: toneNamed(segment.Tone), Mono: segment.Mono})
@@ -119,7 +122,7 @@ func wireSegments(segments []fake.Segment) cm.List[types.Segment] {
 	return cm.ToList(mapped)
 }
 
-func wirePairs(pairs []fake.Pair) cm.List[[2]string] {
+func wirePairs(pairs []pair.Pair) cm.List[[2]string] {
 	var mapped [][2]string
 	for _, pair := range pairs {
 		mapped = append(mapped, [2]string{pair.Key, pair.Value})
@@ -127,7 +130,7 @@ func wirePairs(pairs []fake.Pair) cm.List[[2]string] {
 	return cm.ToList(mapped)
 }
 
-func wireOf(item fake.Decoration) types.Decoration {
+func wireOf(item fakedecoration.Decoration) types.Decoration {
 	switch {
 	case item.Chip != nil:
 		chip := item.Chip
@@ -146,7 +149,7 @@ func wireOf(item fake.Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func tableOf(source *fake.Decorations) decoration.Imports {
+func tableOf(source *fakedecoration.Decorations) decoration.Imports {
 	return decoration.Imports{
 		Get: func(
 			target witdecorations.Target,
@@ -163,7 +166,7 @@ func tableOf(source *fake.Decorations) decoration.Imports {
 			surface string,
 			items cm.List[witdecorations.Decoration],
 		) outcome {
-			var mapped []fake.Decoration
+			var mapped []fakedecoration.Decoration
 			for _, item := range items.Slice() {
 				mapped = append(mapped, fakeOf(item))
 			}
@@ -179,7 +182,7 @@ func tableOf(source *fake.Decorations) decoration.Imports {
 }
 
 func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
-	source := fake.NewDecorations(fake.NewFaults())
+	source := fakedecoration.NewDecorations(fakefault.NewFaults())
 	decorations := decoration.NewDecorate(tableOf(source))
 	text := "M"
 	icon := "git-pull-request"
@@ -191,17 +194,17 @@ func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 	}
 	target := target.Target{Kind: target.TargetFolder, ID: "folder-1"}
 	requireEqual(t, decorations.Set(target, "row.subtitle", items), nil)
-	requireEqual(t, source.Get(fake.Target{Kind: fake.TargetFolder, ID: "folder-1"}, "row.subtitle"), []fake.Decoration{
-		{Subtitle: &fake.Subtitle{Segments: []fake.Segment{{Text: "+3", Tone: "positive", Mono: true}}, Priority: 2}},
-		{Badge: &fake.Badge{Text: &text, Tone: "warning", Compact: true}},
-		{Chip: &fake.Chip{Icon: &icon, Segments: []fake.Segment{{Text: "-1", Tone: "negative"}}, Action: &action}},
+	requireEqual(t, source.Get(fakeview.Target{Kind: fakeview.TargetFolder, ID: "folder-1"}, "row.subtitle"), []fakedecoration.Decoration{
+		{Subtitle: &fakeview.Subtitle{Segments: []fakeview.Segment{{Text: "+3", Tone: "positive", Mono: true}}, Priority: 2}},
+		{Badge: &fakedecoration.Badge{Text: &text, Tone: "warning", Compact: true}},
+		{Chip: &fakedecoration.Chip{Icon: &icon, Segments: []fakeview.Segment{{Text: "-1", Tone: "negative"}}, Action: &action}},
 	})
 }
 
 func TestDecorateFullResultMapsToFullError(t *testing.T) {
-	faults := fake.NewFaults()
-	faults.Inject(fake.CallDecorationsSet, fake.NewError(fake.KindFull, "cap"), 1)
-	decorations := decoration.NewDecorate(tableOf(fake.NewDecorations(faults)))
+	faults := fakefault.NewFaults()
+	faults.Inject(fakefault.CallDecorationsSet, fakefault.NewError(fakefault.KindFull, "cap"), 1)
+	decorations := decoration.NewDecorate(tableOf(fakedecoration.NewDecorations(faults)))
 	target := target.Target{Kind: target.TargetFile, ID: "space-1", Path: "a.go"}
 	err := decorations.Set(target, "row.badges", nil)
 	var full decorate.FullError

@@ -6,23 +6,23 @@ import (
 
 	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakelog "github.com/char2cs/crowbar/extensions/git/internal/fake/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	"go.bytecodealliance.org/cm"
 )
 
-func levelOf(level witlog.Level) fake.LogLevel {
+func levelOf(level witlog.Level) fakelog.LogLevel {
 	switch level {
 	case witlog.LevelDebug:
-		return fake.LevelDebug
+		return fakelog.LevelDebug
 	case witlog.LevelWarn:
-		return fake.LevelWarn
+		return fakelog.LevelWarn
 	case witlog.LevelError:
-		return fake.LevelError
+		return fakelog.LevelError
 	case witlog.LevelInfo:
-		return fake.LevelInfo
+		return fakelog.LevelInfo
 	}
-	return fake.LevelInfo
+	return fakelog.LevelInfo
 }
 
 func toneNameOf(tone witlog.Tone) string {
@@ -37,7 +37,7 @@ func toneNameOf(tone witlog.Tone) string {
 	return "neutral"
 }
 
-func tableOf(sink *fake.Log) log.Imports {
+func tableOf(sink *fakelog.Log) log.Imports {
 	return log.Imports{
 		Write: func(
 			level witlog.Level,
@@ -46,9 +46,9 @@ func tableOf(sink *fake.Log) log.Imports {
 			sink.Write(levelOf(level), msg)
 		},
 		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
-			var mapped []fake.StatusLine
+			var mapped []fakelog.StatusLine
 			for _, line := range lines.Slice() {
-				mapped = append(mapped, fake.StatusLine{Tone: toneNameOf(line.F0), Text: line.F1})
+				mapped = append(mapped, fakelog.StatusLine{Tone: toneNameOf(line.F0), Text: line.F1})
 			}
 			sink.Status(mapped)
 		},
@@ -67,12 +67,12 @@ func requireEqual[T any](
 }
 
 func TestWriterWritesAtTheMatchingLevel(t *testing.T) {
-	sink := fake.NewLog()
+	sink := fakelog.NewLog()
 	writer := log.NewWriter(tableOf(sink))
 	writer.Debug("fetched")
 	writer.Warn("slow")
-	requireEqual(t, sink.Entries(), []fake.LogEntry{
-		{Level: fake.LevelDebug, Message: "fetched"},
-		{Level: fake.LevelWarn, Message: "slow"},
+	requireEqual(t, sink.Entries(), []fakelog.LogEntry{
+		{Level: fakelog.LevelDebug, Message: "fetched"},
+		{Level: fakelog.LevelWarn, Message: "slow"},
 	})
 }

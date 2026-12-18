@@ -2,7 +2,7 @@ package branchout_test
 
 import (
 	"errors"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"slices"
 	"strings"
@@ -170,12 +170,12 @@ func TestScheduleRetryWhilePendingQueuesNothing(t *testing.T) {
 }
 
 func TestScheduleReportsFailures(t *testing.T) {
-	tests := []fake.CallName{
-		fake.CallFoldersAllocate,
-		fake.CallThreadsMove,
-		fake.CallDecorationsSet,
-		fake.CallThreadsGet,
-		fake.CallFoldersList,
+	tests := []fault.CallName{
+		fault.CallFoldersAllocate,
+		fault.CallThreadsMove,
+		fault.CallDecorationsSet,
+		fault.CallThreadsGet,
+		fault.CallFoldersList,
 	}
 	for _, fault := range tests {
 		t.Run(string(fault), func(t *testing.T) {

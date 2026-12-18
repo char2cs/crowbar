@@ -9,7 +9,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 )
@@ -28,7 +29,7 @@ func startShell(
 }
 
 func TestChildReadsChunksThenWaits(t *testing.T) {
-	table := newTable(fake.NewFaults())
+	table := newTable(fault.NewFaults())
 	child := startShell(t, table, "printf out; printf err >&2; exit 2")
 	want := []spawn.Chunk{{Data: []byte("out")}, {Stderr: true, Data: []byte("err")}}
 	for _, chunk := range want {
@@ -53,7 +54,7 @@ func TestChildReadsChunksThenWaits(t *testing.T) {
 }
 
 func TestChildKillReleasesOnce(t *testing.T) {
-	table := newTable(fake.NewFaults())
+	table := newTable(fault.NewFaults())
 	child := startShell(t, table, "printf out")
 	child.Kill()
 	child.Kill()
@@ -67,13 +68,13 @@ func TestChildKillReleasesOnce(t *testing.T) {
 }
 
 func TestRunnerKillsTheChildWhenReadTimesOut(t *testing.T) {
-	table := newTable(fake.NewFaults())
+	table := newTable(fault.NewFaults())
 	imports := table.imports()
 	imports.Read = func(uint32) (result readResult) {
 		result.SetErr(types.ErrorTimeout())
 		return result
 	}
-	runner := cli.New(process.New(imports), fake.NewClock(time.Time{}), nil)
+	runner := cli.New(process.New(imports), clock.NewClock(time.Time{}), nil)
 	_, err := runner.Run(cli.Request{Template: "sh", Args: []string{"-c", "printf out"}, Cwd: t.TempDir()})
 	var failure guest.Error
 	if !errors.As(err, &failure) || failure.Kind != guest.KindTimeout {
@@ -85,7 +86,7 @@ func TestRunnerKillsTheChildWhenReadTimesOut(t *testing.T) {
 }
 
 func TestChildWaitFailureIsMapped(t *testing.T) {
-	table := newTable(fake.NewFaults())
+	table := newTable(fault.NewFaults())
 	imports := table.imports()
 	imports.Wait = func(uint32) (result waitResult) {
 		result.SetErr(types.ErrorCancelled())

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -18,14 +19,14 @@ const (
 )
 
 type processRunner struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func (r processRunner) Run(req worktree.Request) (
 	result worktree.Result,
 	err error,
 ) {
-	child, err := r.exec.Run(fake.Command{Template: gitTemplate, Args: req.Args, Cwd: req.Cwd})
+	child, err := r.exec.Run(process.Command{Template: gitTemplate, Args: req.Args, Cwd: req.Cwd})
 	if err != nil {
 		return worktree.Result{}, err
 	}

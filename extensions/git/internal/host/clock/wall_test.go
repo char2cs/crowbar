@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakeclock "github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 )
 
@@ -14,7 +14,7 @@ type sleepCase struct {
 }
 
 func (tc sleepCase) run(t *testing.T) {
-	source := fake.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	source := fakeclock.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
 	port := clock.New(tableOver(source))
 	before := port.Now()
 	var total time.Duration

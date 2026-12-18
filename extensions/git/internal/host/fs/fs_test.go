@@ -8,7 +8,9 @@ import (
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakefs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -25,7 +27,7 @@ type (
 
 const modifiedMs = 1700000000000
 
-func tableOver(source *fake.Fs) fs.Imports {
+func tableOver(source *fakefs.Fs) fs.Imports {
 	return fs.Imports{
 		Read:   readOver(source),
 		List:   listOver(source),
@@ -34,7 +36,7 @@ func tableOver(source *fake.Fs) fs.Imports {
 	}
 }
 
-func readOver(source *fake.Fs) func(string, uint64, uint32) readResult {
+func readOver(source *fakefs.Fs) func(string, uint64, uint32) readResult {
 	return func(
 		path string,
 		offset uint64,
@@ -48,7 +50,7 @@ func readOver(source *fake.Fs) func(string, uint64, uint32) readResult {
 	}
 }
 
-func listOver(source *fake.Fs) func(string) listResult {
+func listOver(source *fakefs.Fs) func(string) listResult {
 	return func(path string) listResult {
 		entries, err := source.List(path)
 		if err != nil {
@@ -62,7 +64,7 @@ func listOver(source *fake.Fs) func(string) listResult {
 	}
 }
 
-func statOver(source *fake.Fs) func(string) statResult {
+func statOver(source *fakefs.Fs) func(string) statResult {
 	return func(path string) statResult {
 		entry, err := source.Stat(path)
 		if err != nil {
@@ -72,45 +74,45 @@ func statOver(source *fake.Fs) func(string) statResult {
 	}
 }
 
-func removeOver(source *fake.Fs) func(string, witfs.Depth) removeResult {
+func removeOver(source *fakefs.Fs) func(string, witfs.Depth) removeResult {
 	return func(
 		path string,
 		depth witfs.Depth,
 	) removeResult {
-		if err := source.Remove(path, fake.Depth(depth)); err != nil {
+		if err := source.Remove(path, fakefs.Depth(depth)); err != nil {
 			return cm.Err[removeResult](witError(err))
 		}
 		return cm.OK[removeResult](struct{}{})
 	}
 }
 
-func witEntry(entry fake.FsEntry) witfs.Entry {
+func witEntry(entry fakefs.FsEntry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
 
 func witError(err error) types.Error {
-	var failure fake.Error
+	var failure fault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
@@ -118,12 +120,12 @@ func witError(err error) types.Error {
 
 func newFiles(t *testing.T) (
 	files fs.Files,
-	source *fake.Fs,
-	faults *fake.Faults,
+	source *fakefs.Fs,
+	faults *fault.Faults,
 ) {
 	t.Helper()
-	faults = fake.NewFaults()
-	source = fake.NewFs(faults, fake.NewClock(time.UnixMilli(modifiedMs)))
+	faults = fault.NewFaults()
+	source = fakefs.NewFs(faults, clock.NewClock(time.UnixMilli(modifiedMs)))
 	return fs.New(tableOver(source)), source, faults
 }
 

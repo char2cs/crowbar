@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 )
@@ -14,11 +16,11 @@ import (
 type commandCase struct {
 	name string
 	cmd  spawn.Command
-	want fake.Command
+	want fakeprocess.Command
 }
 
 func (tc commandCase) run(t *testing.T) {
-	table := newTable(fake.NewFaults())
+	table := newTable(fault.NewFaults())
 	if _, err := process.New(table.imports()).Run(tc.cmd); err != nil {
 		t.Fatal(err)
 	}
@@ -37,15 +39,15 @@ func TestRunSendsTheCommandToTheHost(t *testing.T) {
 				Template: "sh", Args: []string{"-c", "cat"}, Cwd: "/", Stdin: []byte("in"),
 				Env: []spawn.Pair{{Key: "A", Value: "b"}}, TimeoutMs: 5000,
 			},
-			want: fake.Command{
+			want: fakeprocess.Command{
 				Template: "sh", Args: []string{"-c", "cat"}, Cwd: "/", Stdin: []byte("in"),
-				Env: []fake.Pair{{Key: "A", Value: "b"}}, TimeoutMs: &fiveSeconds,
+				Env: []pair.Pair{{Key: "A", Value: "b"}}, TimeoutMs: &fiveSeconds,
 			},
 		},
 		{
 			name: "no stdin, env or timeout",
 			cmd:  spawn.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: "/"},
-			want: fake.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: "/"},
+			want: fakeprocess.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: "/"},
 		},
 	}
 	for _, tc := range cases {
@@ -54,20 +56,20 @@ func TestRunSendsTheCommandToTheHost(t *testing.T) {
 }
 
 func TestRunReportsTheDeadlineAsTimeout(t *testing.T) {
-	table := newTable(fake.NewFaults())
+	table := newTable(fault.NewFaults())
 	_, err := process.New(table.imports()).Run(spawn.Command{Template: "sh", Args: []string{"-c", "while :; do :; done"}, Cwd: "/", TimeoutMs: 50})
 	requireKind(t, err, guest.KindTimeout)
 }
 
 type errorCase struct {
 	name    string
-	failure fake.Error
+	failure fault.Error
 	want    guest.Error
 }
 
 func (tc errorCase) run(t *testing.T) {
-	faults := fake.NewFaults()
-	faults.Inject(fake.CallProcessRun, tc.failure, 1)
+	faults := fault.NewFaults()
+	faults.Inject(fault.CallProcessRun, tc.failure, 1)
 	_, err := process.New(newTable(faults).imports()).Run(spawn.Command{Template: "sh"})
 	var got guest.Error
 	if !errors.As(err, &got) || got != tc.want {
@@ -77,8 +79,8 @@ func (tc errorCase) run(t *testing.T) {
 
 func TestHostErrorsMapToGuestKinds(t *testing.T) {
 	cases := []errorCase{
-		{"refused", fake.NewError(fake.KindDeniedRefused, "no grant"), guest.Refused("no grant")},
-		{"needs approval", fake.NewError(fake.KindDeniedNeedsApproval, "process:git"), guest.NeedsApproval("process:git")},
+		{"refused", fault.NewError(fault.KindDeniedRefused, "no grant"), guest.Refused("no grant")},
+		{"needs approval", fault.NewError(fault.KindDeniedNeedsApproval, "process:git"), guest.NeedsApproval("process:git")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 )
 
@@ -26,7 +27,7 @@ func TestOperationsStartCarriesTheScope(t *testing.T) {
 
 func TestOperationsStartFailureIsReturned(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
-	host.Faults.Inject(fake.CallOperationsStart, fake.NewError(fake.KindUnavailable, "down"), 1)
+	host.Faults.Inject(fault.CallOperationsStart, fault.NewError(fault.KindUnavailable, "down"), 1)
 	operations := wire.NewDeps(wire.Ports{Operations: operationPort(host)}).Operations
 	if _, err := operations.Start("k", "l", nil, nil); err == nil {
 		t.Fatal("want an error")

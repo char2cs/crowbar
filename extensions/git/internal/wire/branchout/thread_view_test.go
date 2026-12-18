@@ -3,12 +3,13 @@ package branchout_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 )
 
 type getCase struct {
 	name string
-	info fake.ThreadInfo
+	info thread.ThreadInfo
 	want [3]string
 }
 
@@ -26,11 +27,11 @@ func (tc getCase) run() func(t *testing.T) {
 
 func TestThreadViewGetFlattensTheHostThread(t *testing.T) {
 	pending, failed := "repo:/r/wt:/w", "boom"
-	turn := fake.TurnInfo{ID: turnID}
+	turn := turn.TurnInfo{ID: turnID}
 	cases := []getCase{
-		{"bare", fake.ThreadInfo{ID: "a", SpaceID: spaceID}, [3]string{}},
-		{"turn", fake.ThreadInfo{ID: "b", SpaceID: spaceID, LastTurn: &turn}, [3]string{turnID, "", ""}},
-		{"move and failure", fake.ThreadInfo{ID: "c", SpaceID: spaceID, PendingMove: &pending, MoveFailed: &failed}, [3]string{"", pending, failed}},
+		{"bare", thread.ThreadInfo{ID: "a", SpaceID: spaceID}, [3]string{}},
+		{"turn", thread.ThreadInfo{ID: "b", SpaceID: spaceID, LastTurn: &turn}, [3]string{turnID, "", ""}},
+		{"move and failure", thread.ThreadInfo{ID: "c", SpaceID: spaceID, PendingMove: &pending, MoveFailed: &failed}, [3]string{"", pending, failed}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run())

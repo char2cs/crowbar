@@ -11,6 +11,8 @@ import (
 	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
@@ -31,7 +33,7 @@ func newPort(t *testing.T) (
 	return folder.New(tableOver(host.Folders)), host
 }
 
-func tableOver(store *fake.Folders) folder.Imports {
+func tableOver(store *fakefolder.Folders) folder.Imports {
 	return folder.Imports{
 		Upsert: func(
 			spec types.FolderSpec,
@@ -97,35 +99,35 @@ func toText(
 }
 
 func toBindingError(err error) types.Error {
-	var failure fake.Error
+	var failure fault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func toFakeSpec(spec types.FolderSpec) fake.FolderSpec {
-	return fake.FolderSpec{
+func toFakeSpec(spec types.FolderSpec) fakefolder.FolderSpec {
+	return fakefolder.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       string(spec.Key),
 		Parent:    toFakeKey(spec.Parent),
@@ -145,8 +147,8 @@ func toFakeKey(key cm.Option[types.FolderKey]) *string {
 	return &text
 }
 
-func toFakeStyle(style types.Style) fake.Style {
-	return fake.Style{
+func toFakeStyle(style types.Style) fakefolder.Style {
+	return fakefolder.Style{
 		Icon:      style.Icon,
 		Font:      style.Font.String(),
 		Label:     style.Label,
@@ -156,17 +158,17 @@ func toFakeStyle(style types.Style) fake.Style {
 	}
 }
 
-func toFakeState(state types.FolderState) fake.FolderState {
+func toFakeState(state types.FolderState) fakefolder.FolderState {
 	if detail := state.Busy(); detail != nil {
-		return fake.FolderState{Phase: fake.PhaseBusy, Detail: *detail}
+		return fakefolder.FolderState{Phase: fakefolder.PhaseBusy, Detail: *detail}
 	}
 	if detail := state.Failed(); detail != nil {
-		return fake.FolderState{Phase: fake.PhaseFailed, Detail: *detail}
+		return fakefolder.FolderState{Phase: fakefolder.PhaseFailed, Detail: *detail}
 	}
-	return fake.FolderState{Phase: fake.PhaseReady}
+	return fakefolder.FolderState{Phase: fakefolder.PhaseReady}
 }
 
-func toBindingFolder(folder fake.Folder) types.Folder {
+func toBindingFolder(folder fakefolder.Folder) types.Folder {
 	return types.Folder{
 		Spec:     toBindingSpec(folder.Spec),
 		ID:       folder.ID,
@@ -175,7 +177,7 @@ func toBindingFolder(folder fake.Folder) types.Folder {
 	}
 }
 
-func toBindingSpec(spec fake.FolderSpec) types.FolderSpec {
+func toBindingSpec(spec fakefolder.FolderSpec) types.FolderSpec {
 	return types.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       types.FolderKey(spec.Key),
@@ -201,7 +203,7 @@ func toBindingKey(key *string) cm.Option[types.FolderKey] {
 	return cm.Some(types.FolderKey(*key))
 }
 
-func toBindingStyle(style fake.Style) types.Style {
+func toBindingStyle(style fakefolder.Style) types.Style {
 	return types.Style{
 		Icon:      style.Icon,
 		Font:      toBindingFont(style.Font),
@@ -229,11 +231,11 @@ func toBindingTitleFrom(source string) types.TitleFrom {
 	return types.TitleFromLabel
 }
 
-func toBindingState(state fake.FolderState) types.FolderState {
+func toBindingState(state fakefolder.FolderState) types.FolderState {
 	switch state.Phase {
-	case fake.PhaseBusy:
+	case fakefolder.PhaseBusy:
 		return types.FolderStateBusy(state.Detail)
-	case fake.PhaseFailed:
+	case fakefolder.PhaseFailed:
 		return types.FolderStateFailed(state.Detail)
 	}
 	return types.FolderStateReady()
@@ -416,7 +418,7 @@ func TestAllocatePathRecordsTheHint(t *testing.T) {
 	second, err := port.AllocatePath("s1", "repo")
 	requireNoError(t, err)
 	recorded := host.Folders.Allocations()
-	want := []fake.Allocation{
+	want := []fakefolder.Allocation{
 		{SpaceID: "s1", Hint: "repo", Path: first},
 		{SpaceID: "s1", Hint: "repo", Path: second},
 	}

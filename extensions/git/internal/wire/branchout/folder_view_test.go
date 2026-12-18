@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 func TestFolderViewUpsertThenListRoundTripsTheSpec(t *testing.T) {
@@ -51,11 +51,11 @@ func TestFolderViewRemoveAndFaults(t *testing.T) {
 	if err := folders.Remove(spaceID, "k"); err == nil {
 		t.Fatal("Remove of a missing folder succeeded")
 	}
-	r.host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindFailed, "boom"), 1)
 	if _, err := folders.List(spaceID); err == nil {
 		t.Fatal("List ignored a host failure")
 	}
-	r.host.Faults.Inject(fake.CallFoldersUpsert, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallFoldersUpsert, fault.NewError(fault.KindFailed, "boom"), 1)
 	if err := folders.Upsert(spaceID, record.Spec{Key: "k"}); err == nil {
 		t.Fatal("Upsert ignored a host failure")
 	}

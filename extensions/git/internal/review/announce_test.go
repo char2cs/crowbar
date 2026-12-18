@@ -3,7 +3,8 @@ package review_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/event"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
@@ -92,7 +93,7 @@ func TestAnAnswerIsDeliveredOnlyOnce(t *testing.T) {
 func TestWakeFailuresAreAnnouncedAfterTheCommit(t *testing.T) {
 	r := newRig(t)
 	r.openWaits(ownerOne, 1)
-	r.host.Faults.Inject(fake.CallCallsComplete, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallCallsComplete, fault.NewError(fault.KindFailed, "boom"), 1)
 	thread, err := r.service.Post(ownerOne, lineComment("hello"))
 	requireKind[review.AnnounceError](t, err)
 	requireContains(t, err, "boom")
@@ -109,7 +110,7 @@ type announceCase struct {
 func (c announceCase) run(t *testing.T) {
 	r := newRig(t)
 	posted := r.post(t, ownerOne, lineComment("root"))
-	r.host.Faults.Inject(fake.CallEventsEmit, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallEventsEmit, fault.NewError(fault.KindFailed, "boom"), 1)
 	r.id = posted.ID
 	requireKind[review.AnnounceError](t, c.call(r))
 }
@@ -135,7 +136,7 @@ func TestAnUnreadableViewedRecordStillWakesAndSurfaces(t *testing.T) {
 	requireKind[review.AnnounceError](t, err)
 	requireContains(t, err, "decode review/o1/viewed")
 	requireEqual(t, len(r.host.Calls.Completions()), 1)
-	requireEqual(t, r.host.Events.Emitted(), []fake.Event(nil))
+	requireEqual(t, r.host.Events.Emitted(), []event.Event(nil))
 }
 
 func TestReviewChangedEventCarriesTheViewedMarks(t *testing.T) {
@@ -143,13 +144,13 @@ func TestReviewChangedEventCarriesTheViewedMarks(t *testing.T) {
 	_, err := r.service.MarkViewed(ownerOne, []review.ViewedMark{{Path: "a.go", Signature: "M||1|0"}})
 	requireNoError(t, err)
 	r.post(t, ownerOne, lineComment("hello"))
-	want := fake.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{"a.go":"M||1|0"}}`}
-	requireEqual(t, r.host.Events.Emitted(), []fake.Event{want, want})
+	want := event.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{"a.go":"M||1|0"}}`}
+	requireEqual(t, r.host.Events.Emitted(), []event.Event{want, want})
 }
 
 func TestReviewChangedEventWithoutMarksCarriesAnEmptyObject(t *testing.T) {
 	r := newRig(t)
 	r.post(t, ownerOne, lineComment("hello"))
-	want := fake.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{}}`}
-	requireEqual(t, r.host.Events.Emitted(), []fake.Event{want})
+	want := event.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{}}`}
+	requireEqual(t, r.host.Events.Emitted(), []event.Event{want})
 }

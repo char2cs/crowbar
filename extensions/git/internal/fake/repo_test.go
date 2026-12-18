@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 )
 
 func TestNewRepoHasOneCommitOnMain(t *testing.T) {
@@ -41,7 +42,7 @@ func TestRepoWriteAndGit(t *testing.T) {
 
 func TestRepoProcessRunsInTheFixture(t *testing.T) {
 	repo := fake.NewRepo(t)
-	child, err := repo.Process().Run(fake.Command{Template: "git", Args: []string{"rev-parse", "--show-toplevel"}, Cwd: repo.Dir()})
+	child, err := repo.Process().Run(process.Command{Template: "git", Args: []string{"rev-parse", "--show-toplevel"}, Cwd: repo.Dir()})
 	requireNoError(t, err)
 	stdout, _ := child.Output()
 	resolved, err := filepath.EvalSymlinks(repo.Dir())

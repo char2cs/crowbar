@@ -5,7 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakedecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakeview "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 )
 
@@ -15,11 +17,11 @@ type toneCase struct {
 }
 
 func (c toneCase) run(t *testing.T) {
-	source := fake.NewDecorations(fake.NewFaults())
+	source := fakedecoration.NewDecorations(fault.NewFaults())
 	target := target.Target{Kind: target.TargetFolder, ID: "f"}
 	badge := []view.Decoration{{Badge: &view.Badge{Tone: c.tone}}}
 	requireEqual(t, decoration.NewDecorate(tableOf(source)).Set(target, "row.badges", badge), nil)
-	requireEqual(t, source.Get(fake.Target{Kind: fake.TargetFolder, ID: "f"}, "row.badges")[0].Badge.Tone, c.want)
+	requireEqual(t, source.Get(fakeview.Target{Kind: fakeview.TargetFolder, ID: "f"}, "row.badges")[0].Badge.Tone, c.want)
 }
 
 func TestDecorateMapsEveryToneAndFallsBackToNeutral(t *testing.T) {

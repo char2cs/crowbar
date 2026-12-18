@@ -8,6 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
@@ -23,7 +26,7 @@ const (
 )
 
 type execGit struct {
-	exec    *fake.Exec
+	exec    *process.Exec
 	failure error
 }
 
@@ -37,7 +40,7 @@ func (g *execGit) Run(
 	if g.failure != nil {
 		return cli.Result{}, g.failure
 	}
-	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -175,13 +178,13 @@ func (f *hostFolders) List(space string) (
 func toFake(
 	space string,
 	spec provision.Spec,
-) fake.FolderSpec {
-	return fake.FolderSpec{
+) folder.FolderSpec {
+	return folder.FolderSpec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: fake.Style{
+		Style: folder.Style{
 			Icon:      spec.Style.Icon,
 			Font:      string(spec.Style.Font),
 			Label:     spec.Style.Label,
@@ -189,12 +192,12 @@ func toFake(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     fake.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
 
-func fromFake(spec fake.FolderSpec) provision.Spec {
+func fromFake(spec folder.FolderSpec) provision.Spec {
 	return provision.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -213,7 +216,7 @@ func fromFake(spec fake.FolderSpec) provision.Spec {
 }
 
 type hostOperation struct {
-	operation *fake.Operation
+	operation *operation.Operation
 }
 
 func (o hostOperation) SaveState(state string) {
@@ -221,11 +224,11 @@ func (o hostOperation) SaveState(state string) {
 }
 
 func (o hostOperation) Succeed() error {
-	return o.operation.Finish(fake.Outcome{Succeeded: true})
+	return o.operation.Finish(operation.Outcome{Succeeded: true})
 }
 
 func (o hostOperation) Fail(reason string) error {
-	return o.operation.Finish(fake.Outcome{Text: reason})
+	return o.operation.Finish(operation.Outcome{Text: reason})
 }
 
 type hostOperations struct {
@@ -335,7 +338,7 @@ func (r *rig) call() guest.Call {
 	return guest.Call{SpaceID: spaceID, FolderKey: r.repoKey(), PendingThreadID: threadID}
 }
 
-func (r *rig) folder(key string) fake.Folder {
+func (r *rig) folder(key string) folder.Folder {
 	r.t.Helper()
 	folder, found := r.host.Folders.Find(spaceID, key)
 	if !found {

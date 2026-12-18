@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 )
@@ -13,12 +15,12 @@ func TestListingReturnsTheSpecsOfTheSpace(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
 	label := "feat"
 	path := "/work/wt"
-	spec := fake.FolderSpec{
+	spec := folder.FolderSpec{
 		SpaceID:   spaceID,
 		Key:       "repo:/work/app/wt:/work/wt",
 		Path:      &path,
-		Style:     fake.Style{Font: "text", Label: label, TitleFrom: "thread"},
-		State:     fake.FolderState{Phase: "busy", Detail: "Creating"},
+		Style:     folder.Style{Font: "text", Label: label, TitleFrom: "thread"},
+		State:     folder.FolderState{Phase: "busy", Detail: "Creating"},
 		ForThread: &label,
 	}
 	if _, err := host.Folders.Upsert(spec, nil); err != nil {
@@ -43,7 +45,7 @@ func TestListingReturnsTheSpecsOfTheSpace(t *testing.T) {
 
 func TestListingFailureIsReturned(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
-	host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindUnavailable, "down"), 1)
+	host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindUnavailable, "down"), 1)
 	deps := wire.NewDeps(wire.Ports{Listing: hostFolders{host: host}})
 	if _, err := deps.Listing.List(spaceID); err == nil {
 		t.Fatal("want an error")

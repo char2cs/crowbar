@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -231,7 +232,7 @@ func (h *hostSurface) constraintImports() constraint.Imports {
 	}
 }
 
-func storeOver(store *fake.Storage) storage.Imports {
+func storeOver(store *fakestorage.Storage) storage.Imports {
 	return storage.Imports{
 		Get: func(key string) getResult {
 			entry, found, _ := store.Get(key)
@@ -280,7 +281,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	tree.Spec.Parent = pointerTo(repoKey)
 	source := &folders{listed: []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
 	surface := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
-	store := fake.NewStorage(fake.NewFaults())
+	store := fakestorage.NewStorage(fault.NewFaults())
 	var files hostfs.Files = disk{content: []byte("*.log\n"), entries: []hostfs.Entry{{Name: ".gitignore"}}}
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       storage.NewLockStore(storeOver(store)),

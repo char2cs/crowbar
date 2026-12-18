@@ -4,13 +4,14 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 type settingsCase struct {
 	name     string
 	settings map[string]string
-	modified []fake.Decoration
+	modified []decoration.Decoration
 }
 
 func (tc settingsCase) run(t *testing.T) {
@@ -62,7 +63,7 @@ func TestRefreshClearsStatusBadgesWhenTheFileTreeSettingTurnsOff(t *testing.T) {
 
 func TestRefreshDrawsAFileWithoutABadgeWhenTheStoreIsFull(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallDecorationsSet, fake.NewError(fake.KindFull, "cap"), 1)
+	r.host.Faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFull, "cap"), 1)
 	requireNoError(t, r.service.Refresh(checkout(
 		mark.Entry{Path: "a", Kind: mark.KindModified},
 		mark.Entry{Path: "b", Kind: mark.KindModified},
@@ -73,7 +74,7 @@ func TestRefreshDrawsAFileWithoutABadgeWhenTheStoreIsFull(t *testing.T) {
 
 func TestRefreshReportsAFailedBadgePush(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallDecorationsSet, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFailed, "boom"), 1)
 	err := r.service.Refresh(checkout(mark.Entry{Path: "a", Kind: mark.KindModified}), nil)
 	if err == nil {
 		t.Fatal("expected the failed push to be reported")

@@ -8,7 +8,9 @@ import (
 
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/net"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostnet "github.com/char2cs/crowbar/extensions/git/internal/host/net"
@@ -27,22 +29,22 @@ func requireEqual[T any](
 }
 
 func encodeFault(err error) types.Error {
-	var fault fake.Error
-	if errors.As(err, &fault) && fault.Kind == fake.KindUnavailable {
+	var fault fakefault.Error
+	if errors.As(err, &fault) && fault.Kind == fakefault.KindUnavailable {
 		return types.ErrorUnavailable(fault.Message)
 	}
 	return types.ErrorFailed(err.Error())
 }
 
-func fakeRequestOf(req witnet.Request) (mapped fake.NetRequest) {
-	mapped = fake.NetRequest{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
+func fakeRequestOf(req witnet.Request) (mapped net.NetRequest) {
+	mapped = net.NetRequest{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
 	for _, header := range req.Headers.Slice() {
-		mapped.Headers = append(mapped.Headers, fake.Pair{Key: header[0], Value: header[1]})
+		mapped.Headers = append(mapped.Headers, pair.Pair{Key: header[0], Value: header[1]})
 	}
 	return mapped
 }
 
-func wireResponseOf(response fake.NetResponse) witnet.Response {
+func wireResponseOf(response net.NetResponse) witnet.Response {
 	var headers [][2]string
 	for _, header := range response.Headers {
 		headers = append(headers, [2]string{header.Key, header.Value})
@@ -50,7 +52,7 @@ func wireResponseOf(response fake.NetResponse) witnet.Response {
 	return witnet.Response{Status: response.Status, Headers: cm.ToList(headers), Body: cm.ToList(response.Body)}
 }
 
-func tableOf(source *fake.Net) hostnet.Imports {
+func tableOf(source *net.Net) hostnet.Imports {
 	return hostnet.Imports{
 		Fetch: func(req witnet.Request) (
 			response witnet.Response,
@@ -69,17 +71,17 @@ func tableOf(source *fake.Net) hostnet.Imports {
 func TestFetchReturnsStatusContentTypeAndBody(t *testing.T) {
 	cases := []struct {
 		name    string
-		headers []fake.Pair
+		headers []pair.Pair
 		want    avatar.FetchResponse
 	}{
-		{"canonical header", []fake.Pair{{Key: "Content-Type", Value: "image/png"}}, avatar.FetchResponse{Status: 200, ContentType: "image/png", Body: []byte("png")}},
-		{"lower-case header", []fake.Pair{{Key: "content-type", Value: "image/jpeg"}}, avatar.FetchResponse{Status: 200, ContentType: "image/jpeg", Body: []byte("png")}},
-		{"no content type", []fake.Pair{{Key: "etag", Value: "x"}}, avatar.FetchResponse{Status: 200, Body: []byte("png")}},
+		{"canonical header", []pair.Pair{{Key: "Content-Type", Value: "image/png"}}, avatar.FetchResponse{Status: 200, ContentType: "image/png", Body: []byte("png")}},
+		{"lower-case header", []pair.Pair{{Key: "content-type", Value: "image/jpeg"}}, avatar.FetchResponse{Status: 200, ContentType: "image/jpeg", Body: []byte("png")}},
+		{"no content type", []pair.Pair{{Key: "etag", Value: "x"}}, avatar.FetchResponse{Status: 200, Body: []byte("png")}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			source := fake.NewNet(fake.NewFaults())
-			source.Respond("GET", "https://avatars.githubusercontent.com/u/1", fake.NetResponse{Status: 200, Headers: tc.headers, Body: []byte("png")})
+			source := net.NewNet(fakefault.NewFaults())
+			source.Respond("GET", "https://avatars.githubusercontent.com/u/1", net.NetResponse{Status: 200, Headers: tc.headers, Body: []byte("png")})
 			got, err := hostnet.New(tableOf(source)).Fetch(avatar.FetchRequest{URL: "https://avatars.githubusercontent.com/u/1"})
 			requireEqual(t, err, nil)
 			requireEqual(t, got, tc.want)
@@ -99,17 +101,17 @@ func TestFetchSendsAGetWithTheTimeoutInMilliseconds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			source := fake.NewNet(fake.NewFaults())
-			source.Respond("GET", "https://x.test/a", fake.NetResponse{Status: 204})
+			source := net.NewNet(fakefault.NewFaults())
+			source.Respond("GET", "https://x.test/a", net.NetResponse{Status: 204})
 			_, err := hostnet.New(tableOf(source)).Fetch(avatar.FetchRequest{URL: "https://x.test/a", Timeout: tc.timeout})
 			requireEqual(t, err, nil)
-			requireEqual(t, source.Requests(), []fake.NetRequest{{Method: "GET", URL: "https://x.test/a", TimeoutMs: tc.want}})
+			requireEqual(t, source.Requests(), []net.NetRequest{{Method: "GET", URL: "https://x.test/a", TimeoutMs: tc.want}})
 		})
 	}
 }
 
 func TestFetchSurfacesHostFailures(t *testing.T) {
-	source := fake.NewNet(fake.NewFaults())
+	source := net.NewNet(fakefault.NewFaults())
 	_, err := hostnet.New(tableOf(source)).Fetch(avatar.FetchRequest{URL: "https://unrouted.test/"})
 	var failure guest.Error
 	requireEqual(t, errors.As(err, &failure), true)

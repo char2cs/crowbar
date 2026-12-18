@@ -14,6 +14,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -109,7 +114,7 @@ func (h hostFolders) AllocatePath(
 	return h.host.Folders.AllocatePath(space, hint)
 }
 
-func hostFolderOf(entry fake.Folder) hostfolder.Folder {
+func hostFolderOf(entry folder.Folder) hostfolder.Folder {
 	spec := entry.Spec
 	return hostfolder.Folder{
 		ID:  entry.ID,
@@ -133,13 +138,13 @@ func hostFolderOf(entry fake.Folder) hostfolder.Folder {
 	}
 }
 
-func fakeSpecOf(spec hostfolder.Spec) fake.FolderSpec {
-	return fake.FolderSpec{
+func fakeSpecOf(spec hostfolder.Spec) folder.FolderSpec {
+	return folder.FolderSpec{
 		SpaceID: spec.SpaceID,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: fake.Style{
+		Style: folder.Style{
 			Icon:      spec.Style.Icon,
 			Font:      string(spec.Style.Font),
 			Label:     spec.Style.Label,
@@ -147,7 +152,7 @@ func fakeSpecOf(spec hostfolder.Spec) fake.FolderSpec {
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     fake.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
@@ -202,19 +207,19 @@ func (h hostOperations) imports() hostoperation.Imports {
 	}
 }
 
-func (h hostOperations) started(handle witoperations.Operation) *fake.Operation {
+func (h hostOperations) started(handle witoperations.Operation) *operation.Operation {
 	return h.host.Operations.Started()[int(handle)-1]
 }
 
-func outcomeOf(outcome witoperations.Outcome) fake.Outcome {
+func outcomeOf(outcome witoperations.Outcome) operation.Outcome {
 	if failed := outcome.Failed(); failed != nil {
-		return fake.Outcome{Text: *failed}
+		return operation.Outcome{Text: *failed}
 	}
-	return fake.Outcome{Succeeded: true}
+	return operation.Outcome{Succeeded: true}
 }
 
 type execGit struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func (g execGit) Run(
@@ -224,7 +229,7 @@ func (g execGit) Run(
 	result cli.Result,
 	err error,
 ) {
-	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -340,8 +345,8 @@ func newRig(t *testing.T) (r *rig) {
 	repo := fake.NewRepo(t)
 	host := fake.NewHost(t.TempDir())
 	git := execGit{exec: repo.Process()}
-	turn := fake.TurnInfo{ID: turnID}
-	host.Threads.Seed(fake.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	turn := turn.TurnInfo{ID: turnID}
+	host.Threads.Seed(thread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	r = &rig{
 		t:         t,
 		repo:      repo,
@@ -389,8 +394,8 @@ func (r *rig) queue() (
 	r.t.Helper()
 	path = filepath.Join(r.t.TempDir(), "feat")
 	key = owner.WorktreeKey(r.repo.Dir(), path)
-	turn := fake.TurnInfo{ID: turnID}
-	r.host.Threads.Seed(fake.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn, PendingMove: &key}, "")
+	turn := turn.TurnInfo{ID: turnID}
+	r.host.Threads.Seed(thread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn, PendingMove: &key}, "")
 	return key, path
 }
 

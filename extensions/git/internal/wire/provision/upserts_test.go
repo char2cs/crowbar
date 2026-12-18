@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 )
@@ -31,7 +32,7 @@ func TestUpsertsCreateThenReviseWithTheStoredRevision(t *testing.T) {
 
 func TestUpsertsReturnListingFailures(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
-	host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindUnavailable, "down"), 1)
+	host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindUnavailable, "down"), 1)
 	folders := hostFolders{host: host}
 	deps := wire.NewDeps(wire.Ports{Listing: folders, Upserts: folders})
 	if err := deps.Upserts.Upsert(spaceID, provision.Spec{Key: "k"}); err == nil {

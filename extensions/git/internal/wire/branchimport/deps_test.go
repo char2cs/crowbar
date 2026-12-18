@@ -12,6 +12,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -33,14 +37,14 @@ const (
 )
 
 type execRunner struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func (r execRunner) Run(req cli.Request) (
 	result cli.Result,
 	err error,
 ) {
-	child, err := r.exec.Run(fake.Command{Template: "git", Args: req.Args, Cwd: req.Cwd})
+	child, err := r.exec.Run(process.Command{Template: "git", Args: req.Args, Cwd: req.Cwd})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -89,7 +93,7 @@ func (f hostFolders) AllocatePath(
 	return f.host.Folders.AllocatePath(space, hint)
 }
 
-func folderSpec(spec fake.FolderSpec) record.Spec {
+func folderSpec(spec folder.FolderSpec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -110,13 +114,13 @@ func folderSpec(spec fake.FolderSpec) record.Spec {
 func fakeSpec(
 	space string,
 	spec record.Spec,
-) fake.FolderSpec {
-	return fake.FolderSpec{
+) folder.FolderSpec {
+	return folder.FolderSpec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: fake.Style{
+		Style: folder.Style{
 			Icon:      spec.Style.Icon,
 			Font:      string(spec.Style.Font),
 			Label:     spec.Style.Label,
@@ -124,7 +128,7 @@ func fakeSpec(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     fake.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
@@ -165,7 +169,7 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 			handle witoperations.Operation,
 			outcome witoperations.Outcome,
 		) unitResult {
-			finished := fake.Outcome{Succeeded: outcome.Failed() == nil}
+			finished := operation.Outcome{Succeeded: outcome.Failed() == nil}
 			if failed := outcome.Failed(); failed != nil {
 				finished.Text = *failed
 			}
@@ -186,7 +190,7 @@ func (h hostThreads) Create(spec hostthread.Spec) (
 	id string,
 	err error,
 ) {
-	return h.host.Threads.Create(fake.ThreadSpec{SpaceID: spec.SpaceID, Folder: spec.Folder})
+	return h.host.Threads.Create(thread.ThreadSpec{SpaceID: spec.SpaceID, Folder: spec.Folder})
 }
 
 type stubForge struct {

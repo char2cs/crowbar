@@ -27,6 +27,25 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	wallclock "github.com/char2cs/crowbar/extensions/git/internal/bindings/wasi/clocks/wall-clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakecall "github.com/char2cs/crowbar/extensions/git/internal/fake/call"
+	fakeclock "github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	fakeconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
+	fakedecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	fakeevent "github.com/char2cs/crowbar/extensions/git/internal/fake/event"
+	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	fakefs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
+	fakelog "github.com/char2cs/crowbar/extensions/git/internal/fake/log"
+	fakemigration "github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/net"
+	fakeoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	fakesetting "github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	call "github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
@@ -68,8 +87,8 @@ func serveAddRepo(w *testWorld) error {
 }
 
 func serveBranchOut(w *testWorld) error {
-	turn := fake.TurnInfo{ID: "turn-1"}
-	w.host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: testSpace, State: "idle", LastTurn: &turn}, "")
+	turn := turn.TurnInfo{ID: "turn-1"}
+	w.host.Threads.Seed(fakethread.ThreadInfo{ID: "t1", SpaceID: testSpace, State: "idle", LastTurn: &turn}, "")
 	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), ThreadID: "t1", CWD: w.repo.Dir()}
 	_, err := w.router.Tool("branch_out", call, `{"name":"feat-x"}`)
 	return err
@@ -80,7 +99,7 @@ func requireRepoFolder(
 	w *testWorld,
 ) {
 	listed, err := w.host.Folders.List(testSpace)
-	stored := slices.ContainsFunc(listed, func(folder fake.Folder) bool {
+	stored := slices.ContainsFunc(listed, func(folder fakefolder.Folder) bool {
 		return folder.Spec.Key == w.repoKey()
 	})
 	if err != nil || !stored {
@@ -259,29 +278,29 @@ func TestCoreRunsGitThroughTheProcessTable(t *testing.T) {
 
 type tcallCompleteResult = cm.Result[witcalls.Error, struct{}, witcalls.Error]
 
-func tcallDecodeResult(value witcalls.ToolResult) (decoded fake.ToolResult) {
-	decoded = fake.ToolResult{Text: value.Text, IsError: value.IsError}
+func tcallDecodeResult(value witcalls.ToolResult) (decoded turn.ToolResult) {
+	decoded = turn.ToolResult{Text: value.Text, IsError: value.IsError}
 	for _, image := range value.Images.Slice() {
-		decoded.Images = append(decoded.Images, fake.ToolImage{Name: image.F0, Data: image.F1.Slice()})
+		decoded.Images = append(decoded.Images, turn.ToolImage{Name: image.F0, Data: image.F1.Slice()})
 	}
 	return decoded
 }
 
 func tcallEncodeFault(err error) types.Error {
-	var fault fake.Error
+	var fault fakefault.Error
 	if !errors.As(err, &fault) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch fault.Kind {
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(fault.Message)
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(fault.Message)
 	}
 	return types.ErrorFailed(fault.Message)
 }
 
-func tcallTableOf(source *fake.Calls) call.Imports {
+func tcallTableOf(source *fakecall.Calls) call.Imports {
 	return call.Imports{
 		Pending: func(
 			timeoutMs uint64,
@@ -306,7 +325,7 @@ func tcallTableOf(source *fake.Calls) call.Imports {
 	}
 }
 
-func tclockTableOver(source *fake.Clock) clock.Imports {
+func tclockTableOver(source *fakeclock.Clock) clock.Imports {
 	return clock.Imports{
 		Now: func() wallclock.DateTime {
 			now := source.Now()
@@ -319,14 +338,14 @@ func tclockTableOver(source *fake.Clock) clock.Imports {
 type tconstraintOutcome = cm.Result[witconstraints.Error, struct{}, witconstraints.Error]
 
 func tconstraintEncodeFault(err error) types.Error {
-	var fault fake.Error
+	var fault fakefault.Error
 	if !errors.As(err, &fault) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch fault.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(fault.Message))
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(fault.Message)
@@ -339,21 +358,21 @@ func tconstraintSettled(err error) tconstraintOutcome {
 	return cm.Err[tconstraintOutcome](tconstraintEncodeFault(err))
 }
 
-func tconstraintTargetOf(target witconstraints.Target) fake.Target {
+func tconstraintTargetOf(target witconstraints.Target) view.Target {
 	if folder := target.Folder(); folder != nil {
-		return fake.Target{Kind: fake.TargetFolder, ID: *folder}
+		return view.Target{Kind: view.TargetFolder, ID: *folder}
 	}
-	return fake.Target{}
+	return view.Target{}
 }
 
-func tconstraintFakeRulesOf(rules []witconstraints.Constraint) (mapped []fake.Constraint) {
+func tconstraintFakeRulesOf(rules []witconstraints.Constraint) (mapped []fakeconstraint.Constraint) {
 	for _, rule := range rules {
-		mapped = append(mapped, fake.Constraint{On: rule.On.String(), Effect: rule.Effect.String(), Reason: rule.Reason, Then: rule.Then.Some()})
+		mapped = append(mapped, fakeconstraint.Constraint{On: rule.On.String(), Effect: rule.Effect.String(), Reason: rule.Reason, Then: rule.Then.Some()})
 	}
 	return mapped
 }
 
-func tconstraintTableOf(source *fake.Constraints) constraint.Imports {
+func tconstraintTableOf(source *fakeconstraint.Constraints) constraint.Imports {
 	return constraint.Imports{
 		Set: func(
 			target witconstraints.Target,
@@ -370,8 +389,8 @@ func tconstraintTableOf(source *fake.Constraints) constraint.Imports {
 type tdecorationOutcome = cm.Result[witdecorations.Error, struct{}, witdecorations.Error]
 
 func tdecorationEncodeFault(err error) types.Error {
-	var fault fake.Error
-	if errors.As(err, &fault) && fault.Kind == fake.KindFull {
+	var fault fakefault.Error
+	if errors.As(err, &fault) && fault.Kind == fakefault.KindFull {
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(err.Error())
@@ -384,52 +403,52 @@ func tdecorationSettled(err error) tdecorationOutcome {
 	return cm.Err[tdecorationOutcome](tdecorationEncodeFault(err))
 }
 
-func tdecorationTargetOf(target witdecorations.Target) fake.Target {
+func tdecorationTargetOf(target witdecorations.Target) view.Target {
 	switch {
 	case target.Folder() != nil:
-		return fake.Target{Kind: fake.TargetFolder, ID: *target.Folder()}
+		return view.Target{Kind: view.TargetFolder, ID: *target.Folder()}
 	case target.Thread() != nil:
-		return fake.Target{Kind: fake.TargetThread, ID: *target.Thread()}
+		return view.Target{Kind: view.TargetThread, ID: *target.Thread()}
 	case target.Space() != nil:
-		return fake.Target{Kind: fake.TargetSpace, ID: *target.Space()}
+		return view.Target{Kind: view.TargetSpace, ID: *target.Space()}
 	}
 	file := target.File()
-	return fake.Target{Kind: fake.TargetFile, ID: file[0], Path: file[1]}
+	return view.Target{Kind: view.TargetFile, ID: file[0], Path: file[1]}
 }
 
-func tdecorationSegmentsOf(segments cm.List[types.Segment]) (mapped []fake.Segment) {
+func tdecorationSegmentsOf(segments cm.List[types.Segment]) (mapped []view.Segment) {
 	for _, segment := range segments.Slice() {
-		mapped = append(mapped, fake.Segment{Text: segment.Text, Tone: segment.Tone.String(), Mono: segment.Mono})
+		mapped = append(mapped, view.Segment{Text: segment.Text, Tone: segment.Tone.String(), Mono: segment.Mono})
 	}
 	return mapped
 }
 
-func tdecorationPairsOf(params cm.List[[2]string]) (mapped []fake.Pair) {
+func tdecorationPairsOf(params cm.List[[2]string]) (mapped []fakepair.Pair) {
 	for _, param := range params.Slice() {
-		mapped = append(mapped, fake.Pair{Key: param[0], Value: param[1]})
+		mapped = append(mapped, fakepair.Pair{Key: param[0], Value: param[1]})
 	}
 	return mapped
 }
 
-func tdecorationFakeOf(item types.Decoration) fake.Decoration {
+func tdecorationFakeOf(item types.Decoration) fakedecoration.Decoration {
 	switch {
 	case item.Subtitle() != nil:
-		return fake.Decoration{Subtitle: &fake.Subtitle{Segments: tdecorationSegmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
+		return fakedecoration.Decoration{Subtitle: &view.Subtitle{Segments: tdecorationSegmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
 	case item.Badge() != nil:
 		badge := item.Badge()
-		return fake.Decoration{Badge: &fake.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
+		return fakedecoration.Decoration{Badge: &fakedecoration.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
 	case item.Chip() != nil:
 		chip := item.Chip()
-		return fake.Decoration{Chip: &fake.Chip{Icon: chip.Icon.Some(), Segments: tdecorationSegmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
+		return fakedecoration.Decoration{Chip: &fakedecoration.Chip{Icon: chip.Icon.Some(), Segments: tdecorationSegmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
 	case item.Notice() != nil:
 		notice := item.Notice()
-		return fake.Decoration{Notice: &fake.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: tdecorationPairsOf(notice.Params)}}
+		return fakedecoration.Decoration{Notice: &view.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: tdecorationPairsOf(notice.Params)}}
 	}
-	var states []fake.ActionState
+	var states []fakedecoration.ActionState
 	for _, state := range item.Actions().Slice() {
-		states = append(states, fake.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: tdecorationPairsOf(state.Params)})
+		states = append(states, fakedecoration.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: tdecorationPairsOf(state.Params)})
 	}
-	return fake.Decoration{Actions: states}
+	return fakedecoration.Decoration{Actions: states}
 }
 
 func tdecorationToneNamed(name string) types.Tone {
@@ -448,7 +467,7 @@ func tdecorationOptionOf(value *string) cm.Option[string] {
 	return cm.Some(*value)
 }
 
-func tdecorationWireSegments(segments []fake.Segment) cm.List[types.Segment] {
+func tdecorationWireSegments(segments []view.Segment) cm.List[types.Segment] {
 	var mapped []types.Segment
 	for _, segment := range segments {
 		mapped = append(mapped, types.Segment{Text: segment.Text, Tone: tdecorationToneNamed(segment.Tone), Mono: segment.Mono})
@@ -456,7 +475,7 @@ func tdecorationWireSegments(segments []fake.Segment) cm.List[types.Segment] {
 	return cm.ToList(mapped)
 }
 
-func tdecorationWirePairs(pairs []fake.Pair) cm.List[[2]string] {
+func tdecorationWirePairs(pairs []fakepair.Pair) cm.List[[2]string] {
 	var mapped [][2]string
 	for _, pair := range pairs {
 		mapped = append(mapped, [2]string{pair.Key, pair.Value})
@@ -464,7 +483,7 @@ func tdecorationWirePairs(pairs []fake.Pair) cm.List[[2]string] {
 	return cm.ToList(mapped)
 }
 
-func tdecorationWireOf(item fake.Decoration) types.Decoration {
+func tdecorationWireOf(item fakedecoration.Decoration) types.Decoration {
 	switch {
 	case item.Chip != nil:
 		chip := item.Chip
@@ -483,7 +502,7 @@ func tdecorationWireOf(item fake.Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func tdecorationTableOf(source *fake.Decorations) decoration.Imports {
+func tdecorationTableOf(source *fakedecoration.Decorations) decoration.Imports {
 	return decoration.Imports{
 		Get: func(
 			target witdecorations.Target,
@@ -500,7 +519,7 @@ func tdecorationTableOf(source *fake.Decorations) decoration.Imports {
 			surface string,
 			items cm.List[witdecorations.Decoration],
 		) tdecorationOutcome {
-			var mapped []fake.Decoration
+			var mapped []fakedecoration.Decoration
 			for _, item := range items.Slice() {
 				mapped = append(mapped, tdecorationFakeOf(item))
 			}
@@ -518,14 +537,14 @@ func tdecorationTableOf(source *fake.Decorations) decoration.Imports {
 type teventEmitResult = cm.Result[witevents.Error, struct{}, witevents.Error]
 
 func teventEncodeFault(err error) types.Error {
-	var fault fake.Error
-	if errors.As(err, &fault) && fault.Kind == fake.KindFull {
+	var fault fakefault.Error
+	if errors.As(err, &fault) && fault.Kind == fakefault.KindFull {
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(err.Error())
 }
 
-func teventTableOf(source *fake.Events) event.Imports {
+func teventTableOf(source *fakeevent.Events) event.Imports {
 	return event.Imports{
 		Emit: func(
 			name string,
@@ -547,7 +566,7 @@ type (
 	tfolderUnitResult   = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func tfolderTableOver(store *fake.Folders) folder.Imports {
+func tfolderTableOver(store *fakefolder.Folders) folder.Imports {
 	return folder.Imports{
 		Upsert: func(
 			spec types.FolderSpec,
@@ -613,35 +632,35 @@ func tfolderToText(
 }
 
 func tfolderToBindingError(err error) types.Error {
-	var failure fake.Error
+	var failure fakefault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fakefault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fakefault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fakefault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fakefault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fakefault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func tfolderToFakeSpec(spec types.FolderSpec) fake.FolderSpec {
-	return fake.FolderSpec{
+func tfolderToFakeSpec(spec types.FolderSpec) fakefolder.FolderSpec {
+	return fakefolder.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       string(spec.Key),
 		Parent:    tfolderToFakeKey(spec.Parent),
@@ -661,8 +680,8 @@ func tfolderToFakeKey(key cm.Option[types.FolderKey]) *string {
 	return &tfolderText
 }
 
-func tfolderToFakeStyle(style types.Style) fake.Style {
-	return fake.Style{
+func tfolderToFakeStyle(style types.Style) fakefolder.Style {
+	return fakefolder.Style{
 		Icon:      style.Icon,
 		Font:      style.Font.String(),
 		Label:     style.Label,
@@ -672,17 +691,17 @@ func tfolderToFakeStyle(style types.Style) fake.Style {
 	}
 }
 
-func tfolderToFakeState(state types.FolderState) fake.FolderState {
+func tfolderToFakeState(state types.FolderState) fakefolder.FolderState {
 	if detail := state.Busy(); detail != nil {
-		return fake.FolderState{Phase: fake.PhaseBusy, Detail: *detail}
+		return fakefolder.FolderState{Phase: fakefolder.PhaseBusy, Detail: *detail}
 	}
 	if detail := state.Failed(); detail != nil {
-		return fake.FolderState{Phase: fake.PhaseFailed, Detail: *detail}
+		return fakefolder.FolderState{Phase: fakefolder.PhaseFailed, Detail: *detail}
 	}
-	return fake.FolderState{Phase: fake.PhaseReady}
+	return fakefolder.FolderState{Phase: fakefolder.PhaseReady}
 }
 
-func tfolderToBindingFolder(folder fake.Folder) types.Folder {
+func tfolderToBindingFolder(folder fakefolder.Folder) types.Folder {
 	return types.Folder{
 		Spec:     tfolderToBindingSpec(folder.Spec),
 		ID:       folder.ID,
@@ -691,7 +710,7 @@ func tfolderToBindingFolder(folder fake.Folder) types.Folder {
 	}
 }
 
-func tfolderToBindingSpec(spec fake.FolderSpec) types.FolderSpec {
+func tfolderToBindingSpec(spec fakefolder.FolderSpec) types.FolderSpec {
 	return types.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       types.FolderKey(spec.Key),
@@ -717,7 +736,7 @@ func tfolderToBindingKey(key *string) cm.Option[types.FolderKey] {
 	return cm.Some(types.FolderKey(*key))
 }
 
-func tfolderToBindingStyle(style fake.Style) types.Style {
+func tfolderToBindingStyle(style fakefolder.Style) types.Style {
 	return types.Style{
 		Icon:      style.Icon,
 		Font:      tfolderToBindingFont(style.Font),
@@ -745,11 +764,11 @@ func tfolderToBindingTitleFrom(source string) types.TitleFrom {
 	return types.TitleFromLabel
 }
 
-func tfolderToBindingState(state fake.FolderState) types.FolderState {
+func tfolderToBindingState(state fakefolder.FolderState) types.FolderState {
 	switch state.Phase {
-	case fake.PhaseBusy:
+	case fakefolder.PhaseBusy:
 		return types.FolderStateBusy(state.Detail)
-	case fake.PhaseFailed:
+	case fakefolder.PhaseFailed:
 		return types.FolderStateFailed(state.Detail)
 	}
 	return types.FolderStateReady()
@@ -762,7 +781,7 @@ type (
 	tfsRemoveResult = cm.Result[witfs.Error, struct{}, witfs.Error]
 )
 
-func tfsTableOver(source *fake.Fs) fs.Imports {
+func tfsTableOver(source *fakefs.Fs) fs.Imports {
 	return fs.Imports{
 		Read:   tfsReadOver(source),
 		List:   tfsListOver(source),
@@ -771,7 +790,7 @@ func tfsTableOver(source *fake.Fs) fs.Imports {
 	}
 }
 
-func tfsReadOver(source *fake.Fs) func(string, uint64, uint32) tfsReadResult {
+func tfsReadOver(source *fakefs.Fs) func(string, uint64, uint32) tfsReadResult {
 	return func(
 		path string,
 		offset uint64,
@@ -785,7 +804,7 @@ func tfsReadOver(source *fake.Fs) func(string, uint64, uint32) tfsReadResult {
 	}
 }
 
-func tfsListOver(source *fake.Fs) func(string) tfsListResult {
+func tfsListOver(source *fakefs.Fs) func(string) tfsListResult {
 	return func(path string) tfsListResult {
 		entries, err := source.List(path)
 		if err != nil {
@@ -799,7 +818,7 @@ func tfsListOver(source *fake.Fs) func(string) tfsListResult {
 	}
 }
 
-func tfsStatOver(source *fake.Fs) func(string) tfsStatResult {
+func tfsStatOver(source *fakefs.Fs) func(string) tfsStatResult {
 	return func(path string) tfsStatResult {
 		entry, err := source.Stat(path)
 		if err != nil {
@@ -809,62 +828,62 @@ func tfsStatOver(source *fake.Fs) func(string) tfsStatResult {
 	}
 }
 
-func tfsRemoveOver(source *fake.Fs) func(string, witfs.Depth) tfsRemoveResult {
+func tfsRemoveOver(source *fakefs.Fs) func(string, witfs.Depth) tfsRemoveResult {
 	return func(
 		path string,
 		depth witfs.Depth,
 	) tfsRemoveResult {
-		if err := source.Remove(path, fake.Depth(depth)); err != nil {
+		if err := source.Remove(path, fakefs.Depth(depth)); err != nil {
 			return cm.Err[tfsRemoveResult](tfsWitError(err))
 		}
 		return cm.OK[tfsRemoveResult](struct{}{})
 	}
 }
 
-func tfsWitEntry(entry fake.FsEntry) witfs.Entry {
+func tfsWitEntry(entry fakefs.FsEntry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
 
 func tfsWitError(err error) types.Error {
-	var failure fake.Error
+	var failure fakefault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fakefault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fakefault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fakefault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fakefault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fakefault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func tlogLevelOf(level witlog.Level) fake.LogLevel {
+func tlogLevelOf(level witlog.Level) fakelog.LogLevel {
 	switch level {
 	case witlog.LevelDebug:
-		return fake.LevelDebug
+		return fakelog.LevelDebug
 	case witlog.LevelWarn:
-		return fake.LevelWarn
+		return fakelog.LevelWarn
 	case witlog.LevelError:
-		return fake.LevelError
+		return fakelog.LevelError
 	case witlog.LevelInfo:
-		return fake.LevelInfo
+		return fakelog.LevelInfo
 	}
-	return fake.LevelInfo
+	return fakelog.LevelInfo
 }
 
 func tlogToneNameOf(tone witlog.Tone) string {
@@ -879,7 +898,7 @@ func tlogToneNameOf(tone witlog.Tone) string {
 	return "neutral"
 }
 
-func tlogTableOf(sink *fake.Log) log.Imports {
+func tlogTableOf(sink *fakelog.Log) log.Imports {
 	return log.Imports{
 		Write: func(
 			level witlog.Level,
@@ -888,9 +907,9 @@ func tlogTableOf(sink *fake.Log) log.Imports {
 			sink.Write(tlogLevelOf(level), msg)
 		},
 		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
-			var mapped []fake.StatusLine
+			var mapped []fakelog.StatusLine
 			for _, line := range lines.Slice() {
-				mapped = append(mapped, fake.StatusLine{Tone: tlogToneNameOf(line.F0), Text: line.F1})
+				mapped = append(mapped, fakelog.StatusLine{Tone: tlogToneNameOf(line.F0), Text: line.F1})
 			}
 			sink.Status(mapped)
 		},
@@ -899,35 +918,35 @@ func tlogTableOf(sink *fake.Log) log.Imports {
 
 type tmigrationResult = cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error]
 
-func tmigrationEncodeError(failure fake.Error) types.Error {
+func tmigrationEncodeError(failure fakefault.Error) types.Error {
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fakefault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fakefault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fakefault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fakefault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fakefault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func tmigrationTable(source *fake.Migration) migration.Imports {
+func tmigrationTable(source *fakemigration.Migration) migration.Imports {
 	return migration.Imports{Handoff: func() tmigrationResult {
 		entries, err := source.Handoff()
 		if err != nil {
-			var failure fake.Error
+			var failure fakefault.Error
 			errors.As(err, &failure)
 			return cm.Err[tmigrationResult](tmigrationEncodeError(failure))
 		}
@@ -940,22 +959,22 @@ func tmigrationTable(source *fake.Migration) migration.Imports {
 }
 
 func tnetEncodeFault(err error) types.Error {
-	var fault fake.Error
-	if errors.As(err, &fault) && fault.Kind == fake.KindUnavailable {
+	var fault fakefault.Error
+	if errors.As(err, &fault) && fault.Kind == fakefault.KindUnavailable {
 		return types.ErrorUnavailable(fault.Message)
 	}
 	return types.ErrorFailed(err.Error())
 }
 
-func tnetFakeRequestOf(req witnet.Request) (mapped fake.NetRequest) {
-	mapped = fake.NetRequest{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
+func tnetFakeRequestOf(req witnet.Request) (mapped net.NetRequest) {
+	mapped = net.NetRequest{Method: req.Method, URL: req.URL, TimeoutMs: req.TimeoutMs.Some()}
 	for _, header := range req.Headers.Slice() {
-		mapped.Headers = append(mapped.Headers, fake.Pair{Key: header[0], Value: header[1]})
+		mapped.Headers = append(mapped.Headers, fakepair.Pair{Key: header[0], Value: header[1]})
 	}
 	return mapped
 }
 
-func tnetWireResponseOf(response fake.NetResponse) witnet.Response {
+func tnetWireResponseOf(response net.NetResponse) witnet.Response {
 	var headers [][2]string
 	for _, header := range response.Headers {
 		headers = append(headers, [2]string{header.Key, header.Value})
@@ -963,7 +982,7 @@ func tnetWireResponseOf(response fake.NetResponse) witnet.Response {
 	return witnet.Response{Status: response.Status, Headers: cm.ToList(headers), Body: cm.ToList(response.Body)}
 }
 
-func tnetTableOf(source *fake.Net) hostnet.Imports {
+func tnetTableOf(source *net.Net) hostnet.Imports {
 	return hostnet.Imports{
 		Fetch: func(req witnet.Request) (
 			response witnet.Response,
@@ -1043,44 +1062,44 @@ func (h *toperationHarness) imports() operation.Imports {
 	}
 }
 
-func (h *toperationHarness) operation(handle witoperations.Operation) *fake.Operation {
+func (h *toperationHarness) operation(handle witoperations.Operation) *fakeoperation.Operation {
 	return h.host.Operations.Started()[int(handle)-1]
 }
 
-func toperationToFakeOutcome(outcome witoperations.Outcome) fake.Outcome {
+func toperationToFakeOutcome(outcome witoperations.Outcome) fakeoperation.Outcome {
 	if failed := outcome.Failed(); failed != nil {
-		return fake.Outcome{Succeeded: false, Text: *failed}
+		return fakeoperation.Outcome{Succeeded: false, Text: *failed}
 	}
 	note := outcome.Succeeded().Some()
 	if note == nil {
-		return fake.Outcome{Succeeded: true}
+		return fakeoperation.Outcome{Succeeded: true}
 	}
-	return fake.Outcome{Succeeded: true, Text: *note}
+	return fakeoperation.Outcome{Succeeded: true, Text: *note}
 }
 
 func toperationToBindingError(err error) types.Error {
-	var failure fake.Error
+	var failure fakefault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fakefault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fakefault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fakefault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fakefault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fakefault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
@@ -1093,16 +1112,16 @@ type (
 )
 
 type tprocessTable struct {
-	exec     *fake.Exec
-	children map[uint32]*fake.Child
+	exec     *fakeprocess.Exec
+	children map[uint32]*fakeprocess.Child
 	dropped  []uint32
 	next     uint32
 }
 
-func tprocessNewTable(faults *fake.Faults) *tprocessTable {
+func tprocessNewTable(faults *fakefault.Faults) *tprocessTable {
 	return &tprocessTable{
-		exec:     fake.NewExec(faults, ""),
-		children: map[uint32]*fake.Child{},
+		exec:     fakeprocess.NewExec(faults, ""),
+		children: map[uint32]*fakeprocess.Child{},
 	}
 }
 
@@ -1147,8 +1166,8 @@ func (tb *tprocessTable) wait(handle uint32) (result tprocessWaitResult) {
 	return result
 }
 
-func tprocessFakeCommand(cmd witprocess.Command) (converted fake.Command) {
-	converted = fake.Command{
+func tprocessFakeCommand(cmd witprocess.Command) (converted fakeprocess.Command) {
+	converted = fakeprocess.Command{
 		Template:  cmd.Template,
 		Args:      cmd.Args.Slice(),
 		Cwd:       cmd.CWD,
@@ -1156,40 +1175,40 @@ func tprocessFakeCommand(cmd witprocess.Command) (converted fake.Command) {
 		TimeoutMs: cmd.TimeoutMs.Some(),
 	}
 	for _, pair := range cmd.Env.Slice() {
-		converted.Env = append(converted.Env, fake.Pair{Key: pair[0], Value: pair[1]})
+		converted.Env = append(converted.Env, fakepair.Pair{Key: pair[0], Value: pair[1]})
 	}
 	return converted
 }
 
 func tprocessWitError(err error) types.Error {
-	var failure fake.Error
+	var failure fakefault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fakefault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fakefault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fakefault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fakefault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fakefault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func tsettingTableOf(source *fake.Settings) setting.Imports {
+func tsettingTableOf(source *fakesetting.Settings) setting.Imports {
 	return setting.Imports{
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			value, found := source.Get(key)
@@ -1231,36 +1250,36 @@ type (
 )
 
 func tstorageEncodeFault(err error) types.Error {
-	var fault fake.Error
+	var fault fakefault.Error
 	if !errors.As(err, &fault) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch fault.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(fault.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fakefault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(fault.Message))
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(fault.Message)
-	case fake.KindInvalid:
+	case fakefault.KindInvalid:
 		return types.ErrorInvalid(fault.Message)
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(fault.Message)
-	case fake.KindConflict:
+	case fakefault.KindConflict:
 		return types.ErrorConflict(fault.Revision)
-	case fake.KindTimeout:
+	case fakefault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fakefault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
-	case fake.KindFailed:
+	case fakefault.KindFailed:
 		return types.ErrorFailed(fault.Message)
 	}
 	return types.ErrorFailed(fault.Message)
 }
 
-func tstorageTableOf(store *fake.Storage) storage.Imports {
+func tstorageTableOf(store *fakestorage.Storage) storage.Imports {
 	return storage.Imports{
 		Get: func(key string) tstorageGetResult {
 			entry, found, err := store.Get(key)
@@ -1311,10 +1330,10 @@ type (
 	tthreadUnitResult   = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func tthreadTableOver(store *fake.Threads) thread.Imports {
+func tthreadTableOver(store *fakethread.Threads) thread.Imports {
 	return thread.Imports{
 		Create: func(spec types.ThreadSpec) tthreadIdResult {
-			id, err := store.Create(fake.ThreadSpec{
+			id, err := store.Create(fakethread.ThreadSpec{
 				SpaceID:  spec.SpaceID,
 				Folder:   string(spec.Folder),
 				Prompt:   spec.Prompt.Some(),
@@ -1376,34 +1395,34 @@ func tthreadToUnit(err error) tthreadUnitResult {
 }
 
 func tthreadToBindingError(err error) types.Error {
-	var failure fake.Error
+	var failure fakefault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fakefault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fakefault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fakefault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fakefault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fakefault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func tthreadToBindingInfo(info fake.ThreadInfo) (bound types.ThreadInfo) {
+func tthreadToBindingInfo(info fakethread.ThreadInfo) (bound types.ThreadInfo) {
 	bound = types.ThreadInfo{
 		ID:         info.ID,
 		SpaceID:    info.SpaceID,
@@ -1530,13 +1549,13 @@ func (w *testWorld) seedFolder(
 	parent *string,
 ) (id string) {
 	t.Helper()
-	spec := fake.FolderSpec{
+	spec := fakefolder.FolderSpec{
 		SpaceID: testSpace,
 		Key:     key,
 		Parent:  parent,
 		Path:    &path,
-		Style:   fake.Style{Font: "text", Label: key, TitleFrom: "thread"},
-		State:   fake.FolderState{Phase: fake.PhaseReady},
+		Style:   fakefolder.Style{Font: "text", Label: key, TitleFrom: "thread"},
+		State:   fakefolder.FolderState{Phase: fakefolder.PhaseReady},
 	}
 	stored, err := w.host.Folders.Upsert(spec, nil)
 	if err != nil {
@@ -1573,14 +1592,14 @@ func worktreePath(key string) string {
 type ownedRootsCase struct {
 	name    string
 	space   string
-	folders []fake.FolderSpec
+	folders []fakefolder.FolderSpec
 	want    []string
 	wantErr bool
 }
 
 func (tc ownedRootsCase) run(t *testing.T) {
 	known := []types.SpaceInfo{{ID: "s1", Name: "One", Root: "/work/one"}, {ID: "s2", Name: "Two", Root: "/work/two"}, {ID: "s4", Name: "Four", Root: "/"}}
-	store := fake.NewFolders(fake.NewFaults(), t.TempDir())
+	store := fakefolder.NewFolders(fakefault.NewFaults(), t.TempDir())
 	for _, spec := range tc.folders {
 		if _, err := store.Upsert(spec, nil); err != nil {
 			t.Fatal(err)
@@ -1600,7 +1619,7 @@ func TestOwnedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRoot(t *testing.T
 		{
 			name:  "worktree outside the Space root adds its directory",
 			space: "s1",
-			folders: []fake.FolderSpec{
+			folders: []fakefolder.FolderSpec{
 				worktreeSpec("s1", "/work/one", "/home/.crowbar/spaces/s1/git/feat.1"),
 				worktreeSpec("s1", "/work/one", "/work/one/inside"),
 				worktreeSpec("s2", "/work/two", "/home/.crowbar/spaces/s2/git/other.1"),
@@ -1610,7 +1629,7 @@ func TestOwnedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRoot(t *testing.T
 		{
 			name:    "worktree below a Space rooted at the filesystem root adds nothing",
 			space:   "s4",
-			folders: []fake.FolderSpec{worktreeSpec("s4", "/", "/work/feat.1")},
+			folders: []fakefolder.FolderSpec{worktreeSpec("s4", "/", "/work/feat.1")},
 			want:    []string{"/"},
 		},
 	}
@@ -1623,8 +1642,8 @@ func worktreeSpec(
 	space string,
 	root string,
 	path string,
-) fake.FolderSpec {
-	return fake.FolderSpec{SpaceID: space, Key: "repo:" + root + "/wt:" + path, Path: &path}
+) fakefolder.FolderSpec {
+	return fakefolder.FolderSpec{SpaceID: space, Key: "repo:" + root + "/wt:" + path, Path: &path}
 }
 
 func TestPortsAreBuiltOverTheirOwnHostTables(t *testing.T) {
@@ -1769,7 +1788,7 @@ type lockCase struct {
 func (tc lockCase) in(
 	w *testWorld,
 	call guest.Call,
-	target fake.Target,
+	target view.Target,
 ) func(t *testing.T) {
 	return func(t *testing.T) {
 		if _, err := w.router.Action(tc.action, call, ""); err != nil {
@@ -1781,8 +1800,8 @@ func (tc lockCase) in(
 	}
 }
 
-func writesDenied(rules []fake.Constraint) bool {
-	return slices.ContainsFunc(rules, func(rule fake.Constraint) bool {
+func writesDenied(rules []fakeconstraint.Constraint) bool {
+	return slices.ContainsFunc(rules, func(rule fakeconstraint.Constraint) bool {
 		return rule.On == "file-write" && rule.Effect == "deny"
 	})
 }
@@ -1791,7 +1810,7 @@ func TestLockActionsWriteAndLiftTheFolderConstraints(t *testing.T) {
 	w := newTestWorld(t)
 	w.seedRepo(t)
 	key, id := w.seedWorktree(t, "feat")
-	target := fake.Target{Kind: fake.TargetFolder, ID: id}
+	target := view.Target{Kind: view.TargetFolder, ID: id}
 	call := guest.Call{SpaceID: testSpace, FolderKey: key, FolderID: id}
 	cases := []lockCase{
 		{"lock", "git.lock", true},
@@ -1815,7 +1834,7 @@ func TestSpaceOpenedReconcilesTheRepositoryFoldersOfTheSpace(t *testing.T) {
 
 type workingCase struct {
 	name  string
-	fault *fake.Error
+	fault *fakefault.Error
 	want  string
 }
 
@@ -1827,7 +1846,7 @@ func (tc workingCase) run(t *testing.T) {
 		t.Fatalf("mirror file: %v", err)
 	}
 	if tc.fault != nil {
-		w.host.Faults.Inject(fake.CallFsRead, *tc.fault, 1)
+		w.host.Faults.Inject(fakefault.CallFsRead, *tc.fault, 1)
 	}
 	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), CWD: w.repo.Dir()}
 	result, err := w.router.Action("git.diff", call, `{"view":"sides","path":"scratch.txt"}`)
@@ -1855,16 +1874,16 @@ func newSide(
 func TestWorkingSideFallsBackToGitWhenTheFsGrantDoesNotReach(t *testing.T) {
 	cases := []workingCase{
 		{"the fs grant reaches the file", nil, "from fs"},
-		{"the fs refuses the read", faultOf(fake.KindDeniedRefused), "from disk\n"},
-		{"the fs needs approval", faultOf(fake.KindDeniedNeedsApproval), "from disk\n"},
+		{"the fs refuses the read", faultOf(fakefault.KindDeniedRefused), "from disk\n"},
+		{"the fs needs approval", faultOf(fakefault.KindDeniedNeedsApproval), "from disk\n"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
 }
 
-func faultOf(kind fake.ErrorKind) *fake.Error {
-	failure := fake.NewError(kind, "no grant")
+func faultOf(kind fakefault.ErrorKind) *fakefault.Error {
+	failure := fakefault.NewError(kind, "no grant")
 	return &failure
 }
 
@@ -1893,8 +1912,8 @@ func foreignKey(*testWorld) string {
 
 func TestBranchOutQueuesTheMoveOfTheThreadIntoANewWorktree(t *testing.T) {
 	w := newTestWorld(t)
-	turn := fake.TurnInfo{ID: "turn-1"}
-	w.host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: testSpace, State: "idle", LastTurn: &turn}, "")
+	turn := turn.TurnInfo{ID: "turn-1"}
+	w.host.Threads.Seed(fakethread.ThreadInfo{ID: "t1", SpaceID: testSpace, State: "idle", LastTurn: &turn}, "")
 	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), ThreadID: "t1", CWD: w.repo.Dir()}
 	if _, err := w.router.Tool("branch_out", call, `{"name":"feat-x"}`); err != nil {
 		t.Fatalf("branch_out: %v", err)

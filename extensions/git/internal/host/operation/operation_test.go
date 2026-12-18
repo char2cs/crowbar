@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakeoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 )
@@ -23,7 +24,7 @@ func TestWorkReachesTheOperation(t *testing.T) {
 	if !saved || state != "{\"step\":1}" {
 		t.Fatalf("state = %q, saved %v", state, saved)
 	}
-	want := []fake.ProgressUpdate{{Percent: &percent, Text: "Merging"}, {Text: "Almost"}}
+	want := []fakeoperation.ProgressUpdate{{Percent: &percent, Text: "Merging"}, {Text: "Almost"}}
 	if updates := started.Updates(); !reflect.DeepEqual(updates, want) {
 		t.Fatalf("updates = %+v, want %+v", updates, want)
 	}
@@ -44,7 +45,7 @@ func TestCancelledFollowsTheHost(t *testing.T) {
 
 type finishCase struct {
 	name string
-	want fake.Outcome
+	want fakeoperation.Outcome
 }
 
 func (c finishCase) run(t *testing.T) {
@@ -81,9 +82,9 @@ func requireDrops(
 
 func TestFinishRecordsTheOutcomeAndDropsOnce(t *testing.T) {
 	cases := []finishCase{
-		{name: "succeeded with a note", want: fake.Outcome{Succeeded: true, Text: "merged"}},
-		{name: "succeeded without a note", want: fake.Outcome{Succeeded: true}},
-		{name: "failed", want: fake.Outcome{Text: "conflicts"}},
+		{name: "succeeded with a note", want: fakeoperation.Outcome{Succeeded: true, Text: "merged"}},
+		{name: "succeeded without a note", want: fakeoperation.Outcome{Succeeded: true}},
+		{name: "failed", want: fakeoperation.Outcome{Text: "conflicts"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -94,7 +95,7 @@ func TestFinishDropsEvenWhenTheHostRefuses(t *testing.T) {
 	h := newHarness(t)
 	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
-	h.host.Faults.Inject(fake.CallOperationFinish, fake.NewError(fake.KindUnavailable, "down"), 1)
+	h.host.Faults.Inject(fault.CallOperationFinish, fault.NewError(fault.KindUnavailable, "down"), 1)
 	requireKind(t, operation.Succeed(""), guest.KindUnavailable)
 	requireDrops(t, h, 1)
 }

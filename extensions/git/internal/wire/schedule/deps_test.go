@@ -11,6 +11,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	fakeview "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
@@ -52,14 +58,14 @@ func (h hostFolders) Move(
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
-		return fake.NewError(fake.KindNotFound, key)
+		return fault.NewError(fault.KindNotFound, key)
 	}
 	found.Spec.Parent = &parent
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }
 
-func hostFolderOf(entry fake.Folder) hostfolder.Folder {
+func hostFolderOf(entry folder.Folder) hostfolder.Folder {
 	spec := entry.Spec
 	return hostfolder.Folder{
 		ID:  entry.ID,
@@ -99,7 +105,7 @@ func (h hostThreads) Get(id string) (
 }
 
 type execGit struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func (g execGit) Run(
@@ -109,7 +115,7 @@ func (g execGit) Run(
 	result cli.Result,
 	err error,
 ) {
-	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -150,10 +156,10 @@ func (s screen) Set(
 	surface string,
 	items []view.Decoration,
 ) error {
-	var shown []fake.Decoration
+	var shown []decoration.Decoration
 	for _, item := range items {
 		if item.Chip != nil {
-			shown = append(shown, fake.Decoration{Chip: chipOf(*item.Chip)})
+			shown = append(shown, decoration.Decoration{Chip: chipOf(*item.Chip)})
 		}
 	}
 	return s.host.Decorations.Set(fakeTargetOf(target.Kind, target.ID, target.Path), surface, shown)
@@ -166,10 +172,10 @@ func (s screen) Clear(
 	return s.host.Decorations.Clear(fakeTargetOf(target.Kind, target.ID, target.Path), surface)
 }
 
-func chipOf(chip view.Chip) (shown *fake.Chip) {
-	shown = &fake.Chip{Icon: chip.Icon, Tooltip: chip.Tooltip, Action: chip.Action}
+func chipOf(chip view.Chip) (shown *decoration.Chip) {
+	shown = &decoration.Chip{Icon: chip.Icon, Tooltip: chip.Tooltip, Action: chip.Action}
 	for _, segment := range chip.Segments {
-		shown.Segments = append(shown.Segments, fake.Segment{Text: segment.Text, Tone: string(segment.Tone), Mono: segment.Mono})
+		shown.Segments = append(shown.Segments, fakeview.Segment{Text: segment.Text, Tone: string(segment.Tone), Mono: segment.Mono})
 	}
 	return shown
 }
@@ -178,8 +184,8 @@ func fakeTargetOf[K ~string](
 	kind K,
 	id string,
 	path string,
-) fake.Target {
-	return fake.Target{Kind: fake.TargetKind(kind), ID: id, Path: path}
+) fakeview.Target {
+	return fakeview.Target{Kind: fakeview.TargetKind(kind), ID: id, Path: path}
 }
 
 type scheduleScreen struct {
@@ -369,12 +375,12 @@ func (r *rig) seed(
 	label string,
 ) {
 	r.t.Helper()
-	spec := fake.FolderSpec{
+	spec := folder.FolderSpec{
 		SpaceID: spaceID,
 		Key:     key,
 		Path:    &path,
-		Style:   fake.Style{Label: label},
-		State:   fake.FolderState{Phase: fake.PhaseReady},
+		Style:   folder.Style{Label: label},
+		State:   folder.FolderState{Phase: folder.PhaseReady},
 	}
 	if parent != "" {
 		spec.Parent = &parent
@@ -403,12 +409,12 @@ func (r *rig) branch(
 
 func (r *rig) thread(folderKey string) {
 	r.t.Helper()
-	r.host.Threads.Seed(fake.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle"}, folderKey)
+	r.host.Threads.Seed(thread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle"}, folderKey)
 }
 
-func (r *rig) chips() (shown []fake.Chip) {
+func (r *rig) chips() (shown []decoration.Chip) {
 	r.t.Helper()
-	for _, item := range r.host.Decorations.Get(fake.Target{Kind: fake.TargetThread, ID: threadID}, reviewChip) {
+	for _, item := range r.host.Decorations.Get(fakeview.Target{Kind: fakeview.TargetThread, ID: threadID}, reviewChip) {
 		shown = append(shown, *item.Chip)
 	}
 	return shown
@@ -485,7 +491,7 @@ func TestOriginSyncTimerFetchesTheBranchOfEachRootWorktree(t *testing.T) {
 		t.Fatalf("Timer: %v", err)
 	}
 	requireEqual(t, r.repo.Git("-C", path, "rev-parse", "origin/"+featBranch), r.repo.Git("-C", path, "rev-parse", "HEAD"))
-	requireEqual(t, slices.ContainsFunc(r.repo.Process().Commands(), func(command fake.Command) bool {
+	requireEqual(t, slices.ContainsFunc(r.repo.Process().Commands(), func(command process.Command) bool {
 		return strings.Join(command.Args, " ") == "fetch origin "+featBranch
 	}), true)
 }

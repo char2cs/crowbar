@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -96,7 +96,7 @@ func TestChangedReportsUnreadableThreads(t *testing.T) {
 	if _, err := r.service.BranchOut(r.call(), `{"name":"feat"}`); err != nil {
 		t.Fatalf("BranchOut: %v", err)
 	}
-	r.fail(fake.CallThreadsGet)
+	r.fail(fault.CallThreadsGet)
 	if err := r.service.Changed(r.call(), guest.Event{}); err == nil {
 		t.Fatal("Changed should report the failure")
 	}
@@ -108,7 +108,7 @@ func TestChangedReportsUnwritableNotices(t *testing.T) {
 		t.Fatalf("BranchOut: %v", err)
 	}
 	delete(r.threads.pending, threadID)
-	r.fail(fake.CallDecorationsSet)
+	r.fail(fault.CallDecorationsSet)
 	if err := r.service.Changed(r.call(), guest.Event{}); err == nil {
 		t.Fatal("Changed should report the failure")
 	}

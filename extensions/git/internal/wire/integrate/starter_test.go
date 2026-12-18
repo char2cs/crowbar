@@ -3,7 +3,7 @@ package integrate_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 func TestStarterOpensAnOperationOnTheFolder(t *testing.T) {
@@ -27,7 +27,7 @@ func TestStarterOpensAnOperationOnTheFolder(t *testing.T) {
 
 func TestStarterReportsAHostFailure(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallOperationsStart, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallOperationsStart, fault.NewError(fault.KindFailed, "boom"), 1)
 	operation, err := r.deps().Operations.Start("git.merge", "Merge", "repo:/r")
 	if err == nil || operation != nil {
 		t.Fatalf("Start = %v, %v, want a failure and no operation", operation, err)

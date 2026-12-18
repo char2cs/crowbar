@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -120,7 +120,7 @@ func detached(s sandbox) string {
 }
 
 func TestSetBranchNameReportsInfrastructureFailures(t *testing.T) {
-	tests := []fake.CallName{fake.CallFoldersList, fake.CallFoldersUpsert}
+	tests := []fault.CallName{fault.CallFoldersList, fault.CallFoldersUpsert}
 	for _, fault := range tests {
 		t.Run(string(fault), func(t *testing.T) {
 			requireRenameFails(t, fault)
@@ -130,7 +130,7 @@ func TestSetBranchNameReportsInfrastructureFailures(t *testing.T) {
 
 func requireRenameFails(
 	t *testing.T,
-	fault fake.CallName,
+	fault fault.CallName,
 ) {
 	t.Helper()
 	r := newRig(t)

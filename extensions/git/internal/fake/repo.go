@@ -1,6 +1,8 @@
 package fake
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,12 +22,12 @@ const (
 type Repo struct {
 	t    testing.TB
 	dir  string
-	exec *Exec
+	exec *process.Exec
 }
 
 func NewRepo(t testing.TB) (repo *Repo) {
 	t.Helper()
-	repo = &Repo{t: t, dir: t.TempDir(), exec: NewExec(NewFaults(), t.TempDir())}
+	repo = &Repo{t: t, dir: t.TempDir(), exec: process.NewExec(fault.NewFaults(), t.TempDir())}
 	repo.Git("init", "--quiet", "--initial-branch="+fixtureBranch)
 	repo.Write(fixtureFile, fixtureContent)
 	repo.Git("add", fixtureFile)
@@ -37,7 +39,7 @@ func (r *Repo) Dir() string {
 	return r.dir
 }
 
-func (r *Repo) Process() *Exec {
+func (r *Repo) Process() *process.Exec {
 	return r.exec
 }
 
@@ -57,7 +59,7 @@ func (r *Repo) Write(
 
 func (r *Repo) Git(args ...string) string {
 	r.t.Helper()
-	child, err := r.exec.Run(Command{Template: gitTemplate, Args: args, Cwd: r.dir})
+	child, err := r.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: r.dir})
 	if err != nil {
 		r.t.Fatalf("git %s: %v", strings.Join(args, " "), err)
 	}

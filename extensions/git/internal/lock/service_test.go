@@ -6,6 +6,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
@@ -17,7 +22,7 @@ const (
 )
 
 type storageAdapter struct {
-	storage *fake.Storage
+	storage *storage.Storage
 }
 
 func (a storageAdapter) Get(key string) (
@@ -35,25 +40,25 @@ func (a storageAdapter) Set(
 	ifRevision uint64,
 ) error {
 	_, err := a.storage.Set(key, value, &ifRevision)
-	var failure fake.Error
-	if !errors.As(err, &failure) || failure.Kind != fake.KindConflict {
+	var failure fault.Error
+	if !errors.As(err, &failure) || failure.Kind != fault.KindConflict {
 		return err
 	}
 	return lock.ConflictError{Revision: failure.Revision}
 }
 
 type badgesAdapter struct {
-	decorations *fake.Decorations
+	decorations *decoration.Decorations
 }
 
 func (a badgesAdapter) Set(
 	folder string,
 	items []lock.Badge,
 ) error {
-	var shown []fake.Decoration
+	var shown []decoration.Decoration
 	for _, item := range items {
 		icon := item.Icon
-		shown = append(shown, fake.Decoration{Badge: &fake.Badge{Icon: &icon, Lead: item.Lead}})
+		shown = append(shown, decoration.Decoration{Badge: &decoration.Badge{Icon: &icon, Lead: item.Lead}})
 	}
 	return a.decorations.Set(folderTarget(folder), badgesSurface, shown)
 }
@@ -63,7 +68,7 @@ func (a badgesAdapter) Clear(folder string) error {
 }
 
 type actionsAdapter struct {
-	decorations *fake.Decorations
+	decorations *decoration.Decorations
 }
 
 func (a actionsAdapter) Get(folder string) (states []lock.ActionState) {
@@ -79,35 +84,35 @@ func (a actionsAdapter) Set(
 	folder string,
 	items []lock.ActionState,
 ) error {
-	var states []fake.ActionState
+	var states []decoration.ActionState
 	for _, item := range items {
-		states = append(states, fake.ActionState{ID: item.ID, Enabled: item.Enabled})
+		states = append(states, decoration.ActionState{ID: item.ID, Enabled: item.Enabled})
 	}
-	return a.decorations.Set(folderTarget(folder), actionsSurface, []fake.Decoration{{Actions: states}})
+	return a.decorations.Set(folderTarget(folder), actionsSurface, []decoration.Decoration{{Actions: states}})
 }
 
 type constraintsAdapter struct {
-	constraints *fake.Constraints
+	constraints *constraint.Constraints
 }
 
 func (a constraintsAdapter) Set(
 	folder string,
 	rules []lock.Rule,
 ) error {
-	var pushed []fake.Constraint
+	var pushed []constraint.Constraint
 	for _, rule := range rules {
 		pushed = append(pushed, hostRule(rule))
 	}
 	err := a.constraints.Set(folderTarget(folder), pushed)
-	var failure fake.Error
-	if !errors.As(err, &failure) || failure.Kind != fake.KindDeniedRefused {
+	var failure fault.Error
+	if !errors.As(err, &failure) || failure.Kind != fault.KindDeniedRefused {
 		return err
 	}
 	return lock.ConstraintRefusedError{Reason: failure.Message}
 }
 
-func hostRule(rule lock.Rule) (pushed fake.Constraint) {
-	pushed = fake.Constraint{On: string(rule.On), Effect: string(rule.Effect), Reason: rule.Reason}
+func hostRule(rule lock.Rule) (pushed constraint.Constraint) {
+	pushed = constraint.Constraint{On: string(rule.On), Effect: string(rule.Effect), Reason: rule.Reason}
 	if rule.Then != "" {
 		then := rule.Then
 		pushed.Then = &then
@@ -115,8 +120,8 @@ func hostRule(rule lock.Rule) (pushed fake.Constraint) {
 	return pushed
 }
 
-func folderTarget(id string) fake.Target {
-	return fake.Target{Kind: fake.TargetFolder, ID: id}
+func folderTarget(id string) view.Target {
+	return view.Target{Kind: view.TargetFolder, ID: id}
 }
 
 type rig struct {
@@ -136,7 +141,7 @@ func newRig(t *testing.T) *rig {
 	return &rig{host: host, service: service}
 }
 
-func (r *rig) badges() []fake.Decoration {
+func (r *rig) badges() []decoration.Decoration {
 	return r.host.Decorations.Get(folderTarget(folderID), badgesSurface)
 }
 
@@ -149,7 +154,7 @@ func (r *rig) actionIDs() (ids []string) {
 	return ids
 }
 
-func (r *rig) rules() []fake.Constraint {
+func (r *rig) rules() []constraint.Constraint {
 	return r.host.Constraints.Rules(folderTarget(folderID))
 }
 
@@ -166,18 +171,18 @@ func ofKind(kind lock.Kind) lock.Folder {
 	return lock.Folder{ID: folderID, Owner: ownerKey, Kind: kind}
 }
 
-func reparentRule() fake.Constraint {
+func reparentRule() constraint.Constraint {
 	then := "git.reparent"
-	return fake.Constraint{On: "move", Effect: "run", Then: &then}
+	return constraint.Constraint{On: "move", Effect: "run", Then: &then}
 }
 
-func denyRule() fake.Constraint {
-	return fake.Constraint{On: "file-write", Effect: "deny", Reason: "Read-only: this branch is locked"}
+func denyRule() constraint.Constraint {
+	return constraint.Constraint{On: "file-write", Effect: "deny", Reason: "Read-only: this branch is locked"}
 }
 
-func lockBadge() []fake.Decoration {
+func lockBadge() []decoration.Decoration {
 	icon := "lock-fill"
-	return []fake.Decoration{{Badge: &fake.Badge{Icon: &icon, Lead: true}}}
+	return []decoration.Decoration{{Badge: &decoration.Badge{Icon: &icon, Lead: true}}}
 }
 
 func requireNoError(

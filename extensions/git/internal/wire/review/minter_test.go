@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/review"
 )
 
@@ -19,7 +19,7 @@ func (n *countingNames) Short() string {
 
 func TestMintJoinsFourShortNamesIntoOneID(t *testing.T) {
 	names := &countingNames{}
-	deps := wire.NewDeps(wire.Ports{Names: names, Clock: fake.NewClock(startTime())})
+	deps := wire.NewDeps(wire.Ports{Names: names, Clock: clock.NewClock(startTime())})
 	wants := []string{"01abce02abce03abce04abce", "05abce06abce07abce08abce"}
 	for _, want := range wants {
 		if got := deps.Minter.Mint(); got != want {

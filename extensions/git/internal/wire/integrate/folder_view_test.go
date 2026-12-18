@@ -4,7 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 )
@@ -17,7 +18,7 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	r.seed(placeholder, r.repoKey(), "")
 	r.seed("user:1", key, "/somewhere")
 	busy, _ := r.host.Folders.Find(spaceID, key)
-	busy.Spec.State = fake.FolderState{Phase: fake.PhaseBusy}
+	busy.Spec.State = folder.FolderState{Phase: folder.PhaseBusy}
 	if _, err := r.host.Folders.Upsert(busy.Spec, nil); err != nil {
 		t.Fatalf("busy: %v", err)
 	}
@@ -59,7 +60,7 @@ func TestFolderViewListReportsFailures(t *testing.T) {
 	cases := []failureCase{
 		{"host failure", func(r *rig) {
 			r.setup()
-			r.host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindFailed, "boom"), 1)
+			r.host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindFailed, "boom"), 1)
 		}},
 		{"lock check failure", func(r *rig) {
 			r.setup()

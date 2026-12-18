@@ -4,7 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
@@ -14,7 +15,7 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	key, path := r.branch(featBranch, r.repoKey())
 	r.seed("user:1", key, "/somewhere", "")
 	stored, _ := r.host.Folders.Find(spaceID, key)
-	stored.Spec.State = fake.FolderState{Phase: fake.PhaseBusy}
+	stored.Spec.State = folder.FolderState{Phase: folder.PhaseBusy}
 	if _, err := r.host.Folders.Upsert(stored.Spec, nil); err != nil {
 		t.Fatalf("busy: %v", err)
 	}
@@ -66,7 +67,7 @@ func TestFolderViewListGivesAPlaceholderItsBranchButNoKind(t *testing.T) {
 
 func TestFolderViewListReportsFailures(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindFailed, "boom"), 1)
 	if _, err := r.deps().Folders.List(spaceID); err == nil {
 		t.Fatal("List ignored a host failure")
 	}

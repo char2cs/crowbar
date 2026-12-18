@@ -14,6 +14,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -35,7 +44,7 @@ const (
 )
 
 type execGit struct {
-	exec    *fake.Exec
+	exec    *process.Exec
 	failure error
 }
 
@@ -49,7 +58,7 @@ func (g *execGit) Run(
 	if g.failure != nil {
 		return cli.Result{}, g.failure
 	}
-	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -177,7 +186,7 @@ func (n hostNotices) Set(
 	thread string,
 	notice branchoutnotice.Notice,
 ) error {
-	stored := fake.Notice{Text: notice.Text, Tone: string(notice.Tone)}
+	stored := view.Notice{Text: notice.Text, Tone: string(notice.Tone)}
 	if notice.Action != "" {
 		stored.Action = &notice.Action
 	}
@@ -185,9 +194,9 @@ func (n hostNotices) Set(
 		stored.TurnID = &notice.TurnID
 	}
 	for _, param := range notice.Params {
-		stored.Params = append(stored.Params, fake.Pair{Key: param.Key, Value: param.Value})
+		stored.Params = append(stored.Params, pair.Pair{Key: param.Key, Value: param.Value})
 	}
-	return n.host.Decorations.Set(noticeTarget(thread), noticeSurface, []fake.Decoration{{Notice: &stored}})
+	return n.host.Decorations.Set(noticeTarget(thread), noticeSurface, []decoration.Decoration{{Notice: &stored}})
 }
 
 func (n hostNotices) Get(thread string) (
@@ -213,8 +222,8 @@ func (n hostNotices) Get(thread string) (
 	return notice, true, nil
 }
 
-func noticeTarget(thread string) fake.Target {
-	return fake.Target{Kind: fake.TargetThread, ID: thread}
+func noticeTarget(thread string) view.Target {
+	return view.Target{Kind: view.TargetThread, ID: thread}
 }
 
 type hostFolders struct {
@@ -260,13 +269,13 @@ func (f hostFolders) List(space string) (
 func toFake(
 	space string,
 	spec record.Spec,
-) fake.FolderSpec {
-	return fake.FolderSpec{
+) fakefolder.FolderSpec {
+	return fakefolder.FolderSpec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: fake.Style{
+		Style: fakefolder.Style{
 			Icon:      spec.Style.Icon,
 			Font:      string(spec.Style.Font),
 			Label:     spec.Style.Label,
@@ -274,12 +283,12 @@ func toFake(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     fake.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     fakefolder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
 
-func fromFake(spec fake.FolderSpec) record.Spec {
+func fromFake(spec fakefolder.FolderSpec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -298,15 +307,15 @@ func fromFake(spec fake.FolderSpec) record.Spec {
 }
 
 type hostOperation struct {
-	operation *fake.Operation
+	operation *operation.Operation
 }
 
 func (o hostOperation) Succeed() error {
-	return o.operation.Finish(fake.Outcome{Succeeded: true})
+	return o.operation.Finish(operation.Outcome{Succeeded: true})
 }
 
 func (o hostOperation) Fail(reason string) error {
-	return o.operation.Finish(fake.Outcome{Text: reason})
+	return o.operation.Finish(operation.Outcome{Text: reason})
 }
 
 type hostOperations struct {
@@ -389,8 +398,8 @@ func newRig(t *testing.T) (r *rig) {
 	repo := fake.NewRepo(t)
 	host := fake.NewHost(t.TempDir())
 	git := &execGit{exec: repo.Process()}
-	turn := fake.TurnInfo{ID: turnID}
-	host.Threads.Seed(fake.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	turn := turn.TurnInfo{ID: turnID}
+	host.Threads.Seed(thread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	r = &rig{
 		t:         t,
 		repo:      repo,
@@ -458,12 +467,12 @@ func (r *rig) worktree() (
 	path = r.path("old")
 	r.repo.Git("worktree", "add", path, "-b", oldBranch)
 	key = repoPrefix + r.repo.Dir() + worktreeMark + path
-	spec := fake.FolderSpec{
+	spec := fakefolder.FolderSpec{
 		SpaceID: spaceID,
 		Key:     key,
 		Path:    &path,
-		Style:   fake.Style{Font: "text", Label: oldBranch, TitleFrom: "thread"},
-		State:   fake.FolderState{Phase: fake.PhaseReady},
+		Style:   fakefolder.Style{Font: "text", Label: oldBranch, TitleFrom: "thread"},
+		State:   fakefolder.FolderState{Phase: fakefolder.PhaseReady},
 	}
 	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
 		r.t.Fatalf("seed: %v", err)
@@ -474,19 +483,19 @@ func (r *rig) worktree() (
 func (r *rig) drawThreadAsFolder() {
 	r.t.Helper()
 	thread := threadID
-	spec := fake.FolderSpec{SpaceID: spaceID, Key: r.repoKey(), ForThread: &thread}
+	spec := fakefolder.FolderSpec{SpaceID: spaceID, Key: r.repoKey(), ForThread: &thread}
 	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
 		r.t.Fatalf("seed: %v", err)
 	}
 }
 
-func (r *rig) fail(call fake.CallName) {
-	r.host.Faults.Inject(call, fake.NewError(fake.KindFailed, "boom"), 1)
+func (r *rig) fail(call fault.CallName) {
+	r.host.Faults.Inject(call, fault.NewError(fault.KindFailed, "boom"), 1)
 }
 
 func (r *rig) operation() (
-	started *fake.Operation,
-	outcome fake.Outcome,
+	started *operation.Operation,
+	outcome operation.Outcome,
 ) {
 	r.t.Helper()
 	operations := r.host.Operations.Started()
@@ -517,7 +526,7 @@ func (r *rig) requireNothingQueued() {
 	requireEqual(r.t, len(r.host.Folders.Allocations()), 0)
 }
 
-func (r *rig) notice() fake.Notice {
+func (r *rig) notice() view.Notice {
 	r.t.Helper()
 	items := r.host.Decorations.Get(noticeTarget(threadID), noticeSurface)
 	if len(items) != 1 || items[0].Notice == nil {
@@ -527,7 +536,7 @@ func (r *rig) notice() fake.Notice {
 }
 
 func (r *rig) folder(key string) (
-	folder fake.Folder,
+	folder fakefolder.Folder,
 	found bool,
 ) {
 	return r.host.Folders.Find(spaceID, key)
@@ -638,7 +647,7 @@ type unusable struct {
 	name   string
 	queued bool
 	call   func(r *rig) guest.Call
-	fault  fake.CallName
+	fault  fault.CallName
 	want   guest.ErrorKind
 }
 
@@ -647,7 +656,7 @@ func TestCutRejectsWhatItCannotRun(t *testing.T) {
 		{name: "nothing pending", call: (*rig).call, want: guest.KindInvalid},
 		{name: "no working directory", queued: true, call: withoutCheckout, want: guest.KindInvalid},
 		{name: "no folder to hang the branch under", queued: true, call: withoutFolder, want: guest.KindInvalid},
-		{name: "thread unreadable", queued: true, call: (*rig).call, fault: fake.CallThreadsGet, want: guest.KindFailed},
+		{name: "thread unreadable", queued: true, call: (*rig).call, fault: fault.CallThreadsGet, want: guest.KindFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -701,7 +710,7 @@ func TestCutPlacesTheFolderUnderTheThreadsOwnedFolder(t *testing.T) {
 	requireEqual(t, *folder.Spec.Parent, r.repoKey())
 	requireEqual(t, *folder.Spec.ForThread, threadID)
 	requireEqual(t, *folder.Spec.Path, path)
-	requireEqual(t, folder.Spec.State.Phase, fake.PhaseReady)
+	requireEqual(t, folder.Spec.State.Phase, fakefolder.PhaseReady)
 	requireEqual(t, folder.Spec.Style.Label, cutBranch)
 	requireEqual(t, folder.Spec.Style.Font, "text")
 	requireEqual(t, folder.Spec.Style.TitleFrom, "thread")

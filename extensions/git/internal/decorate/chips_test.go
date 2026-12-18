@@ -4,7 +4,9 @@ import (
 	"testing"
 
 	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 )
 
 func text(value string) *string {
@@ -14,19 +16,19 @@ func text(value string) *string {
 func routeChip(
 	route string,
 	icon *string,
-) fake.Decoration {
-	return fake.Decoration{Chip: &fake.Chip{
+) decoration.Decoration {
+	return decoration.Decoration{Chip: &decoration.Chip{
 		Icon:     icon,
-		Segments: []fake.Segment{{Text: route, Tone: "neutral"}},
+		Segments: []view.Segment{{Text: route, Tone: "neutral"}},
 		Tooltip:  text(route),
 	}}
 }
 
 func reviewChip(
 	icon string,
-	segments ...fake.Segment,
-) fake.Decoration {
-	return fake.Decoration{Chip: &fake.Chip{
+	segments ...view.Segment,
+) decoration.Decoration {
+	return decoration.Decoration{Chip: &decoration.Chip{
 		Icon:     text(icon),
 		Segments: segments,
 		Tooltip:  text("Review changes"),
@@ -37,7 +39,7 @@ func reviewChip(
 type routeCase struct {
 	name  string
 	place decoratecheckout.Place
-	want  fake.Decoration
+	want  decoration.Decoration
 }
 
 func (tc routeCase) run(t *testing.T) {
@@ -45,7 +47,7 @@ func (tc routeCase) run(t *testing.T) {
 	c := checkout()
 	c.Place = tc.place
 	requireNoError(t, r.service.Chips(c, []string{"t1"}))
-	requireEqual(t, r.chips("t1"), []fake.Decoration{tc.want})
+	requireEqual(t, r.chips("t1"), []decoration.Decoration{tc.want})
 }
 
 func TestChipsShowTheBranchRoute(t *testing.T) {
@@ -86,7 +88,7 @@ type reviewCase struct {
 	added   int
 	deleted int
 	pull    decoratecheckout.Pull
-	want    []fake.Decoration
+	want    []decoration.Decoration
 }
 
 func (tc reviewCase) run(t *testing.T) {
@@ -101,50 +103,50 @@ func (tc reviewCase) run(t *testing.T) {
 func TestChipsAddTheReviewChipOnlyWithChangesOrAPullRequest(t *testing.T) {
 	route := routeChip("crowbar/feat", nil)
 	cases := []reviewCase{
-		{name: "clean branch", want: []fake.Decoration{route}},
+		{name: "clean branch", want: []decoration.Decoration{route}},
 		{
 			name:  "added only",
 			added: 5,
-			want: []fake.Decoration{
+			want: []decoration.Decoration{
 				route,
-				reviewChip("git-pull-request", fake.Segment{Text: "+5", Tone: "positive"}),
+				reviewChip("git-pull-request", view.Segment{Text: "+5", Tone: "positive"}),
 			},
 		},
 		{
 			name:    "both counts",
 			added:   5,
 			deleted: 2,
-			want: []fake.Decoration{
+			want: []decoration.Decoration{
 				route,
-				reviewChip("git-pull-request", fake.Segment{Text: "+5", Tone: "positive"}, fake.Segment{Text: "-2", Tone: "negative"}),
+				reviewChip("git-pull-request", view.Segment{Text: "+5", Tone: "positive"}, view.Segment{Text: "-2", Tone: "negative"}),
 			},
 		},
 		{
 			name:  "large counts are abbreviated",
 			added: 1499,
-			want: []fake.Decoration{
+			want: []decoration.Decoration{
 				route,
-				reviewChip("git-pull-request", fake.Segment{Text: "+1k", Tone: "positive"}),
+				reviewChip("git-pull-request", view.Segment{Text: "+1k", Tone: "positive"}),
 			},
 		},
 		{
 			name: "a pull request alone",
 			pull: decoratecheckout.PullOpen,
-			want: []fake.Decoration{route, reviewChip("git-pull-request")},
+			want: []decoration.Decoration{route, reviewChip("git-pull-request")},
 		},
 		{
 			name:  "merged icon",
 			pull:  decoratecheckout.PullMerged,
 			added: 1,
-			want: []fake.Decoration{
+			want: []decoration.Decoration{
 				route,
-				reviewChip("git-merge", fake.Segment{Text: "+1", Tone: "positive"}),
+				reviewChip("git-merge", view.Segment{Text: "+1", Tone: "positive"}),
 			},
 		},
 		{
 			name: "closed icon",
 			pull: decoratecheckout.PullClosed,
-			want: []fake.Decoration{route, reviewChip("git-fork")},
+			want: []decoration.Decoration{route, reviewChip("git-fork")},
 		},
 	}
 	for _, tc := range cases {
@@ -174,7 +176,7 @@ func TestReleaseClearsAThreadsChips(t *testing.T) {
 
 func TestChipsReportEveryFailedThread(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallDecorationsSet, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFailed, "boom"), 1)
 	c := checkout()
 	c.Place = decoratecheckout.Place{Repo: "crowbar", Branch: "feat"}
 	if err := r.service.Chips(c, []string{"t1", "t2"}); err == nil {

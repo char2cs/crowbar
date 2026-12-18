@@ -8,7 +8,8 @@ import (
 
 	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakemigration "github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
@@ -19,35 +20,35 @@ var _ migrate.Handoff = (*migration.Source)(nil)
 
 type result = cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error]
 
-func encodeError(failure fake.Error) types.Error {
+func encodeError(failure fault.Error) types.Error {
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func table(source *fake.Migration) migration.Imports {
+func table(source *fakemigration.Migration) migration.Imports {
 	return migration.Imports{Handoff: func() result {
 		entries, err := source.Handoff()
 		if err != nil {
-			var failure fake.Error
+			var failure fault.Error
 			errors.As(err, &failure)
 			return cm.Err[result](encodeError(failure))
 		}
@@ -64,10 +65,10 @@ func TestHandoffCarriesTheRecordsTheUpgradeKept(t *testing.T) {
 		{"none", nil, []migrate.Entry{}},
 		{
 			"ordered records",
-			[]fake.HandoffEntry{{Name: "locks/a", Data: []byte("1")}, {Name: "review/a", Data: []byte("two")}},
+			[]fakemigration.HandoffEntry{{Name: "locks/a", Data: []byte("1")}, {Name: "review/a", Data: []byte("two")}},
 			[]migrate.Entry{{Key: "locks/a", Value: []byte("1")}, {Key: "review/a", Value: []byte("two")}},
 		},
-		{"empty value", []fake.HandoffEntry{{Name: "k"}}, []migrate.Entry{{Key: "k", Value: []byte{}}}},
+		{"empty value", []fakemigration.HandoffEntry{{Name: "k"}}, []migrate.Entry{{Key: "k", Value: []byte{}}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)
@@ -76,12 +77,12 @@ func TestHandoffCarriesTheRecordsTheUpgradeKept(t *testing.T) {
 
 type handoffCase struct {
 	name    string
-	entries []fake.HandoffEntry
+	entries []fakemigration.HandoffEntry
 	want    []migrate.Entry
 }
 
 func (tc handoffCase) check(t *testing.T) {
-	source := fake.NewMigration(fake.NewFaults())
+	source := fakemigration.NewMigration(fault.NewFaults())
 	source.Provide(tc.entries...)
 	got, err := migration.New(table(source)).Handoff()
 	if err != nil {
@@ -106,16 +107,16 @@ func sameEntries(
 
 func TestHandoffReportsTheHostFailureWithItsKind(t *testing.T) {
 	cases := []failureCase{
-		{"refused", fake.NewError(fake.KindDeniedRefused, "no"), guest.Refused("no")},
-		{"needs approval", fake.NewError(fake.KindDeniedNeedsApproval, "fs"), guest.NeedsApproval("fs")},
-		{"unavailable", fake.NewError(fake.KindUnavailable, "down"), guest.Error{Kind: guest.KindUnavailable, Message: "down"}},
-		{"invalid", fake.NewError(fake.KindInvalid, "bad"), guest.Invalid("bad")},
-		{"not found", fake.NewError(fake.KindNotFound, "gone"), guest.Error{Kind: guest.KindNotFound, Message: "gone"}},
-		{"conflict", fake.Conflict(7), guest.Error{Kind: guest.KindConflict, Revision: 7}},
-		{"timeout", fake.NewError(fake.KindTimeout, ""), guest.Error{Kind: guest.KindTimeout}},
-		{"cancelled", fake.NewError(fake.KindCancelled, ""), guest.Error{Kind: guest.KindCancelled}},
-		{"full", fake.NewError(fake.KindFull, ""), guest.Error{Kind: guest.KindFull}},
-		{"failed", fake.NewError(fake.KindFailed, "boom"), guest.Failed("boom")},
+		{"refused", fault.NewError(fault.KindDeniedRefused, "no"), guest.Refused("no")},
+		{"needs approval", fault.NewError(fault.KindDeniedNeedsApproval, "fs"), guest.NeedsApproval("fs")},
+		{"unavailable", fault.NewError(fault.KindUnavailable, "down"), guest.Error{Kind: guest.KindUnavailable, Message: "down"}},
+		{"invalid", fault.NewError(fault.KindInvalid, "bad"), guest.Invalid("bad")},
+		{"not found", fault.NewError(fault.KindNotFound, "gone"), guest.Error{Kind: guest.KindNotFound, Message: "gone"}},
+		{"conflict", fault.Conflict(7), guest.Error{Kind: guest.KindConflict, Revision: 7}},
+		{"timeout", fault.NewError(fault.KindTimeout, ""), guest.Error{Kind: guest.KindTimeout}},
+		{"cancelled", fault.NewError(fault.KindCancelled, ""), guest.Error{Kind: guest.KindCancelled}},
+		{"full", fault.NewError(fault.KindFull, ""), guest.Error{Kind: guest.KindFull}},
+		{"failed", fault.NewError(fault.KindFailed, "boom"), guest.Failed("boom")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)
@@ -124,14 +125,14 @@ func TestHandoffReportsTheHostFailureWithItsKind(t *testing.T) {
 
 type failureCase struct {
 	name    string
-	failure fake.Error
+	failure fault.Error
 	want    guest.Error
 }
 
 func (tc failureCase) check(t *testing.T) {
-	faults := fake.NewFaults()
-	faults.Inject(fake.CallMigrationHandoff, tc.failure, 1)
-	_, err := migration.New(table(fake.NewMigration(faults))).Handoff()
+	faults := fault.NewFaults()
+	faults.Inject(fault.CallMigrationHandoff, tc.failure, 1)
+	_, err := migration.New(table(fakemigration.NewMigration(faults))).Handoff()
 	var got guest.Error
 	if !errors.As(err, &got) || got != tc.want {
 		t.Fatalf("Handoff() error = %+v, want %+v", got, tc.want)

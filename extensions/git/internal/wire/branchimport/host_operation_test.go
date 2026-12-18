@@ -4,13 +4,13 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 )
 
 type finishCase struct {
 	name string
 	run  func(operation work.Operation) error
-	want fake.Outcome
+	want operation.Outcome
 }
 
 func (c finishCase) check(t *testing.T) {
@@ -36,8 +36,8 @@ func (c finishCase) check(t *testing.T) {
 
 func TestHostOperationFinishesWithTheOutcome(t *testing.T) {
 	cases := []finishCase{
-		{name: "succeed", run: func(o work.Operation) error { return o.Succeed() }, want: fake.Outcome{Succeeded: true}},
-		{name: "fail", run: func(o work.Operation) error { return o.Fail("no space") }, want: fake.Outcome{Text: "no space"}},
+		{name: "succeed", run: func(o work.Operation) error { return o.Succeed() }, want: operation.Outcome{Succeeded: true}},
+		{name: "fail", run: func(o work.Operation) error { return o.Fail("no space") }, want: operation.Outcome{Text: "no space"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)

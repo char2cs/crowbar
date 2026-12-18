@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 type outputCase struct {
@@ -40,12 +40,12 @@ type errorCase struct {
 func (c errorCase) run(t *testing.T) {
 	r := newRig(c.reply)
 	_, err := r.runner.Run(cli.Request{Template: cli.TemplateGh, Cwd: repoDir})
-	requireIs(t, err, fake.NewError(fake.KindTimeout, "deadline"))
+	requireIs(t, err, fault.NewError(fault.KindTimeout, "deadline"))
 	requireEqual(t, r.process.killed, c.wantKilled)
 }
 
 func TestRunnerReturnsWrappedErrors(t *testing.T) {
-	timeout := fake.NewError(fake.KindTimeout, "deadline")
+	timeout := fault.NewError(fault.KindTimeout, "deadline")
 	cases := []errorCase{
 		{name: "run", reply: reply{runErr: timeout}},
 		{name: "read kills the child", reply: reply{readErr: timeout}, wantKilled: 1},

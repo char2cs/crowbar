@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -27,15 +27,15 @@ func TestCutMakesTheBranchInANewWorktree(t *testing.T) {
 type breakage struct {
 	name  string
 	setup func(r *rig)
-	fault fake.CallName
+	fault fault.CallName
 	want  guest.ErrorKind
 }
 
 func TestCutFailureLeavesNothingBehind(t *testing.T) {
 	tests := []breakage{
 		{name: "branch already exists", setup: takeBranch, want: guest.KindFailed},
-		{name: "notice cannot be set", fault: fake.CallDecorationsSet, want: guest.KindFailed},
-		{name: "folder cannot be upserted", fault: fake.CallFoldersUpsert, want: guest.KindFailed},
+		{name: "notice cannot be set", fault: fault.CallDecorationsSet, want: guest.KindFailed},
+		{name: "folder cannot be upserted", fault: fault.CallFoldersUpsert, want: guest.KindFailed},
 		{name: "the grant is not approved", setup: denyProcess, want: guest.KindNeedsApproval},
 	}
 	for _, tt := range tests {
@@ -81,7 +81,7 @@ func requireClean(
 func TestCutReportsAnOperationThatCannotStart(t *testing.T) {
 	r := newRig(t)
 	r.queue()
-	r.fail(fake.CallOperationsStart)
+	r.fail(fault.CallOperationsStart)
 	_, err := r.service.Cut(r.call(), cutValues)
 	requireKind(t, err, guest.KindFailed)
 	requireEqual(t, len(r.host.Operations.Started()), 0)
@@ -90,7 +90,7 @@ func TestCutReportsAnOperationThatCannotStart(t *testing.T) {
 func TestCutWarnsWhenTheOperationCannotFinish(t *testing.T) {
 	r := newRig(t)
 	r.queue()
-	r.fail(fake.CallOperationFinish)
+	r.fail(fault.CallOperationFinish)
 	if _, err := r.service.Cut(r.call(), cutValues); err != nil {
 		t.Fatalf("Cut: %v", err)
 	}

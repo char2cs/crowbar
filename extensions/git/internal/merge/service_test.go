@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
@@ -28,7 +29,7 @@ const (
 )
 
 type execGit struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func (g execGit) Run(
@@ -38,7 +39,7 @@ func (g execGit) Run(
 	result cli.Result,
 	err error,
 ) {
-	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}

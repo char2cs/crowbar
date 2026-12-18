@@ -10,6 +10,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
 )
 
 const repoDir = "/repo"
@@ -73,7 +75,7 @@ func (p *scriptedProcess) Run(cmd spawn.Command) (
 }
 
 type fakeFiles struct {
-	fs *fake.Fs
+	fs *fs.Fs
 }
 
 func (f fakeFiles) Stat(path string) (
@@ -85,7 +87,7 @@ func (f fakeFiles) Stat(path string) (
 }
 
 func (f fakeFiles) Remove(path string) error {
-	return f.fs.Remove(path, fake.DepthSingle)
+	return f.fs.Remove(path, fs.DepthSingle)
 }
 
 type rig struct {
@@ -246,7 +248,7 @@ func TestRunnerKeepsLockOutsideFsGrant(t *testing.T) {
 	locked := lockedReply("Unable to create '/repo/.git/index.lock': File exists.")
 	r := newRig(locked, locked, locked)
 	seedLock(t, r, time.Hour)
-	r.host.Faults.Inject(fake.CallFsStat, fake.NewError(fake.KindDeniedRefused, "fs"), 1)
+	r.host.Faults.Inject(fault.CallFsStat, fault.NewError(fault.KindDeniedRefused, "fs"), 1)
 	got, err := r.runner.Run(cli.Request{Template: cli.TemplateGit, Cwd: repoDir})
 	requireNoError(t, err)
 	requireEqual(t, got.ExitCode, 128)

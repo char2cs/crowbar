@@ -8,6 +8,9 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/review"
 )
@@ -17,7 +20,7 @@ func startTime() time.Time {
 }
 
 type storeView struct {
-	storage *fake.Storage
+	storage *storage.Storage
 }
 
 func (s storeView) Get(key string) (
@@ -53,7 +56,7 @@ func (s storeView) Delete(
 }
 
 type waitView struct {
-	calls *fake.Calls
+	calls *call.Calls
 }
 
 func (w waitView) List(topic string) []string {
@@ -64,7 +67,7 @@ func (w waitView) Complete(
 	waitID string,
 	value review.ToolResult,
 ) error {
-	return w.calls.Complete(waitID, fake.ToolResult{Text: value.Text})
+	return w.calls.Complete(waitID, turn.ToolResult{Text: value.Text})
 }
 
 type avatarView struct{}
@@ -167,7 +170,7 @@ func TestPostPersistsThroughTheStoreAndAnnouncesThroughEvents(t *testing.T) {
 
 func TestPostWakesWaitsThroughCalls(t *testing.T) {
 	r := newRig(t)
-	wait := r.host.Calls.Pending(50000, fake.ToolResult{Text: "timeout"}, "o1")
+	wait := r.host.Calls.Pending(50000, turn.ToolResult{Text: "timeout"}, "o1")
 	r.post(t, "o1", "needs an answer")
 	completions := r.host.Calls.Completions()
 	if len(completions) != 1 || completions[0].WaitID != wait {

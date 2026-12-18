@@ -10,7 +10,8 @@ import (
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
@@ -28,7 +29,7 @@ type (
 )
 
 type host struct {
-	store       *fake.Storage
+	store       *fakestorage.Storage
 	decorations map[string][]witdecorations.Decoration
 	rules       map[string][]string
 	refuseDeny  bool
@@ -36,7 +37,7 @@ type host struct {
 
 func newHost() *host {
 	return &host{
-		store:       fake.NewStorage(fake.NewFaults()),
+		store:       fakestorage.NewStorage(fault.NewFaults()),
 		decorations: map[string][]witdecorations.Decoration{},
 		rules:       map[string][]string{},
 	}

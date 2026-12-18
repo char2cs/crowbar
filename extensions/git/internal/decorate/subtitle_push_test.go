@@ -4,7 +4,8 @@ import (
 	"testing"
 
 	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 )
 
 type subtitleCase struct {
@@ -12,7 +13,7 @@ type subtitleCase struct {
 	place   decoratecheckout.Place
 	added   int
 	deleted int
-	want    []fake.Segment
+	want    []view.Segment
 }
 
 func (tc subtitleCase) run(t *testing.T) {
@@ -24,7 +25,7 @@ func (tc subtitleCase) run(t *testing.T) {
 		requireEqual(t, len(r.subtitle()), 0)
 		return
 	}
-	requireEqual(t, r.subtitle(), []fake.Decoration{{Subtitle: &fake.Subtitle{Segments: tc.want}}})
+	requireEqual(t, r.subtitle(), []decoration.Decoration{{Subtitle: &view.Subtitle{Segments: tc.want}}})
 }
 
 func TestRefreshSetsTheRowSubtitle(t *testing.T) {
@@ -34,7 +35,7 @@ func TestRefreshSetsTheRowSubtitle(t *testing.T) {
 			place:   decoratecheckout.Place{Branch: "feat/x"},
 			added:   12,
 			deleted: 3,
-			want: []fake.Segment{
+			want: []view.Segment{
 				{Text: "feat/x", Tone: "muted", Mono: true},
 				{Text: "+12", Tone: "positive", Mono: true},
 				{Text: "-3", Tone: "negative", Mono: true},
@@ -43,12 +44,12 @@ func TestRefreshSetsTheRowSubtitle(t *testing.T) {
 		{
 			name:  "branch alone",
 			place: decoratecheckout.Place{Branch: "main"},
-			want:  []fake.Segment{{Text: "main", Tone: "muted", Mono: true}},
+			want:  []view.Segment{{Text: "main", Tone: "muted", Mono: true}},
 		},
 		{
 			name:  "added only",
 			added: 4,
-			want:  []fake.Segment{{Text: "+4", Tone: "positive", Mono: true}},
+			want:  []view.Segment{{Text: "+4", Tone: "positive", Mono: true}},
 		},
 		{name: "nothing to show"},
 	}

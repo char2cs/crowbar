@@ -14,6 +14,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -58,9 +62,9 @@ func (h hostFolders) SetState(
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
-		return fake.NewError(fake.KindNotFound, key)
+		return fault.NewError(fault.KindNotFound, key)
 	}
-	found.Spec.State = fake.FolderState{Phase: string(state.Phase), Detail: state.Detail}
+	found.Spec.State = folder.FolderState{Phase: string(state.Phase), Detail: state.Detail}
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }
@@ -72,14 +76,14 @@ func (h hostFolders) Move(
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
-		return fake.NewError(fake.KindNotFound, key)
+		return fault.NewError(fault.KindNotFound, key)
 	}
 	found.Spec.Parent = &parent
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }
 
-func hostFolderOf(entry fake.Folder) hostfolder.Folder {
+func hostFolderOf(entry folder.Folder) hostfolder.Folder {
 	spec := entry.Spec
 	return hostfolder.Folder{
 		ID:  entry.ID,
@@ -150,22 +154,22 @@ func (h hostOperations) imports() hostoperation.Imports {
 	}
 }
 
-func (h hostOperations) started(handle witoperations.Operation) *fake.Operation {
+func (h hostOperations) started(handle witoperations.Operation) *operation.Operation {
 	return h.host.Operations.Started()[int(handle)-1]
 }
 
-func outcomeOf(outcome witoperations.Outcome) fake.Outcome {
+func outcomeOf(outcome witoperations.Outcome) operation.Outcome {
 	if failed := outcome.Failed(); failed != nil {
-		return fake.Outcome{Text: *failed}
+		return operation.Outcome{Text: *failed}
 	}
 	if note := outcome.Succeeded().Some(); note != nil {
-		return fake.Outcome{Succeeded: true, Text: *note}
+		return operation.Outcome{Succeeded: true, Text: *note}
 	}
-	return fake.Outcome{Succeeded: true}
+	return operation.Outcome{Succeeded: true}
 }
 
 type execGit struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func (g execGit) Run(
@@ -175,7 +179,7 @@ func (g execGit) Run(
 	result cli.Result,
 	err error,
 ) {
-	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -344,7 +348,7 @@ func (r *rig) seed(
 	path string,
 ) {
 	r.t.Helper()
-	spec := fake.FolderSpec{SpaceID: spaceID, Key: key, Path: &path, State: fake.FolderState{Phase: fake.PhaseReady}}
+	spec := folder.FolderSpec{SpaceID: spaceID, Key: key, Path: &path, State: folder.FolderState{Phase: folder.PhaseReady}}
 	if parent != "" {
 		spec.Parent = &parent
 	}
