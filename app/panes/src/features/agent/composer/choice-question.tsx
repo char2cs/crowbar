@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Radio, RadioGroup } from '@/components/ui/radio-group'
+import { RadioGroup } from '@/components/ui/radio-group'
+import { Radio } from '@/components/ui/radio'
 import type { AgentChoiceOption } from '@/features/agent/api/agent-choice-option'
 import type { AgentChoiceQuestion } from '@/features/agent/api/agent-choice-question'
 import { ChoiceOptionKey } from '@/features/agent/composer/choice-option-key'

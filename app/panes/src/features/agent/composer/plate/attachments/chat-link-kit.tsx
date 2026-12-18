@@ -3,7 +3,7 @@
 import { LinkRules } from '@platejs/link'
 import { isUrl } from 'platejs'
 import { LinkPlugin } from '@platejs/link/react'
-import { LinkFloatingToolbar } from '@/components/ui/link-toolbar'
+import { LinkFloatingToolbar } from '@/components/ui/link-floating-toolbar'
 import { ChatLinkElement } from './chat-link-element'
 import { ChatLinkElementStatic } from './chat-link-element-static'
 

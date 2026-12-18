@@ -1,7 +1,9 @@
 import type { ChangeEvent, ComponentProps, DragEvent, KeyboardEvent, RefObject } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { XIcon } from '@phosphor-icons/react'
-import { Dialog, DialogPopup, DialogTitle } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { DialogContent } from '@/components/ui/dialog-content'
+import { DialogTitle } from '@/components/ui/dialog-title'
 import { AttachFileList } from '@/features/agent/composer/attach-file-list'
 import { useStagedUploads } from '@/features/agent/composer/lib/use-staged-uploads'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
@@ -293,7 +295,7 @@ function AttachDialog({
   }
   return (
     <Dialog open={open} onOpenChange={(next) => !next && ctl.cancel()}>
-      <DialogPopup
+      <DialogContent
         className={IS_MOBILE ? 'attach-sheet' : 'attach-dlg'}
         showCloseButton={false}
         onKeyDown={onKeyDown}
@@ -303,7 +305,7 @@ function AttachDialog({
         {IS_MOBILE ? <MobileSources ctl={ctl} /> : <DesktopDrop ctl={ctl} onClose={onClose} />}
         <FilesInput ctl={ctl} />
         <AttachFooter ctl={ctl} />
-      </DialogPopup>
+      </DialogContent>
     </Dialog>
   )
 }

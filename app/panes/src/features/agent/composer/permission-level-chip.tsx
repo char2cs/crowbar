@@ -6,7 +6,7 @@ import type { PermissionTarget } from '@/features/agent/composer/permission-targ
 import { usePermissionLevel } from '@/features/agent/composer/use-permission-level'
 import { CheckIcon, UpDownIcon } from '@/features/agent/shared/agent-icons'
 import { Dropdown } from '@/components/ui/dropdown'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 
 const ICON_SIZE = 12
 const MENU_WIDTH = 332
