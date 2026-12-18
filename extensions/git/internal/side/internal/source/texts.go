@@ -1,4 +1,4 @@
-package side
+package source
 
 type Texts struct {
 	Old *string `json:"old"`

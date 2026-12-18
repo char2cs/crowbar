@@ -2,11 +2,15 @@ package side_test
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/source"
 )
 
 const oversize = side.MaxBytes + 1
@@ -19,7 +23,7 @@ type workingKind struct {
 func (k workingKind) build(
 	runner *side.ExecGit,
 	files *side.DiskFiles,
-) side.Working {
+) source.Working {
 	if k.granted {
 		return side.NewFileWorking(runner, files)
 	}
@@ -199,29 +203,95 @@ func TestReadTexts(t *testing.T) {
 			setup:   commitHuge,
 			ref:     rangeRef,
 			path:    "huge.txt",
-			wantErr: requireAs[side.TooLargeError],
+			wantErr: requireAs[fault.TooLargeError],
 		},
 		{
 			name:    "worktree side over the limit",
 			setup:   func(repo *fake.Repo) { repo.Write("huge.txt", strings.Repeat("x", oversize)) },
 			ref:     headRef,
 			path:    "huge.txt",
-			wantErr: requireAs[side.TooLargeError],
+			wantErr: requireAs[fault.TooLargeError],
 		},
-		{name: "empty path", ref: headRef, wantErr: requireAs[side.InvalidError]},
-		{name: "path leaves the repository", ref: headRef, path: "../outside", wantErr: requireAs[side.InvalidError]},
-		{name: "old path leaves the repository", ref: headRef, path: "a.txt", oldPath: "../x", wantErr: requireAs[side.InvalidError]},
+		{name: "empty path", ref: headRef, wantErr: requireAs[fault.InvalidError]},
+		{name: "path leaves the repository", ref: headRef, path: "../outside", wantErr: requireAs[fault.InvalidError]},
+		{name: "old path leaves the repository", ref: headRef, path: "a.txt", oldPath: "../x", wantErr: requireAs[fault.InvalidError]},
 		{
 			name:    "ref is required",
 			ref:     func(*fake.Repo) string { return "" },
 			path:    "a.txt",
-			wantErr: requireAs[side.InvalidError],
+			wantErr: requireAs[fault.InvalidError],
 		},
 		{
 			name:    "ref cannot be an option",
 			ref:     func(*fake.Repo) string { return "--output=x" },
 			path:    "a.txt",
-			wantErr: requireAs[side.InvalidError],
+			wantErr: requireAs[fault.InvalidError],
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.runAll)
+	}
+}
+
+type inspectCase struct {
+	name        string
+	setup       func(t *testing.T, repo *fake.Repo)
+	path        string
+	wantPresent bool
+	wantErr     func(t *testing.T, err error)
+}
+
+func linkInside(
+	t *testing.T,
+	repo *fake.Repo,
+) {
+	t.Helper()
+	if err := os.Symlink("a.txt", filepath.Join(repo.Dir(), "link.txt")); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+}
+
+func makeDirectory(
+	_ *testing.T,
+	repo *fake.Repo,
+) {
+	repo.Write("dir/inner.txt", "x\n")
+}
+
+func (tc inspectCase) runAll(t *testing.T) {
+	eachKind(t, tc.run)
+}
+
+func (tc inspectCase) run(
+	t *testing.T,
+	kind workingKind,
+) {
+	t.Helper()
+	repo := fake.NewRepo(t)
+	if tc.setup != nil {
+		tc.setup(t, repo)
+	}
+	runner := side.NewExecGit(repo)
+	_, present, err := kind.build(runner, &side.DiskFiles{}).Read(repo.Dir(), tc.path)
+	if tc.wantErr != nil {
+		tc.wantErr(t, err)
+		return
+	}
+	if err != nil || present != tc.wantPresent {
+		t.Fatalf("present = %v, err = %v, want present %v", present, err, tc.wantPresent)
+	}
+}
+
+func TestWorkingRefusesWhatIsNotARegularFile(t *testing.T) {
+	cases := []inspectCase{
+		{name: "regular file", path: "a.txt", wantPresent: true},
+		{name: "missing file", path: "missing.txt"},
+		{name: "symlink", setup: linkInside, path: "link.txt", wantErr: requireAs[fault.NotRegularError]},
+		{
+			name:    "directory",
+			setup:   makeDirectory,
+			path:    "dir",
+			wantErr: requireAs[fault.NotRegularError],
 		},
 	}
 	for _, tc := range cases {

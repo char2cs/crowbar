@@ -1,4 +1,4 @@
-package side
+package source
 
 type Files interface {
 	Read(

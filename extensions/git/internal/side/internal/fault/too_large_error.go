@@ -1,4 +1,4 @@
-package side
+package fault
 
 type TooLargeError struct {
 	Path string

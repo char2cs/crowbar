@@ -1,4 +1,4 @@
-package side
+package source
 
 type Working interface {
 	Read(

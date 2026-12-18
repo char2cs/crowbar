@@ -1,4 +1,4 @@
-package side
+package source
 
 import (
 	"fmt"
@@ -6,18 +6,19 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/fault"
 )
 
 const (
-	diffOp          = "diff"
-	noIndexFlag     = "--no-index"
+	DiffOp          = "diff"
+	NoIndexFlag     = "--no-index"
 	rawFlag         = "--raw"
 	fullHashFlag    = "--no-abbrev"
-	textFlag        = "--text"
-	noPrefixFlag    = "--no-prefix"
-	fullContext     = "-U2000000"
-	pathsFollow     = "--"
-	emptySide       = "/dev/null"
+	TextFlag        = "--text"
+	NoPrefixFlag    = "--no-prefix"
+	FullContext     = "-U2000000"
+	PathsFollow     = "--"
+	EmptySide       = "/dev/null"
 	absentPrefix    = "error: Could not access '"
 	absentSuffix    = "'"
 	directorySuffix = "/null'"
@@ -28,7 +29,7 @@ const (
 	inspectFailed   = "side: inspect"
 )
 
-func inspect(
+func Inspect(
 	git Git,
 	dir string,
 	path string,
@@ -36,7 +37,7 @@ func inspect(
 	present bool,
 	err error,
 ) {
-	out, err := git.Run(dir, diffOp, noIndexFlag, rawFlag, fullHashFlag, pathsFollow, emptySide, path)
+	out, err := git.Run(dir, DiffOp, NoIndexFlag, rawFlag, fullHashFlag, PathsFollow, EmptySide, path)
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", inspectFailed, err)
 	}
@@ -45,7 +46,7 @@ func inspect(
 	}
 	fields := strings.Fields(out.Stdout)
 	if len(fields) < rawMinFields || !slices.Contains([]string{regularFile, executableFile}, fields[modeField]) {
-		return false, NotRegularError{Path: path}
+		return false, fault.NotRegularError{Path: path}
 	}
 	return true, nil
 }
@@ -58,7 +59,7 @@ func absence(
 		return nil
 	}
 	if strings.Contains(out.Stderr, absentPrefix+path+directorySuffix) {
-		return NotRegularError{Path: path}
+		return fault.NotRegularError{Path: path}
 	}
 	return &cli.GitError{Op: inspectFailed, ExitCode: out.ExitCode, Message: strings.TrimSpace(out.Stderr)}
 }

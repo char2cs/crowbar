@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/source"
 )
 
 const (
@@ -26,13 +28,13 @@ const (
 )
 
 type Reader struct {
-	git     Git
-	working Working
+	git     source.Git
+	working source.Working
 }
 
 func New(
-	git Git,
-	working Working,
+	git source.Git,
+	working source.Working,
 ) *Reader {
 	return &Reader{git: git, working: working}
 }
@@ -43,21 +45,21 @@ func (r *Reader) Read(
 	path string,
 	oldPath string,
 ) (
-	texts Texts,
+	texts source.Texts,
 	err error,
 ) {
 	if oldPath == "" {
 		oldPath = path
 	}
 	if err = check(ref, path, oldPath); err != nil {
-		return Texts{}, err
+		return source.Texts{}, err
 	}
 	base, _, _ := strings.Cut(ref, rangeMarker)
 	if texts.Old, err = r.revision(dir, base, oldPath); err != nil {
-		return Texts{}, fmt.Errorf("side: old: %w", err)
+		return source.Texts{}, fmt.Errorf("side: old: %w", err)
 	}
 	if texts.New, err = r.newSide(dir, ref, path); err != nil {
-		return Texts{}, fmt.Errorf("side: new: %w", err)
+		return source.Texts{}, fmt.Errorf("side: new: %w", err)
 	}
 	return texts, nil
 }
@@ -118,7 +120,7 @@ func (r *Reader) blob(
 		return "", false, fmt.Errorf("parse blob size %q: %w", probe.Stdout, err)
 	}
 	if size > MaxBytes {
-		return "", false, TooLargeError{Path: path}
+		return "", false, fault.TooLargeError{Path: path}
 	}
 	blob, err := r.git.Run(dir, catFileOp, blobKind, spec)
 	if err != nil {
@@ -135,17 +137,17 @@ func check(
 	paths ...string,
 ) error {
 	if ref == "" {
-		return InvalidError{Reason: missingRef}
+		return fault.InvalidError{Reason: missingRef}
 	}
 	if strings.HasPrefix(ref, optionPrefix) {
-		return InvalidError{Reason: optionRef}
+		return fault.InvalidError{Reason: optionRef}
 	}
 	for _, path := range paths {
 		if path == "" {
-			return InvalidError{Reason: missingPath}
+			return fault.InvalidError{Reason: missingPath}
 		}
 		if !filepath.IsLocal(filepath.FromSlash(path)) {
-			return InvalidError{Reason: leavingPath}
+			return fault.InvalidError{Reason: leavingPath}
 		}
 	}
 	return nil

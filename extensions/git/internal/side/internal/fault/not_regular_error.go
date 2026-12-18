@@ -1,4 +1,4 @@
-package side
+package fault
 
 type NotRegularError struct {
 	Path string
