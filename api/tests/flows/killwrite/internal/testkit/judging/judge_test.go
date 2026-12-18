@@ -1,9 +1,9 @@
-package testkit_test
+package judging_test
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit/judging"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
@@ -11,7 +11,7 @@ import (
 
 func TestJudge(t *testing.T) {
 	one := world.Scenario{Thread: "t"}
-	testkit.Judge(t, point.NewThread, []testkit.Judgement{
+	judging.Judge(t, point.NewThread, []judging.Judgement{
 		{Name: "created", Scenario: one, Applied: true, Snap: snapshot.Snapshot{Threads: []snapshot.Placement{{Thread: "t"}}}},
 		{Name: "not created", Scenario: one},
 	})

@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit/judging"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
@@ -14,7 +15,7 @@ import (
 
 func TestThreadMove_JudgesTheRestart(t *testing.T) {
 	moved := world.Scenario{Thread: "t", Source: "a", Target: "b"}
-	testkit.Judge(t, point.ThreadMove, []testkit.Judgement{
+	judging.Judge(t, point.ThreadMove, []judging.Judgement{
 		{Name: "moved", Scenario: moved, Applied: true, Snap: snapshot.Snapshot{Threads: []snapshot.Placement{{Thread: "t", Folder: "b"}}}},
 		{Name: "left in its source", Scenario: moved, Snap: snapshot.Snapshot{Threads: []snapshot.Placement{{Thread: "t", Folder: "a"}}}},
 		{
@@ -29,7 +30,7 @@ func TestDeletePending_JudgesTheRestart(t *testing.T) {
 	pending := world.Scenario{Thread: "t"}
 	placed := []snapshot.Placement{{Thread: "t"}}
 	recorded := []snapshot.Record{{ID: "t"}}
-	testkit.Judge(t, point.DeletePending, []testkit.Judgement{
+	judging.Judge(t, point.DeletePending, []judging.Judgement{
 		{Name: "deleted whole", Scenario: pending, Applied: true},
 		{Name: "kept whole", Scenario: pending, Snap: snapshot.Snapshot{Threads: placed, Records: recorded}},
 		{

@@ -1,15 +1,15 @@
-package testkit_test
+package judging_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit/judging"
 )
 
 func TestSurvivor(t *testing.T) {
-	scenario, folders, placed, recorded := testkit.Survivor()
+	scenario, folders, placed, recorded := judging.Survivor()
 
 	require.Equal(t, "t", scenario.Thread)
 	require.Equal(t, "f", folders[0].ID)

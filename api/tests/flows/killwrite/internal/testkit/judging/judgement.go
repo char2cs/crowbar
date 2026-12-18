@@ -1,4 +1,4 @@
-package testkit
+package judging
 
 import (
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"

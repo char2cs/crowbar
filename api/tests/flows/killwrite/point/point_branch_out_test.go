@@ -3,7 +3,7 @@ package point_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit/judging"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
@@ -13,7 +13,7 @@ func TestBranchOut_JudgesTheRestart(t *testing.T) {
 	counted := world.Scenario{Thread: "t", Worktrees: 1}
 	worktree := snapshot.Folder{Owner: "git"}
 	thread := []snapshot.Placement{{Thread: "t"}}
-	testkit.Judge(t, point.BranchOut, []testkit.Judgement{
+	judging.Judge(t, point.BranchOut, []judging.Judgement{
 		{Name: "not applied", Scenario: counted, Snap: snapshot.Snapshot{Folders: []snapshot.Folder{worktree}, Threads: thread}},
 		{
 			Name: "one worktree", Scenario: counted, Applied: true,

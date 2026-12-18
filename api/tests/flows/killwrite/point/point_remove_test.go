@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit/judging"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
@@ -14,7 +15,7 @@ import (
 
 func TestDeleteSpace_JudgesTheRestart(t *testing.T) {
 	deleted := world.Scenario{Space: "s", Thread: "t"}
-	testkit.Judge(t, point.DeleteSpace, []testkit.Judgement{
+	judging.Judge(t, point.DeleteSpace, []judging.Judgement{
 		{Name: "gone", Scenario: deleted, Applied: true},
 		{
 			Name: "kept whole", Scenario: deleted,
@@ -29,7 +30,7 @@ func TestDeleteSpace_JudgesTheRestart(t *testing.T) {
 
 func TestDeleteRepo_JudgesTheRestart(t *testing.T) {
 	deleted := world.Scenario{Repo: "r", Worktree: "w"}
-	testkit.Judge(t, point.DeleteRepo, []testkit.Judgement{
+	judging.Judge(t, point.DeleteRepo, []judging.Judgement{
 		{Name: "gone with its worktree", Scenario: deleted, Applied: true},
 		{
 			Name: "worktree left", Scenario: deleted, Applied: true, Intact: point.ErrHalfDeleted,
@@ -40,7 +41,7 @@ func TestDeleteRepo_JudgesTheRestart(t *testing.T) {
 
 func TestDiscard_JudgesTheRestart(t *testing.T) {
 	deleted := world.Scenario{Repo: "r", Worktree: "w"}
-	testkit.Judge(t, point.Discard, []testkit.Judgement{
+	judging.Judge(t, point.Discard, []judging.Judgement{
 		{Name: "discarded", Scenario: deleted, Applied: true, Snap: snapshot.Snapshot{Folders: []snapshot.Folder{{ID: "r"}}}},
 		{
 			Name: "kept whole", Scenario: deleted,

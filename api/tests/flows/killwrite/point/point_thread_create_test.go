@@ -3,7 +3,7 @@ package point_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit/judging"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
@@ -11,7 +11,7 @@ import (
 
 func TestNewThread_JudgesTheRestart(t *testing.T) {
 	one := world.Scenario{Thread: "t"}
-	testkit.Judge(t, point.NewThread, []testkit.Judgement{
+	judging.Judge(t, point.NewThread, []judging.Judgement{
 		{Name: "created", Scenario: one, Applied: true, Snap: snapshot.Snapshot{Threads: []snapshot.Placement{{Thread: "t"}}}},
 		{Name: "not created", Scenario: one},
 		{
@@ -23,7 +23,7 @@ func TestNewThread_JudgesTheRestart(t *testing.T) {
 
 func TestNewOwnedThread_JudgesTheRestart(t *testing.T) {
 	counted := world.Scenario{Thread: "t", Threads: 1}
-	testkit.Judge(t, point.NewOwnedThread, []testkit.Judgement{
+	judging.Judge(t, point.NewOwnedThread, []judging.Judgement{
 		{Name: "not created", Scenario: counted, Snap: snapshot.Snapshot{Threads: []snapshot.Placement{{Thread: "a"}}}},
 		{
 			Name: "created once", Scenario: counted, Applied: true,
