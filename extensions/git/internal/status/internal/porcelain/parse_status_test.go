@@ -1,4 +1,4 @@
-package status_test
+package porcelain_test
 
 import (
 	"strings"
@@ -6,16 +6,14 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/internal/porcelain"
 )
 
 const (
-	statusKey      = "status --porcelain=v2 --branch --ignored -z"
-	revListHeadKey = "rev-list --count HEAD"
-	zeroID         = "0000000000000000000000000000000000000000"
+	zeroID = "0000000000000000000000000000000000000000"
 )
 
-func porcelain(records ...string) cli.Result {
+func porcelainOutput(records ...string) cli.Result {
 	return cli.Result{Stdout: strings.Join(records, "\x00") + "\x00"}
 }
 
@@ -26,24 +24,17 @@ type parseCase struct {
 	upstream  string
 	ahead     int
 	behind    int
-	entries   []status.Entry
+	entries   []porcelain.Entry
 	conflicts []string
 }
 
-func (tc parseCase) headersMatch(snap status.Snapshot) bool {
+func (tc parseCase) headersMatch(snap porcelain.Snapshot) bool {
 	return snap.Branch == tc.branch && snap.Upstream == tc.upstream &&
 		snap.Ahead == tc.ahead && snap.Behind == tc.behind
 }
 
 func (tc parseCase) run(t *testing.T) {
-	reader := status.New(status.NewScriptedGit(map[string]cli.Result{
-		statusKey:      porcelain(tc.records...),
-		revListHeadKey: {Stdout: "0\n"},
-	}))
-	snap, err := reader.Read("/repo", "")
-	if err != nil {
-		t.Fatalf("read: %v", err)
-	}
+	snap := porcelain.ParseStatus(porcelainOutput(tc.records...).Stdout)
 	if !tc.headersMatch(snap) {
 		t.Fatalf("headers = %+v", snap)
 	}
@@ -51,7 +42,7 @@ func (tc parseCase) run(t *testing.T) {
 	assertStrings(t, snap.Conflicts, tc.conflicts)
 }
 
-func TestReadParsesPorcelain(t *testing.T) {
+func TestParseStatusReadsPorcelain(t *testing.T) {
 	cases := []parseCase{
 		{
 			name:     "branch headers",
@@ -81,13 +72,13 @@ func TestReadParsesPorcelain(t *testing.T) {
 				"1 .D N... 100644 100644 000000 a b gone.txt",
 				"1 T. N... 100644 120000 120000 a b type.txt",
 			},
-			entries: []status.Entry{
-				{Path: "staged.txt", Kind: status.KindModified},
-				{Path: "worktree.txt", Kind: status.KindModified},
-				{Path: "both.txt", Kind: status.KindModified},
-				{Path: "new.txt", Kind: status.KindAdded},
-				{Path: "gone.txt", Kind: status.KindDeleted},
-				{Path: "type.txt", Kind: status.KindModified},
+			entries: []porcelain.Entry{
+				{Path: "staged.txt", Kind: porcelain.KindModified},
+				{Path: "worktree.txt", Kind: porcelain.KindModified},
+				{Path: "both.txt", Kind: porcelain.KindModified},
+				{Path: "new.txt", Kind: porcelain.KindAdded},
+				{Path: "gone.txt", Kind: porcelain.KindDeleted},
+				{Path: "type.txt", Kind: porcelain.KindModified},
 			},
 		},
 		{
@@ -96,9 +87,9 @@ func TestReadParsesPorcelain(t *testing.T) {
 				"1 .M N... 100644 100644 100644 a b my file.txt",
 				"? dir with space/",
 			},
-			entries: []status.Entry{
-				{Path: "my file.txt", Kind: status.KindModified},
-				{Path: "dir with space/", Kind: status.KindUntracked},
+			entries: []porcelain.Entry{
+				{Path: "my file.txt", Kind: porcelain.KindModified},
+				{Path: "dir with space/", Kind: porcelain.KindUntracked},
 			},
 		},
 		{
@@ -110,16 +101,16 @@ func TestReadParsesPorcelain(t *testing.T) {
 				"source.txt",
 				"? after.txt",
 			},
-			entries: []status.Entry{
-				{Path: "new name.txt", Kind: status.KindRenamed},
-				{Path: "copy.txt", Kind: status.KindRenamed},
-				{Path: "after.txt", Kind: status.KindUntracked},
+			entries: []porcelain.Entry{
+				{Path: "new name.txt", Kind: porcelain.KindRenamed},
+				{Path: "copy.txt", Kind: porcelain.KindRenamed},
+				{Path: "after.txt", Kind: porcelain.KindUntracked},
 			},
 		},
 		{
 			name:    "unmerged paths are conflicts reported as modified",
 			records: []string{"u UU N... 100644 100644 100644 100644 a b c clash.txt"},
-			entries: []status.Entry{{Path: "clash.txt", Kind: status.KindModified}},
+			entries: []porcelain.Entry{{Path: "clash.txt", Kind: porcelain.KindModified}},
 			conflicts: []string{
 				"clash.txt",
 			},
@@ -127,9 +118,9 @@ func TestReadParsesPorcelain(t *testing.T) {
 		{
 			name:    "untracked and ignored directories are single entries",
 			records: []string{"? build/", "! node_modules/"},
-			entries: []status.Entry{
-				{Path: "build/", Kind: status.KindUntracked},
-				{Path: "node_modules/", Kind: status.KindIgnored},
+			entries: []porcelain.Entry{
+				{Path: "build/", Kind: porcelain.KindUntracked},
+				{Path: "node_modules/", Kind: porcelain.KindIgnored},
 			},
 		},
 		{
@@ -150,8 +141,8 @@ func TestReadParsesPorcelain(t *testing.T) {
 
 func assertEntries(
 	t *testing.T,
-	got []status.Entry,
-	want []status.Entry,
+	got []porcelain.Entry,
+	want []porcelain.Entry,
 ) {
 	t.Helper()
 	if len(got) != len(want) {

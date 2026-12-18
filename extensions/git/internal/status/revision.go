@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/internal/porcelain"
 )
 
 func (r *Reader) MergeBase(
@@ -65,7 +66,7 @@ func (r *Reader) ForkPoint(
 	dir string,
 	base string,
 ) (
-	point ForkPoint,
+	point porcelain.ForkPoint,
 	err error,
 ) {
 	if base == "" {
@@ -73,30 +74,30 @@ func (r *Reader) ForkPoint(
 	}
 	found, err := r.candidates(dir, base)
 	if err != nil {
-		return ForkPoint{}, err
+		return porcelain.ForkPoint{}, err
 	}
 	for _, c := range found {
 		commit, err := r.mergeBaseOrEmpty(dir, c.ref)
 		if err != nil {
-			return ForkPoint{}, err
+			return porcelain.ForkPoint{}, err
 		}
 		if commit != "" {
-			return ForkPoint{Commit: commit, HasCommits: c.ahead > 0}, nil
+			return porcelain.ForkPoint{Commit: commit, HasCommits: c.ahead > 0}, nil
 		}
 	}
 	return r.unforked(dir)
 }
 
 func (r *Reader) unforked(dir string) (
-	point ForkPoint,
+	point porcelain.ForkPoint,
 	err error,
 ) {
 	out, err := r.git.Run(dir, revListOp, "--count", "HEAD")
 	if err != nil {
-		return ForkPoint{}, err
+		return porcelain.ForkPoint{}, err
 	}
 	count, ok := parseCount(out)
-	return ForkPoint{HasCommits: ok && count > 0}, nil
+	return porcelain.ForkPoint{HasCommits: ok && count > 0}, nil
 }
 
 func (r *Reader) candidates(

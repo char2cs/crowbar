@@ -1,4 +1,4 @@
-package status
+package porcelain
 
 import (
 	"strconv"
@@ -26,7 +26,7 @@ const (
 	prefixIgnored     = "! "
 )
 
-func parseStatus(
+func ParseStatus(
 	stdout string,
 ) (
 	snap Snapshot,

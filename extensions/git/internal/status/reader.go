@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/internal/porcelain"
 )
 
 type Reader struct {
@@ -19,25 +20,25 @@ func (r *Reader) Read(
 	dir string,
 	base string,
 ) (
-	snap Snapshot,
+	snap porcelain.Snapshot,
 	err error,
 ) {
 	out, err := r.git.Run(dir, "status", "--porcelain=v2", "--branch", "--ignored", "-z")
 	if err != nil {
-		return Snapshot{}, err
+		return porcelain.Snapshot{}, err
 	}
 	if err := cli.RequireSuccess("status", out); err != nil {
-		return Snapshot{}, err
+		return porcelain.Snapshot{}, err
 	}
-	snap = parseStatus(out.Stdout)
+	snap = porcelain.ParseStatus(out.Stdout)
 	point, err := r.ForkPoint(dir, base)
 	if err != nil {
-		return Snapshot{}, err
+		return porcelain.Snapshot{}, err
 	}
 	snap.HasCommits = point.HasCommits
 	snap.Added, snap.Deleted, err = r.numstat(dir, point.Commit)
 	if err != nil {
-		return Snapshot{}, err
+		return porcelain.Snapshot{}, err
 	}
 	return snap, nil
 }

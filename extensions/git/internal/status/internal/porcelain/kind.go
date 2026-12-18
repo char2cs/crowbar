@@ -1,4 +1,4 @@
-package status
+package porcelain
 
 type Kind string
 

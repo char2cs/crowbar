@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	"github.com/char2cs/crowbar/extensions/git/internal/status/internal/porcelain"
 )
 
 func TestMergeBase(t *testing.T) {
@@ -74,7 +75,7 @@ func (tc forkCase) run(t *testing.T) {
 	if err != nil {
 		t.Fatalf("fork point: %v", err)
 	}
-	want := status.ForkPoint{Commit: tc.wantFork(repo), HasCommits: tc.wantCommit}
+	want := porcelain.ForkPoint{Commit: tc.wantFork(repo), HasCommits: tc.wantCommit}
 	if point != want {
 		t.Fatalf("fork point = %+v, want %+v", point, want)
 	}
@@ -165,7 +166,7 @@ func (tc unbornCase) run(t *testing.T) {
 	if err != nil {
 		t.Fatalf("fork point: %v", err)
 	}
-	if point != (status.ForkPoint{}) {
+	if point != (porcelain.ForkPoint{}) {
 		t.Fatalf("fork point = %+v", point)
 	}
 }
@@ -204,3 +205,5 @@ func TestForkPointPropagatesSpawnFailures(t *testing.T) {
 		}
 	}
 }
+
+const revListHeadKey = "rev-list --count HEAD"
