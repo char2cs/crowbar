@@ -3,12 +3,14 @@ package port
 import (
 	"context"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type Log interface {
 	Append(
 		ctx context.Context,
-		fact Fact,
+		fact event.LogFact,
 	) error
 	ReadFrom(
 		ctx context.Context,
@@ -16,7 +18,7 @@ type Log interface {
 		after int64,
 		limit int,
 	) (
-		facts []Fact,
+		facts []event.LogFact,
 		err error,
 	)
 	Advance(

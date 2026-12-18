@@ -1,6 +1,10 @@
 package port
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+)
 
 type Source interface {
 	ReadFrom(
@@ -8,7 +12,7 @@ type Source interface {
 		after int64,
 		limit int,
 	) (
-		entries []Entry,
+		entries []event.Entry,
 		err error,
 	)
 	Trim(

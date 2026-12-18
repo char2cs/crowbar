@@ -3,9 +3,12 @@ package partition
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition/internal/queue"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition/internal/retry"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
@@ -13,25 +16,25 @@ type Dispatcher[E any] struct {
 	handler Handler[E]
 	sink    Sink[E]
 	settled func(ctx context.Context, event E)
-	clock   Clock
+	after   func(time.Duration) <-chan time.Time
 	gauge   *signal.Gauge
-	queues  *queues[E]
+	queues  *queue.Queue[Key, E]
 }
 
 func NewDispatcher[E any](
 	handler Handler[E],
 	sink Sink[E],
 	settled func(ctx context.Context, event E),
-	clock Clock,
+	after func(time.Duration) <-chan time.Time,
 	gauge *signal.Gauge,
 ) *Dispatcher[E] {
 	return &Dispatcher[E]{
 		handler: handler,
 		sink:    sink,
 		settled: settled,
-		clock:   clock,
+		after:   after,
 		gauge:   gauge,
-		queues:  newQueues[E](gauge),
+		queues:  queue.New[Key, E](gauge),
 	}
 }
 
@@ -39,7 +42,7 @@ func (d *Dispatcher[E]) Submit(
 	key Key,
 	event E,
 ) {
-	d.queues.add(key, event)
+	d.queues.Add(key, event)
 }
 
 func (d *Dispatcher[E]) Run(
@@ -60,7 +63,7 @@ func (d *Dispatcher[E]) startNext(
 	ctx context.Context,
 	group *errgroup.Group,
 ) bool {
-	key, ok := d.queues.nextStart()
+	key, ok := d.queues.NextStart()
 	if !ok {
 		return false
 	}
@@ -74,7 +77,7 @@ func (d *Dispatcher[E]) awaitWork(
 	select {
 	case <-ctx.Done():
 		return false
-	case <-d.queues.ready:
+	case <-d.queues.Ready():
 		return true
 	}
 }
@@ -84,7 +87,7 @@ func (d *Dispatcher[E]) finish(
 	group *errgroup.Group,
 ) error {
 	err := group.Wait()
-	d.queues.discard()
+	d.queues.Discard()
 	if err != nil {
 		return err
 	}
@@ -96,7 +99,7 @@ func (d *Dispatcher[E]) drain(
 	key Key,
 ) error {
 	for {
-		event, ok := d.queues.take(key)
+		event, ok := d.queues.Take(key)
 		if !ok {
 			return nil
 		}
@@ -116,7 +119,7 @@ func (d *Dispatcher[E]) deliver(
 	key Key,
 	event E,
 ) error {
-	delays := retryDelays()
+	delays := retry.Delays()
 	for attempt := 0; ; attempt++ {
 		if d.handler(ctx, key, event) == Acknowledged {
 			return nil
@@ -127,7 +130,7 @@ func (d *Dispatcher[E]) deliver(
 		select {
 		case <-ctx.Done():
 			return fmt.Errorf("partition: retry wait: %w", ctx.Err())
-		case <-d.clock.After(delays[attempt]):
+		case <-d.after(delays[attempt]):
 		}
 	}
 }

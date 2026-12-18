@@ -5,22 +5,24 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 func (l *Log) Read(
 	ctx context.Context,
-	query Query,
+	query page.Query,
 ) (
-	batch Batch,
+	batch page.Batch,
 	err error,
 ) {
-	facts, err := l.facts.ReadFrom(ctx, query.Source, query.After, query.Limit)
-	if errors.Is(err, port.ErrBehindRetention) {
+	facts, err := l.store.ReadFrom(ctx, query.Source, query.After, query.Limit)
+	if errors.Is(err, event.ErrBehindRetention) {
 		return l.resync(ctx, query.Source, query.After)
 	}
 	if err != nil {
-		return Batch{}, fmt.Errorf("log: read: %s: %w", query.Source, err)
+		return page.Batch{}, fmt.Errorf("log: read: %s: %w", query.Source, err)
 	}
 	batch.Next = query.After
 	for _, fact := range facts {
@@ -37,19 +39,19 @@ func (l *Log) resync(
 	source string,
 	after int64,
 ) (
-	batch Batch,
+	batch page.Batch,
 	err error,
 ) {
 	ids, err := l.spaces.Open(ctx)
 	if err != nil {
-		return Batch{}, fmt.Errorf("log: resync: %s: spaces: %w", source, err)
+		return page.Batch{}, fmt.Errorf("log: resync: %s: spaces: %w", source, err)
 	}
 	head, err := l.head(ctx, source, after)
 	if err != nil {
-		return Batch{}, fmt.Errorf("log: resync: %s: head: %w", source, err)
+		return page.Batch{}, fmt.Errorf("log: resync: %s: head: %w", source, err)
 	}
 	for _, id := range ids {
-		batch.Resync = append(batch.Resync, Marker{Source: source, Space: id})
+		batch.Resync = append(batch.Resync, page.Marker{Source: source, Space: id})
 	}
 	batch.Next = head
 	return batch, nil

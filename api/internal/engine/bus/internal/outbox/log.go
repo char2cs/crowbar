@@ -3,12 +3,12 @@ package outbox
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type Log interface {
 	Append(
 		ctx context.Context,
-		fact port.Fact,
+		fact event.LogFact,
 	) error
 }

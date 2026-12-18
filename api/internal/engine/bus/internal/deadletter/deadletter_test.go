@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const (
@@ -34,26 +35,26 @@ type rowKey struct {
 }
 
 type memoryStore struct {
-	rows    map[rowKey]port.Letter
+	rows    map[rowKey]event.Letter
 	failPut bool
 	failGet bool
 	failDel bool
 }
 
 func bySeq(
-	a port.Letter,
-	b port.Letter,
+	a event.Letter,
+	b event.Letter,
 ) int {
 	return int(a.Seq - b.Seq)
 }
 
 func newMemoryStore() *memoryStore {
-	return &memoryStore{rows: map[rowKey]port.Letter{}}
+	return &memoryStore{rows: map[rowKey]event.Letter{}}
 }
 
 func (s *memoryStore) Put(
 	_ context.Context,
-	letter port.Letter,
+	letter event.Letter,
 ) error {
 	if s.failPut {
 		return errStore
@@ -66,7 +67,7 @@ func (s *memoryStore) List(
 	_ context.Context,
 	subscriber string,
 ) (
-	letters []port.Letter,
+	letters []event.Letter,
 	err error,
 ) {
 	if s.failGet {
@@ -97,8 +98,8 @@ func (s *memoryStore) Delete(
 func sample(
 	subscriber string,
 	seq int64,
-) port.Letter {
-	return port.Letter{
+) event.Letter {
+	return event.Letter{
 		Subscriber: subscriber,
 		Target:     "folder-1",
 		Source:     sourceName,
@@ -120,18 +121,18 @@ func TestRecordStoresReasonAttemptsAndTime(t *testing.T) {
 	require.NoError(t, err)
 	want := sample(subscriberA, 7)
 	want.Created = at
-	require.Equal(t, []port.Letter{want}, got)
+	require.Equal(t, []event.Letter{want}, got)
 }
 
 func TestRecordRejectsIncompleteLetters(t *testing.T) {
 	tests := []struct {
 		name   string
-		mutate func(l *port.Letter)
+		mutate func(l *event.Letter)
 	}{
-		{"no subscriber", func(l *port.Letter) { l.Subscriber = "" }},
-		{"no source", func(l *port.Letter) { l.Source = "" }},
-		{"no attempts", func(l *port.Letter) { l.Attempts = 0 }},
-		{"no reason", func(l *port.Letter) { l.Reason = "" }},
+		{"no subscriber", func(l *event.Letter) { l.Subscriber = "" }},
+		{"no source", func(l *event.Letter) { l.Source = "" }},
+		{"no attempts", func(l *event.Letter) { l.Attempts = 0 }},
+		{"no reason", func(l *event.Letter) { l.Reason = "" }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

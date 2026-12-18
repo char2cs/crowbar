@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type Deadletter struct {
@@ -21,7 +21,7 @@ func New(
 
 func (d *Deadletter) Record(
 	ctx context.Context,
-	letter port.Letter,
+	letter event.Letter,
 ) error {
 	if !complete(letter) {
 		return fmt.Errorf("deadletter: record %s/%s/%d: %w", letter.Subscriber, letter.Source, letter.Seq, ErrInvalid)
@@ -37,7 +37,7 @@ func (d *Deadletter) List(
 	ctx context.Context,
 	subscriber string,
 ) (
-	letters []port.Letter,
+	letters []event.Letter,
 	err error,
 ) {
 	letters, err = d.store.List(ctx, subscriber)
@@ -60,7 +60,7 @@ func (d *Deadletter) Drop(
 }
 
 func complete(
-	l port.Letter,
+	l event.Letter,
 ) bool {
 	hasOwner := l.Subscriber != "" && l.Source != ""
 	hasHistory := l.Attempts > 0 && l.Reason != ""

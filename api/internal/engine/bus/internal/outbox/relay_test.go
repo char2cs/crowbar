@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+
 	"github.com/stretchr/testify/require"
 
 	adapteroutbox "github.com/char2cs/crowbar/api/internal/adapter/outbox"
@@ -25,18 +27,18 @@ func epoch() time.Time {
 }
 
 type memoryLog struct {
-	facts   map[string]port.Fact
+	facts   map[string]event.LogFact
 	appends int
 	failAt  int
 }
 
 func newMemoryLog() *memoryLog {
-	return &memoryLog{facts: map[string]port.Fact{}}
+	return &memoryLog{facts: map[string]event.LogFact{}}
 }
 
 func (m *memoryLog) Append(
 	_ context.Context,
-	fact port.Fact,
+	fact event.LogFact,
 ) error {
 	m.appends++
 	if m.failAt > 0 && m.appends == m.failAt {

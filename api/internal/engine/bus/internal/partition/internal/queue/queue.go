@@ -1,4 +1,4 @@
-package partition
+package queue
 
 import (
 	"sync"
@@ -6,27 +6,27 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
-type queues[E any] struct {
+type Queue[K comparable, E any] struct {
 	gauge  *signal.Gauge
 	mu     sync.Mutex
 	closed bool
-	queued map[Key][]E
-	starts []Key
+	queued map[K][]E
+	starts []K
 	ready  chan struct{}
 }
 
-func newQueues[E any](
+func New[K comparable, E any](
 	gauge *signal.Gauge,
-) *queues[E] {
-	return &queues[E]{
+) *Queue[K, E] {
+	return &Queue[K, E]{
 		gauge:  gauge,
-		queued: make(map[Key][]E),
+		queued: make(map[K][]E),
 		ready:  make(chan struct{}, 1),
 	}
 }
 
-func (q *queues[E]) add(
-	key Key,
+func (q *Queue[K, E]) Add(
+	key K,
 	event E,
 ) {
 	q.mu.Lock()
@@ -47,22 +47,22 @@ func (q *queues[E]) add(
 	}
 }
 
-func (q *queues[E]) nextStart() (
-	key Key,
+func (q *Queue[K, E]) NextStart() (
+	key K,
 	ok bool,
 ) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if len(q.starts) == 0 {
-		return Key{}, false
+		return key, false
 	}
 	key = q.starts[0]
 	q.starts = q.starts[1:]
 	return key, true
 }
 
-func (q *queues[E]) take(
-	key Key,
+func (q *Queue[K, E]) Take(
+	key K,
 ) (
 	event E,
 	ok bool,
@@ -78,7 +78,7 @@ func (q *queues[E]) take(
 	return pending[0], true
 }
 
-func (q *queues[E]) discard() {
+func (q *Queue[K, E]) Discard() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.closed = true
@@ -89,4 +89,8 @@ func (q *queues[E]) discard() {
 	}
 	q.starts = nil
 	q.gauge.End(dropped)
+}
+
+func (q *Queue[K, E]) Ready() <-chan struct{} {
+	return q.ready
 }

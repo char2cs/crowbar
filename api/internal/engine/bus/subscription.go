@@ -8,6 +8,14 @@ import (
 	"maps"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/track"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fault"
+
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -15,7 +23,6 @@ import (
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const catchUpRetry = time.Second
@@ -23,11 +30,11 @@ const catchUpRetry = time.Second
 type subscription struct {
 	name       string
 	seen       map[string]int64
-	track      tracker
+	track      track.Tracker
 	sources    []string
 	log        *buslog.Log
 	gauge      *signal.Gauge
-	clock      partition.Clock
+	clock      port.Clock
 	feed       *fanout.Subscriber
 	dispatcher *partition.Dispatcher[event.Fact]
 }
@@ -35,7 +42,7 @@ type subscription struct {
 func newSubscription(
 	name string,
 	from map[string]int64,
-	track tracker,
+	tracker track.Tracker,
 	feed *fanout.Subscriber,
 	b *Bus,
 	handler func(ctx context.Context, fact event.Fact) error,
@@ -45,14 +52,14 @@ func newSubscription(
 	sub := &subscription{
 		name:    name,
 		seen:    seen,
-		track:   track,
+		track:   tracker,
 		sources: b.sources,
 		log:     b.log,
 		gauge:   b.gauge,
 		clock:   b.clock,
 		feed:    feed,
 	}
-	sub.dispatcher = partition.NewDispatcher(outcomeOf(handler), b.bridge, sub.settle, b.clock, b.gauge)
+	sub.dispatcher = partition.NewDispatcher(outcomeOf(handler), b.bridge, sub.settle, b.clock.After, b.gauge)
 	return sub
 }
 
@@ -70,7 +77,7 @@ func (s *subscription) pump(
 ) error {
 	for {
 		err := s.cycle(ctx)
-		if !errors.Is(err, fanout.ErrResync) {
+		if !errors.Is(err, fault.ErrResync) {
 			return err
 		}
 	}
@@ -83,7 +90,7 @@ func (s *subscription) cycle(
 		if waitErr := s.retryLater(ctx, err); waitErr != nil {
 			return waitErr
 		}
-		return fanout.ErrResync
+		return fault.ErrResync
 	}
 	return s.follow(ctx)
 }
@@ -117,7 +124,7 @@ func (s *subscription) catchUpSource(
 	source string,
 ) error {
 	for {
-		batch, err := s.log.Read(ctx, buslog.Query{Source: source, After: s.seen[source], Limit: readPage})
+		batch, err := s.log.Read(ctx, page.Query{Source: source, After: s.seen[source], Limit: readPage})
 		if err != nil {
 			return fmt.Errorf("bus: catch up %s: %w", s.name, err)
 		}
@@ -128,7 +135,7 @@ func (s *subscription) catchUpSource(
 			return err
 		}
 		advanced := batch.Next > s.seen[source]
-		s.track.skip(ctx, source, batch.Next)
+		s.track.Skip(ctx, source, batch.Next)
 		s.seen[source] = max(s.seen[source], batch.Next)
 		if !advanced {
 			return nil
@@ -137,7 +144,7 @@ func (s *subscription) catchUpSource(
 }
 
 func (s *subscription) submitRows(
-	rows []port.Fact,
+	rows []event.LogFact,
 ) error {
 	for _, row := range rows {
 		fact, _, err := decodeFact(row.Payload)
@@ -190,7 +197,7 @@ func (s *subscription) submit(
 	fact event.Fact,
 ) {
 	if fact.Seq > 0 {
-		s.track.submit(fact.Source, fact.Seq)
+		s.track.Submit(fact.Source, fact.Seq)
 	}
 	s.dispatcher.Submit(partition.Key{Subscriber: s.name, Target: fact.Target}, fact)
 }
@@ -218,5 +225,5 @@ func (s *subscription) settle(
 	if fact.Seq == 0 {
 		return
 	}
-	s.track.settle(ctx, fact.Source, fact.Seq)
+	s.track.Settle(ctx, fact.Source, fact.Seq)
 }

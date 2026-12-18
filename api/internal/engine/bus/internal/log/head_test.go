@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
+	"github.com/stretchr/testify/require"
 )
 
 func TestReadResyncHeadSurvivesReopen(t *testing.T) {
@@ -25,9 +25,9 @@ func TestReadResyncHeadSurvivesReopen(t *testing.T) {
 	require.NoError(t, first.Retain(ctx, epoch().Add(30*24*time.Hour)))
 
 	reopened := newLogAt(t, path, []string{"space-a"})
-	batch, err := reopened.Read(ctx, log.Query{Source: sourceFolder, After: 0, Limit: pageLimit})
+	batch, err := reopened.Read(ctx, page.Query{Source: sourceFolder, After: 0, Limit: pageLimit})
 	require.NoError(t, err)
-	require.Equal(t, []log.Marker{{Source: sourceFolder, Space: "space-a"}}, batch.Resync)
+	require.Equal(t, []page.Marker{{Source: sourceFolder, Space: "space-a"}}, batch.Resync)
 	require.Equal(t, int64(5), batch.Next)
 }
 
@@ -40,7 +40,7 @@ func TestReadBehindCountRetentionResyncs(t *testing.T) {
 	}
 	require.NoError(t, l.Retain(ctx, epoch()))
 
-	batch, err := l.Read(ctx, log.Query{Source: sourceFolder, After: 0, Limit: pageLimit})
+	batch, err := l.Read(ctx, page.Query{Source: sourceFolder, After: 0, Limit: pageLimit})
 	require.NoError(t, err)
 	require.Empty(t, batch.Facts)
 	require.Len(t, batch.Resync, 1)

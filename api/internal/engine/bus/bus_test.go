@@ -27,25 +27,25 @@ const (
 
 type store struct {
 	mu      sync.Mutex
-	facts   map[string][]port.Fact
+	facts   map[string][]event.LogFact
 	floor   map[string]int64
 	cursors map[string]int64
 	readErr error
-	letters chan port.Letter
+	letters chan event.Letter
 }
 
 func newStore() *store {
 	return &store{
-		facts:   map[string][]port.Fact{},
+		facts:   map[string][]event.LogFact{},
 		floor:   map[string]int64{},
 		cursors: map[string]int64{},
-		letters: make(chan port.Letter, 16),
+		letters: make(chan event.Letter, 16),
 	}
 }
 
 func (s *store) Append(
 	_ context.Context,
-	fact port.Fact,
+	fact event.LogFact,
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -64,7 +64,7 @@ func (s *store) ReadFrom(
 	after int64,
 	limit int,
 ) (
-	facts []port.Fact,
+	facts []event.LogFact,
 	err error,
 ) {
 	s.mu.Lock()
@@ -73,7 +73,7 @@ func (s *store) ReadFrom(
 		return nil, s.readErr
 	}
 	if after < s.floor[source] {
-		return nil, port.ErrBehindRetention
+		return nil, event.ErrBehindRetention
 	}
 	for _, fact := range s.facts[source] {
 		if fact.Seq > after && len(facts) < limit {
@@ -124,7 +124,7 @@ func (s *store) Retain(
 
 func (s *store) Put(
 	_ context.Context,
-	letter port.Letter,
+	letter event.Letter,
 ) error {
 	s.letters <- letter
 	return nil
@@ -134,7 +134,7 @@ func (s *store) List(
 	context.Context,
 	string,
 ) (
-	letters []port.Letter,
+	letters []event.Letter,
 	err error,
 ) {
 	return nil, nil
@@ -151,7 +151,7 @@ func (s *store) Delete(
 
 type outboxTable struct {
 	mu      sync.Mutex
-	entries []port.Entry
+	entries []event.Entry
 	last    int64
 }
 
@@ -163,7 +163,7 @@ func (o *outboxTable) write(
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.last++
-	o.entries = append(o.entries, port.Entry{Seq: o.last, Fact: fact})
+	o.entries = append(o.entries, event.Entry{Seq: o.last, Fact: fact})
 	return nil
 }
 
@@ -172,7 +172,7 @@ func (o *outboxTable) ReadFrom(
 	after int64,
 	limit int,
 ) (
-	entries []port.Entry,
+	entries []event.Entry,
 	err error,
 ) {
 	o.mu.Lock()

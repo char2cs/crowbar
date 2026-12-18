@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/track"
+
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -68,7 +70,7 @@ func New(
 ) (
 	bus *Bus,
 ) {
-	busLog := buslog.New(log, log, spaces)
+	busLog := buslog.New(log, spaces)
 	gauge := signal.NewGauge()
 	live := fanout.NewRegistry(gauge)
 	link := &bridge{log: busLog, live: live, deadletters: deadletter.New(letters, clock)}
@@ -123,7 +125,7 @@ func (b *Bus) Append(
 		return fmt.Errorf("bus: append %s: %w", fact.Name, err)
 	}
 	b.presenceLast = max(b.presenceLast+1, now.UnixNano())
-	row := port.Fact{
+	row := event.LogFact{
 		Source:  presenceSource,
 		Seq:     b.presenceLast,
 		ID:      fact.ID,
@@ -150,7 +152,7 @@ func (b *Bus) Subscribe(
 	from map[string]int64,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
-	return b.subscribe(ctx, subscriber, from, noTracker{}, handler)
+	return b.subscribe(ctx, subscriber, from, track.None{}, handler)
 }
 
 func (b *Bus) Follow(
@@ -169,14 +171,14 @@ func (b *Bus) Follow(
 		}
 		from[source] = seq
 	}
-	return b.subscribe(ctx, subscriber, from, newCursorTracker(subscriber, from, b.cursors), handler)
+	return b.subscribe(ctx, subscriber, from, track.New(subscriber, from, b.cursors), handler)
 }
 
 func (b *Bus) subscribe(
 	ctx context.Context,
 	subscriber string,
 	from map[string]int64,
-	track tracker,
+	tracker track.Tracker,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
 	if subscriber == "" {
@@ -186,7 +188,7 @@ func (b *Bus) subscribe(
 	if err != nil {
 		return fmt.Errorf("bus: subscribe %s: %w", subscriber, err)
 	}
-	sub := newSubscription(subscriber, from, track, feed, b, handler)
+	sub := newSubscription(subscriber, from, tracker, feed, b, handler)
 	run := func(subCtx context.Context) error {
 		defer feed.Close()
 		return sub.run(subCtx)

@@ -1,4 +1,4 @@
-package fanout
+package fault
 
 import "errors"
 

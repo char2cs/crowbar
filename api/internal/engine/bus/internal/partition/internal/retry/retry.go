@@ -1,4 +1,4 @@
-package partition
+package retry
 
 import "time"
 
@@ -9,6 +9,6 @@ const (
 	fourthRetry = 5 * time.Minute
 )
 
-func retryDelays() []time.Duration {
+func Delays() []time.Duration {
 	return []time.Duration{firstRetry, secondRetry, thirdRetry, fourthRetry}
 }

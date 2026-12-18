@@ -54,7 +54,7 @@ func TestGaugeSettlesWhenRunIsCancelledWithQueuedWork(
 		t.Run(tt.name, func(t *testing.T) {
 			gauge := signal.NewGauge()
 			clock := newFakeClock()
-			d := partition.NewDispatcher(failingHandler, newSink(), ignoreSettled, clock, gauge)
+			d := partition.NewDispatcher(failingHandler, newSink(), ignoreSettled, clock.After, gauge)
 			ctx, cancel := context.WithCancel(t.Context())
 			done := runDispatcher(ctx, d)
 			submitEvents(d, tt.submitted)
