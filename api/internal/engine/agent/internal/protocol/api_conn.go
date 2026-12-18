@@ -3,11 +3,14 @@ package protocol
 import (
 	"context"
 	"encoding/json"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiframe"
 )
 
-type APIConn struct{ drv *ApidriverDriver }
+type APIConn struct{ drv *apiclient.ApidriverDriver }
 
-func (c *APIConn) Events() <-chan ApidriverEvent { return c.drv.Events() }
+func (c *APIConn) Events() <-chan apiframe.ApidriverEvent { return c.drv.Events() }
 
 func (c *APIConn) Reply(
 	askID json.RawMessage,

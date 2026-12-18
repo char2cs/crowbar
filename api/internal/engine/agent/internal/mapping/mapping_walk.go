@@ -1,6 +1,7 @@
 package mapping
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
 )
@@ -189,4 +190,37 @@ func selectByKey(
 	}
 	value, present := object[key]
 	return value, present
+}
+
+const (
+	decimalBase   = 10
+	float64Bits   = 64
+	float32Bits   = 32
+	shortestFloat = -1
+)
+
+func scalarOf(value any) (
+	string,
+	bool,
+) {
+	switch typed := value.(type) {
+	case nil:
+		return "", false
+	case string:
+		return typed, true
+	case bool:
+		return strconv.FormatBool(typed), true
+	case float64:
+		return strconv.FormatFloat(typed, 'f', shortestFloat, float64Bits), true
+	case float32:
+		return strconv.FormatFloat(float64(typed), 'f', shortestFloat, float32Bits), true
+	case int:
+		return strconv.Itoa(typed), true
+	case int64:
+		return strconv.FormatInt(typed, decimalBase), true
+	case json.Number:
+		return typed.String(), true
+	default:
+		return "", false
+	}
 }

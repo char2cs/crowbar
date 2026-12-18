@@ -10,6 +10,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apihttp"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/connectref"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpclient"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/wsconn"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
@@ -22,14 +31,14 @@ const (
 func StartAPIEndpoint(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	ep Endpoint,
-	origin ApidriverOrigin,
+	ep connectref.Endpoint,
+	origin apiwire.ApidriverOrigin,
 ) (
 	*APIConn,
 	error,
 ) {
 	var (
-		drv *ApidriverDriver
+		drv *apiclient.ApidriverDriver
 		err error
 	)
 	switch d.Runtime.API.Delivery {
@@ -49,7 +58,7 @@ func StartAPIEndpoint(
 func CallOnce(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	ep Endpoint,
+	ep connectref.Endpoint,
 	method string,
 	params map[string]any,
 ) (
@@ -65,44 +74,44 @@ func CallOnce(
 func startWebsocket(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	ep Endpoint,
-	origin ApidriverOrigin,
+	ep connectref.Endpoint,
+	origin apiwire.ApidriverOrigin,
 ) (
-	*ApidriverDriver,
+	*apiclient.ApidriverDriver,
 	error,
 ) {
 	reconnect := d.Runtime.API.Reconnect
-	policy := ApidriverReconnect{Max: reconnect.Max, Backoff: time.Duration(reconnect.BackoffMS) * time.Millisecond}
-	return StartApidriverDial(ctx, d, websocketDialer(d, ep), policy, origin)
+	policy := apiwire.ApidriverReconnect{Max: reconnect.Max, Backoff: time.Duration(reconnect.BackoffMS) * time.Millisecond}
+	return apiclient.StartApidriverDial(ctx, d, websocketDialer(d, ep), policy, origin)
 }
 
 func websocketDialer(
 	d *descriptor.Descriptor,
-	ep Endpoint,
-) ApidriverDial {
+	ep connectref.Endpoint,
+) apiwire.ApidriverDial {
 	api := d.Runtime.API
 	resolve := func(
 		ctx context.Context,
 	) (
-		ConnectEndpoint,
+		connectref.ConnectEndpoint,
 		error,
 	) {
 		if len(api.Connect) == 0 {
-			return ConnectEndpoint{URL: api.StaticURL, Header: http.Header{}}, nil
+			return connectref.ConnectEndpoint{URL: api.StaticURL, Header: http.Header{}}, nil
 		}
-		fields := ConnectFields{
+		fields := connectref.ConnectFields{
 			URL: api.ConnectMap.URL, Protocols: api.ConnectMap.Protocols,
 			Headers: api.ConnectMap.Headers, Credential: api.ConnectMap.Credential,
 		}
-		return ResolveConnect(ctx, ep.Run, ep.Argv, ep.Env, fields, allowedHeaders(api.ConnectMap.Headers))
+		return connectref.ResolveConnect(ctx, ep.Run, ep.Argv, ep.Env, fields, allowedHeaders(api.ConnectMap.Headers))
 	}
 	return func(
 		ctx context.Context,
 	) (
-		JSONRPCTransport,
+		jsonrpcwire.JSONRPCTransport,
 		error,
 	) {
-		transport, err := DialWsconn(ctx, resolve)
+		transport, err := wsconn.DialWsconn(ctx, resolve)
 		if err != nil {
 			return nil, err
 		}
@@ -134,10 +143,10 @@ func forbidden(name string) bool {
 func startHTTP(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	ep Endpoint,
-	origin ApidriverOrigin,
+	ep connectref.Endpoint,
+	origin apiwire.ApidriverOrigin,
 ) (
-	*ApidriverDriver,
+	*apiclient.ApidriverDriver,
 	error,
 ) {
 	api := d.Runtime.API
@@ -148,7 +157,7 @@ func startHTTP(
 	if err != nil {
 		return nil, err
 	}
-	return StartApidriverHTTP(ctx, d, NewHTTPDriverClient(httpDriverConfig(api, base, bearer)), origin)
+	return apihttp.StartApidriverHTTP(ctx, d, httpclient.NewHTTPDriverClient(httpDriverConfig(api, base, bearer)), origin)
 }
 
 func httpDriverConfig(
@@ -156,9 +165,9 @@ func httpDriverConfig(
 	base string,
 	bearer string,
 ) (
-	cfg HTTPDriverConfig,
+	cfg httpwire.HTTPDriverConfig,
 ) {
-	cfg = HTTPDriverConfig{
+	cfg = httpwire.HTTPDriverConfig{
 		BaseURL: base, Requests: httpDriverRequests(api.Requests), StreamPath: api.Stream.Path, Bearer: bearer,
 		MaxReconnects: api.Reconnect.Max,
 	}
@@ -171,11 +180,11 @@ func httpDriverConfig(
 func httpDriverRequests(
 	declared map[string]descriptor.RequestSpec,
 ) (
-	requests map[string]HTTPDriverRequest,
+	requests map[string]httpwire.HTTPDriverRequest,
 ) {
-	requests = make(map[string]HTTPDriverRequest, len(declared))
+	requests = make(map[string]httpwire.HTTPDriverRequest, len(declared))
 	for name, r := range declared {
-		req := HTTPDriverRequest{Method: r.Method, Path: r.Path, Capture: r.Capture, OKStatus: r.OKStatus}
+		req := httpwire.HTTPDriverRequest{Method: r.Method, Path: r.Path, Capture: r.Capture, OKStatus: r.OKStatus}
 		if len(r.Body) > 0 {
 			req.Body = r.Body
 		}
@@ -187,7 +196,7 @@ func httpDriverRequests(
 func httpTarget(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	ep Endpoint,
+	ep connectref.Endpoint,
 ) (
 	base string,
 	bearer string,
@@ -203,11 +212,11 @@ func httpTarget(
 	if len(api.Connect) == 0 {
 		return api.StaticURL, bearer, nil
 	}
-	fields := ConnectFields{
+	fields := connectref.ConnectFields{
 		URL: api.ConnectMap.URL, Credential: cmp.Or(api.ConnectMap.Credential, api.Auth.BearerPath),
 		Schemes: []string{"http", "https"},
 	}
-	found, err := ResolveConnect(ctx, ep.Run, ep.Argv, ep.Env, fields, nil)
+	found, err := connectref.ResolveConnect(ctx, ep.Run, ep.Argv, ep.Env, fields, nil)
 	if err != nil {
 		return "", "", err
 	}

@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcconn"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,14 +29,14 @@ func connScriptedServer(
 	t *testing.T,
 	script []connScriptedCall,
 ) (
-	stdio protocol.JSONRPCStdio,
+	stdio jsonrpcconn.JSONRPCStdio,
 	seenParams *[]string,
 ) {
 	t.Helper()
 	seen := make([]string, 0, len(script))
 	in, out, peer := testutil.StdioPipe(t)
 	go connServe(t, peer, script, &seen)
-	return protocol.JSONRPCStdio{In: in, Out: out}, &seen
+	return jsonrpcconn.JSONRPCStdio{In: in, Out: out}, &seen
 }
 
 func connServe(
@@ -100,4 +103,11 @@ func TestAPIConn_InjectAtAnUndeclaredMomentNeverReachesTheWire(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Empty(t, *seen)
+}
+
+func loadApidriverCodex(t *testing.T) *descriptor.Descriptor {
+	t.Helper()
+	d, err := descriptor.New(t.TempDir()).Get(t.Context(), "codex", nil)
+	require.NoError(t, err)
+	return d
 }
