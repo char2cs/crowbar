@@ -116,6 +116,12 @@ func TestExcludedHoldsTheFlowsSuiteAndRetiredDirectories(t *testing.T) {
 	}
 }
 
+func TestVendoredHoldsTheThirdPartyTerminal(t *testing.T) {
+	if got := treespec.Vendored(); !slices.Equal(got, []string{"third_party/x-vt"}) {
+		t.Errorf("vendored = %v", got)
+	}
+}
+
 func assertAllowed(
 	t *testing.T,
 	dir string,

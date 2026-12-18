@@ -5,14 +5,17 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/nogitrule/internal/ident"
+
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/walk"
 )
 
 const (
-	goModFile = "go.mod"
-	tsSuffix  = ".ts"
-	tsxSuffix = ".tsx"
+	goModFile  = "go.mod"
+	rustSuffix = ".rs"
+	tsSuffix   = ".ts"
+	tsxSuffix  = ".tsx"
 )
 
 func isGoRoot(root string) bool {
@@ -57,13 +60,13 @@ func inspectSource(
 	if err != nil {
 		return nil, fmt.Errorf("%s: relative %s: %w", errorPrefix, path, err)
 	}
-	for _, found := range words(src, path) {
-		term := forbiddenTerm(found.name)
-		if term == "" || allowed.Allows(filepath.ToSlash(relative), found.name) {
+	for _, found := range ident.Words(src, path) {
+		term := forbiddenTerm(found.Name)
+		if term == "" || allowed.Allows(filepath.ToSlash(relative), found.Name) {
 			continue
 		}
-		message := fmt.Sprintf(identifierMessage, found.name, term)
-		findings = append(findings, finding.Finding{Path: path, Line: found.line, Rule: nogitRule, Message: message})
+		message := fmt.Sprintf(identifierMessage, found.Name, term)
+		findings = append(findings, finding.Finding{Path: path, Line: found.Line, Rule: nogitRule, Message: message})
 	}
 	return findings, nil
 }

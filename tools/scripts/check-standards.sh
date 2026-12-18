@@ -40,7 +40,7 @@ run_rabbyte() {
   out=$(cd "$repo" && "$work/rabbyte" "$check" ${flags[@]+"${flags[@]}"} "${roots[@]}" 2>&1)
   code=$?
   if ((code == 2)); then echo "$out"; status=1; return; fi
-  out=$(only_changed <<<"$out")
+  [[ $check == folders ]] || out=$(only_changed <<<"$out")
   [[ -z $out ]] && return
   echo "$out"
   status=1
@@ -78,6 +78,7 @@ done
 run_rabbyte go api extensions tools/rabbyte
 run_rabbyte comments api app extensions tools .github
 run_rabbyte tree api
+run_rabbyte folders api app extensions tools
 run_rabbyte layers api
 run_rabbyte nogit api app/desktop app/crates
 [[ -n $base ]] && run_rabbyte nogit app/panes/src

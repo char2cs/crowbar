@@ -3,6 +3,19 @@ package lexer
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/awk"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/dockerfile"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/markup"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/python"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/rust"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/script"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/shell"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/slash"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/sql"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/swift"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/toml"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/lexer/internal/yaml"
 )
 
 const (
@@ -29,13 +42,13 @@ func byName(base string) (
 ) {
 	switch {
 	case base == makefileName:
-		return Shell, true
+		return shell.Scan, true
 	case base == goModName:
-		return GoMod, true
+		return slash.Line, true
 	case strings.HasSuffix(base, declarationSuffix):
-		return Declaration, true
+		return script.Declaration, true
 	case base == dockerfileName || strings.HasPrefix(base, dockerfileName+".") || strings.HasSuffix(base, "."+dockerfileName):
-		return Dockerfile, true
+		return dockerfile.Scan, true
 	}
 	return nil, false
 }
@@ -46,35 +59,35 @@ func byExtension(extension string) (
 ) {
 	switch extension {
 	case ".rs":
-		return Rust, true
+		return rust.Scan, true
 	case ".ts", ".mts", ".cts", ".js", ".mjs", ".cjs":
-		return Script, true
+		return script.Scan, true
 	case ".tsx", ".jsx":
-		return JSX, true
+		return script.JSX, true
 	case ".py":
-		return Python, true
+		return python.Scan, true
 	case ".awk":
-		return Awk, true
+		return awk.Scan, true
 	case ".swift":
-		return Swift, true
+		return swift.Scan, true
 	case ".html", ".htm":
-		return HTML, true
+		return markup.HTML, true
 	case ".astro":
-		return Astro, true
+		return markup.Astro, true
 	case ".c", ".h", ".m", ".mm":
-		return C, true
+		return slash.Line, true
 	case ".sql":
-		return SQL, true
+		return sql.Scan, true
 	case ".css":
-		return CSS, true
+		return slash.Block, true
 	case ".wit":
-		return WIT, true
+		return slash.Line, true
 	case ".yml", ".yaml":
-		return YAML, true
+		return yaml.Scan, true
 	case ".toml":
-		return TOML, true
+		return toml.Scan, true
 	case ".sh", ".bash", ".mk":
-		return Shell, true
+		return shell.Scan, true
 	}
 	return nil, false
 }

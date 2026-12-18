@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/layerrule/internal/place"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/layerrule/internal/policy"
+
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/goimport"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gomod"
@@ -11,7 +14,6 @@ import (
 
 const (
 	layerRule       = 17
-	deniedMessage   = "imports %s: %s"
 	moduleSeparator = "/"
 )
 
@@ -29,21 +31,6 @@ func Run(roots []string) (
 	return finding.Unique(findings), nil
 }
 
-func Violation(
-	from Place,
-	to Place,
-) string {
-	if from.contains(to) {
-		return ""
-	}
-	for _, each := range rules() {
-		if reason := each(from, to); reason != "" {
-			return fmt.Sprintf(deniedMessage, to.Path, reason)
-		}
-	}
-	return ""
-}
-
 func inspect(root string) (
 	findings []finding.Finding,
 	err error,
@@ -58,9 +45,9 @@ func inspect(root string) (
 	}
 	for _, found := range imports {
 		relative, local := strings.CutPrefix(found.Path, module+moduleSeparator)
-		inside := local && strings.HasPrefix(relative, internalPrefix)
+		inside := local && strings.HasPrefix(relative, place.InternalPrefix)
 		if inside && !found.Test {
-			findings = append(findings, judge(found, Classify(found.Dir), Classify(relative))...)
+			findings = append(findings, judge(found, place.Classify(found.Dir), place.Classify(relative))...)
 		}
 	}
 	return findings, nil
@@ -68,31 +55,12 @@ func inspect(root string) (
 
 func judge(
 	found goimport.Import,
-	from Place,
-	to Place,
+	from place.Place,
+	to place.Place,
 ) []finding.Finding {
-	reason := Violation(from, to)
+	reason := policy.Violation(from, to)
 	if reason == "" {
 		return nil
 	}
 	return []finding.Finding{{Path: found.File, Line: found.Line, Rule: layerRule, Message: reason}}
-}
-
-func rules() []rule {
-	return []rule{
-		appToAPIRule,
-		apiEntryRule,
-		ownRootRule,
-		leafRule,
-		onlyLayers(LayerDomain, domainReason, LayerDomain),
-		onlyLayers(LayerCore, coreReason, LayerDomain, LayerCore),
-		onlyLayers(LayerAdapter, adapterReason, LayerDomain, LayerCore),
-		engineRule,
-		agentStageRule,
-		restrict(LayerRepository, repositoryReason, repositoryAllows),
-		restrict(LayerFlow, flowReason, flowAllows),
-		restrict(LayerUsecase, usecaseReason, usecaseAllows),
-		restrict(LayerAccess, accessReason, accessAllows),
-		apiRule,
-	}
 }
