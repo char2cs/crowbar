@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -144,4 +143,15 @@ func (files *Files) with(
 	return files.open(found, func(root *os.Root) error {
 		return operate(root, found.rel)
 	})
+}
+
+type candidate struct {
+	path      string
+	allocated bool
+}
+
+type target struct {
+	root      string
+	rel       string
+	allocated bool
 }

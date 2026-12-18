@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 const (
@@ -99,4 +100,86 @@ func writeTemp(
 		return fmt.Errorf("fs: write: %w", err)
 	}
 	return nil
+}
+
+func (files *Files) Mkdir(
+	scope brokermodel.Scope,
+	path string,
+) (
+	err error,
+) {
+	return files.with(scope, path, func(
+		root *os.Root,
+		rel string,
+	) error {
+		if mkdirErr := root.MkdirAll(rel, defaultDir); mkdirErr != nil {
+			return fmt.Errorf("fs: mkdir: %w", mkdirErr)
+		}
+		return nil
+	})
+}
+
+func (files *Files) Remove(
+	scope brokermodel.Scope,
+	path string,
+	depth brokermodel.Depth,
+) (
+	err error,
+) {
+	return files.with(scope, path, func(
+		root *os.Root,
+		rel string,
+	) error {
+		if rel == "." {
+			return model.ErrRootItself
+		}
+		return removeAt(root, rel, depth)
+	})
+}
+
+func removeAt(
+	root *os.Root,
+	rel string,
+	depth brokermodel.Depth,
+) (
+	err error,
+) {
+	switch depth {
+	case brokermodel.DepthSingle:
+		err = root.Remove(rel)
+	case brokermodel.DepthTree:
+		err = root.RemoveAll(rel)
+	default:
+		return model.ErrInvalidDepth
+	}
+	if err != nil {
+		return fmt.Errorf("fs: remove: %w", err)
+	}
+	return nil
+}
+
+func (files *Files) Rename(
+	scope brokermodel.Scope,
+	from string,
+	to string,
+) (
+	err error,
+) {
+	source, err := files.resolve(scope, from)
+	if err != nil {
+		return err
+	}
+	destination, err := files.resolve(scope, to)
+	if err != nil {
+		return err
+	}
+	if source.root != destination.root {
+		return model.ErrCrossRoot
+	}
+	return files.open(source, func(root *os.Root) error {
+		if renameErr := root.Rename(source.rel, destination.rel); renameErr != nil {
+			return fmt.Errorf("fs: rename: %w", renameErr)
+		}
+		return nil
+	})
 }

@@ -13,3 +13,9 @@ type Request struct {
 	Timeout time.Duration
 	Hosts   []string
 }
+
+type Response struct {
+	Status int
+	Header http.Header
+	Body   []byte
+}

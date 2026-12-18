@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
 	"github.com/stretchr/testify/require"
@@ -98,7 +99,7 @@ func newFixture(
 	records := make(chan slog.Record, 64)
 	runDir := t.TempDir()
 	base := append([]string{"PATH=" + os.Getenv("PATH")}, env...)
-	runner, err := process.New(binpath.NewResolver(), base, limits, process.SystemClock(), runDir, slog.New(recordHandler{records: records}))
+	runner, err := process.New(binpath.NewResolver(), base, limits, clock.System(), runDir, slog.New(recordHandler{records: records}))
 	require.NoError(t, err)
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)

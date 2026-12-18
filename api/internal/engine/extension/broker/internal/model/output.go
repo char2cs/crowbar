@@ -5,3 +5,10 @@ type OutputChunk struct {
 	Data      []byte
 	Truncated bool
 }
+
+type OutputStream int
+
+const (
+	Stdout OutputStream = iota
+	Stderr
+)

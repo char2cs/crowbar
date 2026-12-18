@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -19,7 +20,7 @@ type Runner struct {
 	programs processPrograms
 	env      []string
 	limits   brokermodel.Limits
-	clock    Clock
+	clock    clock.Clock
 	log      *slog.Logger
 	slots    *processSlots
 	redactor processRedactor
@@ -32,7 +33,7 @@ func New(
 	programs processPrograms,
 	env []string,
 	limits brokermodel.Limits,
-	clock Clock,
+	clock clock.Clock,
 	runDir string,
 	log *slog.Logger,
 ) (

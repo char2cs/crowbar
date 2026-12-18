@@ -19,3 +19,26 @@ type Spec struct {
 	Origin   domain.Origin
 	TraceID  domain.TraceID
 }
+
+type Command struct {
+	Program     string
+	DenyArgs    []string
+	AllowConfig []string
+	Env         []string
+}
+
+type Variable struct {
+	Name  string
+	Value string
+}
+
+type Limits struct {
+	PerOwner       int
+	Total          int
+	ChildBuffer    int
+	CallOutput     int
+	DefaultTimeout time.Duration
+	MaxTimeout     time.Duration
+	Grace          time.Duration
+	DrainWait      time.Duration
+}
