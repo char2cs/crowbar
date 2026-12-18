@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 )
 
@@ -21,7 +22,7 @@ func checkConfig(
 ) {
 	t.Helper()
 	lookup := func(key string) string { return tc.env[key] }
-	got := shell.ConfigFromEnv(lookup, engine.Binary{Path: "/bin/crowbar"}, engine.Timeouts{})
+	got := shell.ConfigFromEnv(lookup, daemon.Binary{Path: "/bin/crowbar"}, engine.Timeouts{})
 	require.Equal(t, tc.want, got)
 }
 

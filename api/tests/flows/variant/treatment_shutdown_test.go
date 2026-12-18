@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -19,7 +19,7 @@ func runShutdown(
 ) error {
 	steps := []scenario.Step{{ID: "send", Post: &scenario.Call{Action: "send"}}, post("after")}
 	job := jobOf(shutdownVariant, steps, []scenario.Check{{Stream: "turn.finished"}})
-	return variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	return variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 }
 
 func TestShutdownRestartsGracefullyAfterTheNamedStepWithoutAKill(t *testing.T) {

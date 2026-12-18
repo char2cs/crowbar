@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 const (
@@ -19,7 +19,7 @@ var (
 )
 
 type Config struct {
-	Binary  engine.Binary
+	Binary  daemon.Binary
 	Package string
 }
 
@@ -32,7 +32,7 @@ func ConfigFromEnv(
 	if lookup(EnvDedicated) != dedicated {
 		return Config{}, fmt.Errorf("config: set %s=%s: %w", EnvDedicated, dedicated, ErrNotDedicated)
 	}
-	if config.Binary, err = engine.LocateBinary(lookup); err != nil {
+	if config.Binary, err = daemon.LocateBinary(lookup); err != nil {
 		return Config{}, fmt.Errorf("config: %w", err)
 	}
 	if config.Package = lookup(EnvPackage); config.Package == "" {

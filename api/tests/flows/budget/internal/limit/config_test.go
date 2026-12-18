@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 func TestConfigFromEnv(t *testing.T) {
@@ -22,9 +22,9 @@ func TestConfigFromEnv(t *testing.T) {
 		wantErr error
 	}{
 		{name: "not dedicated", env: map[string]string{"CROWBAR_FLOWS_BIN": binary, limit.EnvPackage: "git.crowbar-ext"}, wantErr: limit.ErrNotDedicated},
-		{name: "no binary", env: map[string]string{limit.EnvDedicated: "1", limit.EnvPackage: "git.crowbar-ext"}, wantErr: engine.ErrNoBinary},
+		{name: "no binary", env: map[string]string{limit.EnvDedicated: "1", limit.EnvPackage: "git.crowbar-ext"}, wantErr: daemon.ErrNoBinary},
 		{name: "no package", env: map[string]string{limit.EnvDedicated: "1", "CROWBAR_FLOWS_BIN": binary}, wantErr: limit.ErrNoPackage},
-		{name: "complete", env: map[string]string{limit.EnvDedicated: "1", "CROWBAR_FLOWS_BIN": binary, limit.EnvPackage: "git.crowbar-ext"}, want: limit.Config{Binary: engine.Binary{Path: binary}, Package: "git.crowbar-ext"}},
+		{name: "complete", env: map[string]string{limit.EnvDedicated: "1", "CROWBAR_FLOWS_BIN": binary, limit.EnvPackage: "git.crowbar-ext"}, want: limit.Config{Binary: daemon.Binary{Path: binary}, Package: "git.crowbar-ext"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

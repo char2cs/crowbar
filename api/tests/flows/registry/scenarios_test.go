@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
@@ -61,6 +61,6 @@ then:
 `
 	loaded, err := registry.LoadScenarios(fstest.MapFS{"THR/UF-THR-03.yaml": &fstest.MapFile{Data: []byte(source)}})
 	require.NoError(t, err)
-	resolved := loaded["UF-THR-03"].ForVariant(scenario.VariantSteady, engine.V0)
+	resolved := loaded["UF-THR-03"].ForVariant(scenario.VariantSteady, daemon.V0)
 	require.Equal(t, 201, resolved.When[0].Post.Expect["status"])
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -32,7 +32,7 @@ func TestPaneQueryExpectations(t *testing.T) {
 			maps.Copy(r.failOn, tc.failOn)
 			then := []scenario.Check{{Pane: &scenario.PaneQuery{Label: "chat", Expect: "done"}}}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, then)
-			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -55,7 +55,7 @@ func TestPaneCheckExpectations(t *testing.T) {
 			maps.Copy(r.failOn, tc.failOn)
 			check := &scenario.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{PaneAt: check}})
-			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -66,7 +66,7 @@ func TestPaneCheckWaitsUntilTheDeadline(t *testing.T) {
 	r.paneValue = `{"composer":{"text":"later"}}`
 	check := &scenario.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}, Deadline: 50 * time.Millisecond}
 	job := jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{PaneAt: check}})
-	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, variant.ErrUnexpected)
 	reads := 0
 	for _, op := range r.ops() {
@@ -82,7 +82,7 @@ func TestPaneCheckRefusesAReplyThatIsNotJSON(t *testing.T) {
 	r.paneValue = "undefined"
 	check := &scenario.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}}
 	job := jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{PaneAt: check}})
-	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 	var syntax *json.SyntaxError
 	require.ErrorAs(t, err, &syntax)
 }

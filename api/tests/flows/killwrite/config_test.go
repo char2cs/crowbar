@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
 )
 
@@ -19,7 +19,7 @@ func TestConfigFromEnv_RefusesWhatIsMissing(t *testing.T) {
 		env  map[string]string
 		want error
 	}{
-		{name: "nothing set", env: map[string]string{}, want: engine.ErrNoBinary},
+		{name: "nothing set", env: map[string]string{}, want: daemon.ErrNoBinary},
 		{name: "no branch-out script", env: map[string]string{"CROWBAR_FLOWS_BIN": binary}, want: killwrite.ErrNotConfigured},
 		{name: "no package", env: map[string]string{
 			"CROWBAR_FLOWS_BIN":          binary,

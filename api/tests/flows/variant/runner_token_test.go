@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -30,7 +30,7 @@ func TestRunnerStepCarriesTheIssuedToken(t *testing.T) {
 	step := runnerStep(runnerAction, map[string]any{"chat": "c1", "event": "stop"})
 	job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
 
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 
 	require.Len(t, r.requests, 2)
 	issue, call := r.requests[0], r.requests[1]
@@ -63,7 +63,7 @@ func TestRunnerStepFailures(t *testing.T) {
 			r := newRig()
 			r.status, r.body = tc.status, tc.body
 			job := jobOf(scenario.VariantSteady, []scenario.Step{runnerStep(tc.action, tc.args)}, []scenario.Check{{Stream: "x"}})
-			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -72,7 +72,7 @@ func TestStepsWithoutAsKeepTheDefaultTransport(t *testing.T) {
 	r := newRig()
 	job := jobOf(scenario.VariantSteady, []scenario.Step{post("space.create")}, []scenario.Check{{Stream: "x"}})
 
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 
 	require.Len(t, r.requests, 1)
 	require.Empty(t, r.requests[0].Header.Get("X-Crowbar-Runner-Token"))
@@ -86,7 +86,7 @@ func TestRunnerStepOffTheRunnerRoutesSendsTheTokenAsBearerOverTheDeviceLink(t *t
 	step := runnerStep("permission.approve", map[string]any{"chat": "c1", "space": "sp-1"})
 	job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
 
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 
 	require.Len(t, r.requests, 1)
 	require.Equal(t, "/testhooks/token", r.requests[0].Path)

@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -21,15 +24,15 @@ func startDevelopFake(
 	error,
 ) {
 	t.Helper()
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	return engine.Start(context.Background(), engine.Spec{
-		Binary:   engine.Binary{Path: exe, Readiness: engine.ReadyHealth},
+		Binary:   daemon.Binary{Path: exe, Readiness: daemon.ReadyHealth},
 		Home:     home,
 		Env:      map[string]string{fakeModeEnv: mode, fakeSocketEnv: socket},
-		Version:  engine.V0,
+		Version:  daemon.V0,
 		Timeouts: timeouts,
 	})
 }

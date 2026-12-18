@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 )
 
 const (
@@ -128,7 +129,7 @@ func (s *session) reap(
 	if err == nil {
 		return false, nil
 	}
-	var leftover *engine.LeftoverError
+	var leftover *reap.LeftoverError
 	var exit *exec.ExitError
 	if errors.As(err, &leftover) {
 		return false, err

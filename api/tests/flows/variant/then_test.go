@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -34,7 +34,7 @@ func TestThenFileChecks(t *testing.T) {
 			r := newRig()
 			r.root = tc.root
 			job := jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{File: &tc.check}})
-			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -48,7 +48,7 @@ func TestThenChecksRunInOrderAndNameTheFailingOne(t *testing.T) {
 		{Stream: "second"},
 		{Get: &scenario.Call{Action: "thread.get"}},
 	}
-	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, then))
+	err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, then))
 	require.ErrorIs(t, err, client.ErrEventNotSeen)
 	require.ErrorContains(t, err, "then check 2")
 	require.NotContains(t, r.ops(), "do:/thread.get")
@@ -61,7 +61,7 @@ func TestThenGetAndCLIChecks(t *testing.T) {
 		{Get: &scenario.Call{Action: "thread.get", Expect: map[string]any{"state": "idle"}}},
 		{CLI: &scenario.CLICall{Args: []string{"ext", "list"}}},
 	}
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, then)))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, then)))
 	require.Contains(t, r.ops(), "cli:ext list")
 }
 
@@ -71,5 +71,5 @@ func TestThenFileCheckStaysInsideTheRoot(t *testing.T) {
 	r := newRig()
 	r.root = root
 	job := jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{File: &scenario.FileCheck{Path: "../outside"}}})
-	require.Error(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.Error(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -20,7 +20,7 @@ func TestExtOffRefusesAnActionAddressedToTheOwner(t *testing.T) {
 	steps := []scenario.Step{post("space.create"), addressed, post("thread.create")}
 	job := jobOf(scenario.VariantExtOff, steps, []scenario.Check{{Stream: "x"}}, scenario.Fixture{Extension: "sample"})
 
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 	require.Contains(t, r.ops(), "do:/extension.action")
 	require.NotContains(t, r.ops(), "do:/thread.create")
 }
@@ -43,7 +43,7 @@ func TestExtOffExpectsTheOwnersActionsToBeRefused(t *testing.T) {
 			r.replies["/git.action"] = tc.reply
 			steps := []scenario.Step{post("space.create"), post("git.action"), post("thread.create")}
 			job := jobOf(scenario.VariantExtOff, steps, []scenario.Check{{Stream: "x"}})
-			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 			require.Subset(t, r.ops(), tc.wantOps)
 			require.NotContains(t, r.ops(), "do:/thread.create")
 			require.NotContains(t, r.ops(), "read:x")

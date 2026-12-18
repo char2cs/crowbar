@@ -14,6 +14,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 )
 
 const (
@@ -54,12 +57,12 @@ func (p Probe) Run(
 }
 
 func (p Probe) spec(
-	home engine.Home,
+	home sandbox.Home,
 ) engine.Spec {
 	return engine.Spec{
 		Binary:   p.config.Binary,
 		Home:     home,
-		Version:  engine.V1,
+		Version:  daemon.V1,
 		Timeouts: engine.DefaultTimeouts(),
 	}
 }
@@ -71,11 +74,11 @@ func (p Probe) activation(
 	slot limit.Samples,
 	err error,
 ) {
-	home, err := engine.NewHome(filepath.Join(p.root, activationDir))
+	home, err := sandbox.NewHome(filepath.Join(p.root, activationDir))
 	if err != nil {
 		return nil, nil, fmt.Errorf("activation: %w", err)
 	}
-	repo, err := engine.BuildRepo(ctx, p.root, engine.RepoSpec{Commits: 1})
+	repo, err := stage.BuildRepo(ctx, p.root, stage.RepoSpec{Commits: 1})
 	if err != nil {
 		return nil, nil, fmt.Errorf("activation: %w", err)
 	}
@@ -161,7 +164,7 @@ func (p Probe) installOnce(
 	elapsed time.Duration,
 	err error,
 ) {
-	home, err := engine.NewHome(filepath.Join(p.root, fmt.Sprintf(installDirFmt, index)))
+	home, err := sandbox.NewHome(filepath.Join(p.root, fmt.Sprintf(installDirFmt, index)))
 	if err != nil {
 		return 0, fmt.Errorf("install: %w", err)
 	}

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -69,12 +69,12 @@ func developConfig(
 ) variant.Config {
 	t.Helper()
 	cfg := rig.config()
-	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: tables()[engine.V1], engine.V1: tables()[engine.V1]})
-	cfg.Builds = map[scenario.HostBuild]engine.Binary{}
+	cfg.Resolver = binding.New(map[daemon.APIVersion]binding.Table{daemon.V0: tables()[daemon.V1], daemon.V1: tables()[daemon.V1]})
+	cfg.Builds = map[scenario.HostBuild]daemon.Binary{}
 	for _, build := range builds {
 		path := filepath.Join(t.TempDir(), string(build))
 		require.NoError(t, os.WriteFile(path, []byte(cliScript), 0o700))
-		cfg.Builds[build] = engine.Binary{Path: path}
+		cfg.Builds[build] = daemon.Binary{Path: path}
 	}
 	return cfg
 }
@@ -103,9 +103,9 @@ func TestLiveHostBootsTheDevelopBuildItNames(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, rig.specs, 2)
 			require.Equal(t, cfg.Builds[tc.build].Path, rig.specs[1].Binary.Path)
-			require.Equal(t, engine.V0, rig.specs[1].Version)
+			require.Equal(t, daemon.V0, rig.specs[1].Version)
 			require.Equal(t, cfg.Binary.Path, rig.specs[0].Binary.Path)
-			require.Equal(t, engine.V1, rig.specs[0].Version)
+			require.Equal(t, daemon.V1, rig.specs[0].Version)
 			require.NoError(t, session.Close(context.Background()))
 		})
 	}

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/tests/extkit"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 const (
@@ -19,7 +19,7 @@ const (
 var ErrNotConfigured = errors.New("killwrite: environment variable not set")
 
 type Config struct {
-	Binary          engine.Binary
+	Binary          daemon.Binary
 	Subject         extkit.RerunSubject
 	Update          extkit.RerunSubject
 	Migrate         extkit.RerunSubject
@@ -32,7 +32,7 @@ func ConfigFromEnv(
 	config Config,
 	err error,
 ) {
-	if config.Binary, err = engine.LocateBinary(lookup); err != nil {
+	if config.Binary, err = daemon.LocateBinary(lookup); err != nil {
 		return Config{}, fmt.Errorf("config: %w", err)
 	}
 	if config.BranchOutScript = lookup(EnvBranchOutScript); config.BranchOutScript == "" {

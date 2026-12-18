@@ -15,6 +15,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -147,19 +154,19 @@ func startFake(
 	timeouts engine.Timeouts,
 ) (
 	*engine.Process,
-	engine.Home,
+	sandbox.Home,
 	error,
 ) {
 	t.Helper()
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	process, err := engine.Start(context.Background(), engine.Spec{
-		Binary:   engine.Binary{Path: exe},
+		Binary:   daemon.Binary{Path: exe},
 		Home:     home,
 		Env:      map[string]string{fakeModeEnv: mode},
-		Version:  engine.V0,
+		Version:  daemon.V0,
 		Timeouts: timeouts,
 	})
 	return process, home, err
@@ -185,7 +192,7 @@ func TestProcessLifecycle(t *testing.T) {
 
 	require.NoError(t, process.Stop(context.Background()))
 
-	artifacts := engine.Artifacts{Dir: t.TempDir()}
+	artifacts := stage.Artifacts{Dir: t.TempDir()}
 	require.NoError(t, process.Preserve(artifacts))
 	kept, err := os.ReadFile(filepath.Join(artifacts.Dir, "engine.log"))
 	require.NoError(t, err)
@@ -227,10 +234,10 @@ func TestProcessStartFailures(t *testing.T) {
 }
 
 func TestProcessStartMissingBinary(t *testing.T) {
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	_, err = engine.Start(context.Background(), engine.Spec{
-		Binary:   engine.Binary{Path: filepath.Join(t.TempDir(), "none")},
+		Binary:   daemon.Binary{Path: filepath.Join(t.TempDir(), "none")},
 		Home:     home,
 		Timeouts: quick(),
 	})
@@ -244,7 +251,7 @@ func TestProcessWaitHealthyHalted(t *testing.T) {
 
 	err = process.WaitHealthy(context.Background())
 
-	require.ErrorIs(t, err, engine.ErrHalted)
+	require.ErrorIs(t, err, health.ErrHalted)
 	require.ErrorContains(t, err, "ledger newer")
 }
 
@@ -252,12 +259,12 @@ func TestProcessStopReportsLeftovers(t *testing.T) {
 	process, _, err := startFake(t, "orphan", quick())
 	require.NoError(t, err)
 	pgid := process.PID()
-	t.Cleanup(func() { _ = engine.KillGroup(pgid) })
+	t.Cleanup(func() { _ = reap.KillGroup(pgid) })
 
 	err = process.Stop(context.Background())
 
-	require.ErrorIs(t, err, engine.ErrLeftoverProcesses)
-	members, listErr := engine.GroupMembers(context.Background(), pgid)
+	require.ErrorIs(t, err, reap.ErrLeftoverProcesses)
+	members, listErr := reap.GroupMembers(context.Background(), pgid)
 	require.NoError(t, listErr)
 	require.Empty(t, members)
 }
@@ -268,7 +275,7 @@ func TestProcessStopTimeout(t *testing.T) {
 	process, home, err := startFake(t, "deaf", timeouts)
 	require.NoError(t, err)
 	pgid := process.PID()
-	t.Cleanup(func() { _ = engine.KillGroup(pgid) })
+	t.Cleanup(func() { _ = reap.KillGroup(pgid) })
 
 	err = process.Stop(context.Background())
 
@@ -276,14 +283,14 @@ func TestProcessStopTimeout(t *testing.T) {
 	logged, readErr := os.ReadFile(home.LogPath())
 	require.NoError(t, readErr)
 	require.Contains(t, string(logged), "harness: engine outlived SIGTERM for 100ms and was killed")
-	members, listErr := engine.GroupMembers(context.Background(), pgid)
+	members, listErr := reap.GroupMembers(context.Background(), pgid)
 	require.NoError(t, listErr)
 	require.Empty(t, members)
 }
 
 func daemonPID(
 	t *testing.T,
-	home engine.Home,
+	home sandbox.Home,
 ) int {
 	t.Helper()
 	logged, err := os.ReadFile(home.LogPath())
@@ -360,7 +367,7 @@ func startDaemonFake(
 }
 
 func runOwnerHelper() {
-	home, err := engine.NewHome(os.Getenv(ownerHelperEnv))
+	home, err := sandbox.NewHome(os.Getenv(ownerHelperEnv))
 	if err != nil {
 		syscall.Exit(2)
 	}
@@ -369,10 +376,10 @@ func runOwnerHelper() {
 		syscall.Exit(2)
 	}
 	process, err := engine.Start(context.Background(), engine.Spec{
-		Binary:   engine.Binary{Path: exe},
+		Binary:   daemon.Binary{Path: exe},
 		Home:     home,
 		Env:      map[string]string{fakeModeEnv: "serve"},
-		Version:  engine.V0,
+		Version:  daemon.V0,
 		Timeouts: quick(),
 	})
 	if err != nil {
@@ -383,22 +390,22 @@ func runOwnerHelper() {
 }
 
 func TestProcessStopFailsWhenAProviderIsNotAFake(t *testing.T) {
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	process, err := engine.Start(context.Background(), engine.Spec{
-		Binary:   engine.Binary{Path: exe},
+		Binary:   daemon.Binary{Path: exe},
 		Home:     home,
 		Env:      map[string]string{fakeModeEnv: "provider"},
-		Version:  engine.V0,
+		Version:  daemon.V0,
 		Timeouts: quick(),
 		Fakes:    t.TempDir(),
 	})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = engine.KillGroup(process.PID()) })
+	t.Cleanup(func() { _ = reap.KillGroup(process.PID()) })
 
 	err = process.Stop(context.Background())
 
-	require.ErrorIs(t, err, engine.ErrProviderEscaped)
+	require.ErrorIs(t, err, provider.ErrProviderEscaped)
 }

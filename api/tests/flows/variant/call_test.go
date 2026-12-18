@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -35,7 +35,7 @@ func TestCLICallExpectations(t *testing.T) {
 			r := newRig()
 			r.result = tc.result
 			job := jobOf(scenario.VariantSteady, []scenario.Step{{CLI: &tc.call}}, []scenario.Check{{Stream: "x"}})
-			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -44,7 +44,7 @@ func TestCLICallRunFailure(t *testing.T) {
 	r := newRig()
 	r.failOn["cli:pair"] = errBoom
 	job := jobOf(scenario.VariantSteady, []scenario.Step{{CLI: &scenario.CLICall{Args: []string{"pair"}}}}, nil)
-	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
+	require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), errBoom)
 }
 
 func TestAPICallExpectations(t *testing.T) {
@@ -70,7 +70,7 @@ func TestAPICallExpectations(t *testing.T) {
 			r.status, r.body = tc.status, tc.body
 			step := scenario.Step{Get: &scenario.Call{Action: "thread.get", Expect: tc.expect}}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
-			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -82,7 +82,7 @@ func TestAPICallRefusesABodyThatIsNotJSON(t *testing.T) {
 	step := scenario.Step{Get: &scenario.Call{Action: "thread.get", Expect: map[string]any{"id": "a"}}}
 	job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
 	var syntax *json.SyntaxError
-	require.ErrorAs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), &syntax)
+	require.ErrorAs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), &syntax)
 }
 
 func playSteps(
@@ -93,7 +93,7 @@ func playSteps(
 	if then == nil {
 		then = []scenario.Check{{Stream: "x"}}
 	}
-	return variant.NewPlayer(engine.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, steps, then))
+	return variant.NewPlayer(daemon.V1, r).Execute(context.Background(), jobOf(scenario.VariantSteady, steps, then))
 }
 
 func TestCapturedValuesFlowIntoLaterStepsAndChecks(t *testing.T) {

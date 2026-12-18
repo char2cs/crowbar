@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -41,7 +41,7 @@ func TestWhenStepsReachTheirSurface(t *testing.T) {
 			r := newRig()
 			r.paneText = "hi there"
 			job := jobOf(scenario.VariantSteady, []scenario.Step{tc.step}, []scenario.Check{{Stream: "x"}})
-			require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+			require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 			require.Contains(t, r.ops(), tc.want)
 		})
 	}
@@ -51,7 +51,7 @@ func TestWhenShellStepsAreLeftOutOfAnAPIJob(t *testing.T) {
 	r := newRig()
 	job := jobOf(scenario.VariantSteady, []scenario.Step{{Key: "mod+n"}, post("space.create")}, []scenario.Check{{Stream: "x"}})
 	job.Case.Surface = scenario.SurfaceAPI
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 	require.Contains(t, r.ops(), "do:/space.create")
 	require.NotContains(t, r.ops(), "key:mod+n")
 }
@@ -60,7 +60,7 @@ func TestWhenStepFailuresNameTheStep(t *testing.T) {
 	r := newRig()
 	r.failOn["key:b"] = errBoom
 	job := jobOf(scenario.VariantSteady, []scenario.Step{{Key: "a"}, {Key: "b"}, {Key: "c"}}, []scenario.Check{{Stream: "x"}})
-	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, errBoom)
 	require.ErrorContains(t, err, "when step 2")
 	require.NotContains(t, r.ops(), "key:c")
@@ -70,7 +70,7 @@ func TestWhenWaitForPropagatesAMissedEvent(t *testing.T) {
 	r := newRig()
 	r.failOn["read:turn.finished"] = client.ErrEventNotSeen
 	job := jobOf(scenario.VariantSteady, []scenario.Step{{WaitFor: &scenario.WaitFor{Event: "turn.finished", Deadline: time.Second}}}, []scenario.Check{{Stream: "x"}})
-	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), client.ErrEventNotSeen)
+	require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), client.ErrEventNotSeen)
 }
 
 func TestWhenWaitForHoldsUntilTheFrameMatches(t *testing.T) {
@@ -94,7 +94,7 @@ func TestWhenWaitForHoldsUntilTheFrameMatches(t *testing.T) {
 			r.frames = map[string][]string{"row": slices.Clone(frames)}
 			wait := &scenario.WaitFor{Event: "row", Deadline: time.Minute, Match: tc.match}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{{WaitFor: wait}}, []scenario.Check{{Stream: "x"}})
-			require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+			require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 			require.Equal(t, tc.wantReads, readsOf(r, "row"))
 		})
 	}
@@ -127,7 +127,7 @@ func TestWhenWaitForExactlyCountsMatchingFramesUntilTheEndEvent(t *testing.T) {
 				Match: map[string]any{"/kind": "start"}, Until: "synced", UntilMatch: map[string]any{"/scope": "a"},
 			}
 			job := jobOf(scenario.VariantSteady, []scenario.Step{{WaitFor: wait}}, []scenario.Check{{Stream: "x"}})
-			err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -138,7 +138,7 @@ func TestWhenWaitForFailsWhenNoFrameMatches(t *testing.T) {
 	r.frames = map[string][]string{"row": {`{"scope":{"id":"a"}}`}}
 	wait := &scenario.WaitFor{Event: "row", Deadline: time.Minute, Match: map[string]any{"/scope/id": "z"}}
 	job := jobOf(scenario.VariantSteady, []scenario.Step{{WaitFor: wait}}, []scenario.Check{{Stream: "x"}})
-	require.Error(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.Error(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 }
 
 func TestWhenWaitForExpandsMatchReferences(t *testing.T) {
@@ -151,7 +151,7 @@ func TestWhenWaitForExpandsMatchReferences(t *testing.T) {
 		{WaitFor: wait},
 	}
 	job := jobOf(scenario.VariantSteady, steps, []scenario.Check{{Stream: "x"}})
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 	require.Equal(t, 2, readsOf(r, "row"))
 }
 
@@ -189,7 +189,7 @@ func TestWhenCallsCarryExpandedHeaders(t *testing.T) {
 		{Post: &scenario.Call{Action: "thread.delete", Headers: map[string]string{"Crowbar-Discard-Work": "${thread}"}}},
 	}
 	job := jobOf(scenario.VariantSteady, steps, []scenario.Check{{Stream: "x"}})
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 	require.Nil(t, r.requests[0].Header)
 	require.Equal(t, "c1", r.requests[1].Header.Get("Crowbar-Discard-Work"))
 }
@@ -207,7 +207,7 @@ func TestWhenCallFailuresAtEachLayer(t *testing.T) {
 			r := newRig()
 			r.failOn[tc.failOn] = errBoom
 			job := jobOf(scenario.VariantSteady, []scenario.Step{post("space.create")}, []scenario.Check{{Stream: "x"}})
-			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
+			require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), errBoom)
 		})
 	}
 }
@@ -220,14 +220,14 @@ func runWithoutShell(
 	r := newRig()
 	r.shellless = true
 	job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
-	return variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	return variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 }
 
 func TestShellRestartWithoutAShellReportsErrNoShell(t *testing.T) {
 	r := newRig()
 	r.shellless = true
 	job := jobOf(scenario.VariantShellRestart, []scenario.Step{post("a"), post("b")}, []scenario.Check{{Stream: "x"}})
-	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), variant.ErrNoShell)
+	require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), variant.ErrNoShell)
 }
 
 func readsOf(
@@ -265,7 +265,7 @@ func TestWhenShellWaitHoldsUntilTheElementAppears(t *testing.T) {
 			r := newRig()
 			r.elements, r.late = []variant.Element{{ID: "tab-1"}}, tc.late
 			job := jobOf(scenario.VariantSteady, []scenario.Step{{ShellWait: &tc.wait}}, []scenario.Check{{Stream: "x"}})
-			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }

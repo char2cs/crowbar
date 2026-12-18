@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 )
 
 const (
@@ -20,7 +20,7 @@ type Screenshots interface {
 
 func keepScreenshot(
 	ctx context.Context,
-	artifacts engine.Artifacts,
+	artifacts stage.Artifacts,
 	shell Shell,
 ) error {
 	if shell.Screenshots == nil {

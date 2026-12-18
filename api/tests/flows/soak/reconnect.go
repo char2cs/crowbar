@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 func Reconnector(
@@ -14,7 +14,7 @@ func Reconnector(
 	capture string,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) (err error) {
-		request, err := transport.Resolve(engine.V1, "stream.open", nil)
+		request, err := transport.Resolve(daemon.V1, "stream.open", nil)
 		if err != nil {
 			return fmt.Errorf("reconnect: %w", err)
 		}

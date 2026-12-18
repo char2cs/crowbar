@@ -16,7 +16,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
@@ -93,7 +94,7 @@ func (s *mcpServer) call(
 type mcpEngine struct{}
 
 func (mcpEngine) Resolve(
-	_ engine.APIVersion,
+	_ daemon.APIVersion,
 	action string,
 	_ map[string]any,
 ) (
@@ -210,7 +211,7 @@ func TestArguments(t *testing.T) {
 }
 
 func TestEveryToolTheRunningEngineListsIsCalledTwiceWithOneRequestID(t *testing.T) {
-	if engine.FakesDir() == "" {
+	if provider.FakesDir() == "" {
 		t.Skip("a live runner needs the fake provider CLIs; set CROWBAR_FLOWS_FAKES")
 	}
 	script, err := filepath.Abs(filepath.Join(providerScripts, "hang.yaml"))

@@ -11,6 +11,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
@@ -61,7 +64,7 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, err
 	}
-	home, err := engine.NewHome(workdir)
+	home, err := sandbox.NewHome(workdir)
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -69,7 +72,7 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
-	if err = engine.InstallDescriptors(home, placement.Descriptors); err != nil {
+	if err = stage.InstallDescriptors(home, placement.Descriptors); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if placement.Host, placement.DeviceURL, err = l.mainDevice(ctx, job.Scenario.Given); err != nil {
@@ -82,7 +85,7 @@ func (l Live) assemble(
 		placement.Provider = providerScript(l.config.Fixtures, string(script.KindHang))
 	}
 	if placement.Provider != "" {
-		isolated, isolateErr := engine.IsolateProvider(workdir, placement.Provider)
+		isolated, isolateErr := sandbox.IsolateProvider(workdir, placement.Provider)
 		if isolateErr != nil {
 			return Session{}, fmt.Errorf("assemble: %w", isolateErr)
 		}
@@ -127,7 +130,7 @@ func (l Live) connect(
 	ctx context.Context,
 	job Job,
 	host *fault.Host,
-	home engine.Home,
+	home sandbox.Home,
 	placement Placement,
 	stack *cleanups,
 ) (
@@ -226,16 +229,16 @@ func isolatedPath(
 	err error,
 ) {
 	if !declared.Real() {
-		return engine.IsolatePath(workdir, missing)
+		return provider.IsolatePath(workdir, missing)
 	}
 	if len(missing) == 0 {
 		return "", nil
 	}
-	return engine.PrunePath(workdir, missing)
+	return provider.PrunePath(workdir, missing)
 }
 
 func (l Live) specFor(
-	home engine.Home,
+	home sandbox.Home,
 	placement Placement,
 	declared scenario.Scenario,
 ) (
@@ -244,10 +247,10 @@ func (l Live) specFor(
 	env := map[string]string{}
 	if placement.Provider != "" {
 		env[script.EnvScript] = placement.Provider
-		env[engine.EnvClaudeConfig] = placement.ClaudeConfig
+		env[sandbox.EnvClaudeConfig] = placement.ClaudeConfig
 	}
 	if placement.Path != "" {
-		env[engine.EnvPath] = placement.Path
+		env[sandbox.EnvPath] = placement.Path
 	}
 	spec = engine.Spec{
 		Binary:   l.config.Binary,
@@ -258,7 +261,7 @@ func (l Live) specFor(
 		Host:     placement.Host,
 	}
 	if !declared.Real() {
-		spec.Fakes = engine.FakesDir()
+		spec.Fakes = provider.FakesDir()
 	}
 	return spec
 }
@@ -267,7 +270,7 @@ func (l Live) launchShell(
 	ctx context.Context,
 	job Job,
 	host *fault.Host,
-	home engine.Home,
+	home sandbox.Home,
 	stack *cleanups,
 ) (
 	shell Shell,
@@ -291,10 +294,10 @@ func (l Live) launchShell(
 func (l Live) keeper(
 	ctx context.Context,
 	job Job,
-	home engine.Home,
+	home sandbox.Home,
 	shell Shell,
 ) func() error {
-	artifacts := engine.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
+	artifacts := stage.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
 	return func() error {
 		return errors.Join(
 			artifacts.KeepFile(engineLogName, home.LogPath()),

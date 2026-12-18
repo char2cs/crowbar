@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 const (
@@ -21,7 +21,7 @@ type extensionControl struct {
 	resolver Resolver
 	link     Link
 	commands Commands
-	version  engine.APIVersion
+	version  daemon.APIVersion
 	packages string
 }
 

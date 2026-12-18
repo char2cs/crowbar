@@ -1,11 +1,13 @@
 package fault
 
-import "github.com/char2cs/crowbar/api/tests/flows/engine"
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+)
 
 type KillFunc func(pgid int) error
 
 func KillGroup(
 	pgid int,
 ) error {
-	return engine.KillGroup(pgid)
+	return reap.KillGroup(pgid)
 }

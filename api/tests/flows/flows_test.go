@@ -20,6 +20,8 @@ import (
 	flow "github.com/char2cs/crowbar/api/tests/flows"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
@@ -293,7 +295,7 @@ func TestConclude(t *testing.T) {
 }
 
 func TestFlows(t *testing.T) {
-	binary, err := engine.LocateBinary(os.Getenv)
+	binary, err := daemon.LocateBinary(os.Getenv)
 	if err != nil {
 		t.Skipf("the black-box suite drives a built crowbar: %v", err)
 	}
@@ -314,7 +316,7 @@ func planLive(
 	notApplicable []variant.Outcome,
 	err error,
 ) {
-	if config.Version == engine.V0 {
+	if config.Version == daemon.V0 {
 		return flow.PlanBaseline(os.DirFS("."), time.Now(), config)
 	}
 	jobs, err = flow.Plan(os.DirFS("."), time.Now(), config)
@@ -323,7 +325,7 @@ func planLive(
 
 func runLive(
 	t *testing.T,
-	binary engine.Binary,
+	binary daemon.Binary,
 	config variant.Settings,
 	jobs []variant.Job,
 	extra []variant.Outcome,
@@ -346,7 +348,7 @@ func runLive(
 		Scratch:   t.TempDir(),
 		Fixtures:  fixtures,
 		Testdata:  testdata,
-		Artifacts: engine.Artifacts{Dir: artifacts},
+		Artifacts: stage.Artifacts{Dir: artifacts},
 		Resolver:  tables,
 		Start:     fault.StartProcess,
 		DiskFull:  variant.NewTmpfsMounter(diskFullBytes, fault.RunMount, fault.RunUnmount),
@@ -366,17 +368,17 @@ func runLive(
 func developBuilds(
 	t *testing.T,
 ) (
-	builds map[scenario.HostBuild]engine.Binary,
+	builds map[scenario.HostBuild]daemon.Binary,
 ) {
 	t.Helper()
-	locators := map[scenario.HostBuild]func(func(string) string) (engine.Binary, error){
-		scenario.BuildDevelopDev:     engine.LocateDevelopDev,
-		scenario.BuildDevelopRelease: engine.LocateDevelopRelease,
+	locators := map[scenario.HostBuild]func(func(string) string) (daemon.Binary, error){
+		scenario.BuildDevelopDev:     daemon.LocateDevelopDev,
+		scenario.BuildDevelopRelease: daemon.LocateDevelopRelease,
 	}
-	builds = map[scenario.HostBuild]engine.Binary{}
+	builds = map[scenario.HostBuild]daemon.Binary{}
 	for build, locate := range locators {
 		binary, err := locate(os.Getenv)
-		if errors.Is(err, engine.ErrNoBinary) {
+		if errors.Is(err, daemon.ErrNoBinary) {
 			continue
 		}
 		require.NoError(t, err)

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -75,7 +75,7 @@ func (tc treeCase) run(t *testing.T) {
 		r.replies["/git.a"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"git is off","code":"unavailable"}`)}
 	}
 	job := jobOf(tc.variant, []scenario.Step{post(action)}, []scenario.Check{{Stream: "x"}})
-	err := variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	err := variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, tc.wantErr)
 	require.Subset(t, r.ops(), tc.wantOps)
 }

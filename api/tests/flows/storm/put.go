@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 func Put(
@@ -24,7 +24,7 @@ func Put(
 	if err != nil {
 		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}
-	request, err := env.Resolver.Resolve(engine.V1, route.Action, put.Args(world))
+	request, err := env.Resolver.Resolve(daemon.V1, route.Action, put.Args(world))
 	if err != nil {
 		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}

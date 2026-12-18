@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -60,13 +60,13 @@ func TestScenarioForVariantAppliesTheVersion(t *testing.T) {
 	require.NoError(t, err)
 	tests := []struct {
 		name        string
-		version     engine.APIVersion
+		version     daemon.APIVersion
 		wantStatus  int
 		wantPointer string
 		wantEvent   string
 	}{
-		{name: "v0", version: engine.V0, wantStatus: 201, wantPointer: "/id", wantEvent: "turn.finished"},
-		{name: "v1", version: engine.V1, wantStatus: 200, wantPointer: "/data/id", wantEvent: "turn.completed"},
+		{name: "v0", version: daemon.V0, wantStatus: 201, wantPointer: "/id", wantEvent: "turn.finished"},
+		{name: "v1", version: daemon.V1, wantStatus: 200, wantPointer: "/data/id", wantEvent: "turn.completed"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1,0 +1,62 @@
+package stage_test
+
+import (
+	"context"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
+
+	"github.com/stretchr/testify/require"
+)
+
+func gitOutput(
+	t *testing.T,
+	dir string,
+	args ...string,
+) string {
+	t.Helper()
+	cmd := exec.CommandContext(context.Background(), "git", args...)
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	require.NoError(t, err)
+	return strings.TrimSpace(string(out))
+}
+
+func TestBuildRepo(t *testing.T) {
+	tests := []struct {
+		name       string
+		spec       stage.RepoSpec
+		wantOrigin bool
+	}{
+		{name: "two commits and origin", spec: stage.RepoSpec{Commits: 2, Origin: true}, wantOrigin: true},
+		{name: "one commit local", spec: stage.RepoSpec{Commits: 1}},
+		{name: "empty", spec: stage.RepoSpec{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			repo, err := stage.BuildRepo(context.Background(), t.TempDir(), tc.spec)
+			require.NoError(t, err)
+			require.Equal(t, tc.wantOrigin, repo.Origin != "")
+			require.DirExists(t, repo.Path)
+		})
+	}
+}
+
+func TestBuildRepoRejectsBadSpec(t *testing.T) {
+	tests := []struct {
+		name    string
+		spec    stage.RepoSpec
+		wantErr error
+	}{
+		{name: "negative", spec: stage.RepoSpec{Commits: -1}, wantErr: stage.ErrNegativeCommits},
+		{name: "origin without commits", spec: stage.RepoSpec{Origin: true}, wantErr: stage.ErrOriginNoCommits},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := stage.BuildRepo(context.Background(), t.TempDir(), tc.spec)
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}

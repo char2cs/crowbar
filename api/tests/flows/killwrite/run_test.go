@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
@@ -68,7 +68,7 @@ func fakeConfig(
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	return killwrite.Config{
-		Binary:          engine.Binary{Path: exe},
+		Binary:          daemon.Binary{Path: exe},
 		BranchOutScript: strings.Join(append([]string{fakedaemon.ScriptName}, flags...), fakedaemon.ScriptSplit),
 		Subject:         extkit.RerunSubject{ID: "ext", Version: "1", Package: "ext@1"},
 		Update:          extkit.RerunSubject{ID: "ext", Version: "2", Package: "ext@2"},

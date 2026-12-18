@@ -8,6 +8,9 @@ import (
 	"strconv"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
@@ -59,15 +62,15 @@ func confirmed(
 
 func specFor(
 	config Config,
-	home engine.Home,
+	home sandbox.Home,
 ) engine.Spec {
 	return engine.Spec{
 		Binary:   config.Binary,
 		Home:     home,
 		Env:      map[string]string{script.EnvScript: config.BranchOutScript},
-		Version:  engine.V1,
+		Version:  daemon.V1,
 		Timeouts: engine.DefaultTimeouts(),
-		Fakes:    engine.FakesDir(),
+		Fakes:    provider.FakesDir(),
 	}
 }
 
@@ -81,7 +84,7 @@ func attempt(
 	killed bool,
 	err error,
 ) {
-	home, err := engine.NewHome(dir)
+	home, err := sandbox.NewHome(dir)
 	if err != nil {
 		return false, err
 	}

@@ -15,6 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 )
 
@@ -78,13 +80,13 @@ func distinctColours(
 }
 
 func TestRunningShellScreenshotIsNotUniform(t *testing.T) {
-	config := shell.ConfigFromEnv(os.Getenv, engine.Binary{Path: os.Getenv("CROWBAR_FLOWS_BIN")}, engine.Timeouts{Ready: renderTimeout, Stop: renderTimeout, Poll: testPoll})
+	config := shell.ConfigFromEnv(os.Getenv, daemon.Binary{Path: os.Getenv("CROWBAR_FLOWS_BIN")}, engine.Timeouts{Ready: renderTimeout, Stop: renderTimeout, Poll: testPoll})
 	if slices.Contains([]string{config.Binary, config.Xvfb, config.APIBinary}, "") {
 		t.Skip("set the shell, display and crowbar binaries to render the real shell")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), renderTimeout)
 	defer cancel()
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	driven, stop, err := shell.NewLauncher(config)(ctx, "unix:///engine", home)
 	require.NoError(t, err)

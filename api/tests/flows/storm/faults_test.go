@@ -15,7 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
@@ -38,7 +41,7 @@ func attempt(
 	answer client.Response,
 	err error,
 ) {
-	request, err := rig.Resolve(engine.V1, action, args)
+	request, err := rig.Resolve(daemon.V1, action, args)
 	if err != nil {
 		return answer, err
 	}
@@ -149,9 +152,9 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 	defer cancel()
 	shims, err := storm.BuildShim(ctx, "../../..", t.TempDir())
 	require.NoError(t, err)
-	rig := startRig(t, storm.Config{Path: shims + string(os.PathListSeparator) + os.Getenv(engine.EnvPath)})
+	rig := startRig(t, storm.Config{Path: shims + string(os.PathListSeparator) + os.Getenv(sandbox.EnvPath)})
 	world := seeded(ctx, t, rig)
-	repo, err := engine.BuildRepo(ctx, world.SpaceDir, engine.RepoSpec{Commits: 1})
+	repo, err := stage.BuildRepo(ctx, world.SpaceDir, stage.RepoSpec{Commits: 1})
 	require.NoError(t, err)
 	added := call(ctx, t, rig, "git.action", map[string]any{
 		"actionId": "git.add-repo", "origin": "user", "spaceId": world.SpaceID,
@@ -208,7 +211,7 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 }
 
 func TestSilentProviderStopIsBoundedAndTheThreadStaysUsable(t *testing.T) {
-	if engine.FakesDir() == "" {
+	if provider.FakesDir() == "" {
 		t.Skip("the silent provider is a fake CLI; set CROWBAR_FLOWS_FAKES")
 	}
 	script, err := filepath.Abs(filepath.Join(providerScripts, "hang.yaml"))
@@ -339,7 +342,7 @@ func titledWithoutWorking(
 }
 
 func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T) {
-	if engine.FakesDir() == "" {
+	if provider.FakesDir() == "" {
 		t.Skip("a live runner needs the fake provider CLIs; set CROWBAR_FLOWS_FAKES")
 	}
 	script, err := filepath.Abs(filepath.Join(providerScripts, "claude-echo.yaml"))

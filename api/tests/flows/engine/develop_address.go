@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
 )
 
 const pathsCommand = "paths"
@@ -26,12 +28,14 @@ func developAddress(
 	if err != nil {
 		return "", fmt.Errorf("develop address: %w", err)
 	}
-	var report pathsReport
+	var report struct {
+		Socket string `json:"socket"`
+	}
 	if err = json.Unmarshal(output, &report); err != nil {
 		return "", fmt.Errorf("develop address: decode: %w", err)
 	}
 	if report.Socket == "" {
 		return "", ErrNoSocket
 	}
-	return unixScheme + report.Socket, nil
+	return health.UnixScheme + report.Socket, nil
 }

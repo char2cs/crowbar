@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 const (
@@ -33,7 +34,7 @@ type Config struct {
 
 func ConfigFromEnv(
 	lookup func(string) string,
-	api engine.Binary,
+	api daemon.Binary,
 	timeouts engine.Timeouts,
 ) Config {
 	return Config{

@@ -15,7 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
@@ -157,7 +157,7 @@ func TestChaosKill9AtRandomPointsLeavesOneEffectPerKey(t *testing.T) {
 		dir, dirErr := spaceDir(t)
 		require.NoError(t, dirErr)
 		name := fmt.Sprintf("chaos-%d-%d", seed, index)
-		request, resolveErr := rig.Resolve(engine.V1, "space.create", map[string]any{"name": name, "path": dir})
+		request, resolveErr := rig.Resolve(daemon.V1, "space.create", map[string]any{"name": name, "path": dir})
 		require.NoError(t, resolveErr)
 		load.Requests = append(load.Requests, storm.Keyed{Request: request, Key: uuid.NewString()})
 		names = append(names, name)
@@ -168,7 +168,7 @@ func TestChaosKill9AtRandomPointsLeavesOneEffectPerKey(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, chaosKills, outcome.Kills)
 	require.NoError(t, rig.Healthy(ctx))
-	list, err := rig.Resolve(engine.V1, "space.list", nil)
+	list, err := rig.Resolve(daemon.V1, "space.list", nil)
 	require.NoError(t, err)
 	listed, err := rig.Do(ctx, list)
 	require.NoError(t, err)

@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 )
 
 const (
@@ -26,13 +26,13 @@ func Prepare(
 	err error,
 ) {
 	dir := filepath.Join(config.Workdir, spaceDirName)
-	if err = engine.CopyFixture(config.Fixture, dir); err != nil {
+	if err = stage.CopyFixture(config.Fixture, dir); err != nil {
 		return Targets{}, fmt.Errorf("prepare: %w", err)
 	}
 	if targets.Space, err = createSpace(ctx, flow.Caller, dir); err != nil {
 		return Targets{}, err
 	}
-	repo, err := engine.BuildRepo(ctx, filepath.Join(config.Workdir, repoDirName), engine.RepoSpec{Commits: 1})
+	repo, err := stage.BuildRepo(ctx, filepath.Join(config.Workdir, repoDirName), stage.RepoSpec{Commits: 1})
 	if err != nil {
 		return Targets{}, fmt.Errorf("prepare: %w", err)
 	}

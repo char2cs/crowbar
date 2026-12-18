@@ -6,7 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 const expectVariantsKey = "variants"
@@ -114,7 +114,7 @@ func (s Scenario) validateOverrides() error {
 
 func (s Scenario) ForVariant(
 	variant Variant,
-	version engine.APIVersion,
+	version daemon.APIVersion,
 ) Scenario {
 	s.When = slices.Clone(s.When)
 	for index := range s.When {

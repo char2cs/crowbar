@@ -1,15 +1,16 @@
 package variant
 
 import (
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 )
 
 type hostBoot struct {
 	name    string
-	home    engine.Home
+	home    sandbox.Home
 	engine  *fault.Host
 	url     string
-	binary  engine.Binary
-	version engine.APIVersion
+	binary  daemon.Binary
+	version daemon.APIVersion
 }

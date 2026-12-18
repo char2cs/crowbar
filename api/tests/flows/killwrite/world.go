@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/extkit"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 )
 
 const (
@@ -84,7 +84,7 @@ func (w *World) repoSpace(
 	if err != nil {
 		return Scenario{}, err
 	}
-	repo, err := engine.BuildRepo(ctx, w.root(), engine.RepoSpec{Commits: 1})
+	repo, err := stage.BuildRepo(ctx, w.root(), stage.RepoSpec{Commits: 1})
 	if err != nil {
 		return Scenario{}, fmt.Errorf("repo space: %w", err)
 	}

@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/migration"
 )
 
@@ -99,11 +100,11 @@ func bootRun(
 	end bootEnd,
 	err error,
 ) {
-	home, err := engine.NewHome(dir)
+	home, err := sandbox.NewHome(dir)
 	if err != nil {
 		return Totals{}, bootCompleted, err
 	}
-	legacy := engine.CrowbarDirIn(home.Root)
+	legacy := sandbox.CrowbarDirIn(home.Root)
 	if _, err = migration.GenerateCorpus(ctx, legacy, migration.CorpusSpec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
 		return Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}
@@ -125,7 +126,7 @@ func bootRun(
 func restartAfterBootKill(
 	ctx context.Context,
 	config Config,
-	home engine.Home,
+	home sandbox.Home,
 	bootErr error,
 ) (
 	open *session,

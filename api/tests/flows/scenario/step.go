@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 const pointerPrefix = "/"
@@ -43,7 +43,7 @@ type Step struct {
 	PaneCheck    *PaneCheck        `yaml:"pane.check"`
 	ShellWait    *ShellWait        `yaml:"shell-wait"`
 
-	Versions map[engine.APIVersion]StepVersion `yaml:"versions"`
+	Versions map[daemon.APIVersion]StepVersion `yaml:"versions"`
 }
 
 func (s Step) Validate(declared []Surface) error {

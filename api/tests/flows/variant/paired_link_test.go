@@ -14,7 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -63,8 +63,8 @@ func TestLinkOnTheDevelopEngineNeverPairs(t *testing.T) {
 	rig := newLiveRig(t)
 	ctx := context.Background()
 	config := rig.config()
-	config.Version = engine.V0
-	config.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: tables()[engine.V1]})
+	config.Version = daemon.V0
+	config.Resolver = binding.New(map[daemon.APIVersion]binding.Table{daemon.V0: tables()[daemon.V1]})
 	session, err := variant.NewLive(config).Open(ctx, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
 	require.NoError(t, err)
 	require.Empty(t, rig.pairings())

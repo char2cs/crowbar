@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -37,7 +37,7 @@ func TestShellRestartWaitsForTheRestoredPanesAndDrafts(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 			defer cancel()
 			job := jobOf(scenario.VariantShellRestart, keyPresses(2), []scenario.Check{{Stream: "x"}})
-			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(ctx, job), tc.wantErr)
+			require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(ctx, job), tc.wantErr)
 		})
 	}
 }
@@ -46,13 +46,13 @@ func TestShellRestartNeedsNothingBackWhenNothingWasOpen(t *testing.T) {
 	r := newRig()
 	r.elements, r.relaunched = []variant.Element{{ID: "toast:0"}}, nil
 	job := jobOf(scenario.VariantShellRestart, keyPresses(2), []scenario.Check{{Stream: "x"}})
-	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job))
 }
 
 func TestShellRestartReportsASnapshotFailureBeforeRestarting(t *testing.T) {
 	r := newRig()
 	r.failOn["snapshot"] = errBoom
 	job := jobOf(scenario.VariantShellRestart, keyPresses(2), []scenario.Check{{Stream: "x"}})
-	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
+	require.ErrorIs(t, variant.NewPlayer(daemon.V1, r).Execute(context.Background(), job), errBoom)
 	require.NotContains(t, r.ops(), "restart")
 }

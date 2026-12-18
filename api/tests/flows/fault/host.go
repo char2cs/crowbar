@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 )
 
 var ErrNotBooted = errors.New("fault: the engine has not been booted")
@@ -89,6 +90,6 @@ func expectKilled(
 func stopWentWrong(
 	err error,
 ) bool {
-	var leftover *engine.LeftoverError
+	var leftover *reap.LeftoverError
 	return errors.As(err, &leftover)
 }

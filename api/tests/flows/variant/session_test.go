@@ -15,6 +15,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
@@ -102,7 +104,7 @@ func buildHermesFake(
 
 func gatewayPID(
 	t *testing.T,
-	home engine.Home,
+	home sandbox.Home,
 ) int {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(home.Root, ".hermes-fake-gateway"))
@@ -211,7 +213,7 @@ func newGatewayRig(
 func (g *gatewayRig) config() variant.Config {
 	cfg := g.liveRig.config()
 	cfg.Start = g.start
-	cfg.Binary = engine.Binary{Path: g.binary}
+	cfg.Binary = daemon.Binary{Path: g.binary}
 	return cfg
 }
 

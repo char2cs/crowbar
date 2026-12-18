@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 var (
@@ -23,17 +23,17 @@ const (
 )
 
 type Binding struct {
-	tables map[engine.APIVersion]Table
+	tables map[daemon.APIVersion]Table
 }
 
 func New(
-	tables map[engine.APIVersion]Table,
+	tables map[daemon.APIVersion]Table,
 ) *Binding {
 	return &Binding{tables: tables}
 }
 
 func (b *Binding) Resolve(
-	version engine.APIVersion,
+	version daemon.APIVersion,
 	action string,
 	args map[string]any,
 ) (

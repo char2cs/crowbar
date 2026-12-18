@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -201,7 +202,7 @@ func appendLine(
 
 func linesOf(
 	t *testing.T,
-	home engine.Home,
+	home sandbox.Home,
 	name string,
 ) []string {
 	t.Helper()
@@ -225,11 +226,11 @@ func launchStub(
 	config shell.Config,
 ) (
 	variant.Shell,
-	engine.Home,
+	sandbox.Home,
 	func(context.Context) error,
 ) {
 	t.Helper()
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	launchCtx, cancel := context.WithTimeout(ctx, testTimeout)
 	defer cancel()
@@ -239,7 +240,7 @@ func launchStub(
 }
 
 func TestLauncherSkipsWhenNoShellBinaryIsConfigured(t *testing.T) {
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	_, stop, err := shell.NewLauncher(shell.Config{})(context.Background(), "unix:///x", home)
 	require.ErrorIs(t, err, variant.ErrSkipped)
@@ -294,7 +295,7 @@ func TestLauncherReadsPanes(t *testing.T) {
 }
 
 func TestLauncherReportsAShellThatExitsBeforeItIsReady(t *testing.T) {
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	config := stubConfig()
 	config.Binary = "/bin/true"
@@ -315,7 +316,7 @@ func TestLauncherStartsTheVirtualDisplayForTheShell(t *testing.T) {
 }
 
 func TestLauncherReportsAVirtualDisplayThatCannotStart(t *testing.T) {
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	config := stubConfig()
 	config.Xvfb = filepath.Join(t.TempDir(), "missing")
@@ -356,7 +357,7 @@ func TestLauncherDefaultsTheWindowManagerToTheOneOnThePath(t *testing.T) {
 
 func TestLauncherReportsAWindowManagerThatCannotStart(t *testing.T) {
 	t.Setenv(stubEnv, stubXvfb)
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	config := stubConfig()
 	config.Xvfb = os.Args[0]
@@ -397,7 +398,7 @@ func TestLauncherGivesTheShellItsOwnSessionBus(t *testing.T) {
 }
 
 func TestLauncherReportsASessionBusThatCannotStart(t *testing.T) {
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	config := stubConfig()
 	config.DBus = filepath.Join(t.TempDir(), "missing")
@@ -407,7 +408,7 @@ func TestLauncherReportsASessionBusThatCannotStart(t *testing.T) {
 
 func TestLauncherRefusesToStartTheShellWithoutASessionBus(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	config := stubConfig()
 	config.DBus = ""
