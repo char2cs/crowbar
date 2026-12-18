@@ -1,4 +1,4 @@
-import type { Operation } from '@/core/entities/operations'
+import type { Operation } from '@/core/entities/operation'
 import type { RepoDto } from '@/lib/dto/repo-dto'
 import type { FolderDto } from '@/lib/dto/folder-dto'
 import type { Project } from '@/lib/project'

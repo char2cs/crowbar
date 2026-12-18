@@ -1,4 +1,4 @@
-import type { ThemeDefinition } from './types'
+import type { ThemeDefinition } from '@/extensions/themes/theme-definition'
 import {
   applyBootstrapAppearance,
   readAppearanceBootstrapCache,
@@ -6,33 +6,32 @@ import {
   DEFAULT_APPEARANCE_BOOTSTRAP_CACHE,
 } from '@/features/settings/lib/appearance-bootstrap'
 
+const DARK = 'dark'
+const LIGHT = 'light'
+
 const BUILTIN_THEMES: ThemeDefinition[] = [
   {
     id: 'crowbar',
     name: 'Crowbar',
     isDark: true,
-    type: 'dark',
+    type: DARK,
     category: 'Dark',
   },
   {
     id: 'frosted',
     name: 'Frosted',
     isDark: true,
-    type: 'dark',
+    type: DARK,
     category: 'Dark',
   },
 ]
 
 class ThemeRegistry {
-  private themes: Map<string, ThemeDefinition> = new Map()
+  private themes: Map<string, ThemeDefinition> = new Map(
+    BUILTIN_THEMES.map((theme) => [theme.id, theme]),
+  )
   private activeThemeId: string | null = null
   private listeners: Set<() => void> = new Set()
-
-  constructor() {
-    for (const theme of BUILTIN_THEMES) {
-      this.themes.set(theme.id, theme)
-    }
-  }
 
   getTheme(id: string): ThemeDefinition | undefined {
     return this.themes.get(id)
@@ -60,8 +59,8 @@ class ThemeRegistry {
 
     const isDark =
       typeof document !== 'undefined'
-        ? document.documentElement.classList.contains('dark')
-        : !themeId.includes('light')
+        ? document.documentElement.classList.contains(DARK)
+        : !themeId.includes(LIGHT)
 
     const resolved = known ?? this.themes.get(resolvedId)
     if (resolved) {
@@ -72,7 +71,7 @@ class ThemeRegistry {
     const next = {
       ...existing,
       themeId: resolvedId,
-      themeType: (isDark ? 'dark' : 'light') as 'dark' | 'light',
+      themeType: (isDark ? DARK : LIGHT) as typeof DARK | typeof LIGHT,
     }
     writeAppearanceBootstrapCache(next)
     applyBootstrapAppearance(next)

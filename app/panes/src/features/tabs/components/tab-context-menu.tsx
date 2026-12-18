@@ -16,7 +16,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { ContextMenu } from '@/components/ui/context-menu'
 import { type ContextMenuItem } from '@/components/ui/context-menu-item'
 import { primitivePrompt } from '@/components/ui/primitive-dialog'
-import { getBaseName, getDirName } from '@/utils/path-helpers'
+import { getBaseName, getDirName } from '@/utils/file-paths'
 import Keybinding from '@/components/ui/keybinding'
 import { IS_MAC } from '@/utils/platform'
 

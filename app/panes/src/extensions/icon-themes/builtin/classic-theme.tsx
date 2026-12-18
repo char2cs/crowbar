@@ -1,5 +1,5 @@
 import { FileText, Folder, FolderOpen } from '@phosphor-icons/react'
-import type { IconThemeDefinition } from '../types'
+import type { IconThemeDefinition } from '@/extensions/icon-themes/icon-theme-definition'
 
 export const classicIconTheme: IconThemeDefinition = {
   id: 'classic',

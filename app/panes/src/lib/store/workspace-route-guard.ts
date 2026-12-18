@@ -1,4 +1,4 @@
-import type { Operation } from '@/core/entities/operations'
+import type { Operation } from '@/core/entities/operation'
 
 export interface WorkspaceRouteKnowledge {
   workspaceIds: readonly string[]

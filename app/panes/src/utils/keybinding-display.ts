@@ -1,6 +1,16 @@
 import { APPLE_KEYBOARD, normalizeKey } from '@/utils/platform'
 
-const MODIFIER_KEYS = ['ctrl', 'cmd', 'alt', 'shift', 'meta']
+const CTRL_LABEL = 'Ctrl'
+const CMD = 'cmd'
+const CTRL = 'ctrl'
+const MODIFIER_KEYS = [CTRL, CMD, 'alt', 'shift', 'meta']
+const MODIFIER_LABELS: Record<string, { apple: string; other: string }> = {
+  [CMD]: { apple: '⌘', other: CTRL_LABEL },
+  [CTRL]: { apple: CTRL_LABEL, other: CTRL_LABEL },
+  alt: { apple: '⌥', other: 'Alt' },
+  shift: { apple: '⇧', other: 'Shift' },
+  meta: { apple: '⌘', other: 'Meta' },
+}
 const SPECIAL_KEYS: Record<string, string> = {
   enter: 'Enter',
   return: 'Enter',
@@ -31,32 +41,19 @@ interface ParsedKeybinding {
   isChord: boolean
 }
 
+function isModifier(part: string) {
+  return MODIFIER_KEYS.includes(part)
+}
+
 function parseKeyCombination(combo: string): ParsedKey {
   const parts = combo
     .toLowerCase()
     .split('+')
     .map((p) => p.trim())
-  const modifiers: string[] = []
-  let key = ''
+  const modifiers = [...new Set(parts.filter(isModifier))].sort()
+  const key = parts.filter((part) => !isModifier(part)).at(-1) ?? ''
 
-  for (const part of parts) {
-    if (MODIFIER_KEYS.includes(part)) {
-      // react-doctor-disable-next-line js-set-map-lookups -- both `parts` (a single key combo's segments, e.g. "ctrl+shift+k") and `modifiers` (at most MODIFIER_KEYS.length, 5) are provably tiny; a Set here would cost readability for no measurable gain.
-      if (!modifiers.includes(part)) {
-        modifiers.push(part)
-      }
-    } else {
-      key = part
-    }
-  }
-
-  if (SPECIAL_KEYS[key]) {
-    key = SPECIAL_KEYS[key]
-  }
-
-  modifiers.sort()
-
-  return { modifiers, key }
+  return { modifiers, key: SPECIAL_KEYS[key] ?? key }
 }
 
 function parseKeybinding(binding: string): ParsedKeybinding {
@@ -74,13 +71,9 @@ function parseKeybinding(binding: string): ParsedKeybinding {
 }
 
 function formatModifier(modifier: string) {
-  if (modifier === 'cmd' && APPLE_KEYBOARD) return '⌘'
-  if (modifier === 'cmd') return 'Ctrl'
-  if (modifier === 'ctrl') return 'Ctrl'
-  if (modifier === 'alt') return APPLE_KEYBOARD ? '⌥' : 'Alt'
-  if (modifier === 'shift') return APPLE_KEYBOARD ? '⇧' : 'Shift'
-  if (modifier === 'meta') return APPLE_KEYBOARD ? '⌘' : 'Meta'
-  return modifier
+  const labels = MODIFIER_LABELS[modifier]
+  if (!labels) return modifier
+  return APPLE_KEYBOARD ? labels.apple : labels.other
 }
 
 function formatKey(key: string) {
@@ -92,15 +85,10 @@ function formatKey(key: string) {
 }
 
 export function keybindingToDisplay(binding: string): string[] {
-  const parsed = parseKeybinding(binding.replace(/\bmod\b/gi, 'cmd'))
-  const keys: string[] = []
+  const parsed = parseKeybinding(binding.replace(/\bmod\b/gi, CMD))
 
-  for (const part of parsed.parts) {
-    keys.push(...part.modifiers.map(formatModifier))
-    if (part.key) {
-      keys.push(formatKey(part.key))
-    }
-  }
-
-  return keys
+  return parsed.parts.flatMap((part) => [
+    ...part.modifiers.map(formatModifier),
+    ...(part.key ? [formatKey(part.key)] : []),
+  ])
 }

@@ -1,5 +1,5 @@
 import { Folder, FolderOpen } from '@phosphor-icons/react'
-import type { IconThemeDefinition } from '../types'
+import type { IconThemeDefinition } from '@/extensions/icon-themes/icon-theme-definition'
 import { materialIconSvg } from './material-icons'
 
 export const materialIconTheme: IconThemeDefinition = {

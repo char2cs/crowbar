@@ -1,4 +1,4 @@
-import type { ThemeDefinition } from '@/extensions/themes/types'
+import type { ThemeDefinition } from '@/extensions/themes/theme-definition'
 import { currentPlatform } from '@/utils/platform'
 import {
   DEFAULT_HEADING_FONT_FAMILY,

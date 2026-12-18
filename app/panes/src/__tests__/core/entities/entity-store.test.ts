@@ -7,7 +7,8 @@ import {
 } from '@/core/entities/entity-store'
 import { holdScope, startStream } from '@/core/stream/stream'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
-import { operationsState, putLocalOperation, type Operation } from '@/core/entities/operations'
+import { operationsState, putLocalOperation } from '@/core/entities/operations'
+import { type Operation } from '@/core/entities/operation'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import '@/features/agent/stores/chat-outbox'
@@ -22,34 +23,30 @@ interface FakeSocket {
 }
 const sockets = vi.hoisted(() => {
   const by = new Map<string, FakeSocket>()
-  return {
-    of(endpoint: string): FakeSocket {
-      let s = by.get(endpoint)
-      if (!s) by.set(endpoint, (s = { deliver: () => {}, drop: () => {} }))
-      return s
-    },
+  const of = (endpoint: string): FakeSocket => {
+    const s = by.get(endpoint) ?? { deliver: () => {}, drop: () => {} }
+    by.set(endpoint, s)
+    return s
   }
+  const unsubscribe = (endpoint: string) => () => {
+    of(endpoint).deliver = () => {}
+  }
+  const subscribe = (endpoint: string, cb: (data: unknown) => void) => {
+    of(endpoint).deliver = cb
+    return unsubscribe(endpoint)
+  }
+  const onDrop = (endpoint: string, listener: () => void) => {
+    of(endpoint).drop = listener
+    return () => {}
+  }
+  return { of, wsManager: { subscribe, send: () => {}, onDrop } }
 })
 const LOCAL_ENDPOINT = '/v1/stream'
 const HOST1_ENDPOINT = 'crowbar://host-1/v1/stream'
 const socket = sockets.of(LOCAL_ENDPOINT)
 const host1 = sockets.of(HOST1_ENDPOINT)
 
-vi.mock('@/core/stream/ws-manager', () => ({
-  wsManager: {
-    subscribe: (endpoint: string, cb: (data: unknown) => void) => {
-      sockets.of(endpoint).deliver = cb
-      return () => {
-        sockets.of(endpoint).deliver = () => {}
-      }
-    },
-    send: () => {},
-    onDrop: (endpoint: string, listener: () => void) => {
-      sockets.of(endpoint).drop = listener
-      return () => {}
-    },
-  },
-}))
+vi.mock('@/core/stream/ws-manager', () => ({ wsManager: sockets.wsManager }))
 
 function operation(id: string, state: Operation['state'] = 'running'): Operation {
   return {
@@ -93,13 +90,13 @@ beforeEach(() => {
 afterEach(() => release())
 
 describe('entity store', () => {
-  it('applies a newer version and ignores an older one', () => {
+  it.each([
+    ['an older version is ignored', 2, 'running', 3, 'failed'],
+    ['a newer version is applied', 4, 'succeeded', 4, 'succeeded'],
+  ] as const)('%s', (_name, sent, sentState, heldVersion, heldState) => {
     entity('op1', 3, operation('op1', 'failed'))
-    entity('op1', 2, operation('op1', 'running'))
-    expect(held('op1')).toMatchObject({ v: 3, data: { state: 'failed' } })
-
-    entity('op1', 4, operation('op1', 'succeeded'))
-    expect(held('op1')).toMatchObject({ v: 4, data: { state: 'succeeded' } })
+    entity('op1', sent, operation('op1', sentState))
+    expect(held('op1')).toMatchObject({ v: heldVersion, data: { state: heldState } })
   })
 
   it('an equal version keeps the stored object identity', () => {
@@ -178,12 +175,8 @@ describe('entity store', () => {
   })
 
   it('an operation frame forgets the local operation with its id', () => {
-    useLocalOperationsStore.setState({
-      ops: {
-        op1: { ...operation('op1'), local: true },
-        mine: { ...operation('mine'), local: true },
-      },
-    })
+    const local = (id: string) => ({ ...operation(id), local: true as const })
+    useLocalOperationsStore.setState({ ops: { op1: local('op1'), mine: local('mine') } })
     entity('op1', 2)
     expect(Object.keys(useLocalOperationsStore.getState().ops)).toEqual(['mine'])
   })
