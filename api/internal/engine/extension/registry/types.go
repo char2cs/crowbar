@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
@@ -102,4 +103,35 @@ func ExitOf(
 	message string,
 ) int {
 	return exit.Of(message)
+}
+
+type (
+	BootOwners    = standing.BootOwners
+	CallDirectory = standing.CallDirectory
+	RecordList    = standing.RecordList
+	ToolServers   = standing.ToolServers
+)
+
+func NewBootOwners(
+	registry *Registry,
+) *BootOwners {
+	return standing.NewBootOwners(registry.standing)
+}
+
+func NewCallDirectory(
+	registry *Registry,
+) *CallDirectory {
+	return standing.NewCallDirectory(registry.standing)
+}
+
+func NewRecordList(
+	registry *Registry,
+) *RecordList {
+	return standing.NewRecordList(registry)
+}
+
+func NewToolServers(
+	registry *Registry,
+) *ToolServers {
+	return standing.NewToolServers(registry, registry.declarations, registry.grants, registry.tools)
 }
