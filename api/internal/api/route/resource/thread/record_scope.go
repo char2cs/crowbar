@@ -4,13 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func inSpace(
 	c *gin.Context,
-	reads usecase.Reads,
+	reads read.Reads,
 ) (
 	ok bool,
 ) {

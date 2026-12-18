@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
 )
 
 func TestRunPromptBodySelection(t *testing.T) {
@@ -13,12 +13,12 @@ func TestRunPromptBodySelection(t *testing.T) {
 	tests := []struct {
 		name string
 		body runPromptBody
-		want *usecase.SendSelection
+		want *threadprompt.SendSelection
 	}{
 		{name: "neither", body: runPromptBody{}},
-		{name: "model alone", body: runPromptBody{Model: &model}, want: &usecase.SendSelection{Model: "m"}},
-		{name: "effort alone", body: runPromptBody{Effort: &effort}, want: &usecase.SendSelection{Effort: "high"}},
-		{name: "both", body: runPromptBody{Model: &model, Effort: &effort}, want: &usecase.SendSelection{Model: "m", Effort: "high"}},
+		{name: "model alone", body: runPromptBody{Model: &model}, want: &threadprompt.SendSelection{Model: "m"}},
+		{name: "effort alone", body: runPromptBody{Effort: &effort}, want: &threadprompt.SendSelection{Effort: "high"}},
+		{name: "both", body: runPromptBody{Model: &model, Effort: &effort}, want: &threadprompt.SendSelection{Model: "m", Effort: "high"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

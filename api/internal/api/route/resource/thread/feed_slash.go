@@ -5,11 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	provider "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func slashCatalog(
-	reads usecase.Reads,
+	reads read.Reads,
 	slash provider.Slash,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {

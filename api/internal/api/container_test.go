@@ -44,6 +44,19 @@ import (
 	settingusecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	spaceusecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
 	threadusecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/creation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/edit"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/halt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/surface"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/upload"
 	coreexposure "github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/logring"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
@@ -130,19 +143,19 @@ type (
 	stubterminalaccessReaper        struct{ terminalaccess.Reaper }
 	stubterminalaccessRoster        struct{ terminalaccess.Roster }
 	stubterminalaccessTheme         struct{ terminalaccess.Theme }
-	stubthreadusecaseAnswers        struct{ threadusecase.Answers }
-	stubthreadusecaseArtifacts      struct{ threadusecase.Artifacts }
-	stubthreadusecaseAttachments    struct{ threadusecase.Attachments }
-	stubthreadusecaseCreation       struct{ threadusecase.Creation }
-	stubthreadusecaseEdits          struct{ threadusecase.Edits }
-	stubthreadusecaseFeeds          struct{ threadusecase.Feeds }
-	stubthreadusecaseHalts          struct{ threadusecase.Halts }
-	stubthreadusecasePrompts        struct{ threadusecase.Prompts }
-	stubthreadusecaseReads          struct{ threadusecase.Reads }
-	stubthreadusecaseSessions       struct{ threadusecase.Sessions }
-	stubthreadusecaseStructure      struct{ threadusecase.Structure }
-	stubthreadusecaseSurface        struct{ threadusecase.Surface }
-	stubthreadusecaseUploads        struct{ threadusecase.Uploads }
+	stubthreadusecaseAnswers        struct{ answer.Answers }
+	stubthreadusecaseArtifacts      struct{ artifact.Artifacts }
+	stubthreadusecaseAttachments    struct{ attachment.Attachments }
+	stubthreadusecaseCreation       struct{ creation.Creation }
+	stubthreadusecaseEdits          struct{ edit.Edits }
+	stubthreadusecaseFeeds          struct{ feed.Feeds }
+	stubthreadusecaseHalts          struct{ halt.Halts }
+	stubthreadusecasePrompts        struct{ prompt.Prompts }
+	stubthreadusecaseReads          struct{ read.Reads }
+	stubthreadusecaseSessions       struct{ session.Sessions }
+	stubthreadusecaseStructure      struct{ structure.Structure }
+	stubthreadusecaseSurface        struct{ surface.Surface }
+	stubthreadusecaseUploads        struct{ upload.Uploads }
 )
 
 type fakeClients struct {

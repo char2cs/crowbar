@@ -6,12 +6,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	threadsurface "github.com/char2cs/crowbar/api/internal/app/usecase/thread/surface"
 )
 
 func switchTerminal(
-	reads usecase.Reads,
-	surface usecase.Surface,
+	reads read.Reads,
+	surface threadsurface.Surface,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {
@@ -27,8 +28,8 @@ func switchTerminal(
 }
 
 func switchNative(
-	reads usecase.Reads,
-	surface usecase.Surface,
+	reads read.Reads,
+	surface threadsurface.Surface,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {

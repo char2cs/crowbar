@@ -8,12 +8,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 )
 
 func cancelMove(
-	reads usecase.Reads,
-	moves usecase.Structure,
+	reads read.Reads,
+	moves structure.Structure,
 ) (
 	handler gin.HandlerFunc,
 ) {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 )
 
 func TestSwitchProvider(t *testing.T) {
@@ -15,12 +15,12 @@ func TestSwitchProvider(t *testing.T) {
 		body       string
 		err        error
 		wantStatus int
-		wantCall   usecase.SwitchRequest
+		wantCall   session.SwitchRequest
 		wantBody   string
 	}{
-		{"switches provider and surface", `{"provider":"codex","surface":"terminal"}`, nil, http.StatusOK, usecase.SwitchRequest{Thread: threadID, Provider: "codex", Surface: "terminal"}, `"id":"runner-3"`},
-		{"malformed body is refused", `{`, nil, http.StatusBadRequest, usecase.SwitchRequest{}, ""},
-		{"usecase refusal keeps its code", `{"surface":"x"}`, errBusy, http.StatusConflict, usecase.SwitchRequest{Thread: threadID, Surface: "x"}, `"code":"chat_busy"`},
+		{"switches provider and surface", `{"provider":"codex","surface":"terminal"}`, nil, http.StatusOK, session.SwitchRequest{Thread: threadID, Provider: "codex", Surface: "terminal"}, `"id":"runner-3"`},
+		{"malformed body is refused", `{`, nil, http.StatusBadRequest, session.SwitchRequest{}, ""},
+		{"usecase refusal keeps its code", `{"surface":"x"}`, errBusy, http.StatusConflict, session.SwitchRequest{Thread: threadID, Surface: "x"}, `"code":"chat_busy"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -7,12 +7,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func answerChoice(
-	reads usecase.Reads,
-	answers usecase.Answers,
+	reads read.Reads,
+	answers answer.Answers,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -29,7 +30,7 @@ func answerChoice(
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		err := answers.Answer(c.Request.Context(), usecase.AnswerRequest{
+		err := answers.Answer(c.Request.Context(), answer.AnswerRequest{
 			Thread:  c.Param(threadParam),
 			Choice:  c.Param(choiceParam),
 			Options: in.OptionIDs,

@@ -1,22 +1,39 @@
 package thread
 
+import (
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/creation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/edit"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/halt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/retry"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/surface"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/upload"
+)
+
 func New(
 	ports Ports,
 ) Usecase {
 	return Usecase{
-		Creation:    &creationService{creator: ports.Creator, submitter: ports.Submitter},
-		Retries:     &retryService{retrier: ports.Retrier},
-		Reads:       &readService{registry: ports.Registry, snapshots: ports.Snapshots},
-		Edits:       &editService{settings: ports.Settings},
-		Surface:     &surfaceService{surfaces: ports.SurfaceSetter},
-		Structure:   &structureService{mover: ports.Mover, canceller: ports.MoveCanceller, deleter: ports.Deleter},
-		Prompts:     &promptService{prompter: ports.Prompter},
-		Answers:     &answerService{answerer: ports.Answerer},
-		Halts:       &haltService{stopper: ports.Stopper},
-		Sessions:    &sessionService{resumer: ports.Resumer},
-		Attachments: &attachmentService{storage: ports.Storage},
-		Uploads:     &uploadService{chunker: ports.Chunker},
-		Feeds:       &feedService{pages: ports.Pages},
-		Artifacts:   &artifactService{evidence: ports.Evidence, surface: ports.Surface},
+		Creation:    creation.New(ports.Creator, ports.Submitter),
+		Retries:     retry.New(ports.Retrier),
+		Reads:       read.New(ports.Registry, ports.Snapshots),
+		Edits:       edit.New(ports.Settings),
+		Surface:     surface.New(ports.SurfaceSetter),
+		Structure:   structure.New(ports.Mover, ports.MoveCanceller, ports.Deleter),
+		Prompts:     prompt.New(ports.Prompter),
+		Answers:     answer.New(ports.Answerer),
+		Halts:       halt.New(ports.Stopper),
+		Sessions:    session.New(ports.Resumer),
+		Attachments: attachment.New(ports.Storage),
+		Uploads:     upload.New(ports.Chunker),
+		Feeds:       feed.New(ports.Pages),
+		Artifacts:   artifact.New(ports.Evidence, ports.Surface),
 	}
 }

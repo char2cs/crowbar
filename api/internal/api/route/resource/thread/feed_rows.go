@@ -7,15 +7,16 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const defaultPageBytes = 256 << 10
 
 func rows(
-	reads usecase.Reads,
-	feeds usecase.Feeds,
+	reads read.Reads,
+	feeds feed.Feeds,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {

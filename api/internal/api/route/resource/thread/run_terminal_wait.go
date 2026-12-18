@@ -6,14 +6,15 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 const messageAnswerRequired = "answerId is required"
 
 func answerTerminalWait(
-	reads usecase.Reads,
-	answers usecase.Answers,
+	reads read.Reads,
+	answers answer.Answers,
 ) (
 	handler gin.HandlerFunc,
 ) {

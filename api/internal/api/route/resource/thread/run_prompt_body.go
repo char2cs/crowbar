@@ -1,6 +1,8 @@
 package thread
 
-import usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+import (
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+)
 
 type runPromptBody struct {
 	Text            string  `json:"text"`
@@ -12,12 +14,12 @@ type runPromptBody struct {
 }
 
 func (b runPromptBody) selection() (
-	selection *usecase.SendSelection,
+	selection *threadprompt.SendSelection,
 ) {
 	if b.Model == nil && b.Effort == nil {
 		return nil
 	}
-	return &usecase.SendSelection{Model: valueOf(b.Model), Effort: valueOf(b.Effort)}
+	return &threadprompt.SendSelection{Model: valueOf(b.Model), Effort: valueOf(b.Effort)}
 }
 
 func valueOf(

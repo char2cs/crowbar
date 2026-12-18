@@ -6,12 +6,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func prompt(
-	reads usecase.Reads,
-	prompts usecase.Prompts,
+	reads read.Reads,
+	prompts threadprompt.Prompts,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -24,7 +25,7 @@ func prompt(
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		submission, err := prompts.Send(c.Request.Context(), usecase.SendRequest{
+		submission, err := prompts.Send(c.Request.Context(), threadprompt.SendRequest{
 			Thread:    c.Param(threadParam),
 			Text:      in.Text,
 			RequestID: in.ClientRequestID,

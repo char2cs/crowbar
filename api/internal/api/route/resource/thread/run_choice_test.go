@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
 )
 
 func TestAnswerChoice(t *testing.T) {
@@ -15,12 +15,12 @@ func TestAnswerChoice(t *testing.T) {
 		body       string
 		err        error
 		wantStatus int
-		wantCall   usecase.AnswerRequest
+		wantCall   answer.AnswerRequest
 		wantBody   string
 	}{
-		{"answers with the options", `{"optionIds":["a"],"reason":"ok","content":{"k":1}}`, nil, http.StatusOK, usecase.AnswerRequest{Thread: threadID, Choice: "c-1", Options: []string{"a"}, Reason: "ok", Content: []byte(`{"k":1}`)}, `"id":"c-1"`},
-		{"malformed body is refused", `{`, nil, http.StatusBadRequest, usecase.AnswerRequest{}, ""},
-		{"usecase refusal keeps its code", `{"optionIds":[]}`, usecase.ErrOptionsRequired, http.StatusBadRequest, usecase.AnswerRequest{Thread: threadID, Choice: "c-1", Options: []string{}}, "at least one option"},
+		{"answers with the options", `{"optionIds":["a"],"reason":"ok","content":{"k":1}}`, nil, http.StatusOK, answer.AnswerRequest{Thread: threadID, Choice: "c-1", Options: []string{"a"}, Reason: "ok", Content: []byte(`{"k":1}`)}, `"id":"c-1"`},
+		{"malformed body is refused", `{`, nil, http.StatusBadRequest, answer.AnswerRequest{}, ""},
+		{"usecase refusal keeps its code", `{"optionIds":[]}`, answer.ErrOptionsRequired, http.StatusBadRequest, answer.AnswerRequest{Thread: threadID, Choice: "c-1", Options: []string{}}, "at least one option"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -11,17 +11,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 var errBusy = problem.New(problem.ChatBusy, "chat is busy")
 
 type fakeRuns struct {
-	sends     []usecase.SendRequest
+	sends     []threadprompt.SendRequest
 	retracted [2]string
-	answered  usecase.AnswerRequest
+	answered  answer.AnswerRequest
 	waited    [2]string
-	switched  usecase.SwitchRequest
+	switched  session.SwitchRequest
 	resumed   string
 	compacted string
 	stopped   string
@@ -32,7 +35,7 @@ type fakeRuns struct {
 
 func (f *fakeRuns) Send(
 	_ context.Context,
-	req usecase.SendRequest,
+	req threadprompt.SendRequest,
 ) (
 	submission model.ThreadPromptSubmissionView,
 	err error,
@@ -55,7 +58,7 @@ func (f *fakeRuns) Retract(
 
 func (f *fakeRuns) Answer(
 	_ context.Context,
-	req usecase.AnswerRequest,
+	req answer.AnswerRequest,
 ) error {
 	f.answered = req
 	return f.err
@@ -83,7 +86,7 @@ func (f *fakeRuns) Resume(
 
 func (f *fakeRuns) Switch(
 	_ context.Context,
-	req usecase.SwitchRequest,
+	req session.SwitchRequest,
 ) (
 	runnerID string,
 	err error,
