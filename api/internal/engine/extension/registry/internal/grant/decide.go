@@ -1,6 +1,13 @@
 package grant
 
-import "context"
+import (
+	"context"
+	"fmt"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
 
 func (a *Approvals) Approve(
 	ctx context.Context,
@@ -37,6 +44,63 @@ func (a *Approvals) decide(
 		book.Grants[index].State = state
 		book.Grants[index].Basis = basis
 		book.Grants[index].Decision = decision
+		return nil
+	})
+}
+
+const reasonNotListed = "not in manifest"
+
+func (a *Approvals) Check(
+	ctx context.Context,
+	extension domain.ExtensionID,
+	capability Capability,
+) error {
+	book, err := a.books.FindByKey(ctx, extension)
+	if err != nil {
+		return fmt.Errorf("grant: check %s %s: %w", extension, capability, err)
+	}
+	if book == nil {
+		return model.Denied{Denial: model.Refused{Reason: reasonNotListed}}
+	}
+	index := book.index(capability)
+	if index < 0 {
+		return model.Denied{Denial: model.Refused{Reason: reasonNotListed}}
+	}
+	if book.Grants[index].State != Approved {
+		return model.Denied{Denial: model.NeedsApproval{Grant: string(capability)}}
+	}
+	return nil
+}
+
+func (a *Approvals) Hosts(
+	ctx context.Context,
+	extension domain.ExtensionID,
+) (
+	hosts []string,
+	err error,
+) {
+	book, err := a.books.FindByKey(ctx, extension)
+	if err != nil {
+		return nil, fmt.Errorf("grant: hosts %s: %w", extension, err)
+	}
+	if book == nil {
+		return nil, nil
+	}
+	for _, item := range book.Grants {
+		if item.State == Approved && item.Capability.IsNet() {
+			hosts = append(hosts, item.Capability.Host())
+		}
+	}
+	slices.Sort(hosts)
+	return hosts, nil
+}
+
+func (a *Approvals) TurnOn(
+	ctx context.Context,
+	turn Turn,
+) error {
+	return a.mutate(ctx, turn.Extension, func(book *Book) error {
+		book.turnOn(turn)
 		return nil
 	})
 }

@@ -1,0 +1,91 @@
+package set
+
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/action"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/attachment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/command"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/modal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/open"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/page"
+)
+
+func Check(set Set) error {
+	checks := []func(Set) error{
+		checkDeclared,
+		checkFolders,
+		checkActions,
+		checkCommands,
+		checkPages,
+		checkModals,
+		checkReferences,
+	}
+	for _, check := range checks {
+		if err := check(set); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkFolders(set Set) error {
+	return folder.Check(set.Folders)
+}
+
+func checkActions(set Set) error {
+	return action.Check(set.Actions, declaredIDs(set), targets(set))
+}
+
+func checkCommands(set Set) error {
+	return command.Check(set.Commands, targets(set))
+}
+
+func checkPages(set Set) error {
+	return page.Check(set.IDETabs, set.Views, set.Sidebars)
+}
+
+func checkModals(set Set) error {
+	return modal.Check(set.Modals)
+}
+
+func checkReferences(set Set) error {
+	declared := declaredIDs(set)
+	if err := folder.CheckRefs(set.Folders, declared); err != nil {
+		return err
+	}
+	if err := action.CheckClose(set.Actions, declared); err != nil {
+		return err
+	}
+	return attachment.CheckOpens(set.AttachmentTypes, declared)
+}
+
+func declaredIDs(set Set) (ids []string) {
+	ids = make([]string, 0, len(set.Actions)+len(set.Handlers)+len(set.Commands))
+	for _, item := range set.Actions {
+		ids = append(ids, item.ID)
+	}
+	ids = append(ids, set.Handlers...)
+	for _, item := range set.Commands {
+		ids = append(ids, item.ID)
+	}
+	return ids
+}
+
+func targets(set Set) open.Targets {
+	return open.Targets{
+		Modals:   idsOf(set.Modals, func(item modal.Modal) string { return item.ID }),
+		IDETabs:  idsOf(set.IDETabs, func(item page.IDETab) string { return item.ID }),
+		Sidebars: idsOf(set.Sidebars, func(item page.Sidebar) string { return item.ID }),
+	}
+}
+
+func idsOf[T any](
+	items []T,
+	id func(T) string,
+) (ids []string) {
+	ids = make([]string, 0, len(items))
+	for _, item := range items {
+		ids = append(ids, id(item))
+	}
+	return ids
+}

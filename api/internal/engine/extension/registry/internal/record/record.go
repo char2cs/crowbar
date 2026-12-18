@@ -1,8 +1,6 @@
 package record
 
 import (
-	"slices"
-
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -82,7 +80,7 @@ func (r *Record) Disable() error {
 func (r *Record) Move(
 	to State,
 ) error {
-	if !slices.Contains(r.State.allowedNext(), to) {
+	if !r.State.CanMove(to) {
 		return model.Invalid{Reason: "state " + string(r.State) + " does not lead to " + string(to)}
 	}
 	r.State = to
@@ -152,7 +150,7 @@ func (r *Record) CheckStorage(
 ) {
 	if r.StorageVersion > bundled {
 		r.State = StateNeedsNewerCrowbar
-		r.Reason = needsNewerReason
+		r.Reason = NeedsNewerReason
 		return
 	}
 	if r.State != StateNeedsNewerCrowbar {

@@ -363,3 +363,134 @@ func (failingReads) Delete(
 ) error {
 	return errCrash
 }
+
+func released(
+	id domain.ExtensionID,
+	installID string,
+) record.Record {
+	held := record.New(candidate("1.0.0", "a"))
+	held.ID = id
+	held.InstallID = installID
+	return held
+}
+
+func TestRepository_IdentifyAll(t *testing.T) {
+	ctx := t.Context()
+	backend := newBackend()
+	backend.rows["legacy"] = released("legacy", "")
+	backend.rows["kept"] = released("kept", "old")
+	backend.rows["failed"] = record.Failed("failed", "boom")
+	repo := repositoryOn(backend)
+
+	require.NoError(t, repo.IdentifyAll(ctx))
+
+	tests := []struct {
+		id   domain.ExtensionID
+		want string
+	}{
+		{"legacy", "install-1"},
+		{"kept", "old"},
+		{"failed", ""},
+	}
+	for _, tc := range tests {
+		t.Run(string(tc.id), func(t *testing.T) {
+			held, err := repo.Find(ctx, tc.id)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, held.InstallID)
+		})
+	}
+	assert.Len(t, backend.facts, 1)
+}
+
+var errListed = errors.New("disk")
+
+type unreadableTx struct {
+	*fakeBackend
+}
+
+func (unreadableTx) FindAll(
+	context.Context,
+) (
+	[]record.Record,
+	error,
+) {
+	return nil, errListed
+}
+
+type unreadableStore struct {
+	*fakeBackend
+}
+
+func (s unreadableStore) Atomically(
+	_ context.Context,
+	fn func(tx store.StoreTx[record.Record, domain.ExtensionID]) error,
+) error {
+	return fn(unreadableTx(s))
+}
+
+func TestRepositoryList(t *testing.T) {
+	ctx := context.Background()
+	backend := newBackend()
+	repo := repositoryOn(backend)
+	for _, id := range []domain.ExtensionID{"alpha", "beta"} {
+		require.NoError(t, repo.Put(ctx, record.New(record.Candidate{ID: id})))
+	}
+
+	listed, err := repo.List(ctx)
+
+	require.NoError(t, err)
+	var ids []domain.ExtensionID
+	for _, held := range listed {
+		ids = append(ids, held.ID)
+	}
+	assert.ElementsMatch(t, []domain.ExtensionID{"alpha", "beta"}, ids)
+}
+
+func TestRepositoryListWrapsAFailedRead(t *testing.T) {
+	backend := newBackend()
+
+	_, err := record.NewRepository(backend, unreadableStore{fakeBackend: backend}, backend, sequentialIDs()).List(context.Background())
+
+	require.ErrorIs(t, err, errListed)
+}
+
+type failCase struct {
+	name      string
+	installed bool
+	want      record.State
+	reason    string
+}
+
+func TestRepository_FailRecordsAQueueFailureOnlyWhereNothingIsInstalled(t *testing.T) {
+	tests := []failCase{
+		{name: "an id never installed", want: record.StateQueueFailed, reason: "bad digest"},
+		{name: "an id already installed", installed: true, want: record.StateOff},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c failCase) check(t *testing.T) {
+	repo := repositoryOn(newBackend())
+	if c.installed {
+		require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	}
+
+	require.NoError(t, repo.Fail(t.Context(), "quill", "bad digest"))
+
+	found, err := repo.Find(t.Context(), domain.ExtensionID("quill"))
+	require.NoError(t, err)
+	require.NotNil(t, found)
+	assert.Equal(t, c.want, found.State)
+	assert.Equal(t, c.reason, found.Reason)
+}
+
+func TestRepository_FailReportsAWriteFailure(t *testing.T) {
+	backend := newBackend()
+	backend.crashAt = 1
+
+	err := repositoryOn(backend).Fail(t.Context(), "quill", "boom")
+
+	require.ErrorIs(t, err, errCrash)
+}

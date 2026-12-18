@@ -1,7 +1,6 @@
 package grant
 
 import (
-	"cmp"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -11,6 +10,12 @@ type Book struct {
 	Extension domain.ExtensionID
 	Ask       Ask
 	Grants    []Grant
+}
+
+type Turn struct {
+	Extension domain.ExtensionID
+	Decision  Decision
+	Providers []string
 }
 
 func (b *Book) index(capability Capability) int {
@@ -47,7 +52,7 @@ func (b *Book) accept(
 	next Ask,
 	decision Decision,
 ) {
-	for _, capability := range unique(next.Capabilities) {
+	for _, capability := range next.Wanted() {
 		if b.index(capability) >= 0 {
 			continue
 		}
@@ -62,7 +67,7 @@ func providerReady(
 	capability Capability,
 	providers []string,
 ) bool {
-	return !capability.isUse() || slices.Contains(providers, capability.iface())
+	return !capability.IsUse() || slices.Contains(providers, capability.Iface())
 }
 
 func newBook(
@@ -70,7 +75,7 @@ func newBook(
 	ask Ask,
 ) (book Book) {
 	book = Book{Extension: extension, Ask: ask}
-	for _, capability := range unique(ask.Capabilities) {
+	for _, capability := range ask.Wanted() {
 		book.Grants = append(book.Grants, Grant{
 			Extension:  extension,
 			Capability: capability,
@@ -78,10 +83,4 @@ func newBook(
 		})
 	}
 	return book
-}
-
-func unique[T cmp.Ordered](items []T) []T {
-	sorted := slices.Clone(items)
-	slices.Sort(sorted)
-	return slices.Compact(sorted)
 }
