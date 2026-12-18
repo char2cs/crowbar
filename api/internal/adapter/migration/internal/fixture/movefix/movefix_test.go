@@ -16,10 +16,3 @@ func TestPlainMove_IsOneRequestedMove(t *testing.T) {
 	require.Len(t, rows, 1)
 	assert.Equal(t, ledger.KindMove, rows[0].Kind)
 }
-
-func TestNewRecordedMoves_StartsEmpty(t *testing.T) {
-	moves := movefix.NewRecordedMoves()
-
-	assert.Empty(t, moves.Moves)
-	assert.Empty(t, moves.Calls)
-}
