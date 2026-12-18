@@ -1,16 +1,21 @@
 package integrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/integrate"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/integrate/internal/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/integrate/internal/restore"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/integrate/internal/row"
+)
 
 func NewDeps(ports Ports) integrate.Deps {
 	return integrate.Deps{
-		Folders:    folderView{folders: ports.Folders, lister: ports.Lister, checker: ports.Locks},
+		Folders:    row.FolderView{Folders: ports.Folders, Lister: ports.Lister, Checker: ports.Locks},
 		Threads:    ports.Threads,
-		Operations: starter{operations: ports.Operations},
+		Operations: operation.Starter{Operations: ports.Operations},
 		Merging:    ports.Merging,
-		Restorer:   restorer{git: ports.Git, files: ports.Files},
+		Restorer:   restore.Restorer{Git: ports.Git, Files: ports.Files},
 		Strategies: ports.Strategies,
-		Refresher:  refresher{listing: ports.Listing, refresher: ports.Refresher},
+		Refresher:  row.Refresher{Listing: ports.Listing, Refresher: ports.Refresher},
 		Git:        ports.Git,
 		Logger:     ports.Logger,
 	}
