@@ -40,3 +40,10 @@ func (runtime *Engine) Compile(
 	}
 	return module, nil
 }
+
+func (runtime *Engine) CacheEntries() (
+	count int,
+	err error,
+) {
+	return runtime.cache.Entries()
+}
