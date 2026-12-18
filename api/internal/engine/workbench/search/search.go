@@ -22,6 +22,18 @@ var ErrPathOutsideWorkspace = problem.New(problem.InvalidArgument, "path is outs
 
 var ErrBadPattern = problem.New(problem.InvalidArgument, "invalid search pattern")
 
+type Engine struct {
+	exclude    []string
+	maxResults int
+}
+
+func New(
+	exclude []string,
+	maxResults int,
+) *Engine {
+	return &Engine{exclude: exclude, maxResults: maxResults}
+}
+
 const (
 	binarySampleSize = 8192
 	scannerBufSize   = 512 * 1024
@@ -33,7 +45,7 @@ func (e *Engine) Search(
 	ctx context.Context,
 	root string,
 	req Request,
-	skipper walk.Skipper,
+	skipper Skipper,
 ) (
 	resp Response,
 	err error,
@@ -62,7 +74,7 @@ func (e *Engine) Replace(
 	ctx context.Context,
 	root string,
 	req ReplaceRequest,
-	skipper walk.Skipper,
+	skipper Skipper,
 ) error {
 	re, err := match.BuildPattern(req.Query, match.PatternOptions{
 		CaseSensitive: req.CaseSensitive,
@@ -194,7 +206,7 @@ func (e *Engine) replaceTargets(
 	ctx context.Context,
 	root string,
 	req ReplaceRequest,
-	skipper walk.Skipper,
+	skipper Skipper,
 ) (
 	targets []string,
 	err error,
