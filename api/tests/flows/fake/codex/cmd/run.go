@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
@@ -37,8 +38,8 @@ func Run(
 	if !found {
 		return exitFailure
 	}
-	sessions := codex.NewFileSessions(filepath.Join(filepath.Dir(path), sessionsName))
-	server, err := codex.New(selected, codex.SystemPacer, codex.Sequence(fmt.Sprintf("%s-%d", idPrefix, env.PID)), sessions)
+	sessions := port.NewFileSessions(filepath.Join(filepath.Dir(path), sessionsName))
+	server, err := codex.New(selected, port.SystemPacer, port.Sequence(fmt.Sprintf("%s-%d", idPrefix, env.PID)), sessions)
 	if err != nil {
 		return exitFailure
 	}

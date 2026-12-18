@@ -3,9 +3,9 @@ package codex_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRequestThreadStart(t *testing.T) {
@@ -21,25 +21,25 @@ func TestRequestThreadStart(t *testing.T) {
 func TestRequestThreadResume(t *testing.T) {
 	tests := []struct {
 		name       string
-		prepare    func(t *testing.T, sessions codex.Sessions)
+		prepare    func(t *testing.T, sessions port.Sessions)
 		wantCode   any
 		wantThread any
 	}{
 		{name: "a thread nobody wrote", prepare: func(
 			*testing.T,
-			codex.Sessions,
+			port.Sessions,
 		) {
 		}, wantCode: float64(-32600)},
 		{name: "a thread that was recorded", prepare: func(
 			t *testing.T,
-			s codex.Sessions,
+			s port.Sessions,
 		) {
 			t.Helper()
 			require.NoError(t, s.Remember("old"))
 		}, wantThread: "old"},
 		{name: "a thread whose session was lost", prepare: func(
 			t *testing.T,
-			s codex.Sessions,
+			s port.Sessions,
 		) {
 			t.Helper()
 			require.NoError(t, s.Remember("old"))
@@ -48,7 +48,7 @@ func TestRequestThreadResume(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			sessions := codex.NewFileSessions(t.TempDir())
+			sessions := port.NewFileSessions(t.TempDir())
 			tc.prepare(t, sessions)
 			plan := mustPlan(t, "steps: [{do: hang}]\n")
 			r := startPlan(t, plan, sessions)

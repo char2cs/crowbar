@@ -3,6 +3,9 @@ package codex_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/dispatch"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
@@ -15,21 +18,21 @@ func TestNewRefusesStepsWithoutAppServerWire(t *testing.T) {
 		source  string
 		wantErr error
 	}{
-		{name: "hook post", source: "steps: [{do: post, event: notification}]\n", wantErr: codex.ErrUnsupportedStep},
-		{name: "terminal screen", source: "steps: [{do: screen, text: modal}]\n", wantErr: codex.ErrUnsupportedStep},
-		{name: "mcp call", source: "steps: [{do: mcp, tool: browser_open}]\n", wantErr: codex.ErrUnsupportedStep},
-		{name: "plan step", source: "steps: [{do: plan-step, id: t1}]\n", wantErr: codex.ErrUnsupportedStep},
-		{name: "inside subagent", source: "steps: [{do: subagent, id: a, steps: [{do: post, event: x}]}]\n", wantErr: codex.ErrUnsupportedStep},
-		{name: "inside repeat", source: "steps: [{do: repeat, times: 2, steps: [{do: screen, text: x}]}]\n", wantErr: codex.ErrUnsupportedStep},
-		{name: "questions", source: "steps: [{do: ask, questions: [{question: q}]}]\n", wantErr: codex.ErrUnsupportedStep},
-		{name: "tool questions", source: "steps: [{do: tool, name: AskUserQuestion, ask: {questions: [{question: q}]}}]\n", wantErr: codex.ErrUnsupportedStep},
+		{name: "hook post", source: "steps: [{do: post, event: notification}]\n", wantErr: dispatch.ErrUnsupportedStep},
+		{name: "terminal screen", source: "steps: [{do: screen, text: modal}]\n", wantErr: dispatch.ErrUnsupportedStep},
+		{name: "mcp call", source: "steps: [{do: mcp, tool: browser_open}]\n", wantErr: dispatch.ErrUnsupportedStep},
+		{name: "plan step", source: "steps: [{do: plan-step, id: t1}]\n", wantErr: dispatch.ErrUnsupportedStep},
+		{name: "inside subagent", source: "steps: [{do: subagent, id: a, steps: [{do: post, event: x}]}]\n", wantErr: dispatch.ErrUnsupportedStep},
+		{name: "inside repeat", source: "steps: [{do: repeat, times: 2, steps: [{do: screen, text: x}]}]\n", wantErr: dispatch.ErrUnsupportedStep},
+		{name: "questions", source: "steps: [{do: ask, questions: [{question: q}]}]\n", wantErr: dispatch.ErrUnsupportedStep},
+		{name: "tool questions", source: "steps: [{do: tool, name: AskUserQuestion, ask: {questions: [{question: q}]}}]\n", wantErr: dispatch.ErrUnsupportedStep},
 		{name: "every supported kind", source: supportedKinds},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			plan, err := script.Parse([]byte(tc.source))
 			require.NoError(t, err)
-			_, err = codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
+			_, err = codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}

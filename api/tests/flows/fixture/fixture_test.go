@@ -25,6 +25,7 @@ import (
 	fixture "github.com/char2cs/crowbar/api/tests/flows/fixture"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
@@ -409,7 +410,7 @@ func serveCodex(
 	t.Helper()
 	plan, err := script.Load(os.DirFS("."), fixture.ProviderScript(name))
 	require.NoError(t, err)
-	server, err := codex.New(plan, instant, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
+	server, err := codex.New(plan, instant, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)
 	inReader, inWriter := io.Pipe()
 	outReader, outWriter := io.Pipe()

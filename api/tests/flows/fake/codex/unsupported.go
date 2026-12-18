@@ -1,6 +1,9 @@
 package codex
 
-import "github.com/char2cs/crowbar/api/tests/flows/fake/script"
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/dispatch"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+)
 
 func unsupportedKind(
 	steps []script.Step,
@@ -22,7 +25,7 @@ func unsupportedKind(
 func unsupportedStep(
 	step script.Step,
 ) bool {
-	if _, known := handlerFor(step.Kind); !known {
+	if _, known := dispatch.HandlerFor(step.Kind); !known {
 		return true
 	}
 	return asksQuestions(step)

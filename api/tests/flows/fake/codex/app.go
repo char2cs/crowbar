@@ -4,14 +4,16 @@ import (
 	"context"
 	"io"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 type app struct {
 	plan     script.Script
-	pace     Pacer
-	ids      Minter
-	sessions Sessions
+	pace     port.Pacer
+	ids      port.Minter
+	sessions port.Sessions
 }
 
 func (a *app) Serve(

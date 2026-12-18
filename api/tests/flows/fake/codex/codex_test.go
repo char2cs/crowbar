@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
@@ -64,7 +66,7 @@ type rig struct {
 	frames   chan message
 	done     chan error
 	pauses   *pauseLog
-	sessions codex.Sessions
+	sessions port.Sessions
 	decision string
 	answer   any
 	backlog  []message
@@ -79,19 +81,19 @@ func start(
 	t.Helper()
 	plan, err := script.Parse([]byte(source))
 	require.NoError(t, err)
-	return startPlan(t, plan, codex.NewFileSessions(t.TempDir()))
+	return startPlan(t, plan, port.NewFileSessions(t.TempDir()))
 }
 
 func startPlan(
 	t *testing.T,
 	plan script.Script,
-	sessions codex.Sessions,
+	sessions port.Sessions,
 ) (
 	r *rig,
 ) {
 	t.Helper()
 	pauses := &pauseLog{}
-	server, err := codex.New(plan, pauses.pace, codex.Sequence("id"), sessions)
+	server, err := codex.New(plan, pauses.pace, port.Sequence("id"), sessions)
 	require.NoError(t, err)
 	inReader, inWriter := io.Pipe()
 	outReader, outWriter := io.Pipe()
@@ -363,7 +365,7 @@ func completion(
 func TestNew(t *testing.T) {
 	plan, err := script.Parse([]byte("steps: [{do: text, text: hi}, {do: hang}]\n"))
 	require.NoError(t, err)
-	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewFileSessions(t.TempDir()))
+	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
 	require.NoError(t, err)
 	require.NotNil(t, server)
 }
