@@ -12,7 +12,8 @@ describe('pane drop actions', () => {
   })
 
   it('creates a split drop target from an edge zone', async () => {
-    const { ensureBufferInPaneDropTarget } = await import('@/features/panes/lib/layout/pane-drop-actions')
+    const { ensureBufferInPaneDropTarget } =
+      await import('@/features/panes/lib/layout/pane-drop-actions')
     seatTab(windowPaneStore, ROOT_PANE_ID, {
       id: 'buffer-a',
       type: 'editor',
@@ -32,7 +33,8 @@ describe('pane drop actions', () => {
   })
 
   it('adds buffers without duplicating existing target entries', async () => {
-    const { ensureBufferInPaneDropTarget } = await import('@/features/panes/lib/layout/pane-drop-actions')
+    const { ensureBufferInPaneDropTarget } =
+      await import('@/features/panes/lib/layout/pane-drop-actions')
     const paneActions = windowPaneStore.getState().paneActions
 
     seatTab(windowPaneStore, ROOT_PANE_ID, {

@@ -2,9 +2,12 @@ import type { ComponentProps, ReactElement } from 'react'
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
 import type { FileEntry } from '@/features/file-system/types/file-entry'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-import { SIDEBAR_FILE_ROW_ICON_SIZE, SidebarFileRow } from '@/components/sidebar/row/sidebar-file-row'
+import {
+  SIDEBAR_FILE_ROW_ICON_SIZE,
+  SidebarFileRow,
+} from '@/components/sidebar/row/sidebar-file-row'
 import { cn } from '@/lib/styling/class-names'
-import type { FileTreeRowState } from '../lib/file-tree-row-state'
+import type { FileTreeRowState } from '../../lib/row/file-tree-row-state'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { DirectoryChevron } from '../directory-chevron'
 

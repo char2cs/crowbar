@@ -5,7 +5,12 @@ import { AppDialog as Dialog } from '@/components/ui/dialog-host/app-dialog'
 import { findDocumentBuffer } from '@/features/editor/documents/open/open-document'
 import { buildEnvTemplateContent } from '@/features/file-explorer/lib/env/env-template'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { readDocument, workspaceRef, writeDocument, type DocumentRef } from '@/lib/api/document/documents'
+import {
+  readDocument,
+  workspaceRef,
+  writeDocument,
+  type DocumentRef,
+} from '@/lib/api/document/documents'
 import { problemOf } from '@/lib/errors/problem/problem'
 import { report } from '@/lib/errors/report'
 import { getDirName, joinPath } from '@/lib/file/file-paths'

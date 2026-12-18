@@ -6,7 +6,11 @@ vi.mock('@/features/panes/lib/buffer/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),
 }))
 
-import { closeRecent, closeRecentChat, focusRecent } from '@/components/sidebar/recents/recents-actions'
+import {
+  closeRecent,
+  closeRecentChat,
+  focusRecent,
+} from '@/components/sidebar/recents/recents-actions'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'

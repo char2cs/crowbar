@@ -1,5 +1,8 @@
 import { lazy, Suspense, useLayoutEffect, useState, type ContextType, type Ref } from 'react'
-import { loadedAgentChatPane, preloadAgentChatPane } from '@/features/panes/lib/chat/chat-surface-loader'
+import {
+  loadedAgentChatPane,
+  preloadAgentChatPane,
+} from '@/features/panes/lib/chat/chat-surface-loader'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { sidebarSurfaceRoot } from '@/features/panes/lib/chat/sidebar-surface'
 import { ChatColumnHeader } from '@/features/tabs/components/header/chat-column-header'

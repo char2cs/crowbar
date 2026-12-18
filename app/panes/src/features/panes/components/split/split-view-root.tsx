@@ -10,14 +10,14 @@ import {
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { PaneContainer } from '../frame/pane-container'
 import { PaneNodeRenderer } from './pane-node-renderer'
-import { PaneBoundary } from './pane-boundary'
-import { ROOT_PANE_POSITION } from '../types/pane-position'
-import { getFirstLeafId } from '../lib/pane-layout'
-import { useMountedViews } from '../hooks/use-mounted-views'
-import { useHasViewStrip } from '../hooks/use-tab-view-ids'
+import { PaneBoundary } from '../frame/pane-boundary'
+import { ROOT_PANE_POSITION } from '../../types/pane/pane-position'
+import { getFirstLeafId } from '../../lib/layout/pane-layout'
+import { useMountedViews } from '../../hooks/view/use-mounted-views'
+import { useHasViewStrip } from '../../hooks/view/use-tab-view-ids'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
-import type { LayoutNode } from '../types/layout-node'
-import type { PaneGroup } from '../types/pane-group'
+import type { LayoutNode } from '../../types/layout/layout-node'
+import type { PaneGroup } from '../../types/pane/pane-group'
 
 const PARKED_VIEW_STYLE: React.CSSProperties = { display: 'none' }
 const SHOWING_VIEW_STYLE: React.CSSProperties = {}

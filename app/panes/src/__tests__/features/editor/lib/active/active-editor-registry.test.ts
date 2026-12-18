@@ -6,7 +6,8 @@ const ctx = (uri: string, paneId = 'p1') => ({ paneId, uri, filePath: uri })
 let freshRegistry: ActiveEditorRegistry
 beforeEach(async () => {
   vi.resetModules()
-  freshRegistry = (await import('@/features/editor/lib/active/active-editor-registry')).activeEditors
+  freshRegistry = (await import('@/features/editor/lib/active/active-editor-registry'))
+    .activeEditors
 })
 
 describe('activeEditors', () => {

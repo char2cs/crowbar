@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import { selectProjects, useSelect } from '@/core/entities/selection/select'
-import { recordWorkspaceScopeFromPath, setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import {
+  recordWorkspaceScopeFromPath,
+  setWorkspaceScope,
+} from '@/lib/workspace/scope/workspace-scope'
 import { useHomeWorkspaceState } from '@/features/workspace/lib/home-workspace-resolver'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useIdeShellWorkspaceRetention } from '../workspace/use-ide-shell-workspace-retention'

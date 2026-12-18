@@ -1,5 +1,9 @@
 import type { PointerEvent } from 'react'
-import { cloneGhostRows, ghostTransform, grabOffsetFrom } from '@/components/layout/drag-ghost/drag-ghost'
+import {
+  cloneGhostRows,
+  ghostTransform,
+  grabOffsetFrom,
+} from '@/components/layout/drag-ghost/drag-ghost'
 import type { GrabOffset } from '@/components/layout/drag-ghost/grab-offset'
 import { createEdgeScroller } from '@/components/layout/edge-scroll/edge-scroll'
 import type { EdgeScrollHandlers } from '@/components/layout/edge-scroll/edge-scroll-handlers'

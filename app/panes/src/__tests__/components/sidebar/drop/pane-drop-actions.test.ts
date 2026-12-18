@@ -24,13 +24,16 @@ const { activeIds, homeIds, activeWsId } = vi.hoisted(() => ({
   activeWsId: { current: null as string | null },
 }))
 
-vi.mock('@/features/workspace/stores/registry/workspace-store-registry', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@/features/workspace/stores/registry/workspace-store-registry')
-  >()),
-  getAllActiveWorkspaceIds: () => activeIds.current,
-  getActiveWorkspaceId: () => activeWsId.current,
-}))
+vi.mock(
+  '@/features/workspace/stores/registry/workspace-store-registry',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/features/workspace/stores/registry/workspace-store-registry')
+    >()),
+    getAllActiveWorkspaceIds: () => activeIds.current,
+    getActiveWorkspaceId: () => activeWsId.current,
+  }),
+)
 
 vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
   getHomeWorkspaceId: (projectId: string) => homeIds.current.get(projectId) ?? null,

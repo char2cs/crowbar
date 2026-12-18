@@ -2,7 +2,10 @@ import {
   MARKDOWN_FONT_SIZE_DEFAULT,
   normalizeMarkdownFontSize,
 } from '@/features/settings/lib/appearance/markdown-font-size'
-import { normalizeUiFontSize, UI_FONT_SIZE_DEFAULT } from '@/features/settings/lib/appearance/ui-font-size'
+import {
+  normalizeUiFontSize,
+  UI_FONT_SIZE_DEFAULT,
+} from '@/features/settings/lib/appearance/ui-font-size'
 import {
   DEFAULT_CODE_FONT_SIZE,
   DEFAULT_HEADING_FONT_FAMILY,

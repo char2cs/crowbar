@@ -7,7 +7,9 @@ const hosts = vi.hoisted(() => ({
   view: { name: 'Build box', state: 'up' as string },
 }))
 vi.mock('@/lib/host/host-resolve', () => ({ useResolvedHost: () => hosts.resolved }))
-vi.mock('@/lib/host/availability/host-unavailability', () => ({ useHostUnavailable: () => hosts.unavailable }))
+vi.mock('@/lib/host/availability/host-unavailability', () => ({
+  useHostUnavailable: () => hosts.unavailable,
+}))
 vi.mock('@/features/hosts/hooks/use-host-status', () => ({ useHostView: () => hosts.view }))
 
 import { TerminalHostNotice } from '@/features/terminal/components/view/terminal-host-notice'

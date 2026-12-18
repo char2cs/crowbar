@@ -7,7 +7,11 @@ import {
 import { createOnigurumaEngine } from 'shiki/engine/oniguruma'
 import { bundledLanguages, type BundledLanguage } from 'shiki/langs'
 import type { StateStack } from 'shiki/textmate'
-import { grammarFor, onGrammarReady, readyLanguageIds } from '@/features/editor/lib/grammar/shiki-grammars'
+import {
+  grammarFor,
+  onGrammarReady,
+  readyLanguageIds,
+} from '@/features/editor/lib/grammar/shiki-grammars'
 import type { ShikiGrammar } from '@/features/editor/lib/grammar/shiki-grammar'
 
 const engine = vi.hoisted(() => ({

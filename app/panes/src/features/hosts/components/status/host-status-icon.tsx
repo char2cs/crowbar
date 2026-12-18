@@ -1,7 +1,7 @@
 import { CloudIcon, DesktopIcon } from '@phosphor-icons/react'
 import { HostStatusDot } from '@/features/hosts/components/status/host-status-dot'
 import { HOST_PLACE_LOCAL, hostPlace } from '@/features/hosts/lib/placement/host-place'
-import type { HostDotState } from '@/features/hosts/types/host-dot-state'
+import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import { cn } from '@/lib/styling/class-names'
 
 export function HostStatusIcon({

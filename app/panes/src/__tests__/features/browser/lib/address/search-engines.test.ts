@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { isUsableSearchTemplate, searchTemplateFor } from '@/features/browser/lib/address/search-engines'
+import {
+  isUsableSearchTemplate,
+  searchTemplateFor,
+} from '@/features/browser/lib/address/search-engines'
 
 const DDG = searchTemplateFor('duckduckgo', '')
 

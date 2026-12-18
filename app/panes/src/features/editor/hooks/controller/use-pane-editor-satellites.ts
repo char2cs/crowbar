@@ -7,7 +7,11 @@ import { documentRefOf, documentUri } from '@/features/editor/documents/registry
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { PaneEditorSatelliteDeps } from './pane-editor-satellite-deps'
-import { useEditorOptions, useEditorTheme, useModelOptions } from '../appearance/use-editor-appearance'
+import {
+  useEditorOptions,
+  useEditorTheme,
+  useModelOptions,
+} from '../appearance/use-editor-appearance'
 
 type StandaloneEditor = Monaco.editor.IStandaloneCodeEditor
 

@@ -6,7 +6,9 @@ vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 vi.mock('@/components/ui/primitive-dialog/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
-vi.mock('@/features/settings/lib/transfer/settings-download', () => ({ downloadSettingsFile: vi.fn() }))
+vi.mock('@/features/settings/lib/transfer/settings-download', () => ({
+  downloadSettingsFile: vi.fn(),
+}))
 
 import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
 import { BackupRestoreSection } from '@/features/settings/components/tabs/developer/backup-restore-section'

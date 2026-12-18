@@ -6,7 +6,10 @@ import type { PaneSet } from '@/features/panes/types/pane/pane-set'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import type { ViewState } from '@/features/panes/types/view/view-state'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
-import { disposeBuffers, releaseUnreferencedBuffers } from '@/features/panes/lib/buffer/buffer-release'
+import {
+  disposeBuffers,
+  releaseUnreferencedBuffers,
+} from '@/features/panes/lib/buffer/buffer-release'
 import { commitViewWrite } from '@/features/panes/lib/view/view-ops'
 import { createViewActions } from './pane-actions/view-actions'
 import { createChatDropActions } from './pane-actions/chat-drop-actions'

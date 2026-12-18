@@ -13,7 +13,9 @@ vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
   },
 }))
 
-vi.mock('@/features/editor/monaco/theme/define-theme', () => ({ defineMonacoTheme: () => 'themed' }))
+vi.mock('@/features/editor/monaco/theme/define-theme', () => ({
+  defineMonacoTheme: () => 'themed',
+}))
 
 const { useEditorOptions, useEditorTheme } =
   await import('@/features/editor/hooks/appearance/use-editor-appearance')

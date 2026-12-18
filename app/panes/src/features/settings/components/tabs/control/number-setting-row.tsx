@@ -2,7 +2,7 @@ import NumberInput from '@/components/ui/input/number-input'
 import { useSettingField } from '@/features/settings/hooks/field/use-setting-field'
 import type { Settings } from '@/features/settings/types/state/settings'
 import { SettingRow } from '@/features/settings/components/row/setting-row'
-import { SETTINGS_CONTROL_WIDTHS } from '../settings-control-widths'
+import { SETTINGS_CONTROL_WIDTHS } from '../../row/settings-control-widths'
 
 type NumberSetting = {
   [K in keyof Settings]: Settings[K] extends number ? K : never

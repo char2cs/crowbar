@@ -14,8 +14,15 @@ import {
   replaceDocumentText,
   savedDocumentText,
 } from '@/features/editor/documents/model/document-text'
-import { clearDraft, noteDraftChanged, writeDraft } from '@/features/editor/documents/registry/draft-store'
-import { documentModelOpener, findDocumentBuffer } from '@/features/editor/documents/open/open-document'
+import {
+  clearDraft,
+  noteDraftChanged,
+  writeDraft,
+} from '@/features/editor/documents/registry/draft-store'
+import {
+  documentModelOpener,
+  findDocumentBuffer,
+} from '@/features/editor/documents/open/open-document'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'

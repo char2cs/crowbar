@@ -1,10 +1,14 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { holdScope, onSignal, watchScope } from '@/core/stream/stream'
 import { reportBackground } from '@/lib/errors/report'
-import { hostIdForWorkspace, isHostResolved, subscribeHostResolution } from '@/lib/host/host-resolve'
+import {
+  hostIdForWorkspace,
+  isHostResolved,
+  subscribeHostResolution,
+} from '@/lib/host/host-resolve'
 import { isHomeWorkspace, lspBaseForWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
 import { getOwningChatId } from '@/lib/workspace/scope/workspace-scope'
-import type { LspDiagnostic } from './lsp-diagnostic'
+import type { LspDiagnostic } from '../convert/lsp-diagnostic'
 import type { LspServerStatus } from './lsp-server-status'
 
 const reportSync = (err: unknown) =>

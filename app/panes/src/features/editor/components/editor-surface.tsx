@@ -16,7 +16,10 @@ import type { BreadcrumbProps } from './toolbar/breadcrumb/breadcrumb-props'
 import { usePaneEditorController } from '../hooks/controller/use-pane-editor-controller'
 import { usePaneEditorSatellites } from '../hooks/controller/use-pane-editor-satellites'
 import { useReadOnlyReason } from '../hooks/appearance/use-read-only-reason'
-import { usePaneActiveBufferId, usePaneDocumentSelector } from '../hooks/controller/use-pane-active-buffer'
+import {
+  usePaneActiveBufferId,
+  usePaneDocumentSelector,
+} from '../hooks/controller/use-pane-active-buffer'
 import { useCursorSync } from '../hooks/use-cursor-sync'
 import { mountEditorPane } from '../lib/pane/mount-editor-pane'
 import type * as Monaco from 'monaco-editor'

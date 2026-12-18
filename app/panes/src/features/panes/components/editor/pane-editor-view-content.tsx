@@ -12,7 +12,10 @@ import type { BrowserContent } from '../../types/content/browser-content'
 import type { EditorContent } from '../../types/editor/editor-content'
 import type { PaneContent } from '../../types/content/pane-content'
 import type { TerminalContent } from '../../types/content/terminal-content'
-import { clearEditorPortalEntry, setEditorPortalEntry } from '../../lib/buffer/editor-portal-registry'
+import {
+  clearEditorPortalEntry,
+  setEditorPortalEntry,
+} from '../../lib/buffer/editor-portal-registry'
 import { NewTabView } from '../content/new-tab-view'
 import { renderPaneContent } from '../frame/pane-content-registry'
 import { sidebarSurfaceOf, sidebarSurfaceRoot } from '../../lib/chat/sidebar-surface'

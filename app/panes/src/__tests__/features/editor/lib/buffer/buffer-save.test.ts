@@ -7,7 +7,9 @@ vi.mock('@/lib/api/fetch', async () => {
 
 vi.mock('@/features/workspace/stores/registry/workspace-store-registry', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@/features/workspace/stores/registry/workspace-store-registry')>()
+    await importOriginal<
+      typeof import('@/features/workspace/stores/registry/workspace-store-registry')
+    >()
   return { ...actual, getActiveWorkspaceId: () => 'ws-active' }
 })
 

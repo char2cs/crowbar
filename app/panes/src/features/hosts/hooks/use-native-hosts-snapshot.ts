@@ -3,7 +3,7 @@ import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/probe/
 import { revokeHost } from '@/features/hosts/lib/pairing/host-revoke'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
-import type { HostDotState } from '@/features/hosts/types/host-dot-state'
+import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import type { NativeHostsSettings } from '@/features/window/native-chrome/types/screen/native-hosts-settings'
 

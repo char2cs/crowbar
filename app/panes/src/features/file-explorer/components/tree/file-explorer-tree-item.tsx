@@ -4,7 +4,7 @@ import type { FileEntry } from '@/features/file-system/types/file-entry'
 import { SIDEBAR_FILE_ROW_BASE_INDENT } from '@/components/sidebar/row/sidebar-file-row'
 import type { TreeGuideTarget } from '@/components/sidebar/tree-guide/tree-guide-target'
 import { TreeGuides } from '@/components/sidebar/tree-guide/tree-guides'
-import type { FileTreeRowState } from '../lib/file-tree-row-state'
+import type { FileTreeRowState } from '../../lib/row/file-tree-row-state'
 import { FileExplorerEditRow } from './file-explorer-edit-row'
 import { FileExplorerEntryRow } from './file-explorer-entry-row'
 

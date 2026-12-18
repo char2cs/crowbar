@@ -8,7 +8,10 @@ const { revealInEditor, showTerminalUrlMenu } = vi.hoisted(() => ({
 vi.mock('@/features/editor/lib/buffer/reveal', () => ({ revealInEditor }))
 vi.mock('@/features/terminal/lib/link/terminal-url-menu', () => ({ showTerminalUrlMenu }))
 
-import { registerTerminalLinks, terminalLinksFor } from '@/features/terminal/lib/link/terminal-links'
+import {
+  registerTerminalLinks,
+  terminalLinksFor,
+} from '@/features/terminal/lib/link/terminal-links'
 import type { TerminalLinksOptions } from '@/features/terminal/lib/link/terminal-links-options'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { toast } from '@/features/window/stores/notice/toast-store'

@@ -1,7 +1,10 @@
 import { defaultSettings, getDefaultSetting } from '@/features/settings/config/default-settings'
 import { applySettingSideEffect } from '@/features/settings/lib/shell/settings-effects'
 import { normalizeSettingValue } from '@/features/settings/lib/storage/settings-normalization'
-import { STORAGE_PREFIX, mergeStoredSetting } from '@/features/settings/lib/storage/settings-persistence'
+import {
+  STORAGE_PREFIX,
+  mergeStoredSetting,
+} from '@/features/settings/lib/storage/settings-persistence'
 import { useSettingsStore } from '@/features/settings/store'
 import type { Settings } from '@/features/settings/types/state/settings'
 

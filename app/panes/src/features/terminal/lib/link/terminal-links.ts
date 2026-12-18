@@ -12,7 +12,7 @@ import { documentForPath } from '@/features/editor/documents/registry/document-f
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { IS_MAC } from '@/lib/bridge/platform'
-import { useTerminalStore } from '../stores/terminal-store'
+import { useTerminalStore } from '../../stores/terminal-store'
 import { showTerminalUrlMenu } from './terminal-url-menu'
 import type { TerminalLinksOptions } from './terminal-links-options'
 import type { TerminalView } from '../session/terminal-view'

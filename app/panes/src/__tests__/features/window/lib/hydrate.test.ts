@@ -12,7 +12,10 @@ import {
 import { loadDrafts } from '@/features/editor/documents/registry/draft-store'
 import { getDB } from '@/lib/persistence/idb/idb'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { WINDOW_LAYOUT_VERSION, loadWindowPaneLayout } from '@/lib/persistence/layout/workspace-layout'
+import {
+  WINDOW_LAYOUT_VERSION,
+  loadWindowPaneLayout,
+} from '@/lib/persistence/layout/workspace-layout'
 import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'

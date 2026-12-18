@@ -6,7 +6,10 @@ import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-b
 import { useFrameStats, type FrameStats } from '@/lib/perf/frame-stats'
 import { useHostDotState } from '@/features/hosts/hooks/use-host-status'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { useResolvedBuildInfo, useReadoutLines } from '@/components/layout/readout/use-readout-lines'
+import {
+  useResolvedBuildInfo,
+  useReadoutLines,
+} from '@/components/layout/readout/use-readout-lines'
 import { hostNetStateOf } from '@/components/layout/readout/build-readout-lines'
 import { HostEntryText } from '../connection/host-entry-text'
 import { READOUT_SEPARATOR } from './face/readout-ink'

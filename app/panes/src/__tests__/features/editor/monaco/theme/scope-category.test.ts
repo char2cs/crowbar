@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { scopeCategory, structuralScopeCategory } from '@/features/editor/monaco/theme/scope-category'
+import {
+  scopeCategory,
+  structuralScopeCategory,
+} from '@/features/editor/monaco/theme/scope-category'
 
 describe('scope classification', () => {
   it.each([

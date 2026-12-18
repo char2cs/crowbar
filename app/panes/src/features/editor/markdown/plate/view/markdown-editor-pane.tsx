@@ -1,6 +1,10 @@
 import { useCallback, useMemo } from 'react'
 import { ErrorBoundary } from '@/components/error-boundary'
-import { documentRefOf, documentUri, refFromUri } from '@/features/editor/documents/registry/document-ref'
+import {
+  documentRefOf,
+  documentUri,
+  refFromUri,
+} from '@/features/editor/documents/registry/document-ref'
 import { useDocumentText } from '@/features/editor/documents/model/use-document-text'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { useBufferById } from '@/features/workspace/stores/hooks/use-buffer-store'

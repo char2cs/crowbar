@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
 vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: { error: toastError } }))
 
-import { actionErrorMessage, toastHostFailure } from '@/features/hosts/lib/failure/host-failure-notice'
+import {
+  actionErrorMessage,
+  toastHostFailure,
+} from '@/features/hosts/lib/failure/host-failure-notice'
 import { report } from '@/lib/errors/report'
 import { toastManager } from '@/lib/toast/toast-manager'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'

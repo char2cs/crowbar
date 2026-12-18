@@ -6,7 +6,11 @@ import {
   hydrateHostPlacements,
   startHostPlacementCache,
 } from '@/features/hosts/lib/placement/host-placements'
-import { feedHostOf, isChatRecalled, useFeedHost } from '@/features/hosts/lib/placement/host-resolve-cached'
+import {
+  feedHostOf,
+  isChatRecalled,
+  useFeedHost,
+} from '@/features/hosts/lib/placement/host-resolve-cached'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 import {
   chatEntity,

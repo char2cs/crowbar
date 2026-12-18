@@ -5,7 +5,9 @@ import { receiveShellSnapshots } from '@/lib/bridge/shell-page-bridge'
 
 const PHONE_TABS = {
   appearance: lazy(() =>
-    import('../tabs/appearance/appearance-settings').then((m) => ({ default: m.AppearanceSettings })),
+    import('../tabs/appearance/appearance-settings').then((m) => ({
+      default: m.AppearanceSettings,
+    })),
   ),
   terminal: lazy(() =>
     import('../tabs/terminal/terminal-settings').then((m) => ({ default: m.TerminalSettings })),

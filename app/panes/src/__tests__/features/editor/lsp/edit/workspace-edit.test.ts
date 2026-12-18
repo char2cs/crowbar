@@ -16,7 +16,10 @@ import { documentText } from '@/features/editor/documents/model/document-text'
 import { findDocumentBuffer, openDocument } from '@/features/editor/documents/open/open-document'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { applyTextEditsToContent, applyWorkspaceEdit } from '@/features/editor/lsp/edit/workspace-edit'
+import {
+  applyTextEditsToContent,
+  applyWorkspaceEdit,
+} from '@/features/editor/lsp/edit/workspace-edit'
 
 const pos = (line: number, character: number) => ({ line, character })
 const edit = (

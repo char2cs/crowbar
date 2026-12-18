@@ -1,6 +1,6 @@
 import { browserApi } from '@/lib/browser/browser-bridge'
-import { domAgentBody } from './dom-agent'
-import type { PickResult } from './pick-result'
+import { domAgentBody } from '../dom/dom-agent'
+import type { PickResult } from '../dom/pick-result'
 
 const PICK_TIMEOUT_MS = 60_000
 const CANCEL_TIMEOUT_MS = 5_000

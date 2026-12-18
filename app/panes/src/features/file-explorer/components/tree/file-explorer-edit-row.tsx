@@ -2,7 +2,10 @@ import { useEffect, useRef, type ComponentProps } from 'react'
 import type React from 'react'
 import type { FileEntry } from '@/features/file-system/types/file-entry'
 import { Input } from '@/components/ui/input/input'
-import { SIDEBAR_FILE_ROW_ICON_SIZE, SidebarFileRow } from '@/components/sidebar/row/sidebar-file-row'
+import {
+  SIDEBAR_FILE_ROW_ICON_SIZE,
+  SidebarFileRow,
+} from '@/components/sidebar/row/sidebar-file-row'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { DirectoryChevron } from '../directory-chevron'
 

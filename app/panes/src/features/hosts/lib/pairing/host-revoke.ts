@@ -1,6 +1,9 @@
 import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
 import { hostFailureKind } from '@/lib/api/errors'
-import { actionErrorMessage, carriesOnlyStatus } from '@/features/hosts/lib/failure/host-failure-notice'
+import {
+  actionErrorMessage,
+  carriesOnlyStatus,
+} from '@/features/hosts/lib/failure/host-failure-notice'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 import { forgetHostToken, unregisterRemoteHost } from '@/lib/host/remote/remote-host-commands'

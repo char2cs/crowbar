@@ -1,5 +1,9 @@
 import { anyModeAllowed } from '@/components/tree-dnd/policy/drop-core'
-import { cycleSafeAllowedModes, hitTest, rowDom } from '@/components/sidebar/drag/sidebar-drag-hover'
+import {
+  cycleSafeAllowedModes,
+  hitTest,
+  rowDom,
+} from '@/components/sidebar/drag/sidebar-drag-hover'
 import type { DragRow } from '@/components/sidebar/row/drag/drag-row'
 import type { DropHandlers } from '@/components/sidebar/drop/drop-handlers'
 import type { RowDropTarget } from '@/components/sidebar/row/drag/row-drop-target'

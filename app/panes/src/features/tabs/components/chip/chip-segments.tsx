@@ -1,6 +1,6 @@
-import type { SlotSegment } from '@/sdk/slot-segment'
-import type { SlotTone } from '@/sdk/slot-tone'
-import { cn } from '@/lib/class-names'
+import type { SlotSegment } from '@/sdk/slot/field/slot-segment'
+import type { SlotTone } from '@/sdk/slot/footer/slot-tone'
+import { cn } from '@/lib/styling/class-names'
 
 const TONE_CLASS: Record<SlotTone, string> = {
   neutral: '',

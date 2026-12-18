@@ -7,7 +7,11 @@ import {
   seedProjects,
 } from '@/__tests__/__fixtures__/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { getWorkspaceScope, recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import {
+  getWorkspaceScope,
+  recordWorkspaceScope,
+  type WorkspaceScope,
+} from '@/lib/workspace/scope/workspace-scope'
 import {
   chatBaseOn,
   chatTerminalsBaseForWorkspace,

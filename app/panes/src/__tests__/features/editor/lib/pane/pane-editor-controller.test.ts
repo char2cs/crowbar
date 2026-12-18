@@ -26,7 +26,8 @@ function fakeManager(closed?: string) {
 let freshRegistry: ActiveEditorRegistry
 beforeEach(async () => {
   vi.resetModules()
-  freshRegistry = (await import('@/features/editor/lib/active/active-editor-registry')).activeEditors
+  freshRegistry = (await import('@/features/editor/lib/active/active-editor-registry'))
+    .activeEditors
 })
 
 describe('applyActiveBuffer', () => {

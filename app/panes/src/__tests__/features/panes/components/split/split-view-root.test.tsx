@@ -23,7 +23,9 @@ function MockPaneContainer({ pane, showing }: { pane: { id: string }; showing?: 
   })
 }
 
-vi.mock('@/features/panes/components/frame/pane-container', () => ({ PaneContainer: MockPaneContainer }))
+vi.mock('@/features/panes/components/frame/pane-container', () => ({
+  PaneContainer: MockPaneContainer,
+}))
 
 vi.mock('@/features/window/stores/ui/ui-state-store', () => ({
   useUIState: (sel: (s: { isBottomPaneVisible: boolean }) => unknown) =>

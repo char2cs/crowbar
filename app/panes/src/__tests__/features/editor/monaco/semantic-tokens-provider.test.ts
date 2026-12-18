@@ -6,7 +6,9 @@ vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({
   editor: {},
   languages: { registerDocumentRangeSemanticTokensProvider: vi.fn() },
 }))
-vi.mock('@/features/editor/lsp/provider/semantic-tokens', () => ({ lspViewportTokens: vi.fn(() => null) }))
+vi.mock('@/features/editor/lsp/provider/semantic-tokens', () => ({
+  lspViewportTokens: vi.fn(() => null),
+}))
 
 const shiki = vi.hoisted(() => {
   const tokenizeLine = vi.fn()

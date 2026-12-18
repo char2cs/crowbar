@@ -1,5 +1,8 @@
 import { beforeEach, vi } from 'vitest'
-import { saveWorkspaceLayout, WINDOW_LAYOUT_VERSION } from '@/lib/persistence/layout/workspace-layout'
+import {
+  saveWorkspaceLayout,
+  WINDOW_LAYOUT_VERSION,
+} from '@/lib/persistence/layout/workspace-layout'
 import { loadWindowPaneLayout } from '@/lib/persistence/layout/workspace-layout'
 import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 import { IDBFactory } from 'fake-indexeddb'

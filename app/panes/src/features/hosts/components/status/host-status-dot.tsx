@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { hostDotLabel, hostTone, type HostTone } from '@/features/hosts/lib/probe/host-tone'
-import type { HostDotState } from '@/features/hosts/types/host-dot-state'
+import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { cn } from '@/lib/styling/class-names'
 

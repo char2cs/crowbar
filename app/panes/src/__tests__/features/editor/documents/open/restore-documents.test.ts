@@ -20,7 +20,11 @@ import {
   WATCH_REFUSED,
 } from '@/__tests__/__fixtures__/documents'
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { HOST_DOCUMENT_TRANSPORT_CODE, workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
+import {
+  HOST_DOCUMENT_TRANSPORT_CODE,
+  workspaceRef,
+  type DocumentRef,
+} from '@/lib/api/document/documents'
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { documentText, savedDocumentText } from '@/features/editor/documents/model/document-text'
 import { clearDraft, loadDrafts, putDrafts } from '@/features/editor/documents/registry/draft-store'

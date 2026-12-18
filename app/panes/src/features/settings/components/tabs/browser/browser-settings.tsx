@@ -5,7 +5,10 @@ import { CustomSearchUrlSettingRow } from '@/features/settings/components/tabs/b
 import { NumberSettingRow } from '@/features/settings/components/tabs/control/number-setting-row'
 import { SelectSettingRow } from '@/features/settings/components/tabs/control/select-setting-row'
 import { TextSettingRow } from '@/features/settings/components/tabs/control/text-setting-row'
-import { BROWSER_ZOOM_MAX, BROWSER_ZOOM_MIN } from '@/features/settings/lib/storage/settings-normalization'
+import {
+  BROWSER_ZOOM_MAX,
+  BROWSER_ZOOM_MIN,
+} from '@/features/settings/lib/storage/settings-normalization'
 import { useSettingsStore } from '@/features/settings/store'
 
 const ZOOM_STEP = 10

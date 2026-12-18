@@ -9,7 +9,10 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
 }))
 
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog/primitive-dialog-provider'
-import { primitiveConfirm, primitivePrompt } from '@/components/ui/primitive-dialog/primitive-dialog'
+import {
+  primitiveConfirm,
+  primitivePrompt,
+} from '@/components/ui/primitive-dialog/primitive-dialog'
 
 function renderProvider() {
   return render(

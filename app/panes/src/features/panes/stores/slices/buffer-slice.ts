@@ -7,7 +7,10 @@ import type { PendingClose } from '@/features/panes/types/view/pending-close'
 import type { OpenEditorTabSpec } from '@/features/panes/types/editor/open-editor-tab-spec'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
-import { disposeBuffers, releaseUnreferencedBuffers } from '@/features/panes/lib/buffer/buffer-release'
+import {
+  disposeBuffers,
+  releaseUnreferencedBuffers,
+} from '@/features/panes/lib/buffer/buffer-release'
 import { placeTab } from './pane-actions/editor-tab-actions'
 import { findOpenBuffer, ownerOf, specWorkspaceId } from './find-open-buffer'
 import { newBuffer } from './new-buffer'

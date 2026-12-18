@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import type { Terminal } from '@xterm/xterm'
 import type { FitAddon } from '@xterm/addon-fit'
 import type { TerminalConnection } from '@/lib/terminal/terminal-connection'
-import { pollUntilResizeSettles, watchDevicePixelRatio } from '../lib/refit'
+import { pollUntilResizeSettles, watchDevicePixelRatio } from '../../lib/xterm/refit'
 
 interface UsePtySizeSyncOptions {
   terminal: Terminal | null

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { dialogQueue } from '@/components/ui/dialog-host/dialog-queue'
 import type { DialogRequest } from '@/components/ui/dialog-host/dialog-request'
-import { primitiveConfirm, primitivePrompt } from '@/components/ui/primitive-dialog/primitive-dialog'
+import {
+  primitiveConfirm,
+  primitivePrompt,
+} from '@/components/ui/primitive-dialog/primitive-dialog'
 import {
   hasNativeChrome,
   nativeConfirm,

@@ -15,7 +15,8 @@ describe('ensurePaneChatThenOpen', () => {
   })
 
   it('runs openTab directly when the pane already has a chat — never consults the owning chat', async () => {
-    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/action/pane-command-actions')
+    const { ensurePaneChatThenOpen } =
+      await import('@/features/panes/lib/action/pane-command-actions')
     windowPaneStore.getState().paneActions.openChat('existing-chat', { runnerId: 'runner-1' })
     const openTab = vi.fn()
 
@@ -30,7 +31,8 @@ describe('ensurePaneChatThenOpen', () => {
     ["attaches the workspace's real owning chat to a chatless pane, then opens", 'owning-chat-1'],
     ['does nothing — no chat attached, openTab never runs — when no owning chat resolves', null],
   ])('%s', async (_, owningChat) => {
-    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/action/pane-command-actions')
+    const { ensurePaneChatThenOpen } =
+      await import('@/features/panes/lib/action/pane-command-actions')
     vi.mocked(getOwningChatId).mockReturnValue(owningChat)
     const openTab = vi.fn()
 
@@ -42,7 +44,8 @@ describe('ensurePaneChatThenOpen', () => {
   })
 
   it('reveals a pane already showing the owning chat rather than duplicating it into this one', async () => {
-    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/action/pane-command-actions')
+    const { ensurePaneChatThenOpen } =
+      await import('@/features/panes/lib/action/pane-command-actions')
     const paneActions = windowPaneStore.getState().paneActions
     const otherPaneId = paneActions.splitPane(ROOT_PANE_ID, 'horizontal')
     if (!otherPaneId) throw new Error('split failed')

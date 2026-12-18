@@ -202,7 +202,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/lib/host/host-path.ts', 'src/lib/project/project-url.ts', 'src/lib/workspace/scope/workspace-scope-url.ts'],
+    files: [
+      'src/lib/host/host-path.ts',
+      'src/lib/project/project-url.ts',
+      'src/lib/workspace/scope/workspace-scope-url.ts',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',

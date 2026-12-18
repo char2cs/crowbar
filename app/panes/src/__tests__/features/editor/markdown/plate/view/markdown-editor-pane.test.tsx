@@ -92,11 +92,16 @@ function parseOrThrow(parse: (md: string) => unknown, md: string): unknown {
   return parse(md)
 }
 
-vi.mock('@/features/editor/markdown/plate/source/markdown-serialization', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@/features/editor/markdown/plate/source/markdown-serialization')>()
-  return { ...actual, parseMarkdown: (md: string) => parseOrThrow(actual.parseMarkdown, md) }
-})
+vi.mock(
+  '@/features/editor/markdown/plate/source/markdown-serialization',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('@/features/editor/markdown/plate/source/markdown-serialization')
+      >()
+    return { ...actual, parseMarkdown: (md: string) => parseOrThrow(actual.parseMarkdown, md) }
+  },
+)
 
 let capturedEditor: { children: Value } | null = null
 

@@ -3,7 +3,12 @@ import {
   cacheThemeForBootstrap,
 } from '@/features/settings/lib/appearance/appearance-bootstrap'
 import { hasDocument, hasWindow } from '@/features/settings/lib/shell/browser-environment'
-import { DARK, LIGHT, SYSTEM, getSystemThemePreference } from '@/features/settings/lib/appearance/system-theme'
+import {
+  DARK,
+  LIGHT,
+  SYSTEM,
+  getSystemThemePreference,
+} from '@/features/settings/lib/appearance/system-theme'
 import { SystemThemeSync } from '@/features/settings/lib/appearance/system-theme-sync'
 import { setMacOSWindowAppearance } from '@/lib/bridge/window-appearance'
 import type { Settings } from '@/features/settings/types/state/settings'

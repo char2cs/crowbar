@@ -7,8 +7,8 @@ import {
 import { useSettingsStore } from '@/features/settings/store'
 import type { Settings } from '@/features/settings/types/state/settings'
 import { currentPlatform, IS_WINDOWS } from '@/lib/bridge/platform'
-import { normalizeMarkdownFontSize } from '../lib/markdown-font-size'
-import { getUiFontScale, normalizeUiFontSize } from '../lib/ui-font-size'
+import { normalizeMarkdownFontSize } from '../../lib/appearance/markdown-font-size'
+import { getUiFontScale, normalizeUiFontSize } from '../../lib/appearance/ui-font-size'
 
 const DEFAULT_MONO_FALLBACK =
   '"Geist Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'

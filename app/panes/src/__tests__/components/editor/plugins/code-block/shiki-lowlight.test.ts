@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 const fakeGrammars = vi.hoisted(() => new Map<string, unknown>())
 
 vi.mock('@/features/editor/lib/grammar/shiki-grammars', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/editor/lib/grammar/shiki-grammars')>()
+  const actual =
+    await importOriginal<typeof import('@/features/editor/lib/grammar/shiki-grammars')>()
   return {
     ...actual,
     grammarFor: (lang: string) => fakeGrammars.get(lang) ?? actual.grammarFor(lang),

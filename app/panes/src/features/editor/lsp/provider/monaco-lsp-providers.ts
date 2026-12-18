@@ -22,7 +22,12 @@ import type { DaemonWorkspaceEdit } from '../edit/daemon-workspace-edit'
 import { LspClient } from '../client/lsp-client'
 import { query } from '../client/lsp-query'
 import type { ModelTarget } from '../convert/model-target'
-import { ensurePreviewModels, isOutsideWorkspace, modelFor, toMonacoLocations } from '../edit/peek-models'
+import {
+  ensurePreviewModels,
+  isOutsideWorkspace,
+  modelFor,
+  toMonacoLocations,
+} from '../edit/peek-models'
 import { lspDocumentSemanticTokensProvider } from './semantic-tokens'
 import {
   completionToMonaco,

@@ -1,4 +1,4 @@
-import type { HostDotState } from '@/features/hosts/types/host-dot-state'
+import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import { cn } from '@/lib/styling/class-names'
 
 const LABEL: Record<HostDotState, string> = {

@@ -4,7 +4,8 @@ import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
 vi.mock('@/lib/bridge/platform', async () => {
-  const actual = await vi.importActual<typeof import('@/lib/bridge/platform')>('@/lib/bridge/platform')
+  const actual =
+    await vi.importActual<typeof import('@/lib/bridge/platform')>('@/lib/bridge/platform')
   return { ...actual, IS_MAC: true, APPLE_KEYBOARD: true }
 })
 

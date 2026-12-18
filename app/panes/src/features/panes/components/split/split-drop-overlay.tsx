@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { cn } from '@/lib/styling/class-names'
-import { getPaneDropZoneFromRect } from '../lib/pane-drop-zones'
-import type { PaneDropZone } from '../types/pane-drop-zone'
+import { getPaneDropZoneFromRect } from '../../lib/layout/pane-drop-zones'
+import type { PaneDropZone } from '../../types/drop/pane-drop-zone'
 
 interface SplitDropOverlayProps {
   activeZoneOverride?: PaneDropZone

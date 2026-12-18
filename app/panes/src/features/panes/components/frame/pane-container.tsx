@@ -1,22 +1,22 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { useSettingsStore } from '@/features/settings/store'
-import { buildInnerViewStyle, buildPaneContentStyle } from '../lib/pane-border'
+import { buildInnerViewStyle, buildPaneContentStyle } from '../../lib/layout/pane-border'
 import { useSidebarOptional } from '@/components/ui/sidebar/sidebar-context'
 import { cn } from '@/lib/styling/class-names'
-import { ROOT_PANE_POSITION, type PanePosition } from '../types/pane-position'
+import { ROOT_PANE_POSITION, type PanePosition } from '../../types/pane/pane-position'
 import TabBar from '@/features/tabs/components/bar/tab-bar'
 import { ChatOnlyPaneHeader } from '@/features/tabs/components/header/chat-only-pane-header'
-import { BOTTOM_PANE_ID } from '../constants/pane'
+import { BOTTOM_PANE_ID } from '../../constants/pane'
 import {
   useIsActivePane,
   usePaneActions,
   useVisiblePaneCount,
 } from '@/features/workspace/stores/hooks/use-pane-store'
-import type { PaneGroup } from '../types/pane-group'
+import type { PaneGroup } from '../../types/pane/pane-group'
 import { PANE_DROP_ATTR } from '@/components/sidebar/drag/sidebar-drag-hover'
-import { SplitDropOverlay } from './split-drop-overlay'
-import { PaneSash } from './pane-sash'
+import { SplitDropOverlay } from '../split/split-drop-overlay'
+import { PaneSash } from '../split/pane-sash'
 import { PaneAccentRing } from './pane-accent-ring'
 import { PaneHandle } from '../split/pane-handle'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'

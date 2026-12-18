@@ -10,7 +10,10 @@ import {
   applySettingsSideEffects,
   applyTypographySettings,
 } from '@/features/settings/lib/shell/settings-effects'
-import { resolveShellSettings, writeSettingToShell } from '@/features/settings/lib/shell/shell-settings'
+import {
+  resolveShellSettings,
+  writeSettingToShell,
+} from '@/features/settings/lib/shell/shell-settings'
 import { initializeSettingsState } from '@/features/settings/lib/storage/settings-bootstrap'
 import { normalizeSettingValue } from '@/features/settings/lib/storage/settings-normalization'
 import {

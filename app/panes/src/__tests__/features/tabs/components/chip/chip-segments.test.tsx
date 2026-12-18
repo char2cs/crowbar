@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderSegments } from '@/features/tabs/components/chip/chip-segments'
-import type { SlotSegment } from '@/sdk/slot-segment'
+import type { SlotSegment } from '@/sdk/slot/field/slot-segment'
 
 describe('renderSegments', () => {
   it.each([

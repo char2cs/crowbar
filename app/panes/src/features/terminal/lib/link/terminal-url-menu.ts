@@ -3,7 +3,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { copyItem, defaultBrowserItem } from '@/components/ui/link/link-menu'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/context-menu/native-menu'
 import { refuseRemoteLoopback } from '@/lib/workspace/workspace-link'
-import type { TerminalView } from './terminal-view'
+import type { TerminalView } from '../session/terminal-view'
 
 function openInCrowbarBrowser(url: string, view: TerminalView): void {
   const { workspaceId, paneId } = view

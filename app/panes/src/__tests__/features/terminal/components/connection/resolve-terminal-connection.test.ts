@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveTerminalSession } from '@/features/terminal/components/connection/resolve-terminal-connection'
-import { loadReconnect, saveReconnect } from '@/features/terminal/lib/session/terminal-reconnect-map'
+import {
+  loadReconnect,
+  saveReconnect,
+} from '@/features/terminal/lib/session/terminal-reconnect-map'
 
 const createTerminal = vi.fn(async () => 'fresh-pty')
 const listLive = vi.fn(async () => ['pty-1'])

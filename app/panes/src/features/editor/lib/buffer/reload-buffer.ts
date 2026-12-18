@@ -1,5 +1,9 @@
 import { readDocument } from '@/lib/api/document/documents'
-import { documentRefOf, documentUri, isUntitledRef } from '@/features/editor/documents/registry/document-ref'
+import {
+  documentRefOf,
+  documentUri,
+  isUntitledRef,
+} from '@/features/editor/documents/registry/document-ref'
 import { applyExternalText, documentText } from '@/features/editor/documents/model/document-text'
 import { awaitsRetry, retryLoad } from '@/features/editor/documents/open/open-document'
 import { cancelPendingWrites, findEditorBuffer } from './buffer-save'

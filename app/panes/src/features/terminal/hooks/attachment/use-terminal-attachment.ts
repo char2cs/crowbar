@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { openTerminal, terminalCreate, terminalListLive } from '@/lib/terminal/terminal-sessions'
 import type { TerminalConnection } from '@/lib/terminal/terminal-connection'
-import { chatTerminalsBaseForWorkspace, terminalsBaseForWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
+import {
+  chatTerminalsBaseForWorkspace,
+  terminalsBaseForWorkspace,
+} from '@/lib/workspace/scope/workspace-scope-url'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { hostIdForWorkspace, isHostResolved, subscribeHostResolution } from '@/lib/host/host-resolve'
+import {
+  hostIdForWorkspace,
+  isHostResolved,
+  subscribeHostResolution,
+} from '@/lib/host/host-resolve'
 import { reportHostFailure } from '@/features/hosts/lib/failure/host-failures'
 import { toastHostFailure } from '@/features/hosts/lib/failure/host-failure-notice'
 import { onHostUp } from '@/features/hosts/lib/probe/host-status'
-import { resolveTerminalSession } from '../components/resolve-terminal-connection'
-import type { ResolvedTerminal } from '../components/resolved-terminal'
-import { saveReconnect } from '../lib/terminal-reconnect-map'
-import { useTerminalStore } from '../stores/terminal-store'
-import type { Terminal } from '../types/terminal'
+import { resolveTerminalSession } from '../../components/connection/resolve-terminal-connection'
+import type { ResolvedTerminal } from '../../components/connection/resolved-terminal'
+import { saveReconnect } from '../../lib/session/terminal-reconnect-map'
+import { useTerminalStore } from '../../stores/terminal-store'
+import type { Terminal } from '../../types/terminal'
 import type { TerminalAttachment } from './terminal-attachment'
 
 const ATTACH_FAILED = '[terminal] attach failed:'

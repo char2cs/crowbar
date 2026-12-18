@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buildEnvTemplateContent, isEnvFileName } from '@/features/file-explorer/lib/env/env-template'
+import {
+  buildEnvTemplateContent,
+  isEnvFileName,
+} from '@/features/file-explorer/lib/env/env-template'
 
 describe('env-template helpers', () => {
   it('detects env file names', () => {
