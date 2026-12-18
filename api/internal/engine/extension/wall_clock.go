@@ -31,6 +31,9 @@ func (wallClock) AfterFunc(
 	return time.AfterFunc(delay, fire)
 }
 
-func (wallClock) ThreadCPU() (runtime.ThreadCPU, error) {
+func (wallClock) ThreadCPU() (
+	cpu runtime.ThreadCPU,
+	err error,
+) {
 	return runtime.NewThreadCPU()
 }
