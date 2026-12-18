@@ -1,32 +1,32 @@
-package app
+package session
 
 import "github.com/char2cs/crowbar/extensions/git/internal/guest"
 
-type session struct {
+type Session struct {
 	call guest.Call
 }
 
-func (s *session) Current() guest.Call {
+func (s *Session) Current() guest.Call {
 	return s.call
 }
 
-func (s *session) enter(call guest.Call) {
+func (s *Session) Enter(call guest.Call) {
 	s.call = call
 }
 
-func entering[F any](
-	calls *session,
+func Entering[F any](
+	calls *Session,
 	routes map[string]F,
 	wrap func(handler F, enter func(guest.Call)) F,
 ) (entered map[string]F) {
 	entered = make(map[string]F, len(routes))
 	for id, handler := range routes {
-		entered[id] = wrap(handler, calls.enter)
+		entered[id] = wrap(handler, calls.Enter)
 	}
 	return entered
 }
 
-func enteringAction(
+func EnteringAction(
 	handler guest.ActionFunc,
 	enter func(guest.Call),
 ) guest.ActionFunc {
@@ -42,7 +42,7 @@ func enteringAction(
 	}
 }
 
-func enteringTool(
+func EnteringTool(
 	handler guest.ToolFunc,
 	enter func(guest.Call),
 ) guest.ToolFunc {
@@ -58,7 +58,7 @@ func enteringTool(
 	}
 }
 
-func enteringEvent(
+func EnteringEvent(
 	handler guest.EventFunc,
 	enter func(guest.Call),
 ) guest.EventFunc {
@@ -71,7 +71,7 @@ func enteringEvent(
 	}
 }
 
-func enteringSlot(
+func EnteringSlot(
 	handler guest.SlotFunc,
 	enter func(guest.Call),
 ) guest.SlotFunc {

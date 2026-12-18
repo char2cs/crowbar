@@ -1,4 +1,4 @@
-package app
+package space
 
 import (
 	"fmt"
@@ -11,13 +11,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
-type changeFolders struct {
-	folders   *hostfolder.Port
-	worktrees *worktree.Service
-	locks     wirefolder.Locks
+type ChangeFolders struct {
+	Folders   *hostfolder.Port
+	Worktrees *worktree.Service
+	Locks     wirefolder.Locks
 }
 
-func (f changeFolders) Find(
+func (f ChangeFolders) Find(
 	space string,
 	key string,
 ) (
@@ -25,14 +25,14 @@ func (f changeFolders) Find(
 	ok bool,
 	err error,
 ) {
-	listed, err := f.folders.List(space)
+	listed, err := f.Folders.List(space)
 	if err != nil {
 		return changefolder.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
 	}
 	return f.viewOf(listed, key)
 }
 
-func (f changeFolders) OwnedParent(
+func (f ChangeFolders) OwnedParent(
 	space string,
 	key string,
 ) (
@@ -40,7 +40,7 @@ func (f changeFolders) OwnedParent(
 	ok bool,
 	err error,
 ) {
-	listed, err := f.folders.List(space)
+	listed, err := f.Folders.List(space)
 	if err != nil {
 		return changefolder.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
 	}
@@ -52,7 +52,7 @@ func (f changeFolders) OwnedParent(
 	return changefolder.Folder{}, false, nil
 }
 
-func (f changeFolders) viewOf(
+func (f ChangeFolders) viewOf(
 	listed []hostfolder.Folder,
 	key string,
 ) (
@@ -79,13 +79,13 @@ func (f changeFolders) viewOf(
 	if view.Branch, err = f.branchOf(owner, view.Path); err != nil {
 		return changefolder.Folder{}, false, err
 	}
-	if view.Locked, err = f.locks.Locked(key); err != nil {
+	if view.Locked, err = f.Locks.Locked(key); err != nil {
 		return changefolder.Folder{}, false, fmt.Errorf("app: lock of %s: %w", key, err)
 	}
 	return view, true, nil
 }
 
-func (f changeFolders) branchOf(
+func (f ChangeFolders) branchOf(
 	owner folder.Owner,
 	path string,
 ) (
@@ -95,7 +95,7 @@ func (f changeFolders) branchOf(
 	if owner.Kind == folder.KindPlaceholder {
 		return owner.Branch, nil
 	}
-	entries, err := f.worktrees.List(owner.Root)
+	entries, err := f.Worktrees.List(owner.Root)
 	if err != nil {
 		return "", fmt.Errorf("app: list worktrees of %s: %w", owner.Root, err)
 	}

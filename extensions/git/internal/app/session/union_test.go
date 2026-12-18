@@ -1,11 +1,11 @@
-package app_test
+package session_test
 
 import (
 	"maps"
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -27,7 +27,7 @@ func idleAction(
 }
 
 func (tc unionCase) run(t *testing.T) {
-	merged, err := app.UnionActions("action", tc.parts...)
+	merged, err := session.Union("action", tc.parts...)
 	if tc.wantErr != "" {
 		if err == nil || err.Error() != tc.wantErr {
 			t.Fatalf("err = %v, want %q", err, tc.wantErr)

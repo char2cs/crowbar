@@ -1,8 +1,8 @@
-package app
+package session
 
 import "fmt"
 
-func union[V any](
+func Union[V any](
 	kind string,
 	parts ...map[string]V,
 ) (

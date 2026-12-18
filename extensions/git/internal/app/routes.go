@@ -1,51 +1,55 @@
 package app
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
+	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
 
 const firstMigration uint32 = 0
 
 func assemble(
-	calls *session,
-	c core,
-	s state,
-	w worktreeFlows,
-	r recordFlows,
-	q queryFlows,
+	calls *appsession.Session,
+	c flow.Core,
+	s flow.State,
+	w flow.WorktreeFlows,
+	r flow.RecordFlows,
+	q flow.QueryFlows,
 ) (
 	routes guest.Routes,
 	err error,
 ) {
-	integrateActions, integrateRetry := w.integrate.Actions()
-	retry := newRetryRoutes(w.provision.Retry, guest.ActionFunc(integrateRetry), r.discard.Retry)
-	actions, err := union(
+	integrateActions, integrateRetry := w.Integrate.Actions()
+	retry := appsession.NewRetryRoutes(w.Provision.Retry, guest.ActionFunc(integrateRetry), r.Discard.Retry)
+	actions, err := appsession.Union(
 		"action",
-		w.branchimport.Actions(),
-		w.provision.Actions(),
-		w.branchout.Actions(),
+		w.Branchimport.Actions(),
+		w.Provision.Actions(),
+		w.Branchout.Actions(),
 		integrateActions,
-		r.discard.Actions(),
-		r.repoimport.Actions(),
-		r.review.Actions(),
-		s.lock.Actions(),
-		q.change.Actions(),
-		q.identities.Actions(),
-		c.diff.Actions(q.refs, c.sides),
-		c.search.Actions(q.refs),
-		q.tool.Actions(),
-		map[string]guest.ActionFunc{ActionRetry: retry.Retry},
+		r.Discard.Actions(),
+		r.Repoimport.Actions(),
+		r.Review.Actions(),
+		s.Lock.Actions(),
+		q.Change.Actions(),
+		q.Identities.Actions(),
+		c.Diff.Actions(q.Refs, c.Sides),
+		c.Search.Actions(q.Refs),
+		q.Tool.Actions(),
+		map[string]guest.ActionFunc{appsession.ActionRetry: retry.Retry},
 	)
 	if err != nil {
 		return guest.Routes{}, err
 	}
-	events, err := union("event", s.folder.Events(), r.schedule.Events(), w.branchout.Events())
+	events, err := appsession.Union("event", s.Folder.Events(), r.Schedule.Events(), w.Branchout.Events())
 	if err != nil {
 		return guest.Routes{}, err
 	}
 	return guest.Routes{
-		Actions:    entering(calls, actions, enteringAction),
-		Tools:      entering(calls, q.tool.Tools(), enteringTool),
-		Events:     entering(calls, events, enteringEvent),
-		Slots:      entering(calls, w.provision.Slots(), enteringSlot),
-		Migrations: map[uint32]guest.MigrateFunc{firstMigration: r.migrate.Run},
+		Actions:    appsession.Entering(calls, actions, appsession.EnteringAction),
+		Tools:      appsession.Entering(calls, q.Tool.Tools(), appsession.EnteringTool),
+		Events:     appsession.Entering(calls, events, appsession.EnteringEvent),
+		Slots:      appsession.Entering(calls, w.Provision.Slots(), appsession.EnteringSlot),
+		Migrations: map[uint32]guest.MigrateFunc{firstMigration: r.Migrate.Run},
 	}, nil
 }

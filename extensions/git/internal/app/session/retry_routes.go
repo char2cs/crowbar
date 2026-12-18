@@ -1,4 +1,4 @@
-package app
+package session
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
@@ -13,23 +13,23 @@ const (
 	unreadableKind = "retry state is not readable: "
 )
 
-type retryRoutes struct {
+type RetryRoutes struct {
 	byKind map[string]guest.ActionFunc
 }
 
-func newRetryRoutes(
+func NewRetryRoutes(
 	provisionRetry guest.ActionFunc,
 	integrateRetry guest.ActionFunc,
 	discardRetry guest.ActionFunc,
-) retryRoutes {
-	return retryRoutes{byKind: map[string]guest.ActionFunc{
+) RetryRoutes {
+	return RetryRoutes{byKind: map[string]guest.ActionFunc{
 		provision.RetryKind: provisionRetry,
 		integrate.RetryKind: integrateRetry,
 		discard.RetryKind:   discardRetry,
 	}}
 }
 
-func (r retryRoutes) Retry(
+func (r RetryRoutes) Retry(
 	call guest.Call,
 	values string,
 ) (

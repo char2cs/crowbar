@@ -1,10 +1,10 @@
-package app_test
+package session_test
 
 import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -17,7 +17,7 @@ type retryCase struct {
 
 func (tc retryCase) run(t *testing.T) {
 	var ran []string
-	retry := app.NewRetryRoutes(recording("provision", &ran), recording("integrate", &ran), recording("discard", &ran))
+	retry := session.NewRetryRoutes(recording("provision", &ran), recording("integrate", &ran), recording("discard", &ran))
 	result, err := retry.Retry(guest.Call{RetryState: tc.state}, "")
 	if tc.wantKind != "" {
 		if guest.AsError(err).Kind != tc.wantKind || len(ran) > 0 {

@@ -1,6 +1,7 @@
-package app
+package flow
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
@@ -11,59 +12,59 @@ import (
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 )
 
-type state struct {
-	lock      *lock.Service
+type State struct {
+	Lock      *lock.Service
 	decorate  *decorate.Service
 	ignore    *ignore.Syncer
 	refresher wirefolder.Refresher
-	folder    *folder.Service
+	Folder    *folder.Service
 }
 
-func newState(
-	p ports,
-	c core,
-) state {
+func NewState(
+	p port.Ports,
+	c Core,
+) State {
 	locks := lock.New(wirelock.NewDeps(wirelock.Ports{
-		Store:       p.lockStore,
-		Badges:      p.badges,
-		Actions:     p.actions,
-		Constraints: p.constraints,
+		Store:       p.LockStore,
+		Badges:      p.Badges,
+		Actions:     p.Actions,
+		Constraints: p.Constraints,
 	}))
 	decorations := decorate.New(wiredecorate.NewDeps(wiredecorate.Ports{
-		Decorations: p.decorations,
-		Settings:    p.settings,
-		Marked:      p.marked,
+		Decorations: p.Decorations,
+		Settings:    p.Settings,
+		Marked:      p.Marked,
 	}))
 	ignores := ignore.New(wireignore.NewDeps(wireignore.Ports{
-		Index:       p.folders,
-		Pusher:      p.folders,
-		Files:       p.files,
-		Git:         c.git,
-		Decorations: p.decorationTable,
+		Index:       p.Folders,
+		Pusher:      p.Folders,
+		Files:       p.Files,
+		Git:         c.Git,
+		Decorations: p.DecorationTable,
 	}))
 	refresher := wirefolder.NewRefresher(wirefolder.Refreshing{
-		Index:       p.folders,
-		Lister:      c.worktrees,
-		Statuses:    c.status,
+		Index:       p.Folders,
+		Lister:      c.Worktrees,
+		Statuses:    c.Status,
 		Decorations: decorations,
 		Ignores:     ignores,
 		Locks:       locks,
-		Threads:     p.threads,
+		Threads:     p.Threads,
 		Pulls:       c.forge.Pulls(),
 	})
-	return state{
-		lock:      locks,
+	return State{
+		Lock:      locks,
 		decorate:  decorations,
 		ignore:    ignores,
 		refresher: refresher,
-		folder: folder.New(wirefolder.NewDeps(wirefolder.Ports{
-			Index:     p.folders,
-			Upserter:  p.folders,
-			Remover:   p.folders,
-			Pusher:    p.folders,
-			Files:     p.files,
-			Runner:    c.git,
-			Lister:    c.worktrees,
+		Folder: folder.New(wirefolder.NewDeps(wirefolder.Ports{
+			Index:     p.Folders,
+			Upserter:  p.Folders,
+			Remover:   p.Folders,
+			Pusher:    p.Folders,
+			Files:     p.Files,
+			Runner:    c.Git,
+			Lister:    c.Worktrees,
 			Locks:     locks,
 			Refresher: refresher,
 		})),

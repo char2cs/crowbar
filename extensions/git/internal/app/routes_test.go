@@ -9,6 +9,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 )
 
 const (
@@ -116,7 +117,7 @@ func (tc coverageCase) run(t *testing.T) {
 
 func TestBuildRoutesEveryManifestEntryAndNothingElse(t *testing.T) {
 	declared := loadManifest(t)
-	routes, err := app.Build(app.Imports{})
+	routes, err := app.Build(port.Imports{})
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}

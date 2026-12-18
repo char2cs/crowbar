@@ -1,4 +1,4 @@
-package app
+package space
 
 import (
 	"errors"
@@ -7,12 +7,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
-type workingSide struct {
-	files side.Working
-	git   side.Working
+type WorkingSide struct {
+	Files side.Working
+	Git   side.Working
 }
 
-func (w workingSide) Read(
+func (w WorkingSide) Read(
 	dir string,
 	path string,
 ) (
@@ -20,11 +20,11 @@ func (w workingSide) Read(
 	present bool,
 	err error,
 ) {
-	text, present, err = w.files.Read(dir, path)
+	text, present, err = w.Files.Read(dir, path)
 	if !grantDoesNotReach(err) {
 		return text, present, err
 	}
-	return w.git.Read(dir, path)
+	return w.Git.Read(dir, path)
 }
 
 func grantDoesNotReach(err error) bool {

@@ -1,0 +1,95 @@
+package flow
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	wirebranchimport "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
+	wirediscard "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
+	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	wiremigrate "github.com/char2cs/crowbar/extensions/git/internal/wire/migrate"
+	wirerepoimport "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
+	wirereview "github.com/char2cs/crowbar/extensions/git/internal/wire/review"
+	wireschedule "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule"
+)
+
+type RecordFlows struct {
+	Review     *review.Service
+	Discard    *discard.Service
+	Repoimport *repoimport.Service
+	Schedule   *schedule.Service
+	Migrate    *migrate.Service
+}
+
+func NewRecordFlows(
+	p port.Ports,
+	c Core,
+	s State,
+) RecordFlows {
+	return RecordFlows{
+		Review: review.New(wirereview.NewDeps(wirereview.Ports{
+			Reader:  p.ReviewReader,
+			Writer:  p.ReviewWriter,
+			Events:  p.Events,
+			Calls:   p.Waits,
+			Avatars: c.forge.ReviewAvatars(),
+			Clock:   p.Clock,
+			Names:   p.Names,
+		})),
+		Discard: discard.New(wirediscard.NewDeps(wirediscard.Ports{
+			Folders:    p.Folders,
+			Locks:      s.Lock,
+			Worktrees:  c.removals,
+			Threads:    p.Threads,
+			Checkouts:  c.removals,
+			Roots:      c.removable,
+			Merge:      c.merge,
+			Defaults:   wirebranchimport.NewDefaults(c.Git),
+			Operations: p.Operations,
+			Git:        c.Git,
+			Logger:     p.Logger,
+		})),
+		Repoimport: repoimport.New(wirerepoimport.NewDeps(wirerepoimport.Ports{
+			Spaces:     p.Spaces,
+			Listing:    wirefolder.NewListing(p.Folders),
+			Upserts:    wirefolder.NewUpserts(p.Folders),
+			Allocator:  p.Folders,
+			Icons:      p.Folders,
+			Threads:    p.Threads,
+			Git:        c.Git,
+			Worktrees:  c.Worktrees,
+			Branches:   c.Worktrees,
+			Checkouts:  c.Worktrees,
+			Forge:      c.forge.RepoImport(),
+			Avatars:    c.forge.RepoAvatars(),
+			Files:      p.Files,
+			Locks:      s.Lock,
+			Reconciler: s.Folder,
+			Logger:     p.Logger,
+		})),
+		Schedule: schedule.New(wireschedule.NewDeps(wireschedule.Ports{
+			Folders:     p.Folders,
+			Lister:      c.Worktrees,
+			Locks:       s.Lock,
+			Threads:     p.Threads,
+			Forge:       c.forge.Schedule(),
+			Runner:      c.runner,
+			Statuses:    c.Status,
+			Decorating:  s.decorate,
+			Decorations: p.ScheduleDecor,
+			Marked:      p.Marked,
+			Storage:     p.ScheduleStore,
+			Logger:      p.Logger,
+		})),
+		Migrate: migrate.New(wiremigrate.NewDeps(wiremigrate.Ports{
+			Handoff:   p.Handoff,
+			Store:     p.MigrateStore,
+			Threads:   p.Threads,
+			Allocator: p.Folders,
+			Notices:   p.MigrateNotices,
+		})),
+	}
+}

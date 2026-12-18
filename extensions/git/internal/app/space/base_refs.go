@@ -1,31 +1,32 @@
-package app
+package space
 
 import (
 	"cmp"
 	"fmt"
 
+	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
 const headRef = "HEAD"
 
-type baseRefs struct {
-	calls   *session
-	folders changeFolders
-	status  *status.Reader
+type BaseRefs struct {
+	Calls   *appsession.Session
+	Folders ChangeFolders
+	Status  *status.Reader
 }
 
-func (b baseRefs) Base(call guest.Call) (
+func (b BaseRefs) Base(call guest.Call) (
 	ref string,
 	err error,
 ) {
 	owner := cmp.Or(call.OwnedFolder, call.FolderKey)
-	parent, _, err := b.folders.OwnedParent(b.calls.Current().SpaceID, owner)
+	parent, _, err := b.Folders.OwnedParent(b.Calls.Current().SpaceID, owner)
 	if err != nil {
 		return "", fmt.Errorf("app: parent of %s: %w", owner, err)
 	}
-	point, err := b.status.ForkPoint(call.CWD, parent.Branch)
+	point, err := b.Status.ForkPoint(call.CWD, parent.Branch)
 	if err != nil {
 		return "", fmt.Errorf("app: fork point of %s: %w", owner, err)
 	}

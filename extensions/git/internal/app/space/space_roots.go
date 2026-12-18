@@ -1,16 +1,16 @@
-package app
+package space
 
 import "github.com/char2cs/crowbar/extensions/git/internal/host/space"
 
-type spaceRoots struct {
-	spaces *space.Port
+type SpaceRoots struct {
+	Spaces *space.Port
 }
 
-func (r spaceRoots) Roots(spaceID string) (
+func (r SpaceRoots) Roots(spaceID string) (
 	roots []string,
 	err error,
 ) {
-	found, err := r.spaces.Get(spaceID)
+	found, err := r.Spaces.Get(spaceID)
 	if err != nil {
 		return nil, err
 	}

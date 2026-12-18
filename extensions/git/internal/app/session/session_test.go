@@ -1,19 +1,19 @@
-package app_test
+package session_test
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 type enterCase struct {
 	name string
-	run  func(calls *app.Session, call guest.Call) error
+	run  func(calls *session.Session, call guest.Call) error
 }
 
 func (tc enterCase) check(t *testing.T) {
-	calls := &app.Session{}
+	calls := &session.Session{}
 	call := guest.Call{SpaceID: "s9", ThreadID: "t9"}
 	if err := tc.run(calls, call); err != nil {
 		t.Fatalf("run: %v", err)
@@ -25,7 +25,7 @@ func (tc enterCase) check(t *testing.T) {
 }
 
 func enterAction(
-	calls *app.Session,
+	calls *session.Session,
 	call guest.Call,
 ) error {
 	idle := func(
@@ -37,13 +37,13 @@ func enterAction(
 	) {
 		return guest.ActionResult{}, nil
 	}
-	routes := app.EnterThrough(calls, map[string]guest.ActionFunc{"a": idle})
+	routes := session.Entering(calls, map[string]guest.ActionFunc{"a": idle}, session.EnteringAction)
 	_, err := routes["a"](call, "")
 	return err
 }
 
 func enterTool(
-	calls *app.Session,
+	calls *session.Session,
 	call guest.Call,
 ) error {
 	idle := func(
@@ -55,12 +55,12 @@ func enterTool(
 	) {
 		return guest.ToolOutcome{}, nil
 	}
-	_, err := app.EnteringTool(idle, calls)(call, "")
+	_, err := session.EnteringTool(idle, calls.Enter)(call, "")
 	return err
 }
 
 func enterEvent(
-	calls *app.Session,
+	calls *session.Session,
 	call guest.Call,
 ) error {
 	idle := func(
@@ -69,11 +69,11 @@ func enterEvent(
 	) error {
 		return nil
 	}
-	return app.EnteringEvent(idle, calls)(call, guest.Event{})
+	return session.EnteringEvent(idle, calls.Enter)(call, guest.Event{})
 }
 
 func enterSlot(
-	calls *app.Session,
+	calls *session.Session,
 	call guest.Call,
 ) error {
 	idle := func(guest.Call) (
@@ -82,7 +82,7 @@ func enterSlot(
 	) {
 		return nil, nil
 	}
-	_, err := app.EnteringSlot(idle, calls)(call)
+	_, err := session.EnteringSlot(idle, calls.Enter)(call)
 	return err
 }
 

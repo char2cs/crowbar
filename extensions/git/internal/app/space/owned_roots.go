@@ -1,4 +1,4 @@
-package app
+package space
 
 import (
 	"path/filepath"
@@ -8,20 +8,20 @@ import (
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
-type ownedRoots struct {
-	spaceRoots
-	folders *hostfolder.Port
+type OwnedRoots struct {
+	SpaceRoots
+	Folders *hostfolder.Port
 }
 
-func (r ownedRoots) Roots(spaceID string) (
+func (r OwnedRoots) Roots(spaceID string) (
 	roots []string,
 	err error,
 ) {
-	roots, err = r.spaceRoots.Roots(spaceID)
+	roots, err = r.SpaceRoots.Roots(spaceID)
 	if err != nil {
 		return nil, err
 	}
-	listed, err := r.folders.List(spaceID)
+	listed, err := r.Folders.List(spaceID)
 	if err != nil {
 		return nil, err
 	}
