@@ -19,7 +19,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slowfs"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
@@ -122,7 +123,7 @@ func TestFillDiskOnALimitedVolume(t *testing.T) {
 	dir := t.TempDir()
 	release, err := storm.MountDiskFull(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, fault.ErrMountDenied)
+		require.ErrorIs(t, err, mount.ErrMountDenied)
 		t.Skipf("mounting is not permitted here: %v", err)
 	}
 	t.Cleanup(func() { require.NoError(t, release(context.Background())) })
@@ -139,7 +140,7 @@ func TestMountSlowServesTheBackingDirectory(t *testing.T) {
 	dir := t.TempDir()
 	release, err := storm.MountSlow(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, fault.ErrFuseUnavailable)
+		require.ErrorIs(t, err, slowfs.ErrFuseUnavailable)
 		t.Skipf("FUSE is not available here: %v", err)
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("x"), 0o600))
@@ -240,7 +241,7 @@ func TestDiskFullFailsEachWriteVisiblyAndNothingIsHalfStored(t *testing.T) {
 	dir := workdir(t)
 	release, err := storm.MountDiskFull(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, fault.ErrMountDenied)
+		require.ErrorIs(t, err, mount.ErrMountDenied)
 		t.Skipf("mounting is not permitted here: %v", err)
 	}
 	t.Cleanup(func() { require.NoError(t, release(context.Background())) })
@@ -285,7 +286,7 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 	dir := workdir(t)
 	release, err := storm.MountSlow(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, fault.ErrFuseUnavailable)
+		require.ErrorIs(t, err, slowfs.ErrFuseUnavailable)
 		t.Skipf("FUSE is not available here: %v", err)
 	}
 	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir+".backing")) })

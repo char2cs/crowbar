@@ -22,7 +22,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slowfs"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
@@ -350,9 +352,9 @@ func runLive(
 		Testdata:  testdata,
 		Artifacts: stage.Artifacts{Dir: artifacts},
 		Resolver:  tables,
-		Start:     fault.StartProcess,
-		DiskFull:  variant.NewTmpfsMounter(diskFullBytes, fault.RunMount, fault.RunUnmount),
-		SlowFS:    variant.NewSlowMounter(fault.Delay(slowFSDelay)),
+		Start:     boot.StartProcess,
+		DiskFull:  variant.NewTmpfsMounter(diskFullBytes, mount.RunMount, mount.RunUnmount),
+		SlowFS:    variant.NewSlowMounter(slowfs.Delay(slowFSDelay)),
 		Launch:    shell.NewLauncher(shell.ConfigFromEnv(os.Getenv, binary, engine.DefaultTimeouts())),
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), config.Deadline)

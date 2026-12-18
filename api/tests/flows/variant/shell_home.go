@@ -2,10 +2,10 @@ package variant
 
 import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 )
 
 type shellHome struct {
-	host *fault.Host
+	host *boot.Host
 	home sandbox.Home
 }

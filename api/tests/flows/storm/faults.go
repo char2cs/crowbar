@@ -10,7 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slowfs"
 )
 
 const (
@@ -51,7 +52,7 @@ func MountDiskFull(
 	release func(ctx context.Context) error,
 	err error,
 ) {
-	volume := fault.NewTmpfs(dir, diskFullSize, fault.RunMount, fault.RunUnmount)
+	volume := mount.NewTmpfs(dir, diskFullSize, mount.RunMount, mount.RunUnmount)
 	if err = volume.Mount(ctx); err != nil {
 		return nil, fmt.Errorf("mount disk-full volume: %w", err)
 	}
@@ -69,7 +70,7 @@ func MountSlow(
 	if err = os.MkdirAll(backing, backingMode); err != nil {
 		return nil, fmt.Errorf("mount slow volume: %w", err)
 	}
-	mounted, err := fault.NewSlowFS(backing, fault.Delay(slowDelay)).Mount(ctx, dir)
+	mounted, err := slowfs.NewSlowFS(backing, slowfs.Delay(slowDelay)).Mount(ctx, dir)
 	if err != nil {
 		return nil, fmt.Errorf("mount slow volume: %w", err)
 	}

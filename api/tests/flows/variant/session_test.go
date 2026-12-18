@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -137,7 +137,7 @@ func (g *gatewayRig) start(
 	ctx context.Context,
 	spec engine.Spec,
 ) (
-	fault.Engine,
+	boot.Engine,
 	error,
 ) {
 	process, err := engine.Start(ctx, spec)

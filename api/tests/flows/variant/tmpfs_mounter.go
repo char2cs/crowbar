@@ -5,19 +5,20 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slowfs"
 )
 
 type tmpfsMounter struct {
 	size    int64
-	mount   fault.CommandFunc
-	unmount fault.CommandFunc
+	mount   mount.CommandFunc
+	unmount mount.CommandFunc
 }
 
 func NewTmpfsMounter(
 	sizeBytes int64,
-	mount fault.CommandFunc,
-	unmount fault.CommandFunc,
+	mount mount.CommandFunc,
+	unmount mount.CommandFunc,
 ) Mounter {
 	return tmpfsMounter{size: sizeBytes, mount: mount, unmount: unmount}
 }
@@ -29,7 +30,7 @@ func (m tmpfsMounter) Mount(
 	release func(ctx context.Context) error,
 	err error,
 ) {
-	volume := fault.NewTmpfs(dir, m.size, m.mount, m.unmount)
+	volume := mount.NewTmpfs(dir, m.size, m.mount, m.unmount)
 	if err = volume.Mount(ctx); err != nil {
 		return nil, skipWhenUnavailable(fmt.Errorf("mount disk-full volume: %w", err))
 	}
@@ -39,7 +40,7 @@ func (m tmpfsMounter) Mount(
 func skipWhenUnavailable(
 	err error,
 ) error {
-	unavailable := errors.Is(err, fault.ErrMountDenied) || errors.Is(err, fault.ErrFuseUnavailable)
+	unavailable := errors.Is(err, mount.ErrMountDenied) || errors.Is(err, slowfs.ErrFuseUnavailable)
 	if unavailable {
 		return errors.Join(ErrSkipped, err)
 	}

@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -18,7 +18,7 @@ type Config struct {
 	Testdata  string
 	Artifacts stage.Artifacts
 	Resolver  Resolver
-	Start     fault.StartFunc
+	Start     boot.StartFunc
 	DiskFull  Mounter
 	SlowFS    Mounter
 	Launch    Launcher

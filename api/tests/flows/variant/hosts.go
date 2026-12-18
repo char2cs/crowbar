@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -78,7 +78,7 @@ func (l Live) startHost(
 	if err != nil {
 		return Host{}, err
 	}
-	engineHost := fault.NewHost(spec, l.config.Start)
+	engineHost := boot.NewHost(spec, l.config.Start)
 	if err = engineHost.Boot(ctx); err != nil {
 		return Host{}, err
 	}

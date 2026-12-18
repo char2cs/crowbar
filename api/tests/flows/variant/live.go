@@ -16,6 +16,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -92,7 +95,7 @@ func (l Live) assemble(
 		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
 	}
 	spec := l.specFor(home, placement, job.Scenario)
-	host := fault.NewHost(spec, l.config.Start)
+	host := boot.NewHost(spec, l.config.Start)
 	if err = host.Boot(ctx); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -129,7 +132,7 @@ func (l Live) attachShell(
 func (l Live) connect(
 	ctx context.Context,
 	job Job,
-	host *fault.Host,
+	host *boot.Host,
 	home sandbox.Home,
 	placement Placement,
 	stack *cleanups,
@@ -155,8 +158,8 @@ func (l Live) connect(
 	if drop != nil {
 		drop.streams = link
 	}
-	restart := &reopenAfter{fault: fault.NewRestart(host), streams: link}
-	corrupt := &reopenAfter{fault: fault.NewCorruptLedger(host, home.Root), streams: link}
+	restart := &reopenAfter{fault: crash.NewRestart(host), streams: link}
+	corrupt := &reopenAfter{fault: crash.NewCorruptLedger(host, home.Root), streams: link}
 	control := extensionControl{
 		resolver: l.config.Resolver,
 		link:     link,
@@ -176,8 +179,8 @@ func (l Live) connect(
 		Device:     device,
 		Streams:    link,
 		Commands:   cli,
-		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, fault.NewEngineError(locateEngine(host))),
-		Engine:     fault.NewEngineClock(locateEngine(host)),
+		Faults:     fault.NewInjector(crash.NewKill9(host, watch, boot.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, arm.NewEngineError(locateEngine(host))),
+		Engine:     arm.NewEngineClock(locateEngine(host)),
 		Health:     hostHealth{host: host},
 		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control, Approver: control},
 	}, nil
@@ -269,7 +272,7 @@ func (l Live) specFor(
 func (l Live) launchShell(
 	ctx context.Context,
 	job Job,
-	host *fault.Host,
+	host *boot.Host,
 	home sandbox.Home,
 	stack *cleanups,
 ) (
@@ -314,7 +317,7 @@ func jobDirName(
 }
 
 func stopper(
-	host *fault.Host,
+	host *boot.Host,
 ) func(ctx context.Context) error {
 	return host.Stop
 }

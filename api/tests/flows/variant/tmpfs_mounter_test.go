@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
 
@@ -45,7 +45,7 @@ func TestTmpfsMounterFailures(t *testing.T) {
 		skipped  bool
 		wantSent error
 	}{
-		{name: "not permitted skips", output: "mount: permission denied", skipped: true, wantSent: fault.ErrMountDenied},
+		{name: "not permitted skips", output: "mount: permission denied", skipped: true, wantSent: mount.ErrMountDenied},
 		{name: "other failure fails", output: "no such device", wantSent: errBoom},
 	}
 	for _, tc := range tests {

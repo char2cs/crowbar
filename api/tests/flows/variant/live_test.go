@@ -26,7 +26,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -107,7 +108,7 @@ func (r *liveRig) start(
 	_ context.Context,
 	spec engine.Spec,
 ) (
-	started fault.Engine,
+	started boot.Engine,
 	err error,
 ) {
 	r.mu.Lock()
@@ -659,7 +660,7 @@ func TestLiveMountsTheVolumeForItsVariantOnly(t *testing.T) {
 func TestLiveUnavailableVolumeSkipsTheCase(t *testing.T) {
 	rig := newLiveRig(t)
 	cfg := rig.config()
-	cfg.DiskFull = &recordingMounter{err: errors.Join(variant.ErrSkipped, fault.ErrMountDenied)}
+	cfg.DiskFull = &recordingMounter{err: errors.Join(variant.ErrSkipped, mount.ErrMountDenied)}
 	_, err := variant.NewLive(cfg).Open(context.Background(), liveJob(scenario.SurfaceAPI, scenario.VariantDiskFull))
 	require.ErrorIs(t, err, variant.ErrSkipped)
 	require.Empty(t, rig.leftovers())
