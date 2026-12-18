@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -47,7 +47,7 @@ type Extension struct {
 	clock         wallClock
 	reporter      *pool.SlogReporter
 	logger        *slog.Logger
-	spaces        port.SpaceReader
+	spaces        space.SpaceReader
 	ignores       ignoreClearer
 	stop          context.CancelFunc
 	stopped       chan struct{}

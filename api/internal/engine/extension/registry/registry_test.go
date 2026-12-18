@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -66,7 +66,7 @@ func (b *backend) Delete(
 
 func (b *backend) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[registry.Record, domain.ExtensionID]) error,
+	fn func(tx store.StoreTx[registry.Record, domain.ExtensionID]) error,
 ) error {
 	return fn(b)
 }

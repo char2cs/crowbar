@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 var _ decoration.Atomic = (*decoration.GormAtomic)(nil)
@@ -72,7 +72,7 @@ type gormTransactions struct {
 
 func (g gormTransactions) Atomically(
 	ctx context.Context,
-	fn func(tx port.StoreTx[decoration.RevisionRecord, string]) error,
+	fn func(tx store.StoreTx[decoration.RevisionRecord, string]) error,
 ) error {
 	return g.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(g.tx(tx))
@@ -82,7 +82,7 @@ func (g gormTransactions) Atomically(
 func (g gormTransactions) tx(
 	db *gorm.DB,
 ) (
-	tx port.StoreTx[decoration.RevisionRecord, string],
+	tx store.StoreTx[decoration.RevisionRecord, string],
 ) {
 	if g.foreign {
 		return foreignTx{revisionTx{db: db}}

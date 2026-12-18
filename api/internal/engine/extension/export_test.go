@@ -10,7 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -24,7 +25,7 @@ type PathCover interface {
 
 func NewPathCover(
 	grants *registry.Grants,
-	spaces port.SpaceReader,
+	spaces space.SpaceReader,
 ) PathCover {
 	return fsCover{grants: grants, spaces: spaces}
 }
@@ -70,9 +71,9 @@ type IgnoreClearer interface {
 }
 
 func NewIgnoreClearer(
-	spaces port.SpaceReader,
-	lister port.FolderLister,
-	ignore port.IgnoreSetter,
+	spaces space.SpaceReader,
+	lister folder.FolderLister,
+	ignore folder.IgnoreSetter,
 ) IgnoreClearer {
 	return ignoreClearer{spaces: spaces, lister: lister, ignore: ignore}
 }

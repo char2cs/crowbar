@@ -1,4 +1,4 @@
-package port
+package signal
 
 import "github.com/char2cs/crowbar/api/internal/domain/event"
 

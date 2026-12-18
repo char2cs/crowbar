@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 )
 
@@ -54,7 +54,7 @@ func (m *memory) FindByKey(
 
 func (m *memory) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[grant.Book, domain.ExtensionID]) error,
+	fn func(tx store.StoreTx[grant.Book, domain.ExtensionID]) error,
 ) error {
 	snapshot := maps.Clone(m.items)
 	if err := fn(memoryTx{memory: m}); err != nil {

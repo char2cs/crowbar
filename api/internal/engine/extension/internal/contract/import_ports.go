@@ -5,7 +5,8 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 )
 
 type ImportPorts struct {
@@ -21,8 +22,8 @@ type ImportPorts struct {
 	Status      LogStatus
 	Handoff     *MigrationStore
 	Hosts       NetimportHosts
-	Settings    port.SettingReader
-	Emitter     port.Emitter
+	Settings    space.SettingReader
+	Emitter     signal.Emitter
 	EmitAtomic  EmitAtomic
 	Schemas     EventsSchemas
 	Opener      CallsOpener

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
@@ -34,7 +34,7 @@ type unreadableStore struct {
 
 func (s unreadableStore) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[record.Record, domain.ExtensionID]) error,
+	fn func(tx store.StoreTx[record.Record, domain.ExtensionID]) error,
 ) error {
 	return fn(unreadableTx(s))
 }

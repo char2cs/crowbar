@@ -5,7 +5,8 @@ import (
 	"os"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -22,8 +23,8 @@ type Ports struct {
 	Operations OperationPorts
 	Storage    StoragePorts
 	Stores     Stores
-	Spaces     port.SpaceReader
-	Settings   port.SettingReader
-	Emitter    port.Emitter
-	Signals    port.Signaler
+	Spaces     space.SpaceReader
+	Settings   space.SettingReader
+	Emitter    signal.Emitter
+	Signals    signal.Signaler
 }

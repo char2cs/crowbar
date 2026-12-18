@@ -1,4 +1,4 @@
-package port
+package store
 
 type StoreTx[T any, K comparable] = interface {
 	Store[T, K]

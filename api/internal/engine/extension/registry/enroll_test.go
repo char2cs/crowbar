@@ -15,7 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -76,7 +76,7 @@ func (s *shelf) Delete(
 
 func (s *shelf) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[registry.Book, domain.ExtensionID]) error,
+	fn func(tx store.StoreTx[registry.Book, domain.ExtensionID]) error,
 ) error {
 	snapshot := maps.Clone(s.items)
 	if err := fn(shelfTx{shelf: s}); err != nil {

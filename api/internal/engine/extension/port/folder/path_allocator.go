@@ -1,4 +1,4 @@
-package port
+package folder
 
 import (
 	"context"
@@ -7,10 +7,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type BatchWriter interface {
-	Batch(
+type PathAllocator interface {
+	AllocatePath(
 		ctx context.Context,
 		owner domain.ExtensionID,
-		ops []model.StorageOp,
-	) error
+		spaceID string,
+		hint string,
+		retryOf model.FolderKey,
+	) (
+		string,
+		error,
+	)
 }

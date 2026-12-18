@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
@@ -103,7 +103,7 @@ func (b *fakeBackend) Emit(
 
 func (b *fakeBackend) Atomically(
 	ctx context.Context,
-	fn func(tx port.StoreTx[record.Record, domain.ExtensionID]) error,
+	fn func(tx store.StoreTx[record.Record, domain.ExtensionID]) error,
 ) error {
 	rows := map[domain.ExtensionID]record.Record{}
 	for id, row := range b.rows {

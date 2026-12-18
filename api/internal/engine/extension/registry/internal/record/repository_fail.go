@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 func (r *Repository) Fail(
@@ -13,7 +13,7 @@ func (r *Repository) Fail(
 	reason string,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx store.StoreTx[Record, domain.ExtensionID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {

@@ -1,9 +1,11 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
+)
 
 type ConstraintsPorts struct {
 	Store   ConstraintsStore
-	Folders port.FolderLister
+	Folders folder.FolderLister
 	Cover   ConstraintsCover
 }

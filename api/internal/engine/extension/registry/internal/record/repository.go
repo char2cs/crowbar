@@ -8,22 +8,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 const factSource = "extension.registry"
 
 type Repository struct {
-	reads   port.Store[Record, domain.ExtensionID]
-	writes  port.StoreAtomic[Record, domain.ExtensionID]
-	emitter port.Emitter
+	reads   store.Store[Record, domain.ExtensionID]
+	writes  store.StoreAtomic[Record, domain.ExtensionID]
+	emitter signal.Emitter
 	ids     func() string
 }
 
 func NewRepository(
-	reads port.Store[Record, domain.ExtensionID],
-	writes port.StoreAtomic[Record, domain.ExtensionID],
-	emitter port.Emitter,
+	reads store.Store[Record, domain.ExtensionID],
+	writes store.StoreAtomic[Record, domain.ExtensionID],
+	emitter signal.Emitter,
 	ids func() string,
 ) *Repository {
 	return &Repository{reads: reads, writes: writes, emitter: emitter, ids: ids}
@@ -62,7 +63,7 @@ func (r *Repository) Put(
 	next Record,
 ) error {
 	return r.atomically(ctx, next.ID, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx store.StoreTx[Record, domain.ExtensionID],
 	) error {
 		return r.write(ctx, tx, next)
 	})
@@ -74,7 +75,7 @@ func (r *Repository) Change(
 	mutate func(*Record) error,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx store.StoreTx[Record, domain.ExtensionID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -95,7 +96,7 @@ func (r *Repository) Remove(
 	id domain.ExtensionID,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx store.StoreTx[Record, domain.ExtensionID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -123,7 +124,7 @@ func beginUninstall(
 func (r *Repository) atomically(
 	ctx context.Context,
 	id domain.ExtensionID,
-	fn func(tx port.StoreTx[Record, domain.ExtensionID]) error,
+	fn func(tx store.StoreTx[Record, domain.ExtensionID]) error,
 ) error {
 	if err := r.writes.Atomically(ctx, fn); err != nil {
 		return fmt.Errorf("record: write %s: %w", id, err)
@@ -133,7 +134,7 @@ func (r *Repository) atomically(
 
 func (r *Repository) write(
 	ctx context.Context,
-	tx port.StoreTx[Record, domain.ExtensionID],
+	tx store.StoreTx[Record, domain.ExtensionID],
 	next Record,
 ) error {
 	next.Identify(r.ids)
@@ -145,7 +146,7 @@ func (r *Repository) write(
 
 func (r *Repository) announce(
 	ctx context.Context,
-	tx port.StoreTx[Record, domain.ExtensionID],
+	tx store.StoreTx[Record, domain.ExtensionID],
 	id domain.ExtensionID,
 	state State,
 	version Version,

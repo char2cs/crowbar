@@ -1,4 +1,4 @@
-package port
+package folder
 
 import (
 	"context"
@@ -7,15 +7,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type PathAllocator interface {
-	AllocatePath(
+type IgnoreSetter interface {
+	SetIgnorePatterns(
 		ctx context.Context,
 		owner domain.ExtensionID,
 		spaceID string,
-		hint string,
-		retryOf model.FolderKey,
-	) (
-		string,
-		error,
-	)
+		key model.FolderKey,
+		patterns []string,
+	) error
 }

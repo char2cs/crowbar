@@ -1,4 +1,4 @@
-package port
+package thread
 
 import (
 	"context"
@@ -7,12 +7,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type IgnoreSetter interface {
-	SetIgnorePatterns(
+type ThreadReader interface {
+	Get(
+		ctx context.Context,
+		id domain.ThreadID,
+	) (
+		model.ThreadInfo,
+		error,
+	)
+
+	List(
 		ctx context.Context,
 		owner domain.ExtensionID,
 		spaceID string,
-		key model.FolderKey,
-		patterns []string,
-	) error
+		folder model.FolderKey,
+	) (
+		[]model.ThreadInfo,
+		error,
+	)
 }

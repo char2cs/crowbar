@@ -1,4 +1,4 @@
-package port
+package thread
 
 import (
 	"context"
@@ -7,22 +7,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type ThreadReader interface {
-	Get(
-		ctx context.Context,
-		id domain.ThreadID,
-	) (
-		model.ThreadInfo,
-		error,
-	)
-
-	List(
+type ThreadCreator interface {
+	Create(
 		ctx context.Context,
 		owner domain.ExtensionID,
-		spaceID string,
-		folder model.FolderKey,
+		spec model.ThreadSpec,
 	) (
-		[]model.ThreadInfo,
+		domain.ThreadID,
 		error,
 	)
 }

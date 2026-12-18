@@ -1,4 +1,4 @@
-package port
+package storage
 
 import (
 	"context"
@@ -6,22 +6,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type EntryWriter interface {
-	Set(
+type BlobWriter interface {
+	PutBlob(
 		ctx context.Context,
 		owner domain.ExtensionID,
 		key string,
-		value []byte,
-		ifRevision *uint64,
-	) (
-		uint64,
-		error,
-	)
+		data []byte,
+	) error
 
-	Delete(
+	DeleteBlob(
 		ctx context.Context,
 		owner domain.ExtensionID,
 		key string,
-		ifRevision *uint64,
 	) error
 }

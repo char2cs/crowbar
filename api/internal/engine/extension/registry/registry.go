@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
@@ -44,7 +44,7 @@ type Registry struct {
 func New(
 	records Store,
 	grants GrantStore,
-	emitter port.Emitter,
+	emitter signal.Emitter,
 ) *Registry {
 	return &Registry{
 		records:  record.NewRepository(records, records, emitter, uuid.NewString),

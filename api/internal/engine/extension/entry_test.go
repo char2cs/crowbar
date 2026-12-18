@@ -17,7 +17,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
 )
 
 type batchWriter struct{}
@@ -396,7 +402,7 @@ type storeAtomic struct{}
 
 func (storeAtomic) Atomically(
 	_ context.Context,
-	_ func(tx port.StoreTx[extension.Entry, string]) error,
+	_ func(tx store.StoreTx[extension.Entry, string]) error,
 ) error {
 	return nil
 }
@@ -471,32 +477,32 @@ func (threadReader) List(
 }
 
 var (
-	_ port.BatchWriter                          = batchWriter{}
-	_ port.BlobReader                           = blobReader{}
-	_ port.BlobWriter                           = blobWriter{}
-	_ port.Emitter                              = emitter{}
-	_ port.Signaler                             = signaler{}
-	_ port.EntryReader                          = entryReader{}
-	_ port.EntryWriter                          = entryWriter{}
-	_ port.FolderLister                         = folderLister{}
-	_ port.FolderWriter                         = folderWriter{}
-	_ port.IconStore                            = iconStore{}
-	_ port.IgnoreSetter                         = ignoreSetter{}
-	_ port.OperationCancel                      = operationCancel{}
-	_ port.OperationFinisher                    = (*operationFinisher)(nil)
-	_ port.OperationLease                       = operationLease{}
-	_ port.OperationStarter                     = operationStarter{}
-	_ port.PathAllocator                        = pathAllocator{}
-	_ port.SettingReader                        = settingReader{}
-	_ port.SpaceReader                          = spaceReader{}
-	_ port.Store[extension.Entry, string]       = store{}
-	_ port.StoreTx[extension.Entry, string]     = storeTx{}
-	_ port.StoreAtomic[extension.Entry, string] = storeAtomic{}
-	_ port.ThreadCreator                        = threadCreator{}
-	_ port.ThreadDeleter                        = threadDeleter{}
-	_ port.ThreadMover                          = threadMover{}
-	_ port.ThreadPoster                         = threadPoster{}
-	_ port.ThreadReader                         = threadReader{}
+	_ storage.BatchWriter                        = batchWriter{}
+	_ storage.BlobReader                         = blobReader{}
+	_ storage.BlobWriter                         = blobWriter{}
+	_ signal.Emitter                             = emitter{}
+	_ signal.Signaler                            = signaler{}
+	_ storage.EntryReader                        = entryReader{}
+	_ storage.EntryWriter                        = entryWriter{}
+	_ folder.FolderLister                        = folderLister{}
+	_ folder.FolderWriter                        = folderWriter{}
+	_ folder.IconStore                           = iconStore{}
+	_ folder.IgnoreSetter                        = ignoreSetter{}
+	_ operation.OperationCancel                  = operationCancel{}
+	_ operation.OperationFinisher                = (*operationFinisher)(nil)
+	_ operation.OperationLease                   = operationLease{}
+	_ operation.OperationStarter                 = operationStarter{}
+	_ folder.PathAllocator                       = pathAllocator{}
+	_ space.SettingReader                        = settingReader{}
+	_ space.SpaceReader                          = spaceReader{}
+	_ store.Store[extension.Entry, string]       = store{}
+	_ store.StoreTx[extension.Entry, string]     = storeTx{}
+	_ store.StoreAtomic[extension.Entry, string] = storeAtomic{}
+	_ thread.ThreadCreator                       = threadCreator{}
+	_ thread.ThreadDeleter                       = threadDeleter{}
+	_ thread.ThreadMover                         = threadMover{}
+	_ thread.ThreadPoster                        = threadPoster{}
+	_ thread.ThreadReader                        = threadReader{}
 )
 
 func TestRootAliasesAreIdenticalToModelTypes(t *testing.T) {

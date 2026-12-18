@@ -34,7 +34,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -131,7 +131,7 @@ func (m *memory[T, K]) Delete(
 
 func (m *memory[T, K]) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[T, K]) error,
+	fn func(tx store.StoreTx[T, K]) error,
 ) error {
 	return fn(memoryTx[T, K]{m})
 }
@@ -193,7 +193,7 @@ type gormTransactions struct {
 
 func (g gormTransactions) Atomically(
 	ctx context.Context,
-	fn func(tx port.StoreTx[extension.RevisionRecord, string]) error,
+	fn func(tx store.StoreTx[extension.RevisionRecord, string]) error,
 ) error {
 	return g.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(revisionTx{db: tx})

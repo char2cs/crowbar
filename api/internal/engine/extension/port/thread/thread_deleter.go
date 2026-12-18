@@ -1,4 +1,4 @@
-package port
+package thread
 
 import (
 	"context"
@@ -6,10 +6,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type ThreadPoster interface {
-	Post(
+type ThreadDeleter interface {
+	Delete(
 		ctx context.Context,
 		id domain.ThreadID,
-		text string,
 	) error
 }
