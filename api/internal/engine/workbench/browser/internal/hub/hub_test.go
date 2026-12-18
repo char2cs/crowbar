@@ -1,12 +1,12 @@
-package browser_test
+package hub_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/contract"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCall_TabRoutesToTheWindowThatOwnsIt(t *testing.T) {
@@ -68,7 +68,7 @@ func TestCall_ForeignOrUnknownTabIsRefusedBeforeAnySend(t *testing.T) {
 			before := peer.sent()
 
 			_, err := bridge.Do(context.Background(), "chatA", "eval", tc.tabID, nil)
-			require.ErrorIs(t, err, browser.ErrUnknownTab)
+			require.ErrorIs(t, err, contract.ErrUnknownTab)
 			require.Equal(t, before, peer.sent(), "a rejected call must never reach the desktop")
 		})
 	}

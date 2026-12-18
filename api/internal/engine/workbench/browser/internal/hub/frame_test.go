@@ -1,4 +1,4 @@
-package browser_test
+package hub_test
 
 import (
 	"testing"

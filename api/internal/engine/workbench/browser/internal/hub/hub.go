@@ -1,4 +1,4 @@
-package browser
+package hub
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/contract"
 )
 
 const callCap = 60 * time.Second
@@ -20,8 +22,8 @@ type hub struct {
 	after       func(time.Duration) <-chan time.Time
 }
 
-func (h *hub) Attach(peer Peer) (
-	session Session,
+func (h *hub) Attach(peer contract.Peer) (
+	session contract.Session,
 ) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -69,7 +71,7 @@ func (h *hub) Do(
 	h.track(id, call)
 	defer h.forget(id)
 	if sendErr := attached.peer.Send(payload); sendErr != nil {
-		return nil, fmt.Errorf("browser: send %s: %w: %w", op, sendErr, ErrNoDesktop)
+		return nil, fmt.Errorf("browser: send %s: %w: %w", op, sendErr, contract.ErrNoDesktop)
 	}
 	return h.await(ctx, op, call.replies)
 }
@@ -128,7 +130,7 @@ func (h *hub) tabOwner(
 			return attached, nil
 		}
 	}
-	return nil, ErrUnknownTab
+	return nil, contract.ErrUnknownTab
 }
 
 func (h *hub) defaultOwner(threadID string) (
@@ -136,7 +138,7 @@ func (h *hub) defaultOwner(threadID string) (
 	err error,
 ) {
 	if len(h.attachments) == 0 {
-		return nil, ErrNoDesktop
+		return nil, contract.ErrNoDesktop
 	}
 	for _, attached := range h.attachments {
 		if len(attached.tabsOf(threadID)) > 0 {
@@ -200,4 +202,15 @@ func (h *hub) release(
 		}
 	}
 	return orphaned
+}
+
+func New(
+	after func(time.Duration) <-chan time.Time,
+) (
+	bridge contract.Bridge,
+) {
+	return &hub{
+		pending: map[string]pendingCall{},
+		after:   after,
+	}
 }

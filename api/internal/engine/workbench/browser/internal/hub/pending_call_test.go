@@ -1,13 +1,13 @@
-package browser_test
+package hub_test
 
 import (
 	"context"
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/hub"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
+	"github.com/stretchr/testify/require"
 )
 
 const expectedCap = 60 * time.Second
@@ -26,7 +26,7 @@ func TestCall_NoAnswerWithinTheCapEndsWithDeadline(t *testing.T) {
 	var waited time.Duration
 	expired := make(chan time.Time, 1)
 	expired <- time.Time{}
-	bridge := browser.NewWithTimer(func(d time.Duration) <-chan time.Time {
+	bridge := hub.New(func(d time.Duration) <-chan time.Time {
 		waited = d
 		return expired
 	})

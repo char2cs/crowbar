@@ -1,4 +1,4 @@
-package browser_test
+package hub_test
 
 import (
 	"context"
@@ -7,9 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/hub"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
+	"github.com/stretchr/testify/require"
 )
 
 type fakePeer struct {
@@ -48,12 +49,12 @@ func neverFires(time.Duration) <-chan time.Time {
 	return make(chan time.Time)
 }
 
-func newBridge() browser.Bridge {
-	return browser.NewWithTimer(neverFires)
+func newBridge() contract.Bridge {
+	return hub.New(neverFires)
 }
 
-func attach(bridge browser.Bridge) (
-	session browser.Session,
+func attach(bridge contract.Bridge) (
+	session contract.Session,
 	peer *fakePeer,
 ) {
 	peer = &fakePeer{}
@@ -81,7 +82,7 @@ func tabsFrame(
 
 func replyWith(
 	t *testing.T,
-	attached browser.Session,
+	attached contract.Session,
 	body map[string]any,
 ) func(map[string]any) {
 	t.Helper()
@@ -96,7 +97,7 @@ func replyWith(
 
 func answerOK(
 	t *testing.T,
-	attached browser.Session,
+	attached contract.Session,
 	result string,
 ) func(map[string]any) {
 	t.Helper()
@@ -105,7 +106,7 @@ func answerOK(
 
 func answerErr(
 	t *testing.T,
-	attached browser.Session,
+	attached contract.Session,
 	text string,
 ) func(map[string]any) {
 	t.Helper()
@@ -123,7 +124,7 @@ func TestClose_FailsPendingCallsAndForgetsTabs(t *testing.T) {
 	peer.onSend = func(map[string]any) { attached.Close() }
 
 	_, err := bridge.Do(context.Background(), "chat1", "eval", "a", nil)
-	require.ErrorIs(t, err, browser.ErrNoDesktop)
+	require.ErrorIs(t, err, contract.ErrNoDesktop)
 	require.JSONEq(t, `[]`, string(bridge.Tabs("chat1")))
 }
 
@@ -133,7 +134,7 @@ func TestClose_LastPeerLeavesNoDesktopToRouteTo(t *testing.T) {
 	attached.Close()
 
 	_, err := bridge.Do(context.Background(), "chat1", "open", "", nil)
-	require.ErrorIs(t, err, browser.ErrNoDesktop)
+	require.ErrorIs(t, err, contract.ErrNoDesktop)
 }
 
 func TestReceive_AnotherPeersAnswerDoesNotSettleTheCall(t *testing.T) {

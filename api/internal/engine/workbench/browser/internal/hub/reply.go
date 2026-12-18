@@ -1,4 +1,4 @@
-package browser
+package hub
 
 import (
 	"encoding/json"

@@ -1,10 +1,14 @@
-package browser
+package hub
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/contract"
+)
 
 type attachment struct {
 	hub  *hub
-	peer Peer
+	peer contract.Peer
 	tabs map[string]tab
 }
 
@@ -23,7 +27,7 @@ func (a *attachment) Receive(raw []byte) {
 
 func (a *attachment) Close() {
 	for _, call := range a.hub.release(a) {
-		call.deliver(reply{err: ErrNoDesktop})
+		call.deliver(reply{err: contract.ErrNoDesktop})
 	}
 }
 
