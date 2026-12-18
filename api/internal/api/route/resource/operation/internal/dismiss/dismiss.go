@@ -1,4 +1,4 @@
-package operation
+package dismiss
 
 import (
 	"github.com/gin-gonic/gin"
@@ -7,13 +7,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
-func cancel(
-	controller Controller,
+const (
+	path    = "/operations/:id"
+	idParam = "id"
+)
+
+func Register(
+	guarded *gin.RouterGroup,
+	dismisser Dismisser,
+) {
+	guarded.DELETE(path, handler(dismisser))
+}
+
+func handler(
+	dismisser Dismisser,
 ) (
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		op, err := controller.Cancel(c.Request.Context(), c.Param(idParam))
+		op, err := dismisser.Dismiss(c.Request.Context(), c.Param(idParam))
 		if err != nil {
 			response.Fail(c, err)
 			return

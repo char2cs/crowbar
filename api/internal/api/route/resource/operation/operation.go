@@ -2,12 +2,13 @@ package operation
 
 import (
 	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/operation/internal/cancel"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/operation/internal/dismiss"
 )
 
 const (
 	pathOperations = "/operations"
-	pathOperation  = "/operations/:id"
-	pathCancel     = "/operations/:id/cancel"
 	pathRetry      = "/operations/:id/retry"
 	idParam        = "id"
 )
@@ -19,7 +20,7 @@ func Register(
 	dismisser Dismisser,
 ) {
 	guarded.GET(pathOperations, list(reader))
-	guarded.POST(pathCancel, cancel(controller))
+	cancel.Register(guarded, controller)
 	guarded.POST(pathRetry, retry(reader, controller))
-	guarded.DELETE(pathOperation, dismiss(dismisser))
+	dismiss.Register(guarded, dismisser)
 }
