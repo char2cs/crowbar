@@ -28,7 +28,7 @@ func openWasm(
 	shut closer,
 	err error,
 ) {
-	in.wasm, err = runtime.New(ctx, runtime.Config{
+	engine, err := runtime.New(ctx, runtime.Config{
 		CacheDir:       filepath.Join(e.home.Root(), wasmCacheDir),
 		Version:        e.version,
 		MemoryBudget:   memory.GlobalLimit,
@@ -40,6 +40,6 @@ func openWasm(
 	if err != nil {
 		return layers{}, nil, fmt.Errorf("runtime: %w", err)
 	}
-	wasm := in.wasm
-	return in, wasm.Close, nil
+	in.wasm = engine
+	return in, engine.Close, nil
 }

@@ -30,7 +30,7 @@ func New(
 	ctx context.Context,
 	config Config,
 ) (
-	engine Engine,
+	engine *Engine,
 	err error,
 ) {
 	engine, err = open(ctx, config)

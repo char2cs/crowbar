@@ -13,8 +13,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/compilecache"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
@@ -29,20 +29,11 @@ const (
 	nativeDir     = "native"
 )
 
-type wacogo struct {
-	config Config
-	engine *partite.Engine
-	loader loader.Loader
-	cache  compilecache.Cache
-	memory memory.Budget
-	native wazero.CompilationCache
-}
-
 func open(
 	ctx context.Context,
 	config Config,
 ) (
-	runtime *wacogo,
+	runtime *Engine,
 	err error,
 ) {
 	native, err := wazero.NewCompilationCacheWithDir(filepath.Join(config.CacheDir, nativeDir))
@@ -56,7 +47,7 @@ func open(
 		err = errors.Join(err, engine.Close(ctx), native.Close(ctx))
 		return nil, fmt.Errorf(loaderFailure, err)
 	}
-	return &wacogo{
+	return &Engine{
 		config: config,
 		engine: engine,
 		loader: linker,
@@ -66,18 +57,18 @@ func open(
 	}, nil
 }
 
-func (runtime *wacogo) Close(ctx context.Context) (err error) {
+func (runtime *Engine) Close(ctx context.Context) (err error) {
 	return errors.Join(runtime.loader.Close(ctx), runtime.engine.Close(ctx), runtime.native.Close(ctx))
 }
 
-func (runtime *wacogo) CacheEntries() (
+func (runtime *Engine) CacheEntries() (
 	count int,
 	err error,
 ) {
 	return runtime.cache.Entries()
 }
 
-func (runtime *wacogo) Compile(
+func (runtime *Engine) Compile(
 	ctx context.Context,
 	wasm []byte,
 ) (
@@ -103,7 +94,7 @@ func (runtime *wacogo) Compile(
 	return module, nil
 }
 
-func (runtime *wacogo) Instantiate(
+func (runtime *Engine) Instantiate(
 	ctx context.Context,
 	module loader.Module,
 	imports wit.Imports,

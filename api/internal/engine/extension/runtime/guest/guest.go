@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 )
 
@@ -26,7 +26,7 @@ func New(
 	return &guest{inner: inner, budget: meter, limits: limits, account: account}
 }
 
-func (g *guest) Call(
+func (instance *guest) Call(
 	ctx context.Context,
 	export string,
 	args ...any,
@@ -34,8 +34,8 @@ func (g *guest) Call(
 	results []any,
 	err error,
 ) {
-	err = g.budget.Run(ctx, g.limits, func(callCtx context.Context) (callErr error) {
-		results, callErr = g.inner.Call(callCtx, export, args...)
+	err = instance.budget.Run(ctx, instance.limits, func(callCtx context.Context) (callErr error) {
+		results, callErr = instance.inner.Call(callCtx, export, args...)
 		return callErr
 	})
 	if err != nil {
@@ -44,12 +44,12 @@ func (g *guest) Call(
 	return results, nil
 }
 
-func (g *guest) Usage() (usage Usage) {
-	return Usage{Held: g.inner.Held(), Memory: g.account.Used()}
+func (instance *guest) Usage() (usage Usage) {
+	return Usage{Held: instance.inner.Held(), Memory: instance.account.Used()}
 }
 
-func (g *guest) Close(ctx context.Context) (err error) {
-	err = g.inner.Close(ctx)
-	g.account.Close()
+func (instance *guest) Close(ctx context.Context) (err error) {
+	err = instance.inner.Close(ctx)
+	instance.account.Close()
 	return err
 }

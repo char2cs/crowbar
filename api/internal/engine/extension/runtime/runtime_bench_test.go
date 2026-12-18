@@ -145,7 +145,7 @@ func benchRuntime(
 	tb testing.TB,
 	cacheDir string,
 ) (
-	engine runtime.Engine,
+	engine *runtime.Engine,
 ) {
 	tb.Helper()
 	engine, err := runtime.New(ctx, benchConfig(cacheDir, memory.GlobalLimit))
