@@ -7,10 +7,9 @@ import (
 )
 
 type DueBus interface {
-	Subscribe(
+	Follow(
 		ctx context.Context,
 		subscriber string,
-		from map[string]int64,
 		handler func(ctx context.Context, fact event.Fact) error,
 	) error
 }

@@ -40,6 +40,7 @@ var (
 type Bus struct {
 	bridge  *bridge
 	log     *buslog.Log
+	cursors port.Log
 	relay   *outbox.Relay
 	live    *fanout.Registry
 	gauge   *signal.Gauge
@@ -74,6 +75,7 @@ func New(
 	bus = &Bus{
 		bridge:  link,
 		log:     busLog,
+		cursors: log,
 		relay:   outbox.New(link, link, sources),
 		live:    live,
 		gauge:   gauge,
@@ -148,6 +150,35 @@ func (b *Bus) Subscribe(
 	from map[string]int64,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
+	return b.subscribe(ctx, subscriber, from, false, handler)
+}
+
+func (b *Bus) Follow(
+	ctx context.Context,
+	subscriber string,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
+	if subscriber == "" {
+		return fmt.Errorf("bus: follow: subscriber name: %w", problem.ErrInvalidArgument)
+	}
+	from := make(map[string]int64, len(b.sources))
+	for _, source := range b.sources {
+		seq, err := b.cursors.Cursor(ctx, subscriber, source)
+		if err != nil {
+			return fmt.Errorf("bus: follow %s: %w", subscriber, err)
+		}
+		from[source] = seq
+	}
+	return b.subscribe(ctx, subscriber, from, true, handler)
+}
+
+func (b *Bus) subscribe(
+	ctx context.Context,
+	subscriber string,
+	from map[string]int64,
+	durable bool,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
 	if subscriber == "" {
 		return fmt.Errorf("bus: subscribe: subscriber name: %w", problem.ErrInvalidArgument)
 	}
@@ -155,7 +186,7 @@ func (b *Bus) Subscribe(
 	if err != nil {
 		return fmt.Errorf("bus: subscribe %s: %w", subscriber, err)
 	}
-	sub := newSubscription(subscriber, from, feed, b, handler)
+	sub := newSubscription(subscriber, from, durable, feed, b, handler)
 	run := func(subCtx context.Context) error {
 		defer feed.Close()
 		return sub.run(subCtx)

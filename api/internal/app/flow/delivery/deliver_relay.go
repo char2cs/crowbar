@@ -47,7 +47,7 @@ func NewDeliverRelay(
 func (r *DeliverRelay) Start(
 	ctx context.Context,
 ) error {
-	if err := r.bus.Subscribe(ctx, rosterSubscriber, map[string]int64{}, r.onLifecycle); err != nil {
+	if err := r.bus.Follow(ctx, rosterSubscriber, r.onLifecycle); err != nil {
 		return fmt.Errorf("delivery: subscribe roster: %w", err)
 	}
 	return r.sync(ctx)
@@ -97,7 +97,7 @@ func (r *DeliverRelay) ensure(
 		return nil
 	}
 	subCtx, cancel := context.WithCancel(ctx)
-	if err := r.bus.Subscribe(subCtx, subscriberPrefix+id.String(), map[string]int64{}, r.handler(id)); err != nil {
+	if err := r.bus.Follow(subCtx, subscriberPrefix+id.String(), r.handler(id)); err != nil {
 		cancel()
 		return fmt.Errorf("delivery: subscribe %s: %w", id, err)
 	}

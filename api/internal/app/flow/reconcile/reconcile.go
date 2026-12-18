@@ -73,7 +73,7 @@ func New(
 func (r *Reconcile) Start(
 	ctx context.Context,
 ) error {
-	if err := r.bus.Subscribe(ctx, subscriber, map[string]int64{}, r.handle); err != nil {
+	if err := r.bus.Follow(ctx, subscriber, r.handle); err != nil {
 		return fmt.Errorf("reconcile: subscribe: %w", err)
 	}
 	return nil

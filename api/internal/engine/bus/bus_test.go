@@ -29,6 +29,7 @@ type store struct {
 	mu      sync.Mutex
 	facts   map[string][]port.Fact
 	floor   map[string]int64
+	cursors map[string]int64
 	readErr error
 	letters chan port.Letter
 }
@@ -37,6 +38,7 @@ func newStore() *store {
 	return &store{
 		facts:   map[string][]port.Fact{},
 		floor:   map[string]int64{},
+		cursors: map[string]int64{},
 		letters: make(chan port.Letter, 16),
 	}
 }
@@ -79,6 +81,32 @@ func (s *store) ReadFrom(
 		}
 	}
 	return facts, nil
+}
+
+func (s *store) Advance(
+	_ context.Context,
+	subscriber string,
+	source string,
+	seq int64,
+) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := subscriber + "/" + source
+	s.cursors[key] = max(s.cursors[key], seq)
+	return nil
+}
+
+func (s *store) Cursor(
+	_ context.Context,
+	subscriber string,
+	source string,
+) (
+	seq int64,
+	err error,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cursors[subscriber+"/"+source], nil
 }
 
 func (s *store) failReads() {

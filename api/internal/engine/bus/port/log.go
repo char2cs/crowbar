@@ -19,6 +19,20 @@ type Log interface {
 		facts []Fact,
 		err error,
 	)
+	Advance(
+		ctx context.Context,
+		subscriber string,
+		source string,
+		seq int64,
+	) error
+	Cursor(
+		ctx context.Context,
+		subscriber string,
+		source string,
+	) (
+		seq int64,
+		err error,
+	)
 	Retain(
 		ctx context.Context,
 		now time.Time,

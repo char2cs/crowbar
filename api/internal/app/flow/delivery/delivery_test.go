@@ -145,10 +145,9 @@ type fakeBus struct {
 	err     error
 }
 
-func (f *fakeBus) Subscribe(
+func (f *fakeBus) Follow(
 	_ context.Context,
 	_ string,
-	_ map[string]int64,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
 	f.handler = handler

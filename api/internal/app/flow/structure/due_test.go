@@ -35,10 +35,9 @@ type dueBus struct {
 	err     error
 }
 
-func (b *dueBus) Subscribe(
+func (b *dueBus) Follow(
 	_ context.Context,
 	_ string,
-	_ map[string]int64,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
 	b.handler = handler

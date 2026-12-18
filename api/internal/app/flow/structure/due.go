@@ -59,7 +59,7 @@ func NewDue(
 func (d *Due) Start(
 	ctx context.Context,
 ) error {
-	if err := d.bus.Subscribe(ctx, dueSubscriber, map[string]int64{}, d.handle); err != nil {
+	if err := d.bus.Follow(ctx, dueSubscriber, d.handle); err != nil {
 		return fmt.Errorf("structure: due: subscribe: %w", err)
 	}
 	return nil

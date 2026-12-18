@@ -30,7 +30,6 @@ const (
 
 type subscription struct {
 	done    <-chan struct{}
-	from    map[string]int64
 	handler func(ctx context.Context, fact event.Fact) error
 }
 
@@ -39,10 +38,9 @@ type deliverBus struct {
 	err           error
 }
 
-func (b *deliverBus) Subscribe(
+func (b *deliverBus) Follow(
 	ctx context.Context,
 	subscriber string,
-	from map[string]int64,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
 	if b.err != nil {
@@ -51,7 +49,7 @@ func (b *deliverBus) Subscribe(
 	if b.subscriptions == nil {
 		b.subscriptions = map[string]subscription{}
 	}
-	b.subscriptions[subscriber] = subscription{done: ctx.Done(), from: from, handler: handler}
+	b.subscriptions[subscriber] = subscription{done: ctx.Done(), handler: handler}
 	return nil
 }
 
@@ -225,15 +223,6 @@ func (b *deliverBus) live(
 	}
 }
 
-func (b *deliverBus) fromStart() bool {
-	for _, held := range b.subscriptions {
-		if len(held.from) != 0 {
-			return false
-		}
-	}
-	return true
-}
-
 func TestDeliverRelayStart(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {
@@ -244,7 +233,7 @@ func TestDeliverRelayStart(t *testing.T) {
 		wantErr   error
 	}{
 		{
-			name:      "subscribes the roster listener and every subscribing extension from the start",
+			name:      "subscribes the roster listener and every subscribing extension",
 			ids:       []domain.ExtensionID{gitID, otherID},
 			wantNames: []string{rosterName, gitName, otherName},
 		},
@@ -268,7 +257,6 @@ func TestDeliverRelayStart(t *testing.T) {
 			err := rig.relay.Start(t.Context())
 
 			require.ErrorIs(t, err, tc.wantErr)
-			assert.True(t, rig.bus.fromStart())
 			assert.ElementsMatch(t, tc.wantNames, rig.bus.names())
 		})
 	}

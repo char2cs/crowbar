@@ -14,6 +14,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
+func ignoreSettled(
+	_ context.Context,
+	_ string,
+) {
+}
+
 func keyA() partition.Key {
 	return partition.Key{Subscriber: "git", Target: "folder-a"}
 }
@@ -84,6 +90,7 @@ type running struct {
 	cancel   context.CancelFunc
 	done     chan error
 	inFlight *atomic.Int64
+	settled  chan string
 }
 
 func start(
@@ -106,12 +113,19 @@ func start(
 		defer inFlight.Add(-1)
 		return handler(ctx, key, id)
 	}
-	d := partition.NewDispatcher(tracked, sink, clock, signal.NewGauge())
+	settled := make(chan string, 16)
+	d := partition.NewDispatcher(
+		tracked,
+		sink,
+		func(_ context.Context, id string) { settled <- id },
+		clock,
+		signal.NewGauge(),
+	)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- d.Run(ctx) }()
 	t.Cleanup(cancel)
-	return d, running{cancel: cancel, done: done, inFlight: &inFlight}
+	return d, running{cancel: cancel, done: done, inFlight: &inFlight, settled: settled}
 }
 
 func (r running) stop(
@@ -251,7 +265,7 @@ func TestDispatcherReturnsSinkFailure(t *testing.T) {
 	) partition.Outcome {
 		return partition.Failed
 	}
-	d := partition.NewDispatcher(handler, sink, clock, signal.NewGauge())
+	d := partition.NewDispatcher(handler, sink, ignoreSettled, clock, signal.NewGauge())
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	done := make(chan error, 1)
@@ -264,4 +278,28 @@ func TestDispatcherReturnsSinkFailure(t *testing.T) {
 	}
 
 	require.ErrorIs(t, <-done, errSink)
+}
+
+func TestDispatcherSettlesAcknowledgedAndBuriedEventsOnly(t *testing.T) {
+	clock := newFakeClock()
+	handler := func(
+		_ context.Context,
+		_ partition.Key,
+		id string,
+	) partition.Outcome {
+		if id == "bad" {
+			return partition.Failed
+		}
+		return partition.Acknowledged
+	}
+	sink := newSink()
+	d, run := start(t, handler, sink, clock)
+
+	d.Submit(keyA(), "ok")
+	d.Submit(keyB(), "bad")
+	fireAll(t, clock, []time.Duration{time.Second, 5 * time.Second, 30 * time.Second, 5 * time.Minute})
+
+	require.Equal(t, "bad", (<-sink.dead).id)
+	require.ElementsMatch(t, []string{"ok", "bad"}, []string{<-run.settled, <-run.settled})
+	run.stop(t)
 }

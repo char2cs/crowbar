@@ -23,6 +23,9 @@ const catchUpRetry = time.Second
 type subscription struct {
 	name       string
 	seen       map[string]int64
+	progress   *progress
+	cursors    port.Log
+	durable    bool
 	sources    []string
 	log        *buslog.Log
 	gauge      *signal.Gauge
@@ -34,22 +37,27 @@ type subscription struct {
 func newSubscription(
 	name string,
 	from map[string]int64,
+	durable bool,
 	feed *fanout.Subscriber,
 	b *Bus,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) *subscription {
 	seen := make(map[string]int64, len(from))
 	maps.Copy(seen, from)
-	return &subscription{
-		name:       name,
-		seen:       seen,
-		sources:    b.sources,
-		log:        b.log,
-		gauge:      b.gauge,
-		clock:      b.clock,
-		feed:       feed,
-		dispatcher: partition.NewDispatcher(outcomeOf(handler), b.bridge, b.clock, b.gauge),
+	sub := &subscription{
+		name:     name,
+		seen:     seen,
+		progress: newProgress(from),
+		cursors:  b.cursors,
+		durable:  durable,
+		sources:  b.sources,
+		log:      b.log,
+		gauge:    b.gauge,
+		clock:    b.clock,
+		feed:     feed,
 	}
+	sub.dispatcher = partition.NewDispatcher(outcomeOf(handler), b.bridge, sub.settle, b.clock, b.gauge)
+	return sub
 }
 
 func (s *subscription) run(
@@ -124,6 +132,7 @@ func (s *subscription) catchUpSource(
 			return err
 		}
 		advanced := batch.Next > s.seen[source]
+		s.skipTo(ctx, source, batch.Next)
 		s.seen[source] = max(s.seen[source], batch.Next)
 		if !advanced {
 			return nil
@@ -184,6 +193,9 @@ func (s *subscription) accept(
 func (s *subscription) submit(
 	fact event.Fact,
 ) {
+	if s.durable && fact.Seq > 0 {
+		s.progress.submit(fact.Source, fact.Seq)
+	}
 	s.dispatcher.Submit(partition.Key{Subscriber: s.name, Target: fact.Target}, fact)
 }
 
@@ -200,5 +212,40 @@ func outcomeOf(
 			return partition.Acknowledged
 		}
 		return partition.Failed
+	}
+}
+
+func (s *subscription) settle(
+	ctx context.Context,
+	fact event.Fact,
+) {
+	if !s.durable || fact.Seq == 0 {
+		return
+	}
+	if cursor, moved := s.progress.settle(fact.Source, fact.Seq); moved {
+		s.persist(ctx, fact.Source, cursor)
+	}
+}
+
+func (s *subscription) skipTo(
+	ctx context.Context,
+	source string,
+	next int64,
+) {
+	if !s.durable {
+		return
+	}
+	if cursor, moved := s.progress.skip(source, next); moved {
+		s.persist(ctx, source, cursor)
+	}
+}
+
+func (s *subscription) persist(
+	ctx context.Context,
+	source string,
+	seq int64,
+) {
+	if err := s.cursors.Advance(ctx, s.name, source, seq); err != nil {
+		slog.ErrorContext(ctx, "bus: advance cursor", "subscriber", s.name, "source", source, "err", err)
 	}
 }

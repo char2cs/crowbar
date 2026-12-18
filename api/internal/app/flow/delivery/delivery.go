@@ -44,7 +44,7 @@ func New(
 func (d *Delivery) Start(
 	ctx context.Context,
 ) error {
-	if err := d.bus.Subscribe(ctx, subscriber, map[string]int64{}, d.handle); err != nil {
+	if err := d.bus.Follow(ctx, subscriber, d.handle); err != nil {
 		return fmt.Errorf("delivery: subscribe: %w", err)
 	}
 	return d.syncAll(ctx, everyFolder)

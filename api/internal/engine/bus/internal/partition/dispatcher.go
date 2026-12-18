@@ -12,6 +12,7 @@ import (
 type Dispatcher[E any] struct {
 	handler Handler[E]
 	sink    Sink[E]
+	settled func(ctx context.Context, event E)
 	clock   Clock
 	gauge   *signal.Gauge
 	queues  *queues[E]
@@ -20,12 +21,14 @@ type Dispatcher[E any] struct {
 func NewDispatcher[E any](
 	handler Handler[E],
 	sink Sink[E],
+	settled func(ctx context.Context, event E),
 	clock Clock,
 	gauge *signal.Gauge,
 ) *Dispatcher[E] {
 	return &Dispatcher[E]{
 		handler: handler,
 		sink:    sink,
+		settled: settled,
 		clock:   clock,
 		gauge:   gauge,
 		queues:  newQueues[E](gauge),
@@ -98,6 +101,9 @@ func (d *Dispatcher[E]) drain(
 			return nil
 		}
 		err := d.deliver(ctx, key, event)
+		if err == nil {
+			d.settled(ctx, event)
+		}
 		d.gauge.End(1)
 		if err != nil {
 			return err
