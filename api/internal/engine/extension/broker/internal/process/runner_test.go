@@ -2,14 +2,16 @@ package process_test
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-
-	"github.com/stretchr/testify/require"
-
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/stretchr/testify/require"
 )
 
 type outputCase struct {
@@ -92,4 +94,276 @@ func runWithArgument(
 	require.NoError(t, err)
 	require.Zero(t, code)
 	proc.Drop()
+}
+
+func TestDefaultLimits(t *testing.T) {
+	limits := process.DefaultLimits()
+	require.Equal(t, 4, limits.PerOwner)
+	require.Equal(t, 16, limits.Total)
+	require.Equal(t, 1<<20, limits.ChildBuffer)
+	require.Equal(t, 8<<20, limits.CallOutput)
+	require.Equal(t, 10*time.Minute, limits.DefaultTimeout)
+	require.Equal(t, 30*time.Minute, limits.MaxTimeout)
+	require.Equal(t, 5*time.Second, limits.Grace)
+	require.Equal(t, 10*time.Second, limits.DrainWait)
+}
+
+func TestRunCapsTheTimeout(t *testing.T) {
+	tests := []struct {
+		name      string
+		requested time.Duration
+	}{
+		{name: "default", requested: 0},
+		{name: "above the cap", requested: time.Hour},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			limits := testLimits()
+			limits.DefaultTimeout, limits.MaxTimeout = queueDeadline, queueDeadline
+			fx := newFixture(t, limits)
+			spec := fx.shell(ownerA, holdScript, newGate(t))
+			spec.Timeout = tt.requested
+			proc := fx.run(t, spec)
+			_, err := proc.Wait(context.Background())
+			require.ErrorIs(t, err, model.ErrTimeout)
+		})
+	}
+}
+
+type dirCase struct {
+	name    string
+	dir     string
+	roots   []string
+	want    error
+	wantPwd string
+}
+
+func checkDir(
+	t *testing.T,
+	fx fixture,
+	tt dirCase,
+) {
+	t.Helper()
+	spec := fx.shell(ownerA, `pwd -P`)
+	spec.Dir, spec.Roots = tt.dir, tt.roots
+	proc, err := fx.runner.Run(context.Background(), spec)
+	require.ErrorIs(t, err, tt.want)
+	if tt.want != nil {
+		return
+	}
+	t.Cleanup(proc.Drop)
+	require.Equal(t, tt.wantPwd+"\n", collect(t, proc).stdout)
+}
+
+func TestRunWorkingDirectory(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	inside := filepath.Join(fx.dir, "inside")
+	require.NoError(t, os.Mkdir(inside, 0o755))
+	sibling := fx.dir + "x"
+	require.NoError(t, os.Mkdir(sibling, 0o755))
+	t.Cleanup(func() { require.NoError(t, os.Remove(sibling)) })
+	outside, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	link := filepath.Join(fx.dir, "link")
+	require.NoError(t, os.Symlink(outside, link))
+	tests := []dirCase{
+		{name: "root itself", dir: fx.dir, roots: []string{fx.dir}, wantPwd: fx.dir},
+		{name: "below the root", dir: inside, roots: []string{fx.dir}, wantPwd: inside},
+		{name: "second root", dir: outside, roots: []string{fx.dir, outside}, wantPwd: outside},
+		{name: "relative", dir: "inside", roots: []string{fx.dir}, want: model.ErrWorkdirNotAbsolute},
+		{name: "outside every root", dir: outside, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
+		{name: "symlink out of the root", dir: link, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
+		{name: "no roots", dir: fx.dir, want: model.ErrWorkdirOutsideRoots},
+		{name: "sibling with the same prefix", dir: sibling, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { checkDir(t, fx, tt) })
+	}
+}
+
+func TestRunEnvironment(t *testing.T) {
+	tests := []struct {
+		name   string
+		passed []string
+		want   string
+	}{
+		{name: "inherited kept and crowbar variables removed", want: "1||"},
+		{name: "passed variable added", passed: []string{"A=x"}, want: "1||x"},
+		{name: "passed variable overrides inherited", passed: []string{"KEEP=2"}, want: "2||"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fx := newFixture(t, testLimits(), inheritedPair, "CROWBAR_RUNNER_TOKEN=secret")
+			spec := fx.shell(ownerA, `printf '%s|%s|%s' "$KEEP" "$CROWBAR_RUNNER_TOKEN" "$A"`)
+			spec.Env = tt.passed
+			require.Equal(t, tt.want, collect(t, fx.run(t, spec)).stdout)
+		})
+	}
+}
+
+func TestRunPathIncludesTheProgramDirectory(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	proc := fx.run(t, fx.shell(ownerA, `printf '%s' "$PATH"`))
+	require.Contains(t, collect(t, proc).stdout, "/")
+}
+
+func slotLimits(
+	perOwner int,
+	total int,
+) (
+	limits brokermodel.Limits,
+) {
+	limits = testLimits()
+	limits.PerOwner, limits.Total = perOwner, total
+	return limits
+}
+
+type slotCase struct {
+	name     string
+	perOwner int
+	total    int
+	second   domain.ExtensionID
+}
+
+func checkWait(
+	t *testing.T,
+	tt slotCase,
+) {
+	t.Helper()
+	fx := newFixture(t, slotLimits(tt.perOwner, tt.total))
+	gate := newGate(t)
+	first := fx.run(t, fx.shell(ownerA, holdScript, gate))
+
+	ctx, cancel := context.WithTimeout(context.Background(), queueDeadline)
+	defer cancel()
+	_, err := fx.runner.Run(ctx, fx.shell(tt.second, `exit 0`))
+	require.ErrorIs(t, err, model.ErrCancelled)
+
+	openGate(t, gate)
+	_, err = first.Wait(context.Background())
+	require.NoError(t, err)
+	first.Drop()
+	next := fx.run(t, fx.shell(tt.second, `exit 0`))
+	code, err := next.Wait(context.Background())
+	require.NoError(t, err)
+	require.Zero(t, code)
+}
+
+func TestRunWaitsForASlot(t *testing.T) {
+	tests := []slotCase{
+		{name: "per extension limit", perOwner: 1, total: 8, second: ownerA},
+		{name: "total limit", perOwner: 8, total: 1, second: ownerB},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { checkWait(t, tt) })
+	}
+}
+
+func TestRunOtherExtensionHasItsOwnSlots(t *testing.T) {
+	fx := newFixture(t, slotLimits(1, 8))
+	gate := newGate(t)
+	fx.run(t, fx.shell(ownerA, holdScript, gate))
+	other := fx.run(t, fx.shell(ownerB, `exit 0`))
+	_, err := other.Wait(context.Background())
+	require.NoError(t, err)
+	openGate(t, gate)
+}
+
+func enqueue(
+	t *testing.T,
+	fx fixture,
+	owner domain.ExtensionID,
+	origin domain.Origin,
+	admitted chan<- domain.ExtensionID,
+) {
+	t.Helper()
+	spec := fx.shell(owner, `exit 0`)
+	spec.Origin = origin
+	go func() {
+		proc, err := fx.runner.Run(context.Background(), spec)
+		if err != nil {
+			return
+		}
+		admitted <- owner
+		proc.Drop()
+	}()
+}
+
+func TestRunForegroundTakesTheNextSlot(t *testing.T) {
+	fx := newFixture(t, slotLimits(8, 1))
+	gate := newGate(t)
+	holder := fx.run(t, fx.shell(ownerA, holdScript, gate))
+	background, err := domain.NewOrigin(domain.OriginKindEvent, "tick")
+	require.NoError(t, err)
+	admitted := make(chan domain.ExtensionID, 2)
+
+	enqueue(t, fx, ownerA, background, admitted)
+	require.Eventually(t, func() bool { return fx.runner.Waiting() == 1 }, waitDeadline, waitInterval)
+	enqueue(t, fx, ownerB, domain.UserOrigin(), admitted)
+	require.Eventually(t, func() bool { return fx.runner.Waiting() == 2 }, waitDeadline, waitInterval)
+
+	openGate(t, gate)
+	holder.Drop()
+	require.Equal(t, ownerB, <-admitted)
+	require.Equal(t, ownerA, <-admitted)
+}
+
+type scopeCase struct {
+	name  string
+	scope brokermodel.StopScope
+	want  []error
+}
+
+func checkScope(
+	t *testing.T,
+	tt scopeCase,
+) {
+	t.Helper()
+	fx := newFixture(t, testLimits())
+	specs := []struct {
+		owner    domain.ExtensionID
+		template string
+	}{{ownerA, "git"}, {ownerA, "gh"}, {ownerB, "git"}}
+	procs := make([]*process.Process, len(specs))
+	for index, entry := range specs {
+		spec := fx.shell(entry.owner, holdScript, newGate(t))
+		spec.Template = entry.template
+		procs[index] = fx.run(t, spec)
+	}
+
+	fx.runner.Drain(context.Background(), tt.scope)
+	for index, proc := range procs {
+		ctx, cancel := context.WithTimeout(context.Background(), queueDeadline)
+		_, err := proc.Wait(ctx)
+		cancel()
+		require.ErrorIs(t, err, tt.want[index])
+	}
+}
+
+func TestDrainScope(t *testing.T) {
+	tests := []scopeCase{
+		{
+			name:  "everything",
+			scope: brokermodel.StopScope{},
+			want:  []error{model.ErrCancelled, model.ErrCancelled, model.ErrCancelled},
+		},
+		{
+			name:  "one extension",
+			scope: brokermodel.StopScope{Owner: ownerA},
+			want:  []error{model.ErrCancelled, model.ErrCancelled, context.DeadlineExceeded},
+		},
+		{
+			name:  "one grant",
+			scope: brokermodel.StopScope{Owner: ownerA, Template: "git"},
+			want:  []error{model.ErrCancelled, context.DeadlineExceeded, context.DeadlineExceeded},
+		},
+		{
+			name:  "one template of every extension",
+			scope: brokermodel.StopScope{Template: "git"},
+			want:  []error{model.ErrCancelled, context.DeadlineExceeded, model.ErrCancelled},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { checkScope(t, tt) })
+	}
 }

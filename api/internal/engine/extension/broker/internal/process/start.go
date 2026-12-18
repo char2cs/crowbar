@@ -7,13 +7,15 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"syscall"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -120,4 +122,86 @@ func (r *Runner) abort(
 	if err != nil && !errors.As(err, &exit) {
 		r.log.Warn("process: wait", slog.Any("err", err))
 	}
+}
+
+func (r *Runner) terminate(
+	group int,
+	exited <-chan struct{},
+) {
+	r.signal(group, syscall.SIGTERM)
+	grace := r.clock.After(r.limits.Grace)
+	select {
+	case <-exited:
+	case <-grace:
+		r.signal(group, syscall.SIGKILL)
+	}
+}
+
+func (r *Runner) signal(
+	group int,
+	signal syscall.Signal,
+) {
+	err := syscall.Kill(-group, signal)
+	if err != nil && !errors.Is(err, syscall.ESRCH) {
+		r.log.Warn("process: signal group", slog.Int("group", group), slog.String("signal", signal.String()), slog.Any("err", err))
+	}
+}
+
+type processWaiter struct {
+	owner    domain.ExtensionID
+	lane     processLane
+	granted  chan struct{}
+	admitted bool
+}
+
+func (r *Runner) Drain(
+	ctx context.Context,
+	scope brokermodel.StopScope,
+) {
+	procs := r.covered(scope)
+	finished := make(chan struct{})
+	go func() {
+		for _, proc := range procs {
+			<-proc.exited
+		}
+		close(finished)
+	}()
+	expired := r.clock.After(r.limits.DrainWait)
+	select {
+	case <-finished:
+		return
+	case <-expired:
+	case <-ctx.Done():
+	}
+	for _, proc := range procs {
+		proc.cancel(model.ErrCancelled)
+	}
+	<-finished
+}
+
+func (r *Runner) track(
+	proc *Process,
+) {
+	r.liveMu.Lock()
+	defer r.liveMu.Unlock()
+	r.live[proc] = struct{}{}
+}
+
+func (r *Runner) untrack(
+	proc *Process,
+) {
+	r.liveMu.Lock()
+	defer r.liveMu.Unlock()
+	delete(r.live, proc)
+}
+
+func (r *Runner) covered(
+	scope brokermodel.StopScope,
+) (
+	procs []*Process,
+) {
+	r.liveMu.Lock()
+	defer r.liveMu.Unlock()
+	procs = slices.Collect(maps.Keys(r.live))
+	return slices.DeleteFunc(procs, func(proc *Process) bool { return !covers(scope, proc.spec) })
 }
