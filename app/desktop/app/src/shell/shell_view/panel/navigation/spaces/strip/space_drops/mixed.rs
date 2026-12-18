@@ -3,7 +3,10 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::super::tests::{drop_row, open_chats, strip, tab_of, tabs};
-    use super::super::*;
+    use layout::{Layout, TabId};
+    use viewtabs::TabDrop;
+    use super::super::{after_last_pane, crosses, space_of};
+    use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 
     use crate::shell::shell_view::test_support::{OTHER, list_tabs, listed, switch_to};
     use crate::shell::shell_view::test_support::{Opened, SPACE};

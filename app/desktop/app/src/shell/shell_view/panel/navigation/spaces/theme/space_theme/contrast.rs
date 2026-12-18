@@ -4,7 +4,9 @@ mod tests {
     use gradient::{Backing, Conditions, Rgb, Scheme};
     use ui::{Surface, Theme, Vibrancy};
 
-    use super::super::*;
+    use gpui::Rgba;
+    use gradient::{SpaceTheme, Tint};
+    use super::super::tint_of;
 
     fn rgb_of_hsla(color: Hsla) -> Rgb {
         let color = Rgba::from(color);

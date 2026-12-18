@@ -71,7 +71,7 @@ mod tests {
     use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
+    use crate::panes::surface::kinds::core::core_panes::{EDITOR, chat_params, chat_type};
 
     fn pane(
         name: &str,
@@ -107,8 +107,7 @@ mod tests {
     #[test]
     fn every_chat_some_pane_shows_is_open_whatever_its_tab() {
         let terminal = PaneTypeId::new("core.terminal").unwrap();
-        let editor =
-            PaneTypeId::new(crate::panes::surface::kinds::core::core_panes::EDITOR).unwrap();
+        let editor = PaneTypeId::new(EDITOR).unwrap();
         let commands = [
             add(1),
             open(

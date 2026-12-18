@@ -2,6 +2,7 @@ use crate::shell::dialogs::modal::modal_runner::ModalRunner;
 use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::compose::assembly::part::built::Built;
 use crate::shell::shell_view::compose::assembly::part::children::build_children;
 use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
 use crate::shell::shell_view::compose::assembly::part::watches::Watches;
@@ -39,7 +40,7 @@ impl ShellView {
 
     pub(super) fn assemble(
         parts: ShellParts,
-        built: crate::shell::shell_view::compose::assembly::part::built::Built,
+        built: Built,
         requests: async_channel::Sender<ShellRequest>,
         focus: FocusHandle,
     ) -> Self {

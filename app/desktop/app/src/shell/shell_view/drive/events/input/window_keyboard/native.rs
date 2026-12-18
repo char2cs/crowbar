@@ -9,7 +9,7 @@ mod tests {
         Summon, centre, click_on, open_under_it, page_holds_keys, press_into_the_page, summon,
         terminals, typed_into_search, with_a_page_typing,
     };
-    use super::super::*;
+    use crate::shell::shell_view::ShellView;
 
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::shown_and_focused;

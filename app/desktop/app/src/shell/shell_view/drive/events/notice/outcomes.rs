@@ -203,6 +203,7 @@ mod tests {
 
     use super::*;
     use crate::panes::surface::kinds::core::core_panes::EDITOR;
+    use crate::panes::strip::ide::tab::tab_looks::chat_of;
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{
         Opened, PLACED, open_started_shell, own_keyboard_by_page,
@@ -234,7 +235,7 @@ mod tests {
         let layout = shell.state.layout();
         let chat = layout
             .pane(pane)
-            .and_then(crate::panes::strip::ide::tab::tab_looks::chat_of);
+            .and_then(chat_of);
         let chat = chat.unwrap_or_default().to_owned();
         for file in ["src/a.ts", "src/pricing.ts"] {
             shell

@@ -3,7 +3,9 @@ mod tests {
 
     use gpui::TestAppContext;
 
-    use super::super::*;
+    use keymap::ShellCommand;
+    use layout::Command;
+    use crate::shell::shell_view::ShellView;
     use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 
     use crate::shell::shell_view::test_support::{Opened, SPACE};

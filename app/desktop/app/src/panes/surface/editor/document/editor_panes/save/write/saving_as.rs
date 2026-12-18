@@ -132,6 +132,7 @@ mod tests {
     use crate::panes::surface::editor::document::editor_panes::tests::{
         PANE, PATH, TEXT, landed, layout_with, panes_over, shown_in,
     };
+    use crate::panes::surface::kinds::core::core_panes::EDITOR;
     use crate::shell::inbox::request::shell_request::ShellRequest;
     use crate::system::test_support::FakeDocuments;
 
@@ -305,10 +306,7 @@ mod tests {
     fn with_untitled(mut layout: layout::Layout) -> layout::Layout {
         let instance = layout::PaneInstance {
             pane_id: PaneId::new(UNTITLED).unwrap(),
-            type_id: protocol::PaneTypeId::new(
-                crate::panes::surface::kinds::core::core_panes::EDITOR,
-            )
-            .unwrap(),
+            type_id: protocol::PaneTypeId::new(EDITOR).unwrap(),
             params: protocol::Params::default()
                 .with("threadId", "c1")
                 .and_then(|params| params.with("fileId", "u1"))

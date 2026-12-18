@@ -1,28 +1,28 @@
 pub(in super::super) const SOURCES: [(&str, &str); 99] = [
     (
-        "app/src/daemon/backend/projects_failed.rs",
+        "app/src/daemon/backend/notice/projects_failed.rs",
         include_str!("../../../../../../daemon/backend/notice/projects_failed.rs"),
     ),
     (
-        "app/src/panes/content/ide_menu/ide_menu_view.rs",
+        "app/src/panes/surface/content/source/ide_menu/ide_menu_view.rs",
         include_str!("../../../../../../panes/surface/content/source/ide_menu/ide_menu_view.rs"),
     ),
     (
-        "app/src/panes/editor/editor_panes/load/unavailable_panel.rs",
+        "app/src/panes/surface/editor/document/editor_panes/load/land/unavailable_panel.rs",
         include_str!(
             "../../../../../../panes/surface/editor/document/editor_panes/load/land/unavailable_panel.rs"
         ),
     ),
     (
-        "app/src/shell/dialogs/prompts/file_prompt.rs",
+        "app/src/shell/dialogs/prompt/prompts/file/file_prompt.rs",
         include_str!("../../../../../../shell/dialogs/prompt/prompts/file/file_prompt.rs"),
     ),
     (
-        "app/src/shell/dialogs/prompts/name_prompt.rs",
+        "app/src/shell/dialogs/prompt/prompts/name/name_prompt.rs",
         include_str!("../../../../../../shell/dialogs/prompt/prompts/name/name_prompt.rs"),
     ),
     (
-        "app/src/shell/dialogs/new_thread_modal.rs",
+        "app/src/shell/dialogs/creation/new_thread_modal.rs",
         include_str!("../../../../../../shell/dialogs/creation/new_thread_modal.rs"),
     ),
     (

@@ -1,91 +1,96 @@
+const DRAG_OR_MOVE: &str = "starts a drag or moves the window; nothing to click";
+const SWALLOWS_PRESS: &str = "swallows the press; the element's own render registers the target";
+const SHARED_HELPER: &str = "element comes from a shared helper that registers the target";
+const DISMISSING_SCRIM: &str = "scrim that dismisses on press; Escape closes the same surface";
+
 pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
     (
-        "app/src/shell/dialogs/new_thread_modal.rs",
-        "scrim that dismisses on press; Escape closes the same surface",
+        "app/src/shell/dialogs/creation/new_thread_modal.rs",
+        DISMISSING_SCRIM,
     ),
     (
         "crates/editorview/src/chrome/goto_line.rs",
-        "swallows the press; the element's own render registers the target",
+        SWALLOWS_PRESS,
     ),
     (
         "crates/ideshell/src/tabbar/drag/carried_tab.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
     (
         "crates/oobe/src/view.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
     (
         "crates/settingsview/src/screen/pages/rows.rs",
-        "swallows the press; the element's own render registers the target",
+        SWALLOWS_PRESS,
     ),
     (
         "crates/settingsview/src/screen/pages/shortcuts/row.rs",
-        "element comes from a shared helper that registers the target",
+        SHARED_HELPER,
     ),
     (
         "crates/sidebarview/src/column.rs",
-        "swallows the press; the element's own render registers the target",
+        SWALLOWS_PRESS,
     ),
     (
         "crates/sidebarview/src/column/header/space_marks.rs",
-        "swallows the press; the element's own render registers the target",
+        SWALLOWS_PRESS,
     ),
     (
         "crates/sidebarview/src/column/overview/rail/host_tab.rs",
-        "element comes from a shared helper that registers the target",
+        SHARED_HELPER,
     ),
     (
         "crates/sidebarview/src/column/overview/space_head.rs",
-        "element comes from a shared helper that registers the target",
+        SHARED_HELPER,
     ),
     (
         "crates/sidebarview/src/column/overview/space_head/space_name.rs",
-        "swallows the press; the element's own render registers the target",
+        SWALLOWS_PRESS,
     ),
     (
         "crates/sidebarview/src/column/overview/tail/tail_row.rs",
-        "element comes from a shared helper that registers the target",
+        SHARED_HELPER,
     ),
     (
         "crates/sidebarview/src/column/overview/view.rs",
-        "element comes from a shared helper that registers the target",
+        SHARED_HELPER,
     ),
     (
         "crates/sidebarview/src/column/window_ground.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
     (
         "crates/sidebarview/src/panels/chats/kinds/removing_row.rs",
-        "element comes from a shared helper that registers the target",
+        SHARED_HELPER,
     ),
     (
         "crates/sidebarview/src/panels/chats/kinds/tree_row/clicks.rs",
-        "element comes from a shared helper that registers the target",
+        SHARED_HELPER,
     ),
     (
         "crates/sidebarview/src/panels/chats/kinds/tree_row/editable_mark.rs",
-        "swallows the press; the element's own render registers the target",
+        SWALLOWS_PRESS,
     ),
     (
         "crates/sidebarview/src/panels/chats/parts/row_cluster.rs",
-        "element comes from a shared helper that registers the target",
+        SHARED_HELPER,
     ),
     (
         "crates/sidebarview/src/panels/chats/parts/row_focus.rs",
-        "swallows the press; the element's own render registers the target",
+        SWALLOWS_PRESS,
     ),
     (
         "crates/sidebarview/src/panels/chats/reorder/row_draggable.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
     (
         "crates/sidebarview/src/panels/create_space/space_panel_parts.rs",
-        "swallows the press; the element's own render registers the target",
+        SWALLOWS_PRESS,
     ),
     (
         "crates/sidebarview/src/panels/explorer/file_drag/file_draggable.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
     (
         "crates/sidebarview/src/panels/explorer/file_tree_row.rs",
@@ -93,11 +98,11 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
     ),
     (
         "crates/sidebarview/src/sidebar/layout.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
     (
         "crates/sidebarview/src/sidebar/layout/floating.rs",
-        "scrim that dismisses on press; Escape closes the same surface",
+        DISMISSING_SCRIM,
     ),
     (
         "crates/terminalview/src/terminal_view.rs",
@@ -105,7 +110,7 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
     ),
     (
         "crates/ui/src/control/drag/window_drag.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
     (
         "crates/ui/src/control/editor/text_area/render.rs",
@@ -121,7 +126,7 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
     ),
     (
         "crates/ui/src/floating/dialog.rs",
-        "scrim that dismisses on press; Escape closes the same surface",
+        DISMISSING_SCRIM,
     ),
     (
         "crates/ui/src/floating/menu/native_menu.rs",
@@ -129,14 +134,14 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
     ),
     (
         "crates/ui/src/floating/popup.rs",
-        "scrim that dismisses on press; Escape closes the same surface",
+        DISMISSING_SCRIM,
     ),
     (
         "crates/viewtabs/src/tab/member_strip.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
     (
         "crates/viewtabs/src/tab_bar.rs",
-        "starts a drag or moves the window; nothing to click",
+        DRAG_OR_MOVE,
     ),
 ];
