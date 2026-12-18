@@ -38,3 +38,13 @@ func WorkspaceRelPath(
 	}
 	return rel
 }
+
+func AbsPath(
+	worktreePath string,
+	filePath string,
+) string {
+	if filepath.IsAbs(filePath) {
+		return filePath
+	}
+	return filepath.Join(worktreePath, filePath)
+}

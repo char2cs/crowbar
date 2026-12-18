@@ -1,4 +1,4 @@
-package lsp
+package document
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/request"
 )
 
 const (
@@ -24,7 +25,7 @@ const (
 	changedVersion  = 2
 )
 
-type documentSync[S interface {
+type Sync[S interface {
 	launch.Server
 	Request(
 		ctx context.Context,
@@ -37,9 +38,27 @@ type documentSync[S interface {
 		params any,
 	) error
 }] struct {
-	served   *requests[S]
+	served   *request.Forwarder[S]
 	mu       sync.Mutex
 	versions map[string]int
+}
+
+func New[S interface {
+	launch.Server
+	Request(
+		ctx context.Context,
+		method string,
+		params any,
+	) (json.RawMessage, error)
+	Notify(
+		ctx context.Context,
+		method string,
+		params any,
+	) error
+}](
+	served *request.Forwarder[S],
+) *Sync[S] {
+	return &Sync[S]{served: served, versions: make(map[string]int)}
 }
 
 func docKey(
@@ -49,7 +68,7 @@ func docKey(
 	return cwd + docKeySeparator + uri
 }
 
-func (d *documentSync[S]) openVersion(
+func (d *Sync[S]) openVersion(
 	key string,
 ) int {
 	d.mu.Lock()
@@ -58,7 +77,7 @@ func (d *documentSync[S]) openVersion(
 	return firstVersion
 }
 
-func (d *documentSync[S]) nextVersion(
+func (d *Sync[S]) nextVersion(
 	key string,
 ) int {
 	d.mu.Lock()
@@ -70,7 +89,7 @@ func (d *documentSync[S]) nextVersion(
 	return d.versions[key]
 }
 
-func (d *documentSync[S]) forgetVersion(
+func (d *Sync[S]) forgetVersion(
 	key string,
 ) {
 	d.mu.Lock()
@@ -78,7 +97,7 @@ func (d *documentSync[S]) forgetVersion(
 	delete(d.versions, key)
 }
 
-func (d *documentSync[S]) evict(
+func (d *Sync[S]) Evict(
 	cwd string,
 ) {
 	d.mu.Lock()
@@ -91,7 +110,7 @@ func (d *documentSync[S]) evict(
 	}
 }
 
-func (d *documentSync[S]) DidOpen(
+func (d *Sync[S]) DidOpen(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -99,7 +118,7 @@ func (d *documentSync[S]) DidOpen(
 	languageID string,
 	text string,
 ) error {
-	abs := absFilePath(worktreePath, filePath)
+	abs := fileuri.AbsPath(worktreePath, filePath)
 	if rel, err := filepath.Rel(worktreePath, abs); err != nil || !filepath.IsLocal(rel) {
 		return fmt.Errorf("lsp: %s: %w: %q is outside the workspace",
 			methodDidOpen, problem.ErrInvalidArgument, filePath)
@@ -113,7 +132,7 @@ func (d *documentSync[S]) DidOpen(
 			"text":       text,
 		},
 	}
-	srv, found, err := d.served.acquire(ctx, cwd, worktreePath, filePath)
+	srv, found, err := d.served.Acquire(ctx, cwd, worktreePath, filePath)
 	if err != nil {
 		return fmt.Errorf("lsp: %s: %w", methodDidOpen, err)
 	}
@@ -123,14 +142,14 @@ func (d *documentSync[S]) DidOpen(
 	return d.send(ctx, srv, methodDidOpen, params)
 }
 
-func (d *documentSync[S]) DidChange(
+func (d *Sync[S]) DidChange(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
 	filePath string,
 	text string,
 ) error {
-	uri := fileuri.URIFromPath(absFilePath(worktreePath, filePath))
+	uri := fileuri.URIFromPath(fileuri.AbsPath(worktreePath, filePath))
 	params := map[string]any{
 		"textDocument": map[string]any{
 			"uri":     uri,
@@ -138,7 +157,7 @@ func (d *documentSync[S]) DidChange(
 		},
 		"contentChanges": []any{map[string]any{"text": text}},
 	}
-	_, err := d.served.serve(ctx, cwd, worktreePath, filePath, func(
+	_, err := d.served.Serve(ctx, cwd, worktreePath, filePath, func(
 		reqCtx context.Context,
 		srv S,
 	) error {
@@ -150,29 +169,29 @@ func (d *documentSync[S]) DidChange(
 	return nil
 }
 
-func (d *documentSync[S]) DidClose(
+func (d *Sync[S]) DidClose(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
 	filePath string,
 ) error {
-	uri := fileuri.URIFromPath(absFilePath(worktreePath, filePath))
+	uri := fileuri.URIFromPath(fileuri.AbsPath(worktreePath, filePath))
 	params := map[string]any{
 		"textDocument": map[string]any{"uri": uri},
 	}
 	d.forgetVersion(docKey(cwd, uri))
-	srv, found, err := d.served.running(cwd, filePath)
+	srv, found, err := d.served.Running(cwd, filePath)
 	if err != nil {
 		return fmt.Errorf("lsp: %s: %w", methodDidClose, err)
 	}
 	if !found {
 		return nil
 	}
-	defer d.served.releaseFile(ctx, cwd, filePath)
+	defer d.served.ReleaseFile(ctx, cwd, filePath)
 	return d.send(ctx, srv, methodDidClose, params)
 }
 
-func (d *documentSync[S]) DidSave(
+func (d *Sync[S]) DidSave(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -180,10 +199,10 @@ func (d *documentSync[S]) DidSave(
 ) error {
 	params := map[string]any{
 		"textDocument": map[string]any{
-			"uri": fileuri.URIFromPath(absFilePath(worktreePath, filePath)),
+			"uri": fileuri.URIFromPath(fileuri.AbsPath(worktreePath, filePath)),
 		},
 	}
-	srv, found, err := d.served.running(cwd, filePath)
+	srv, found, err := d.served.Running(cwd, filePath)
 	if err != nil {
 		return fmt.Errorf("lsp: %s: %w", methodDidSave, err)
 	}
@@ -193,13 +212,13 @@ func (d *documentSync[S]) DidSave(
 	return d.send(ctx, srv, methodDidSave, params)
 }
 
-func (d *documentSync[S]) send(
+func (d *Sync[S]) send(
 	ctx context.Context,
 	srv S,
 	method string,
 	params any,
 ) error {
-	notifyCtx, cancel := context.WithTimeout(ctx, d.served.timeout)
+	notifyCtx, cancel := context.WithTimeout(ctx, d.served.Timeout())
 	defer cancel()
 	if err := srv.Notify(notifyCtx, method, params); err != nil {
 		return fmt.Errorf("lsp: %s: %w", method, err)

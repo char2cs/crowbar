@@ -1,4 +1,4 @@
-package lsp
+package diagnostic
 
 import (
 	"sync"
@@ -6,17 +6,17 @@ import (
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
-type diagnostics struct {
+type Store struct {
 	mu       sync.Mutex
 	snapshot map[string][]domlsp.Diagnostic
 	callback func(domlsp.DiagnosticsEvent)
 }
 
-func newDiagnostics() *diagnostics {
-	return &diagnostics{snapshot: make(map[string][]domlsp.Diagnostic)}
+func New() *Store {
+	return &Store{snapshot: make(map[string][]domlsp.Diagnostic)}
 }
 
-func (d *diagnostics) OnDiagnostics(
+func (d *Store) OnDiagnostics(
 	fn func(domlsp.DiagnosticsEvent),
 ) {
 	d.mu.Lock()
@@ -24,7 +24,7 @@ func (d *diagnostics) OnDiagnostics(
 	d.callback = fn
 }
 
-func (d *diagnostics) record(
+func (d *Store) Record(
 	event domlsp.DiagnosticsEvent,
 ) {
 	d.mu.Lock()
@@ -36,7 +36,7 @@ func (d *diagnostics) record(
 	}
 }
 
-func (d *diagnostics) evict(
+func (d *Store) Evict(
 	cwd string,
 ) {
 	d.mu.Lock()
@@ -44,7 +44,7 @@ func (d *diagnostics) evict(
 	delete(d.snapshot, cwd)
 }
 
-func (d *diagnostics) DiagnosticsSnapshot(
+func (d *Store) DiagnosticsSnapshot(
 	cwd string,
 ) []domlsp.Diagnostic {
 	d.mu.Lock()

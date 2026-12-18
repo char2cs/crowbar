@@ -1,4 +1,4 @@
-package lsp
+package token
 
 import (
 	"context"
@@ -7,8 +7,10 @@ import (
 	"fmt"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/outbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/request"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 )
 
@@ -18,7 +20,7 @@ const (
 	methodSemanticTokensRange = "textDocument/semanticTokens/range"
 )
 
-type semanticTokens[S interface {
+type Tokens[S interface {
 	launch.Server
 	Request(
 		ctx context.Context,
@@ -27,10 +29,24 @@ type semanticTokens[S interface {
 	) (json.RawMessage, error)
 	SemanticTokens() semtok.Support
 }] struct {
-	served *requests[S]
+	served *request.Forwarder[S]
 }
 
-func (t *semanticTokens[S]) SemanticTokens(
+func New[S interface {
+	launch.Server
+	Request(
+		ctx context.Context,
+		method string,
+		params any,
+	) (json.RawMessage, error)
+	SemanticTokens() semtok.Support
+}](
+	served *request.Forwarder[S],
+) *Tokens[S] {
+	return &Tokens[S]{served: served}
+}
+
+func (t *Tokens[S]) SemanticTokens(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -40,8 +56,8 @@ func (t *semanticTokens[S]) SemanticTokens(
 	out json.RawMessage,
 	err error,
 ) {
-	path := absFilePath(worktreePath, filePath)
-	_, err = t.served.serve(ctx, cwd, worktreePath, filePath, func(
+	path := fileuri.AbsPath(worktreePath, filePath)
+	_, err = t.served.Serve(ctx, cwd, worktreePath, filePath, func(
 		reqCtx context.Context,
 		srv S,
 	) (fetchErr error) {
@@ -58,7 +74,7 @@ func (t *semanticTokens[S]) SemanticTokens(
 	return out, nil
 }
 
-func (t *semanticTokens[S]) SemanticTokensRange(
+func (t *Tokens[S]) SemanticTokensRange(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -68,8 +84,8 @@ func (t *semanticTokens[S]) SemanticTokensRange(
 	out json.RawMessage,
 	err error,
 ) {
-	params := outbound.SemanticTokensRangeParams(absFilePath(worktreePath, filePath), rng)
-	_, err = t.served.serve(ctx, cwd, worktreePath, filePath, func(
+	params := outbound.SemanticTokensRangeParams(fileuri.AbsPath(worktreePath, filePath), rng)
+	_, err = t.served.Serve(ctx, cwd, worktreePath, filePath, func(
 		reqCtx context.Context,
 		srv S,
 	) (rangeErr error) {
@@ -90,7 +106,7 @@ func (t *semanticTokens[S]) SemanticTokensRange(
 	return out, nil
 }
 
-func (t *semanticTokens[S]) fetch(
+func (t *Tokens[S]) fetch(
 	ctx context.Context,
 	srv S,
 	support semtok.Support,
@@ -111,7 +127,7 @@ func (t *semanticTokens[S]) fetch(
 	return support.Remap(raw)
 }
 
-func (t *semanticTokens[S]) delta(
+func (t *Tokens[S]) delta(
 	ctx context.Context,
 	srv S,
 	support semtok.Support,

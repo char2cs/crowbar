@@ -1,4 +1,4 @@
-package lsp
+package command_test
 
 import (
 	"context"
@@ -11,73 +11,74 @@ import (
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/fixture"
 )
 
 func TestExecuteCommand_ForwardsTheCommandAndRelativizesItsEdits(t *testing.T) {
-	fake := newFakeServer(`{"ok":true}`)
-	fake.commands = map[string]bool{"gopls.tidy": true}
-	fake.cmdEdits = []json.RawMessage{json.RawMessage(`{"changes":{"file:///tree/go.mod":[]}}`)}
-	r := newRig(fake)
+	fake := fixture.NewServer(`{"ok":true}`)
+	fake.Commands = map[string]bool{"gopls.tidy": true}
+	fake.CmdEdits = []json.RawMessage{json.RawMessage(`{"changes":{"file:///tree/go.mod":[]}}`)}
+	r := fixture.NewRig(fake)
 	args := json.RawMessage(`[{"URI":"file:///tree/go.mod"}]`)
 
-	got, err := r.commands.ExecuteCommand(context.Background(), cwd, tree, goFile, "gopls.tidy", args)
+	got, err := r.Commands.ExecuteCommand(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile, "gopls.tidy", args)
 
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"ok":true}`, string(got.Result))
 	require.Len(t, got.Edits, 1)
 	assert.JSONEq(t, `{"changes":{"go.mod":[]}}`, string(got.Edits[0]))
-	params := as[map[string]any](t, fake.requests()[0].params)
+	params := fixture.As[map[string]any](t, fake.Requests()[0].Params)
 	assert.Equal(t, "gopls.tidy", params["command"])
-	assert.JSONEq(t, string(args), string(as[json.RawMessage](t, params["arguments"])))
+	assert.JSONEq(t, string(args), string(fixture.As[json.RawMessage](t, params["arguments"])))
 }
 
 func TestExecuteCommand_WithoutArgumentsSendsNone(t *testing.T) {
-	fake := newFakeServer(nullResult)
-	fake.commands = map[string]bool{"x.run": true}
-	r := newRig(fake)
+	fake := fixture.NewServer(fixture.NullResult)
+	fake.Commands = map[string]bool{"x.run": true}
+	r := fixture.NewRig(fake)
 
-	got, err := r.commands.ExecuteCommand(context.Background(), cwd, tree, goFile, "x.run", nil)
+	got, err := r.Commands.ExecuteCommand(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile, "x.run", nil)
 
 	require.NoError(t, err)
 	assert.Empty(t, got.Edits)
-	assert.NotContains(t, as[map[string]any](t, fake.requests()[0].params), "arguments")
+	assert.NotContains(t, fixture.As[map[string]any](t, fake.Requests()[0].Params), "arguments")
 }
 
 func TestExecuteCommand_RejectsACommandTheServerDoesNotRun(t *testing.T) {
-	fake := newFakeServer(nullResult)
-	r := newRig(fake)
+	fake := fixture.NewServer(fixture.NullResult)
+	r := fixture.NewRig(fake)
 
-	_, err := r.commands.ExecuteCommand(context.Background(), cwd, tree, goFile, "java.show.references", nil)
+	_, err := r.Commands.ExecuteCommand(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile, "java.show.references", nil)
 
 	require.ErrorIs(t, err, problem.ErrInvalidArgument)
-	assert.Empty(t, fake.requests())
+	assert.Empty(t, fake.Requests())
 }
 
 func TestExecuteCommand_ServerErrorPropagates(t *testing.T) {
-	fake := newFakeServer(nullResult)
-	fake.commands = map[string]bool{"x.run": true}
-	fake.reqErr = errors.New("boom")
-	r := newRig(fake)
+	fake := fixture.NewServer(fixture.NullResult)
+	fake.Commands = map[string]bool{"x.run": true}
+	fake.ReqErr = errors.New("boom")
+	r := fixture.NewRig(fake)
 
-	_, err := r.commands.ExecuteCommand(context.Background(), cwd, tree, goFile, "x.run", nil)
+	_, err := r.Commands.ExecuteCommand(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile, "x.run", nil)
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "lsp: execute command x.run")
 }
 
 func TestExecuteCommand_UnsupportedFileAnswersEmpty(t *testing.T) {
-	fake := newFakeServer(nullResult)
-	r := newRig(fake)
+	fake := fixture.NewServer(fixture.NullResult)
+	r := fixture.NewRig(fake)
 
-	got, err := r.commands.ExecuteCommand(context.Background(), cwd, tree, "/tree/notes.unknownext", "x.run", nil)
+	got, err := r.Commands.ExecuteCommand(context.Background(), fixture.Cwd, fixture.Tree, "/tree/notes.unknownext", "x.run", nil)
 
 	require.NoError(t, err)
 	assert.Empty(t, got.Edits)
-	assert.Empty(t, fake.requests())
+	assert.Empty(t, fake.Requests())
 }
 
 func TestCodeAction_ForwardsDiagnosticsAndRelativizesEdits(t *testing.T) {
-	fake := newFakeServer(`[
+	fake := fixture.NewServer(`[
 		{"title":"Fix","kind":"quickfix","edit":{"changes":{"file:///tree/pkg/a.go":[
 			{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":1}},"newText":"x"}
 		]}}},
@@ -88,17 +89,17 @@ func TestCodeAction_ForwardsDiagnosticsAndRelativizesEdits(t *testing.T) {
 		{"title":"Show","command":"java.show.references"},
 		{"title":"Both","edit":{"changes":{}},"command":{"title":"x","command":"client.only"}}
 	]`)
-	fake.commands = map[string]bool{"gopls.run": true}
-	r := newRig(fake)
+	fake.Commands = map[string]bool{"gopls.run": true}
+	r := fixture.NewRig(fake)
 	diags := json.RawMessage(`[{"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":4}},"message":"unused"}]`)
 
-	got, err := r.commands.CodeAction(context.Background(), cwd, tree, goFile, domlsp.Range{}, diags)
+	got, err := r.Commands.CodeAction(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile, domlsp.Range{}, diags)
 
 	require.NoError(t, err)
-	req := fake.requests()[0]
-	assert.Equal(t, "textDocument/codeAction", req.method)
-	ctxParam := as[map[string]any](t, as[map[string]any](t, req.params)["context"])
-	assert.JSONEq(t, string(diags), string(as[json.RawMessage](t, ctxParam["diagnostics"])))
+	req := fake.Requests()[0]
+	assert.Equal(t, "textDocument/codeAction", req.Method)
+	ctxParam := fixture.As[map[string]any](t, fixture.As[map[string]any](t, req.Params)["context"])
+	assert.JSONEq(t, string(diags), string(fixture.As[json.RawMessage](t, ctxParam["diagnostics"])))
 	assert.JSONEq(t, `[
 		{"title":"Fix","kind":"quickfix","edit":{"changes":{"pkg/a.go":[
 			{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":1}},"newText":"x"}
@@ -112,15 +113,15 @@ func TestCodeAction_ForwardsDiagnosticsAndRelativizesEdits(t *testing.T) {
 }
 
 func TestCodeLens_OnlyOffersCommandsTheServerRuns(t *testing.T) {
-	fake := newFakeServer(`[
+	fake := fixture.NewServer(`[
 		{"range":{},"command":{"title":"run test","command":"gopls.test","arguments":[1]}},
 		{"range":{},"command":{"title":"3 references","command":"java.show.references","arguments":[2]}},
 		{"range":{},"data":7}
 	]`)
-	fake.commands = map[string]bool{"gopls.test": true}
-	r := newRig(fake)
+	fake.Commands = map[string]bool{"gopls.test": true}
+	r := fixture.NewRig(fake)
 
-	got, err := r.commands.CodeLens(context.Background(), cwd, tree, goFile)
+	got, err := r.Commands.CodeLens(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile)
 	require.NoError(t, err)
 	assert.JSONEq(t, `[
 		{"range":{},"command":{"title":"run test","command":"gopls.test","arguments":[1]}},
@@ -128,29 +129,29 @@ func TestCodeLens_OnlyOffersCommandsTheServerRuns(t *testing.T) {
 		{"range":{},"data":7}
 	]`, string(got))
 
-	fake.result = json.RawMessage(`{"range":{},"command":{"title":"2 impls","command":"client.impls"}}`)
-	got, err = r.commands.CodeLensResolve(context.Background(), cwd, tree, goFile, json.RawMessage(`{"range":{},"data":7}`))
+	fake.Result = json.RawMessage(`{"range":{},"command":{"title":"2 impls","command":"client.impls"}}`)
+	got, err = r.Commands.CodeLensResolve(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile, json.RawMessage(`{"range":{},"data":7}`))
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"range":{},"command":{"title":"2 impls","command":""}}`, string(got))
-	assert.Equal(t, []string{"textDocument/codeLens", "codeLens/resolve"}, methodsOf(fake.requests()))
+	assert.Equal(t, []string{"textDocument/codeLens", "codeLens/resolve"}, fixture.MethodsOf(fake.Requests()))
 }
 
 func TestCommandRequests_EmptyResultAnswersNil(t *testing.T) {
-	fake := newFakeServer(``)
-	r := newRig(fake)
+	fake := fixture.NewServer(``)
+	r := fixture.NewRig(fake)
 
-	got, err := r.commands.CodeLens(context.Background(), cwd, tree, goFile)
+	got, err := r.Commands.CodeLens(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile)
 
 	require.NoError(t, err)
 	assert.Nil(t, got)
 }
 
 func TestCommandRequests_ServerErrorPropagates(t *testing.T) {
-	fake := newFakeServer(nullResult)
-	fake.reqErr = errors.New("boom")
-	r := newRig(fake)
+	fake := fixture.NewServer(fixture.NullResult)
+	fake.ReqErr = errors.New("boom")
+	r := fixture.NewRig(fake)
 
-	_, err := r.commands.CodeLens(context.Background(), cwd, tree, goFile)
+	_, err := r.Commands.CodeLens(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile)
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "lsp: textDocument/codeLens")

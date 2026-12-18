@@ -1,4 +1,4 @@
-package lsp
+package diagnostic
 
 import (
 	"sync/atomic"
@@ -7,18 +7,30 @@ import (
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
-const diagnosticsSignal = event.Name(event.SignalDiagnostics)
+const signalName = event.Name(event.SignalDiagnostics)
 
-type publisher struct {
+type Emitter interface {
+	Signal(
+		sig event.Signal,
+	)
+}
+
+type Publisher struct {
 	emitter  Emitter
 	revision atomic.Uint64
 }
 
-func (p *publisher) publish(
+func NewPublisher(
+	emitter Emitter,
+) *Publisher {
+	return &Publisher{emitter: emitter}
+}
+
+func (p *Publisher) Publish(
 	diagnosticsEvent domlsp.DiagnosticsEvent,
 ) {
 	p.emitter.Signal(event.Signal{
-		Name:     diagnosticsSignal,
+		Name:     signalName,
 		Target:   diagnosticsEvent.WsID,
 		Revision: p.revision.Add(1),
 	})

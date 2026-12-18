@@ -1,11 +1,8 @@
-package lsp
+package request
 
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
-	"path/filepath"
 	"time"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
@@ -28,7 +25,7 @@ const (
 	methodDocumentSymbol = "textDocument/documentSymbol"
 )
 
-type requests[S interface {
+type Forwarder[S interface {
 	launch.Server
 	Request(
 		ctx context.Context,
@@ -41,7 +38,24 @@ type requests[S interface {
 	timeout time.Duration
 }
 
-func (r *requests[S]) Completion(
+const DefaultTimeout = 10 * time.Second
+
+func New[S interface {
+	launch.Server
+	Request(
+		ctx context.Context,
+		method string,
+		params any,
+	) (json.RawMessage, error)
+}](
+	reg registry.Registry,
+	mgr *manager.Manager[S],
+	timeout time.Duration,
+) *Forwarder[S] {
+	return &Forwarder[S]{reg: reg, mgr: mgr, timeout: timeout}
+}
+
+func (r *Forwarder[S]) Completion(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -51,11 +65,11 @@ func (r *requests[S]) Completion(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := outbound.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.TextDocumentPositionParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodCompletion, params)
 }
 
-func (r *requests[S]) Hover(
+func (r *Forwarder[S]) Hover(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -65,11 +79,11 @@ func (r *requests[S]) Hover(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := outbound.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.TextDocumentPositionParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodHover, params)
 }
 
-func (r *requests[S]) Definition(
+func (r *Forwarder[S]) Definition(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -79,11 +93,11 @@ func (r *requests[S]) Definition(
 	locs []domlsp.Location,
 	err error,
 ) {
-	params := outbound.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.TextDocumentPositionParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.locations(ctx, cwd, worktreePath, filePath, methodDefinition, params)
 }
 
-func (r *requests[S]) References(
+func (r *Forwarder[S]) References(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -93,11 +107,11 @@ func (r *requests[S]) References(
 	locs []domlsp.Location,
 	err error,
 ) {
-	params := outbound.ReferenceParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.ReferenceParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.locations(ctx, cwd, worktreePath, filePath, methodReferences, params)
 }
 
-func (r *requests[S]) Rename(
+func (r *Forwarder[S]) Rename(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -108,7 +122,7 @@ func (r *requests[S]) Rename(
 	edit domlsp.WorkspaceEdit,
 	err error,
 ) {
-	params := outbound.RenameParams(absFilePath(worktreePath, filePath), pos, newName)
+	params := outbound.RenameParams(fileuri.AbsPath(worktreePath, filePath), pos, newName)
 	raw, ok, err := r.request(ctx, cwd, worktreePath, filePath, methodRename, params)
 	if err != nil || !ok {
 		return domlsp.WorkspaceEdit{}, err
@@ -120,7 +134,7 @@ func (r *requests[S]) Rename(
 	return relWorkspaceEdit(worktreePath, edit), nil
 }
 
-func (r *requests[S]) SignatureHelp(
+func (r *Forwarder[S]) SignatureHelp(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -130,11 +144,11 @@ func (r *requests[S]) SignatureHelp(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := outbound.TextDocumentPositionParams(absFilePath(worktreePath, filePath), pos)
+	params := outbound.TextDocumentPositionParams(fileuri.AbsPath(worktreePath, filePath), pos)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodSignatureHelp, params)
 }
 
-func (r *requests[S]) Formatting(
+func (r *Forwarder[S]) Formatting(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -144,11 +158,11 @@ func (r *requests[S]) Formatting(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := outbound.FormattingParams(absFilePath(worktreePath, filePath), options)
+	params := outbound.FormattingParams(fileuri.AbsPath(worktreePath, filePath), options)
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodFormatting, params)
 }
 
-func (r *requests[S]) DocumentSymbol(
+func (r *Forwarder[S]) DocumentSymbol(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -157,11 +171,11 @@ func (r *requests[S]) DocumentSymbol(
 	raw json.RawMessage,
 	err error,
 ) {
-	params := outbound.DocumentSymbolParams(absFilePath(worktreePath, filePath))
+	params := outbound.DocumentSymbolParams(fileuri.AbsPath(worktreePath, filePath))
 	return r.rawRequest(ctx, cwd, worktreePath, filePath, methodDocumentSymbol, params)
 }
 
-func (r *requests[S]) locations(
+func (r *Forwarder[S]) locations(
 	ctx context.Context,
 	cwd string,
 	worktreePath string,
@@ -181,124 +195,6 @@ func (r *requests[S]) locations(
 		return nil, err
 	}
 	return relLocations(worktreePath, locs), nil
-}
-
-func (r *requests[S]) rawRequest(
-	ctx context.Context,
-	cwd string,
-	worktreePath string,
-	filePath string,
-	method string,
-	params any,
-) (
-	raw json.RawMessage,
-	err error,
-) {
-	raw, ok, err := r.request(ctx, cwd, worktreePath, filePath, method, params)
-	if err != nil || !ok {
-		return nil, err
-	}
-	return raw, nil
-}
-
-func (r *requests[S]) request(
-	ctx context.Context,
-	cwd string,
-	worktreePath string,
-	filePath string,
-	method string,
-	params any,
-) (
-	raw json.RawMessage,
-	ok bool,
-	err error,
-) {
-	ok, err = r.serve(ctx, cwd, worktreePath, filePath, func(
-		reqCtx context.Context,
-		srv S,
-	) (requestErr error) {
-		raw, requestErr = srv.Request(reqCtx, method, params)
-		return requestErr
-	})
-	if err != nil {
-		return nil, false, fmt.Errorf("lsp: %s: %w", method, err)
-	}
-	return raw, ok, nil
-}
-
-func (r *requests[S]) serve(
-	ctx context.Context,
-	cwd string,
-	worktreePath string,
-	filePath string,
-	fn func(reqCtx context.Context, srv S) error,
-) (
-	served bool,
-	err error,
-) {
-	srv, found, err := r.acquire(ctx, cwd, worktreePath, filePath)
-	if err != nil || !found {
-		return false, err
-	}
-	defer r.releaseFile(ctx, cwd, filePath)
-
-	reqCtx, cancel := context.WithTimeout(ctx, r.timeout)
-	defer cancel()
-	return true, fn(reqCtx, srv)
-}
-
-func (r *requests[S]) acquire(
-	ctx context.Context,
-	cwd string,
-	worktreePath string,
-	filePath string,
-) (
-	srv S,
-	found bool,
-	err error,
-) {
-	srv, err = r.mgr.ServerForFile(ctx, cwd, worktreePath, filePath)
-	if errors.Is(err, manager.ErrNoServer) {
-		return srv, false, nil
-	}
-	return srv, err == nil, err
-}
-
-func (r *requests[S]) running(
-	cwd string,
-	filePath string,
-) (
-	srv S,
-	found bool,
-	err error,
-) {
-	srv, err = r.mgr.RunningServerForFile(cwd, filePath)
-	if errors.Is(err, manager.ErrNoServer) {
-		return srv, false, nil
-	}
-	return srv, err == nil, err
-}
-
-func (r *requests[S]) releaseFile(
-	ctx context.Context,
-	cwd string,
-	filePath string,
-) {
-	spec, ok := r.reg.ForFile(filePath)
-	if !ok {
-		return
-	}
-	r.mgr.Release(ctx, cwd, spec.LanguageID)
-}
-
-func absFilePath(
-	worktreePath string,
-	filePath string,
-) string {
-	if filepath.IsAbs(filePath) {
-		return filePath
-	}
-	return filepath.Join(worktreePath, filePath)
 }
 
 func relLocations(

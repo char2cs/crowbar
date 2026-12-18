@@ -1,4 +1,4 @@
-package lsp
+package host
 
 import (
 	"context"

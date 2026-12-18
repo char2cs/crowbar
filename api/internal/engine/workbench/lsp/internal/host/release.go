@@ -1,17 +1,17 @@
-package lsp
+package host
 
 import (
 	"context"
 )
 
-func (e *host[S]) Release(
+func (e *Host[S]) Release(
 	ctx context.Context,
 	cwd string,
 ) {
 	e.mgr.ReleaseWorkspace(ctx, cwd)
 }
 
-func (e *host[S]) Shutdown(
+func (e *Host[S]) Shutdown(
 	ctx context.Context,
 ) {
 	e.mgr.Shutdown(ctx)
