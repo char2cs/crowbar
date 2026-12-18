@@ -13,6 +13,12 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 )
 
+type stepHandler func(
+	ctx context.Context,
+	step sequence.Step,
+	scope payload.Scope,
+) error
+
 type turn struct {
 	session  *Session
 	id       string
