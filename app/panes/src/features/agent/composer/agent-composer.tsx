@@ -102,10 +102,14 @@ export function AgentComposer(props: AgentComposerProps) {
   >(undefined)
   const { editorRef, focused, locked = false } = props
   const docRef = useRef<HTMLDivElement>(null)
-  const fieldBoxRef = useCallback((box: HTMLDivElement | null) => {
-    docRef.current = box
-    return box ? watchPillShape(box) : undefined
-  }, [])
+  const document = props.placement === 'document'
+  const fieldBoxRef = useCallback(
+    (box: HTMLDivElement | null) => {
+      docRef.current = box
+      return box && !document ? watchPillShape(box) : undefined
+    },
+    [document],
+  )
   const [empty, setEmpty] = useState(true)
   const { onShapeChange } = props
   const handleShape = useCallback(
@@ -197,7 +201,6 @@ export function AgentComposer(props: AgentComposerProps) {
     asks: props.asks,
     feedError: props.feedError,
   })
-  const document = props.placement === 'document'
   const input = document || acceptsTyping(state)
   const sendBlockedReason = state.kind === 'offline' ? OFFLINE_SEND_REASON : undefined
 
