@@ -3,7 +3,7 @@ import { cloneElement, isValidElement } from 'react'
 import { File, Folder, FolderOpen } from '@phosphor-icons/react'
 import { iconThemeRegistry } from '@/extensions/icon-themes/icon-theme-registry'
 import { useIconThemeRegistryVersion } from '@/extensions/icon-themes/use-icon-theme-registry-version'
-import type { FileIconKind } from '@/extensions/icon-themes/icon-theme-definition'
+import type { FileIconKind } from '@/extensions/icon-themes/file-icon-kind'
 import type { FileIconResult } from '@/extensions/icon-themes/file-icon-result'
 import { useSettingsStore } from '@/features/settings/store'
 
@@ -45,7 +45,7 @@ interface SvgIconProps {
   className?: string
 }
 
-function iconKind(isDir: boolean, isExpanded: boolean): FileIconKind {
+function iconKind({ isDir, isExpanded }: { isDir: boolean; isExpanded: boolean }): FileIconKind {
   if (!isDir) return 'file'
   return isExpanded ? 'folder-open' : 'folder'
 }
@@ -120,7 +120,7 @@ export function FileExplorerIcon({
 }: FileExplorerIconProps) {
   const iconThemeId = useSettingsStore((s) => s.settings.iconTheme)
   useIconThemeRegistryVersion()
-  const kind = iconKind(isDir, isExpanded)
+  const kind = iconKind({ isDir, isExpanded })
   const request = { themeId: iconThemeId, fileName, kind }
   const icon = (
     <ThemedIcon

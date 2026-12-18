@@ -9,7 +9,7 @@ import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 import { PROVIDER_COLUMN_CELL } from '@/features/settings/components/tabs/provider/provider-column-header'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
-import type { ProviderToggle } from '@/features/settings/hooks/provider/use-providers-settings'
+import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
 
 interface ReorderHandleProps {
   provider: AgentProvider

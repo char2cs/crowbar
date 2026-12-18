@@ -1,3 +1,4 @@
+import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
 import { useCallback, useEffect, useState } from 'react'
 import { updateProviderPreferences } from '@/features/agent/api/agent-providers-api'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
@@ -93,11 +94,6 @@ function flagsWith(providers: AgentProvider[], id: string, patch: Partial<Provid
   const flagsById = providerDisabledMap(providers)
   const current = flagsById[id] ?? { disabled: false, mcpDisabled: false }
   return { ...flagsById, [id]: { ...current, ...patch } }
-}
-
-export interface ProviderToggle {
-  id: string
-  enabled: boolean
 }
 
 export function useProvidersSettings(hostId: string = LOCAL_HOST.id) {

@@ -1,9 +1,7 @@
 import { Folder, FolderOpen } from '@phosphor-icons/react'
 import { materialIconSvg } from './material-icons'
-import type {
-  FileIconKind,
-  IconThemeDefinition,
-} from '@/extensions/icon-themes/icon-theme-definition'
+import type { IconThemeDefinition } from '@/extensions/icon-themes/icon-theme-definition'
+import type { FileIconKind } from '@/extensions/icon-themes/file-icon-kind'
 
 export const colorfulMaterialIconTheme: IconThemeDefinition = {
   id: 'colorful-material',

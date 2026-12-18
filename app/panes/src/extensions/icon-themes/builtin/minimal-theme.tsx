@@ -1,8 +1,6 @@
 import { File, Folder, FolderOpen } from '@phosphor-icons/react'
-import type {
-  FileIconKind,
-  IconThemeDefinition,
-} from '@/extensions/icon-themes/icon-theme-definition'
+import type { IconThemeDefinition } from '@/extensions/icon-themes/icon-theme-definition'
+import type { FileIconKind } from '@/extensions/icon-themes/file-icon-kind'
 
 export const minimalIconTheme: IconThemeDefinition = {
   id: 'minimal',

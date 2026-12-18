@@ -1,10 +1,9 @@
 import { invoke as tauriInvoke } from '@tauri-apps/api/core'
 import type { UnlistenFn } from '@tauri-apps/api/event'
+import type { BrowserPlacement } from '@/lib/browser/browser-placement'
 import type { BrowserRect } from '@/lib/browser/browser-rect'
 import type { BrowserScreenshot } from '@/lib/browser/browser-screenshot'
 import { isDesktopApp } from '@/lib/native/tauri-runtime'
-
-export type BrowserPlacement = 'visible' | 'parked'
 
 type TabEvent<K extends string, V> = { id: string } & Record<K, V>
 

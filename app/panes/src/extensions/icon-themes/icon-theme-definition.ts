@@ -1,6 +1,5 @@
+import type { FileIconKind } from '@/extensions/icon-themes/file-icon-kind'
 import type { FileIconResult } from '@/extensions/icon-themes/file-icon-result'
-
-export type FileIconKind = 'file' | 'folder' | 'folder-open'
 
 export interface IconThemeDefinition {
   id: string
