@@ -104,9 +104,15 @@ function usePaneSwitch(props: AgentChatPaneBodyProps, state: PaneState, escort: 
   }
   const chords = useEffectiveChordMap()
   const watched = props.isActivePane && props.isVisible
-  useWindowChord(chords[AGENT_CYCLE_PROVIDER], watched, props.wsId, () => {
+  const cycleProvider = () => {
     const next = nextProvider(state.providers, state.fields.activeProviderId)
     if (next) void handleSwitch(next.id)
+  }
+  useWindowChord({
+    chord: chords[AGENT_CYCLE_PROVIDER],
+    enabled: watched,
+    wsId: props.wsId,
+    onChord: cycleProvider,
   })
   return { switchBlocked, handleSwitch }
 }

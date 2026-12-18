@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { DockDissolve, DockStack } from '@/features/agent/chat/dock-stack'
+import { DockStack } from '@/features/agent/chat/dock-stack'
 
 function slots() {
   return {
@@ -45,13 +45,5 @@ describe('DockStack', () => {
       <DockStack blank={false} dockRef={null} topTray={<b />} pill={<i data-testid="pill" />} />,
     )
     expect(screen.getByTestId('pill')).toBe(before)
-  })
-})
-
-describe('DockDissolve', () => {
-  it('draws the seven blur layers hidden from assistive tech', () => {
-    const { container } = render(<DockDissolve />)
-    expect(container.querySelector('.dissolve')?.getAttribute('aria-hidden')).toBe('true')
-    expect(container.querySelectorAll('.dissolve-layer')).toHaveLength(7)
   })
 })

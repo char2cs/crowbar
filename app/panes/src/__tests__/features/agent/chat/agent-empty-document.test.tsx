@@ -1,13 +1,10 @@
-import { createElement, createRef, useRef } from 'react'
+import { createElement, createRef, useRef, type ComponentProps } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  AgentEmptyDocument,
-  type AgentEmptyDocumentHandle,
-  type AgentEmptyDocumentProps,
-} from '@/features/agent/chat/agent-empty-document'
+import { AgentEmptyDocument } from '@/features/agent/chat/agent-empty-document'
+import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document-handle'
 
-type Overrides = Partial<Omit<AgentEmptyDocumentProps, 'docRef' | 'ref'>>
+type Overrides = Partial<Omit<ComponentProps<typeof AgentEmptyDocument>, 'docRef' | 'ref'>>
 
 function DocumentHost(props: Overrides & { handle: React.Ref<AgentEmptyDocumentHandle> }) {
   const docRef = useRef<HTMLDivElement>(null)
@@ -78,14 +75,6 @@ describe('handle placement under the last line', () => {
 
   const under = (line: number) => `translateY(${line + 4}px)`
 
-  it('sits under the LAST paragraph, not the first, when there is more than one', () => {
-    expect(placedWith([100, 250]).handle.style.transform).toBe(under(250))
-  })
-
-  it('is measured relative to the doc, not the viewport', () => {
-    expect(placedWith([250], 40).handle.style.transform).toBe(under(210))
-  })
-
   it('sits under a greeting that wraps past the empty first line', () => {
     const view = draw()
     const doc = view.container.querySelector('.doc') as HTMLElement
@@ -104,24 +93,57 @@ describe('handle placement under the last line', () => {
     expect(handle.style.transform).toBe(under(176))
   })
 
-  it('falls back to the first-line position on a genuinely empty document', () => {
-    expect(placedWith([]).handle.style.transform).toBe(under(48 + 40))
-  })
-
-  it('falls back to the first-line position when the editor holds no text at all', () => {
-    expect(placedWith([100], 0, {}, '').handle.style.transform).toBe(under(48 + 40))
-  })
-
-  it('adds headerClearancePx to the fallback position on a genuinely empty document', () => {
-    expect(placedWith([], 0, { headerClearancePx: 52 }).handle.style.transform).toBe(
-      under(48 + 52 + 40),
-    )
-  })
-
-  it('ignores headerClearancePx once there is a real last line to measure', () => {
-    expect(placedWith([100, 250], 0, { headerClearancePx: 52 }).handle.style.transform).toBe(
-      under(250),
-    )
+  it.each([
+    {
+      name: 'sits under the LAST paragraph, not the first, when there is more than one',
+      bottoms: [100, 250],
+      top: 0,
+      extra: {},
+      text: undefined,
+      line: 250,
+    },
+    {
+      name: 'is measured relative to the doc, not the viewport',
+      bottoms: [250],
+      top: 40,
+      extra: {},
+      text: undefined,
+      line: 210,
+    },
+    {
+      name: 'falls back to the first-line position on a genuinely empty document',
+      bottoms: [],
+      top: 0,
+      extra: {},
+      text: undefined,
+      line: 88,
+    },
+    {
+      name: 'falls back to the first-line position when the editor holds no text at all',
+      bottoms: [100],
+      top: 0,
+      extra: {},
+      text: '',
+      line: 88,
+    },
+    {
+      name: 'adds headerClearancePx to the fallback position on a genuinely empty document',
+      bottoms: [],
+      top: 0,
+      extra: { headerClearancePx: 52 },
+      text: undefined,
+      line: 140,
+    },
+    {
+      name: 'ignores headerClearancePx once there is a real last line to measure',
+      bottoms: [100, 250],
+      top: 0,
+      extra: { headerClearancePx: 52 },
+      text: undefined,
+      line: 250,
+    },
+  ])('$name', ({ bottoms, top, extra, text, line }) => {
+    expect(placedWith(bottoms, top, extra, text).handle.style.transform).toBe(under(line))
   })
 })
 

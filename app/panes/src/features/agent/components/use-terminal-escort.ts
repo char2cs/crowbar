@@ -31,134 +31,164 @@ export function isHotswap(providers: AgentProvider[], providerId: string) {
   return { provider, hotswap: provider ? provider.hotswap === true : true }
 }
 
-export function useTerminalEscort(options: EscortOptions) {
-  const { wsId, chatId, providers, activeProviderId, presentation, setPresentation } = options
-  const { setReturnOffered, setSplitFocus, terminalApiRef, splitting } = options
-  const escortRef = useRef<'none' | 'sent'>('none')
+const NONE = 'none'
+const SENT = 'sent'
+const TERMINAL = 'terminal'
+const CHAT = 'chat'
 
-  const showHotswap = (next: ChatPresentation): Promise<void> => {
-    setPresentation(next)
-    const record =
-      next === 'terminal' ? switchToTerminal(wsId, chatId) : switchToNative(wsId, chatId)
-    return record.then(
-      () => undefined,
-      (err: unknown) => console.warn('crowbar: record the chat surface', err),
-    )
+type EscortMark = typeof NONE | typeof SENT
+
+interface EscortContext {
+  options: EscortOptions
+  escortRef: { current: EscortMark }
+}
+
+function showHotswap(options: EscortOptions, next: ChatPresentation): Promise<void> {
+  options.setPresentation(next)
+  const { wsId, chatId } = options
+  const record = next === TERMINAL ? switchToTerminal(wsId, chatId) : switchToNative(wsId, chatId)
+  return record.then(
+    () => undefined,
+    (err: unknown) => console.warn('crowbar: record the chat surface', err),
+  )
+}
+
+async function enterTerminal(ctx: EscortContext, providerIdOverride?: string): Promise<boolean> {
+  const { options } = ctx
+  const providerId = providerIdOverride ?? options.activeProviderId
+  const { provider, hotswap } = isHotswap(options.providers, providerId)
+  if (hotswap) {
+    await showHotswap(options, TERMINAL)
+    return true
   }
+  if (options.onTerminalSurface) {
+    options.setPresentation(TERMINAL)
+    return true
+  }
+  if (options.offline) return false
+  try {
+    await switchToTerminal(options.wsId, options.chatId)
+    options.setPresentation(TERMINAL)
+    return true
+  } catch (err: unknown) {
+    toastSpawnFailure(err, provider?.displayName ?? providerId, 'open the terminal view for')
+    return false
+  }
+}
 
+async function leaveToNative(options: EscortOptions, next: ChatPresentation) {
+  try {
+    await switchToNative(options.wsId, options.chatId)
+    options.setPresentation(next)
+  } catch (err: unknown) {
+    const { provider } = isHotswap(options.providers, options.activeProviderId)
+    toastSpawnFailure(err, provider?.displayName ?? options.activeProviderId, 'switch back to')
+  }
+}
+
+function leaveTerminal(options: EscortOptions, next: ChatPresentation) {
+  if (isHotswap(options.providers, options.activeProviderId).hotswap) {
+    void showHotswap(options, next)
+    return
+  }
+  void leaveToNative(options, next)
+}
+
+function chooseSurface(ctx: EscortContext, next: ChatPresentation) {
+  const { options, escortRef } = ctx
+  const { presentation, setPresentation } = options
+  escortRef.current = NONE
+  if (next !== TERMINAL) options.setReturnOffered(false)
+  if (next === 'split') options.setSplitFocus(presentation === TERMINAL ? TERMINAL : CHAT)
+  if (next === presentation) {
+    setPresentation(next)
+    return
+  }
+  if (isHotswap(options.providers, options.activeProviderId).hotswap) {
+    void showHotswap(options, next)
+    return
+  }
+  if (next === TERMINAL) {
+    void enterTerminal(ctx)
+    return
+  }
+  if (presentation !== TERMINAL) {
+    setPresentation(next)
+    return
+  }
+  leaveTerminal(options, next)
+}
+
+function focusSplitTerminal(options: EscortOptions) {
+  options.setSplitFocus(TERMINAL)
+  options.terminalApiRef.current?.focus()
+}
+
+function openTerminal(ctx: EscortContext) {
+  const { options } = ctx
+  const { dormant, startSession } = options
+  if (options.splitting) {
+    focusSplitTerminal(options)
+    if (dormant) startSession()
+    return
+  }
+  void enterTerminal(ctx).then((entered) => {
+    if (entered && dormant) startSession()
+  })
+}
+
+function openTerminalFromBanner(ctx: EscortContext) {
+  if (ctx.options.splitting) {
+    focusSplitTerminal(ctx.options)
+    return
+  }
+  ctx.escortRef.current = SENT
+  void enterTerminal(ctx)
+}
+
+function escortHandlers(ctx: EscortContext) {
+  return {
+    enterTerminal: (providerId?: string) => enterTerminal(ctx, providerId),
+    chooseSurface: (next: ChatPresentation) => chooseSurface(ctx, next),
+    openTerminal: () => openTerminal(ctx),
+    openTerminalFromBanner: () => openTerminalFromBanner(ctx),
+  }
+}
+
+function usePhoneRecall(options: EscortOptions) {
   const recordedKnown = options.recordedSurface !== null
   const takeChatOnPhone = useEffectEvent(() => {
-    const chosen = presentation === 'terminal'
-    if (IS_MOBILE && options.isVisible && options.recordedSurface === 'terminal' && !chosen) {
-      void showHotswap('chat')
-    }
+    const recalled =
+      IS_MOBILE &&
+      options.isVisible &&
+      options.recordedSurface === TERMINAL &&
+      options.presentation !== TERMINAL
+    if (recalled) void showHotswap(options, CHAT)
   })
   useEffect(() => {
     takeChatOnPhone()
-  }, [chatId, options.isVisible, recordedKnown])
+  }, [options.chatId, options.isVisible, recordedKnown])
+}
 
-  const enterTerminal = async (providerIdOverride?: string): Promise<boolean> => {
-    const { provider, hotswap } = isHotswap(providers, providerIdOverride ?? activeProviderId)
-    if (hotswap) {
-      await showHotswap('terminal')
-      return true
-    }
-    if (options.onTerminalSurface) {
-      setPresentation('terminal')
-      return true
-    }
-    if (options.offline) return false
-    try {
-      await switchToTerminal(wsId, chatId)
-      setPresentation('terminal')
-      return true
-    } catch (err: unknown) {
-      const name = provider?.displayName ?? providerIdOverride ?? activeProviderId
-      toastSpawnFailure(err, name, 'open the terminal view for')
-      return false
-    }
-  }
-
-  const leaveTerminal = (next: ChatPresentation) => {
-    const { provider, hotswap } = isHotswap(providers, activeProviderId)
-    if (hotswap) {
-      void showHotswap(next)
-      return
-    }
-    void (async () => {
-      try {
-        await switchToNative(wsId, chatId)
-        setPresentation(next)
-      } catch (err: unknown) {
-        toastSpawnFailure(err, provider?.displayName ?? activeProviderId, 'switch back to')
-      }
-    })()
-  }
-
-  const onWaitEdge = useEffectEvent((nowWaiting: boolean) => {
-    if (nowWaiting) return
-    const sent = escortRef.current === 'sent'
-    escortRef.current = 'none'
-    // react-doctor-disable-next-line no-adjust-state-on-prop-change -- the offer belongs to one edge and is dismissible
-    setReturnOffered(sent && presentation === 'terminal')
+function useReturnOffer(options: EscortOptions, escortRef: EscortContext['escortRef']) {
+  const onWaitEdge = useEffectEvent(() => {
+    if (options.waiting) return
+    const sent = escortRef.current === SENT
+    escortRef.current = NONE
+    options.setReturnOffered(sent && options.presentation === TERMINAL)
   })
-
   useEffect(() => {
-    onWaitEdge(options.waiting)
+    onWaitEdge()
   }, [options.waiting])
+}
 
-  const chooseSurface = (next: ChatPresentation) => {
-    escortRef.current = 'none'
-    if (next !== 'terminal') setReturnOffered(false)
-    if (next === 'split') setSplitFocus(presentation === 'terminal' ? 'terminal' : 'chat')
-    if (next === presentation) {
-      setPresentation(next)
-      return
-    }
-    if (isHotswap(providers, activeProviderId).hotswap) {
-      void showHotswap(next)
-      return
-    }
-    if (next === 'terminal') {
-      void enterTerminal()
-      return
-    }
-    if (presentation !== 'terminal') {
-      setPresentation(next)
-      return
-    }
-    leaveTerminal(next)
-  }
-
-  const focusSplitTerminal = () => {
-    setSplitFocus('terminal')
-    terminalApiRef.current?.focus()
-  }
-
-  const openTerminal = () => {
-    const { dormant, startSession } = options
-    if (splitting) {
-      focusSplitTerminal()
-      if (dormant) startSession()
-      return
-    }
-    void enterTerminal().then((entered) => {
-      if (entered && dormant) startSession()
-    })
-  }
-
-  const openTerminalFromBanner = () => {
-    if (splitting) {
-      focusSplitTerminal()
-      return
-    }
-    escortRef.current = 'sent'
-    void enterTerminal()
-  }
-
-  const latest = useRef({ enterTerminal, chooseSurface, openTerminal, openTerminalFromBanner })
+export function useTerminalEscort(options: EscortOptions) {
+  const escortRef = useRef<EscortMark>(NONE)
+  usePhoneRecall(options)
+  useReturnOffer(options, escortRef)
+  const latest = useRef(escortHandlers({ options, escortRef }))
   useLayoutEffect(() => {
-    latest.current = { enterTerminal, chooseSurface, openTerminal, openTerminalFromBanner }
+    latest.current = escortHandlers({ options, escortRef })
   })
   const [handlers] = useState(() => ({
     enterTerminal: (providerId?: string) => latest.current.enterTerminal(providerId),

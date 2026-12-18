@@ -1,53 +1,52 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  AgentReturnToChatNotice,
-  AgentTerminalWaitBanner,
-} from '@/features/agent/components/agent-terminal-wait-banner'
+import { AgentTerminalWaitBanner } from '@/features/agent/components/agent-terminal-wait-banner'
 import { TERMINAL_WAIT_TRUST } from '@/features/agent/api/agent-chat-reads'
 
+const wordings = [
+  {
+    name: 'names the prompt when Crowbar recognises it',
+    kind: TERMINAL_WAIT_TRUST,
+    providerLabel: 'Claude',
+    said: 'Claude is asking whether you trust this folder.',
+  },
+  {
+    name: 'says only that input is wanted when it cannot identify the prompt',
+    kind: '',
+    providerLabel: 'Codex',
+    said: 'Codex is waiting for input in its terminal',
+  },
+  {
+    name: 'falls back to the generic wording for a kind it does not know',
+    kind: 'some_future_prompt',
+    providerLabel: 'Claude',
+    said: 'Claude is waiting for input in its terminal',
+  },
+  {
+    name: 'falls back to a neutral subject when the provider is not known yet',
+    kind: '',
+    providerLabel: '',
+    said: 'The agent is waiting for input',
+  },
+]
+
 describe('AgentTerminalWaitBanner', () => {
-  it('names the prompt when Crowbar recognises it', () => {
+  it.each(wordings)('$name', ({ kind, providerLabel, said }) => {
     render(
       <AgentTerminalWaitBanner
-        kind={TERMINAL_WAIT_TRUST}
-        providerLabel="Claude"
+        kind={kind}
+        providerLabel={providerLabel}
         onOpenTerminal={vi.fn()}
       />,
     )
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Claude is asking whether you trust this folder.',
-    )
+    expect(screen.getByRole('alert')).toHaveTextContent(said)
   })
 
-  it('says only that input is wanted when it cannot identify the prompt', () => {
+  it('does not call an unrecognised prompt a trust question', () => {
     render(<AgentTerminalWaitBanner kind="" providerLabel="Codex" onOpenTerminal={vi.fn()} />)
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Codex is waiting for input in its terminal',
-    )
     expect(screen.getByRole('alert')).not.toHaveTextContent('trust')
-  })
-
-  it('falls back to the generic wording for a kind it does not know', () => {
-    render(
-      <AgentTerminalWaitBanner
-        kind="some_future_prompt"
-        providerLabel="Claude"
-        onOpenTerminal={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Claude is waiting for input in its terminal',
-    )
-  })
-
-  it('falls back to a neutral subject when the provider is not known yet', () => {
-    render(<AgentTerminalWaitBanner kind="" providerLabel="" onOpenTerminal={vi.fn()} />)
-
-    expect(screen.getByRole('alert')).toHaveTextContent('The agent is waiting for input')
   })
 
   it('offers only the terminal when the prompt declares no answers', () => {
@@ -83,31 +82,5 @@ describe('AgentTerminalWaitBanner', () => {
     expect(onAnswer).toHaveBeenCalledWith('accept')
     expect(onOpenTerminal).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: /Open Terminal/ })).toBeInTheDocument()
-  })
-
-  it('keeps its message to one truncated line rather than letting it wrap', () => {
-    render(
-      <AgentTerminalWaitBanner
-        kind={TERMINAL_WAIT_TRUST}
-        providerLabel="Claude"
-        onOpenTerminal={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByRole('alert').querySelector('p')).toHaveClass('truncate')
-  })
-})
-
-describe('AgentReturnToChatNotice', () => {
-  it('offers the way back and takes no for an answer', () => {
-    const onReturn = vi.fn()
-    const onDismiss = vi.fn()
-    render(<AgentReturnToChatNotice onReturn={onReturn} onDismiss={onDismiss} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Return to Chat' }))
-    expect(onReturn).toHaveBeenCalledTimes(1)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
-    expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 })

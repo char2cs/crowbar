@@ -84,6 +84,7 @@ function PaneChatSurface(model: PaneSplitAreaProps) {
     <div
       ref={state.refs.chatSurface}
       data-testid="agent-chat-surface"
+      data-presented={splitting ? undefined : String(view.presentation === CHAT_VIEW)}
       data-surface-focused={splitting ? String(view.splitFocus === CHAT_VIEW) : undefined}
       onFocusCapture={splitting ? () => view.setSplitFocus(CHAT_VIEW) : undefined}
       className={

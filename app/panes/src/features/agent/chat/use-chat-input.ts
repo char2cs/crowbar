@@ -65,7 +65,7 @@ function keyHandler(props: AgentChatViewProps, state: ChatState, parts: InputPar
     readMarkdown: () => string,
     caret: CaretEdges,
     shape: ComposerShape,
-  ) => handleComposerKey(bindings, event, readMarkdown, caret, shape)
+  ) => handleComposerKey({ targets: bindings, event, readMarkdown, caret, shape })
 }
 
 export function useChatInput(props: AgentChatViewProps, state: ChatState) {

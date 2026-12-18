@@ -10,7 +10,7 @@ import type { AskItem } from '@/features/agent/stores/lib/ask-item'
 import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
 import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
-import type { WorkingLineProps } from '@/features/agent/activity/working-line'
+import type { WorkingLineProps } from '@/features/agent/activity/working-line-props'
 
 export const isBlankChat = (facts: ComposerFacts, queued: number) =>
   facts.empty && queued === 0 && facts.status === 'live'

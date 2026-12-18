@@ -8,8 +8,11 @@ import { readSelect, selectAgentChat } from '@/core/entities/select'
 import { useHostDotState } from '@/features/hosts/hooks/use-host-status'
 import { hostStatusOf } from '@/features/hosts/lib/host-status'
 import { hostIsUnreachable } from '@/features/hosts/lib/host-tone'
-import type { TerminalAttachment } from '@/features/agent/terminal/agent-terminal-surface'
+import type { TerminalAttachment } from '@/features/agent/terminal/terminal-attachment'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
+
+const REVIVING = 'reviving'
+const CONNECTING_PHASES: (string | undefined)[] = ['starting', 'switching']
 
 interface PaneAttachmentInputs {
   wsId: string
@@ -20,16 +23,35 @@ interface PaneAttachmentInputs {
   promptReplacing: boolean
 }
 
+function isConnecting(phase: string | undefined): boolean {
+  return CONNECTING_PHASES.includes(phase)
+}
+
 function attachmentOf(
   chat: Pick<AgentChat, 'liveRunnerId' | 'phase' | 'terminalSessionId'> | null,
   providerName: string,
 ): TerminalAttachment {
   if (!chat) return { state: 'pending' }
   if (chat.liveRunnerId) return { state: 'attached', sessionId: chat.terminalSessionId || null }
-  if (chat.phase === 'starting' || chat.phase === 'switching') {
-    return { state: 'reviving', message: `Starting ${providerName}…` }
-  }
+  if (isConnecting(chat.phase)) return { state: REVIVING, message: `Starting ${providerName}…` }
   return { state: 'idle' }
+}
+
+function useAttachedChat(chatId: string) {
+  const known = useChatField(chatId, (c) => c !== undefined)
+  const liveRunnerId = useChatField(chatId, (c) => c?.liveRunnerId ?? '')
+  const terminalSessionId = useChatField(chatId, (c) => c?.terminalSessionId ?? '')
+  const phase = useChatField(chatId, (c) => c?.phase ?? 'dormant')
+  return { known, liveRunnerId, terminalSessionId, phase }
+}
+
+function resumeIdleChat(wsId: string, chatId: string, providerName: string) {
+  const chat = readSelect((s) => selectAgentChat(s, chatId))
+  const cannotResume = !chat || chat.liveRunnerId || isConnecting(chat.phase)
+  if (cannotResume) return
+  void resumeChat(wsId, chatId).catch((err: unknown) =>
+    toastSpawnFailure(err, providerName, 'resume'),
+  )
 }
 
 export function usePaneAttachment({
@@ -41,33 +63,21 @@ export function usePaneAttachment({
   promptReplacing,
 }: PaneAttachmentInputs) {
   const offline = hostIsUnreachable(useHostDotState(hostId))
-  const known = useChatField(chatId, (c) => c !== undefined)
-  const liveRunnerId = useChatField(chatId, (c) => c?.liveRunnerId ?? '')
-  const terminalSessionId = useChatField(chatId, (c) => c?.terminalSessionId ?? '')
-  const phase = useChatField(chatId, (c) => c?.phase ?? 'dormant')
-
+  const { known, liveRunnerId, terminalSessionId, phase } = useAttachedChat(chatId)
   const attachment = attachmentOf(
     known ? { liveRunnerId, phase, terminalSessionId } : null,
     providerName,
   )
   const chatSide = presentation !== 'terminal' && !promptReplacing
   const revival: ComposerRevival | undefined =
-    chatSide && attachment.state === 'reviving'
-      ? { state: 'reviving', message: attachment.message }
+    chatSide && attachment.state === REVIVING
+      ? { state: REVIVING, message: attachment.message }
       : undefined
-  const connecting =
-    chatSide && (phase === 'starting' || phase === 'switching')
-      ? `Connecting to ${providerName}…`
-      : undefined
+  const connecting = chatSide && isConnecting(phase) ? `Connecting to ${providerName}…` : undefined
 
   const startSession = useCallback(() => {
     if (hostIsUnreachable(hostStatusOf(hostId))) return
-    const chat = readSelect((s) => selectAgentChat(s, chatId))
-    if (!chat || chat.liveRunnerId || chat.phase === 'starting' || chat.phase === 'switching')
-      return
-    void resumeChat(wsId, chatId).catch((err: unknown) => {
-      toastSpawnFailure(err, providerName, 'resume')
-    })
+    resumeIdleChat(wsId, chatId, providerName)
   }, [hostId, wsId, chatId, providerName])
 
   return {

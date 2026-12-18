@@ -23,6 +23,7 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
     >
       <div
         ref={refs.column}
+        data-slot="chat-column"
         data-touch={IS_MOBILE || undefined}
         className={cn(
           'agent-chat-pane',

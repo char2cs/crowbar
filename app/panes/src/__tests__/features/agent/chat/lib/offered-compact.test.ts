@@ -8,7 +8,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('offeredCompact', () => {
   it('is not offered while the agent is busy', () => {
-    expect(offeredCompact('w1', 'c1', false)).toBeUndefined()
+    expect(offeredCompact('w1', 'c1', 'withheld')).toBeUndefined()
   })
 
   it('reports a refused compact instead of throwing it at the page', async () => {
@@ -16,7 +16,7 @@ describe('offeredCompact', () => {
     const compact = vi.spyOn(commands, 'compactChat').mockRejectedValue(busy)
     const reported = vi.spyOn(errors, 'report').mockImplementation(() => {})
 
-    offeredCompact('w1', 'c1', true)?.()
+    offeredCompact('w1', 'c1', 'offered')?.()
 
     await vi.waitFor(() =>
       expect(reported).toHaveBeenCalledWith(busy, { action: 'Couldn’t compact the chat' }),

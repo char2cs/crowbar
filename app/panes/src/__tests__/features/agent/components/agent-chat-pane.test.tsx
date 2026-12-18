@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { platform } from '@/__tests__/__fixtures__/pane-platform'
 import { describe, expect, it, vi } from 'vitest'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
@@ -8,25 +8,218 @@ import { heldScopes } from '@/__tests__/__fixtures__/stream-daemon'
 import { wsManager } from '@/core/stream/ws-manager'
 import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/agent-chat-pane-gate'
 import { useZoomStore } from '@/features/window/stores/zoom-store'
-import { seedChats, setChatTerminalWait } from '@/__tests__/__fixtures__/agent-chat'
+import {
+  seedChats,
+  setChatTerminalWait,
+  setChatWorking,
+  setProviders,
+  writeChat,
+} from '@/__tests__/__fixtures__/agent-chat'
 import {
   dormantChat,
   landOnTerminal,
   liveChat,
+  liveChatNoTerminal,
   openChatPane,
   paneOf,
+  type Store,
+  providers,
   renderPane,
   resumeChatFn,
   seedWorkspace,
+  startingChat,
+  submitPromptFn,
+  switchProviderFn,
+  switchToNativeFn,
+  switchToTerminalFn,
+  toastErrorFn,
+  typeAndSend,
   unseededWorkspace,
 } from '@/__tests__/__fixtures__/agent-chat-pane'
+import { ApiError } from '@/lib/errors/api-error'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 
 vi.mock(
   '@/utils/platform',
   async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
 )
 
+const mountGate = (
+  store: Store,
+  paneId: string,
+  flags: { isActivePane: boolean; isVisible: boolean; belowOverlayHeader?: boolean },
+) => {
+  const { chatId, runnerId } = paneOf(store, paneId)
+  const props = { chatId: chatId ?? '', runnerId: runnerId ?? '', wsId: 'w1', paneId, ...flags }
+  const gate = createElement(AgentChatPane, props)
+  return act(() => render(createElement(WorkspaceStoreContext.Provider, { value: store }, gate)))
+}
+
 describe('AgentChatPane', () => {
+  it('accepts a prompt while the runner is spawning', async () => {
+    const store = seedWorkspace([startingChat({ id: 'c1' })])
+    seedFeed('c1', spokenIn('c1'))
+    await renderPane(store, openChatPane(store, 'c1', ''))
+
+    typeAndSend('while it starts')
+
+    await vi.waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
+    expect(submitPromptFn.mock.calls[0]?.[0].text).toBe('while it starts')
+  })
+
+  it('never revives from the pending state, before the chat list has landed', async () => {
+    const store = seedWorkspace([])
+    await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+    expect(resumeChatFn).not.toHaveBeenCalled()
+    expect(screen.queryByText(/resuming this chat/i)).not.toBeInTheDocument()
+
+    await act(async () => {
+      seedChats([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+    })
+    expect(resumeChatFn).not.toHaveBeenCalled()
+    expect(await screen.findByTestId('xterm')).toHaveAttribute('data-session-id', 'pty1')
+  })
+
+  it.each([{ view: 'chat' }, { view: 'terminal' }])(
+    'does not revive a live runner with no terminal to attach, in the $view view',
+    async ({ view }) => {
+      if (view === 'terminal') landOnTerminal()
+      const store = seedWorkspace([liveChatNoTerminal({ id: 'c1', runnerId: 'r1' })])
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+      expect(resumeChatFn).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('pane-resume')).not.toBeInTheDocument()
+      expect(screen.queryByText(/could not restart this agent/i)).not.toBeInTheDocument()
+      expect(screen.queryByTestId('xterm')).toBeNull()
+      expect(screen.queryByText(/no terminal view attached/i) !== null).toBe(view === 'terminal')
+    },
+  )
+
+  it('does not revive a hidden dormant chat', async () => {
+    const store = seedWorkspace([dormantChat({ id: 'c1' })])
+    const paneId = openChatPane(store, 'c1', '')
+    await mountGate(store, paneId, { isActivePane: true, isVisible: false })
+
+    expect(resumeChatFn).not.toHaveBeenCalled()
+    expect(screen.queryByText(/resuming this chat/i)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('xterm')).toBeNull()
+  })
+
+  it('never resumes a dormant chat on open, and still takes a message', async () => {
+    const store = seedWorkspace([dormantChat({ id: 'c1' })])
+    await renderPane(store, openChatPane(store, 'c1', ''))
+
+    expect(resumeChatFn).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('agent-session-note')).toBeNull()
+    typeAndSend('wake up')
+    await waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
+    expect(resumeChatFn).not.toHaveBeenCalled()
+  })
+
+  it.each(['stopped', 'retracted', 'resume_failed', 'daemon_restart'])(
+    'says nothing about the last exit (%s): the next message continues',
+    async (reason) => {
+      const exited = ledger('c1', 4).row('runner_exited', { runnerId: 'r1', reason, exitCode: 0 })
+      seedFeed('c1', [...spokenIn('c1'), exited])
+      const store = seedWorkspace([dormantChat({ id: 'c1' })])
+      await renderPane(store, openChatPane(store, 'c1', ''))
+      expect(screen.queryByTestId('agent-session-note')).toBeNull()
+      expect(screen.queryByText(/Send a message to/)).toBeNull()
+    },
+  )
+
+  it.each([
+    { title: 'starts a session from the terminal surface only when asked', failure: null },
+    {
+      title: 'toasts when starting a session fails',
+      failure: new ApiError('terminal: command not found: provider-b', 424),
+    },
+  ])('$title', async ({ failure }) => {
+    landOnTerminal()
+    if (failure) resumeChatFn.mockRejectedValue(failure)
+    const store = seedWorkspace([dormantChat({ id: 'c1' })])
+    await renderPane(store, openChatPane(store, 'c1', ''))
+
+    expect(resumeChatFn).not.toHaveBeenCalled()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /start session/i }))
+    })
+    expect(resumeChatFn).toHaveBeenCalledWith('w1', 'c1')
+    expect(toastErrorFn).toHaveBeenCalledTimes(failure ? 1 : 0)
+  })
+
+  describe('header clearance under an overlay chat-blur header', () => {
+    const section = () => document.querySelector('.agent-chat.chat') as HTMLElement
+
+    it.each([
+      {
+        title: 'the reviving signpost',
+        chat: startingChat({ id: 'c1' }),
+        runnerId: '',
+        awaited: 'agent-reviving-banner',
+        property: '--agent-header-clearance',
+        overlay: true,
+        clearance: '50px',
+      },
+      {
+        title: 'the attached chat once no banner covers it',
+        chat: liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' }),
+        runnerId: 'r1',
+        awaited: 'agent-empty-document',
+        property: '--agent-header-clearance',
+        overlay: true,
+        clearance: '50px',
+      },
+      {
+        title: 'the transcript, with the full dissolve zone rather than the banner click-target',
+        chat: liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' }),
+        runnerId: 'r1',
+        awaited: 'agent-empty-document',
+        property: '--agent-transcript-header-clearance',
+        overlay: true,
+        clearance: '98px',
+      },
+      {
+        title: 'the transcript with no overlay header above',
+        chat: liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' }),
+        runnerId: 'r1',
+        awaited: 'agent-empty-document',
+        property: '--agent-transcript-header-clearance',
+        overlay: false,
+        clearance: '0px',
+      },
+    ])('clears $title', async ({ chat, runnerId, awaited, property, overlay, clearance }) => {
+      chatStore.setState({ feeds: {} })
+      const store = seedWorkspace([chat])
+      await mountGate(store, openChatPane(store, 'c1', runnerId), {
+        isActivePane: true,
+        isVisible: true,
+        belowOverlayHeader: overlay,
+      })
+
+      await screen.findByTestId(awaited)
+      expect(section().style.getPropertyValue(property)).toBe(clearance)
+    })
+
+    it.each([
+      ['an overlay header above', true, '42px'],
+      ['no overlay header', false, '0px'],
+    ])('starts the terminal surface below the header row with %s', async (_, overlay, inset) => {
+      landOnTerminal()
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      await mountGate(store, openChatPane(store, 'c1', 'r1'), {
+        isActivePane: true,
+        isVisible: true,
+        belowOverlayHeader: overlay,
+      })
+
+      const surface = await screen.findByTestId('agent-terminal-surface')
+      expect(surface.style.paddingTop).toBe(inset)
+    })
+  })
   it('drops the left-only chat gutter on the phone', async () => {
     const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
     const paneId = openChatPane(store, 'c1', 'r1')
@@ -130,30 +323,20 @@ describe('AgentChatPane', () => {
     expect(heldScopes('chat:')).toContain('chat:c1')
   })
 
-  it('threads isActivePane=false through to the terminal', async () => {
-    const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
-    const paneId = openChatPane(store, 'c1', 'r1')
-    await act(async () => {
-      render(
-        createElement(
-          WorkspaceStoreContext.Provider,
-          { value: store },
-          createElement(AgentChatPane, {
-            chatId: 'c1',
-            runnerId: 'r1',
-            wsId: 'w1',
-            paneId,
-            isActivePane: false,
-            isVisible: true,
-          }),
-        ),
-      )
-    })
+  it.each([{ isVisible: true }, { isVisible: false }])(
+    'keeps an inactive, attached chat mounted with its terminal inactive and hidden (visible: $isVisible)',
+    async ({ isVisible }) => {
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      const paneId = openChatPane(store, 'c1', 'r1')
+      await mountGate(store, paneId, { isActivePane: false, isVisible })
 
-    const xterm = await screen.findByTestId('xterm')
-    expect(xterm.getAttribute('data-active')).toBe('false')
-    expect(xterm.getAttribute('data-visible')).toBe('false')
-  })
+      const xterm = await screen.findByTestId('xterm')
+      expect(xterm).toHaveAttribute('data-session-id', 'pty1')
+      expect(xterm.getAttribute('data-active')).toBe('false')
+      expect(xterm.getAttribute('data-visible')).toBe('false')
+      expect(resumeChatFn).not.toHaveBeenCalled()
+    },
+  )
 
   it('adopts the chat new runner in place — new PTY, but the SAME terminal (no remount)', async () => {
     landOnTerminal()
@@ -218,6 +401,160 @@ describe('AgentChatPane', () => {
       expect(screen.getByRole('button', { name: 'Terminal' })).toBeInTheDocument()
       expect(screen.queryByTestId('agent-terminal-wait')).not.toBeInTheDocument()
       expect(screen.queryByRole('textbox', { name: /message the agent/i })).not.toBeInTheDocument()
+    })
+  })
+})
+
+describe('AgentChatPane view toggle', () => {
+  describe('the retired view chord', () => {
+    it.each([{ metaKey: true }, { ctrlKey: true }])(
+      'leaves the view alone on mod+/, which belongs to the shell (%o)',
+      async (modifier) => {
+        const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+        await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+        const event = new KeyboardEvent('keydown', { key: '/', cancelable: true, ...modifier })
+        await act(async () => {
+          window.dispatchEvent(event)
+        })
+
+        expect(screen.getByRole('tab', { name: /^chat$/i })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        )
+        expect(event.defaultPrevented).toBe(false)
+      },
+    )
+  })
+
+  it('shows a terminal-born chat its own PTY without asking for an attach', async () => {
+    const store = seedWorkspace([
+      liveChat({
+        id: 'c1',
+        runnerId: 'r1',
+        pty: 'pty1',
+        provider: 'provider-b',
+        surface: 'terminal',
+      }),
+    ])
+    setProviders([providers[0], { ...providers[1], hotswap: false }])
+
+    await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+    expect(switchToTerminalFn).not.toHaveBeenCalled()
+    expect(screen.getByRole('tab', { name: /^terminal$/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByTestId('xterm')).toHaveAttribute('data-session-id', 'pty1')
+  })
+
+  describe('React chat presentation', () => {
+    it('defaults to Chat while retaining the native terminal as an attach-only fallback', async () => {
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+      expect(screen.getByRole('tab', { name: /^chat$/i })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByRole('textbox', { name: /message the agent/i })).toBeInTheDocument()
+      expect(screen.getByTestId('xterm')).toHaveAttribute('data-attach-only', 'true')
+
+      fireEvent.click(screen.getByRole('tab', { name: /^terminal$/i }))
+      expect(screen.getByRole('tab', { name: /^terminal$/i })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      expect(screen.getByTestId('xterm')).toHaveAttribute('data-visible', 'true')
+    })
+
+    it('holds prompts queued in Chat while the Terminal shows: counts, cancels, sends on return', async () => {
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      const turn = ledger('c1', 4)
+      seedFeed('c1', [turn.start('turn-2')])
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+      const queueThenShowTerminal = (text: string) => {
+        typeAndSend(text)
+        fireEvent.click(screen.getByRole('tab', { name: /^terminal$/i }))
+        expect(screen.getByText(/1 prompt pending in Chat/i)).toBeInTheDocument()
+      }
+      queueThenShowTerminal('cancelled from there')
+      fireEvent.click(screen.getByRole('button', { name: /cancel unsent prompts/i }))
+      expect(screen.queryByText(/pending in Chat/i)).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('tab', { name: /^chat$/i }))
+      queueThenShowTerminal('queued while busy')
+      await act(async () => seedFeed('c1', [turn.end('turn-2')]))
+      expect(submitPromptFn).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: /return to chat/i }))
+      await vi.waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
+      expect(submitPromptFn.mock.calls[0]?.[0].text).toBe('queued while busy')
+    })
+
+    it('takes a non-hotswap chat back to its chat channel before sending what waited', async () => {
+      const store = seedWorkspace([liveChatNoTerminal({ id: 'c1', runnerId: 'r1' })])
+      setProviders([providers[0], { ...providers[1], hotswap: false }])
+      switchToTerminalFn.mockImplementation(async () =>
+        writeChat({ id: 'c1', surface: 'terminal' }),
+      )
+      switchToNativeFn.mockImplementation(async () => writeChat({ id: 'c1', surface: undefined }))
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+      await act(async () => fireEvent.click(screen.getByRole('tab', { name: /^terminal$/i })))
+      typeAndSend('held for the chat channel')
+      fireEvent.click(screen.getByRole('button', { name: /return to chat/i }))
+      await vi.waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
+      expect(switchToNativeFn).toHaveBeenCalledWith('w1', 'c1')
+    })
+
+    it('blocks dropdown provider switches through submission and hook confirmation', async () => {
+      const submitted = deferred<{ runnerId: string; terminalSessionId: string }>()
+      submitPromptFn.mockReturnValue(submitted.promise)
+      const store = seedWorkspace([
+        liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1', provider: 'provider-a' }),
+      ])
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+      typeAndSend('deliver exactly once')
+      await vi.waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
+
+      expect(screen.queryByTestId('provider-switch')).toBeNull()
+      await act(async () => {
+        fireEvent.click(screen.getByLabelText('Terminal'))
+      })
+      expect(screen.getByTestId('provider-switch')).toBeDisabled()
+      fireEvent.click(screen.getByTestId('provider-switch'))
+      expect(switchProviderFn).not.toHaveBeenCalled()
+
+      await act(async () => {
+        submitted.resolve({ runnerId: 'r-prompt', terminalSessionId: 'pty-prompt' })
+      })
+      expect(screen.getByTestId('provider-switch')).toBeDisabled()
+      fireEvent.click(screen.getByTestId('provider-switch'))
+      expect(switchProviderFn).not.toHaveBeenCalled()
+    })
+
+    it('offers no provider switch while the chat is working', async () => {
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      setChatWorking('c1', true)
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+      await act(async () => {
+        fireEvent.click(screen.getByLabelText('Terminal'))
+      })
+
+      expect(screen.getByTestId('provider-switch')).toBeDisabled()
+      await act(async () => setChatWorking('c1', false))
+      expect(screen.getByTestId('provider-switch')).toBeEnabled()
+    })
+
+    it('reconciles a failed send to dormant instead of retaining a dead PTY attachment', async () => {
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      submitPromptFn.mockRejectedValue(new ApiError('replacement failed', 500))
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+      typeAndSend('trigger replacement')
+      await act(async () => writeChat(dormantChat({ id: 'c1' })))
+
+      await vi.waitFor(() => expect(chatStore.getState().outbox.c1?.[0]?.state).toBe('failed'))
+      expect(chatStore.getState().outbox.c1?.[0]?.error).toBe('replacement failed')
+      expect(screen.queryByTestId('agent-session-note')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('xterm')).not.toBeInTheDocument()
     })
   })
 })
