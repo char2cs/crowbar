@@ -9,7 +9,7 @@ use gpui::RenderImage;
 use gradient::pages;
 use ui::{CubicBezier, Glide, Motion};
 
-use crate::controls::ButtonState;
+use crate::knob::knob_button::ButtonState;
 use page_turn::PageTurn;
 use swatch_art::SwatchArt;
 

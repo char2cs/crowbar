@@ -1,8 +1,8 @@
 use crate::backend::desktop::file_choosing::{ChosenFiles, FileChoosing};
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
-use crate::chooser::FileChoice;
+use crate::dialog::chooser::FileChoice;
 use crate::error::{Error, Result};
-use crate::view::ParentWindow;
+use crate::hosted_page::view::ParentWindow;
 
 fn refused() -> Error {
     Error::UnsupportedParent("macOS files are chosen through gpui's NSOpenPanel")

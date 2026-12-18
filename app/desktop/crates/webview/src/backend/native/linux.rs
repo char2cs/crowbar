@@ -2,8 +2,6 @@
 mod dialog;
 #[cfg(target_os = "linux")]
 mod failure;
-use failure::bounded_wait;
-use failure::failed_create;
 mod capture;
 #[cfg(target_os = "linux")]
 mod gtk_platform;

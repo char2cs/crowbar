@@ -1,7 +1,7 @@
 use raw_window_handle::HandleError;
 use thiserror::Error;
 
-use crate::view::Id;
+use crate::hosted_page::view::Id;
 
 #[derive(Debug, Error)]
 #[non_exhaustive]

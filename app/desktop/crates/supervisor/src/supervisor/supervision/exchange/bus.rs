@@ -2,8 +2,8 @@ mod bus_event;
 
 use tokio::sync::{broadcast, watch};
 
-use crate::supervisor::daemon_event::DaemonEvent;
-use crate::supervisor::supervision::bus::bus_event::BusEvent;
+use crate::supervisor::event::daemon_event::DaemonEvent;
+use crate::supervisor::supervision::exchange::bus::bus_event::BusEvent;
 
 #[derive(Debug)]
 pub(crate) struct Bus {
@@ -26,10 +26,10 @@ impl Bus {
         &self,
         event: DaemonEvent,
     ) {
-        crate::journal_sink::emit(&BusEvent::Emitted { event: &event });
+        crate::fault::journal_sink::emit(&BusEvent::Emitted { event: &event });
         self.current.send_replace(event.clone());
         if self.stream.send(event).is_err() {
-            crate::journal_sink::emit(&BusEvent::Unheard);
+            crate::fault::journal_sink::emit(&BusEvent::Unheard);
         }
     }
 

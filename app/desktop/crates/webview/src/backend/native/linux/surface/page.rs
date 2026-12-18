@@ -1,11 +1,11 @@
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
-use crate::backend::view::page_control::PageControl;
-use crate::backend::view::view_capture::{Captured, Revealed, ViewCapture};
-use crate::backend::view::view_cutout::ViewCutout;
-use crate::backend::view::view_probe::ViewProbe;
+use crate::backend::view_driver::page_control::PageControl;
+use crate::backend::view_driver::view_capture::{Captured, Revealed, ViewCapture};
+use crate::backend::view_driver::view_cutout::ViewCutout;
+use crate::backend::view_driver::view_probe::ViewProbe;
 use crate::error::Result;
-use crate::view::Id;
-use crate::view::{Bounds, Corners};
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::{Bounds, Corners};
 
 impl PageControl for GtkPlatform {
     fn eval(

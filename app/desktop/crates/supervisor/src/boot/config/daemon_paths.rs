@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tokio::process::Command;
 
-use crate::error::Error;
+use crate::fault::error::Error;
 
 const PATHS_TIMEOUT: Duration = Duration::from_secs(10);
 

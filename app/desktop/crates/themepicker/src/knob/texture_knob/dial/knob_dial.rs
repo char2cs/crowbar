@@ -5,8 +5,8 @@ use gpui::{
     Styled as _, Window, canvas, div, linear_color_stop, linear_gradient, px, rgba, size,
 };
 
-use crate::look::{DISC_SHEEN, Look, TICK_FILL, blit};
-use crate::texture_knob::tick_ring::COUNT;
+use crate::palette::look::{DISC_SHEEN, Look, TICK_FILL, blit};
+use crate::knob::texture_knob::dial::tick_ring::COUNT;
 
 const DISC: f32 = 0.6;
 const INSET: f32 = 0.2;

@@ -7,9 +7,9 @@ use gpui::{
 use gradient::{Preset, pages};
 use ui::{ClickTarget as _, IconName, Motion};
 
-use crate::controls::PickerButton;
-use crate::look::{CARET_SIDE, FIELD_SIDE, Look, SWATCH_SHADOW, blit, color_of};
-use crate::swatches::page_turn::PageTurn;
+use crate::knob::knob_button::PickerButton;
+use crate::palette::look::{CARET_SIDE, FIELD_SIDE, Look, SWATCH_SHADOW, blit, color_of};
+use crate::palette::swatches::page_turn::PageTurn;
 use crate::theme_picker::ThemePicker;
 
 const SWATCH: f32 = 26.0;

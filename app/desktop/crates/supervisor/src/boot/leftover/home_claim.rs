@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 
 use tokio::sync::oneshot;
 
-use crate::journal_sink::emit;
-use crate::leftover::adapters::{LockedFile, locked_file, locked_once_free};
-use crate::leftover::leftover_event::LeftoverEvent;
+use crate::fault::journal_sink::emit;
+use crate::boot::leftover::adapters::{LockedFile, locked_file, locked_once_free};
+use crate::boot::leftover::leftover_event::LeftoverEvent;
 
 #[derive(Debug)]
 pub(crate) struct HomeClaim {

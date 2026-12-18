@@ -4,7 +4,7 @@ use protocol::{ExtensionId, HostId};
 use webkit2gtk::{SettingsExt as _, WebViewExt as _};
 use wry::WebViewExtUnix as _;
 
-use crate::view::Kind;
+use crate::hosted_page::view::Kind;
 
 pub(in super::super) fn forbid_dns_prefetching(
     view: &wry::WebView,

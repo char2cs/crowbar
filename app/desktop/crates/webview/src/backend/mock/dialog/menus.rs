@@ -2,8 +2,8 @@ use crate::backend::desktop::menu_popping::{ChosenEntry, MenuPopping};
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
 use crate::error::Result;
-use crate::menu::MenuRequest;
-use crate::view::ParentWindow;
+use crate::dialog::menu::MenuRequest;
+use crate::hosted_page::view::ParentWindow;
 
 impl MenuPopping for MockPlatform {
     fn popup_menu(
@@ -23,7 +23,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::menu::{MenuEdge, MenuEntry};
+    use crate::dialog::menu::{MenuEdge, MenuEntry};
 
     #[test]
     fn a_menu_is_recorded_and_answers_the_entry_it_was_given() {

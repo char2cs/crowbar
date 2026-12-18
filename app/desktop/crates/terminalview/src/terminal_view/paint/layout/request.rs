@@ -1,6 +1,6 @@
 use gpui::{Bounds, Pixels};
 
-use crate::terminal_view::paint::frame::Frame;
+use crate::terminal_view::paint::layout::frame::Frame;
 
 pub(crate) struct Request {
     pub(crate) bounds: Bounds<Pixels>,

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::flip_board::lit::Lit;
+use crate::flip_board::field::lit::Lit;
 
 const ACROSS: f32 = 0.6;
 const DOWN: f32 = 0.5;

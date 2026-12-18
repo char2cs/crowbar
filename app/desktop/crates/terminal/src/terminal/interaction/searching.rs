@@ -1,9 +1,9 @@
 use alacritty_terminal::index::Line;
 
 use crate::error::Error;
-use crate::find::SearchQuery;
-use crate::find::SearchState;
-use crate::find::SearchSummary;
+use crate::readout::find::SearchQuery;
+use crate::readout::find::SearchState;
+use crate::readout::find::SearchSummary;
 use crate::terminal::Terminal;
 
 impl Terminal {
@@ -48,8 +48,8 @@ impl Terminal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::find::SearchOptions;
-    use crate::terminal::event::Event;
+    use crate::readout::find::SearchOptions;
+    use crate::terminal::signal::event::Event;
     use crate::terminal::wire::DaemonFrame;
     use crate::test_support::terminal_showing;
 

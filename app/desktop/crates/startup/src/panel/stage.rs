@@ -1,4 +1,4 @@
-use crate::report::{HaltReport, Input, MigrationStep, Outage};
+use crate::host_contract::report::{HaltReport, Input, MigrationStep, Outage};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum Stage {

@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use ui::{CubicBezier, Glide, Motion, timing};
 
-use crate::tab_bar::standing::Standing;
+use crate::tab_bar::slots::standing::Standing;
 
 type Merge = (f32, f32);
 
@@ -79,7 +79,7 @@ mod tests {
 
     use super::*;
     use crate::gesture::Stance;
-    use crate::tab_bar::sidebar_state::SidebarState;
+    use crate::tab_bar::slots::sidebar_state::SidebarState;
 
     fn standing(tab: u64) -> Standing {
         Standing {

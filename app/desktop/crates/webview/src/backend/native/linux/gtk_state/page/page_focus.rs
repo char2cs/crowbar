@@ -5,7 +5,7 @@ use gtk::prelude::WidgetExt as _;
 use platform::FocusChange;
 use wry::WebViewExtUnix as _;
 
-use crate::backend::native::linux::gtk_state::live_view::LiveView;
+use crate::backend::native::linux::gtk_state::view::live_view::LiveView;
 
 const KEYS: EventMask = EventMask::KEY_PRESS_MASK.union(EventMask::KEY_RELEASE_MASK);
 pub(crate) const NOBODY: u32 = 0;

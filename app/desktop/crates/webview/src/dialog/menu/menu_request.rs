@@ -1,5 +1,5 @@
-use crate::menu::menu_edge::MenuEdge;
-use crate::menu::menu_entry::MenuEntry;
+use crate::dialog::menu::menu_edge::MenuEdge;
+use crate::dialog::menu::menu_entry::MenuEntry;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct MenuRequest {

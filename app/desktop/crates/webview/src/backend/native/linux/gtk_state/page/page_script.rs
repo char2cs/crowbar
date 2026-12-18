@@ -1,6 +1,6 @@
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::error::Result;
-use crate::view::Id;
+use crate::hosted_page::view::Id;
 
 impl GtkState {
     pub(crate) fn ask(
@@ -31,8 +31,8 @@ mod tests {
     use super::*;
     use crate::backend::host_config::HostConfig;
     use crate::error::Error;
-    use crate::scheme::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
-    use crate::view::{Bounds, Config, Kind, ParentWindow, Visibility};
+    use crate::hosted_page::scheme::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
+    use crate::hosted_page::view::{Bounds, Config, Kind, ParentWindow, Visibility};
 
     const ANSWER_WAIT: Duration = Duration::from_secs(30);
 

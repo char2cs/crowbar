@@ -4,7 +4,7 @@ use std::sync::Arc;
 use gpui::{App, RenderImage, Rgba, Window};
 use gradient::{Preset, Rgb, pages};
 
-use crate::look::{color_of, device_side, square};
+use crate::palette::look::{color_of, device_side, square};
 
 const FADE_END: f32 = 0.6;
 const COLORS: usize = 3;

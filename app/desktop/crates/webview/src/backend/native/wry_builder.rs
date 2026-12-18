@@ -7,14 +7,14 @@ use wry::http::{Request, Response};
 use wry::{DragDropEvent, PageLoadEvent, Rect, RequestAsyncResponder, WebViewBuilder};
 
 use crate::backend::native::page_lockdown::locked_to_bundle;
-use crate::scheme::ProtocolHandler;
-use crate::scheme::ProtocolRequest;
-use crate::scheme::ProtocolResponse;
-use crate::view::Bounds;
-use crate::view::Config;
-use crate::view::Id;
-use crate::view::Visibility;
-use crate::view::{PageEvent, PageHandler};
+use crate::hosted_page::scheme::ProtocolHandler;
+use crate::hosted_page::scheme::ProtocolRequest;
+use crate::hosted_page::scheme::ProtocolResponse;
+use crate::hosted_page::view::Bounds;
+use crate::hosted_page::view::Config;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Visibility;
+use crate::hosted_page::view::{PageEvent, PageHandler};
 
 const HTTP_BAD_REQUEST: u16 = 400;
 const HTTP_INTERNAL_ERROR: u16 = 500;

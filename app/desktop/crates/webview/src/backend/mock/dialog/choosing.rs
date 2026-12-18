@@ -1,9 +1,9 @@
 use crate::backend::desktop::file_choosing::{ChosenFiles, FileChoosing};
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
-use crate::chooser::FileChoice;
+use crate::dialog::chooser::FileChoice;
 use crate::error::Result;
-use crate::view::ParentWindow;
+use crate::hosted_page::view::ParentWindow;
 
 impl FileChoosing for MockPlatform {
     fn choose_files(
@@ -24,7 +24,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::chooser::ChoiceKind;
+    use crate::dialog::chooser::ChoiceKind;
 
     const FOLDER: FileChoice = FileChoice {
         title: "Select Folder",

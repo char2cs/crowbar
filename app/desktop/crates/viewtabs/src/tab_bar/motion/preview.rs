@@ -8,8 +8,8 @@ use protocol::PaneId;
 use ui::{Float, Motion, Portal, layer};
 
 use crate::gesture::DragSession;
-use crate::span::Span;
-use crate::strip_metrics::{BODY_INSET, body_width, slot_width};
+use crate::strip_facts::span::Span;
+use crate::strip_facts::strip_metrics::{BODY_INSET, body_width, slot_width};
 use crate::tab::{MemberView, ShellLook, TabShell};
 use crate::tab_bar::TabBar;
 
@@ -166,7 +166,7 @@ mod tests {
 
     use crate::tab_bar::TabBar;
 
-    use crate::strip_metrics::{BODY_HEIGHT, SLOT_MAX, body_width};
+    use crate::strip_facts::strip_metrics::{BODY_HEIGHT, SLOT_MAX, body_width};
     use crate::test_support::{open, open_floating, pinned, view};
 
     struct Previewed(Entity<TabBar>);

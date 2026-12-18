@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use tokio::net::UnixStream;
 
-use crate::error::Error;
+use crate::fault::error::Error;
 use crate::health::client::dial::Dial;
 use crate::health::client::get::get;
 

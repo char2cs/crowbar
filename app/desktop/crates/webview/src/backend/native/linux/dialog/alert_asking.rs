@@ -4,12 +4,12 @@ use gtk::prelude::{
     StyleContextExt as _, WidgetExt as _,
 };
 
-use crate::alert::{AlertButton, AlertRequest, AlertRole};
+use crate::dialog::alert::{AlertButton, AlertRequest, AlertRole};
 use crate::backend::desktop::alert_asking::{AlertAsking, ChosenButton};
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::backend::native::linux::gtk_state::keep_over;
 use crate::error::{Error, Result};
-use crate::view::ParentWindow;
+use crate::hosted_page::view::ParentWindow;
 
 const DESTRUCTIVE: &str = "destructive-action";
 const SUGGESTED: &str = "suggested-action";

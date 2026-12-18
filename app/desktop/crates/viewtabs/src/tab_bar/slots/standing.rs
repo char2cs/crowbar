@@ -1,7 +1,7 @@
 use layout::TabId;
 
 use crate::gesture::Stance;
-use crate::tab_bar::sidebar_state::SidebarState;
+use crate::tab_bar::slots::sidebar_state::SidebarState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Standing {

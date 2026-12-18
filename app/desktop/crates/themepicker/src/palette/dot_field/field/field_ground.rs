@@ -3,7 +3,7 @@ use std::sync::Arc;
 use gpui::{App, Global, RenderImage, Rgba, Window};
 use ui::Appearance;
 
-use crate::look::{FIELD_SIDE, GROUND_DOT, Look, device_side, square};
+use crate::palette::look::{FIELD_SIDE, GROUND_DOT, Look, device_side, square};
 
 const OFFSET: f32 = -23.0;
 const STEP: f32 = 6.0;

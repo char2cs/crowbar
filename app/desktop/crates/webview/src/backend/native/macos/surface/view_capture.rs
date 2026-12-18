@@ -1,12 +1,12 @@
 use platform::PagePixels;
 
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
-use crate::backend::view::view_capture::{Captured, Revealed, ViewCapture};
-use crate::backend::view::view_layout::ViewLayout as _;
+use crate::backend::view_driver::view_capture::{Captured, Revealed, ViewCapture};
+use crate::backend::view_driver::view_layout::ViewLayout as _;
 use crate::error::Result;
-use crate::view::Id;
-use crate::view::Snapshot;
-use crate::view::Visibility;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Snapshot;
+use crate::hosted_page::view::Visibility;
 
 fn snapshot_of(drawn: PagePixels) -> Option<Snapshot> {
     Snapshot::premultiplied((drawn.width, drawn.height), drawn.premultiplied_bgra)

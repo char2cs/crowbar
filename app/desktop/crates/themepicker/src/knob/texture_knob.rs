@@ -1,10 +1,5 @@
 mod dial;
-use dial::face_cache;
-use dial::knob_dial;
-use dial::tick_ring;
 mod touch;
-use touch::knob_gesture;
-use touch::swipe;
 mod knob_handle;
 mod knob_view;
 
@@ -15,10 +10,10 @@ use gpui::{Bounds, Pixels, RenderImage};
 use gradient::{Backing, Texture};
 use ui::Motion;
 
-use face_cache::FaceCache;
-use knob_gesture::KnobGesture;
-use swipe::Swipe;
-use tick_ring::TickRing;
+use dial::face_cache::FaceCache;
+use touch::knob_gesture::KnobGesture;
+use touch::swipe::Swipe;
+use dial::tick_ring::TickRing;
 
 const TRANSLUCENT_SIDE: f32 = 78.0;
 const OPAQUE_SIDE: f32 = 65.0;

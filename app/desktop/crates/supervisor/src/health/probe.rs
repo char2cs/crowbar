@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::error::Error;
+use crate::fault::error::Error;
 use crate::health::client::Dial;
 use crate::health::client::SocketDial;
 use crate::health::client::get;
@@ -50,7 +50,7 @@ mod tests {
     use rustix::io::Errno;
 
     use super::*;
-    use crate::supervisor::monitoring::watchdog::failure_tracker::FailureTracker;
+    use crate::supervisor::monitoring::watchdog::failure::failure_tracker::FailureTracker;
     use crate::test_support::fake_daemon::FakeDaemon;
 
     use crate::health::test_support::{HALTED, MIGRATING, OK};

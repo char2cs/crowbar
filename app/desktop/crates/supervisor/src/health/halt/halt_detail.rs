@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-use crate::health::halted_step::HaltedStep;
+use crate::health::halt::halted_step::HaltedStep;
 
 const UNEXPLAINED: &str = "the daemon halted without saying why";
 

@@ -4,11 +4,11 @@ use std::path::PathBuf;
 
 use crate::backend::mock::call::Call;
 use crate::backend::platform::Platform;
-use crate::backend::view::view_capture::{Captured, Revealed};
+use crate::backend::view_driver::view_capture::{Captured, Revealed};
 use crate::error::{Error, Result};
-use crate::view::Id;
-use crate::view::IpcHandler;
-use crate::view::{PageEvent, PageHandler};
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::IpcHandler;
+use crate::hosted_page::view::{PageEvent, PageHandler};
 
 type Reply = Box<dyn Fn(String) + Send>;
 
@@ -139,15 +139,15 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::backend::view::page_control::PageControl;
-    use crate::backend::view::view_layout::ViewLayout;
-    use crate::backend::view::view_lifecycle::ViewLifecycle;
-    use crate::view::Bounds;
-    use crate::view::Config;
-    use crate::view::Kind;
-    use crate::view::ParentWindow;
-    use crate::view::Placement;
-    use crate::view::Visibility;
+    use crate::backend::view_driver::page_control::PageControl;
+    use crate::backend::view_driver::view_layout::ViewLayout;
+    use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
+    use crate::hosted_page::view::Bounds;
+    use crate::hosted_page::view::Config;
+    use crate::hosted_page::view::Kind;
+    use crate::hosted_page::view::ParentWindow;
+    use crate::hosted_page::view::Placement;
+    use crate::hosted_page::view::Visibility;
 
     fn rect(
         x: f64,

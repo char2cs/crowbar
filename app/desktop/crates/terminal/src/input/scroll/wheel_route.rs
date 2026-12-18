@@ -1,6 +1,6 @@
 use crate::input::modifiers::Modifiers;
 use crate::input::pointer::MouseTracking;
-use crate::input::screen_buffer::ScreenBuffer;
+use crate::input::scroll::screen_buffer::ScreenBuffer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WheelRoute {

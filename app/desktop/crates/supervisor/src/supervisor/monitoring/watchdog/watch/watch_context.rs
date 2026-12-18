@@ -4,7 +4,7 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
-use crate::config::Timings;
+use crate::boot::config::Timings;
 use crate::supervisor::supervision::Bus;
 use crate::supervisor::supervision::Clock;
 

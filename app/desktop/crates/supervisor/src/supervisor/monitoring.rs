@@ -15,18 +15,18 @@ use std::process::ExitStatus;
 use rustix::process::Signal;
 use tokio::sync::mpsc;
 
-use crate::error::Error;
+use crate::fault::error::Error;
 use crate::health::SocketDial;
 use crate::health::get;
-use crate::supervisor::daemon_event::DaemonEvent;
+use crate::supervisor::event::daemon_event::DaemonEvent;
 use crate::supervisor::monitoring::stop::{send, stop_with};
 use crate::supervisor::monitoring::wedge_kill_event::WedgeKillEvent;
-use crate::supervisor::readiness::describe_exit;
+use crate::supervisor::lifecycle::readiness::describe_exit;
 use crate::supervisor::supervision::Command;
 use crate::supervisor::supervision::Phase;
 use crate::supervisor::supervision::Supervision;
 use crate::supervisor::supervision::next_command;
-use crate::supervisor::supervision::reply;
+use crate::supervisor::supervision::exchange::reply::reply;
 
 type Commands = mpsc::Receiver<Command>;
 type Raced = Result<(), Option<Command>>;
@@ -176,8 +176,8 @@ async fn kill_wedged(
             "=== watchdog goroutine dump",
             &String::from_utf8_lossy(&body),
         ),
-        Ok(Err(error)) => crate::journal_sink::emit(&WedgeKillEvent::NoDump { error: &error }),
-        Err(elapsed) => crate::journal_sink::emit(&WedgeKillEvent::NoDumpInTime {
+        Ok(Err(error)) => crate::fault::journal_sink::emit(&WedgeKillEvent::NoDump { error: &error }),
+        Err(elapsed) => crate::fault::journal_sink::emit(&WedgeKillEvent::NoDumpInTime {
             timeout: t.dump_timeout,
             elapsed,
         }),
@@ -188,7 +188,7 @@ async fn kill_wedged(
         .is_err()
         && let Err(error) = child.kill().await
     {
-        crate::journal_sink::emit(&WedgeKillEvent::Unkillable { error: &error });
+        crate::fault::journal_sink::emit(&WedgeKillEvent::Unkillable { error: &error });
     }
 }
 

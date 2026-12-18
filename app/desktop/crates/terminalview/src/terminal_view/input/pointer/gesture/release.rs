@@ -4,7 +4,7 @@ use terminal::{LinkTarget, MouseAction, ViewPoint};
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::event::Event;
 use crate::terminal_view::input::pointer::button_event::ButtonEvent;
-use crate::terminal_view::input::pointer::drag_state::DragState;
+use crate::terminal_view::input::pointer::gesture::drag_state::DragState;
 use crate::terminal_view::input::pointer::report::pointer_report;
 
 impl TerminalView {

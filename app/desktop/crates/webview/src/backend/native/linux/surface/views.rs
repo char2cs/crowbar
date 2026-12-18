@@ -1,21 +1,21 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
-use crate::backend::native::linux::bounded_wait::wait_for;
-use crate::backend::native::linux::failed_create::report_failed_create;
+use crate::backend::native::linux::failure::bounded_wait::wait_for;
+use crate::backend::native::linux::failure::failed_create::report_failed_create;
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::backend::native::linux::gtk_state::GtkState;
-use crate::backend::view::browsing_data::BrowsingData;
-use crate::backend::view::view_focus::ViewFocus;
-use crate::backend::view::view_layout::ViewLayout;
-use crate::backend::view::view_lifecycle::ViewLifecycle;
+use crate::backend::view_driver::browsing_data::BrowsingData;
+use crate::backend::view_driver::view_focus::ViewFocus;
+use crate::backend::view_driver::view_layout::ViewLayout;
+use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
 use crate::error::Result;
-use crate::view::Color;
-use crate::view::Config;
-use crate::view::Id;
-use crate::view::ParentWindow;
-use crate::view::Placement;
-use crate::view::Visibility;
+use crate::hosted_page::view::Color;
+use crate::hosted_page::view::Config;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::ParentWindow;
+use crate::hosted_page::view::Placement;
+use crate::hosted_page::view::Visibility;
 
 const CREATE_PATIENCE: Duration = Duration::from_secs(5);
 
@@ -109,7 +109,7 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::view::{Bounds, Kind, PageHandler};
+    use crate::hosted_page::view::{Bounds, Kind, PageHandler};
 
     fn config(on_page: Option<PageHandler>) -> Config {
         let bounds = Bounds {

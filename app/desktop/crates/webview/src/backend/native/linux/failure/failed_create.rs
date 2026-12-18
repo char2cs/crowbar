@@ -1,6 +1,6 @@
 use crate::error::Result;
-use crate::view::PageEvent;
-use crate::view::PageHandler;
+use crate::hosted_page::view::PageEvent;
+use crate::hosted_page::view::PageHandler;
 
 pub(crate) fn report_failed_create(
     on_page: Option<PageHandler>,

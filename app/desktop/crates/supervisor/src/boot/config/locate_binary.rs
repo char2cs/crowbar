@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use crate::error::Error;
+use crate::fault::error::Error;
 
 const BINARY_NAME: &str = "crowbar-api";
 const EXECUTE_BITS: u32 = 0o111;

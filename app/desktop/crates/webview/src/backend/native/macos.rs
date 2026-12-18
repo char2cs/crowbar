@@ -3,7 +3,7 @@ mod dialog;
 #[cfg(target_os = "macos")]
 mod appkit_platform;
 #[cfg(target_os = "macos")]
-mod store;
+mod site_data;
 #[cfg(target_os = "macos")]
 mod desktop_settings;
 #[cfg(target_os = "macos")]

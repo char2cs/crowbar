@@ -5,12 +5,12 @@ use gpui::{
 use layout::Command;
 use ui::Motion;
 
-use crate::event::Event;
+use crate::strip_facts::event::Event;
 use crate::gesture::DragSession;
 use crate::gesture::Press;
 use crate::gesture::Settle;
 use crate::gesture::StripDrag;
-use crate::strip_metrics::BODY_TOP;
+use crate::strip_facts::strip_metrics::BODY_TOP;
 use crate::tab_bar::TabBar;
 
 pub(crate) fn follow_pointer(
@@ -223,7 +223,7 @@ mod tests {
     use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
     use layout::{Command, TabId};
 
-    use crate::event::Event;
+    use crate::strip_facts::event::Event;
     use crate::test_support::{Harness, open, pinned, view};
 
     fn tabs() -> Vec<crate::tab::TabView> {

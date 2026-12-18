@@ -1,23 +1,14 @@
 mod paint;
-use paint::faded_label;
-use paint::joined_outline;
-use paint::shell_look;
-use paint::strip_paint;
 mod member;
-use member::member_focus;
-use member::member_icon;
-use member::member_kind;
-use member::member_strip;
-use member::member_view;
 mod tab_form;
 mod tab_shell;
 mod tab_view;
 
-pub(crate) use joined_outline::FLARE;
-pub use member_focus::MemberFocus;
-pub use member_kind::MemberKind;
-pub use member_view::MemberView;
-pub(crate) use shell_look::ShellLook;
+pub(crate) use paint::joined_outline::FLARE;
+pub use member::member_focus::MemberFocus;
+pub use member::member_kind::MemberKind;
+pub use member::member_view::MemberView;
+pub(crate) use paint::shell_look::ShellLook;
 pub(crate) use tab_shell::{TabShell, joins_pane};
 pub use tab_view::TabView;
 

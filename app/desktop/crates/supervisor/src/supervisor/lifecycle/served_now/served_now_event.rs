@@ -4,7 +4,7 @@ use std::time::Duration;
 use journal::{Event, Level};
 use tokio::time::error::Elapsed;
 
-use crate::error::Error;
+use crate::fault::error::Error;
 
 pub(crate) enum ServedNowEvent<'a> {
     NotServing { error: &'a Error },

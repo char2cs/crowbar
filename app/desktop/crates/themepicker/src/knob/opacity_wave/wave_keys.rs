@@ -1,8 +1,8 @@
 use gpui::{Context, Keystroke};
 use gradient::Backing;
 
-use crate::controls::unchorded;
-use crate::opacity_wave::{STEP, nudged};
+use crate::knob::knob_button::unchorded;
+use crate::knob::opacity_wave::{STEP, nudged};
 use crate::theme_picker::ThemePicker;
 
 const UP: f64 = 1.0;

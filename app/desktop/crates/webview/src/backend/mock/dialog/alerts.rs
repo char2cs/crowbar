@@ -1,9 +1,9 @@
-use crate::alert::AlertRequest;
+use crate::dialog::alert::AlertRequest;
 use crate::backend::desktop::alert_asking::{AlertAsking, ChosenButton};
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
 use crate::error::Result;
-use crate::view::ParentWindow;
+use crate::hosted_page::view::ParentWindow;
 
 impl AlertAsking for MockPlatform {
     fn ask_alert(
@@ -23,7 +23,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::alert::{AlertButton, AlertRole};
+    use crate::dialog::alert::{AlertButton, AlertRole};
 
     fn ok() -> AlertButton {
         AlertButton {

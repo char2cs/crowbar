@@ -10,11 +10,11 @@ use gpui::{
 use gradient::Rgb;
 use ui::{Appearance, ClickTarget as _, Motion, radius, text_size};
 
-use crate::controls::drag_probe;
-use crate::dot_field::action_bar::action_bar;
-use crate::dot_field::field_ground::FieldGround;
-use crate::dot_field::scheme_bar::scheme_bar;
-use crate::look::{DOT_RING, FIELD_FILL, FIELD_SIDE, Look, blit, color_of};
+use crate::knob::knob_button::drag_probe;
+use crate::palette::dot_field::bar::action_bar::action_bar;
+use crate::palette::dot_field::field::field_ground::FieldGround;
+use crate::palette::dot_field::bar::scheme_bar::scheme_bar;
+use crate::palette::look::{DOT_RING, FIELD_FILL, FIELD_SIDE, Look, blit, color_of};
 use crate::theme_picker::ThemePicker;
 
 const PRIMARY: DotSize = [38.0, 6.0];

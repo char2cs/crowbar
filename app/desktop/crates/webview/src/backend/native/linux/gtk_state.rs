@@ -1,17 +1,12 @@
 #[cfg(target_os = "linux")]
 mod adapters;
 mod page;
-use page::extension_page;
 #[cfg(target_os = "linux")]
-use page::page_focus;
 #[cfg(target_os = "linux")]
 mod file_chooser;
 mod view;
 #[cfg(target_os = "linux")]
-use view::live_view;
 #[cfg(target_os = "linux")]
-use view::placed;
-use view::view_ops;
 #[cfg(target_os = "linux")]
 mod remembered_place;
 
@@ -29,16 +24,16 @@ use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtUnix, WebViewExt
 
 use crate::backend::host_config::HostConfig;
 use crate::backend::native::linux::gtk_state::adapters::browser_data_dir;
-use crate::backend::native::linux::gtk_state::live_view::LiveView;
+use crate::backend::native::linux::gtk_state::view::live_view::LiveView;
 use crate::backend::native::linux::gtk_state::remembered_place::RememberedPlace;
 use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
 use crate::error::{Error, Result};
-use crate::scheme::ProtocolHandler;
-use crate::view::Config;
-use crate::view::Id;
-use crate::view::Kind;
-use crate::view::ParentWindow;
-use crate::view::{PageEvent, PageHandler};
+use crate::hosted_page::scheme::ProtocolHandler;
+use crate::hosted_page::view::Config;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Kind;
+use crate::hosted_page::view::ParentWindow;
+use crate::hosted_page::view::{PageEvent, PageHandler};
 
 #[cfg(target_os = "linux")]
 pub(crate) use file_chooser::{chooser, keep_over};
@@ -144,11 +139,11 @@ impl GtkState {
         let builder = self.builder_for(&kind);
         let view = common_attributes(builder, &id.to_string(), config)
             .build_as_child(&XlibParent::new(window))?;
-        extension_page::forbid_dns_prefetching(&view, &kind);
+        page::extension_page::forbid_dns_prefetching(&view, &kind);
         if let Some(color) = config.background {
-            view_ops::paint_background(&view, color);
+            view::view_ops::paint_background(&view, color);
         }
-        view_ops::write_console_when_asked(&view);
+        view::view_ops::write_console_when_asked(&view);
         file_chooser::choose_over(&view.webview(), window);
         let wanted = to_rect(config.bounds);
         let window_of_page = view
@@ -172,7 +167,7 @@ impl GtkState {
             hole: Cell::new(None),
             corners: Cell::default(),
         };
-        page_focus::give_keys([&live], page_focus::NOBODY);
+        page::page_focus::give_keys([&live], page::page_focus::NOBODY);
         self.views.insert(id, live);
         Ok(())
     }
@@ -204,7 +199,7 @@ impl GtkState {
             self.views
                 .values()
                 .filter(|live| live.page_window == window)
-                .for_each(|live| page_focus::follow(live, change));
+                .for_each(|live| page::page_focus::follow(live, change));
         }
     }
 
@@ -242,7 +237,7 @@ impl GtkState {
                 let dir = self
                     .data_dir
                     .as_ref()
-                    .map(|dir| extension_page::data_dir(dir, (host, extension), install));
+                    .map(|dir| page::extension_page::data_dir(dir, (host, extension), install));
                 self.extension_contexts
                     .entry((host.clone(), extension.clone(), install.clone()))
                     .or_insert_with(|| WebContext::new(dir))
@@ -271,13 +266,13 @@ mod tests {
 
     use super::*;
     use crate::backend::native::linux::surface::desktop_settings::follow_animations;
-    use crate::scheme::ProtocolRequest;
-    use crate::scheme::ProtocolResponse;
-    use crate::scheme::{ProtocolHandler, ProtocolResponder};
+    use crate::hosted_page::scheme::ProtocolRequest;
+    use crate::hosted_page::scheme::ProtocolResponse;
+    use crate::hosted_page::scheme::{ProtocolHandler, ProtocolResponder};
     use crate::test_support::x11_windows::{transient_for, xid};
-    use crate::view::Bounds;
-    use crate::view::Color;
-    use crate::view::Visibility;
+    use crate::hosted_page::view::Bounds;
+    use crate::hosted_page::view::Color;
+    use crate::hosted_page::view::Visibility;
 
     const SAVE_PAGE: &str =
         "<script>fetch('crowbar://app/save', { method: 'PUT', body: 'payload' })</script>";

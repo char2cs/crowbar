@@ -9,8 +9,8 @@ use std::process::Stdio;
 
 use tokio::process::{Child, Command};
 
-use crate::error::Error;
-use crate::supervisor::spawn::output_pump::capture;
+use crate::fault::error::Error;
+use crate::supervisor::lifecycle::spawn::output_pump::capture;
 use crate::supervisor::supervision::Supervision;
 
 fn make_socket_dir(dir: &Path) -> Result<(), Error> {
@@ -61,8 +61,8 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     use super::*;
-    use crate::config::Config;
-    use crate::config::DaemonPaths;
+    use crate::boot::config::Config;
+    use crate::boot::config::DaemonPaths;
     use crate::supervisor::supervision::Bus;
     use crate::test_support::script::write_script;
     use std::sync::Arc;

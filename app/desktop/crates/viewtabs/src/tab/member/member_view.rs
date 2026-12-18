@@ -1,8 +1,8 @@
 use gpui::SharedString;
 use protocol::PaneId;
 
-use crate::tab::member_focus::MemberFocus;
-use crate::tab::member_kind::MemberKind;
+use crate::tab::member::member_focus::MemberFocus;
+use crate::tab::member::member_kind::MemberKind;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct MemberView {

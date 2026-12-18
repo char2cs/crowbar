@@ -1,6 +1,6 @@
 use gpui::Hsla;
 
-use crate::tab::shell_look::ShellLook;
+use crate::tab::paint::shell_look::ShellLook;
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct StripPaint {

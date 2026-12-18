@@ -8,7 +8,7 @@ mod wave_view;
 use gpui::{Bounds, FocusHandle, Pixels};
 use gradient::Backing;
 
-use crate::look::narrow;
+use crate::palette::look::narrow;
 
 const STEP: f64 = 0.001;
 const TENTHS: f64 = 10.0;

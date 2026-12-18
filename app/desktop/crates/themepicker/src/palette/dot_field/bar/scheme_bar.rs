@@ -1,8 +1,8 @@
 use gpui::{Context, Div, InteractiveElement as _, ParentElement as _, Styled as _, div, px};
 use ui::{IconName, ThemeMode};
 
-use crate::controls::{ButtonState, PickerButton};
-use crate::look::BUTTON_GAP;
+use crate::knob::knob_button::{ButtonState, PickerButton};
+use crate::palette::look::BUTTON_GAP;
 use crate::picker_event::PickerEvent;
 use crate::theme_picker::ThemePicker;
 
@@ -47,7 +47,7 @@ mod tests {
     use gpui::{Modifiers, TestAppContext, point, px};
     use gradient::SpaceTheme;
 
-    use crate::look::Look;
+    use crate::palette::look::Look;
     use crate::test_support::open;
 
     #[gpui::test]

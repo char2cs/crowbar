@@ -2,7 +2,7 @@ use gpui::Hsla;
 
 use crate::terminal_view::paint::cursor::focus_state::FocusState;
 use crate::terminal_view::paint::shaping::Shaping;
-use crate::terminal_view::paint::view_layout::ViewLayout;
+use crate::terminal_view::paint::layout::view_layout::ViewLayout;
 
 pub(crate) struct Look<'a> {
     pub(crate) color: Hsla,

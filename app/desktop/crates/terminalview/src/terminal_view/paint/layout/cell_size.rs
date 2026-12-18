@@ -1,4 +1,4 @@
-use crate::settings::Settings;
+use crate::paint_inputs::Settings;
 
 pub(crate) fn cell_size(
     (advance, ascent, descent): (f32, f32, f32),

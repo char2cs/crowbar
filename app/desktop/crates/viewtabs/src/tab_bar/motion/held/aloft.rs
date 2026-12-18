@@ -4,8 +4,8 @@ use layout::TabId;
 use ui::Motion;
 
 use crate::gesture::Settle;
-use crate::span::Span;
-use crate::strip_metrics::{BODY_INSET, FLARE_BLEED, as_float, body_width, slot_width};
+use crate::strip_facts::span::Span;
+use crate::strip_facts::strip_metrics::{BODY_INSET, FLARE_BLEED, as_float, body_width, slot_width};
 use crate::tab_bar::{TabBar, position};
 
 type Aloft = (Option<TabId>, Span);

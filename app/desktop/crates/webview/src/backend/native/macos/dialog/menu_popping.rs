@@ -7,8 +7,8 @@ use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::desktop::menu_popping::{ChosenEntry, MenuPopping};
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::error::{Error, Result};
-use crate::menu::{MenuEntry, MenuRequest};
-use crate::view::ParentWindow;
+use crate::dialog::menu::{MenuEntry, MenuRequest};
+use crate::hosted_page::view::ParentWindow;
 
 impl MenuPopping for AppkitPlatform {
     fn popup_menu(

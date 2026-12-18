@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use gradient::ColorDot;
 use ui::{Glide, Motion, SPRING};
 
-use crate::look::narrow;
+use crate::palette::look::narrow;
 
 const SPAN: Duration = Duration::from_millis(400);
 

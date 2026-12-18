@@ -2,8 +2,8 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Point, Side};
 use alacritty_terminal::selection::{Selection, SelectionType};
 
-use crate::hyperlink::Link;
-use crate::hyperlink::find_link;
+use crate::readout::hyperlink::Link;
+use crate::readout::hyperlink::find_link;
 use crate::input::CellSide;
 use crate::input::SelectionKind;
 use crate::input::ViewPoint;
@@ -91,7 +91,7 @@ fn side_of(side: CellSide) -> Side {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hyperlink::LinkTarget;
+    use crate::readout::hyperlink::LinkTarget;
     use crate::test_support::terminal_showing;
 
     fn shown(output: &str) -> Terminal {

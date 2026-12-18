@@ -4,7 +4,7 @@ use objc2::rc::Retained;
 use platform::{ClipShape, HistoryRefusal, PageClip};
 use wry::WebView;
 
-use crate::view::{Bounds, Corners, Placement, Visibility};
+use crate::hosted_page::view::{Bounds, Corners, Placement, Visibility};
 
 const SIDES: usize = 4;
 

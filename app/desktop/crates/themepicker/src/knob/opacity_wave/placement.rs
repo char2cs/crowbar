@@ -3,7 +3,7 @@ use gpui::{
     px,
 };
 
-use crate::opacity_wave::wave_path::WavePath;
+use crate::knob::opacity_wave::wave_path::WavePath;
 
 const VIEW_WIDTH: f32 = 455.0;
 pub(super) const MIDDLE: f32 = 27.395;
@@ -60,7 +60,7 @@ mod tests {
     use gpui::size;
 
     use super::*;
-    use crate::opacity_wave::wave_path::{SPAN, wave};
+    use crate::knob::opacity_wave::wave_path::{SPAN, wave};
 
     #[test]
     fn the_wave_spans_the_slider_as_zens_svg_does() {

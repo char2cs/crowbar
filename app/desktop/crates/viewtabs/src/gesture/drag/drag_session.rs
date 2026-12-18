@@ -3,9 +3,9 @@ use std::time::Instant;
 use gpui::{Pixels, Point};
 use ui::{CubicBezier, Glide, Motion, timing};
 
-use crate::gesture::stance::Stance;
-use crate::gesture::strip_drag::StripDrag;
-use crate::strip_metrics::{BODY_TOP, JOINED_DEPTH};
+use crate::gesture::drag::stance::Stance;
+use crate::gesture::drag::strip_drag::StripDrag;
+use crate::strip_facts::strip_metrics::{BODY_TOP, JOINED_DEPTH};
 
 const SOURCE_IN_STRIP: f32 = 0.0;
 const SOURCE_OFF_STRIP: f32 = 0.4;
@@ -122,7 +122,7 @@ mod tests {
     use ui::Motion;
 
     use super::*;
-    use crate::span::Span;
+    use crate::strip_facts::span::Span;
 
     fn session() -> DragSession {
         let tabs: Vec<TabId> = (0..3).map(TabId).collect();

@@ -1,7 +1,7 @@
 use gpui::{Pixels, Point, px};
 
-use crate::span::Span;
-use crate::strip_metrics::{
+use crate::strip_facts::span::Span;
+use crate::strip_facts::strip_metrics::{
     DETACH_DISTANCE, TABS_TAIL, as_float, edge_scroll_step, slot_width, slots,
 };
 use crate::tab_bar::TabBar;
@@ -86,9 +86,9 @@ fn beyond(
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::strip_metrics::LIGHTS_PADDING;
+    use crate::strip_facts::strip_metrics::LIGHTS_PADDING;
     use crate::tab_bar::TabBar;
-    use crate::tab_bar::sidebar_state::SidebarState;
+    use crate::tab_bar::slots::sidebar_state::SidebarState;
     use crate::test_support::{open, view};
 
     fn measured(bar: &TabBar) -> (f32, f32) {

@@ -4,7 +4,7 @@ mod host_config;
 mod mock;
 mod native;
 mod platform;
-mod view;
+mod view_driver;
 
 pub use desktop::alert_asking::{AlertAsking, ChosenButton};
 pub use desktop::caret_blink::{CaretBlink, CaretReport};
@@ -21,11 +21,11 @@ pub(crate) use native::AppkitPlatform;
 #[cfg(target_os = "linux")]
 pub(crate) use native::GtkPlatform;
 pub use platform::Platform;
-pub use view::browsing_data::BrowsingData;
-pub use view::page_control::PageControl;
-pub use view::view_capture::ViewCapture;
-pub use view::view_cutout::ViewCutout;
-pub use view::view_focus::ViewFocus;
-pub use view::view_layout::ViewLayout;
-pub use view::view_lifecycle::ViewLifecycle;
-pub use view::view_probe::ViewProbe;
+pub use view_driver::browsing_data::BrowsingData;
+pub use view_driver::page_control::PageControl;
+pub use view_driver::view_capture::ViewCapture;
+pub use view_driver::view_cutout::ViewCutout;
+pub use view_driver::view_focus::ViewFocus;
+pub use view_driver::view_layout::ViewLayout;
+pub use view_driver::view_lifecycle::ViewLifecycle;
+pub use view_driver::view_probe::ViewProbe;

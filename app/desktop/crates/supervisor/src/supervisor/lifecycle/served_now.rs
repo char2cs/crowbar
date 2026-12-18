@@ -1,7 +1,7 @@
 mod served_now_event;
 
 use crate::health::{Health, SocketDial, check_health};
-use crate::supervisor::served_now::served_now_event::ServedNowEvent;
+use crate::supervisor::lifecycle::served_now::served_now_event::ServedNowEvent;
 use crate::supervisor::supervision::Supervision;
 
 pub(crate) async fn served_now(supervision: &Supervision) -> Option<Option<u32>> {
@@ -11,11 +11,11 @@ pub(crate) async fn served_now(supervision: &Supervision) -> Option<Option<u32>>
         Ok(Ok(Health::Ready { pid })) => Some(pid),
         Ok(Ok(_)) => None,
         Ok(Err(error)) => {
-            crate::journal_sink::emit(&ServedNowEvent::NotServing { error: &error });
+            crate::fault::journal_sink::emit(&ServedNowEvent::NotServing { error: &error });
             None
         },
         Err(elapsed) => {
-            crate::journal_sink::emit(&ServedNowEvent::NotAnswering { budget, elapsed });
+            crate::fault::journal_sink::emit(&ServedNowEvent::NotAnswering { budget, elapsed });
             None
         },
     }

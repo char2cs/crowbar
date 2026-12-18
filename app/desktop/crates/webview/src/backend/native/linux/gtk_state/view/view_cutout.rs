@@ -5,13 +5,13 @@ use wry::dpi::{LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize};
 use platform::{Card, PageCut, Rounded};
 
 use crate::backend::native::linux::gtk_state::GtkState;
-use crate::backend::native::linux::gtk_state::live_view::LiveView;
-use crate::backend::view::view_capture::Revealed;
+use crate::backend::native::linux::gtk_state::view::live_view::LiveView;
+use crate::backend::view_driver::view_capture::Revealed;
 use crate::error::Result;
-use crate::view::Bounds;
-use crate::view::Corners;
-use crate::view::Id;
-use crate::view::Visibility;
+use crate::hosted_page::view::Bounds;
+use crate::hosted_page::view::Corners;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Visibility;
 
 const CUT_RADIUS: f64 = 8.0;
 

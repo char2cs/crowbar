@@ -7,15 +7,15 @@ use wry::WebViewExtUnix;
 
 use crate::backend::native::linux::capture::snapshot_of;
 use crate::backend::native::linux::gtk_state::GtkState;
-use crate::backend::native::linux::gtk_state::page_focus;
+use crate::backend::native::linux::gtk_state::page::page_focus;
 use crate::backend::native::wry_builder::to_rect;
-use crate::backend::view::view_capture::Captured;
+use crate::backend::view_driver::view_capture::Captured;
 use crate::error::Result;
-use crate::view::Color;
-use crate::view::Id;
-use crate::view::Placement;
-use crate::view::Snapshot;
-use crate::view::Visibility;
+use crate::hosted_page::view::Color;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Placement;
+use crate::hosted_page::view::Snapshot;
+use crate::hosted_page::view::Visibility;
 
 const PAGE_CONSOLE: &str = "CROWBAR_PAGE_CONSOLE";
 

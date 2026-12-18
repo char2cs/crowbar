@@ -1,25 +1,19 @@
 pub(crate) mod adapters;
-mod failure;
-pub(crate) use failure::failure_tracker;
-use failure::watchdog_event;
-use failure::wedge;
+pub(crate) mod failure;
 mod watch;
-use watch::guard;
-use watch::watch_context;
-use watch::watch_state;
 pub(crate) mod process_cpu;
 
-pub(crate) use guard::Guard;
-pub(crate) use watch_context::WatchContext;
+pub(crate) use watch::guard::Guard;
+pub(crate) use watch::watch_context::WatchContext;
 
 use std::time::Duration;
 
 use crate::health::{Probe, probe_ready};
-use crate::supervisor::daemon_event::DaemonEvent;
+use crate::supervisor::event::daemon_event::DaemonEvent;
 use crate::supervisor::monitoring::watchdog::process_cpu::{cpu_time, is_suspended};
-use crate::supervisor::monitoring::watchdog::watch_state::WatchState;
-use crate::supervisor::monitoring::watchdog::watchdog_event::WatchdogEvent;
-use crate::supervisor::monitoring::watchdog::wedge::{cycle_was_suspended, made_progress};
+use crate::supervisor::monitoring::watchdog::watch::watch_state::WatchState;
+use crate::supervisor::monitoring::watchdog::failure::watchdog_event::WatchdogEvent;
+use crate::supervisor::monitoring::watchdog::failure::wedge::{cycle_was_suspended, made_progress};
 
 async fn probe_within(
     ctx: &WatchContext,
@@ -71,7 +65,7 @@ async fn confirmed_wedge(
     if !exonerated {
         return true;
     }
-    crate::journal_sink::emit(&WatchdogEvent::NotWedged {
+    crate::fault::journal_sink::emit(&WatchdogEvent::NotWedged {
         suspended,
         answering,
         busy,
@@ -88,7 +82,7 @@ fn report_healthy(
         return;
     }
     if ctx.healthy.try_send(()).is_err() {
-        crate::journal_sink::emit(&WatchdogEvent::HealthyUnread);
+        crate::fault::journal_sink::emit(&WatchdogEvent::HealthyUnread);
     }
 }
 
@@ -116,7 +110,7 @@ async fn cycle(
     }
     let outcome = probe_within(ctx, ctx.timings.probe_timeout).await;
     if outcome == Probe::LocalDescriptorExhaustion {
-        crate::journal_sink::emit(&WatchdogEvent::OutOfDescriptors);
+        crate::fault::journal_sink::emit(&WatchdogEvent::OutOfDescriptors);
         state.forget();
         return false;
     }
@@ -155,14 +149,14 @@ async fn announce_wedge(ctx: &WatchContext) {
     }
     ctx.bus.emit(DaemonEvent::Unhealthy);
     if ctx.wedged.send(()).await.is_err() {
-        crate::journal_sink::emit(&WatchdogEvent::WedgeUnheard);
+        crate::fault::journal_sink::emit(&WatchdogEvent::WedgeUnheard);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::Timings;
+    use crate::boot::config::Timings;
     use crate::supervisor::supervision::Bus;
     use crate::supervisor::supervision::adapters::system_clock::system_clock;
     use std::sync::Arc;

@@ -3,7 +3,7 @@ use gpui::{
     Pixels, ShapedLine, SharedString, Style, TextAlign, TextRun, Window, point, px, relative, size,
 };
 
-use crate::span::Span;
+use crate::strip_facts::span::Span;
 
 const FADE: f32 = 14.0;
 const STEPS: u8 = 7;

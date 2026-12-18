@@ -1,7 +1,7 @@
 use gradient::SpaceTheme;
 use ui::IconName;
 
-use crate::controls::ButtonState;
+use crate::knob::knob_button::ButtonState;
 
 const FULL: usize = 3;
 

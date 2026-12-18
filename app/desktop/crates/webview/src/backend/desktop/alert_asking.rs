@@ -1,6 +1,6 @@
-use crate::alert::AlertRequest;
+use crate::dialog::alert::AlertRequest;
 use crate::error::Result;
-use crate::view::ParentWindow;
+use crate::hosted_page::view::ParentWindow;
 
 pub type ChosenButton = Box<dyn FnOnce(Option<usize>) + Send + 'static>;
 

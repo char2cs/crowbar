@@ -1,19 +1,14 @@
 mod setup;
-use setup::config;
-use setup::grid_size;
 mod signal;
-use signal::event;
-use signal::event_sink;
-use signal::title;
 mod interaction;
 pub(crate) mod snapshot_builder;
 mod wire;
 
-pub use config::Config;
-pub use event::Event;
-pub(crate) use event_sink::{EventQueue, EventSink};
-pub(crate) use grid_size::GridSize;
-pub use title::sanitize_title;
+pub use setup::config::Config;
+pub use signal::event::Event;
+pub(crate) use signal::event_sink::{EventQueue, EventSink};
+pub(crate) use setup::grid_size::GridSize;
+pub use signal::title::sanitize_title;
 pub(crate) use wire::Feed;
 pub use wire::{ClientMessage, DaemonFrame};
 
@@ -23,8 +18,8 @@ use alacritty_terminal::Term;
 use alacritty_terminal::event::Event as EmulatorEvent;
 use alacritty_terminal::grid::Dimensions;
 
-use crate::find::SearchState;
-use crate::snapshot::{Palette, Snapshot};
+use crate::readout::find::SearchState;
+use crate::readout::snapshot::{Palette, Snapshot};
 use crate::terminal::snapshot_builder::build_snapshot;
 
 pub struct Terminal {

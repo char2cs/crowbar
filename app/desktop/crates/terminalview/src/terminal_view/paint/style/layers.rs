@@ -1,5 +1,5 @@
-use crate::terminal_view::paint::colors::Colors;
-use crate::terminal_view::paint::frame::Frame;
+use crate::terminal_view::paint::style::colors::Colors;
+use crate::terminal_view::paint::layout::frame::Frame;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Layers<'a> {

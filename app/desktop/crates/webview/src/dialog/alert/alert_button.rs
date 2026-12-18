@@ -1,4 +1,4 @@
-use crate::alert::alert_role::AlertRole;
+use crate::dialog::alert::alert_role::AlertRole;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AlertButton {

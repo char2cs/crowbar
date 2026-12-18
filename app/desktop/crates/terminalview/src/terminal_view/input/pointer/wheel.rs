@@ -5,7 +5,7 @@ use terminal::{MouseAction, ScrollbarThumb, ViewPoint, WheelRoute, route_wheel};
 
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::input::key_conversion::terminal_modifiers;
-use crate::terminal_view::input::pointer::drag_state::DragState;
+use crate::terminal_view::input::pointer::gesture::drag_state::DragState;
 use crate::terminal_view::input::pointer::report::Report;
 use crate::terminal_view::input::pointer::report::pointer_report;
 

@@ -3,7 +3,7 @@ use layout::{Command, DragSubject};
 use protocol::PaneId;
 use ui::{DraggedRow, Motion};
 
-use crate::event::Event;
+use crate::strip_facts::event::Event;
 use crate::gesture::IncomingDrop;
 use crate::gesture::TabDrop;
 use crate::tab::MemberView;
@@ -159,7 +159,7 @@ mod tests {
     use layout::{Command, DragSubject, TabId};
     use protocol::PaneId;
 
-    use crate::event::Event;
+    use crate::strip_facts::event::Event;
     use crate::gesture::IncomingDrop;
     use crate::gesture::TabDrop;
     use crate::test_support::{ROW_SOURCE_Y, open, open_under_row_source, pinned, view};

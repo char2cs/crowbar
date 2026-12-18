@@ -10,20 +10,20 @@ use crate::backend::host_config::HostConfig;
 use crate::backend::native::macos::surface::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::to_rect;
 use crate::backend::platform::Platform;
-use crate::backend::view::page_control::PageControl;
-use crate::backend::view::view_cutout::ViewCutout;
-use crate::backend::view::view_focus::ViewFocus;
-use crate::backend::view::view_layout::ViewLayout;
-use crate::backend::view::view_probe::ViewProbe;
+use crate::backend::view_driver::page_control::PageControl;
+use crate::backend::view_driver::view_cutout::ViewCutout;
+use crate::backend::view_driver::view_focus::ViewFocus;
+use crate::backend::view_driver::view_layout::ViewLayout;
+use crate::backend::view_driver::view_probe::ViewProbe;
 use crate::error::{Error, Result};
-use crate::scheme::ProtocolHandler;
-use crate::view::Bounds;
-use crate::view::Color;
-use crate::view::Corners;
-use crate::view::Id;
-use crate::view::Kind;
-use crate::view::Placement;
-use crate::view::Visibility;
+use crate::hosted_page::scheme::ProtocolHandler;
+use crate::hosted_page::view::Bounds;
+use crate::hosted_page::view::Color;
+use crate::hosted_page::view::Corners;
+use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Kind;
+use crate::hosted_page::view::Placement;
+use crate::hosted_page::view::Visibility;
 
 pub(crate) struct AppkitPlatform {
     pub(crate) scheme: String,
@@ -165,8 +165,8 @@ impl ViewFocus for AppkitPlatform {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scheme::ProtocolRequest;
-    use crate::scheme::ProtocolResponder;
+    use crate::hosted_page::scheme::ProtocolRequest;
+    use crate::hosted_page::scheme::ProtocolResponder;
 
     struct Silent;
 

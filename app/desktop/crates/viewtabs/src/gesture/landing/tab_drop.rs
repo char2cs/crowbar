@@ -1,7 +1,7 @@
 use layout::{Command, DragSubject, TabId};
 
-use crate::gesture::new_tab::NewTab;
-use crate::span::Span;
+use crate::gesture::landing::new_tab::NewTab;
+use crate::strip_facts::span::Span;
 use crate::tab::TabView;
 
 const EDGE: f32 = 0.25;

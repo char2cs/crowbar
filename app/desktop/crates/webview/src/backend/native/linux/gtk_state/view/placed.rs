@@ -1,6 +1,6 @@
 use wry::Rect;
 
-use crate::view::Visibility;
+use crate::hosted_page::view::Visibility;
 
 use crate::error::Result;
 

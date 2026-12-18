@@ -1,8 +1,8 @@
 use alacritty_terminal::term::Config as EmulatorConfig;
 use alacritty_terminal::vte::ansi::{CursorShape as EmulatorShape, CursorStyle};
 
-use crate::snapshot::CursorShape;
-use crate::snapshot::Palette;
+use crate::readout::snapshot::CursorShape;
+use crate::readout::snapshot::Palette;
 
 const WORD_SEPARATORS: &str = " ()[]{}',\"`│|<>\t";
 
@@ -39,7 +39,7 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::snapshot::Rgb;
+    use crate::readout::snapshot::Rgb;
 
     #[test]
     fn emulator_config_carries_history_and_cursor() {

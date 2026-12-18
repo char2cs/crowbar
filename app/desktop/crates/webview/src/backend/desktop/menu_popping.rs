@@ -1,6 +1,6 @@
 use crate::error::Result;
-use crate::menu::MenuRequest;
-use crate::view::ParentWindow;
+use crate::dialog::menu::MenuRequest;
+use crate::hosted_page::view::ParentWindow;
 
 pub type ChosenEntry = Box<dyn FnOnce(Option<Vec<usize>>) + Send + 'static>;
 

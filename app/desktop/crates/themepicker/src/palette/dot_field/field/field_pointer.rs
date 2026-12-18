@@ -1,6 +1,6 @@
 use gpui::{Context, MouseMoveEvent, Pixels, Point};
 
-use crate::dot_field::field_gesture::FieldGesture;
+use crate::palette::dot_field::field::field_gesture::FieldGesture;
 use crate::theme_picker::ThemePicker;
 
 impl ThemePicker {

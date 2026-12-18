@@ -4,10 +4,10 @@ use ui::Motion;
 
 use crate::flip_board::activity::Activity;
 use crate::flip_board::board_run::BoardRun;
-use crate::flip_board::dot::{BLOCK, Dot, goal};
-use crate::flip_board::lit::Lit;
-use crate::flip_board::tone::Tone;
-use crate::flip_board::wave::Wave;
+use crate::flip_board::field::dot::{BLOCK, Dot, goal};
+use crate::flip_board::field::lit::Lit;
+use crate::flip_board::field::tone::Tone;
+use crate::flip_board::field::wave::Wave;
 
 pub(crate) const ROWS: u32 = 13;
 

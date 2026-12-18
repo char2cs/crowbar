@@ -1,11 +1,6 @@
 mod bar;
-use bar::action_bar;
-use bar::color_action;
-use bar::scheme_bar;
 mod dot_travel;
 mod field;
-use field::field_gesture;
-use field::field_ground;
 
 use std::time::Instant;
 
@@ -14,7 +9,7 @@ use gradient::ColorDot;
 use ui::Motion;
 
 use dot_travel::DotTravel;
-use field_gesture::FieldGesture;
+use field::field_gesture::FieldGesture;
 
 #[derive(Debug)]
 pub(crate) struct DotField {

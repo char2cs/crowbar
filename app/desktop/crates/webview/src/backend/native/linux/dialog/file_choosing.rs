@@ -6,9 +6,9 @@ use gtk::prelude::{DialogExtManual as _, FileChooserExt as _, GtkWindowExt as _}
 use crate::backend::desktop::file_choosing::{ChosenFiles, FileChoosing};
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::backend::native::linux::gtk_state::chooser;
-use crate::chooser::{ChoiceKind, FileChoice, FileFilter};
+use crate::dialog::chooser::{ChoiceKind, FileChoice, FileFilter};
 use crate::error::{Error, Result};
-use crate::view::ParentWindow;
+use crate::hosted_page::view::ParentWindow;
 
 impl FileChoosing for GtkPlatform {
     fn choose_files(

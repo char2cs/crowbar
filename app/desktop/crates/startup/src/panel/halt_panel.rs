@@ -6,10 +6,10 @@ use gpui::{
 };
 use ui::{Appearance, StageAction, StagePanel, Surface, Theme};
 
-use crate::actions::Actions;
-use crate::command::Command;
+use crate::host_contract::actions::Actions;
+use crate::host_contract::command::Command;
 use crate::flip_board::{BoardRun, FlipBoard, failed_ink};
-use crate::report::{HaltReason, HaltReport, MigrationStep};
+use crate::host_contract::report::{HaltReason, HaltReport, MigrationStep};
 
 const TITLE: &str = "Crowbar could not start";
 const AFTERWARDS: &str = "Quit Crowbar, fix the cause, and open it again.";

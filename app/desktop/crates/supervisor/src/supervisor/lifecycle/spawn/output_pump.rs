@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::Child;
 
-use crate::supervisor::spawn::fill::{Fill, fill_buffer};
+use crate::supervisor::lifecycle::spawn::fill::{Fill, fill_buffer};
 use crate::supervisor::supervision::{DaemonLog, MAX_LINE_BYTES};
 
 fn cut_full_pieces(

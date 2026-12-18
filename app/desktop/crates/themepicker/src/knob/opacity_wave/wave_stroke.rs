@@ -2,8 +2,8 @@ use gpui::{
     Bounds, ContentMask, IntoElement, Path, Pixels, Rgba, Styled as _, Window, canvas, point,
 };
 
-use crate::opacity_wave::placement::{MIDDLE, Placement};
-use crate::opacity_wave::wave_path::{FLAT, SPAN, wave};
+use crate::knob::opacity_wave::placement::{MIDDLE, Placement};
+use crate::knob::opacity_wave::wave_path::{FLAT, SPAN, wave};
 
 pub(super) fn wave_stroke(
     inks: [Rgba; 2],

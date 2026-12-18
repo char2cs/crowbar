@@ -6,12 +6,12 @@ use platform::{AppkitParent, HistoryRefusal, OnPress, PageClip};
 use wry::{WebView, WebViewBuilder, WebViewBuilderExtDarwin, WebViewExtMacOS as _};
 
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
-use crate::backend::native::macos::store::data_store::{BROWSER_STORE, store_identifier};
+use crate::backend::native::macos::site_data::data_store::{BROWSER_STORE, store_identifier};
 use crate::backend::native::macos::surface::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
-use crate::backend::view::view_lifecycle::ViewLifecycle;
+use crate::backend::view_driver::view_lifecycle::ViewLifecycle;
 use crate::error::{Error, Result};
-use crate::view::{Config, Id, Kind, PageEvent, PageHandler, ParentWindow, Placement};
+use crate::hosted_page::view::{Config, Id, Kind, PageEvent, PageHandler, ParentWindow, Placement};
 
 fn appkit_address(parent: ParentWindow) -> Result<usize> {
     let ParentWindow::AppKit(address) = parent else {

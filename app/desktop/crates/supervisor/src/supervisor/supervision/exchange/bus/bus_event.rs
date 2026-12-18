@@ -2,7 +2,7 @@ use std::fmt;
 
 use journal::{Event, Level};
 
-use crate::supervisor::daemon_event::DaemonEvent;
+use crate::supervisor::event::daemon_event::DaemonEvent;
 
 pub(crate) enum BusEvent<'a> {
     Emitted { event: &'a DaemonEvent },

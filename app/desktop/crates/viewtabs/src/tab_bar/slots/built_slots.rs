@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use gpui::px;
 
-use crate::span::Span;
+use crate::strip_facts::span::Span;
 use crate::tab_bar::TabBar;
 
 impl TabBar {
@@ -32,7 +32,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::strip_metrics::slots;
+    use crate::strip_facts::strip_metrics::slots;
     use crate::test_support::{open, view};
 
     #[test]
@@ -72,7 +72,7 @@ mod tests {
         cx: &gpui::VisualTestContext,
     ) -> usize {
         let width = bar.read_with(cx, |bar, _| bar.strip_width());
-        let fits = |count: &u16| f32::from(*count) * crate::strip_metrics::SLOT_MIN < width;
+        let fits = |count: &u16| f32::from(*count) * crate::strip_facts::strip_metrics::SLOT_MIN < width;
         (0..u16::MAX).take_while(fits).count()
     }
 

@@ -8,12 +8,12 @@ use gpui::{
 use layout::{Command, TabId};
 use ui::{ClickTarget as _, Motion, Surface, Theme, on_context_click};
 
-use crate::event::Event;
+use crate::strip_facts::event::Event;
 use crate::gesture::{DragSession, TabDrop};
-use crate::span::Span;
-use crate::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
+use crate::strip_facts::span::Span;
+use crate::strip_facts::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
 use crate::tab::{CloseAction, MemberPress, ShellLook, TabShell, TabView};
-use crate::tab_bar::easing::tab_fades::separator_hidden;
+use crate::tab_bar::motion::easing::tab_fades::separator_hidden;
 use crate::tab_bar::render::menu_action;
 use crate::tab_bar::{TabBar, position};
 
@@ -238,7 +238,7 @@ mod tests {
     use crate::gesture::{IncomingDrop, TabDrop};
     use crate::tab::ShellLook;
     use crate::tab_bar::TabBar;
-    use crate::tab_bar::sidebar_state::SidebarState;
+    use crate::tab_bar::slots::sidebar_state::SidebarState;
     use crate::test_support::{open, view};
 
     #[gpui::test]
@@ -262,7 +262,7 @@ mod tests {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 2);
         let (bar, cx) = (harness.bar, harness.cx);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
-        let filled = crate::strip_metrics::LIGHTS_PADDING + 477.0;
+        let filled = crate::strip_facts::strip_metrics::LIGHTS_PADDING + 477.0;
         cx.simulate_resize(gpui::size(px(filled), px(400.0)));
         bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
         cx.run_until_parked();
@@ -282,7 +282,7 @@ mod tests {
         let harness = open(cx, tabs.clone(), 1);
         let (bar, cx) = (harness.bar, harness.cx);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
-        let width = crate::strip_metrics::LIGHTS_PADDING - 3.0 + available;
+        let width = crate::strip_facts::strip_metrics::LIGHTS_PADDING - 3.0 + available;
         cx.simulate_resize(gpui::size(px(width), px(400.0)));
         bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
         cx.run_until_parked();

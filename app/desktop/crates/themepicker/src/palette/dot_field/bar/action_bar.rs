@@ -1,8 +1,8 @@
 use gpui::{Context, Div, ParentElement as _, Styled as _, div, px};
 
-use crate::controls::PickerButton;
-use crate::dot_field::color_action::ColorAction;
-use crate::look::BUTTON_GAP;
+use crate::knob::knob_button::PickerButton;
+use crate::palette::dot_field::bar::color_action::ColorAction;
+use crate::palette::look::BUTTON_GAP;
 use crate::theme_picker::ThemePicker;
 
 const BOTTOM: f32 = 12.0;

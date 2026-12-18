@@ -1,4 +1,4 @@
-use crate::input::paste_mode::PasteMode;
+use crate::input::clipboard::paste_mode::PasteMode;
 
 const BRACKET_START: &str = "\x1b[200~";
 const BRACKET_END: &str = "\x1b[201~";

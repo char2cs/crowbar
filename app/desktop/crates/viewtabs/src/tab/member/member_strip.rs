@@ -6,12 +6,12 @@ use gpui::{
 use ui::text_size;
 
 use crate::tab::MemberPress;
-use crate::tab::faded_label::FadedLabel;
-use crate::tab::member_focus::MemberFocus;
-use crate::tab::member_icon::member_icon;
-use crate::tab::member_view::MemberView;
-use crate::tab::shell_look::ShellLook;
-use crate::tab::strip_paint::StripPaint;
+use crate::tab::paint::faded_label::FadedLabel;
+use crate::tab::member::member_focus::MemberFocus;
+use crate::tab::member::member_icon::member_icon;
+use crate::tab::member::member_view::MemberView;
+use crate::tab::paint::shell_look::ShellLook;
+use crate::tab::paint::strip_paint::StripPaint;
 
 const GAP: f32 = 6.0;
 const DIVIDER_HEIGHT: f32 = 16.0;

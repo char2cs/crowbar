@@ -6,7 +6,7 @@ use gpui::{
 
 use ui::ClickTarget as _;
 
-use crate::look::{HANDLE_FILL, Look};
+use crate::palette::look::{HANDLE_FILL, Look};
 use crate::theme_picker::ThemePicker;
 
 const REACH: f32 = 12.0;

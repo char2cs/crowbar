@@ -5,11 +5,11 @@ use layout::TabId;
 use ui::Motion;
 
 use crate::gesture::{DragSession, Stance};
-use crate::span::Span;
-use crate::strip_metrics::{BODY_INSET, as_float, body_width, slot_width};
+use crate::strip_facts::span::Span;
+use crate::strip_facts::strip_metrics::{BODY_INSET, as_float, body_width, slot_width};
 use crate::tab::{FLARE, ShellLook, TabView, joins_pane};
-use crate::tab_bar::easing::merge_ease::MergeEase;
-use crate::tab_bar::standing::Standing;
+use crate::tab_bar::motion::easing::merge_ease::MergeEase;
+use crate::tab_bar::slots::standing::Standing;
 use crate::tab_bar::{TabBar, position};
 
 impl TabBar {
@@ -134,9 +134,9 @@ mod tests {
     use layout::{Command, TabId};
     use ui::Motion;
 
-    use crate::event::Event;
-    use crate::strip_metrics::LIGHTS_PADDING;
-    use crate::tab_bar::sidebar_state::SidebarState;
+    use crate::strip_facts::event::Event;
+    use crate::strip_facts::strip_metrics::LIGHTS_PADDING;
+    use crate::tab_bar::slots::sidebar_state::SidebarState;
     use crate::tab_bar::{TabBar, position};
     use crate::test_support::{open, view};
 

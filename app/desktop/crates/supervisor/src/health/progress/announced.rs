@@ -1,4 +1,4 @@
-use crate::health::migration_progress::MigrationProgress;
+use crate::health::progress::migration_progress::MigrationProgress;
 
 #[derive(Default)]
 pub(crate) struct Announced {

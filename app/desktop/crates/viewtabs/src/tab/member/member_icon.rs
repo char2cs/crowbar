@@ -5,9 +5,9 @@ use gpui::{
 use sidebar::Mark;
 use ui::{FlickerSpinner, Icon, IconName, Logo};
 
-use crate::tab::member_kind::MemberKind;
-use crate::tab::member_view::MemberView;
-use crate::tab::strip_paint::StripPaint;
+use crate::tab::member::member_kind::MemberKind;
+use crate::tab::member::member_view::MemberView;
+use crate::tab::paint::strip_paint::StripPaint;
 
 const GLYPH: f32 = 16.0;
 const SPINNER: f32 = 12.0;

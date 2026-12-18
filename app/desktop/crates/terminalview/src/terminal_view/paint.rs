@@ -1,12 +1,5 @@
-mod layout;
-use layout::cell_size;
-use layout::frame;
-pub(crate) use layout::request;
-pub(crate) use layout::view_layout;
-mod style;
-pub(crate) use style::colors;
-use style::highlights;
-use style::layers;
+pub(crate) mod layout;
+pub(crate) mod style;
 pub(crate) mod cursor;
 mod scrollbar;
 pub(crate) mod shaping;
@@ -17,21 +10,21 @@ pub(crate) use cursor::{BLINK_INTERVAL, FocusState, Look, PreeditSite, cursor_bo
 use gpui::{App, Bounds, Context, ElementInputHandler, Pixels, Window, px};
 use terminal::{ScrollbarThumb, Snapshot};
 
-use crate::settings::base_font;
-use crate::settings::terminal_palette;
+use crate::paint_inputs::base_font;
+use crate::paint_inputs::terminal_palette;
 use crate::terminal_view::TerminalView;
-use crate::terminal_view::input::pointer::drag_state::DragState;
-use crate::terminal_view::paint::cell_size::cell_size;
-use crate::terminal_view::paint::colors::Colors;
+use crate::terminal_view::input::pointer::gesture::drag_state::DragState;
+use crate::terminal_view::paint::layout::cell_size::cell_size;
+use crate::terminal_view::paint::style::colors::Colors;
 use crate::terminal_view::paint::cursor::paint_cursor;
-use crate::terminal_view::paint::frame::Frame;
-use crate::terminal_view::paint::highlights::{paint_fills, paint_underlines};
-use crate::terminal_view::paint::layers::Layers;
-use crate::terminal_view::paint::request::Request;
+use crate::terminal_view::paint::layout::frame::Frame;
+use crate::terminal_view::paint::style::highlights::{paint_fills, paint_underlines};
+use crate::terminal_view::paint::style::layers::Layers;
+use crate::terminal_view::paint::layout::request::Request;
 use crate::terminal_view::paint::scrollbar::paint_scrollbar;
 use crate::terminal_view::paint::shaping::Shaping;
 use crate::terminal_view::paint::text::{paint_backgrounds, paint_rows};
-use crate::terminal_view::paint::view_layout::ViewLayout;
+use crate::terminal_view::paint::layout::view_layout::ViewLayout;
 
 const MEASURE_GLYPH: char = 'm';
 
@@ -194,7 +187,7 @@ impl TerminalView {
         let focus = FocusState::from(self.focused);
         let look = Look {
             color: colors.foreground,
-            glyph_color: crate::settings::hsla_of(palette.background),
+            glyph_color: crate::paint_inputs::hsla_of(palette.background),
             backdrop: colors.pane,
             thickness: self.settings.cursor_width,
             focus,

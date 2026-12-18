@@ -1,6 +1,6 @@
 use tokio::sync::{mpsc, oneshot};
 
-use crate::error::Error;
+use crate::fault::error::Error;
 
 pub(crate) enum Command {
     Restart(oneshot::Sender<Result<(), Error>>),

@@ -2,7 +2,7 @@ use gpui::{App, Div, ParentElement as _, Pixels, Styled as _, div, px};
 use ui::{StagePanel, Surface, Theme};
 
 use crate::flip_board::{BoardRun, FlipBoard};
-use crate::report::MigrationStep;
+use crate::host_contract::report::MigrationStep;
 
 const TITLE: &str = "Crowbar is upgrading its data";
 const PARAGRAPH: &str = "Crowbar opens as soon as this finishes.";

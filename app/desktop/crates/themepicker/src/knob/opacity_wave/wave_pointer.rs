@@ -1,6 +1,6 @@
 use gpui::{Context, MouseMoveEvent, Pixels, Point};
 
-use crate::opacity_wave::{STEP, progress, value_at};
+use crate::knob::opacity_wave::{STEP, progress, value_at};
 use crate::picker_event::PickerEvent;
 use crate::theme_picker::ThemePicker;
 

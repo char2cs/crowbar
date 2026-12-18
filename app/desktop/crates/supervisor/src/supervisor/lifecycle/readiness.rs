@@ -2,15 +2,15 @@ use std::process::ExitStatus;
 
 use tokio::sync::mpsc;
 
-use crate::error::Error;
+use crate::fault::error::Error;
 use crate::health::MigrationProgress;
 use crate::health::wait_for_health;
-use crate::supervisor::daemon_event::DaemonEvent;
-use crate::supervisor::served_now::served_now;
+use crate::supervisor::event::daemon_event::DaemonEvent;
+use crate::supervisor::lifecycle::served_now::served_now;
 use crate::supervisor::supervision::Command;
 use crate::supervisor::supervision::Startup;
 use crate::supervisor::supervision::Supervision;
-use crate::supervisor::supervision::reply;
+use crate::supervisor::supervision::exchange::reply::reply;
 
 type Commands = mpsc::Receiver<Command>;
 
