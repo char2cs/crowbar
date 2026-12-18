@@ -7,10 +7,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type fakeSwitchSpawner struct {
@@ -37,7 +37,7 @@ func (s *fakeSwitchSpawner) Spawn(
 type switchLaunchCase struct {
 	name       string
 	runners    []model.Runner
-	rows       []transcript.AliasLedgerRow
+	rows       []ledger.Row
 	providers  fakeProviders
 	resolver   fakeCapabilityDescriptors
 	spawnErr   error

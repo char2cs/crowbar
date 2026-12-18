@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -51,7 +51,7 @@ func (e *UnviewedEnd) Unviewed(
 
 func (e *UnviewedEnd) Changed(
 	threadID string,
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) {
 	if !AtRest(st) || !e.unviewed.Has(threadID) {
 		return

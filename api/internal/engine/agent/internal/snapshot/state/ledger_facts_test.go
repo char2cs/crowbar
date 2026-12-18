@@ -9,7 +9,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func TestFactsOfReadsConversationsBusyAndTheLastExit(t *testing.T) {
@@ -31,7 +30,7 @@ func TestFactsOfReadsConversationsBusyAndTheLastExit(t *testing.T) {
 }
 
 func TestFactsOfEmptyLedgerHasNoFacts(t *testing.T) {
-	facts := state.FactsOf(transcript.AliasLedgerState{ChatID: "t1"})
+	facts := state.FactsOf(ledger.State{ChatID: "t1"})
 
 	assert.Empty(t, facts.Conversations)
 	assert.Nil(t, facts.PendingMove)

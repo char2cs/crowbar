@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -35,13 +35,13 @@ func (s *StopStale) Settle(
 }
 
 func endBusyWork(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	if !st.Busy() {
 		return nil, nil
 	}
-	return transcript.LedgerStop(st, "", "")
+	return ledger.Stop(st, "", "")
 }

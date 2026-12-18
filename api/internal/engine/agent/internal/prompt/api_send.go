@@ -6,9 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -37,7 +36,7 @@ func (p *Prompt) sendOverAPI(
 	}
 	note, err := p.record(ctx, Entry{
 		ThreadID: threadID, RequestID: sending.id, Text: sending.text,
-		Delivery: transcript.LedgerDeliveryAPI, Carrier: sending.live.ID,
+		Delivery: ledger.DeliveryAPI, Carrier: sending.live.ID,
 	})
 	if err != nil {
 		return model.AgentPromptSubmission{}, true, err
@@ -95,7 +94,7 @@ func (p *Prompt) boundSession(
 		return "", fmt.Errorf("prompt: bound session: %w", err)
 	}
 	conversation, ok := st.Conversation(providerID)
-	if !ok || conversation.State != transcript.LedgerConversationBound {
+	if !ok || conversation.State != ledger.ConversationBound {
 		return "", nil
 	}
 	return conversation.SessionID, nil

@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type sessionAnnounceCase struct {
@@ -25,7 +25,7 @@ func (c sessionAnnounceCase) announce(
 	ctx context.Context,
 	announce *lifecycle.SessionAnnounce,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	if c.cleared {

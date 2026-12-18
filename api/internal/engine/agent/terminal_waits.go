@@ -1,8 +1,8 @@
 package agent
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type terminalWaits struct {
@@ -11,6 +11,6 @@ type terminalWaits struct {
 
 func (t terminalWaits) TerminalWait(
 	threadID string,
-) transcript.AliasAgentTerminalWait {
+) domain.AgentTerminalWait {
 	return t.termwait.Wait(threadID)
 }

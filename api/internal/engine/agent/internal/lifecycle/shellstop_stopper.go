@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -58,11 +58,11 @@ func (s *ShellstopStopper) Stop(
 
 func markStopping(
 	shellID string,
-) func(transcript.AliasLedgerState) ([]transcript.AliasLedgerRow, error) {
+) func(ledger.State) ([]ledger.Row, error) {
 	return func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
 		shell, known := st.ShellOf(shellID)
@@ -70,8 +70,8 @@ func markStopping(
 		if !stoppable {
 			return nil, nil
 		}
-		row, err := transcript.LedgerNewRow(transcript.LedgerKindShell, shell.TurnID, shell.Scope,
-			transcript.AliasLedgerShellBody{Phase: transcript.LedgerShellStopping, ShellID: shellID})
-		return []transcript.AliasLedgerRow{row}, err
+		row, err := ledger.NewRow(ledger.KindShell, shell.TurnID, shell.Scope,
+			ledger.ShellBody{Phase: ledger.ShellStopping, ShellID: shellID})
+		return []ledger.Row{row}, err
 	}
 }

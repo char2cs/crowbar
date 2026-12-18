@@ -3,8 +3,8 @@ package prompt
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (w *Termwait) Sweep(
@@ -67,7 +67,7 @@ func departed(
 		if still || !was.published.Waiting {
 			continue
 		}
-		changes = append(changes, termwaitChange{threadID: threadID, wait: transcript.AliasAgentTerminalWait{}})
+		changes = append(changes, termwaitChange{threadID: threadID, wait: domain.AgentTerminalWait{}})
 	}
 	return changes
 }

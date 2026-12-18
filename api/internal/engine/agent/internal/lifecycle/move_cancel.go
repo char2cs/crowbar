@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -27,9 +27,9 @@ func (c *MoveCancel) Cancel(
 	reason string,
 ) error {
 	_, _, err := c.store.Do(ctx, threadID, func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
 		return c.CancelPending(st, reason)
@@ -42,29 +42,29 @@ func (c *MoveCancel) Cancel(
 }
 
 func (c *MoveCancel) CancelPending(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	reason string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	move, ok := st.PendingMove()
-	if !ok || move.Phase != transcript.LedgerMoveRequested {
+	if !ok || move.Phase != ledger.MoveRequested {
 		return nil, nil
 	}
-	row, err := transcript.LedgerNewRow(transcript.LedgerKindMove, "", "", closedMove(move, transcript.LedgerMoveCancelled, reason))
+	row, err := ledger.NewRow(ledger.KindMove, "", "", closedMove(move, ledger.MoveCancelled, reason))
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: cancel move: %w", err)
 	}
-	return []transcript.AliasLedgerRow{row}, nil
+	return []ledger.Row{row}, nil
 }
 
 func closedMove(
-	move transcript.AliasLedgerMove,
+	move ledger.Move,
 	phase string,
 	reason string,
-) transcript.AliasLedgerMove {
-	return transcript.AliasLedgerMove{
+) ledger.Move {
+	return ledger.Move{
 		Phase:     phase,
 		RequestID: move.RequestID,
 		To:        move.To,

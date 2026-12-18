@@ -3,7 +3,7 @@ package frame
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type FeedLedger interface {
@@ -11,7 +11,7 @@ type FeedLedger interface {
 		ctx context.Context,
 		threadID string,
 	) (
-		transcript.AliasLedgerState,
+		ledger.State,
 		error,
 	)
 	Read(
@@ -20,7 +20,7 @@ type FeedLedger interface {
 		afterSeq int64,
 		limit int,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	)
 	Window(

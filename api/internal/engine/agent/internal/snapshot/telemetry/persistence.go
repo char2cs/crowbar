@@ -3,13 +3,13 @@ package telemetry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type Persistence interface {
 	Save(
 		ctx context.Context,
-		row transcript.AliasAgentChatTelemetry,
+		row domain.AgentChatTelemetry,
 	) error
 	Delete(
 		ctx context.Context,
@@ -18,7 +18,7 @@ type Persistence interface {
 	FindAll(
 		ctx context.Context,
 	) (
-		[]transcript.AliasAgentChatTelemetry,
+		[]domain.AgentChatTelemetry,
 		error,
 	)
 }

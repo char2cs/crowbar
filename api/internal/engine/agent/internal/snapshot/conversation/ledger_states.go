@@ -3,7 +3,7 @@ package conversation
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type LedgerStates interface {
@@ -11,7 +11,7 @@ type LedgerStates interface {
 		ctx context.Context,
 		threadID string,
 	) (
-		transcript.AliasLedgerState,
+		ledger.State,
 		error,
 	)
 }

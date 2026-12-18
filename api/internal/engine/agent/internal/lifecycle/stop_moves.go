@@ -1,13 +1,15 @@
 package lifecycle
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
 
 type StopMoves interface {
 	CancelPending(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 		reason string,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	)
 }

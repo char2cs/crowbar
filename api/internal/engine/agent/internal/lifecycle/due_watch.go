@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type DueWatch struct {
@@ -25,9 +25,9 @@ func NewDueWatch(
 
 func (w *DueWatch) Changed(
 	threadID string,
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) {
-	if move, ready := st.MoveReady(); !ready || move.Phase != transcript.LedgerMoveRequested {
+	if move, ready := st.MoveReady(); !ready || move.Phase != ledger.MoveRequested {
 		return
 	}
 	w.kick(context.Background(), threadID)

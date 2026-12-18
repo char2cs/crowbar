@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -51,16 +51,16 @@ func (r *ReconcileRunner) exit(
 	runnerID string,
 ) error {
 	_, _, err := r.store.Do(ctx, threadID, func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
 		if live, ok := st.LiveRunner(); !ok || live.RunnerID != runnerID {
 			return nil, nil
 		}
-		exited := transcript.AliasLedgerRunnerExited{RunnerID: runnerID, Reason: model.AgentExitDaemonRestart}
-		return transcript.LedgerExit(st, exited, transcript.LedgerReasonDaemonRestart)
+		exited := ledger.RunnerExited{RunnerID: runnerID, Reason: model.AgentExitDaemonRestart}
+		return ledger.Exit(st, exited, ledger.ReasonDaemonRestart)
 	})
 	if err != nil {
 		return fmt.Errorf("lifecycle: boot reconcile: thread %s: %w", threadID, err)

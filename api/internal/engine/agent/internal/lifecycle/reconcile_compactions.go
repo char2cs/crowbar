@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -30,7 +30,7 @@ func (r *ReconcileCompactions) End(
 	}
 	var errs []error
 	for _, threadID := range threads {
-		if _, _, err := r.store.Do(ctx, threadID, transcript.LedgerEndCompaction); err != nil {
+		if _, _, err := r.store.Do(ctx, threadID, ledger.EndCompaction); err != nil {
 			errs = append(errs, fmt.Errorf("lifecycle: boot reconcile compactions: %s: %w", threadID, err))
 		}
 	}

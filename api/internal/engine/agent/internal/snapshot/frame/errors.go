@@ -1,11 +1,9 @@
 package frame
 
-import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-)
+import "github.com/char2cs/crowbar/api/internal/domain/problem"
 
 var (
-	ErrThreadNotFound = transcript.ErrSnapshotThreadNotFound
-	ErrBlobNotFound   = transcript.ErrSnapshotBlobNotFound
-	ErrThreadDeleted  = transcript.ErrSnapshotThreadDeleted
+	ErrThreadNotFound = problem.New(problem.NotFound, "snapshot: thread not found")
+	ErrBlobNotFound   = problem.New(problem.NotFound, "snapshot: blob not found")
+	ErrThreadDeleted  = problem.New(problem.NotFound, "snapshot: thread deleted")
 )

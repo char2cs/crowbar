@@ -7,9 +7,9 @@ import (
 
 	asynxmodels "github.com/char2cs/asynx/models"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -68,14 +68,14 @@ func (e *MoveExecute) quiesce(
 	outside func(wait func() error) error,
 	threadID string,
 ) (
-	move transcript.AliasLedgerMove,
+	move ledger.Move,
 	ready bool,
 	err error,
 ) {
 	for {
 		move, ready, err = e.pending(ctx, threadID)
 		if err != nil || !ready {
-			return transcript.AliasLedgerMove{}, false, err
+			return ledger.Move{}, false, err
 		}
 		runner, live := e.live.ByThread(threadID)
 		if !live {
@@ -85,7 +85,7 @@ func (e *MoveExecute) quiesce(
 			return e.ender.Quit(ctx, runner, model.AgentExitRebound)
 		})
 		if err != nil {
-			return transcript.AliasLedgerMove{}, false, fmt.Errorf("lifecycle: move: end the CLI: %w", err)
+			return ledger.Move{}, false, fmt.Errorf("lifecycle: move: end the CLI: %w", err)
 		}
 	}
 }
@@ -94,13 +94,13 @@ func (e *MoveExecute) pending(
 	ctx context.Context,
 	threadID string,
 ) (
-	move transcript.AliasLedgerMove,
+	move ledger.Move,
 	ready bool,
 	err error,
 ) {
 	st, err := e.store.State(ctx, threadID)
 	if err != nil {
-		return transcript.AliasLedgerMove{}, false, fmt.Errorf("lifecycle: move: %w", err)
+		return ledger.Move{}, false, fmt.Errorf("lifecycle: move: %w", err)
 	}
 	move, ready = st.MoveReady()
 	return move, ready, nil
@@ -109,17 +109,17 @@ func (e *MoveExecute) pending(
 func (e *MoveExecute) settle(
 	ctx context.Context,
 	threadID string,
-	move transcript.AliasLedgerMove,
+	move ledger.Move,
 ) (
 	ran bool,
 	err error,
 ) {
 	prepare := e.prepares.PrepareOf(move)
-	if prepare != "" && move.Phase == transcript.LedgerMoveRequested {
+	if prepare != "" && move.Phase == ledger.MoveRequested {
 		return true, e.due.Emit(ctx, threadID, move, prepare)
 	}
 	err = e.applier.ApplyMove(ctx, threadID, move.RequestID, move.Note)
-	if errors.Is(err, transcript.ErrMoveWaits) || errors.Is(err, thread.ErrMoveTargetBusy) {
+	if errors.Is(err, ledger.ErrMoveWaits) || errors.Is(err, thread.ErrMoveTargetBusy) {
 		return false, nil
 	}
 	if err == nil {

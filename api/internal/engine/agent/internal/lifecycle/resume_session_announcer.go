@@ -3,7 +3,7 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type ResumeSessionAnnouncer interface {
@@ -14,7 +14,7 @@ type ResumeSessionAnnouncer interface {
 		sessionID string,
 		relayID string,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	)
 	AnnounceCleared(
@@ -23,7 +23,7 @@ type ResumeSessionAnnouncer interface {
 		providerID string,
 		sessionID string,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	)
 }

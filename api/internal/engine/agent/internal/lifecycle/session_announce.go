@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -29,16 +29,16 @@ func (a *SessionAnnounce) Announce(
 	sessionID string,
 	relayID string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	return a.announce(ctx, threadID, providerID, sessionID, relayID, func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
-		return transcript.LedgerAnnounce(st, providerID, sessionID, "", relayID, nil)
+		return ledger.Announce(st, providerID, sessionID, "", relayID, nil)
 	})
 }
 
@@ -48,16 +48,16 @@ func (a *SessionAnnounce) AnnounceCleared(
 	providerID string,
 	sessionID string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	return a.announce(ctx, threadID, providerID, sessionID, "", func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
-		return transcript.LedgerAnnounceCleared(st, providerID, sessionID)
+		return ledger.AnnounceCleared(st, providerID, sessionID)
 	})
 }
 
@@ -67,9 +67,9 @@ func (a *SessionAnnounce) announce(
 	providerID string,
 	sessionID string,
 	relayID string,
-	decide func(transcript.AliasLedgerState) ([]transcript.AliasLedgerRow, error),
+	decide func(ledger.State) ([]ledger.Row, error),
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	owner, owned, err := a.owners.SessionOwner(ctx, providerID, sessionID)

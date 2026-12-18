@@ -9,15 +9,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type stopPlanCase struct {
 	name        string
-	rows        []transcript.AliasLedgerRow
+	rows        []ledger.Row
 	moveErr     error
 	wantRunning bool
-	wantKinds   []transcript.AliasLedgerKind
+	wantKinds   []ledger.Kind
 	wantErr     bool
 }
 
@@ -37,9 +36,9 @@ func (c stopPlanCase) run(
 }
 
 func kindsOf(
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 ) (
-	kinds []transcript.AliasLedgerKind,
+	kinds []ledger.Kind,
 ) {
 	for _, row := range rows {
 		kinds = append(kinds, row.Kind)
@@ -51,10 +50,10 @@ func TestStopPlanDecide(t *testing.T) {
 	tests := []stopPlanCase{
 		{
 			name: "running turn is ended and marked stopped", rows: runningTurnRows(t, "r1"), wantRunning: true,
-			wantKinds: []transcript.AliasLedgerKind{ledger.KindTurnEnded, ledger.KindMarker},
+			wantKinds: []ledger.Kind{ledger.KindTurnEnded, ledger.KindMarker},
 		},
 		{name: "idle thread has nothing to end"},
-		{name: "move cancellation fails", rows: runningTurnRows(t, "r1"), moveErr: errors.New("move"), wantRunning: true, wantErr: true, wantKinds: []transcript.AliasLedgerKind{ledger.KindTurnEnded}},
+		{name: "move cancellation fails", rows: runningTurnRows(t, "r1"), moveErr: errors.New("move"), wantRunning: true, wantErr: true, wantKinds: []ledger.Kind{ledger.KindTurnEnded}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

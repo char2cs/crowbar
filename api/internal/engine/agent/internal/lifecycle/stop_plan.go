@@ -1,6 +1,8 @@
 package lifecycle
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
 
 const stoppedMoveReason = "stopped"
 
@@ -28,14 +30,14 @@ func (p *StopPlan) Running() bool {
 }
 
 func (p *StopPlan) Decide(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	turn, running := st.RunningTurn()
 	p.running = running
-	rows, err := transcript.LedgerStop(st, p.turns.LiveDiff(p.threadID, p.runnerID), p.kept)
+	rows, err := ledger.Stop(st, p.turns.LiveDiff(p.threadID, p.runnerID), p.kept)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +46,7 @@ func (p *StopPlan) Decide(
 	if err != nil || !running {
 		return rows, err
 	}
-	divider, err := transcript.LedgerNewRow(transcript.LedgerKindMarker, turn.ID, "",
-		transcript.AliasLedgerMarker{Kind: transcript.LedgerMarkerStopped})
+	divider, err := ledger.NewRow(ledger.KindMarker, turn.ID, "",
+		ledger.Marker{Kind: ledger.MarkerStopped})
 	return append(rows, divider), err
 }

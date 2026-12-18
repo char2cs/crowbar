@@ -1,10 +1,10 @@
 package frame
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type RowsPage struct {
-	Rows []transcript.AliasLedgerRow `json:"rows"`
-	From int64                       `json:"from"`
+	Rows []ledger.Row `json:"rows"`
+	From int64        `json:"from"`
 }

@@ -5,7 +5,7 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -37,17 +37,17 @@ func (c *TermwaitCommands) Settle(
 	}
 	ctx = context.WithoutCancel(ctx)
 	runsCommand := func(
-		p transcript.AliasLedgerPrompt,
+		p ledger.Prompt,
 	) bool {
 		return p.RunnerID == runner.ID && agent.Prompts.PromptIsCommand(cmp.Or(p.Dispatch, p.Text))
 	}
 	_, _, err = c.ledger.Do(ctx, threadID, func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
-		return transcript.LedgerSettleConsumed(st, runsCommand, transcript.LedgerReasonProviderBuiltin)
+		return ledger.SettleConsumed(st, runsCommand, ledger.ReasonProviderBuiltin)
 	})
 	if err != nil {
 		slog.ErrorContext(ctx, "agent: settle pending prompt", "chat_id", threadID, "err", err)

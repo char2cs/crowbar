@@ -9,22 +9,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func runningTurnRows(
 	t *testing.T,
 	runnerID string,
-) []transcript.AliasLedgerRow {
+) []ledger.Row {
 	t.Helper()
-	row, err := transcript.LedgerNewRow(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{RunnerID: runnerID})
+	row, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{RunnerID: runnerID})
 	require.NoError(t, err)
-	return []transcript.AliasLedgerRow{row}
+	return []ledger.Row{row}
 }
 
 func storeWith(
 	t *testing.T,
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 ) *fakeLedger {
 	t.Helper()
 	store := newFakeLedger()
@@ -40,7 +39,7 @@ func TestStopStaleSettle(t *testing.T) {
 	tests := []struct {
 		name     string
 		runners  []model.Runner
-		rows     []transcript.AliasLedgerRow
+		rows     []ledger.Row
 		wantBusy bool
 	}{
 		{name: "a live runner owns the work", runners: []model.Runner{{ID: "r1", CurrentChatID: "t1"}}, rows: runningTurnRows(t, "r1"), wantBusy: true},

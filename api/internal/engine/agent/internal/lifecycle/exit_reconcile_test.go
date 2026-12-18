@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type exitReconcileCase struct {
@@ -79,7 +78,7 @@ func (c exitReconcileCase) run(
 	exit, recorded := st.LastExit()
 	require.Equal(t, c.wantRows, recorded)
 	if c.wantRows {
-		require.Equal(t, transcript.AliasLedgerRunnerExit{RunnerID: "r1", Reason: c.wantReason, ExitCode: c.exit.Code, At: exit.At}, exit)
+		require.Equal(t, ledger.RunnerExit{RunnerID: "r1", Reason: c.wantReason, ExitCode: c.exit.Code, At: exit.At}, exit)
 	}
 }
 

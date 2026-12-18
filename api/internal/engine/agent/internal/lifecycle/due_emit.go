@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type DueEmit struct {
@@ -22,7 +22,7 @@ func NewDueEmit(
 func (d *DueEmit) Emit(
 	ctx context.Context,
 	threadID string,
-	move transcript.AliasLedgerMove,
+	move ledger.Move,
 	prepare string,
 ) error {
 	record, err := d.records.Get(ctx, threadID)

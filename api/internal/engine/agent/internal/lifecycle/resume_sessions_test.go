@@ -6,10 +6,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -18,7 +17,7 @@ import (
 
 type fakeAnnouncer struct {
 	mu      sync.Mutex
-	rows    []transcript.AliasLedgerRow
+	rows    []ledger.Row
 	err     error
 	calls   []string
 	cleared []string
@@ -31,7 +30,7 @@ func (a *fakeAnnouncer) Announce(
 	sessionID string,
 	relayID string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	a.mu.Lock()
@@ -46,7 +45,7 @@ func (a *fakeAnnouncer) AnnounceCleared(
 	_ string,
 	sessionID string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	a.mu.Lock()
@@ -62,10 +61,10 @@ type fakeSettler struct {
 func (s *fakeSettler) Settle(
 	_ context.Context,
 	_ string,
-	decide func(transcript.AliasLedgerState) ([]transcript.AliasLedgerRow, error),
+	decide func(ledger.State) ([]ledger.Row, error),
 ) {
 	s.settled++
-	_, _ = decide(transcript.AliasLedgerState{})
+	_, _ = decide(ledger.State{})
 }
 
 type fakeRetirer struct {
@@ -86,11 +85,11 @@ func (r *fakeRetirer) ForgetTelemetry(
 }
 
 func (r *fakeRetirer) ExitRows(
-	_ transcript.AliasLedgerState,
+	_ ledger.State,
 	_ string,
 	_ string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	return nil, nil
@@ -150,11 +149,11 @@ func newSessionHarness(
 func markerRows(
 	t *testing.T,
 	kind string,
-) []transcript.AliasLedgerRow {
+) []ledger.Row {
 	t.Helper()
-	row, err := transcript.LedgerNewRow(transcript.LedgerKindMarker, "", "", transcript.AliasLedgerMarker{Kind: kind})
+	row, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: kind})
 	require.NoError(t, err)
-	return []transcript.AliasLedgerRow{row}
+	return []ledger.Row{row}
 }
 
 func TestResumeSessionsHandleSessionStart(t *testing.T) {
@@ -168,13 +167,13 @@ func TestResumeSessionsHandleSessionStart(t *testing.T) {
 		wantEnded   []string
 		wantModel   string
 	}{
-		{name: "same session just reports the launch", marker: transcript.LedgerMarkerWarning, wantModel: "gpt"},
+		{name: "same session just reports the launch", marker: ledger.MarkerWarning, wantModel: "gpt"},
 		{
-			name: "a changed session leaves the runner", marker: transcript.LedgerMarkerSessionChanged,
+			name: "a changed session leaves the runner", marker: ledger.MarkerSessionChanged,
 			wantSettled: 1, wantRetired: []string{"t1/r1"}, wantModel: "gpt",
 		},
 		{
-			name: "a conflicting session ends the runner", marker: transcript.LedgerMarkerSessionConflict,
+			name: "a conflicting session ends the runner", marker: ledger.MarkerSessionConflict,
 			wantEnded: []string{"r1/" + model.AgentExitDisplaced},
 		},
 	}
@@ -192,13 +191,13 @@ func TestResumeSessionsHandleSessionStart(t *testing.T) {
 }
 
 func TestResumeSessionsHandleSessionStartIgnoresEmptySession(t *testing.T) {
-	h := newSessionHarness(t, transcript.LedgerMarkerSessionChanged)
+	h := newSessionHarness(t, ledger.MarkerSessionChanged)
 	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), model.Runner{ID: "r1"}, model.CanonicalEvent{}))
 	require.Empty(t, h.announcer.calls)
 }
 
 func TestResumeSessionsHandleSessionStartClearedAndFailure(t *testing.T) {
-	h := newSessionHarness(t, transcript.LedgerMarkerWarning)
+	h := newSessionHarness(t, ledger.MarkerWarning)
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "codex"}
 	require.NoError(t, h.sessions.HandleSessionStart(context.Background(), runner, model.CanonicalEvent{SessionID: "s2", Reason: "cleared"}))
 	require.Equal(t, []string{"t1/s2"}, h.announcer.cleared)
@@ -207,7 +206,7 @@ func TestResumeSessionsHandleSessionStartClearedAndFailure(t *testing.T) {
 }
 
 func TestResumeSessionsOrigin(t *testing.T) {
-	h := newSessionHarness(t, transcript.LedgerMarkerWarning)
+	h := newSessionHarness(t, ledger.MarkerWarning)
 	bind := h.sessions.Origin("t1", "codex", "rl")()
 	bind("")
 	bind("s9")

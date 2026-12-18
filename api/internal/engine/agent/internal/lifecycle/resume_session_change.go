@@ -1,6 +1,8 @@
 package lifecycle
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
 
 type resumeSessionChange int
 
@@ -11,7 +13,7 @@ const (
 )
 
 func changeOf(
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 ) resumeSessionChange {
 	for _, row := range rows {
 		if change := markerChange(row); change != sessionUnchanged {
@@ -22,16 +24,16 @@ func changeOf(
 }
 
 func markerChange(
-	row transcript.AliasLedgerRow,
+	row ledger.Row,
 ) resumeSessionChange {
-	marker, err := transcript.LedgerDecodeBody[transcript.AliasLedgerMarker](row)
-	if err != nil || row.Kind != transcript.LedgerKindMarker {
+	marker, err := ledger.DecodeBody[ledger.Marker](row)
+	if err != nil || row.Kind != ledger.KindMarker {
 		return sessionUnchanged
 	}
 	switch marker.Kind {
-	case transcript.LedgerMarkerSessionChanged:
+	case ledger.MarkerSessionChanged:
 		return sessionChanged
-	case transcript.LedgerMarkerSessionConflict:
+	case ledger.MarkerSessionConflict:
 		return sessionConflicted
 	}
 	return sessionUnchanged

@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type FakeThreads struct {
@@ -41,7 +40,7 @@ func (f *FakeThreads) Present(
 }
 
 type FakeLedger struct {
-	Rows          []transcript.AliasLedgerRow
+	Rows          []ledger.Row
 	StubbedWindow int64
 	Specs         []frame.WindowSpec
 	Keeps         [][]string
@@ -53,13 +52,13 @@ func (f *FakeLedger) State(
 	_ context.Context,
 	threadID string,
 ) (
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	err error,
 ) {
 	if f.StateEr != nil {
-		return transcript.AliasLedgerState{}, f.StateEr
+		return ledger.State{}, f.StateEr
 	}
-	st = transcript.AliasLedgerState{ChatID: threadID}
+	st = ledger.State{ChatID: threadID}
 	for _, row := range f.Rows {
 		st.Apply(row)
 	}
@@ -72,7 +71,7 @@ func (f *FakeLedger) Read(
 	afterSeq int64,
 	limit int,
 ) (
-	out []transcript.AliasLedgerRow,
+	out []ledger.Row,
 	err error,
 ) {
 	if f.ReadEr != nil {
@@ -101,13 +100,13 @@ func (f *FakeLedger) Window(
 }
 
 type FakeDrafts struct {
-	deltas []transcript.AliasLedgerFeedDelta
+	deltas []ledger.FeedDelta
 }
 
 func (f FakeDrafts) Snapshot(
 	string,
-	transcript.AliasLedgerState,
-) []transcript.AliasLedgerFeedDelta {
+	ledger.State,
+) []ledger.FeedDelta {
 	return f.deltas
 }
 
@@ -132,10 +131,10 @@ func SeqRows(
 	from int64,
 	to int64,
 ) (
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 ) {
 	for seq := from; seq <= to; seq++ {
-		rows = append(rows, transcript.AliasLedgerRow{ChatID: "t1", Seq: seq, Kind: ledger.KindMarker})
+		rows = append(rows, ledger.Row{ChatID: "t1", Seq: seq, Kind: ledger.KindMarker})
 	}
 	return rows
 }
@@ -182,8 +181,8 @@ func Take(
 }
 
 func NewFeed(
-	rows []transcript.AliasLedgerRow,
-	drafts ...transcript.AliasLedgerFeedDelta,
+	rows []ledger.Row,
+	drafts ...ledger.FeedDelta,
 ) (
 	feedValue *feed.Feed,
 	led *FakeLedger,

@@ -8,13 +8,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Runners struct {
 	injector *mcpinject.Injector
-	hook     *transcript.IngestHook
+	hook     *deadletter.IngestHook
 	desk     *prompt.AnswerDesk
 	lookup   runnerLookup
 	owners   port.LedgerOwners

@@ -5,9 +5,9 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -49,7 +49,7 @@ func (r *ExitReconcile) Reconcile(
 	defer r.touch.Touch(ctx, threadID)
 	lost := r.losses.LoseRefusedExit(ctx, runnerID, claim.Exit)
 	reason := cmp.Or(claim.Cause, lost, model.AgentExitExited)
-	r.record(ctx, threadID, transcript.AliasLedgerRunnerExited{
+	r.record(ctx, threadID, ledger.RunnerExited{
 		RunnerID: runnerID, Reason: reason, ExitCode: claim.Exit.Code,
 	})
 	r.retirer.Retire(threadID, runnerID)
@@ -76,19 +76,19 @@ func (r *ExitReconcile) claim(
 func (r *ExitReconcile) record(
 	ctx context.Context,
 	threadID string,
-	exited transcript.AliasLedgerRunnerExited,
+	exited ledger.RunnerExited,
 ) {
 	_, _, err := r.store.Do(ctx, threadID, func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
 		salvaged, err := r.retirer.ExitRows(st, threadID, exited.RunnerID)
 		if err != nil {
 			return nil, err
 		}
-		ended, err := transcript.LedgerExit(st, exited, transcript.LedgerReasonRunnerExited)
+		ended, err := ledger.Exit(st, exited, ledger.ReasonRunnerExited)
 		return append(salvaged, ended...), err
 	})
 	if err != nil {

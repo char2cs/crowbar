@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 const testEpoch = 1_000
@@ -18,10 +17,10 @@ func BoundTo(
 	t *testing.T,
 	sessions ...[2]string,
 ) (
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) {
 	t.Helper()
-	st = transcript.AliasLedgerState{ChatID: "t1"}
+	st = ledger.State{ChatID: "t1"}
 	for i, ps := range sessions {
 		row, err := ledger.Assign(st, ps[0], ps[1])
 		require.NoError(t, err)

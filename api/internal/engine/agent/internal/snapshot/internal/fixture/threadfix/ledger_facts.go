@@ -6,12 +6,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func Appended(
 	t *testing.T,
-	st *transcript.AliasLedgerState,
+	st *ledger.State,
 	kind ledger.Kind,
 	body any,
 ) {

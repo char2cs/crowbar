@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -26,16 +26,16 @@ func NewMoveRequest(
 func (r *MoveRequest) Request(
 	ctx context.Context,
 	threadID string,
-	move transcript.AliasLedgerMove,
+	move ledger.Move,
 ) (
 	ready bool,
 	err error,
 ) {
-	move.Phase = transcript.LedgerMoveRequested
+	move.Phase = ledger.MoveRequested
 	_, _, err = r.store.Do(ctx, threadID, func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		rows []transcript.AliasLedgerRow,
+		rows []ledger.Row,
 		err error,
 	) {
 		rows, ready, err = requestRows(st, move)
@@ -49,21 +49,21 @@ func (r *MoveRequest) Request(
 }
 
 func requestRows(
-	st transcript.AliasLedgerState,
-	move transcript.AliasLedgerMove,
+	st ledger.State,
+	move ledger.Move,
 ) (
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 	ready bool,
 	err error,
 ) {
 	if prior, ok := st.PendingMove(); ok && prior.RequestID != move.RequestID {
-		replaced, err := transcript.LedgerNewRow(transcript.LedgerKindMove, "", "", closedMove(prior, transcript.LedgerMoveCancelled, replacedMoveReason))
+		replaced, err := ledger.NewRow(ledger.KindMove, "", "", closedMove(prior, ledger.MoveCancelled, replacedMoveReason))
 		if err != nil {
 			return nil, false, err
 		}
 		rows = append(rows, replaced)
 	}
-	asked, err := transcript.LedgerNewRow(transcript.LedgerKindMove, "", "", move)
+	asked, err := ledger.NewRow(ledger.KindMove, "", "", move)
 	if err != nil {
 		return nil, false, err
 	}

@@ -6,15 +6,14 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -192,7 +191,7 @@ func TestSpawnRunnerStartLaunchesATerminalRunner(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, runnerID)
 	require.Len(t, h.terminal.created, 1)
-	require.Contains(t, h.store.kinds(), transcript.LedgerKindRunnerStarted)
+	require.Contains(t, h.store.kinds(), ledger.KindRunnerStarted)
 	view, ok := h.live.View("t1")
 	require.True(t, ok)
 	require.True(t, view.Started)

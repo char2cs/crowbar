@@ -5,10 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -21,7 +20,7 @@ func ledgerWithSession(
 ) *fakeLedger {
 	t.Helper()
 	store := newFakeLedger()
-	row, err := transcript.LedgerAssign(transcript.AliasLedgerState{}, provider, sessionID)
+	row, err := ledger.Assign(ledger.State{}, provider, sessionID)
 	require.NoError(t, err)
 	_, _, err = store.Append(context.Background(), "t1", row)
 	require.NoError(t, err)
@@ -38,7 +37,7 @@ func TestResumeLossesLoseRefused(t *testing.T) {
 	require.NoError(t, err)
 	conversation, known := st.Conversation("codex")
 	require.True(t, known)
-	require.Equal(t, transcript.LedgerConversationLost, conversation.State)
+	require.Equal(t, ledger.ConversationLost, conversation.State)
 	claim, ok := live.ClaimExit("r1")
 	require.True(t, ok)
 	require.Equal(t, model.AgentExitResumeFailed, claim.Cause)
@@ -86,7 +85,7 @@ func TestResumeLossesLoseAPI(t *testing.T) {
 			st, err := store.State(context.Background(), "t1")
 			require.NoError(t, err)
 			conversation, _ := st.Conversation("codex")
-			require.Equal(t, tc.wantLost, conversation.State == transcript.LedgerConversationLost)
+			require.Equal(t, tc.wantLost, conversation.State == ledger.ConversationLost)
 		})
 	}
 }

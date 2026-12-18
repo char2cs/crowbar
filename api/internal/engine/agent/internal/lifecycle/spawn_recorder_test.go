@@ -7,13 +7,10 @@ import (
 	"testing"
 
 	asynxModels "github.com/char2cs/asynx/models"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -25,7 +22,7 @@ func TestSpawnRecorderRecord(t *testing.T) {
 	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	staged := &model.Selection{Model: "other", Effort: "low"}
 	require.NoError(t, h.recorder.Record(context.Background(), runner, "sess", staged))
-	require.Contains(t, h.store.kinds(), transcript.LedgerKindRunnerStarted)
+	require.Contains(t, h.store.kinds(), ledger.KindRunnerStarted)
 	require.Equal(t, int32(1), h.wake.woken.Load())
 	require.Equal(t, []string{"t1/other/low"}, h.carried.committed)
 	view, ok := h.live.View("t1")
@@ -68,14 +65,14 @@ func TestSpawnRecorderRecordMarksOnlyARealProviderSwitch(t *testing.T) {
 			require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 			runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 			require.NoError(t, h.recorder.Record(context.Background(), runner, "", nil))
-			require.Equal(t, tc.wantMarker, slices.Contains(h.store.kinds(), transcript.LedgerKindMarker))
+			require.Equal(t, tc.wantMarker, slices.Contains(h.store.kinds(), ledger.KindMarker))
 		})
 	}
 }
 
 func TestSpawnRecorderRecordSortsAFailureFromBeforeTheSwitchBeforeItsMarker(t *testing.T) {
 	h := newSpawnHarness(t)
-	failed, err := transcript.LedgerNewRow(transcript.LedgerKindTurnFailed, "", "",
+	failed, err := ledger.NewRow(ledger.KindTurnFailed, "", "",
 		ledger.TurnFailed{Reason: "model_not_found"})
 	require.NoError(t, err)
 	_, _, err = h.store.Append(context.Background(), "t1", failed)
@@ -83,9 +80,9 @@ func TestSpawnRecorderRecordSortsAFailureFromBeforeTheSwitchBeforeItsMarker(t *t
 	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 	require.NoError(t, h.recorder.Record(context.Background(), runner, "", nil))
-	seqs := map[transcript.AliasLedgerKind]int64{}
+	seqs := map[ledger.Kind]int64{}
 	for _, row := range h.store.rows {
 		seqs[row.Kind] = row.Seq
 	}
-	require.Less(t, seqs[transcript.LedgerKindTurnFailed], seqs[transcript.LedgerKindMarker])
+	require.Less(t, seqs[ledger.KindTurnFailed], seqs[ledger.KindMarker])
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -24,29 +24,29 @@ func (o *SwitchOrphans) Settle(
 	ctx context.Context,
 	threadID string,
 ) (
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	err error,
 ) {
 	current, _ := o.live.ByThread(threadID)
 	_, st, err = o.store.Do(ctx, threadID, o.settler(current.ID))
 	if err != nil {
-		return transcript.AliasLedgerState{}, fmt.Errorf("pending prompts: ledger: %w", err)
+		return ledger.State{}, fmt.Errorf("pending prompts: ledger: %w", err)
 	}
 	return st, nil
 }
 
 func (o *SwitchOrphans) settler(
 	currentRunnerID string,
-) func(transcript.AliasLedgerState) ([]transcript.AliasLedgerRow, error) {
+) func(ledger.State) ([]ledger.Row, error) {
 	owned := func(runnerID string) bool {
 		return runnerID == currentRunnerID || o.live.Launching(runnerID)
 	}
 	return func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
-		return transcript.LedgerSettleOrphaned(st, owned)
+		return ledger.SettleOrphaned(st, owned)
 	}
 }

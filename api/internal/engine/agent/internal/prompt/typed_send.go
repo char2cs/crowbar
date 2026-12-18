@@ -6,12 +6,11 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 func (p *Prompt) sendTyped(
@@ -104,8 +103,8 @@ func (p *Prompt) typeLocked(
 	var write []byte
 	note, err := p.record(ctx, Entry{
 		ThreadID: threadID, RequestID: sending.id, Text: sending.text, Dispatch: dispatch,
-		Delivery: transcript.LedgerDeliveryType, Carrier: sending.live.ID,
-		Admit: func(st transcript.AliasLedgerState) error {
+		Delivery: ledger.DeliveryType, Carrier: sending.live.ID,
+		Admit: func(st ledger.State) error {
 			write, _ = typeWrite(sending.target.Descriptor, st.MoveNote()+dispatch)
 			return requireTypeable(st, sending, write)
 		},

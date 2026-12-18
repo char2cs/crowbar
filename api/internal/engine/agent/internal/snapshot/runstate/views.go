@@ -3,13 +3,13 @@ package runstate
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type Views interface {
 	View(
 		ctx context.Context,
 		threadID string,
-		fn func(transcript.AliasLedgerState) error,
+		fn func(ledger.State) error,
 	) error
 }

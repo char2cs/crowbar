@@ -9,19 +9,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func pendingPromptRows(
 	t *testing.T,
 	runnerID string,
-) []transcript.AliasLedgerRow {
+) []ledger.Row {
 	t.Helper()
-	row, err := transcript.LedgerNewRow(transcript.LedgerKindUserMessage, "T9", "", transcript.AliasLedgerUserMessage{
+	row, err := ledger.NewRow(ledger.KindUserMessage, "T9", "", ledger.UserMessage{
 		RequestID: "q1", Text: "hello", Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryAPI, RunnerID: runnerID,
 	})
 	require.NoError(t, err)
-	return []transcript.AliasLedgerRow{row}
+	return []ledger.Row{row}
 }
 
 type switchOrphansCase struct {

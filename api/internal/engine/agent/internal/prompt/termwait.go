@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 const termwaitInterval = 2 * time.Second
@@ -26,7 +26,7 @@ func NewTermwait(
 
 func (w *Termwait) Wait(
 	threadID string,
-) transcript.AliasAgentTerminalWait {
+) domain.AgentTerminalWait {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
 	return w.state[threadID].published

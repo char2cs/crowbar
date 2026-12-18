@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type snapshotTouch struct {
@@ -19,7 +19,7 @@ func (s snapshotTouch) Touch(
 
 func (s snapshotTouch) Publish(
 	threadID string,
-	_ transcript.AliasAgentTerminalWait,
+	_ domain.AgentTerminalWait,
 ) {
 	s.Touch(context.Background(), threadID)
 }

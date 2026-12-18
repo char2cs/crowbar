@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/hub"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -61,14 +61,14 @@ func (f *Feed) Subscribe(
 
 func (f *Feed) Appended(
 	threadID string,
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 ) {
 	f.hub.Rows(threadID, rows)
 }
 
 func (f *Feed) Delta(
 	threadID string,
-	delta transcript.AliasLedgerFeedDelta,
+	delta ledger.FeedDelta,
 ) {
 	f.hub.Delta(threadID, delta)
 }
@@ -131,7 +131,7 @@ func (f *Feed) attach(
 	if err != nil {
 		return err
 	}
-	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row transcript.AliasLedgerRow) bool {
+	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row ledger.Row) bool {
 		frame := hub.RowFrame(row)
 		frame.From, from = from, 0
 		return emit(frame)
@@ -147,7 +147,7 @@ func (f *Feed) openWindow(
 	threadID string,
 	since int64,
 	windowBytes int64,
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) (
 	after int64,
 	from int64,
@@ -168,7 +168,7 @@ func (f *Feed) settle(
 	ctx context.Context,
 	threadID string,
 	head int64,
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	emit func(frame.Frame) bool,
 ) error {
 	if !emit(frame.Frame{Type: frame.Ready, Seq: head}) {
@@ -188,7 +188,7 @@ func (f *Feed) replay(
 	after int64,
 	upto int64,
 	previewLimit int,
-	visit func(transcript.AliasLedgerRow) bool,
+	visit func(ledger.Row) bool,
 ) error {
 	for after < upto {
 		rows, err := f.ledger.Read(ctx, threadID, after, int(min(upto-after, replayPage)))
@@ -207,13 +207,13 @@ func (f *Feed) replay(
 }
 
 func visitAll(
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 	previewLimit int,
-	visit func(transcript.AliasLedgerRow) bool,
+	visit func(ledger.Row) bool,
 ) bool {
 	for _, row := range rows {
 		if previewLimit > 0 {
-			row = transcript.PreviewLedgerRow(row, previewLimit)
+			row = ledger.Preview(row, previewLimit)
 		}
 		if !visit(row) {
 			return false
@@ -238,7 +238,7 @@ func previewLimitOf(
 }
 
 func openTurns(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) (
 	ids []string,
 ) {

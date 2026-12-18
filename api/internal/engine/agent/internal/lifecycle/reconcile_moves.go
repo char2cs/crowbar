@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -29,7 +29,7 @@ func (r *ReconcileMoves) Repair(
 		return fmt.Errorf("lifecycle: boot reconcile moves: thread %s: %w", threadID, err)
 	}
 	move, ok := st.PendingMove()
-	if !ok || move.Phase != transcript.LedgerMoveApplying {
+	if !ok || move.Phase != ledger.MoveApplying {
 		return nil
 	}
 	if err = r.applier.ApplyMove(ctx, threadID, move.RequestID, move.Note); err != nil {

@@ -12,7 +12,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type fakeStopEnder struct {
@@ -65,10 +64,10 @@ type fakeStopMoves struct {
 }
 
 func (m *fakeStopMoves) CancelPending(
-	_ transcript.AliasLedgerState,
+	_ ledger.State,
 	reason string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	m.reasons = append(m.reasons, reason)
@@ -88,7 +87,7 @@ func (i fakeStopInterrupts) For(
 
 type stopRunnerCase struct {
 	name         string
-	rows         []transcript.AliasLedgerRow
+	rows         []ledger.Row
 	interrupting bool
 	markOK       bool
 	moveErr      error
@@ -96,7 +95,7 @@ type stopRunnerCase struct {
 	wantMarked   []string
 	wantCalled   bool
 	wantErr      string
-	wantKinds    []transcript.AliasLedgerKind
+	wantKinds    []ledger.Kind
 }
 
 func (c stopRunnerCase) run(
@@ -130,8 +129,8 @@ func (c stopRunnerCase) run(
 
 func requireTail(
 	t *testing.T,
-	got []transcript.AliasLedgerKind,
-	want []transcript.AliasLedgerKind,
+	got []ledger.Kind,
+	want []ledger.Kind,
 ) {
 	t.Helper()
 	if len(want) == 0 {
@@ -141,7 +140,7 @@ func requireTail(
 }
 
 func TestStopRunnerStop(t *testing.T) {
-	ended := []transcript.AliasLedgerKind{ledger.KindTurnStarted, transcript.LedgerKindTurnEnded, transcript.LedgerKindMarker}
+	ended := []ledger.Kind{ledger.KindTurnStarted, ledger.KindTurnEnded, ledger.KindMarker}
 	tests := []stopRunnerCase{
 		{
 			name: "running turn is ended and the runner marked", rows: runningTurnRows(t, "r1"), markOK: true,

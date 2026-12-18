@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/feedfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/telemetryfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type publishedTelemetry struct {
@@ -48,7 +48,7 @@ func TestFramesRouteDeltasToTheFeedAndTelemetryToThePublisher(t *testing.T) {
 	publisher := &recordingPublisher{}
 	now := time.Unix(3_000, 0).UTC()
 	frames := feed.NewFrames(feedValue, publisher, func() time.Time { return now })
-	delta := transcript.AliasLedgerFeedDelta{ID: "m1", Stream: "answer", N: 1, Text: "a"}
+	delta := ledger.FeedDelta{ID: "m1", Stream: "answer", N: 1, Text: "a"}
 
 	frames.FeedDelta("t1", delta)
 	frames.Telemetry("t1", telemetryfix.Report())

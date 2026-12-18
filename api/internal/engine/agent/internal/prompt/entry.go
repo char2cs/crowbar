@@ -1,7 +1,7 @@
 package prompt
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type Entry struct {
@@ -11,5 +11,5 @@ type Entry struct {
 	Dispatch  string
 	Delivery  string
 	Carrier   string
-	Admit     func(transcript.AliasLedgerState) error
+	Admit     func(ledger.State) error
 }

@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (f *Feed) Rows(
@@ -18,7 +19,7 @@ func (f *Feed) Rows(
 	err error,
 ) {
 	if before < 1 {
-		return frame.RowsPage{}, fmt.Errorf("rows: before %d: %w", before, transcript.ErrProblemInvalidArgument)
+		return frame.RowsPage{}, fmt.Errorf("rows: before %d: %w", before, problem.ErrInvalidArgument)
 	}
 	if err := f.known(ctx, "rows", threadID); err != nil {
 		return frame.RowsPage{}, err
@@ -29,8 +30,8 @@ func (f *Feed) Rows(
 	if err != nil {
 		return frame.RowsPage{}, fmt.Errorf("rows: %s: %w", threadID, err)
 	}
-	page = frame.RowsPage{Rows: []transcript.AliasLedgerRow{}, From: from}
-	err = f.replay(ctx, threadID, from, before, previewBytes, func(row transcript.AliasLedgerRow) bool {
+	page = frame.RowsPage{Rows: []ledger.Row{}, From: from}
+	err = f.replay(ctx, threadID, from, before, previewBytes, func(row ledger.Row) bool {
 		page.Rows = append(page.Rows, row)
 		return true
 	})
@@ -42,19 +43,19 @@ func (f *Feed) Row(
 	threadID string,
 	seq int64,
 ) (
-	transcript.AliasLedgerRow,
+	ledger.Row,
 	error,
 ) {
 	if err := f.known(ctx, "row", threadID); err != nil {
-		return transcript.AliasLedgerRow{}, err
+		return ledger.Row{}, err
 	}
 	rows, err := f.ledger.Read(ctx, threadID, seq-1, 1)
 	if err != nil {
-		return transcript.AliasLedgerRow{}, fmt.Errorf("row: %s: %w", threadID, err)
+		return ledger.Row{}, fmt.Errorf("row: %s: %w", threadID, err)
 	}
 	missing := len(rows) == 0 || rows[0].Seq != seq
 	if seq < 1 || missing {
-		return transcript.AliasLedgerRow{}, fmt.Errorf("row: %s: seq %d: %w", threadID, seq, transcript.ErrProblemNotFound)
+		return ledger.Row{}, fmt.Errorf("row: %s: seq %d: %w", threadID, seq, problem.ErrNotFound)
 	}
 	return rows[0], nil
 }

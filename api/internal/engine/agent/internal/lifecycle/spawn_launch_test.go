@@ -4,16 +4,15 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 )
 
 func TestPlanLaunchFreshThread(t *testing.T) {
 	d := shippedDescriptor(t, "claude")
-	launch, err := lifecycle.PlanLaunch(transcript.AliasLedgerState{}, d)
+	launch, err := lifecycle.PlanLaunch(ledger.State{}, d)
 	require.NoError(t, err)
 	require.Empty(t, launch.ResumeID)
 	steps, err := launch.Steps(d)
@@ -23,7 +22,7 @@ func TestPlanLaunchFreshThread(t *testing.T) {
 
 func TestPlanLaunchResumesABoundSession(t *testing.T) {
 	d := shippedDescriptor(t, "claude")
-	row, err := transcript.LedgerAssign(transcript.AliasLedgerState{}, d.ID, "sess-1")
+	row, err := ledger.Assign(ledger.State{}, d.ID, "sess-1")
 	require.NoError(t, err)
 	store := newFakeLedger()
 	_, state, err := store.Append(context.Background(), "t1", row)
@@ -36,7 +35,7 @@ func TestPlanLaunchResumesABoundSession(t *testing.T) {
 
 func TestSpawnLaunchBind(t *testing.T) {
 	d := shippedDescriptor(t, "claude")
-	launch, err := lifecycle.PlanLaunch(transcript.AliasLedgerState{}, d)
+	launch, err := lifecycle.PlanLaunch(ledger.State{}, d)
 	require.NoError(t, err)
 	store := newFakeLedger()
 	require.NoError(t, launch.Bind(context.Background(), store, "t1"))

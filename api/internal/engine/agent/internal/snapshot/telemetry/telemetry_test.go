@@ -8,25 +8,25 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/telemetryfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type memoryPersistence struct {
-	Rows      map[string]transcript.AliasAgentChatTelemetry
+	Rows      map[string]domain.AgentChatTelemetry
 	saveErr   error
 	deleteErr error
 	findErr   error
 }
 
 func newMemoryPersistence() *memoryPersistence {
-	return &memoryPersistence{Rows: map[string]transcript.AliasAgentChatTelemetry{}}
+	return &memoryPersistence{Rows: map[string]domain.AgentChatTelemetry{}}
 }
 
 func (m *memoryPersistence) Save(
 	_ context.Context,
-	row transcript.AliasAgentChatTelemetry,
+	row domain.AgentChatTelemetry,
 ) error {
 	if m.saveErr != nil {
 		return m.saveErr
@@ -49,13 +49,13 @@ func (m *memoryPersistence) Delete(
 func (m *memoryPersistence) FindAll(
 	context.Context,
 ) (
-	rows []transcript.AliasAgentChatTelemetry,
+	rows []domain.AgentChatTelemetry,
 	err error,
 ) {
 	if m.findErr != nil {
 		return nil, m.findErr
 	}
-	rows = make([]transcript.AliasAgentChatTelemetry, 0, len(m.Rows))
+	rows = make([]domain.AgentChatTelemetry, 0, len(m.Rows))
 	for _, row := range m.Rows {
 		rows = append(rows, row)
 	}
@@ -79,7 +79,7 @@ func TestTelemetrySetPersistsAndGetReadsBack(t *testing.T) {
 func TestTelemetryHydratesFromPersistenceAndSkipsUndecodableRows(t *testing.T) {
 	persist := newMemoryPersistence()
 	telemetry.NewTelemetry(t.Context(), persist).Set(t.Context(), "t1", telemetryfix.Report())
-	persist.Rows["bad"] = transcript.AliasAgentChatTelemetry{ChatID: "bad", ReportJSON: "{"}
+	persist.Rows["bad"] = domain.AgentChatTelemetry{ChatID: "bad", ReportJSON: "{"}
 
 	store := telemetry.NewTelemetry(t.Context(), persist)
 

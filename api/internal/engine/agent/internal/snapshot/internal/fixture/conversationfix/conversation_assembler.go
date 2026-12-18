@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/feedfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 const (
@@ -43,13 +42,13 @@ func (f FakeStates) State(
 	_ context.Context,
 	threadID string,
 ) (
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	err error,
 ) {
 	if f.Err != nil {
 		return st, f.Err
 	}
-	st = transcript.AliasLedgerState{ChatID: threadID}
+	st = ledger.State{ChatID: threadID}
 	if f.ClearedAt.IsZero() {
 		return st, nil
 	}

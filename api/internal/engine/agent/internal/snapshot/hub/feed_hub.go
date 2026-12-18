@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type FeedHub struct {
@@ -23,13 +23,13 @@ func NewFeedHub(
 }
 
 func RowFrame(
-	row transcript.AliasLedgerRow,
+	row ledger.Row,
 ) frame.Frame {
 	return frame.Frame{Type: frame.Row, Row: &row}
 }
 
 func DeltaFrame(
-	delta transcript.AliasLedgerFeedDelta,
+	delta ledger.FeedDelta,
 ) frame.Frame {
 	return frame.Frame{Type: frame.Delta, Delta: &delta}
 }
@@ -96,7 +96,7 @@ func (h *FeedHub) subs(
 
 func (h *FeedHub) Rows(
 	threadID string,
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 ) {
 	for _, sub := range h.subs(threadID) {
 		for _, row := range rows {
@@ -107,7 +107,7 @@ func (h *FeedHub) Rows(
 
 func (h *FeedHub) Delta(
 	threadID string,
-	delta transcript.AliasLedgerFeedDelta,
+	delta ledger.FeedDelta,
 ) {
 	for _, sub := range h.subs(threadID) {
 		sub.offer(DeltaFrame(delta), h.capacity)

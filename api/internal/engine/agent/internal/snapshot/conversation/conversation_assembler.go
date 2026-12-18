@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -140,7 +140,7 @@ func (a *Assembler) render(
 	since := turnsAfter(turns, cut)
 	pin := policy(since)
 	head, note, recent := handoff.Window(threadID, since, pin)
-	return transcript.RenderTurns(head) + note + transcript.RenderTurns(recent), nil
+	return chatlog.RenderTurns(head) + note + chatlog.RenderTurns(recent), nil
 }
 
 func noPin([]model.LedgerTurn) int {

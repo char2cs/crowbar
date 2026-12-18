@@ -1,11 +1,11 @@
 package runstate
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type Waits interface {
 	TerminalWait(
 		threadID string,
-	) transcript.AliasAgentTerminalWait
+	) domain.AgentTerminalWait
 }

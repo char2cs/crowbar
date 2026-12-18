@@ -8,16 +8,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/feedfix"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func bulkyCall(
 	t *testing.T,
 	seq int64,
-) transcript.AliasLedgerRow {
+) ledger.Row {
 	t.Helper()
 	row, err := ledger.NewRow(ledger.KindToolCall, "T1", "", ledger.ToolCall{
 		ToolID: "tool", Phase: ledger.ToolPost, Name: "edit", Diff: strings.Repeat("+line\n", 20000),
@@ -28,7 +28,7 @@ func bulkyCall(
 }
 
 func rowSeqs(
-	rows []transcript.AliasLedgerRow,
+	rows []ledger.Row,
 ) (
 	seqs []int64,
 ) {
@@ -76,7 +76,7 @@ func TestFeedRowsEmptyPageIsAnEmptyList(t *testing.T) {
 
 func TestFeedRowsPreviewsBulkyBodiesAndRowReturnsThemWhole(t *testing.T) {
 	call := bulkyCall(t, 1)
-	feed, _, _ := feedfix.NewFeed([]transcript.AliasLedgerRow{call})
+	feed, _, _ := feedfix.NewFeed([]ledger.Row{call})
 
 	page, err := feed.Rows(t.Context(), "t1", 1, 1<<20)
 	require.NoError(t, err)
@@ -97,7 +97,7 @@ func TestFeedRowsRejectsBadInput(t *testing.T) {
 		before   int64
 		wantErr  error
 	}{
-		{"before below one", "t1", 0, transcript.ErrProblemInvalidArgument},
+		{"before below one", "t1", 0, problem.ErrInvalidArgument},
 		{"unknown thread", "nope", 3, frame.ErrThreadNotFound},
 	}
 	for _, tc := range tests {
@@ -120,8 +120,8 @@ func TestFeedRowReadsOneRow(t *testing.T) {
 		wantErr  error
 	}{
 		{"an existing row", "t1", 2, 2, nil},
-		{"a seq past the head", "t1", 7, 0, transcript.ErrProblemNotFound},
-		{"a seq below one", "t1", 0, 0, transcript.ErrProblemNotFound},
+		{"a seq past the head", "t1", 7, 0, problem.ErrNotFound},
+		{"a seq below one", "t1", 0, 0, problem.ErrNotFound},
 		{"an unknown thread", "nope", 2, 0, frame.ErrThreadNotFound},
 	}
 	for _, tc := range tests {

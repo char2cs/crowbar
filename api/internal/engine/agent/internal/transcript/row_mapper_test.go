@@ -6,13 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
 )
 
 func TestMap_AnEventItDoesNotRecordWritesNothing(
 	t *testing.T,
 ) {
-	rows, fx := liveChatRows(t).mapped(model.CanonicalEvent{Kind: model.HookSessionEnd}, hooksSource())
+	rows, fx := mapfix.LiveChatRows(t).Mapped(model.CanonicalEvent{Kind: model.HookSessionEnd}, mapfix.HooksSource())
 	assert.Empty(t, rows)
-	assert.Equal(t, transcript.RowEffects{}, fx)
+	assert.Equal(t, row.Effects{}, fx)
 }

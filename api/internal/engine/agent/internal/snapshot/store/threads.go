@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/runstate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/notfound"
 )
 
 const deletedCap = 1024
@@ -70,7 +70,7 @@ func (t *Threads) GetMany(
 	threads = make([]state.Thread, 0, len(threadIDs))
 	for _, id := range threadIDs {
 		view, getErr := t.Get(ctx, id)
-		if transcript.IsNotFound(getErr) {
+		if notfound.Is(getErr) {
 			continue
 		}
 		if getErr != nil {
@@ -156,7 +156,7 @@ func (t *Threads) preloadRecord(
 		return nil
 	}
 	record, err := t.records.Get(ctx, threadID)
-	if transcript.IsNotFound(err) {
+	if notfound.Is(err) {
 		return nil
 	}
 	if err != nil {

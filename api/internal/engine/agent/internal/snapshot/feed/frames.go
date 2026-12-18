@@ -3,9 +3,9 @@ package feed
 import (
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Frames struct {
@@ -24,7 +24,7 @@ func NewFrames(
 
 func (f *Frames) FeedDelta(
 	threadID string,
-	delta transcript.AliasLedgerFeedDelta,
+	delta ledger.FeedDelta,
 ) {
 	f.feed.Delta(threadID, delta)
 }

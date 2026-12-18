@@ -13,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/feedfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -37,7 +36,7 @@ func TestFeedSubscribeReplaysAfterSinceThenReadyThenLive(t *testing.T) {
 }
 
 func TestFeedSubscribeDraftsFollowReady(t *testing.T) {
-	draft := transcript.AliasLedgerFeedDelta{ID: "m1", Stream: "answer", N: 2, Text: "ab", Replace: true}
+	draft := ledger.FeedDelta{ID: "m1", Stream: "answer", N: 2, Text: "ab", Replace: true}
 	feed, _, _ := feedfix.NewFeed(feedfix.SeqRows(1, 1), draft)
 	out, err := feed.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
@@ -79,7 +78,7 @@ func TestFeedSubscribeWindowKeepsTheTurnsOfOpenWork(t *testing.T) {
 	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{RequestID: "T1"})
 	require.NoError(t, err)
 	turn.ChatID, turn.Seq = "t1", 1
-	feed, led, _ := feedfix.NewFeed([]transcript.AliasLedgerRow{turn})
+	feed, led, _ := feedfix.NewFeed([]ledger.Row{turn})
 
 	out, err := feed.Subscribe(t.Context(), "t1", -1, 0)
 	require.NoError(t, err)

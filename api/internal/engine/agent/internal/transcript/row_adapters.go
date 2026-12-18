@@ -3,19 +3,24 @@ package transcript
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fact"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/stop"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/turn"
 )
 
 func withoutRefs(
-	mapper func(ledger.State, model.CanonicalEvent, RowSource) ([]ledger.Row, RowEffects, error),
+	mapper func(ledger.State, model.CanonicalEvent, row.Source) ([]ledger.Row, row.Effects, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
 		ev model.CanonicalEvent,
-		src RowSource,
-		_ PayloadRefs,
+		src row.Source,
+		_ payload.Refs,
 	) (
 		[]ledger.Row,
-		RowEffects,
+		row.Effects,
 		error,
 	) {
 		return mapper(st, ev, src)
@@ -23,55 +28,55 @@ func withoutRefs(
 }
 
 func rowsOnly(
-	mapper func(ledger.State, model.CanonicalEvent, RowSource) ([]ledger.Row, error),
+	mapper func(ledger.State, model.CanonicalEvent, row.Source) ([]ledger.Row, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
 		ev model.CanonicalEvent,
-		src RowSource,
-		_ PayloadRefs,
+		src row.Source,
+		_ payload.Refs,
 	) (
 		[]ledger.Row,
-		RowEffects,
+		row.Effects,
 		error,
 	) {
 		rows, err := mapper(st, ev, src)
-		return rows, RowEffects{}, err
+		return rows, row.Effects{}, err
 	}
 }
 
 func scoped(
-	mapper func(ledger.State, model.CanonicalEvent, RowSource, string) ([]ledger.Row, RowEffects, error),
+	mapper func(ledger.State, model.CanonicalEvent, row.Source, string) ([]ledger.Row, row.Effects, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
 		ev model.CanonicalEvent,
-		src RowSource,
-		_ PayloadRefs,
+		src row.Source,
+		_ payload.Refs,
 	) (
 		[]ledger.Row,
-		RowEffects,
+		row.Effects,
 		error,
 	) {
-		return mapper(st, ev, src, subagentScope(ev))
+		return mapper(st, ev, src, turn.SubagentScope(ev))
 	}
 }
 
 func scopedRows(
-	mapper func(ledger.State, model.CanonicalEvent, RowSource, string) ([]ledger.Row, error),
+	mapper func(ledger.State, model.CanonicalEvent, row.Source, string) ([]ledger.Row, error),
 ) rowMapper {
 	return func(
 		st ledger.State,
 		ev model.CanonicalEvent,
-		src RowSource,
-		_ PayloadRefs,
+		src row.Source,
+		_ payload.Refs,
 	) (
 		[]ledger.Row,
-		RowEffects,
+		row.Effects,
 		error,
 	) {
-		rows, err := mapper(st, ev, src, subagentScope(ev))
-		return rows, RowEffects{}, err
+		rows, err := mapper(st, ev, src, turn.SubagentScope(ev))
+		return rows, row.Effects{}, err
 	}
 }
 
@@ -81,41 +86,41 @@ func mapSaid(
 	return func(
 		st ledger.State,
 		ev model.CanonicalEvent,
-		_ RowSource,
-		_ PayloadRefs,
+		_ row.Source,
+		_ payload.Refs,
 	) (
 		[]ledger.Row,
-		RowEffects,
+		row.Effects,
 		error,
 	) {
-		row, err := ledger.NewRow(ledger.KindMarker, runningTurn(st), "", ledger.Marker{Kind: marker, Detail: ev.Message})
-		return []ledger.Row{row}, RowEffects{}, err
+		rowValue, err := ledger.NewRow(ledger.KindMarker, turn.RunningTurn(st), "", ledger.Marker{Kind: marker, Detail: ev.Message})
+		return []ledger.Row{rowValue}, row.Effects{}, err
 	}
 }
 
 func mapIdleEvent(
 	st ledger.State,
 	_ model.CanonicalEvent,
-	src RowSource,
-	_ PayloadRefs,
+	src row.Source,
+	_ payload.Refs,
 ) (
 	[]ledger.Row,
-	RowEffects,
+	row.Effects,
 	error,
 ) {
-	return mapIdle(st, src)
+	return stop.MapIdle(st, src)
 }
 
 func mapToolCall(
 	st ledger.State,
 	ev model.CanonicalEvent,
-	src RowSource,
-	refs PayloadRefs,
+	src row.Source,
+	refs payload.Refs,
 ) (
 	[]ledger.Row,
-	RowEffects,
+	row.Effects,
 	error,
 ) {
-	rows, err := mapTool(st, ev, src, subagentScope(ev), refs)
-	return rows, RowEffects{}, err
+	rows, err := fact.MapTool(st, ev, src, turn.SubagentScope(ev), refs)
+	return rows, row.Effects{}, err
 }

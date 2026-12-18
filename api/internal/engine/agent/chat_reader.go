@@ -6,12 +6,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 )
 
 type ChatReader struct {
 	records *thread.RecordStore
-	log     *transcript.ChatlogRead
+	log     *chatlog.Read
 }
 
 func newChatReader(
@@ -19,7 +19,7 @@ func newChatReader(
 ) *ChatReader {
 	return &ChatReader{
 		records: stage.records,
-		log:     transcript.NewChatlogRead(threadLookup{records: stage.records}, stage.transcript.turns),
+		log:     chatlog.NewRead(threadLookup{records: stage.records}, stage.transcript.turns),
 	}
 }
 

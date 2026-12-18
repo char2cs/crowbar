@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
 )
 
 type Runs struct {
@@ -19,7 +19,7 @@ type Runs struct {
 	switching  *lifecycle.SwitchProvider
 	compact    *lifecycle.CompactThread
 	unviewed   *lifecycle.UnviewedEnd
-	ingest     *transcript.Ingest
+	ingest     *ingest.Ingest
 }
 
 func newRuns(

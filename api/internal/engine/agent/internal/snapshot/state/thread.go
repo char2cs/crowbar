@@ -1,8 +1,9 @@
 package state
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Thread struct {
@@ -11,13 +12,13 @@ type Thread struct {
 	Phase   thread.LivePhase
 	Version int64
 
-	TerminalWait      transcript.AliasAgentTerminalWait
+	TerminalWait      domain.AgentTerminalWait
 	AttachedSessionID string
 	Ledger            LedgerFacts
 }
 
 func (t Thread) Conversation() (
-	transcript.AliasLedgerConversation,
+	ledger.Conversation,
 	bool,
 ) {
 	provider := t.Record.ProviderID

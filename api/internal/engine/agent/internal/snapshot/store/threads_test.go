@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/threadfix"
@@ -18,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type fakeRecords struct {
@@ -49,7 +49,7 @@ func (f *fakeRecords) Get(
 }
 
 type fakeViews struct {
-	states map[string]transcript.AliasLedgerState
+	states map[string]ledger.State
 	errs   map[string]error
 	onRead func()
 	reads  map[string]int
@@ -58,7 +58,7 @@ type fakeViews struct {
 func (f *fakeViews) View(
 	_ context.Context,
 	threadID string,
-	fn func(transcript.AliasLedgerState) error,
+	fn func(ledger.State) error,
 ) error {
 	if f.reads == nil {
 		f.reads = map[string]int{}
@@ -72,7 +72,7 @@ func (f *fakeViews) View(
 	}
 	st, ok := f.states[threadID]
 	if !ok {
-		st = transcript.AliasLedgerState{ChatID: threadID}
+		st = ledger.State{ChatID: threadID}
 	}
 	return fn(st)
 }
@@ -82,7 +82,7 @@ type fakeRuntime struct {
 	phases   map[string]thread.LivePhase
 	Live     map[string]thread.AliasModelRunner
 	sessions map[string]string
-	waits    map[string]transcript.AliasAgentTerminalWait
+	waits    map[string]domain.AgentTerminalWait
 }
 
 func newFakeRuntime() *fakeRuntime {
@@ -90,7 +90,7 @@ func newFakeRuntime() *fakeRuntime {
 		phases:   map[string]thread.LivePhase{},
 		Live:     map[string]thread.AliasModelRunner{},
 		sessions: map[string]string{},
-		waits:    map[string]transcript.AliasAgentTerminalWait{},
+		waits:    map[string]domain.AgentTerminalWait{},
 	}
 }
 
@@ -112,7 +112,7 @@ func (r *fakeRuntime) Of(
 
 func (r *fakeRuntime) TerminalWait(
 	threadID string,
-) transcript.AliasAgentTerminalWait {
+) domain.AgentTerminalWait {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.waits[threadID]
@@ -186,7 +186,7 @@ func newOwner(
 ) {
 	o = owner{
 		records: &fakeRecords{records: map[string]thread.Record{}},
-		views:   &fakeViews{states: map[string]transcript.AliasLedgerState{}, errs: map[string]error{}},
+		views:   &fakeViews{states: map[string]ledger.State{}, errs: map[string]error{}},
 		runtime: newFakeRuntime(),
 		rec:     &recordingAnnouncer{},
 	}
@@ -209,7 +209,7 @@ func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
 	o.runtime.place(liveRunnerOf())
 	o.runtime.sessions["r1"] = "term-1"
 	o.runtime.phases["t1"] = thread.PhaseSwitching
-	o.runtime.waits["t1"] = transcript.AliasAgentTerminalWait{Waiting: true, Kind: domain.AgentTerminalWaitTrust}
+	o.runtime.waits["t1"] = domain.AgentTerminalWait{Waiting: true, Kind: domain.AgentTerminalWaitTrust}
 
 	got, err := o.threads.Get(t.Context(), "t1")
 
@@ -309,7 +309,7 @@ func TestThreadsGetDeletedThreadIsNotFound(t *testing.T) {
 
 func TestThreadsGetUnreadableLedgerLeavesOnlyItsThreadWithoutFacts(t *testing.T) {
 	o := newOwner(thread.Record{ID: "t1", ProviderID: "p1"}, thread.Record{ID: "t2"}, thread.Record{ID: "t3"})
-	o.views.errs["t2"] = fmt.Errorf("scan: %w", transcript.ErrLedgerUnreadableRow)
+	o.views.errs["t2"] = fmt.Errorf("scan: %w", ledger.ErrUnreadableRow)
 	o.views.errs["t3"] = errors.New("disk gone")
 	o.views.states["t1"] = threadfix.BoundTo(t, [2]string{"p1", "S1"})
 

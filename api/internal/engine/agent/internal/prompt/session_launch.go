@@ -4,16 +4,16 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
-	"github.com/google/uuid"
 )
 
 type SessionLaunch struct {
 	ResumeID  string
-	Assign    *transcript.AliasLedgerRow
+	Assign    *ledger.Row
 	AfterLoss bool
 	RelayID   string
 }
@@ -21,7 +21,7 @@ type SessionLaunch struct {
 func launchSession(
 	args SessionArgs,
 	restarts RestartPlans,
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	d *mapping.AliasDescriptor,
 ) (
 	launch SessionLaunch,
@@ -31,14 +31,14 @@ func launchSession(
 	if ok && conversation.Resumable() {
 		return SessionLaunch{ResumeID: conversation.SessionID, RelayID: conversation.RelayID}, nil
 	}
-	launch = SessionLaunch{AfterLoss: ok && conversation.State == transcript.LedgerConversationLost}
+	launch = SessionLaunch{AfterLoss: ok && conversation.State == ledger.ConversationLost}
 	if restarts.SessionPinsRelay(d) {
 		launch.RelayID = uuid.NewString()
 	}
 	if _, assigns := args.SessionAssignArg(d); !assigns {
 		return launch, nil
 	}
-	row, err := transcript.LedgerAssign(st, d.ID, uuid.NewString())
+	row, err := ledger.Assign(st, d.ID, uuid.NewString())
 	if err != nil {
 		return SessionLaunch{}, fmt.Errorf("prompt: assign session: %w", err)
 	}
@@ -74,7 +74,7 @@ func (l SessionLaunch) Steps(
 	if l.Assign == nil {
 		return nil, nil
 	}
-	bound, err := transcript.LedgerDecodeBody[transcript.AliasLedgerSessionBound](*l.Assign)
+	bound, err := ledger.DecodeBody[ledger.SessionBound](*l.Assign)
 	if err != nil {
 		return nil, fmt.Errorf("prompt: assign session: %w", err)
 	}

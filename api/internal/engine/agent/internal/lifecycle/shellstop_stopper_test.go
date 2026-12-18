@@ -7,18 +7,18 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func shellRow(
 	t *testing.T,
-	body transcript.AliasLedgerShellBody,
-) transcript.AliasLedgerRow {
+	body ledger.ShellBody,
+) ledger.Row {
 	t.Helper()
-	row, err := transcript.LedgerNewRow(transcript.LedgerKindShell, "T1", "", body)
+	row, err := ledger.NewRow(ledger.KindShell, "T1", "", body)
 	require.NoError(t, err)
 	return row
 }
@@ -39,7 +39,7 @@ func newShellstopStopper(
 
 type shellstopStopperCase struct {
 	name       string
-	rows       []transcript.AliasLedgerRow
+	rows       []ledger.Row
 	submitErr  error
 	wantErr    string
 	wantSubmit int
@@ -62,15 +62,15 @@ func (c shellstopStopperCase) run(
 }
 
 func TestShellstopStopperStop(t *testing.T) {
-	start := shellRow(t, transcript.AliasLedgerShellBody{Phase: "start", ShellID: "sh-1"})
-	stopping := shellRow(t, transcript.AliasLedgerShellBody{Phase: transcript.LedgerShellStopping, ShellID: "sh-1"})
-	ended := shellRow(t, transcript.AliasLedgerShellBody{Phase: "end", ShellID: "sh-1", Status: "finished"})
+	start := shellRow(t, ledger.ShellBody{Phase: "start", ShellID: "sh-1"})
+	stopping := shellRow(t, ledger.ShellBody{Phase: ledger.ShellStopping, ShellID: "sh-1"})
+	ended := shellRow(t, ledger.ShellBody{Phase: "end", ShellID: "sh-1", Status: "finished"})
 	tests := []shellstopStopperCase{
 		{name: "unknown shell", wantErr: "not a running shell"},
-		{name: "finished shell", rows: []transcript.AliasLedgerRow{start, ended}, wantErr: "not a running shell"},
-		{name: "already stopping", rows: []transcript.AliasLedgerRow{start, stopping}, wantMarked: true},
-		{name: "running shell is asked to stop and marked", rows: []transcript.AliasLedgerRow{start}, wantSubmit: 1, wantMarked: true},
-		{name: "submit refused leaves it unmarked", rows: []transcript.AliasLedgerRow{start}, submitErr: errors.New("busy"), wantErr: "busy", wantSubmit: 1},
+		{name: "finished shell", rows: []ledger.Row{start, ended}, wantErr: "not a running shell"},
+		{name: "already stopping", rows: []ledger.Row{start, stopping}, wantMarked: true},
+		{name: "running shell is asked to stop and marked", rows: []ledger.Row{start}, wantSubmit: 1, wantMarked: true},
+		{name: "submit refused leaves it unmarked", rows: []ledger.Row{start}, submitErr: errors.New("busy"), wantErr: "busy", wantSubmit: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -82,7 +82,7 @@ func TestShellstopStopperStop(t *testing.T) {
 func TestShellstopStopperStopRequestIDIsStablePerShell(t *testing.T) {
 	ids := map[string]struct{}{}
 	for range 2 {
-		store := storeWith(t, []transcript.AliasLedgerRow{shellRow(t, transcript.AliasLedgerShellBody{Phase: "start", ShellID: "sh-1"})})
+		store := storeWith(t, []ledger.Row{shellRow(t, ledger.ShellBody{Phase: "start", ShellID: "sh-1"})})
 		prompts := &fakePrompts{}
 		require.NoError(t, newShellstopStopper(t, store, prompts).Stop(context.Background(), "t1", "sh-1"))
 		ids[prompts.requestID[0]] = struct{}{}

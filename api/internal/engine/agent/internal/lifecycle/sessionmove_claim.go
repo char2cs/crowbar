@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -29,7 +29,7 @@ func (m *SessionmoveClaim) Claim(
 	sessionID string,
 	relayID string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	owner, ok, err := m.owners.SessionOwner(ctx, providerID, sessionID)
@@ -63,16 +63,16 @@ func (m *SessionmoveClaim) announce(
 	owner string,
 	relayID string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	rows, _, err := m.store.Do(ctx, threadID, func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
-		return transcript.LedgerAnnounce(st, providerID, sessionID, owner, relayID, nil)
+		return ledger.Announce(st, providerID, sessionID, owner, relayID, nil)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: announce session: %w", err)

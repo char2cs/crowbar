@@ -1,5 +1,7 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
+)
 
-type HookReply = transcript.IngestReply
+type HookReply = deadletter.IngestReply

@@ -4,11 +4,11 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 )
 
 type apiTurnHooks struct {
-	hook *transcript.IngestHook
+	hook *deadletter.IngestHook
 }
 
 func (a apiTurnHooks) Hook(

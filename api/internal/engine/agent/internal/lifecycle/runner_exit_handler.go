@@ -4,13 +4,13 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
 )
 
 type RunnerExitHandler struct {
 	reconcile *ExitReconcile
 	live      *RunnerLive
-	locks     transcript.Locker
+	locks     hookdep.Locker
 	dirs      RunnerDirs
 	conns     *RunnerConns
 }
@@ -18,7 +18,7 @@ type RunnerExitHandler struct {
 func NewRunnerExitHandler(
 	reconcile *ExitReconcile,
 	live *RunnerLive,
-	locks transcript.Locker,
+	locks hookdep.Locker,
 	dirs RunnerDirs,
 	conns *RunnerConns,
 ) *RunnerExitHandler {

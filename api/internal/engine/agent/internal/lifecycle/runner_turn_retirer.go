@@ -3,7 +3,7 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type RunnerTurnRetirer interface {
@@ -16,11 +16,11 @@ type RunnerTurnRetirer interface {
 		threadID string,
 	)
 	ExitRows(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 		threadID string,
 		runnerID string,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	)
 }

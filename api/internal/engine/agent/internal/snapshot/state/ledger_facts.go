@@ -3,25 +3,25 @@ package state
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type LedgerFacts struct {
-	Conversations []transcript.AliasLedgerConversation
-	Current       map[string]transcript.AliasLedgerConversation
-	LastExit      *transcript.AliasLedgerRunnerExit
+	Conversations []ledger.Conversation
+	Current       map[string]ledger.Conversation
+	LastExit      *ledger.RunnerExit
 	Busy          bool
-	PendingMove   *transcript.AliasLedgerMove
+	PendingMove   *ledger.Move
 }
 
 func FactsOf(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) (
 	facts LedgerFacts,
 ) {
 	facts = LedgerFacts{
 		Conversations: st.Conversations(),
-		Current:       map[string]transcript.AliasLedgerConversation{},
+		Current:       map[string]ledger.Conversation{},
 		Busy:          st.Busy(),
 	}
 	for _, c := range facts.Conversations {
@@ -55,8 +55,8 @@ func (f LedgerFacts) pendingMoveID() string {
 }
 
 func sameExit(
-	a *transcript.AliasLedgerRunnerExit,
-	b *transcript.AliasLedgerRunnerExit,
+	a *ledger.RunnerExit,
+	b *ledger.RunnerExit,
 ) bool {
 	if a == nil || b == nil {
 		return a == b
@@ -65,8 +65,8 @@ func sameExit(
 }
 
 func sameConversation(
-	x transcript.AliasLedgerConversation,
-	y transcript.AliasLedgerConversation,
+	x ledger.Conversation,
+	y ledger.Conversation,
 ) bool {
 	return x.Provider == y.Provider && x.SessionID == y.SessionID &&
 		x.State == y.State && x.BoundAt.Equal(y.BoundAt)

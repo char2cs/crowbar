@@ -1,9 +1,11 @@
 package lifecycle
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
 
 func AtRest(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) bool {
 	compacting, _ := st.Compaction()
 	_, moving := st.PendingMove()

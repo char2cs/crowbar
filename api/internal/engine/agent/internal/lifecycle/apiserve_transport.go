@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 const contextInjectionPoint = "context"
@@ -53,7 +53,7 @@ func (t *ApiserveTransport) ForSurface(
 	if APIIsOnlyChannel(d, storedSurface) {
 		return nil, &ApiserveFailure{cause: err}
 	}
-	t.divider.Divide(ctx, tctx.ChatID, transcript.LedgerMarkerWarning, fmt.Sprintf(
+	t.divider.Divide(ctx, tctx.ChatID, ledger.MarkerWarning, fmt.Sprintf(
 		"Crowbar could not connect to %s (%v). Stop the chat and send again to retry.", d.DisplayName, err))
 	return nil, nil
 }

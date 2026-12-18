@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -39,12 +39,12 @@ func (g *SessionmoveGiveUp) GiveUp(
 		carrier = runner.ID
 	}
 	rows, _, err := g.store.Do(ctx, owner, func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		[]transcript.AliasLedgerRow,
+		[]ledger.Row,
 		error,
 	) {
-		return transcript.LedgerMoveAway(st, providerID, sessionID, toThread, carrier)
+		return ledger.MoveAway(st, providerID, sessionID, toThread, carrier)
 	})
 	if err != nil {
 		return fmt.Errorf("lifecycle: give up the session: %w", err)
