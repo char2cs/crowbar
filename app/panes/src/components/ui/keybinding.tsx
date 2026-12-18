@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority'
-import { cn } from '@/utils/cn'
-import { keybindingToDisplay } from '@/utils/keybinding-display'
-import { IS_MAC } from '@/utils/platform'
+import { cn } from '@/lib/class-names'
+import { keybindingToDisplay } from '@/features/keymaps/lib/keybinding-display'
+import { IS_MAC } from '@/lib/platform'
 
 interface KeybindingProps {
   keys?: string[]

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { createSelectors } from '@/utils/zustand-selectors'
+import { createSelectors } from '@/lib/store/zustand-selectors'
 import type { FileWatcherState } from './file-watcher-state'
 
 const useFileWatcherStoreBase = create<FileWatcherState>((set, get) => ({

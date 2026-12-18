@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { useChatHeaderSlotElement } from '@/features/agent/hooks/chat-header-slot'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 interface ChatViewSwitchProps {

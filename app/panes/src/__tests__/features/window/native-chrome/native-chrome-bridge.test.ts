@@ -12,7 +12,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   addPluginListener: host.addPluginListener,
 }))
 vi.mock('@/lib/tauri-runtime', () => ({ isTauri: () => host.tauri }))
-vi.mock('@/utils/platform', () => ({
+vi.mock('@/lib/platform', () => ({
   get IS_MOBILE() {
     return host.mobile
   },

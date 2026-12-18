@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { dropdownRootVariants } from '@/components/ui/dropdown-styles'
 import type { AnchorAlign } from '@/components/ui/anchor-align'
 import type { AnchorSide } from '@/components/ui/anchor-side'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/class-names'
 
 const SCROLLABLE_OVERFLOWS = ['auto', 'scroll']
 const SLIDE_OFFSET_PX = 4

@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const { shellOpen } = vi.hoisted(() => ({ shellOpen: vi.fn(async (_url: string) => {}) }))
 vi.mock('@tauri-apps/plugin-shell', () => ({ open: shellOpen }))
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

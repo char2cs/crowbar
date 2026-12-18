@@ -6,8 +6,8 @@ import { useSettingsStore } from '@/features/settings/store'
 
 vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({ editor: { setTheme: vi.fn() } }))
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

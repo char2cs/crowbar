@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import { BUNDLED_FONTS } from '@/features/settings/config/bundled-fonts'
 import type { FontInfo } from '@/features/settings/stores/types/font-info'
-import { createSelectors } from '@/utils/zustand-selectors'
+import { createSelectors } from '@/lib/store/zustand-selectors'
 
 interface FontState {
   availableFonts: FontInfo[]

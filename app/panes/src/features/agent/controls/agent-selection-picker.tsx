@@ -12,7 +12,7 @@ import { UpDownIcon } from '@/features/agent/shared/agent-icons'
 import { isImeKey } from '@/lib/is-ime-key'
 import { cn } from '@/lib/class-names'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 import {
   effortLabel,
   effortLevelsFor,

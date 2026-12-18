@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { create } from 'zustand'
 import { describe, expect, it } from 'vitest'
-import { createSelectors } from '@/utils/zustand-selectors'
+import { createSelectors } from '@/lib/store/zustand-selectors'
 
 describe('createSelectors', () => {
   it.each([

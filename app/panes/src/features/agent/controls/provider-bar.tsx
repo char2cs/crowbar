@@ -4,7 +4,7 @@ import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import { AgentContextGauge } from '@/features/agent/controls/agent-context-gauge'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import type { PermissionTarget } from '@/features/agent/composer/permission-target'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 
 interface ProviderBarProps {
   provider?: AgentProvider

@@ -1,4 +1,4 @@
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 
 export function hasLocalDaemon(): boolean {
   return !IS_MOBILE

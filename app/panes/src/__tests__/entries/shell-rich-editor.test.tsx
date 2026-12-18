@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { documentSession } from '@/entries/document-session'
 import { ShellRichEditor } from '@/entries/shell-rich-editor'
-import { IS_MAC } from '@/utils/platform'
+import { IS_MAC } from '@/lib/platform'
 
 afterEach(() => {
   cleanup()

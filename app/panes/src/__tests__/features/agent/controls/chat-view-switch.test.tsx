@@ -5,8 +5,8 @@ import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

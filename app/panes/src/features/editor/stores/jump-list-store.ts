@@ -1,7 +1,7 @@
 import isEqual from 'fast-deep-equal'
 import { immer } from 'zustand/middleware/immer'
 import { createWithEqualityFn } from 'zustand/traditional'
-import { createSelectors } from '@/utils/zustand-selectors'
+import { createSelectors } from '@/lib/store/zustand-selectors'
 import type { DocumentRef } from '@/lib/api/documents'
 import { sameDocument } from '@/features/editor/documents/document-ref'
 

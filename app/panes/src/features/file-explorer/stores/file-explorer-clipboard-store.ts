@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { copyFileNode, renameFileNode } from '@/features/files/lib/file-tree-api'
-import { getBaseName, joinPath } from '@/utils/file-paths'
-import { createSelectors } from '@/utils/zustand-selectors'
+import { getBaseName, joinPath } from '@/lib/file-paths'
+import { createSelectors } from '@/lib/store/zustand-selectors'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { ClipboardEntry } from './clipboard-entry'
 

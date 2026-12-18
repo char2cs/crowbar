@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
-import { cn } from '@/utils/cn'
-import { IS_MOBILE } from '@/utils/platform'
+import { cn } from '@/lib/class-names'
+import { IS_MOBILE } from '@/lib/platform'
 
 const NOTE_INSET = IS_MOBILE ? 'px-4' : 'px-1'
 

@@ -3,8 +3,8 @@ import { renderHook } from '@testing-library/react'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 import { useZoomKeyboard } from '@/features/keymaps/hooks/use-zoom-keyboard'
 
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/platform')>()),
   IS_MAC: false,
   APPLE_KEYBOARD: false,
 }))

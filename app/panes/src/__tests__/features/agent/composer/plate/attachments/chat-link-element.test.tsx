@@ -6,7 +6,7 @@ vi.mock('@/lib/external-open', () => ({ openExternalUrl: vi.fn(async () => {}) }
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { openExternalUrl } from '@/lib/external-open'
-import { IS_MAC } from '@/utils/platform'
+import { IS_MAC } from '@/lib/platform'
 import { toast } from '@/features/window/stores/toast-store'
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
