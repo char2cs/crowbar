@@ -140,17 +140,17 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    pub(crate) fn open_pane(opened: &Opened) -> Option<PaneId> {
+    pub(super) fn open_pane(opened: &Opened) -> Option<PaneId> {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.pane_modal_pane(cx).cloned()
         })
     }
 
-    pub(crate) fn page() -> PaneId {
+    pub(super) fn page() -> PaneId {
         PaneId::new("modal:git.discard").unwrap()
     }
 
-    pub(crate) fn page_says(
+    pub(super) fn page_says(
         opened: &mut Opened,
         (pane, result): (&PaneId, Option<ModalResult>),
     ) {
@@ -186,7 +186,7 @@ mod tests {
         r#"]}]}"#,
     );
 
-    pub(crate) fn records(
+    pub(super) fn records(
         desired: &str,
         state: &str,
     ) -> String {
@@ -195,7 +195,7 @@ mod tests {
         )
     }
 
-    pub(crate) fn seeded(
+    pub(super) fn seeded(
         opened: &mut Opened,
         records: &str,
     ) {
@@ -207,7 +207,7 @@ mod tests {
         });
     }
 
-    pub(crate) fn click_item(
+    pub(super) fn click_item(
         opened: &mut Opened,
         action: &str,
     ) {
@@ -250,7 +250,7 @@ mod tests {
         })
     }
 
-    pub(crate) fn toasts(opened: &Opened) -> usize {
+    pub(super) fn toasts(opened: &Opened) -> usize {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.sidebar.read(cx).toast_queue().read(cx).len()
         })

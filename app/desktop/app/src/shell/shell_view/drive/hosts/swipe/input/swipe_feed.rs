@@ -10,7 +10,7 @@ use crate::shell::shell_view::drive::hosts::swipe::input::swipe_aim::SwipeAim;
 use crate::shell::shell_view::drive::hosts::swipe::input::swipe_input::SwipeInput;
 
 impl ShellView {
-    pub(crate) fn on_scroll_sample(
+    pub(super) fn on_scroll_sample(
         &mut self,
         sample: ScrollSample,
         gesture: u64,
@@ -127,7 +127,7 @@ impl ShellView {
         self.take_swipe_step(step, self.pane_area.swipes.latest, cx);
     }
 
-    pub(crate) fn answer_swipe(
+    pub(super) fn answer_swipe(
         &mut self,
         serial: u64,
         facts: ScrollFacts,

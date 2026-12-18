@@ -5,7 +5,7 @@ use crate::daemon::daemon_link::LOCAL_HOST;
 
 const LOCAL_NAME: &str = "Local";
 
-pub(crate) fn host_specs(
+pub(super) fn host_specs(
     paired: Vec<(String, String)>,
     name_of: impl Fn(&str) -> String,
 ) -> Vec<HostSpec> {

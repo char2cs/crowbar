@@ -8,7 +8,7 @@ use crate::shell::dialogs::creation::new_thread_modal::NewThreadModal;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
-    pub(crate) fn show_new_thread_modal(
+    pub(super) fn show_new_thread_modal(
         &mut self,
         draft: &DraftThread,
         window: &mut Window,

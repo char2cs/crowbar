@@ -16,7 +16,7 @@ impl Dismissal {
         PaneModalEvent::AskDismiss
     }
 
-    pub(crate) fn was_asked(self) -> bool {
+    pub(super) fn was_asked(self) -> bool {
         self == Self::Asked
     }
 }

@@ -216,15 +216,15 @@ mod tests {
     use crate::panes::surface::kinds::core::core_panes::EDITOR;
     use crate::system::test_support::FakeDocuments;
 
-    pub(crate) const PANE: &str = "f1";
-    pub(crate) const PATH: &str = "src/pricing.ts";
-    pub(crate) const TEXT: &str = "export const price = 1\n";
+    pub(super) const PANE: &str = "f1";
+    pub(super) const PATH: &str = "src/pricing.ts";
+    pub(super) const TEXT: &str = "export const price = 1\n";
 
-    pub(crate) fn layout_with(state: serde_json::Value) -> Layout {
+    pub(super) fn layout_with(state: serde_json::Value) -> Layout {
         layout_in("c1", state)
     }
 
-    pub(crate) fn layout_in(
+    pub(super) fn layout_in(
         chat: &str,
         state: serde_json::Value,
     ) -> Layout {
@@ -251,12 +251,12 @@ mod tests {
         layout
     }
 
-    pub(crate) fn two_panes_on(path: &str) -> Layout {
+    pub(super) fn two_panes_on(path: &str) -> Layout {
         let layout = layout_in("c1", json!({"path": path}));
         with_pane(layout, ("f2", "c2"), json!({"path": path}))
     }
 
-    pub(crate) fn with_pane(
+    pub(super) fn with_pane(
         mut layout: Layout,
         (pane, chat): (&str, &str),
         state: serde_json::Value,
@@ -277,13 +277,13 @@ mod tests {
         layout
     }
 
-    pub(crate) fn panes_over(
+    pub(super) fn panes_over(
         documents: &Rc<FakeDocuments>
     ) -> (Rc<EditorPanes>, async_channel::Receiver<ShellRequest>) {
         panes_locked(documents, Rc::new(|_| None))
     }
 
-    pub(crate) fn panes_locked(
+    pub(super) fn panes_locked(
         documents: &Rc<FakeDocuments>,
         locks: ChatLocks,
     ) -> (Rc<EditorPanes>, async_channel::Receiver<ShellRequest>) {
@@ -407,7 +407,7 @@ mod tests {
         pub(crate) window: &'cx mut gpui::VisualTestContext,
     }
 
-    pub(crate) fn opened<'cx>(
+    pub(super) fn opened<'cx>(
         documents: &Rc<FakeDocuments>,
         cx: &'cx mut TestAppContext,
     ) -> Opened<'cx> {
@@ -424,7 +424,7 @@ mod tests {
         }
     }
 
-    pub(crate) fn typed_and_kept(
+    pub(super) fn typed_and_kept(
         documents: &Rc<FakeDocuments>,
         cx: &mut TestAppContext,
     ) -> Rc<EditorPanes> {
@@ -434,13 +434,13 @@ mod tests {
         panes
     }
 
-    pub(crate) fn kept(documents: &FakeDocuments) -> bool {
+    pub(super) fn kept(documents: &FakeDocuments) -> bool {
         let uri = editor::workspace_uri("w1", PATH);
         let drafts = crate::system::test_support::memory_drafts(&documents.drafts());
         drafts.get(&uri).is_some()
     }
 
-    pub(crate) fn shown_in<'cx>(
+    pub(super) fn shown_in<'cx>(
         panes: &Rc<EditorPanes>,
         cx: &'cx mut TestAppContext,
     ) -> (

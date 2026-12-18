@@ -5,7 +5,7 @@ use crate::shell::dialogs::modal::pane_modal::PaneModal;
 use crate::shell::dialogs::modal::pane_modal::frame::look::body_corners;
 use crate::shell::window::frame::pixels;
 
-pub(crate) const HEADER_HEIGHT: f32 = 44.0;
+pub(super) const HEADER_HEIGHT: f32 = 44.0;
 
 impl PaneModal {
     pub(crate) fn visible_card(
@@ -32,7 +32,7 @@ impl PaneModal {
         Bounds::new(point(left, top), size(width, height))
     }
 
-    pub(crate) fn body_bounds(
+    pub(super) fn body_bounds(
         &self,
         window: Size<Pixels>,
     ) -> Bounds<Pixels> {

@@ -11,7 +11,7 @@ use ui::Theme;
 use viewtabs::SidebarState;
 
 impl ShellView {
-    pub(crate) fn chrome(
+    pub(super) fn chrome(
         &self,
         cx: &Context<'_, Self>,
     ) -> (ChromeContext, SidebarState) {

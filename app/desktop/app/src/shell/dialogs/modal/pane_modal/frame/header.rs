@@ -9,7 +9,7 @@ const HEADER_PAD: f32 = 16.0;
 const HEADER_GAP: f32 = 8.0;
 
 impl PaneModal {
-    pub(crate) fn header(
+    pub(super) fn header(
         &self,
         cx: &mut Context<'_, Self>,
     ) -> Div {

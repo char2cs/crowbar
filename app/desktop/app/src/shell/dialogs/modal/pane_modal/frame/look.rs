@@ -1,13 +1,13 @@
 use gpui::{BoxShadow, Hsla, point, px, rgba};
 
-pub(crate) const RADIUS: f32 = 14.0;
-pub(crate) const SCRIM: u32 = 0x0000_004d;
+pub(super) const RADIUS: f32 = 14.0;
+pub(super) const SCRIM: u32 = 0x0000_004d;
 const SHADOW: u32 = 0x0000_00b3;
 const SHADOW_DROP: f32 = 30.0;
 const SHADOW_BLUR: f32 = 140.0;
 const SHADOW_SPREAD: f32 = -15.0;
 
-pub(crate) fn shadows(ring: Hsla) -> Vec<BoxShadow> {
+pub(super) fn shadows(ring: Hsla) -> Vec<BoxShadow> {
     let drop = BoxShadow {
         color: rgba(SHADOW).into(),
         offset: point(px(0.0), px(SHADOW_DROP)),
@@ -25,7 +25,7 @@ pub(crate) fn shadows(ring: Hsla) -> Vec<BoxShadow> {
     vec![drop, ring]
 }
 
-pub(crate) fn body_corners() -> webview::Corners {
+pub(super) fn body_corners() -> webview::Corners {
     let radius = f64::from(RADIUS);
     webview::Corners {
         top_left: 0.0,

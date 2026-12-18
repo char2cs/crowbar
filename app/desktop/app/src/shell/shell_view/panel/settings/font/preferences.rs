@@ -1,4 +1,4 @@
 pub(crate) mod appearance_settings;
-pub(crate) mod editor_preferences;
-pub(crate) mod keymap_settings;
-pub(crate) mod terminal_preferences;
+pub(super) mod editor_preferences;
+pub(super) mod keymap_settings;
+pub(super) mod terminal_preferences;

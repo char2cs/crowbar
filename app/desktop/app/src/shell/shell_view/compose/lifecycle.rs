@@ -36,7 +36,7 @@ impl ShellView {
         view
     }
 
-    pub(crate) fn assemble(
+    pub(super) fn assemble(
         parts: ShellParts,
         built: crate::shell::shell_view::compose::assembly::part::built::Built,
         requests: async_channel::Sender<ShellRequest>,
@@ -84,7 +84,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn begin(
+    pub(super) fn begin(
         &mut self,
         queue: async_channel::Receiver<ShellRequest>,
         window: &mut Window,
