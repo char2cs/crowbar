@@ -1,9 +1,10 @@
 package migrate_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
 func TestRunReissuesEachPendingBranchOut(t *testing.T) {

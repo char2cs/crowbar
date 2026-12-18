@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
@@ -14,18 +16,18 @@ type treeCase struct {
 }
 
 func (tc treeCase) run(t *testing.T) {
-	r := newRig(t)
-	key, _ := r.branch(featBranch, r.repoKey())
+	r := rig.New(t)
+	key, _ := r.Branch(rig.FeatBranch, r.RepoKey())
 	parent := key
 	for _, nested := range tc.nested {
-		r.seed(nested, parent, "/"+nested, "")
+		r.Seed(nested, parent, "/"+nested, "")
 		parent = nested
 	}
-	r.thread(cmp.Or(tc.holder, key))
-	if err := r.deps().Chips.Pull(spaceID, key, schedule.PullOpen); err != nil {
+	r.Thread(cmp.Or(tc.holder, key))
+	if err := r.Deps().Chips.Pull(rig.SpaceID, key, schedule.PullOpen); err != nil {
 		t.Fatalf("Pull: %v", err)
 	}
-	requireEqual(t, r.reviewIcon(), "git-pull-request")
+	rig.RequireEqual(t, r.ReviewIcon(), "git-pull-request")
 }
 
 func TestTreeReachesThreadsInEveryNestedUserFolder(t *testing.T) {

@@ -3,6 +3,8 @@ package row_test
 import (
 	"errors"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
 )
 
 func TestLockViewReportsARefusedRenameAsLocked(t *testing.T) {
@@ -20,11 +22,11 @@ func TestLockViewReportsARefusedRenameAsLocked(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			r := newRig(t)
-			r.locks.refused["wt"] = tc.refused
-			r.locks.failure = tc.failure
-			locked, err := r.deps().Locks.Locked("wt")
-			requireEqual(t, [2]bool{locked, err != nil}, [2]bool{tc.wantLocked, tc.wantErr})
+			r := rig.New(t)
+			r.Locks.Refused["wt"] = tc.refused
+			r.Locks.Failure = tc.failure
+			locked, err := r.Deps().Locks.Locked("wt")
+			rig.RequireEqual(t, [2]bool{locked, err != nil}, [2]bool{tc.wantLocked, tc.wantErr})
 		})
 	}
 }

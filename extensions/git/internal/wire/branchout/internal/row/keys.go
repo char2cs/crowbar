@@ -10,7 +10,7 @@ type keys struct {
 	worktree func(root string, path string) string
 }
 
-func OwnerKeys() keys {
+func OwnerKeys() branchout.Keys {
 	return keys{parse: ownerOf, worktree: folder.WorktreeKey}
 }
 

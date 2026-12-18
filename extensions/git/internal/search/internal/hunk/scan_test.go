@@ -17,14 +17,24 @@ const sampleDiff = "diff --git a/a.txt b/a.txt\n" +
 	"+new needle\n" +
 	"+other\n"
 
+type scanCase struct {
+	name          string
+	output        string
+	limit         int
+	want          []hunk.Hit
+	wantTruncated bool
+}
+
+func (tc scanCase) run(t *testing.T) {
+	scan := &hunk.Scan{Match: func(line string) bool { return strings.Contains(line, "needle") }, Limit: tc.limit}
+	scan.Run(tc.output)
+	if !slices.Equal(scan.Hits, tc.want) || scan.Truncated != tc.wantTruncated {
+		t.Fatalf("hits = %+v truncated=%v, want %+v truncated=%v", scan.Hits, scan.Truncated, tc.want, tc.wantTruncated)
+	}
+}
+
 func TestScanRunRecordsMatchingLines(t *testing.T) {
-	cases := []struct {
-		name          string
-		output        string
-		limit         int
-		want          []hunk.Hit
-		wantTruncated bool
-	}{
+	cases := []scanCase{
 		{
 			name:   "context removed and added lines",
 			output: sampleDiff,
@@ -45,12 +55,6 @@ func TestScanRunRecordsMatchingLines(t *testing.T) {
 		{name: "empty output", output: ""},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			scan := &hunk.Scan{Match: func(line string) bool { return strings.Contains(line, "needle") }, Limit: tc.limit}
-			scan.Run(tc.output)
-			if !slices.Equal(scan.Hits, tc.want) || scan.Truncated != tc.wantTruncated {
-				t.Fatalf("hits = %+v truncated=%v, want %+v truncated=%v", scan.Hits, scan.Truncated, tc.want, tc.wantTruncated)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }

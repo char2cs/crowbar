@@ -169,7 +169,11 @@ type world struct {
 }
 
 func (w *world) service() *schedule.Service {
-	return schedule.New(port.Deps{
+	return schedule.New(w.deps())
+}
+
+func (w *world) deps() port.Deps {
+	return port.Deps{
 		Folders:     w.folders,
 		Threads:     w.threads,
 		Forge:       w.forge,
@@ -179,7 +183,7 @@ func (w *world) service() *schedule.Service {
 		Marked:      w.marked,
 		Storage:     w.storage,
 		Logger:      w.logger,
-	})
+	}
 }
 
 type folders struct {

@@ -5,10 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
 )
 
 func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
-	keys := newRig(t).deps().Keys
+	keys := rig.New(t).Deps().Keys
 	cases := []struct {
 		name  string
 		key   string
@@ -23,9 +24,9 @@ func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got, found := keys.Parse(tc.key)
-			requireEqual(t, got, tc.want)
-			requireEqual(t, found, tc.found)
+			rig.RequireEqual(t, got, tc.want)
+			rig.RequireEqual(t, found, tc.found)
 		})
 	}
-	requireEqual(t, keys.Worktree("/r", "/w"), folder.WorktreeKey("/r", "/w"))
+	rig.RequireEqual(t, keys.Worktree("/r", "/w"), folder.WorktreeKey("/r", "/w"))
 }
