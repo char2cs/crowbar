@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/branch"
 )
 
 const (
@@ -12,10 +13,10 @@ const (
 )
 
 type defaults struct {
-	git Git
+	git branch.Git
 }
 
-func NewDefaults(git Git) branchimport.Defaults {
+func NewDefaults(git branch.Git) branchimport.Defaults {
 	return defaults{git: git}
 }
 

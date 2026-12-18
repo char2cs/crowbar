@@ -1,0 +1,28 @@
+package scope
+
+import (
+	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
+)
+
+const reviewScopeFailed = "review scope: %w"
+
+func (s *Scoper) Action(
+	call guest.Call,
+	_ string,
+) (
+	result guest.ActionResult,
+	err error,
+) {
+	scope, err := s.deps.Scopes.Scope(invoke.OwnerOf(call))
+	if err != nil {
+		return guest.ActionResult{}, fmt.Errorf(reviewScopeFailed, err)
+	}
+	encoded, err := guest.EncodeJSON(scope)
+	if err != nil {
+		return guest.ActionResult{}, fmt.Errorf(reviewScopeFailed, err)
+	}
+	return guest.ActionResult{Value: string(encoded)}, nil
+}

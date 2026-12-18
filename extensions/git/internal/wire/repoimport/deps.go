@@ -3,17 +3,20 @@ package repoimport
 import (
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/space"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/thread"
 )
 
 func NewDeps(ports Ports) repoimport.Deps {
 	return repoimport.Deps{
-		Spaces:     spaceView{source: ports.Spaces},
+		Spaces:     space.SpaceView{Source: ports.Spaces},
 		Listing:    ports.Listing,
 		Upserts:    ports.Upserts,
 		Allocator:  ports.Allocator,
 		Icons:      ports.Icons,
-		Threads:    threadView{source: ports.Threads},
-		Repos:      repos{git: ports.Git, worktrees: ports.Worktrees},
+		Threads:    thread.ThreadView{Source: ports.Threads},
+		Repos:      repo.Repos{Git: ports.Git, Worktrees: ports.Worktrees},
 		Branches:   ports.Branches,
 		Checkouts:  ports.Checkouts,
 		Forge:      ports.Forge,

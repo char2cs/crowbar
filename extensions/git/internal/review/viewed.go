@@ -3,24 +3,30 @@ package review
 import (
 	"fmt"
 	"maps"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/value"
 )
 
 func readViewed(
-	rec records,
+	rec record.Records,
 	owner string,
 ) (
 	marks map[string]string,
 	err error,
 ) {
-	key := viewedKey(owner)
-	entry, found, err := rec.reader.Get(key)
+	key := record.ViewedKey(owner)
+	entry, found, err := rec.Reader.Get(key)
 	if err != nil {
 		return nil, fmt.Errorf("review: get %s: %w", key, err)
 	}
 	if !found {
 		return map[string]string{}, nil
 	}
-	decoded, err := decode[map[string]string](key, entry.Value)
+	decoded, err := record.Decode[map[string]string](key, entry.Value)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +42,7 @@ func (s *Service) Viewed(owner string) (
 
 func (s *Service) MarkViewed(
 	owner string,
-	marks []ViewedMark,
+	marks []change.ViewedMark,
 ) (
 	viewed map[string]string,
 	err error,
@@ -72,7 +78,7 @@ func (s *Service) changeViewed(
 	if err = requireOwner(owner); err != nil {
 		return nil, err
 	}
-	viewed, err = modify(s.records, viewedKey(owner), func(
+	viewed, err = record.Modify(s.records, record.ViewedKey(owner), func(
 		current *map[string]string,
 	) (
 		map[string]string,
@@ -84,7 +90,7 @@ func (s *Service) changeViewed(
 		return nil, err
 	}
 	if err = s.emitChanged(owner, viewed); err != nil {
-		return viewed, AnnounceError{Err: err}
+		return viewed, fault.AnnounceError{Err: err}
 	}
 	return viewed, nil
 }
@@ -99,4 +105,23 @@ func applied(
 	}
 	apply(marks)
 	return marks
+}
+
+const markAndClear = "review: viewed takes marks or clears, not both"
+
+func (s *Service) touchViewed(values value.ViewedValues) (
+	reply any,
+	err error,
+) {
+	marking := len(values.Mark) > 0
+	clearing := len(values.Clear) > 0
+	switch {
+	case marking && clearing:
+		return nil, guest.Invalid(markAndClear)
+	case marking:
+		return s.MarkViewed(values.Workspace, values.Mark)
+	case clearing:
+		return s.ClearViewed(values.Workspace, values.Clear)
+	}
+	return s.Viewed(values.Workspace)
 }

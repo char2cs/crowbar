@@ -3,6 +3,9 @@ package side
 import (
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/source"
 )
 
 const (
@@ -14,10 +17,10 @@ const (
 )
 
 type GitWorking struct {
-	git Git
+	git source.Git
 }
 
-func NewGitWorking(git Git) *GitWorking {
+func NewGitWorking(git source.Git) *GitWorking {
 	return &GitWorking{git: git}
 }
 
@@ -29,11 +32,11 @@ func (w *GitWorking) Read(
 	present bool,
 	err error,
 ) {
-	present, err = inspect(w.git, dir, path)
+	present, err = source.Inspect(w.git, dir, path)
 	if err != nil || !present {
 		return "", false, err
 	}
-	out, err := w.git.Run(dir, diffOp, noIndexFlag, textFlag, noPrefixFlag, fullContext, pathsFollow, emptySide, path)
+	out, err := w.git.Run(dir, source.DiffOp, source.NoIndexFlag, source.TextFlag, source.NoPrefixFlag, source.FullContext, source.PathsFollow, source.EmptySide, path)
 	if err != nil {
 		return "", false, fmt.Errorf("side: read %s: %w", path, err)
 	}
@@ -42,7 +45,7 @@ func (w *GitWorking) Read(
 	}
 	text = addedText(out.Stdout)
 	if len(text) > MaxBytes {
-		return "", false, TooLargeError{Path: path}
+		return "", false, fault.TooLargeError{Path: path}
 	}
 	return text, true, nil
 }

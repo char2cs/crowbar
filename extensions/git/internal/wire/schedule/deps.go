@@ -1,15 +1,21 @@
 package schedule
 
-import "github.com/char2cs/crowbar/extensions/git/internal/schedule"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/chip"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/thread"
+)
 
 func NewDeps(ports Ports) schedule.Deps {
-	branches := lookup{lister: ports.Lister}
-	threads := threadView{threads: ports.Threads, folders: ports.Folders}
+	branches := row.Lookup{Lister: ports.Lister}
+	threads := thread.ThreadView{Threads: ports.Threads, Folders: ports.Folders}
 	return schedule.Deps{
-		Folders:     folderView{folders: ports.Folders, branches: branches, checker: ports.Locks},
+		Folders:     row.FolderView{Folders: ports.Folders, Branches: branches, Checker: ports.Locks},
 		Threads:     threads,
 		Forge:       ports.Forge,
-		Git:         git{runner: ports.Runner},
+		Git:         remote.Git{Runner: ports.Runner},
 		Chips:       newChips(ports, branches, threads),
 		Decorations: ports.Decorations,
 		Marked:      ports.Marked,
@@ -20,15 +26,15 @@ func NewDeps(ports Ports) schedule.Deps {
 
 func newChips(
 	ports Ports,
-	branches lookup,
-	threads threadView,
-) chips {
-	return chips{
-		folders:    ports.Folders,
-		threads:    threads,
-		branches:   branches,
-		statuses:   ports.Statuses,
-		forge:      ports.Forge,
-		decorating: ports.Decorating,
+	branches row.Lookup,
+	threads thread.ThreadView,
+) chip.Chips {
+	return chip.Chips{
+		Folders:    ports.Folders,
+		Threads:    threads,
+		Branches:   branches,
+		Statuses:   ports.Statuses,
+		Forge:      ports.Forge,
+		Decorating: ports.Decorating,
 	}
 }

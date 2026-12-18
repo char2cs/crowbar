@@ -5,14 +5,18 @@ import (
 	"slices"
 	"testing"
 
+	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"go.bytecodealliance.org/cm"
 )
 
 const (
@@ -157,3 +161,168 @@ func TestRemoveRepoThroughTheServiceRemovesEveryFolder(t *testing.T) {
 		}
 	}
 }
+
+type folderSource struct {
+	folders  []hostfolder.Folder
+	upserted []hostfolder.Spec
+	revs     []uint64
+	removed  []string
+	err      error
+}
+
+func (s *folderSource) List(space string) (
+	folders []hostfolder.Folder,
+	err error,
+) {
+	return s.folders, s.err
+}
+
+func (s *folderSource) Upsert(
+	spec hostfolder.Spec,
+	expectedRev *uint64,
+) (
+	folder hostfolder.Folder,
+	err error,
+) {
+	s.upserted = append(s.upserted, spec)
+	s.revs = append(s.revs, *expectedRev)
+	return hostfolder.Folder{Spec: spec}, s.err
+}
+
+func (s *folderSource) Remove(
+	space string,
+	key string,
+) error {
+	s.removed = append(s.removed, key)
+	return s.err
+}
+
+type threadSource struct {
+	listed  map[string][]hostthread.Thread
+	deleted []string
+	err     error
+}
+
+func (s *threadSource) List(folder string) (
+	listed []hostthread.Thread,
+	err error,
+) {
+	return s.listed[folder], s.err
+}
+
+func (s *threadSource) Delete(id string) error {
+	s.deleted = append(s.deleted, id)
+	return s.err
+}
+
+type recorder struct {
+	kind     string
+	label    string
+	folder   *string
+	saved    []string
+	outcomes []witoperations.Outcome
+	failure  *types.Error
+}
+
+func (r *recorder) imports() hostoperation.Imports {
+	return hostoperation.Imports{
+		Start: func(
+			kind string,
+			label string,
+			folder cm.Option[types.FolderKey],
+			thread cm.Option[string],
+		) startResult {
+			if r.failure != nil {
+				return cm.Err[startResult](*r.failure)
+			}
+			r.kind, r.label = kind, label
+			if held := folder.Some(); held != nil {
+				key := string(*held)
+				r.folder = &key
+			}
+			return cm.OK[startResult](witoperations.Operation(1))
+		},
+		ID: func(handle witoperations.Operation) string { return "op-1" },
+		SaveState: func(
+			handle witoperations.Operation,
+			state types.JSON,
+		) {
+			r.saved = append(r.saved, string(state))
+		},
+		Finish: func(
+			handle witoperations.Operation,
+			outcome witoperations.Outcome,
+		) unitResult {
+			r.outcomes = append(r.outcomes, outcome)
+			return cm.OK[unitResult](struct{}{})
+		},
+		Drop: func(handle witoperations.Operation) {},
+	}
+}
+
+type lockChecker map[string]bool
+
+func (c lockChecker) Check(
+	owner string,
+	operation lock.Operation,
+) error {
+	if c[owner] {
+		return lock.RefusedError{Operation: operation, Reason: "locked"}
+	}
+	return nil
+}
+
+type worktreeLister struct {
+	entries map[string][]worktree.Entry
+	err     error
+	listed  []string
+}
+
+func (l *worktreeLister) List(repo string) (
+	entries []worktree.Entry,
+	err error,
+) {
+	l.listed = append(l.listed, repo)
+	return l.entries[repo], l.err
+}
+
+type defaults map[string]string
+
+func (d defaults) DefaultBranch(repo string) string {
+	return d[repo]
+}
+
+type warnings []string
+
+func (w *warnings) Warn(message string) {
+	*w = append(*w, message)
+}
+
+func folderSpec(
+	key string,
+	parent *string,
+	path *string,
+	label string,
+	phase hostfolder.Phase,
+) hostfolder.Folder {
+	return hostfolder.Folder{
+		Rev: 4,
+		Spec: hostfolder.Spec{
+			Key:    key,
+			Parent: parent,
+			Path:   path,
+			Style:  hostfolder.Style{Label: label},
+			State:  hostfolder.State{Phase: phase},
+		},
+	}
+}
+
+func pointerTo(value string) *string {
+	return &value
+}
+
+const checkedState = `{"kind":"discard","checked":true}`
+
+type startResult = cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]
+
+type unitResult = cm.Result[types.Error, struct{}, types.Error]

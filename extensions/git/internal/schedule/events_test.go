@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
 )
 
 func TestEventsKeysAreTheRoutedNames(t *testing.T) {
@@ -44,7 +45,7 @@ func TestTimerEventsRunTheirJobInTheCallsSpace(t *testing.T) {
 func TestThreadEventsPlaceChipsOfTheCallsThread(t *testing.T) {
 	for _, name := range []string{"thread.created", "thread.moved"} {
 		w := newWorld(worktree("a", "feat-a"))
-		w.threads.known["t1"] = schedule.Thread{ID: "t1", Owned: "a"}
+		w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "a"}
 		call := guest.Call{SpaceID: space, ThreadID: "t1"}
 		if err := w.service().Events()[name](call, guest.Event{Name: name}); err != nil {
 			t.Fatalf("%s = %v", name, err)
@@ -57,13 +58,13 @@ func TestThreadEventsPlaceChipsOfTheCallsThread(t *testing.T) {
 
 func TestThreadOpenedEventPollsTheThreadsBranch(t *testing.T) {
 	w := newWorld(worktree("a", "feat-a"))
-	w.threads.known["t1"] = schedule.Thread{ID: "t1", Owned: "a"}
-	w.forge.pulls["feat-a"] = &schedule.PullRequest{Status: "open"}
+	w.threads.known["t1"] = chat.Thread{ID: "t1", Owned: "a"}
+	w.forge.pulls["feat-a"] = &pr.PullRequest{Status: "open"}
 	call := guest.Call{SpaceID: space, ThreadID: "t1"}
 	if err := w.service().Events()["thread.opened"](call, guest.Event{Name: "thread.opened"}); err != nil {
 		t.Fatalf("opened = %v", err)
 	}
-	if want := []pulled{{folder: "a", pull: schedule.PullOpen}}; !slices.Equal(w.chips.pulls, want) {
+	if want := []pulled{{folder: "a", pull: pr.PullOpen}}; !slices.Equal(w.chips.pulls, want) {
 		t.Fatalf("pulls = %v", w.chips.pulls)
 	}
 }
@@ -108,4 +109,11 @@ func TestEventsWithoutContextAreInvalid(t *testing.T) {
 			t.Fatalf("%s = %v, want invalid", name, err)
 		}
 	}
+}
+
+func samePlace(
+	a placed,
+	b placed,
+) bool {
+	return a.folder == b.folder && slices.Equal(a.threads, b.threads)
 }

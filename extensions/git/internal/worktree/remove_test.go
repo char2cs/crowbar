@@ -6,6 +6,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
 )
 
 const (
@@ -17,13 +20,13 @@ const (
 type removeCase struct {
 	name         string
 	remove       func(s *worktree.Service)
-	reply        worktree.Result
+	reply        port.Result
 	wantCommands []string
 	wantWarning  string
 }
 
 func (c removeCase) run(t *testing.T) {
-	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return c.reply
 	}}
 	log := &recorder{}
@@ -93,4 +96,248 @@ func TestOnlyForceRemovesADirtyWorktree(t *testing.T) {
 	gone, err := r.service.List(r.repo.Dir())
 	requireNoError(t, err)
 	requireEqual(t, len(gone), 1)
+}
+
+func TestPruneDropsWorktreesWhoseDirectoryIsGone(t *testing.T) {
+	r := newRig(t)
+	r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("one"))
+	requireNoError(t, os.RemoveAll(r.path("one")))
+	before, err := r.service.List(r.repo.Dir())
+	requireNoError(t, err)
+	requireEqual(t, before[1].Prunable, true)
+	requireNoError(t, r.service.Prune(r.repo.Dir()))
+	after, err := r.service.List(r.repo.Dir())
+	requireNoError(t, err)
+	requireEqual(t, len(after), 1)
+}
+
+func TestPruneReportsGitFailure(t *testing.T) {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
+		return failReply(128, "fatal: no repo")
+	}}
+	err := worktree.New(runner, &recorder{}, noRoots).Prune("/repo")
+	requireKind[*fault.GitError](t, err)
+}
+
+type holderCase struct {
+	name   string
+	branch string
+	setup  func(r *rig) (path string)
+	want   checkout.HolderKind
+}
+
+func (c holderCase) run(t *testing.T) {
+	r := newRig(t)
+	path := c.setup(r)
+	holder, err := r.service.ResolveHolder(r.repo.Dir(), c.branch)
+	requireNoError(t, err)
+	requireEqual(t, holder, checkout.Holder{Kind: c.want, Path: path})
+}
+
+func TestResolveHolder(t *testing.T) {
+	cases := []holderCase{
+		{name: "nobody holds it", branch: "free", setup: func(*rig) string { return "" }, want: checkout.Free},
+		{name: "the main checkout holds it", branch: mainBranch, setup: func(r *rig) string { return r.repo.Dir() }, want: checkout.HeldByHome},
+		{name: "a worktree under a managed root", branch: featBranch, setup: func(r *rig) string {
+			r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("wt"))
+			return r.path("wt")
+		}, want: checkout.HeldByManaged},
+		{name: "a checkout outside every root", branch: featBranch, setup: func(r *rig) string {
+			outside := filepath.Join(t.TempDir(), "outside")
+			r.git("worktree", "add", "--quiet", "-b", featBranch, outside)
+			return outside
+		}, want: checkout.HeldByExternal},
+		{name: "a sibling of a root is not under it", branch: featBranch, setup: func(r *rig) string {
+			sibling := r.root + "-sibling"
+			t.Cleanup(func() { _ = os.RemoveAll(sibling) })
+			r.git("worktree", "add", "--quiet", "-b", featBranch, sibling)
+			return sibling
+		}, want: checkout.HeldByExternal},
+		{name: "a gone worktree is pruned first", branch: featBranch, setup: func(r *rig) string {
+			r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("gone"))
+			requireNoError(t, os.RemoveAll(r.path("gone")))
+			return ""
+		}, want: checkout.Free},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestResolveHolderReportsAFailingListing(t *testing.T) {
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
+		if req.Args[1] == "list" {
+			return failReply(128, "fatal: broken")
+		}
+		return okReply("")
+	}}
+	_, err := worktree.New(runner, &recorder{}, noRoots).ResolveHolder("/repo", "x")
+	requireKind[*fault.GitError](t, err)
+}
+
+func TestResolveHolderKeepsGoingWhenThePruneFails(t *testing.T) {
+	log := &recorder{}
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
+		if req.Args[1] == "prune" {
+			return failReply(128, "fatal: no prune")
+		}
+		return okReply("")
+	}}
+	holder, err := worktree.New(runner, log, noRoots).ResolveHolder("/repo", "x")
+	requireNoError(t, err)
+	requireEqual(t, holder.Kind, checkout.Free)
+	requireEqual(t, log.mentions("prune dead worktree registrations"), true)
+}
+
+func (r *rig) advanceOrigin(message string) {
+	r.t.Helper()
+	other := filepath.Join(r.t.TempDir(), "other")
+	r.git("clone", "--quiet", r.origin, other)
+	r.git("-C", other, "commit", "--quiet", "--allow-empty", "-m", message)
+	r.git("-C", other, "push", "--quiet", "origin", mainBranch)
+}
+
+func TestParentStartOnALocalOnlyBranchIsTheBranch(t *testing.T) {
+	r := newRig(t)
+	r.git("branch", "dev")
+	requireEqual(t, r.service.ParentStart(r.repo.Dir(), checkout.Parent{Branch: "dev"}), "dev")
+}
+
+func TestParentStartOnAnOriginBranchIsTheFreshOriginTip(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.advanceOrigin("moved on")
+	got := r.service.ParentStart(r.repo.Dir(), checkout.Parent{Branch: mainBranch})
+	requireEqual(t, got, r.git("rev-parse", "origin/main"))
+	requireEqual(t, got == r.git("rev-parse", mainBranch), false)
+}
+
+func TestParentStartOfADetachedParentIsItsHead(t *testing.T) {
+	r := newRig(t)
+	requireEqual(
+		t,
+		r.service.ParentStart(r.repo.Dir(), checkout.Parent{Worktree: r.repo.Dir()}),
+		r.git("rev-parse", "HEAD"),
+	)
+}
+
+func TestParentStartWithNothingToStartFromIsEmpty(t *testing.T) {
+	r := newRig(t)
+	requireEqual(t, r.service.ParentStart(r.repo.Dir(), checkout.Parent{}), "")
+}
+
+type startFallbackCase struct {
+	name     string
+	failing  string
+	wantWarn string
+}
+
+func (c startFallbackCase) run(t *testing.T) {
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
+		if req.Args[0] == c.failing {
+			return failReply(128, "fatal: boom")
+		}
+		return okReply("origin-tip\n")
+	}}
+	log := &recorder{}
+	got := worktree.New(runner, log, noRoots).ParentStart("/repo", checkout.Parent{Branch: "dev"})
+	requireEqual(t, got, "dev")
+	requireEqual(t, log.mentions(c.wantWarn), true)
+}
+
+func TestParentStartFallsBackToTheLocalBranch(t *testing.T) {
+	cases := []startFallbackCase{
+		{name: "fetch fails", failing: "fetch", wantWarn: "could not fetch parent from origin"},
+		{name: "origin ref is unresolved", failing: "rev-parse", wantWarn: "origin parent ref unresolved"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestParentStartFetchesTheParentBeforeResolvingIt(t *testing.T) {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
+		return okReply("origin-tip\n")
+	}}
+	got := worktree.New(runner, &recorder{}, noRoots).ParentStart("/repo", checkout.Parent{Branch: "dev"})
+	requireEqual(t, got, "origin-tip")
+	requireEqual(t, runner.subcommands(), []string{
+		"ls-remote --heads origin dev",
+		"fetch origin dev",
+		"rev-parse --verify --quiet origin/dev",
+	})
+	requireEqual(t, runner.requests[0].Timeout, port.TimeoutRemoteCheck)
+	requireEqual(t, runner.requests[1].Timeout, port.TimeoutFetch)
+}
+
+func TestDetachThenSwitchBack(t *testing.T) {
+	r := newRig(t)
+	requireNoError(t, r.service.Detach(r.repo.Dir()))
+	requireEqual(t, r.branchOf(r.repo.Dir()), "HEAD")
+	requireNoError(t, r.service.Switch(r.repo.Dir(), mainBranch))
+	requireEqual(t, r.branchOf(r.repo.Dir()), mainBranch)
+}
+
+func TestSwitchToAMissingBranchFails(t *testing.T) {
+	r := newRig(t)
+	requireErrorContains(t, r.service.Switch(r.repo.Dir(), "nope"), "switch: exit")
+}
+
+func TestDetachOutsideARepositoryFails(t *testing.T) {
+	r := newRig(t)
+	requireErrorContains(t, r.service.Detach(t.TempDir()), "switch --detach: exit")
+}
+
+type reattachCase struct {
+	name       string
+	prepare    func(r *rig)
+	branch     string
+	wantBranch string
+}
+
+func (c reattachCase) run(t *testing.T) {
+	r := newRig(t)
+	c.prepare(r)
+	r.service.ReattachMain(r.repo.Dir(), c.branch)
+	requireEqual(t, r.branchOf(r.repo.Dir()), c.wantBranch)
+}
+
+func TestReattachMain(t *testing.T) {
+	cases := []reattachCase{
+		{
+			name:       "a main checkout detached at the branch tip is switched back",
+			prepare:    func(r *rig) { r.git("switch", "--quiet", "--detach") },
+			branch:     mainBranch,
+			wantBranch: mainBranch,
+		},
+		{
+			name:       "a main checkout on a branch is left alone",
+			prepare:    func(r *rig) { r.git("switch", "--quiet", "-c", "other") },
+			branch:     mainBranch,
+			wantBranch: "other",
+		},
+		{
+			name: "a main checkout detached elsewhere is left alone",
+			prepare: func(r *rig) {
+				r.git("switch", "--quiet", "--detach")
+				r.commit("moved")
+			},
+			branch:     mainBranch,
+			wantBranch: "HEAD",
+		},
+		{
+			name:       "a branch that does not exist is ignored",
+			prepare:    func(r *rig) { r.git("switch", "--quiet", "--detach") },
+			branch:     "gone",
+			wantBranch: "HEAD",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestReattachMainOutsideARepositoryDoesNothing(t *testing.T) {
+	r := newRig(t)
+	r.service.ReattachMain(t.TempDir(), mainBranch)
+	requireEqual(t, r.log.messages, []string(nil))
 }

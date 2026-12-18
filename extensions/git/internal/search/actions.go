@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/search/internal/hunk"
 )
 
 const ActionSearch = "git.review-search"
@@ -26,7 +27,7 @@ func (a *actions) search(
 	result guest.ActionResult,
 	err error,
 ) {
-	var req request
+	var req hunk.Request
 	if err = guest.DecodeValues(call, values, &req); err != nil {
 		return guest.ActionResult{}, err
 	}
@@ -34,7 +35,7 @@ func (a *actions) search(
 	if err != nil {
 		return guest.ActionResult{}, guestError(err)
 	}
-	opts := Options{Regex: req.Regex, CaseSensitive: req.CaseSensitive, Limit: req.Limit}
+	opts := hunk.Options{Regex: req.Regex, CaseSensitive: req.CaseSensitive, Limit: req.Limit}
 	hits, truncated, err := a.reader.Search(call.CWD, ref, req.Query, opts)
 	if err != nil {
 		return guest.ActionResult{}, guestError(err)

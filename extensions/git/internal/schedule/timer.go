@@ -12,11 +12,11 @@ func (s *Service) Timer(
 ) error {
 	switch id {
 	case TimerForgePoll:
-		return s.pollForge(space)
+		return s.pulls.PollForge(space)
 	case TimerPRSweep:
-		return s.sweepPulls(space)
+		return s.pulls.SweepPulls(space)
 	case TimerOriginSync:
-		return s.fetchOrigin(space)
+		return s.FetchOrigin(space)
 	default:
 		return UnknownTimerError{ID: id}
 	}

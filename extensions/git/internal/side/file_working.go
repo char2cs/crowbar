@@ -3,16 +3,19 @@ package side
 import (
 	"fmt"
 	pathpkg "path"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/internal/source"
 )
 
 type FileWorking struct {
-	git   Git
-	files Files
+	git   source.Git
+	files source.Files
 }
 
 func NewFileWorking(
-	git Git,
-	files Files,
+	git source.Git,
+	files source.Files,
 ) *FileWorking {
 	return &FileWorking{git: git, files: files}
 }
@@ -25,7 +28,7 @@ func (w *FileWorking) Read(
 	present bool,
 	err error,
 ) {
-	present, err = inspect(w.git, dir, path)
+	present, err = source.Inspect(w.git, dir, path)
 	if err != nil || !present {
 		return "", false, err
 	}
@@ -34,7 +37,7 @@ func (w *FileWorking) Read(
 		return "", false, fmt.Errorf("side: read %s: %w", path, err)
 	}
 	if len(data) > MaxBytes {
-		return "", false, TooLargeError{Path: path}
+		return "", false, fault.TooLargeError{Path: path}
 	}
 	return string(data), true, nil
 }

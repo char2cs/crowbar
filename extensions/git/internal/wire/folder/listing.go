@@ -3,13 +3,14 @@ package folder
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
 
 type Listing struct {
-	index Index
+	index store.Index
 }
 
-func NewListing(index Index) Listing {
+func NewListing(index store.Index) Listing {
 	return Listing{index: index}
 }
 

@@ -4,17 +4,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/space"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/thread"
 )
 
 type Ports struct {
-	Spaces     Spaces
+	Spaces     space.Spaces
 	Listing    folder.Listing
 	Upserts    folder.Upserts
 	Allocator  repoimport.Allocator
 	Icons      repoimport.Icons
-	Threads    Threads
-	Git        Runner
-	Worktrees  Lister
+	Threads    thread.Threads
+	Git        repo.Runner
+	Worktrees  repo.Lister
 	Branches   repoimport.Branches
 	Checkouts  repoimport.Checkouts
 	Forge      repoimport.Forge

@@ -4,14 +4,22 @@ import (
 	"reflect"
 	"testing"
 
+	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/file"
+	"go.bytecodealliance.org/cm"
 )
 
 var (
-	_ wire.Index  = (*hostfolder.Port)(nil)
+	_ badge.Index = (*hostfolder.Port)(nil)
 	_ wire.Pusher = (*hostfolder.Port)(nil)
 )
 
@@ -56,7 +64,7 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 	if err := ignore.New(deps).Sync("space", checkout); err == nil {
 		t.Fatal("sync of a checkout whose directory is missing succeeded")
 	}
-	deps.Files = wire.NewFiles(disk{})
+	deps.Files = file.NewFiles(disk{})
 	if err := ignore.New(deps).Sync("space", checkout); err != nil {
 		t.Fatalf("sync: %v", err)
 	}
@@ -65,3 +73,90 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 		t.Fatalf("pushed = %+v, want %+v", source.pushed, want)
 	}
 }
+
+func repoFolders() *folders {
+	return &folders{listed: []hostfolder.Folder{{ID: "f1", Spec: hostfolder.Spec{Key: "repo:/r"}}}}
+}
+
+type disk struct {
+	content []byte
+	entries []hostfs.Entry
+	failure error
+}
+
+func (d disk) Read(
+	path string,
+	offset uint64,
+	length uint32,
+) (
+	data []byte,
+	err error,
+) {
+	return d.content, d.failure
+}
+
+func (d disk) ReadFile(path string) (
+	content []byte,
+	err error,
+) {
+	return d.content, d.failure
+}
+
+func (d disk) ReadDir(path string) (
+	entries []hostfs.Entry,
+	err error,
+) {
+	return d.entries, d.failure
+}
+
+func (d disk) Stat(path string) (
+	entry cli.Entry,
+	err error,
+) {
+	return cli.Entry{}, d.failure
+}
+
+func (d disk) Remove(path string) error {
+	return d.failure
+}
+
+type screen struct {
+	sets    []shown
+	clears  []shown
+	failure *types.Error
+}
+
+func (s *screen) imports() decoration.Imports {
+	return decoration.Imports{
+		Set: func(
+			target witdecorations.Target,
+			surface string,
+			items cm.List[witdecorations.Decoration],
+		) outcome {
+			s.sets = append(s.sets, shown{target: target, surface: surface, items: items.Slice()})
+			return s.settle()
+		},
+		Clear: func(
+			target witdecorations.Target,
+			surface string,
+		) outcome {
+			s.clears = append(s.clears, shown{target: target, surface: surface})
+			return s.settle()
+		},
+	}
+}
+
+func (s *screen) settle() outcome {
+	if s.failure != nil {
+		return cm.Err[outcome](*s.failure)
+	}
+	return cm.OK[outcome](struct{}{})
+}
+
+type shown struct {
+	target  witdecorations.Target
+	surface string
+	items   []witdecorations.Decoration
+}
+
+type outcome = cm.Result[witdecorations.Error, struct{}, witdecorations.Error]

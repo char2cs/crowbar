@@ -1,0 +1,40 @@
+package row
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+)
+
+type keys struct {
+	parse    func(key string) (owner branchout.Owner, found bool)
+	worktree func(root string, path string) string
+}
+
+func OwnerKeys() branchout.Keys {
+	return keys{parse: ownerOf, worktree: folder.WorktreeKey}
+}
+
+func (k keys) Parse(key string) (
+	owner branchout.Owner,
+	found bool,
+) {
+	return k.parse(key)
+}
+
+func (k keys) Worktree(
+	root string,
+	path string,
+) string {
+	return k.worktree(root, path)
+}
+
+func ownerOf(key string) (
+	owner branchout.Owner,
+	found bool,
+) {
+	parsed, found := folder.ParseKey(key)
+	if !found {
+		return branchout.Owner{}, false
+	}
+	return branchout.Owner{Kind: branchout.Kind(parsed.Kind), Root: parsed.Root, Path: parsed.Path}, true
+}

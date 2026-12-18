@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/search/internal/hunk"
 )
 
 const (
@@ -34,9 +35,9 @@ func (r *Reader) Search(
 	dir string,
 	ref string,
 	query string,
-	opts Options,
+	opts hunk.Options,
 ) (
-	hits []Hit,
+	hits []hunk.Hit,
 	truncated bool,
 	err error,
 ) {
@@ -54,15 +55,15 @@ func (r *Reader) Search(
 	if err != nil {
 		return nil, false, fmt.Errorf("%s: %w", searchFailure, err)
 	}
-	parsed := &scan{match: match, limit: opts.Limit}
-	parsed.run(out.Stdout)
-	if parsed.truncated {
-		return parsed.hits, true, nil
+	parsed := &hunk.Scan{Match: match, Limit: opts.Limit}
+	parsed.Run(out.Stdout)
+	if parsed.Truncated {
+		return parsed.Hits, true, nil
 	}
 	if err = cli.RequireSuccess(searchFailure, out); err != nil {
 		return nil, false, err
 	}
-	return parsed.hits, false, nil
+	return parsed.Hits, false, nil
 }
 
 func checkRef(ref string) error {
@@ -79,7 +80,7 @@ const caseInsensitive = "(?i)"
 
 func newMatcher(
 	query string,
-	opts Options,
+	opts hunk.Options,
 ) (
 	match func(string) bool,
 	err error,

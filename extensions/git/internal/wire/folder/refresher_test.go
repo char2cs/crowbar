@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/refresh"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -95,7 +96,7 @@ func (r *recorder) refresher(
 	source *folders,
 	entries []worktree.Entry,
 ) wire.Refresher {
-	return wire.NewRefresher(wire.Refreshing{
+	return wire.NewRefresher(refresh.Refreshing{
 		Index:       source,
 		Lister:      lister{entries: entries},
 		Statuses:    r,

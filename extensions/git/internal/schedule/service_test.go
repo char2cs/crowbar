@@ -7,6 +7,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
 )
 
 const space = "space-1"
@@ -19,14 +24,14 @@ type reparent struct {
 }
 
 type folders struct {
-	listed     []schedule.Folder
+	listed     []row.Folder
 	listErr    error
 	reparented []reparent
 	moveErr    error
 }
 
 func (f *folders) List(string) (
-	[]schedule.Folder,
+	[]row.Folder,
 	error,
 ) {
 	return slices.Clone(f.listed), f.listErr
@@ -43,7 +48,7 @@ func (f *folders) Reparent(
 
 type threads struct {
 	inFolder map[string][]string
-	known    map[string]schedule.Thread
+	known    map[string]chat.Thread
 	err      error
 }
 
@@ -55,14 +60,14 @@ func (t *threads) List(folder string) (
 }
 
 func (t *threads) Get(id string) (
-	schedule.Thread,
+	chat.Thread,
 	error,
 ) {
 	return t.known[id], t.err
 }
 
 type forge struct {
-	pulls map[string]*schedule.PullRequest
+	pulls map[string]*pr.PullRequest
 	asked []string
 	err   error
 }
@@ -71,7 +76,7 @@ func (f *forge) PollOnView(
 	cwd string,
 	branch string,
 ) (
-	*schedule.PullRequest,
+	*pr.PullRequest,
 	error,
 ) {
 	f.asked = append(f.asked, cwd+"@"+branch)
@@ -103,7 +108,7 @@ func (v *vcs) FastForward(
 
 type pulled struct {
 	folder string
-	pull   schedule.Pull
+	pull   pr.Pull
 }
 
 type placed struct {
@@ -130,7 +135,7 @@ func (c *chips) Set(
 func (c *chips) Pull(
 	_ string,
 	folder string,
-	pull schedule.Pull,
+	pull pr.Pull,
 ) error {
 	c.pulls = append(c.pulls, pulled{folder: folder, pull: pull})
 	return c.err
@@ -142,23 +147,23 @@ func (c *chips) Release(thread string) error {
 }
 
 type decorations struct {
-	shown   map[string][]schedule.Decoration
-	cleared []schedule.Target
+	shown   map[string][]badge.Decoration
+	cleared []row.Target
 	err     error
 }
 
 func (d *decorations) Get(
-	target schedule.Target,
+	target row.Target,
 	_ string,
-) []schedule.Decoration {
+) []badge.Decoration {
 	return d.shown[target.ID]
 }
 
 func (d *decorations) Clear(
-	target schedule.Target,
+	target row.Target,
 	surface string,
 ) error {
-	d.cleared = append(d.cleared, schedule.Target{Kind: target.Kind, ID: target.ID, Path: target.Path + "#" + surface})
+	d.cleared = append(d.cleared, row.Target{Kind: target.Kind, ID: target.ID, Path: target.Path + "#" + surface})
 	return d.err
 }
 
@@ -231,14 +236,14 @@ type world struct {
 	logger      *logger
 }
 
-func newWorld(listed ...schedule.Folder) *world {
+func newWorld(listed ...row.Folder) *world {
 	return &world{
 		folders:     &folders{listed: listed},
-		threads:     &threads{inFolder: map[string][]string{}, known: map[string]schedule.Thread{}},
-		forge:       &forge{pulls: map[string]*schedule.PullRequest{}},
+		threads:     &threads{inFolder: map[string][]string{}, known: map[string]chat.Thread{}},
+		forge:       &forge{pulls: map[string]*pr.PullRequest{}},
 		vcs:         &vcs{},
 		chips:       &chips{},
-		decorations: &decorations{shown: map[string][]schedule.Decoration{}},
+		decorations: &decorations{shown: map[string][]badge.Decoration{}},
 		marked:      &marked{recorded: map[string][]string{}},
 		storage:     &storage{},
 		logger:      &logger{},
@@ -246,7 +251,7 @@ func newWorld(listed ...schedule.Folder) *world {
 }
 
 func (w *world) service() *schedule.Service {
-	return schedule.New(schedule.Deps{
+	return schedule.New(port.Deps{
 		Folders:     w.folders,
 		Threads:     w.threads,
 		Forge:       w.forge,
@@ -262,11 +267,11 @@ func (w *world) service() *schedule.Service {
 func worktree(
 	key string,
 	branch string,
-) schedule.Folder {
-	return schedule.Folder{
+) row.Folder {
+	return row.Folder{
 		ID:     "id-" + key,
 		Key:    key,
-		Kind:   schedule.KindWorktree,
+		Kind:   row.KindWorktree,
 		Root:   "/repo",
 		Path:   "/wt/" + key,
 		Branch: branch,
@@ -274,23 +279,23 @@ func worktree(
 }
 
 func under(
-	folder schedule.Folder,
+	folder row.Folder,
 	parent string,
-) schedule.Folder {
+) row.Folder {
 	folder.Parent = parent
 	return folder
 }
 
-func chipShowing(icon string) []schedule.Decoration {
+func chipShowing(icon string) []badge.Decoration {
 	action := "git.openReview"
-	return []schedule.Decoration{{Chip: &schedule.Chip{Icon: &icon, Action: &action}}}
+	return []badge.Decoration{{Chip: &pr.Chip{Icon: &icon, Action: &action}}}
 }
 
-func openPullChip() []schedule.Decoration {
+func openPullChip() []badge.Decoration {
 	return chipShowing("git-pull-request")
 }
 
-func mergedPullChip() []schedule.Decoration {
+func mergedPullChip() []badge.Decoration {
 	return chipShowing("git-merge")
 }
 

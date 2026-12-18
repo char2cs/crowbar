@@ -9,6 +9,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/render"
 )
 
 const (
@@ -21,12 +26,12 @@ type storageAdapter struct {
 }
 
 func (a storageAdapter) Get(key string) (
-	entry review.Entry,
+	entry record.Entry,
 	found bool,
 	err error,
 ) {
 	stored, found, err := a.storage.Get(key)
-	return review.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
+	return record.Entry{Value: stored.Value, Revision: stored.Revision}, found, err
 }
 
 func (a storageAdapter) List(prefix string) (
@@ -60,7 +65,7 @@ func asConflict(err error) error {
 	if failure.Kind != fake.KindConflict {
 		return err
 	}
-	return review.ConflictError{Revision: failure.Revision}
+	return fault.ConflictError{Revision: failure.Revision}
 }
 
 type callsAdapter struct {
@@ -73,7 +78,7 @@ func (a callsAdapter) List(topic string) []string {
 
 func (a callsAdapter) Complete(
 	waitID string,
-	value review.ToolResult,
+	value render.ToolResult,
 ) error {
 	return a.calls.Complete(waitID, fake.ToolResult{Text: value.Text})
 }
@@ -116,7 +121,7 @@ func newRig(t *testing.T) *rig {
 	t.Helper()
 	host := fake.NewHost(t.TempDir())
 	avatars := &scriptedAvatars{urls: map[string]string{}, failing: map[string]bool{}}
-	service := review.New(review.Deps{
+	service := review.New(port.Deps{
 		Reader:  storageAdapter{storage: host.Storage},
 		Writer:  storageAdapter{storage: host.Storage},
 		Events:  host.Events,
@@ -131,8 +136,8 @@ func newRig(t *testing.T) *rig {
 func (r *rig) post(
 	t *testing.T,
 	owner string,
-	in review.PostInput,
-) review.Thread {
+	in discussion.PostInput,
+) discussion.Thread {
 	t.Helper()
 	thread, err := r.service.Post(owner, in)
 	requireNoError(t, err)
@@ -210,24 +215,24 @@ func errOnly[T any](
 	return err
 }
 
-func userComment(body string) review.Comment {
-	return review.Comment{Author: "ana", Body: body}
+func userComment(body string) discussion.Comment {
+	return discussion.Comment{Author: "ana", Body: body}
 }
 
-func agentComment(body string) review.Comment {
-	return review.Comment{Author: "claude", IsAgent: true, ProviderID: "claude", ChatID: "c1", Body: body}
+func agentComment(body string) discussion.Comment {
+	return discussion.Comment{Author: "claude", IsAgent: true, ProviderID: "claude", ChatID: "c1", Body: body}
 }
 
-func lineComment(body string) review.PostInput {
-	return review.PostInput{
+func lineComment(body string) discussion.PostInput {
+	return discussion.PostInput{
 		Comment:    userComment(body),
 		FilePath:   "a.go",
 		LineNumber: 3,
-		Side:       review.SideRight,
+		Side:       discussion.SideRight,
 	}
 }
 
-func bodies(thread review.Thread) (out []string) {
+func bodies(thread discussion.Thread) (out []string) {
 	for _, message := range thread.Messages {
 		out = append(out, message.Body)
 	}
@@ -241,7 +246,7 @@ type ownerlessCase struct {
 
 func (c ownerlessCase) run(t *testing.T) {
 	r := newRig(t)
-	requireKind[review.InvalidError](t, c.call(r))
+	requireKind[fault.InvalidError](t, c.call(r))
 }
 
 func TestOperationsWithoutAnOwnerKeyAreInvalid(t *testing.T) {
@@ -260,19 +265,19 @@ func TestOperationsWithoutAnOwnerKeyAreInvalid(t *testing.T) {
 
 func TestPostStoresAnOpenThreadWithItsRootMessage(t *testing.T) {
 	r := newRig(t)
-	posted := r.post(t, ownerOne, review.PostInput{
+	posted := r.post(t, ownerOne, discussion.PostInput{
 		Comment:    agentComment("finding"),
 		FilePath:   "a.go",
 		LineNumber: 5,
 		StartLine:  2,
 		EndLine:    5,
-		Side:       review.SideLeft,
+		Side:       discussion.SideLeft,
 	})
 	listed, err := r.service.List(ownerOne)
 	requireNoError(t, err)
-	requireEqual(t, listed, []review.Thread{posted})
-	requireEqual(t, posted.Status, review.StatusOpen)
-	requireEqual(t, posted.Side, review.SideLeft)
+	requireEqual(t, listed, []discussion.Thread{posted})
+	requireEqual(t, posted.Status, discussion.StatusOpen)
+	requireEqual(t, posted.Side, discussion.SideLeft)
 	requireEqual(t, posted.Messages[0].ProviderID, "claude")
 	requireEqual(t, posted.Messages[0].ChatID, "c1")
 	requireEqual(t, posted.Messages[0].IsAgent, true)
@@ -285,17 +290,17 @@ func TestDeleteThread(t *testing.T) {
 	requireNoError(t, r.service.DeleteThread(ownerOne, first.ID))
 	listed, err := r.service.List(ownerOne)
 	requireNoError(t, err)
-	requireEqual(t, listed, []review.Thread{second})
-	requireKind[review.NotFoundError](t, r.service.DeleteThread(ownerOne, first.ID))
+	requireEqual(t, listed, []discussion.Thread{second})
+	requireKind[fault.NotFoundError](t, r.service.DeleteThread(ownerOne, first.ID))
 }
 
 type outcome struct {
-	thread review.Thread
+	thread discussion.Thread
 	err    error
 }
 
 func outcomeOf(
-	thread review.Thread,
+	thread discussion.Thread,
 	err error,
 ) outcome {
 	return outcome{thread: thread, err: err}

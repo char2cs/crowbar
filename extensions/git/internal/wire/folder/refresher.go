@@ -11,13 +11,14 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/refresh"
 )
 
 type Refresher struct {
-	refreshing Refreshing
+	refreshing refresh.Refreshing
 }
 
-func NewRefresher(refreshing Refreshing) Refresher {
+func NewRefresher(refreshing refresh.Refreshing) Refresher {
 	return Refresher{refreshing: refreshing}
 }
 
@@ -30,19 +31,19 @@ func (r Refresher) Refresh(
 	if !owned || !placed {
 		return nil
 	}
-	at := target{space: space, stored: stored, owner: owner, path: *stored.Spec.Path}
+	at := refresh.Target{Space: space, Stored: stored, Owner: owner, Path: *stored.Spec.Path}
 	return errors.Join(r.decorate(at), r.sync(at), r.present(at))
 }
 
-func (r Refresher) decorate(at target) error {
-	listed, err := r.refreshing.Index.List(at.space)
+func (r Refresher) decorate(at refresh.Target) error {
+	listed, err := r.refreshing.Index.List(at.Space)
 	if err != nil {
-		return fmt.Errorf("folder: list %s: %w", at.space, err)
+		return fmt.Errorf("folder: list %s: %w", at.Space, err)
 	}
 	place := r.placeOf(at, listed)
-	snap, err := r.refreshing.Statuses.Read(at.path, place.Parent)
+	snap, err := r.refreshing.Statuses.Read(at.Path, place.Parent)
 	if err != nil {
-		return fmt.Errorf("folder: status %s: %w", at.path, err)
+		return fmt.Errorf("folder: status %s: %w", at.Path, err)
 	}
 	place.Branch = snap.Branch
 	threads, err := r.threadsOf(at, listed)
@@ -50,44 +51,44 @@ func (r Refresher) decorate(at target) error {
 		return err
 	}
 	checkout := decorate.Checkout{
-		Space:   at.space,
-		Folder:  at.stored.ID,
-		Path:    at.path,
+		Space:   at.Space,
+		Folder:  at.Stored.ID,
+		Path:    at.Path,
 		Place:   place,
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
-		Pull:    r.pullOf(at.path, snap.Branch),
+		Pull:    r.pullOf(at.Path, snap.Branch),
 		Entries: entriesOf(snap),
 	}
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
-		return fmt.Errorf("folder: decorate %s: %w", at.stored.Spec.Key, err)
+		return fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
 	}
 	return nil
 }
 
-func (r Refresher) sync(at target) error {
-	if at.owner.Kind == folder.KindPlaceholder {
+func (r Refresher) sync(at refresh.Target) error {
+	if at.Owner.Kind == folder.KindPlaceholder {
 		return nil
 	}
 	checkout := ignore.Checkout{
-		Key:      at.stored.Spec.Key,
-		Root:     at.path,
+		Key:      at.Stored.Spec.Key,
+		Root:     at.Path,
 		Kind:     ignore.KindWorktree,
-		BadgeKey: folder.RepoKey(at.owner.Root),
+		BadgeKey: folder.RepoKey(at.Owner.Root),
 	}
-	if at.owner.Kind == folder.KindRepo {
+	if at.Owner.Kind == folder.KindRepo {
 		checkout.Kind = ignore.KindRepo
 	}
-	if err := r.refreshing.Ignores.Sync(at.space, checkout); err != nil {
-		return fmt.Errorf("folder: sync ignores %s: %w", at.stored.Spec.Key, err)
+	if err := r.refreshing.Ignores.Sync(at.Space, checkout); err != nil {
+		return fmt.Errorf("folder: sync ignores %s: %w", at.Stored.Spec.Key, err)
 	}
 	return nil
 }
 
-func (r Refresher) present(at target) error {
-	presented := lock.Folder{ID: at.stored.ID, Owner: at.stored.Spec.Key, Kind: lock.Kind(at.owner.Kind)}
+func (r Refresher) present(at refresh.Target) error {
+	presented := lock.Folder{ID: at.Stored.ID, Owner: at.Stored.Spec.Key, Kind: lock.Kind(at.Owner.Kind)}
 	if err := r.refreshing.Locks.SyncUnprotected(presented); err != nil {
-		return fmt.Errorf("folder: sync lock %s: %w", at.stored.Spec.Key, err)
+		return fmt.Errorf("folder: sync lock %s: %w", at.Stored.Spec.Key, err)
 	}
 	return nil
 }
@@ -112,13 +113,13 @@ func (r Refresher) pullOf(
 }
 
 func (r Refresher) threadsOf(
-	at target,
+	at refresh.Target,
 	listed []hostfolder.Folder,
 ) (
 	ids []string,
 	err error,
 ) {
-	for _, key := range userKeysUnder(listed, at.stored.Spec.Key) {
+	for _, key := range userKeysUnder(listed, at.Stored.Spec.Key) {
 		threads, listErr := r.refreshing.Threads.List(key)
 		if listErr != nil {
 			return nil, fmt.Errorf("folder: threads %s: %w", key, listErr)
@@ -168,15 +169,15 @@ func userChildren(
 }
 
 func (r Refresher) placeOf(
-	at target,
+	at refresh.Target,
 	listed []hostfolder.Folder,
 ) (place decorate.Place) {
-	if repo, found := find(listed, folder.RepoKey(at.owner.Root)); found {
+	if repo, found := find(listed, folder.RepoKey(at.Owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
-	if at.stored.Spec.Parent != nil {
-		place.Parent = r.branchOf(listed, *at.stored.Spec.Parent)
+	if at.Stored.Spec.Parent != nil {
+		place.Parent = r.branchOf(listed, *at.Stored.Spec.Parent)
 	}
 	return place
 }

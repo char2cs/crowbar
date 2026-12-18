@@ -8,6 +8,10 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
 )
 
 var errPort = errors.New("port down")
@@ -35,19 +39,19 @@ func (fakeBranch) SetBranchName(
 }
 
 type fakeThreads struct {
-	threads   []tool.Thread
+	threads   []thread.Thread
 	listErr   error
 	owner     string
-	posted    []tool.Posting
-	replied   []tool.Comment
+	posted    []thread.Posting
+	replied   []thread.Comment
 	repliedTo []string
 	resolved  []string
-	stored    tool.Thread
+	stored    thread.Thread
 	writeErr  error
 }
 
 func (f *fakeThreads) List(owner string) (
-	threads []tool.Thread,
+	threads []thread.Thread,
 	err error,
 ) {
 	f.owner = owner
@@ -56,9 +60,9 @@ func (f *fakeThreads) List(owner string) (
 
 func (f *fakeThreads) Post(
 	owner string,
-	in tool.Posting,
+	in thread.Posting,
 ) (
-	thread tool.Thread,
+	thread thread.Thread,
 	err error,
 ) {
 	f.owner = owner
@@ -69,7 +73,7 @@ func (f *fakeThreads) Post(
 func (f *fakeThreads) Reply(
 	owner string,
 	id string,
-	in tool.Comment,
+	in thread.Comment,
 ) error {
 	f.owner = owner
 	f.repliedTo = append(f.repliedTo, id)
@@ -87,13 +91,13 @@ func (f *fakeThreads) Resolve(
 }
 
 type fakeScopes struct {
-	scope tool.Scope
+	scope filescope.Scope
 	err   error
 	owner string
 }
 
 func (f *fakeScopes) Scope(owner string) (
-	scope tool.Scope,
+	scope filescope.Scope,
 	err error,
 ) {
 	f.owner = owner
@@ -137,7 +141,7 @@ func newRig() (built *rig) {
 		scopes:  &fakeScopes{},
 		pending: &fakePending{id: "git/w-1"},
 	}
-	service := tool.New(tool.Deps{
+	service := tool.New(port.Deps{
 		BranchOut: fakeBranch{},
 		Rename:    fakeBranch{},
 		Reader:    built.threads,
@@ -225,11 +229,11 @@ func TestToolsRoutesEveryToolAndRefusesUnknown(t *testing.T) {
 		args string
 		want string
 	}{
-		{tool.NameBranchOut, `{"name":"x"}`, `out:{"name":"x"}`},
-		{tool.NameSetBranch, `{"name":"y"}`, `name:{"name":"y"}`},
-		{tool.NameList, `{}`, "No review threads."},
-		{tool.NameResolve, `{"threadId":"t1"}`, "Resolved review thread t1."},
-		{tool.NameReply, `{"threadId":"t1","body":"ok"}`, "Replied to review thread t1."},
+		{invoke.NameBranchOut, `{"name":"x"}`, `out:{"name":"x"}`},
+		{invoke.NameSetBranch, `{"name":"y"}`, `name:{"name":"y"}`},
+		{invoke.NameList, `{}`, "No review threads."},
+		{invoke.NameResolve, `{"threadId":"t1"}`, "Resolved review thread t1."},
+		{invoke.NameReply, `{"threadId":"t1","body":"ok"}`, "Replied to review thread t1."},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -237,18 +241,18 @@ func TestToolsRoutesEveryToolAndRefusesUnknown(t *testing.T) {
 		})
 	}
 	t.Run("get_review_scope", func(t *testing.T) {
-		contains(t, newRig().text(t, tool.NameScope, `{}`), "No changed files.")
+		contains(t, newRig().text(t, invoke.NameScope, `{}`), "No changed files.")
 	})
 	t.Run("wait_for_review_comments", func(t *testing.T) {
-		outcome, err := newRig().call(tool.NameWaitComments, `{}`)
+		outcome, err := newRig().call(invoke.NameWaitComments, `{}`)
 		equal(t, nil, err)
 		equal(t, "git/w-1", outcome.WaitID)
 	})
 	t.Run("post_review_comment", func(t *testing.T) {
 		built := newRig()
-		built.scopes.scope.Outline = []tool.FileOutline{{Path: "a.go", Hunks: []tool.Hunk{{NewStart: 1, NewLines: 3}}}}
-		built.threads.stored = tool.Thread{ID: "t9", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: tool.SideRight}
-		got := built.text(t, tool.NamePost, `{"filePath":"a.go","startLine":1,"endLine":2,"side":"right","body":"b"}`)
+		built.scopes.scope.Outline = []filescope.FileOutline{{Path: "a.go", Hunks: []filescope.Hunk{{NewStart: 1, NewLines: 3}}}}
+		built.threads.stored = thread.Thread{ID: "t9", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: thread.SideRight}
+		got := built.text(t, invoke.NamePost, `{"filePath":"a.go","startLine":1,"endLine":2,"side":"right","body":"b"}`)
 		equal(t, "Posted review comment t9 on a.go:1-2 (right side).", got)
 	})
 	t.Run("unknown", func(t *testing.T) {

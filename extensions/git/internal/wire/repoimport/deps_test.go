@@ -253,3 +253,75 @@ func TestImportThroughTheServiceStoresTheRepoWithItsOwningThread(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) { checkImport(t, tc) })
 	}
 }
+
+type spaceSource struct {
+	spaces []hostspace.Space
+}
+
+func (s spaceSource) Get(id string) (
+	space hostspace.Space,
+	err error,
+) {
+	for _, candidate := range s.spaces {
+		if candidate.ID == id {
+			return candidate, nil
+		}
+	}
+	return hostspace.Space{}, errBoom
+}
+
+func (s spaceSource) List() []hostspace.Space {
+	return s.spaces
+}
+
+type threadSource struct {
+	specs  []hostthread.Spec
+	err    error
+	listed []hostthread.Thread
+}
+
+func (s *threadSource) Create(spec hostthread.Spec) (
+	id string,
+	err error,
+) {
+	s.specs = append(s.specs, spec)
+	return "thread-1", s.err
+}
+
+func (s *threadSource) List(folder string) (
+	listed []hostthread.Thread,
+	err error,
+) {
+	return s.listed, s.err
+}
+
+type runner struct {
+	result cli.Result
+	err    error
+	calls  [][]string
+}
+
+func (r *runner) Run(
+	dir string,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	r.calls = append(r.calls, append([]string{dir}, args...))
+	return r.result, r.err
+}
+
+type lister struct {
+	entries []worktree.Entry
+	err     error
+}
+
+func (l lister) List(repo string) (
+	entries []worktree.Entry,
+	err error,
+) {
+	return l.entries, l.err
+}
+
+var errBoom = errors.New("boom")
