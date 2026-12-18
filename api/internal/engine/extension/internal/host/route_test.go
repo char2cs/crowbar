@@ -1,4 +1,4 @@
-package extension
+package host
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -77,12 +76,12 @@ func newEchoPool() (
 func TestRoutes(t *testing.T) {
 	tests := []struct {
 		name string
-		via  host.Route
+		via  Route
 	}{
-		{"call on the user lane", host.CallRoute(pool.User)},
-		{"call on the slot lane", host.CallRoute(pool.Slot)},
-		{"serve on the background lane", host.ServeRoute(pool.Background)},
-		{"coalesced background call", host.CoalesceRoute("folder-1")},
+		{"call on the user lane", CallRoute(pool.User)},
+		{"call on the slot lane", CallRoute(pool.Slot)},
+		{"serve on the background lane", ServeRoute(pool.Background)},
+		{"coalesced background call", CoalesceRoute("folder-1")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -141,10 +140,10 @@ func (o waitingOpener) Open(
 func TestRoutesRegisterTheBoundTraceForFailCall(t *testing.T) {
 	tests := []struct {
 		name string
-		via  host.Route
+		via  Route
 	}{
-		{"call", host.CallRoute(pool.User)},
-		{"serve", host.ServeRoute(pool.User)},
+		{"call", CallRoute(pool.User)},
+		{"serve", ServeRoute(pool.User)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { requireFailCallEndsRoute(t, tt.via) })
@@ -153,7 +152,7 @@ func TestRoutesRegisterTheBoundTraceForFailCall(t *testing.T) {
 
 func requireFailCallEndsRoute(
 	t *testing.T,
-	via host.Route,
+	via Route,
 ) {
 	t.Helper()
 	started := make(chan struct{}, 1)

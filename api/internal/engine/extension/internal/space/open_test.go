@@ -1,28 +1,27 @@
-package extension
+package space
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
 	"github.com/stretchr/testify/require"
 )
 
 func TestOpenSpaces(t *testing.T) {
 	tests := []struct {
 		name string
-		run  func(o *space.Set)
+		run  func(o *Set)
 		want []string
 	}{
-		{"starts empty", func(o *space.Set) {}, nil},
-		{"lists added spaces in order", func(o *space.Set) {
+		{"starts empty", func(o *Set) {}, nil},
+		{"lists added spaces in order", func(o *Set) {
 			o.Add("b")
 			o.Add("a")
 		}, []string{"a", "b"}},
-		{"adding twice keeps one", func(o *space.Set) {
+		{"adding twice keeps one", func(o *Set) {
 			o.Add("a")
 			o.Add("a")
 		}, []string{"a"}},
-		{"removes a closed space", func(o *space.Set) {
+		{"removes a closed space", func(o *Set) {
 			o.Add("a")
 			o.Add("b")
 			o.Remove("a")
@@ -30,7 +29,7 @@ func TestOpenSpaces(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			held := space.NewSet()
+			held := NewSet()
 			tt.run(held)
 
 			require.Equal(t, tt.want, held.List())

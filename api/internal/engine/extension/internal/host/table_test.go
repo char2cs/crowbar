@@ -1,4 +1,4 @@
-package extension
+package host
 
 import (
 	"context"
@@ -8,35 +8,34 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
 func echoHost(
 	t *testing.T,
-) *host.Host {
+) *Host {
 	t.Helper()
 	instances, _ := newEchoPool()
 	closeAfter(t, instances)
-	return &host.Host{Pool: instances}
+	return &Host{Pool: instances}
 }
 
 func TestHosts_Ensure(t *testing.T) {
 	failure := errors.New("cannot start")
 	tests := []struct {
 		name       string
-		build      func(t *testing.T, builds *int) func() (*host.Host, error)
+		build      func(t *testing.T, builds *int) func() (*Host, error)
 		wantErr    error
 		wantBuilds int
 	}{
 		{"builds a missing host once", func(
 			t *testing.T,
 			builds *int,
-		) func() (*host.Host, error) {
+		) func() (*Host, error) {
 			t.Helper()
 			return func() (
-				*host.Host,
+				*Host,
 				error,
 			) {
 				*builds++
@@ -46,10 +45,10 @@ func TestHosts_Ensure(t *testing.T) {
 		{"reports a host that cannot start and keeps none", func(
 			t *testing.T,
 			builds *int,
-		) func() (*host.Host, error) {
+		) func() (*Host, error) {
 			t.Helper()
 			return func() (
-				*host.Host,
+				*Host,
 				error,
 			) {
 				*builds++
@@ -59,7 +58,7 @@ func TestHosts_Ensure(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			held := host.NewTable()
+			held := NewTable()
 			builds := 0
 			build := tt.build(t, &builds)
 
@@ -74,9 +73,9 @@ func TestHosts_Ensure(t *testing.T) {
 }
 
 func TestHosts_Take(t *testing.T) {
-	held := host.NewTable()
+	held := NewTable()
 	_, err := held.Ensure("demo", func() (
-		*host.Host,
+		*Host,
 		error,
 	) {
 		return echoHost(t), nil
@@ -91,10 +90,10 @@ func TestHosts_Take(t *testing.T) {
 }
 
 func TestHosts_TakeAll(t *testing.T) {
-	held := host.NewTable()
+	held := NewTable()
 	for _, id := range []domain.ExtensionID{"one", "two"} {
 		_, err := held.Ensure(id, func() (
-			*host.Host,
+			*Host,
 			error,
 		) {
 			return echoHost(t), nil
@@ -109,10 +108,10 @@ func TestHosts_TakeAll(t *testing.T) {
 }
 
 func TestHosts_Usage(t *testing.T) {
-	held := host.NewTable()
+	held := NewTable()
 	running := echoHost(t)
 	_, err := held.Ensure("demo", func() (
-		*host.Host,
+		*Host,
 		error,
 	) {
 		return running, nil
@@ -131,9 +130,9 @@ func TestHosts_Usage(t *testing.T) {
 }
 
 func TestHosts_FailCall(t *testing.T) {
-	held := host.NewTable()
+	held := NewTable()
 	_, err := held.Ensure("demo", func() (
-		*host.Host,
+		*Host,
 		error,
 	) {
 		return echoHost(t), nil
