@@ -1,11 +1,13 @@
 package review_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"maps"
 	"slices"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 )
 
 func (r *rig) act(
@@ -36,7 +38,7 @@ func (r *rig) actValue(
 func decodedThread(
 	t *testing.T,
 	value string,
-) (thread review.Thread) {
+) (thread discussion.Thread) {
 	t.Helper()
 	requireNoError(t, guest.DecodeJSON([]byte(value), &thread))
 	return thread
@@ -66,9 +68,9 @@ func TestListIsEmptyWithoutThreadsAndThreadsAfterPost(t *testing.T) {
 	r := newRig(t)
 	requireEqual(t, r.actValue(review.ActionList, `{"workspace":"o1"}`), "[]")
 	posted := decodedThread(t, r.actValue(review.ActionPost, uiPost))
-	var listed []review.Thread
+	var listed []discussion.Thread
 	requireNoError(t, guest.DecodeJSON([]byte(r.actValue(review.ActionList, `{"workspace":"o1"}`)), &listed))
-	requireEqual(t, listed, []review.Thread{posted})
+	requireEqual(t, listed, []discussion.Thread{posted})
 	requireEqual(t, r.actValue(review.ActionList, `{"workspace":"o2"}`), "[]")
 }
 
@@ -76,7 +78,7 @@ func TestPostAnchorsWithTheWireSide(t *testing.T) {
 	r := newRig(t)
 	posted := decodedThread(t, r.actValue(review.ActionPost, uiPost))
 	requireEqual(t, []any{posted.FilePath, posted.LineNumber, posted.StartLine, posted.EndLine, posted.Side, posted.Status},
-		[]any{"README.md", 10, 8, 12, review.SideLeft, review.StatusOpen})
+		[]any{"README.md", 10, 8, 12, discussion.SideLeft, discussion.StatusOpen})
 	requireEqual(t, posted.Messages[0].Author, "me")
 	requireEqual(t, posted.Messages[0].Body, "note")
 }
@@ -102,10 +104,10 @@ func TestResolveCarriesTheResolvedFlagBothWays(t *testing.T) {
 	posted := decodedThread(t, r.actValue(review.ActionPost, uiPost))
 	cases := []struct {
 		resolved string
-		want     review.Status
+		want     discussion.Status
 	}{
-		{"true", review.StatusResolved},
-		{"false", review.StatusOpen},
+		{"true", discussion.StatusResolved},
+		{"false", discussion.StatusOpen},
 	}
 	for _, tc := range cases {
 		t.Run(tc.resolved, func(t *testing.T) {

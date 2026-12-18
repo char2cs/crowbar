@@ -1,22 +1,30 @@
 package review
 
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
+)
+
 const (
 	missingOwner    = "missing owner key"
 	duplicateThread = "thread already exists"
 )
 
 type Service struct {
-	records records
-	events  Events
-	calls   Calls
-	avatars Avatars
-	clock   Clock
-	minter  Minter
+	records record.Records
+	events  port.Events
+	calls   port.Calls
+	avatars port.Avatars
+	clock   port.Clock
+	minter  port.Minter
 }
 
-func New(deps Deps) *Service {
+func New(deps port.Deps) *Service {
 	return &Service{
-		records: records{reader: deps.Reader, writer: deps.Writer},
+		records: record.Records{Reader: deps.Reader, Writer: deps.Writer},
 		events:  deps.Events,
 		calls:   deps.Calls,
 		avatars: deps.Avatars,
@@ -26,13 +34,13 @@ func New(deps Deps) *Service {
 }
 
 func (s *Service) List(owner string) (
-	threads []Thread,
+	threads []discussion.Thread,
 	err error,
 ) {
 	if err = requireOwner(owner); err != nil {
 		return nil, err
 	}
-	threads, err = listThreads(s.records, owner)
+	threads, err = record.ListThreads(s.records, owner)
 	if err != nil {
 		return nil, err
 	}
@@ -41,27 +49,27 @@ func (s *Service) List(owner string) (
 
 func (s *Service) Post(
 	owner string,
-	in PostInput,
+	in discussion.PostInput,
 ) (
-	thread Thread,
+	thread discussion.Thread,
 	err error,
 ) {
 	if err = requireOwner(owner); err != nil {
-		return Thread{}, err
+		return discussion.Thread{}, err
 	}
-	placed, err := anchorOf(in)
+	placed, err := change.AnchorOf(in)
 	if err != nil {
-		return Thread{}, err
+		return discussion.Thread{}, err
 	}
 	opened := s.opened(placed, in)
-	thread, err = modify(s.records, threadKey(owner, opened.ID), func(
-		current *Thread,
+	thread, err = record.Modify(s.records, record.ThreadKey(owner, opened.ID), func(
+		current *discussion.Thread,
 	) (
-		Thread,
+		discussion.Thread,
 		error,
 	) {
 		if current != nil {
-			return Thread{}, InvalidError{Reason: duplicateThread}
+			return discussion.Thread{}, fault.InvalidError{Reason: duplicateThread}
 		}
 		return opened, nil
 	})
@@ -71,32 +79,32 @@ func (s *Service) Post(
 func (s *Service) Reply(
 	owner string,
 	id string,
-	in Comment,
+	in discussion.Comment,
 ) (
-	thread Thread,
+	thread discussion.Thread,
 	err error,
 ) {
-	return s.amend(owner, id, appendMessage(s.message(in)))
+	return s.amend(owner, id, change.AppendMessage(s.message(in)))
 }
 
 func (s *Service) Resolve(
 	owner string,
 	id string,
 ) (
-	thread Thread,
+	thread discussion.Thread,
 	err error,
 ) {
-	return s.amend(owner, id, resolve())
+	return s.amend(owner, id, change.Resolve())
 }
 
 func (s *Service) Unresolve(
 	owner string,
 	id string,
 ) (
-	thread Thread,
+	thread discussion.Thread,
 	err error,
 ) {
-	return s.amend(owner, id, reopen())
+	return s.amend(owner, id, change.Reopen())
 }
 
 func (s *Service) EditMessage(
@@ -105,10 +113,10 @@ func (s *Service) EditMessage(
 	messageID string,
 	body string,
 ) (
-	thread Thread,
+	thread discussion.Thread,
 	err error,
 ) {
-	return s.amend(owner, id, rewriteBody(messageID, body))
+	return s.amend(owner, id, change.RewriteBody(messageID, body))
 }
 
 func (s *Service) DeleteMessage(
@@ -116,10 +124,10 @@ func (s *Service) DeleteMessage(
 	id string,
 	messageID string,
 ) (
-	thread Thread,
+	thread discussion.Thread,
 	err error,
 ) {
-	return s.amend(owner, id, dropMessage(messageID))
+	return s.amend(owner, id, change.DropMessage(messageID))
 }
 
 func (s *Service) DeleteThread(
@@ -129,11 +137,11 @@ func (s *Service) DeleteThread(
 	if err := requireThread(owner, id); err != nil {
 		return err
 	}
-	if err := remove(s.records, id, threadKey(owner, id)); err != nil {
+	if err := record.Remove(s.records, id, record.ThreadKey(owner, id)); err != nil {
 		return err
 	}
 	if err := s.announceThreads(owner); err != nil {
-		return AnnounceError{Err: err}
+		return fault.AnnounceError{Err: err}
 	}
 	return nil
 }
@@ -141,22 +149,22 @@ func (s *Service) DeleteThread(
 func (s *Service) amend(
 	owner string,
 	id string,
-	apply threadChange,
+	apply change.ThreadChange,
 ) (
-	thread Thread,
+	thread discussion.Thread,
 	err error,
 ) {
 	if err = requireThread(owner, id); err != nil {
-		return Thread{}, err
+		return discussion.Thread{}, err
 	}
-	thread, err = modify(s.records, threadKey(owner, id), func(
-		current *Thread,
+	thread, err = record.Modify(s.records, record.ThreadKey(owner, id), func(
+		current *discussion.Thread,
 	) (
-		Thread,
+		discussion.Thread,
 		error,
 	) {
 		if current == nil {
-			return Thread{}, NotFoundError{ID: id}
+			return discussion.Thread{}, fault.NotFoundError{ID: id}
 		}
 		return apply(*current)
 	})
@@ -164,24 +172,24 @@ func (s *Service) amend(
 }
 
 func (s *Service) opened(
-	placed anchor,
-	in PostInput,
-) Thread {
-	return Thread{
+	placed change.Anchor,
+	in discussion.PostInput,
+) discussion.Thread {
+	return discussion.Thread{
 		ID:         s.minter.Mint(),
 		FilePath:   in.FilePath,
 		LineNumber: in.LineNumber,
-		StartLine:  placed.start,
-		EndLine:    placed.end,
+		StartLine:  placed.Start,
+		EndLine:    placed.End,
 		Side:       in.Side,
-		Status:     StatusOpen,
-		Messages:   []Message{s.message(in.Comment)},
+		Status:     discussion.StatusOpen,
+		Messages:   []discussion.Message{s.message(in.Comment)},
 		CreatedAt:  s.clock.Now(),
 	}
 }
 
-func (s *Service) message(in Comment) Message {
-	return Message{
+func (s *Service) message(in discussion.Comment) discussion.Message {
+	return discussion.Message{
 		ID:         s.minter.Mint(),
 		Author:     in.Author,
 		IsAgent:    in.IsAgent,
@@ -194,7 +202,7 @@ func (s *Service) message(in Comment) Message {
 
 func requireOwner(owner string) error {
 	if owner == "" {
-		return InvalidError{Reason: missingOwner}
+		return fault.InvalidError{Reason: missingOwner}
 	}
 	return nil
 }
@@ -206,8 +214,8 @@ func requireThread(
 	if err := requireOwner(owner); err != nil {
 		return err
 	}
-	if !isThreadID(id) {
-		return NotFoundError{ID: id}
+	if !record.IsThreadID(id) {
+		return fault.NotFoundError{ID: id}
 	}
 	return nil
 }

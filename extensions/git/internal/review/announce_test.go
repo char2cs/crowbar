@@ -1,10 +1,13 @@
 package review_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
 )
 
 func TestWaitsOfTheOwnerAreAnsweredByAnUnresolvedUserMessage(t *testing.T) {
@@ -94,11 +97,11 @@ func TestWakeFailuresAreAnnouncedAfterTheCommit(t *testing.T) {
 	r.openWaits(ownerOne, 1)
 	r.host.Faults.Inject(fake.CallCallsComplete, fake.NewError(fake.KindFailed, "boom"), 1)
 	thread, err := r.service.Post(ownerOne, lineComment("hello"))
-	requireKind[review.AnnounceError](t, err)
+	requireKind[fault.AnnounceError](t, err)
 	requireContains(t, err, "boom")
 	listed, listErr := r.service.List(ownerOne)
 	requireNoError(t, listErr)
-	requireEqual(t, listed, []review.Thread{thread})
+	requireEqual(t, listed, []discussion.Thread{thread})
 }
 
 type announceCase struct {
@@ -111,7 +114,7 @@ func (c announceCase) run(t *testing.T) {
 	posted := r.post(t, ownerOne, lineComment("root"))
 	r.host.Faults.Inject(fake.CallEventsEmit, fake.NewError(fake.KindFailed, "boom"), 1)
 	r.id = posted.ID
-	requireKind[review.AnnounceError](t, c.call(r))
+	requireKind[fault.AnnounceError](t, c.call(r))
 }
 
 func TestEventFailuresAreAnnounced(t *testing.T) {
@@ -132,7 +135,7 @@ func TestAnUnreadableViewedRecordStillWakesAndSurfaces(t *testing.T) {
 	requireNoError(t, err)
 	r.openWaits(ownerOne, 1)
 	err = errOnly(r.service.Post(ownerOne, lineComment("hello")))
-	requireKind[review.AnnounceError](t, err)
+	requireKind[fault.AnnounceError](t, err)
 	requireContains(t, err, "decode review/o1/viewed")
 	requireEqual(t, len(r.host.Calls.Completions()), 1)
 	requireEqual(t, r.host.Events.Emitted(), []fake.Event(nil))
@@ -140,7 +143,7 @@ func TestAnUnreadableViewedRecordStillWakesAndSurfaces(t *testing.T) {
 
 func TestReviewChangedEventCarriesTheViewedMarks(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.MarkViewed(ownerOne, []review.ViewedMark{{Path: "a.go", Signature: "M||1|0"}})
+	_, err := r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "M||1|0"}})
 	requireNoError(t, err)
 	r.post(t, ownerOne, lineComment("hello"))
 	want := fake.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{"a.go":"M||1|0"}}`}
@@ -156,7 +159,7 @@ func TestReviewChangedEventWithoutMarksCarriesAnEmptyObject(t *testing.T) {
 
 const anaAvatar = "data:image/png;base64,AAA"
 
-func avatarsOf(thread review.Thread) (urls []string) {
+func avatarsOf(thread discussion.Thread) (urls []string) {
 	for _, message := range thread.Messages {
 		urls = append(urls, message.AvatarURL)
 	}
@@ -171,9 +174,9 @@ func TestAvatarsAreAttachedToPeopleOnly(t *testing.T) {
 	requireEqual(t, avatarsOf(posted), []string{anaAvatar})
 	_, err := r.service.Reply(ownerOne, posted.ID, agentComment("agent"))
 	requireNoError(t, err)
-	_, err = r.service.Reply(ownerOne, posted.ID, review.Comment{Author: "bob", Body: "hi"})
+	_, err = r.service.Reply(ownerOne, posted.ID, discussion.Comment{Author: "bob", Body: "hi"})
 	requireNoError(t, err)
-	_, err = r.service.Reply(ownerOne, posted.ID, review.Comment{Body: "anonymous"})
+	_, err = r.service.Reply(ownerOne, posted.ID, discussion.Comment{Body: "anonymous"})
 	requireNoError(t, err)
 	r.avatars.requests = nil
 	listed, err := r.service.List(ownerOne)

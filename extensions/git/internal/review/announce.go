@@ -3,26 +3,31 @@ package review
 import (
 	"errors"
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/render"
 )
 
 const changedEvent = "git.review-changed"
 
 func (s *Service) committed(
 	owner string,
-	thread Thread,
+	thread discussion.Thread,
 	err error,
 ) (
-	committed Thread,
+	committed discussion.Thread,
 	failure error,
 ) {
 	if err != nil {
-		return Thread{}, err
+		return discussion.Thread{}, err
 	}
-	committed = s.withAvatars([]Thread{thread})[0]
+	committed = s.withAvatars([]discussion.Thread{thread})[0]
 	if err = s.announceThreads(owner); err != nil {
-		return committed, AnnounceError{Err: err}
+		return committed, fault.AnnounceError{Err: err}
 	}
 	return committed, nil
 }
@@ -39,7 +44,7 @@ func (s *Service) emitChanged(
 	owner string,
 	marks map[string]string,
 ) error {
-	payload, err := guest.EncodeJSON(changedFrame{Workspace: owner, Viewed: marks})
+	payload, err := guest.EncodeJSON(render.ChangedFrame{Workspace: owner, Viewed: marks})
 	if err != nil {
 		return fmt.Errorf("review: encode %s: %w", changedEvent, err)
 	}
@@ -50,15 +55,15 @@ func (s *Service) emitChanged(
 }
 
 func (s *Service) wake(owner string) error {
-	threads, err := listThreads(s.records, owner)
+	threads, err := record.ListThreads(s.records, owner)
 	if err != nil {
 		return err
 	}
-	pending := needingAttention(threads)
+	pending := record.NeedingAttention(threads)
 	if len(pending) == 0 {
 		return nil
 	}
-	result := ToolResult{Text: renderPending(pending)}
+	result := render.ToolResult{Text: render.RenderPending(pending)}
 	var failures []error
 	for _, waitID := range s.calls.List(owner) {
 		failures = append(failures, s.complete(waitID, result))
@@ -68,7 +73,7 @@ func (s *Service) wake(owner string) error {
 
 func (s *Service) complete(
 	waitID string,
-	result ToolResult,
+	result render.ToolResult,
 ) error {
 	if err := s.calls.Complete(waitID, result); err != nil {
 		return fmt.Errorf("review: complete %s: %w", waitID, err)
@@ -76,7 +81,7 @@ func (s *Service) complete(
 	return nil
 }
 
-func (s *Service) withAvatars(threads []Thread) []Thread {
+func (s *Service) withAvatars(threads []discussion.Thread) []discussion.Thread {
 	avatars := s.fetchAvatars(authorsOf(threads))
 	for i := range threads {
 		attachAvatars(threads[i].Messages, avatars)
@@ -100,7 +105,7 @@ func (s *Service) avatarOrNone(login string) string {
 	return dataURL
 }
 
-func authorsOf(threads []Thread) []string {
+func authorsOf(threads []discussion.Thread) []string {
 	var logins []string
 	for _, thread := range threads {
 		logins = append(logins, peopleIn(thread.Messages)...)
@@ -109,7 +114,7 @@ func authorsOf(threads []Thread) []string {
 	return slices.Compact(logins)
 }
 
-func peopleIn(messages []Message) (logins []string) {
+func peopleIn(messages []discussion.Message) (logins []string) {
 	for _, message := range messages {
 		if isPerson(message) {
 			logins = append(logins, message.Author)
@@ -119,7 +124,7 @@ func peopleIn(messages []Message) (logins []string) {
 }
 
 func attachAvatars(
-	messages []Message,
+	messages []discussion.Message,
 	avatars map[string]string,
 ) {
 	for i := range messages {
@@ -129,6 +134,6 @@ func attachAvatars(
 	}
 }
 
-func isPerson(message Message) bool {
+func isPerson(message discussion.Message) bool {
 	return !message.IsAgent && message.Author != ""
 }
