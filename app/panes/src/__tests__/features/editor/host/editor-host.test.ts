@@ -16,7 +16,7 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pa
 import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 import { workspaceRef } from '@/lib/api/documents'
 
 const mounted: string[] = []

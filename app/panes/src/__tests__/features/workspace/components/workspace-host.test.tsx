@@ -5,7 +5,7 @@ vi.mock('@/features/workspace/components/workspace-view', async () => ({
   WorkspaceView: (await import('@/__tests__/__fixtures__/fake-workspace-view')).FakeWorkspaceView,
 }))
 vi.mock(
-  '@/features/workspace/stores/workspace-store-registry',
+  '@/features/workspace/stores/registry/workspace-store-registry',
   async () => (await import('@/__tests__/__fixtures__/workspace-host-world')).fakeRegistryModule,
 )
 vi.mock('@/features/workspace/components/workspace-layout-root', async () => ({

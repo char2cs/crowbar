@@ -9,7 +9,7 @@ import { useHostDotState } from '@/features/hosts/hooks/use-host-status'
 import { hostStatusOf } from '@/features/hosts/lib/host-status'
 import { hostIsUnreachable } from '@/features/hosts/lib/host-tone'
 import type { TerminalAttachment } from '@/features/agent/terminal/terminal-attachment'
-import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
 
 const REVIVING = 'reviving'
 const CONNECTING_PHASES: (string | undefined)[] = ['starting', 'switching']

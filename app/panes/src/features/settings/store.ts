@@ -9,23 +9,23 @@ import {
   applySettingSideEffect,
   applySettingsSideEffects,
   applyTypographySettings,
-} from '@/features/settings/lib/settings-effects'
-import { resolveShellSettings, writeSettingToShell } from '@/features/settings/lib/shell-settings'
-import { initializeSettingsState } from '@/features/settings/lib/settings-bootstrap'
-import { normalizeSettingValue } from '@/features/settings/lib/settings-normalization'
+} from '@/features/settings/lib/shell/settings-effects'
+import { resolveShellSettings, writeSettingToShell } from '@/features/settings/lib/shell/shell-settings'
+import { initializeSettingsState } from '@/features/settings/lib/storage/settings-bootstrap'
+import { normalizeSettingValue } from '@/features/settings/lib/storage/settings-normalization'
 import {
   persistSettings,
   persistSettingsDebounced,
-} from '@/features/settings/lib/settings-persistence'
-import { parseSettingsImportJson } from '@/features/settings/lib/settings-import-export'
-import { SettingsInitialization } from '@/features/settings/lib/settings-initialization'
-import { searchSettingRecords } from '@/features/settings/lib/settings-search'
-import { SettingsSearchIndexCache } from '@/features/settings/lib/settings-search-index-cache'
-import type { SearchResult } from '@/features/settings/types/search-result'
-import type { SearchState } from '@/features/settings/types/search-state'
-import type { Settings } from '@/features/settings/types/settings'
+} from '@/features/settings/lib/storage/settings-persistence'
+import { parseSettingsImportJson } from '@/features/settings/lib/transfer/settings-import-export'
+import { SettingsInitialization } from '@/features/settings/lib/storage/settings-initialization'
+import { searchSettingRecords } from '@/features/settings/lib/search/settings-search'
+import { SettingsSearchIndexCache } from '@/features/settings/lib/search/settings-search-index-cache'
+import type { SearchResult } from '@/features/settings/types/search/search-result'
+import type { SearchState } from '@/features/settings/types/search/search-state'
+import type { Settings } from '@/features/settings/types/state/settings'
 
-export type { Settings } from '@/features/settings/types/settings'
+export type { Settings } from '@/features/settings/types/state/settings'
 
 interface SettingsStoreState {
   settings: Settings

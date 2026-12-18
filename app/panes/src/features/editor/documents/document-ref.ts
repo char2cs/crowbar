@@ -1,6 +1,6 @@
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { resolveAssetPath } from '@/features/editor/lib/asset-data-url'
-import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 
 export const HOST_AUTHORITY = 'host'
 const WORKSPACE_PREFIX = 'crowbar://editor/'

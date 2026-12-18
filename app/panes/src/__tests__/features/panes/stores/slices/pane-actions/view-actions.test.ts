@@ -4,15 +4,15 @@ import {
   destroyWorkspaceStore,
   getAllActiveWorkspaceIds,
   setActiveWorkspaceId,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 import { subscribeWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
-import { showingLayout, viewChatIds } from '@/features/panes/lib/view-state'
+import { showingLayout, viewChatIds } from '@/features/panes/lib/view/view-state'
 import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { chatPaneIndex, isPaneEmpty } from '@/features/panes/lib/view-selectors'
-import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
+import { chatPaneIndex, isPaneEmpty } from '@/features/panes/lib/view/view-selectors'
+import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
 import {
   editorTab,
   makePaneOnlyStore,

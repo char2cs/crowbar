@@ -1,5 +1,5 @@
 import './index.css'
-import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance-bootstrap'
+import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance/appearance-bootstrap'
 import { installHostHooks } from '@/features/hosts/lib/install-host-hooks'
 
 ensureStartupAppearanceApplied()

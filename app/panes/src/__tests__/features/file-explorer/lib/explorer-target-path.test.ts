@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PaneContent } from '@/features/panes/types/pane-content'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { getExplorerTargetPath } from '@/features/file-explorer/lib/explorer-target-path'
 
 const workspacePreview = {

@@ -5,12 +5,12 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { TooltipProvider } from '@/components/ui/tooltip-provider'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-provider'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { makePane } from '@/features/panes/lib/view-state'
+import { makePane } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LifecycleMessage } from '@/sdk/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane-client'
 import { bufferSession } from './buffer-session'
-import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
+import { FontStyleInjector } from '@/features/settings/components/font/font-style-injector'
 
 export class BufferPaneMount {
   private root: Root | null = null

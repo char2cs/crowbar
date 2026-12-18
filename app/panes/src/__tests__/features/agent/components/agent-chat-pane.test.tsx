@@ -2,12 +2,12 @@ import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { platform } from '@/__tests__/__fixtures__/pane-platform'
 import { describe, expect, it, vi } from 'vitest'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { heldScopes } from '@/__tests__/__fixtures__/stream-daemon'
 import { wsManager } from '@/core/stream/ws-manager'
 import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/agent-chat-pane-gate'
-import { useZoomStore } from '@/features/window/stores/zoom-store'
+import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
 import {
   seedChats,
   setChatTerminalWait,

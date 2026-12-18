@@ -30,7 +30,7 @@ import {
   readClipboardImages,
 } from '@/features/agent/composer/lib/plus-menu'
 import { report, UNREACHED } from '@/lib/errors/report'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { NativePlusMenuSheet } from '@/features/agent/composer/native-plus-menu-sheet'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/lib/platform'

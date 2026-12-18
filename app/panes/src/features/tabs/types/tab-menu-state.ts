@@ -1,4 +1,4 @@
-import type { PaneContent } from '@/features/panes/types/pane-content'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
 
 export interface TabMenuState {
   isOpen: boolean

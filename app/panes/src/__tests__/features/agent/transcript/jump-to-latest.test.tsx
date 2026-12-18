@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
 
 const chrome = vi.hoisted(() => ({
   native: false,

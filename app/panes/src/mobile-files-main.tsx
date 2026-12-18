@@ -2,8 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { initializeIconThemes } from '@/extensions/icon-themes/icon-theme-initializer'
 import { initializeSettingsStore } from '@/features/settings/store'
-import { startSettingsStorageSync } from '@/features/settings/lib/settings-storage-sync'
-import { MobileFilesPage } from '@/features/window/components/mobile-files-page'
+import { startSettingsStorageSync } from '@/features/settings/lib/storage/settings-storage-sync'
+import { MobileFilesPage } from '@/features/window/components/mobile/mobile-files-page'
 
 initializeIconThemes()
 void initializeSettingsStore()

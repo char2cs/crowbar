@@ -4,7 +4,7 @@ import {
   detachedWorkspaceStore,
   getWorkspaceStore,
   subscribeWorkspaceRegistry,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import type { WorkspaceState } from '@/features/workspace/stores/workspace-state'
 

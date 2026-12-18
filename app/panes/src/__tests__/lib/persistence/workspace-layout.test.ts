@@ -1,10 +1,10 @@
 import { beforeEach, vi } from 'vitest'
 import { saveWorkspaceLayout, WINDOW_LAYOUT_VERSION } from '@/lib/persistence/workspace-layout'
 import { loadWindowPaneLayout } from '@/lib/persistence/workspace-layout'
-import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
+import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 import { IDBFactory } from 'fake-indexeddb'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { createLeaf } from '@/features/panes/lib/pane-layout'
+import { createLeaf } from '@/features/panes/lib/layout/pane-layout'
 
 const WINDOW_SESSION_ID = 'window'
 

@@ -7,7 +7,7 @@ import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdow
 import { FallbackToSource } from '@/features/editor/markdown/plate/fallback-to-source'
 import { RichMarkdownEditor } from '@/features/editor/markdown/plate/rich-markdown-editor'
 import { MarkdownViewButton } from '@/features/editor/markdown/plate/markdown-view-button'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import type { DocumentRef } from '@/lib/api/documents'
 import type { PaneClient } from '@/sdk/pane-client'
 import { APPLE_KEYBOARD } from '@/lib/platform'

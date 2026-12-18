@@ -2,15 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { openChatRoute } = vi.hoisted(() => ({ openChatRoute: vi.fn(() => true) }))
 vi.mock('@/components/layout/open-actions', () => ({ openChatRoute }))
-vi.mock('@/features/panes/lib/release-closed-chat', () => ({
+vi.mock('@/features/panes/lib/buffer/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),
 }))
 
 import { closeRecent, closeRecentChat, focusRecent } from '@/components/sidebar/lib/recents-actions'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
-import { viewChatIds } from '@/features/panes/lib/view-state'
+import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
+import { viewChatIds } from '@/features/panes/lib/view/view-state'
 function viewOf(chatId: string): string {
   const { panes } = windowPaneStore.getState()
   return panes[chatPaneIndex(panes).get(chatId)!].viewId!

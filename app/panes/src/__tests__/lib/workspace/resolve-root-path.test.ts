@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import {
   putEntities,
   resetEntities,

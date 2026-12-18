@@ -1,5 +1,5 @@
-import type { RetentionEntry } from '@/features/workspace/types/retention-entry'
-import type { RetentionPlan } from '@/features/workspace/types/retention-plan'
+import type { RetentionEntry } from '@/features/workspace/types/retention/retention-entry'
+import type { RetentionPlan } from '@/features/workspace/types/retention/retention-plan'
 
 export function planRetention(entries: RetentionEntry[], activeWsId: string | null): RetentionPlan {
   const retain: string[] = []

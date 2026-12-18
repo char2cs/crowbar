@@ -16,8 +16,8 @@ import { parseMarkdown } from '@/features/editor/markdown/plate/markdown-seriali
 import { useMarkdownViewStore } from '@/features/editor/markdown/plate/markdown-view-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { EditorContent } from '@/features/panes/types/editor-content'
-import { toast } from '@/features/window/stores/toast-store'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {

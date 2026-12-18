@@ -7,7 +7,7 @@ import {
 import { newBuffer } from '@/features/panes/stores/slices/new-buffer'
 import { workspaceRef } from '@/lib/api/documents'
 import type { DocumentRef } from '@/lib/api/documents'
-import type { OpenEditorTabSpec } from '@/features/panes/types/open-editor-tab-spec'
+import type { OpenEditorTabSpec } from '@/features/panes/types/editor/open-editor-tab-spec'
 
 const doc = workspaceRef('w1', '/a.ts')
 const hostDoc: DocumentRef = { authority: 'host', path: '/etc/hosts' }

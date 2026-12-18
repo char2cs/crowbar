@@ -1,5 +1,5 @@
 import { stopShell } from '@/features/agent/api/agent-chat-commands'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { ApiError } from '@/lib/errors/api-error'
 import { report } from '@/lib/errors/report'
 

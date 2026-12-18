@@ -8,11 +8,11 @@ import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/si
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
+import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 
-vi.mock('@/features/panes/lib/release-closed-chat', () => ({
+vi.mock('@/features/panes/lib/buffer/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),
 }))
 

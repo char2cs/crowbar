@@ -1,6 +1,6 @@
 import type * as Monaco from 'monaco-editor'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { isEditorContent } from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { openDocument } from '@/features/editor/documents/open-document'
 import type { RevealTarget } from '@/features/editor/lib/reveal-target'

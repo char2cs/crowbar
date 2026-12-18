@@ -20,7 +20,7 @@ vi.mock('@/features/keymaps/hooks/use-effective-keymap', () => ({
 const zoomIn = vi.fn()
 const zoomOut = vi.fn()
 const resetZoom = vi.fn()
-vi.mock('@/features/window/stores/zoom-store', () => ({
+vi.mock('@/features/window/stores/layout/zoom-store', () => ({
   useZoomStore: {
     getState: () => ({ actions: { zoomIn, zoomOut, resetZoom } }),
   },

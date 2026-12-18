@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sameRenderedBuffer } from '@/features/tabs/lib/same-rendered-buffer'
-import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 
 const base: EditorContent = {
   id: 'b1',

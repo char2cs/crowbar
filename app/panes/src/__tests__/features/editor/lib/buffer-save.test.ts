@@ -5,9 +5,9 @@ vi.mock('@/lib/api/fetch', async () => {
   return { ...actual, apiFetch: vi.fn() }
 })
 
-vi.mock('@/features/workspace/stores/workspace-store-registry', async (importOriginal) => {
+vi.mock('@/features/workspace/stores/registry/workspace-store-registry', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@/features/workspace/stores/workspace-store-registry')>()
+    await importOriginal<typeof import('@/features/workspace/stores/registry/workspace-store-registry')>()
   return { ...actual, getActiveWorkspaceId: () => 'ws-active' }
 })
 
@@ -30,11 +30,11 @@ import {
 } from '@/features/editor/documents/document-text'
 import { useSettingsStore } from '@/features/settings/store'
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import * as reports from '@/__tests__/__fixtures__/reports'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
 

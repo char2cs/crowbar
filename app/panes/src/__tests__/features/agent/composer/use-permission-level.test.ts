@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import type { PermissionTarget } from '@/features/agent/composer/permission-target'
 import { usePermissionLevel } from '@/features/agent/composer/use-permission-level'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 

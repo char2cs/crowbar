@@ -3,12 +3,12 @@ import { CrowbarWordmark } from '@/components/ui/crowbar-wordmark'
 import { CODE_SHAPE_NOTICE, usePairingFlow } from '@/features/hosts/hooks/use-pairing-flow'
 import type { PairingFlow } from '@/features/hosts/types/pairing-flow'
 import type { PairingPending } from '@/features/hosts/types/pairing-pending'
-import type { ThemeMode } from '@/features/settings/types/theme-mode'
+import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
 import {
   onNativeChromeIntent,
   setNativeChrome,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
 import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
 import { useSettingsStore } from '@/features/settings/store'
 import { readNativePalette } from '@/lib/native-palette'

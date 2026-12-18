@@ -5,7 +5,7 @@ const { readDirectory } = vi.hoisted(() => ({ readDirectory: vi.fn() }))
 vi.mock('@/features/file-system/controllers/platform', () => ({ readDirectory }))
 
 import { useFileExplorerDialogs } from '@/features/file-explorer/hooks/use-file-explorer-dialogs'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 
 describe('useFileExplorerDialogs — Open All', () => {
   beforeEach(() => {

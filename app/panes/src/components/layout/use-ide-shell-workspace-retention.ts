@@ -3,12 +3,12 @@ import { useStore } from 'zustand'
 import { selectWorkspaces, useSelect } from '@/core/entities/select'
 import type { SelectState } from '@/core/entities/select-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { selectIsFocusedPaneEmpty } from '@/features/panes/lib/view-selectors'
+import { selectIsFocusedPaneEmpty } from '@/features/panes/lib/view/view-selectors'
 import {
   useActivePaneWorkspaceId,
   usePaneEditorWorkspaceIds,
   useViewWorkspaceIds,
-} from '@/features/panes/hooks/use-chat-workspace-id'
+} from '@/features/panes/hooks/view/use-chat-workspace-id'
 import { holdScope } from '@/core/stream/stream'
 import { useResolvedHost } from '@/lib/host-resolve'
 import type { IdeShellWorkspaceRetention } from './ide-shell-workspace-retention'

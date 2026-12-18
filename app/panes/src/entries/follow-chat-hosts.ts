@@ -5,7 +5,7 @@ import {
 import type { ProbeScope } from '@/features/hosts/lib/probe-scope'
 import { feedHostOf } from '@/features/hosts/lib/host-resolve-cached'
 import { hostStatusOf, startHostStatus } from '@/features/hosts/lib/host-status'
-import { shownChats } from '@/features/panes/lib/shown-chat-feeds'
+import { shownChats } from '@/features/panes/lib/chat/shown-chat-feeds'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { subscribeHostResolution } from '@/lib/host-resolve'
 

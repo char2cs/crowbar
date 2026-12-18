@@ -11,7 +11,7 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
 import type * as api from '@/lib/api'
 import * as agentApi from '@/features/agent/api/agent-chat-commands'

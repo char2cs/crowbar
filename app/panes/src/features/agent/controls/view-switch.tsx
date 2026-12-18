@@ -4,7 +4,7 @@ import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { SegmentedControlItem } from '@/components/ui/segmented-control-item'
 import { Tabs } from '@/components/ui/tabs'
-import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
 
 interface ViewSwitchProps {
   presentation: ChatPresentation

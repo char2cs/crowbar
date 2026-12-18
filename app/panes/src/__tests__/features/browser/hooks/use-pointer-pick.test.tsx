@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({ evaluate: vi.fn(), copyText: vi.fn() }))
 vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
 const toasts = vi.hoisted(() => ({ success: vi.fn() }))
-vi.mock('@/features/window/stores/toast-store', () => ({ toast: toasts }))
+vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: toasts }))
 
 import { usePointerPick } from '@/features/browser/hooks/use-pointer-pick'
 

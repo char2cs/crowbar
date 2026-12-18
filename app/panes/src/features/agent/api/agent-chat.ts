@@ -1,7 +1,7 @@
 import type { ChatPhase } from '@/features/agent/api/chat-phase'
 import type { AgentTerminalWait } from '@/features/agent/api/agent-terminal-wait'
 import type { PendingMove } from '@/features/agent/api/pending-move'
-import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import type { PermissionLevel } from '@/features/agent/api/permission-level'
 
 export interface AgentChat {

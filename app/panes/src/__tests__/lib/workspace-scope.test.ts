@@ -16,7 +16,7 @@ import {
   forgetWorkspaceScope,
   subscribeToWorkspaceScope,
 } from '@/lib/workspace-scope'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 beforeEach(() => {

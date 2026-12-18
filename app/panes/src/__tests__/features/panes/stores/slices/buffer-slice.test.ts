@@ -14,7 +14,7 @@ const { killTerminalSession } = vi.hoisted(() => ({
   killTerminalSession: vi.fn(async () => {}),
 }))
 
-vi.mock('@/features/terminal/lib/kill-terminal-session', () => ({
+vi.mock('@/features/terminal/lib/session/kill-terminal-session', () => ({
   killTerminalSession,
 }))
 
@@ -22,7 +22,7 @@ const { clearReconnect } = vi.hoisted(() => ({
   clearReconnect: vi.fn(),
 }))
 
-vi.mock('@/features/terminal/lib/terminal-reconnect-map', () => ({
+vi.mock('@/features/terminal/lib/session/terminal-reconnect-map', () => ({
   clearReconnect,
   saveReconnect: vi.fn(),
   loadReconnect: vi.fn(() => null),

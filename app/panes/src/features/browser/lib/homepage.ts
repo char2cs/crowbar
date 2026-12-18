@@ -1,6 +1,6 @@
 import { normalizeBrowserUrl } from '@/features/browser/lib/normalize-url'
 import { searchTemplateFor } from '@/features/browser/lib/search-engines'
-import type { Settings } from '@/features/settings/types/settings'
+import type { Settings } from '@/features/settings/types/state/settings'
 
 export function browserHomepage(
   settings: Pick<Settings, 'browserHomepage' | 'browserSearchEngine' | 'browserCustomSearchUrl'>,

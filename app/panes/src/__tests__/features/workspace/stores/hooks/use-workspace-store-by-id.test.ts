@@ -14,7 +14,7 @@ import {
   detachedWorkspaceStore,
   getAllActiveWorkspaceIds,
   getOrCreateWorkspaceStore,
-} from '@/features/workspace/stores/workspace-store-registry'
+} from '@/features/workspace/stores/registry/workspace-store-registry'
 
 afterEach(() => {
   getAllActiveWorkspaceIds().forEach((id) => destroyWorkspaceStore(id))

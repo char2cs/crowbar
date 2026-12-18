@@ -21,7 +21,7 @@ import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { reloadBufferFromDisk } from '@/features/editor/lib/reload-buffer'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { ApiError } from '@/lib/errors/api-error'
 
 const A = workspaceRef('ws-1', 'src/a.ts')

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { operationsState, subscribeOperations } from '@/core/entities/operations'
 import { type Operation } from '@/core/entities/operation'
 import { type OperationState } from '@/core/entities/operation-state'

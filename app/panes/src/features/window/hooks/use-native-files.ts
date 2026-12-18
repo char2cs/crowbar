@@ -6,25 +6,25 @@ import { useFilteredFileTree } from '@/features/file-explorer/hooks/use-filtered
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { getExplorerTargetPath } from '@/features/file-explorer/lib/explorer-target-path'
 import type { FileEntry } from '@/features/file-system/types/file-entry'
-import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-workspace'
+import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/chat/pane-chat-workspace'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { preloadEditorFor } from '@/features/panes/lib/editor-surface-loader'
-import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
+import { preloadEditorFor } from '@/features/panes/lib/buffer/editor-surface-loader'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
 import { useIconDataUris } from '@/lib/icon-data-uri'
 import { report } from '@/lib/errors/report'
 import { useSettingsStore } from '@/features/settings/store'
-import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
+import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
 import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
-import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
+import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
 import { useWorkspaceStoreById } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-slice'
 import {
   onNativeChromeIntent,
   setNativeFiles,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
-import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
-import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeFiles } from '@/features/window/native-chrome/types/screen/native-files'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/types/screen/native-files-entry'
 
 const EMPTY: NativeFiles = {
   header: null,

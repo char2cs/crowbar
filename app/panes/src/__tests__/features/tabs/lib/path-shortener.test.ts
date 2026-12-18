@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 import { calculateDisplayNames } from '@/features/tabs/lib/path-shortener'
-import type { EditorContent } from '@/features/panes/types/editor-content'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 
 function tab(id: string, workspaceId: string, path: string): EditorContent {
   return {

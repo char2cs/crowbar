@@ -6,7 +6,7 @@ vi.mock('@/lib/external-open', () => ({
 
 import { openExternalUrl } from '@/lib/external-open'
 import { handleMarkdownAnchorClick } from '@/lib/markdown-link'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {

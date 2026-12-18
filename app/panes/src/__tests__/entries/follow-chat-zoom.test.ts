@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { followChatZoom } from '@/entries/follow-chat-zoom'
-import { useZoomStore } from '@/features/window/stores/zoom-store'
+import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
 
 function shellThatSends(percent: number) {
   return { onChatZoom: (listener: (percent: number) => void) => (listener(percent), () => {}) }

@@ -4,7 +4,7 @@ import {
   openChatFileLink,
 } from '@/features/agent/composer/plate/attachments/chat-file-link'
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'

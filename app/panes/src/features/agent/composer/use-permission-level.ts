@@ -7,7 +7,7 @@ import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import { setChatPermissionLevel } from '@/features/agent/api/agent-chat-commands'
 import type { PermissionTarget } from '@/features/agent/composer/permission-target'
 import { useChatField } from '@/features/agent/hooks/use-chat-entity'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import { useChatHost } from '@/lib/host-resolve'
 

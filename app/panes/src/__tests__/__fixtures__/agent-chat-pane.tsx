@@ -6,7 +6,7 @@ import { nanoid } from 'nanoid'
 import { useStore } from 'zustand'
 import type { AgentChat } from '@/features/agent/api/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
@@ -31,10 +31,10 @@ vi.spyOn(commandsApi, 'submitAgentPrompt').mockImplementation(submitPromptFn)
 vi.spyOn(commandsApi, 'switchToTerminal').mockImplementation(switchToTerminalFn)
 vi.spyOn(commandsApi, 'switchToNative').mockImplementation(switchToNativeFn)
 
-import * as toastStoreMod from '@/features/window/stores/toast-store'
+import * as toastStoreMod from '@/features/window/stores/notice/toast-store'
 vi.spyOn(toastStoreMod.toast, 'error').mockImplementation((...a: unknown[]) => toastErrorFn(...a))
 
-import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
+import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(
   ({
     sessionId,
@@ -90,9 +90,9 @@ vi.spyOn(providerSwitchDropdownMod, 'ProviderSwitchDropdown').mockImplementation
 )
 
 import { AgentChatPaneGate } from '@/features/agent/components/agent-chat-pane-gate'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import { useZoomStore } from '@/features/window/stores/zoom-store'
+import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
 import { useSettingsStore } from '@/features/settings/store'
 import {
   nextVersion,

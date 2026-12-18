@@ -1,6 +1,6 @@
 import { ApiError } from '@/lib/errors/api-error'
 import { UNREACHED, userWords } from '@/lib/errors/report'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 
 const CLI_NOT_FOUND = 424

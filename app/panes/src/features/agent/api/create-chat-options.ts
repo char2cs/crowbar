@@ -1,4 +1,4 @@
-import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 
 export interface CreateChatOptions {
   id: string

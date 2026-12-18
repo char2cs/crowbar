@@ -18,8 +18,8 @@ import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/si
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { viewMembers } from '@/features/panes/lib/view-state'
-import type { ViewMember } from '@/features/panes/types/view-member'
+import { viewMembers } from '@/features/panes/lib/view/view-state'
+import type { ViewMember } from '@/features/panes/types/view/view-member'
 const LOADING_CHAT_LABEL = 'Loading…'
 const pendingLabel = (chatId: string) => (isDraftChatId(chatId) ? 'New thread' : LOADING_CHAT_LABEL)
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/external-open', () => ({ openExternalUrl: vi.fn(async () => {}) }))
 
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { openExternalUrl } from '@/lib/external-open'
 import { openWorkspaceLink } from '@/lib/workspace-link'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'

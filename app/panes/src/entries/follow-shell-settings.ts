@@ -1,5 +1,5 @@
 import type { PaneClient } from '@/sdk/pane-client'
-import { routeSettingsToShell } from '@/features/settings/lib/shell-settings'
+import { routeSettingsToShell } from '@/features/settings/lib/shell/shell-settings'
 import { useKeymapStore } from '@/features/keymaps/stores/store'
 import { useSettingsStore } from '@/features/settings/store'
 

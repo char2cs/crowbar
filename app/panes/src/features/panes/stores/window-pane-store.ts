@@ -4,8 +4,8 @@ import type { WindowPaneState } from './window-pane-state'
 import { createPaneSlice } from './slices/pane-slice'
 import { createBufferSlice } from './slices/buffer-slice'
 import { saveWorkspaceLayout } from '@/lib/persistence/workspace-layout'
-import { toPersistedBuffers } from '@/features/panes/lib/persisted-layout'
-import { viewIntegrityViolations } from '@/features/panes/lib/view-integrity'
+import { toPersistedBuffers } from '@/features/panes/lib/layout/persisted-layout'
+import { viewIntegrityViolations } from '@/features/panes/lib/view/view-integrity'
 
 const PERSIST_DEBOUNCE_MS = 300
 const LAYOUT_KEYS = [

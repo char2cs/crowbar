@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
-vi.mock('@/features/window/stores/toast-store', () => ({ toast: { error: toastError } }))
+vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: { error: toastError } }))
 
 import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'

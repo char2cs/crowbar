@@ -1,8 +1,8 @@
 import { nanoid } from 'nanoid'
-import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
-import { releaseClosedChat } from '@/features/panes/lib/release-closed-chat'
-import { paneChatWorkspaceId } from '@/features/panes/lib/pane-chat-workspace-id'
-import { pinView, settlePinnedOrder, unpinView } from '@/features/panes/lib/view-pins'
+import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
+import { releaseClosedChat } from '@/features/panes/lib/buffer/release-closed-chat'
+import { paneChatWorkspaceId } from '@/features/panes/lib/chat/pane-chat-workspace-id'
+import { pinView, settlePinnedOrder, unpinView } from '@/features/panes/lib/view/view-pins'
 import {
   fillPane,
   insertPane,
@@ -10,7 +10,7 @@ import {
   movePane,
   removePane,
   removeView,
-} from '@/features/panes/lib/view-ops'
+} from '@/features/panes/lib/view/view-ops'
 import {
   focusPane,
   homeOf,
@@ -22,14 +22,14 @@ import {
   touchPane,
   viewChatIds,
   viewMembers,
-} from '@/features/panes/lib/view-state'
-import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
-import type { InsertAt } from '@/features/panes/types/insert-at'
-import type { PaneActions } from '@/features/panes/types/pane-actions'
-import type { PaneGet } from '@/features/panes/types/pane-get'
-import type { PaneSet } from '@/features/panes/types/pane-set'
-import type { ViewMember } from '@/features/panes/types/view-member'
-import type { ViewState } from '@/features/panes/types/view-state'
+} from '@/features/panes/lib/view/view-state'
+import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
+import type { InsertAt } from '@/features/panes/types/drop/insert-at'
+import type { PaneActions } from '@/features/panes/types/pane/pane-actions'
+import type { PaneGet } from '@/features/panes/types/pane/pane-get'
+import type { PaneSet } from '@/features/panes/types/pane/pane-set'
+import type { ViewMember } from '@/features/panes/types/view/view-member'
+import type { ViewState } from '@/features/panes/types/view/view-state'
 
 const VIEW_KIND = 'view'
 

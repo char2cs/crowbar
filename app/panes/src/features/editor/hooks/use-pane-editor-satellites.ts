@@ -5,7 +5,7 @@ import { useStore } from 'zustand'
 import type { ActiveEditorContext } from '@/features/editor/lib/active-editor-context'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { isEditorContent } from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { PaneEditorSatelliteDeps } from './pane-editor-satellite-deps'
 import { useEditorOptions, useEditorTheme, useModelOptions } from './use-editor-appearance'
 

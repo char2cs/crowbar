@@ -2,11 +2,11 @@ import {
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
 } from '@/features/window/lib/hydrate'
-import { preloadAgentChatPane } from '@/features/panes/lib/chat-surface-loader'
-import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
-import { showingLayout } from '@/features/panes/lib/view-state'
+import { preloadAgentChatPane } from '@/features/panes/lib/chat/chat-surface-loader'
+import { holdShownChatFeeds } from '@/features/panes/lib/chat/shown-chat-feeds'
+import { showingLayout } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
+import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
 import { markStart } from '@/lib/perf/instrumentation'
 import {
   hydrateHostPlacements,

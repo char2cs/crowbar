@@ -1,8 +1,8 @@
 import type { useNavigate } from '@tanstack/react-router'
 import { openChatRoute } from '@/components/layout/open-actions'
-import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
+import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
+import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
 
 type NavigateFn = ReturnType<typeof useNavigate>
 

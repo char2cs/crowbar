@@ -6,7 +6,7 @@ import { EditorStatusActions } from '@/features/editor/components/toolbar/editor
 import type { BreadcrumbProps } from '@/features/editor/components/toolbar/breadcrumb-props'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
-import { isEditorContent } from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { documentRefOf, HOST_AUTHORITY } from '@/features/editor/documents/document-ref'
 import { documentText } from '@/features/editor/documents/document-text'
 import { useSettingsStore } from '@/features/settings/store'

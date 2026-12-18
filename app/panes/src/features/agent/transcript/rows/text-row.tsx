@@ -10,7 +10,7 @@ import type { TextItem } from '@/features/agent/stores/lib/text-item'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 import { MessageBoundary } from '@/features/agent/transcript/rows/message-boundary'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 
 const COPY_ICON_SIZE = 12
 

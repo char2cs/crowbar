@@ -8,11 +8,11 @@ vi.mock('@/lib/persistence/workspace-layout', () => ({
 import { useIdeShellWorkspaceRetention } from '@/components/layout/use-ide-shell-workspace-retention'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { destroyWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
+import { destroyWorkspaceStore } from '@/features/workspace/stores/registry/workspace-store-registry'
 import {
   useFocusedWorkspaceContextStore,
   publishFocusedWorkspaceContext,
-} from '@/features/window/stores/focused-workspace-context-store'
+} from '@/features/window/stores/focus/focused-workspace-context-store'
 import { nextVersion, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 

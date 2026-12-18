@@ -9,10 +9,10 @@ vi.mock('@/lib/platform', async (importOriginal) => ({
     return platform.mobile
   },
 }))
-vi.mock('@/features/panes/components/split-view-root', () => ({
+vi.mock('@/features/panes/components/split/split-view-root', () => ({
   SplitViewRoot: () => <div data-testid="split-view-root" />,
 }))
-vi.mock('@/features/panes/components/editor-host-registry', () => ({
+vi.mock('@/features/panes/components/editor/editor-host-registry', () => ({
   EditorHostRegistry: () => <div data-testid="editor-hosts" />,
 }))
 

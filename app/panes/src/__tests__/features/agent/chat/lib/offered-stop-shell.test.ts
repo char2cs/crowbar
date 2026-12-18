@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as commands from '@/features/agent/api/agent-chat-commands'
 import { offeredStopShell } from '@/features/agent/chat/lib/offered-stop-shell'
-import * as toasts from '@/features/window/stores/toast-store'
+import * as toasts from '@/features/window/stores/notice/toast-store'
 import { ApiError } from '@/lib/errors/api-error'
 import * as errors from '@/lib/errors/report'
 

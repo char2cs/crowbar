@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChat } from '@/features/agent/api/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
 import { emptyFeed } from '@/features/agent/stores/lib/feed-fold'
@@ -22,7 +22,7 @@ vi.mock('@/features/agent/chat/agent-chat-view', async () =>
   (await import('@/__tests__/__fixtures__/split-pane-stubs')).chatViewModule(),
 )
 
-import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
+import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
 import { handed, xtermStub } from '@/__tests__/__fixtures__/split-pane-stubs'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(xtermStub)
 
@@ -41,7 +41,7 @@ import {
   setChatTerminalWait,
   setProviders,
 } from '@/__tests__/__fixtures__/agent-chat'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 
 const providers: AgentProvider[] = [provider('claude', 'Claude')]
 

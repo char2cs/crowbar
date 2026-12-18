@@ -1,8 +1,8 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { makePane } from '@/features/panes/lib/view-state'
-import type { PaneContent } from '@/features/panes/types/pane-content'
+import { makePane } from '@/features/panes/lib/view/view-state'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { bufferSession } from '@/entries/buffer-session'
 import { holding } from '@/core/stream/stream'
@@ -11,7 +11,7 @@ import { setWorkspaceScope } from '@/lib/workspace-scope'
 vi.mock('@/features/agent/hooks/use-chat-entity', () => ({
   useChatField: (_chatId: string, pick: (chat: unknown) => unknown) => pick({ workspaceId: 'ws1' }),
 }))
-vi.mock('@/features/panes/components/pane-editor-view-content', () => ({
+vi.mock('@/features/panes/components/editor/pane-editor-view-content', () => ({
   PaneEditorViewContent: () => null,
 }))
 const { saveActiveBuffer } = vi.hoisted(() => ({ saveActiveBuffer: vi.fn() }))

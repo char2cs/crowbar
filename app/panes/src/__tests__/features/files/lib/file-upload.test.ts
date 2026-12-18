@@ -11,7 +11,7 @@ vi.mock('@/lib/api/documents', async (importOriginal) => ({
 }))
 
 import { pickAndUploadFiles } from '@/features/files/lib/file-upload'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { workspaceRef } from '@/lib/api/documents'
 
 function pickerReturning(files: File[]) {

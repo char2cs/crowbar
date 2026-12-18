@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, act } from '@testing-library/react'
 
-vi.mock('@/features/window/stores/toast-store', () => ({
+vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: { show: vi.fn(), dismissByKey: vi.fn() },
 }))
 
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import {
   useConnectionStore,
   reportChannelOpened,

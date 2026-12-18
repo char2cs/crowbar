@@ -1,4 +1,4 @@
-import type { PaneContent } from '@/features/panes/types/pane-content'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
 
 export function sameRenderedBuffer(a: PaneContent, b: PaneContent): boolean {
   if (a === b) return true

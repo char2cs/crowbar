@@ -1,14 +1,14 @@
-import { isEditorContent } from '@/features/panes/types/pane-content'
-import type { PaneContent } from '@/features/panes/types/pane-content'
+import { isEditorContent } from '@/features/panes/types/content/pane-content'
+import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { getEditorHost } from '@/features/editor/host/editor-host'
-import { removePane } from '@/features/panes/lib/view-ops'
-import { focusPane, touchPane } from '@/features/panes/lib/view-state'
-import { isPaneEmpty } from '@/features/panes/lib/view-selectors'
-import type { PaneActions } from '@/features/panes/types/pane-actions'
-import type { PaneGet } from '@/features/panes/types/pane-get'
-import type { PaneGroup } from '@/features/panes/types/pane-group'
-import type { PaneSet } from '@/features/panes/types/pane-set'
+import { removePane } from '@/features/panes/lib/view/view-ops'
+import { focusPane, touchPane } from '@/features/panes/lib/view/view-state'
+import { isPaneEmpty } from '@/features/panes/lib/view/view-selectors'
+import type { PaneActions } from '@/features/panes/types/pane/pane-actions'
+import type { PaneGet } from '@/features/panes/types/pane/pane-get'
+import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
+import type { PaneSet } from '@/features/panes/types/pane/pane-set'
 import {
   paneCanSafelyLoseLastTab,
   syncSoleEditorTabCloseability,

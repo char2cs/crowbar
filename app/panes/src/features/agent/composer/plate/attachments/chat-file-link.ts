@@ -1,7 +1,7 @@
 import { documentForPath } from '@/features/editor/documents/document-for-path'
 import { openPreview } from '@/features/editor/documents/open-preview'
 import { resolveAssetPath } from '@/features/editor/lib/asset-data-url'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 
 const LOCATION = /(?:[?#].*|(?::\d+){1,2})$/

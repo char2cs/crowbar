@@ -6,7 +6,7 @@ import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import * as readsApi from '@/features/agent/api/agent-chat-reads'
 import { applyEntityFrame } from '@/core/entities/entity-store'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
+import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { chatPane, renderChatPane, stubPaneChrome } from '@/__tests__/__fixtures__/agent-pane'
 import * as commandsApi from '@/features/agent/api/agent-chat-commands'
@@ -17,9 +17,9 @@ import {
 } from '@/features/agent/hooks/use-chat-presentation'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import { useSettingsStore } from '@/features/settings/store'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import {
   chatSnapshot,
   nextVersion,

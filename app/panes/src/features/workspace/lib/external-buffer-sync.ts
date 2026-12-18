@@ -33,9 +33,9 @@ import {
   isEditorContent,
   isPersistableContent,
   type PaneContent,
-} from '@/features/panes/types/pane-content'
-import type { EditorContent } from '@/features/panes/types/editor-content'
-import { toast } from '@/features/window/stores/toast-store'
+} from '@/features/panes/types/content/pane-content'
+import type { EditorContent } from '@/features/panes/types/editor/editor-content'
+import { toast } from '@/features/window/stores/notice/toast-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
 const HOST_AUTHORITY = 'host'

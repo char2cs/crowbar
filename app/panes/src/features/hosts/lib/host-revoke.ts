@@ -7,7 +7,7 @@ import { forgetHostToken, unregisterRemoteHost } from '@/lib/remote-host-command
 import { apiFetch } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/api-error'
 import { userWords } from '@/lib/errors/report'
-import { toast } from '@/features/window/stores/toast-store'
+import { toast } from '@/features/window/stores/notice/toast-store'
 
 export async function revokeHost(host: Host): Promise<boolean> {
   const confirmed = await primitiveConfirm(
