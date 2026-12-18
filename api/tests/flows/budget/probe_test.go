@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/limit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/budget"
@@ -14,7 +16,7 @@ import (
 const runDeadline = 30 * time.Minute
 
 func TestBudgets(t *testing.T) {
-	config, err := budget.ConfigFromEnv(os.Getenv)
+	config, err := limit.ConfigFromEnv(os.Getenv)
 	if err != nil {
 		t.Skipf("budgets run against a built crowbar on a dedicated runner: %v", err)
 	}
@@ -24,16 +26,16 @@ func TestBudgets(t *testing.T) {
 	require.NoError(t, err)
 	tests := []struct {
 		name    string
-		samples budget.Samples
+		samples limit.Samples
 		limit   time.Duration
 	}{
-		{name: "cold activation", samples: results.Cold, limit: budget.ColdActivation},
-		{name: "new-thread footer slot", samples: results.Slot, limit: budget.SlotFooter},
-		{name: "install-time compile", samples: results.Install, limit: budget.InstallCompile},
+		{name: "cold activation", samples: results.Cold, limit: limit.ColdActivation},
+		{name: "new-thread footer slot", samples: results.Slot, limit: limit.SlotFooter},
+		{name: "install-time compile", samples: results.Install, limit: limit.InstallCompile},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			require.NoError(t, budget.Check(tc.name, tc.samples, tc.limit))
+			require.NoError(t, limit.Check(tc.name, tc.samples, tc.limit))
 		})
 	}
 }

@@ -1,4 +1,4 @@
-package client_test
+package cli_test
 
 import (
 	"context"
@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/stretchr/testify/require"
 )
 
 const scriptMode = 0o700
@@ -28,15 +28,15 @@ func TestCLI_Run(t *testing.T) {
 		name   string
 		script string
 		stdin  string
-		want   client.CLIResult
+		want   cli.CLIResult
 	}{
-		{name: "stdin reaches the process", script: "cat", stdin: "piped", want: client.CLIResult{Stdout: "piped"}},
-		{name: "stdout and exit zero", script: "echo \"$HOME $1\"", want: client.CLIResult{Stdout: "/h arg\n"}},
-		{name: "non-zero exit is a result", script: "echo oops >&2\nexit 3", want: client.CLIResult{Stderr: "oops\n", Exit: 3}},
+		{name: "stdin reaches the process", script: "cat", stdin: "piped", want: cli.CLIResult{Stdout: "piped"}},
+		{name: "stdout and exit zero", script: "echo \"$HOME $1\"", want: cli.CLIResult{Stdout: "/h arg\n"}},
+		{name: "non-zero exit is a result", script: "echo oops >&2\nexit 3", want: cli.CLIResult{Stderr: "oops\n", Exit: 3}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			cli := client.CLI{Binary: writeScript(t, tc.script), Dir: t.TempDir(), Env: []string{"HOME=/h"}}
+			cli := cli.CLI{Binary: writeScript(t, tc.script), Dir: t.TempDir(), Env: []string{"HOME=/h"}}
 			got, err := cli.Run(context.Background(), tc.stdin, "arg")
 			require.NoError(t, err)
 			require.Equal(t, tc.want, got)
@@ -47,11 +47,11 @@ func TestCLI_Run(t *testing.T) {
 func TestCLI_Run_KillsOnCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := client.CLI{Binary: writeScript(t, "while :; do :; done")}.Run(ctx, "")
+	_, err := cli.CLI{Binary: writeScript(t, "while :; do :; done")}.Run(ctx, "")
 	require.ErrorIs(t, err, context.Canceled)
 }
 
 func TestCLI_Run_MissingBinary(t *testing.T) {
-	_, err := client.CLI{Binary: filepath.Join(t.TempDir(), "absent")}.Run(context.Background(), "")
+	_, err := cli.CLI{Binary: filepath.Join(t.TempDir(), "absent")}.Run(context.Background(), "")
 	require.Error(t, err)
 }

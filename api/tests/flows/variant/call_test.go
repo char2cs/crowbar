@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
@@ -18,17 +18,17 @@ import (
 func TestCLICallExpectations(t *testing.T) {
 	tests := []struct {
 		name    string
-		result  client.CLIResult
+		result  cli.CLIResult
 		call    scenario.CLICall
 		wantErr error
 	}{
 		{name: "exit zero and no stdout expectation", call: scenario.CLICall{Args: []string{"pair"}}},
-		{name: "stdout contains", result: client.CLIResult{Stdout: "Pairing code 123"}, call: scenario.CLICall{Args: []string{"pair"}, Stdout: "code 123"}},
-		{name: "expected non-zero exit", result: client.CLIResult{Exit: 2}, call: scenario.CLICall{Args: []string{"x"}, Exit: 2}},
-		{name: "wrong exit", result: client.CLIResult{Exit: 1, Stderr: "bad"}, call: scenario.CLICall{Args: []string{"x"}}, wantErr: variant.ErrUnexpected},
-		{name: "stderr contains", result: client.CLIResult{Stderr: "needs approval"}, call: scenario.CLICall{Args: []string{"x"}, Stderr: "approval"}},
-		{name: "missing stderr", result: client.CLIResult{Stderr: "other"}, call: scenario.CLICall{Args: []string{"x"}, Stderr: "approval"}, wantErr: variant.ErrUnexpected},
-		{name: "missing stdout", result: client.CLIResult{Stdout: "other"}, call: scenario.CLICall{Args: []string{"x"}, Stdout: "needle"}, wantErr: variant.ErrUnexpected},
+		{name: "stdout contains", result: cli.CLIResult{Stdout: "Pairing code 123"}, call: scenario.CLICall{Args: []string{"pair"}, Stdout: "code 123"}},
+		{name: "expected non-zero exit", result: cli.CLIResult{Exit: 2}, call: scenario.CLICall{Args: []string{"x"}, Exit: 2}},
+		{name: "wrong exit", result: cli.CLIResult{Exit: 1, Stderr: "bad"}, call: scenario.CLICall{Args: []string{"x"}}, wantErr: variant.ErrUnexpected},
+		{name: "stderr contains", result: cli.CLIResult{Stderr: "needs approval"}, call: scenario.CLICall{Args: []string{"x"}, Stderr: "approval"}},
+		{name: "missing stderr", result: cli.CLIResult{Stderr: "other"}, call: scenario.CLICall{Args: []string{"x"}, Stderr: "approval"}, wantErr: variant.ErrUnexpected},
+		{name: "missing stdout", result: cli.CLIResult{Stdout: "other"}, call: scenario.CLICall{Args: []string{"x"}, Stdout: "needle"}, wantErr: variant.ErrUnexpected},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -137,7 +137,7 @@ func TestCLIStdoutIsCapturedAndStdinIsFed(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig()
 			r.testdata = testdata
-			r.result = client.CLIResult{Stdout: `{"id":"abc"}`}
+			r.result = cli.CLIResult{Stdout: `{"id":"abc"}`}
 			steps := []scenario.Step{
 				{CLI: &scenario.CLICall{Args: []string{"made"}, Stdout: "abc"}, Capture: map[string]string{"made": "/id"}},
 				{CLI: &scenario.CLICall{Args: []string{"mcp", "${made}"}, Stdin: tc.stdin, Stdout: "abc"}},
@@ -159,7 +159,7 @@ func TestAStdinFixtureThatIsMissingFailsTheStep(t *testing.T) {
 func TestAStepTargetsTheHostItNames(t *testing.T) {
 	r := newRig()
 	far := newRig()
-	far.result = client.CLIResult{Stdout: "far"}
+	far.result = cli.CLIResult{Stdout: "far"}
 	r.hosts = map[string]variant.Host{"far": {Link: far, Commands: far}}
 	steps := []scenario.Step{
 		{Host: "far", Post: &scenario.Call{Action: "remote"}},

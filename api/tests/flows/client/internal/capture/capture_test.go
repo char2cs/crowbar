@@ -1,18 +1,18 @@
-package client_test
+package capture_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/flows/client/internal/capture"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCapture(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "stream.jsonl")
-	capture, err := client.OpenCapture(path)
+	capture, err := capture.OpenCapture(path)
 	require.NoError(t, err)
 	require.NoError(t, capture.Record([]byte(`{"a":1}`)))
 	require.NoError(t, capture.Record([]byte(`{"b":2}`)))
@@ -23,6 +23,6 @@ func TestCapture(t *testing.T) {
 }
 
 func TestOpenCapture_UnwritablePath(t *testing.T) {
-	_, err := client.OpenCapture(filepath.Join(t.TempDir(), "missing", "x"))
+	_, err := capture.OpenCapture(filepath.Join(t.TempDir(), "missing", "x"))
 	require.Error(t, err)
 }

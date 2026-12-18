@@ -1,12 +1,12 @@
-package client_test
+package cli_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/stretchr/testify/require"
 )
 
 const printedCode = `echo
@@ -23,14 +23,14 @@ func TestMintCode(t *testing.T) {
 		wantErr error
 	}{
 		{name: "code printed by crowbar pair", script: printedCode, want: "ABCD-1234"},
-		{name: "device connections off", script: "exit 1", wantErr: client.ErrPairFailed},
-		{name: "no code line", script: "echo Address x", wantErr: client.ErrNoCode},
-		{name: "empty code", script: "echo 'Pairing code   '", wantErr: client.ErrNoCode},
+		{name: "device connections off", script: "exit 1", wantErr: cli.ErrPairFailed},
+		{name: "no code line", script: "echo Address x", wantErr: cli.ErrNoCode},
+		{name: "empty code", script: "echo 'Pairing code   '", wantErr: cli.ErrNoCode},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			cli := client.CLI{Binary: writeScript(t, tc.script)}
-			got, err := client.MintCode(context.Background(), cli)
+			command := cli.CLI{Binary: writeScript(t, tc.script)}
+			got, err := cli.MintCode(context.Background(), command)
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, got)
 		})
@@ -38,6 +38,6 @@ func TestMintCode(t *testing.T) {
 }
 
 func TestMintCode_MissingBinary(t *testing.T) {
-	_, err := client.MintCode(context.Background(), client.CLI{Binary: "/nonexistent/crowbar"})
+	_, err := cli.MintCode(context.Background(), cli.CLI{Binary: "/nonexistent/crowbar"})
 	require.Error(t, err)
 }

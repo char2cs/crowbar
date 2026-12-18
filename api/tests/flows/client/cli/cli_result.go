@@ -1,4 +1,4 @@
-package client
+package cli
 
 type CLIResult struct {
 	Stdout string

@@ -14,6 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
@@ -25,7 +26,7 @@ type rig struct {
 	failOn     map[string]error
 	status     int
 	body       string
-	result     client.CLIResult
+	result     cli.CLIResult
 	paneText   string
 	paneValue  string
 	shellless  bool
@@ -157,7 +158,7 @@ func (r *rig) Run(
 	stdin string,
 	args ...string,
 ) (
-	client.CLIResult,
+	cli.CLIResult,
 	error,
 ) {
 	r.mu.Lock()

@@ -13,7 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
@@ -28,10 +28,10 @@ func (labelledCommands) Run(
 	string,
 	...string,
 ) (
-	client.CLIResult,
+	cli.CLIResult,
 	error,
 ) {
-	return client.CLIResult{}, nil
+	return cli.CLIResult{}, nil
 }
 
 type targetCase struct {

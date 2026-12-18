@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
@@ -23,7 +24,7 @@ const (
 
 type pairedLink struct {
 	resolver Resolver
-	cli      client.CLI
+	cli      cli.CLI
 	version  engine.APIVersion
 	locate   func() (string, error)
 	captures string
@@ -36,7 +37,7 @@ type pairedLink struct {
 func dialLink(
 	ctx context.Context,
 	resolver Resolver,
-	cli client.CLI,
+	cli cli.CLI,
 	version engine.APIVersion,
 	locate func() (string, error),
 	captures string,
@@ -228,7 +229,7 @@ func (l *pairedLink) open(
 	if l.version == engine.V0 || endpoint.IsUnix() {
 		return client.Local(endpoint), nil
 	}
-	code, err := client.MintCode(ctx, l.cli)
+	code, err := cli.MintCode(ctx, l.cli)
 	if err != nil {
 		return nil, fmt.Errorf("connect: %w", err)
 	}

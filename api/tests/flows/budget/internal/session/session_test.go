@@ -1,4 +1,4 @@
-package budget
+package session
 
 import (
 	"context"
@@ -49,7 +49,7 @@ func TestSessionCall(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			open := sessionOn(t, statusHandler(tc.status))
-			response, err := open.call(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v1/x"})
+			response, err := open.Call(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v1/x"})
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.status, response.Status)
 		})
@@ -58,14 +58,14 @@ func TestSessionCall(t *testing.T) {
 
 func TestSessionTimedMeasuresASuccessfulCall(t *testing.T) {
 	open := sessionOn(t, statusHandler(http.StatusOK))
-	elapsed, err := open.timed(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v1/x"})
+	elapsed, err := open.Timed(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v1/x"})
 	require.NoError(t, err)
 	require.Positive(t, elapsed)
 }
 
 func TestSessionTimedFailsOnABadStatus(t *testing.T) {
 	open := sessionOn(t, statusHandler(http.StatusBadGateway))
-	elapsed, err := open.timed(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v1/x"})
+	elapsed, err := open.Timed(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v1/x"})
 	require.ErrorIs(t, err, ErrStatus)
 	require.Zero(t, elapsed)
 }

@@ -1,4 +1,4 @@
-package budget
+package session
 
 import (
 	"context"
@@ -19,7 +19,7 @@ type session struct {
 	api     *client.Paired
 }
 
-func openSession(
+func OpenSession(
 	ctx context.Context,
 	spec engine.Spec,
 ) (
@@ -40,14 +40,14 @@ func openSession(
 	return &session{process: process, api: client.Local(endpoint)}, nil
 }
 
-func (s *session) close(
+func (s *session) Close(
 	ctx context.Context,
 ) error {
 	s.api.Close()
 	return s.process.Stop(ctx)
 }
 
-func (s *session) call(
+func (s *session) Call(
 	ctx context.Context,
 	request binding.Request,
 ) (
@@ -64,7 +64,7 @@ func (s *session) call(
 	return response, nil
 }
 
-func (s *session) timed(
+func (s *session) Timed(
 	ctx context.Context,
 	request binding.Request,
 ) (
@@ -72,7 +72,7 @@ func (s *session) timed(
 	err error,
 ) {
 	start := time.Now()
-	if _, err = s.call(ctx, request); err != nil {
+	if _, err = s.Call(ctx, request); err != nil {
 		return 0, err
 	}
 	return time.Since(start), nil

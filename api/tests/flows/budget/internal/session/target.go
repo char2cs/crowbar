@@ -1,4 +1,4 @@
-package budget
+package session
 
 import (
 	"context"
@@ -27,38 +27,38 @@ const (
 
 var ErrNoGitFolder = errors.New("budget: the space has no folder owned by git")
 
-type target struct {
+type Target struct {
 	space  string
 	folder string
 }
 
-func createTarget(
+func CreateTarget(
 	ctx context.Context,
 	open *session,
 	repo string,
 ) (
-	made target,
+	made Target,
 	err error,
 ) {
 	body, err := json.Marshal(map[string]string{spaceNameKey: spaceName, spacePathKey: repo})
 	if err != nil {
-		return target{}, fmt.Errorf("create target: %w", err)
+		return Target{}, fmt.Errorf("create target: %w", err)
 	}
-	created, err := open.call(ctx, binding.Request{Method: http.MethodPost, Path: spacesPath, Body: body})
+	created, err := open.Call(ctx, binding.Request{Method: http.MethodPost, Path: spacesPath, Body: body})
 	if err != nil {
-		return target{}, fmt.Errorf("create target: %w", err)
+		return Target{}, fmt.Errorf("create target: %w", err)
 	}
 	var space struct {
 		ID string `json:"id"`
 	}
 	if err = created.Data(&space); err != nil {
-		return target{}, fmt.Errorf("create target: %w", err)
+		return Target{}, fmt.Errorf("create target: %w", err)
 	}
 	folder, err := gitFolder(ctx, open, space.ID)
 	if err != nil {
-		return target{}, err
+		return Target{}, err
 	}
-	return target{space: space.ID, folder: folder}, nil
+	return Target{space: space.ID, folder: folder}, nil
 }
 
 func gitFolder(
@@ -69,7 +69,7 @@ func gitFolder(
 	folder string,
 	err error,
 ) {
-	read, err := open.call(ctx, binding.Request{Method: http.MethodGet, Path: fmt.Sprintf(treePathFmt, space)})
+	read, err := open.Call(ctx, binding.Request{Method: http.MethodGet, Path: fmt.Sprintf(treePathFmt, space)})
 	if err != nil {
 		return "", fmt.Errorf("git folder: %w", err)
 	}
@@ -90,7 +90,7 @@ func gitFolder(
 	return "", fmt.Errorf("git folder: space %s: %w", space, ErrNoGitFolder)
 }
 
-func (t target) footerRequest() binding.Request {
+func (t Target) FooterRequest() binding.Request {
 	return binding.Request{
 		Method: http.MethodGet,
 		Path:   slotPath,

@@ -1,4 +1,4 @@
-package budget
+package session
 
 import (
 	"context"
@@ -33,16 +33,16 @@ func TestCreateTarget(t *testing.T) {
 	tests := []struct {
 		name    string
 		tree    string
-		want    target
+		want    Target
 		wantErr error
 	}{
-		{name: "finds the git folder", tree: treeWithGit, want: target{space: "s1", folder: "f1"}},
+		{name: "finds the git folder", tree: treeWithGit, want: Target{space: "s1", folder: "f1"}},
 		{name: "no git folder", tree: treeNoGit, wantErr: ErrNoGitFolder},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			open := sessionOn(t, spaceServer(tc.tree))
-			got, err := createTarget(context.Background(), open, "/repo")
+			got, err := CreateTarget(context.Background(), open, "/repo")
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, got)
 		})
@@ -50,7 +50,7 @@ func TestCreateTarget(t *testing.T) {
 }
 
 func TestTargetFooterRequest(t *testing.T) {
-	request := target{space: "s1", folder: "f1"}.footerRequest()
+	request := Target{space: "s1", folder: "f1"}.FooterRequest()
 	require.Equal(t, http.MethodGet, request.Method)
 	require.Equal(t, "/v1/slots/new-thread.footer", request.Path)
 	require.Equal(t, "f1", request.Query.Get("folder"))

@@ -1,4 +1,4 @@
-package budget
+package limit
 
 import (
 	"slices"

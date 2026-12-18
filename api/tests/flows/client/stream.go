@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/client/internal/capture"
+
 	"github.com/gorilla/websocket"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
@@ -23,7 +25,7 @@ var ErrEventNotSeen = errors.New("client: event did not arrive before the deadli
 
 type Stream struct {
 	conn    *websocket.Conn
-	capture *Capture
+	capture *capture.Capture
 }
 
 func OpenStream(
@@ -35,7 +37,7 @@ func OpenStream(
 	stream *Stream,
 	err error,
 ) {
-	capture, err := OpenCapture(capturePath)
+	capture, err := capture.OpenCapture(capturePath)
 	if err != nil {
 		return nil, fmt.Errorf("open stream: %w", err)
 	}

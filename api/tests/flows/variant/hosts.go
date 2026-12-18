@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
@@ -99,12 +100,12 @@ func (l Live) pairHost(
 	err error,
 ) {
 	home := boot.home
-	cli := client.CLI{Binary: boot.binary.Path, Dir: home.Root, Env: home.Env(nil)}
-	code, err := mintFor(ctx, cli, boot.url)
+	command := cli.CLI{Binary: boot.binary.Path, Dir: home.Root, Env: home.Env(nil)}
+	code, err := mintFor(ctx, command, boot.url)
 	if err != nil {
 		return Host{}, err
 	}
-	link, err := dialLink(ctx, l.config.Resolver, cli, boot.version, locateEngine(boot.engine), home.Logs)
+	link, err := dialLink(ctx, l.config.Resolver, command, boot.version, locateEngine(boot.engine), home.Logs)
 	if err != nil {
 		return Host{}, err
 	}
@@ -113,12 +114,12 @@ func (l Live) pairHost(
 	if code != "" {
 		scope.Set(scenario.HostCode(boot.name), code)
 	}
-	return Host{Link: link, Commands: cli}, nil
+	return Host{Link: link, Commands: command}, nil
 }
 
 func mintFor(
 	ctx context.Context,
-	cli client.CLI,
+	command cli.CLI,
 	address string,
 ) (
 	code string,
@@ -127,7 +128,7 @@ func mintFor(
 	if client.IsUnixAddress(address) {
 		return "", nil
 	}
-	return client.MintCode(ctx, cli)
+	return cli.MintCode(ctx, command)
 }
 
 func (l Live) hostEndpoint(
