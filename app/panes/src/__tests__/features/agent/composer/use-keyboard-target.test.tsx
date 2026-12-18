@@ -2,7 +2,7 @@ import { act, createRef } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
-import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 
 type AgentComposerProps = Parameters<typeof AgentComposer>[0]
 

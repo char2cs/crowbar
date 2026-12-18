@@ -10,10 +10,8 @@ import {
 } from '@/features/agent/composer/plate/chat-paste-plugin'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import { createRef } from 'react'
-import {
-  ChatMarkdownEditor,
-  type ChatMarkdownEditorHandle,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import { ChatMarkdownEditor } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import {
   chatMarkdownToValue,
   chatValueToMarkdown,
@@ -514,10 +512,7 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
     })
   }
 
-  it('uploads and inserts a real pasted image through the actually-mounted composer', async () => {
-    const upload = deferredUpload()
-    uploadChatAttachmentMock.mockReturnValue(upload.promise)
-    const ref = createRef<ChatMarkdownEditorHandle>()
+  async function mountComposer(ref: React.RefObject<ChatMarkdownEditorHandle | null>) {
     const { container } = renderWithDnd(
       <ChatMarkdownEditor
         ref={ref}
@@ -532,6 +527,14 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
     const editable = container.querySelector('[data-slate-editor]') as HTMLElement
     expect(editable).toBeTruthy()
     await act(async () => {})
+    return { container, editable }
+  }
+
+  it('uploads and inserts a real pasted image through the actually-mounted composer', async () => {
+    const upload = deferredUpload()
+    uploadChatAttachmentMock.mockReturnValue(upload.promise)
+    const ref = createRef<ChatMarkdownEditorHandle>()
+    const { container, editable } = await mountComposer(ref)
 
     const file = new File(['bytes'], 'pasted-image.png', { type: 'image/png' })
     firePaste(editable, imageClipboard(file))

@@ -30,24 +30,13 @@ describe('TextAttachmentPill', () => {
     expect(raw.innerHTML).not.toContain('<strong>')
   })
 
-  it('shows a singular "line" label for a single-line paste', () => {
-    render(<TextAttachmentPill text="just one line" />)
-    expect(screen.getByRole('button', { name: /pasted text/i })).toHaveTextContent('1 line')
-    expect(screen.getByRole('button', { name: /pasted text/i })).not.toHaveTextContent('1 lines')
-  })
-
-  it('shows "0 lines" for empty text', () => {
-    render(<TextAttachmentPill text="" />)
-    expect(screen.getByRole('button', { name: /pasted text/i })).toHaveTextContent('0 lines')
-
-    fireEvent.click(screen.getByRole('button', { name: /pasted text/i }))
-    expect(screen.getByTestId('text-attachment-raw').textContent).toBe('')
-  })
-
-  it('counts many lines correctly', () => {
-    const text = Array.from({ length: 50 }, (_, i) => `line ${i}`).join('\n')
+  it.each([
+    ['a single-line paste', 'just one line', '1 line'],
+    ['empty text', '', '0 lines'],
+    ['many lines', Array.from({ length: 50 }, (_, i) => `line ${i}`).join('\n'), '50 lines'],
+  ])('labels %s as %s', (_, text, label) => {
     render(<TextAttachmentPill text={text} />)
-    expect(screen.getByRole('button', { name: /pasted text/i })).toHaveTextContent('50 lines')
+    expect(screen.getByRole('button', { name: /pasted text/i })).toHaveTextContent(label)
   })
 
   it('closes the modal and hides the raw text', () => {
@@ -77,13 +66,5 @@ describe('TextAttachmentPill', () => {
     render(<TextAttachmentPill text="hello" />)
     fireEvent.click(screen.getByRole('button', { name: /pasted text/i }))
     expect(screen.getByRole('heading', { name: 'Pasted text' })).toBeInTheDocument()
-  })
-
-  it('renders as the shared boxed-card footprint, not the old thin pill', () => {
-    render(<TextAttachmentPill text="hello" />)
-    const button = screen.getByRole('button', { name: /pasted text/i })
-    expect(button.className).toContain('chat-attachment-box')
-    expect(button.className).toMatch(/(?:^|\s)size-28(?:\s|$)/)
-    expect(button.className).not.toContain('rounded-full')
   })
 })

@@ -1,12 +1,10 @@
 import { chatBase } from '@/features/agent/api/agent-chat-reads'
 import { apiUrl } from '@/lib/api/fetch'
+import type { ChatAttachmentMetadata } from '@/features/agent/composer/plate/attachments/chat-attachment-metadata'
+import type { ParsedChatAttachmentRef } from '@/features/agent/composer/plate/attachments/parsed-chat-attachment-ref'
 import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
 
-export interface ParsedChatAttachmentRef {
-  chatId: string
-  filename: string
-}
-
+const ABORT_EVENT = 'abort'
 const REF_PATTERN = /^chats\/([^/]+)\/attachments\/(.+)$/
 
 export function parseChatAttachmentRef(ref: string): ParsedChatAttachmentRef | null {
@@ -29,28 +27,33 @@ export function chatAttachmentUrl(wsId: string, ref: string): string | null {
   }
 }
 
+interface Settle {
+  resolve: (url: string) => void
+  reject: (reason: unknown) => void
+}
+
+function readInto(blob: Blob, signal: AbortSignal | undefined, settle: Settle) {
+  if (signal?.aborted) return settle.reject(signal.reason)
+  const reader = new FileReader()
+  const onAbort = () => {
+    reader.abort()
+    settle.reject(signal?.reason)
+  }
+  const done = () => signal?.removeEventListener(ABORT_EVENT, onAbort)
+  signal?.addEventListener(ABORT_EVENT, onAbort, { once: true })
+  reader.onload = () => {
+    done()
+    settle.resolve(String(reader.result))
+  }
+  reader.onerror = () => {
+    done()
+    settle.reject(reader.error ?? new Error('failed to read blob'))
+  }
+  reader.readAsDataURL(blob)
+}
+
 function blobToDataUrl(blob: Blob, signal?: AbortSignal): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(signal.reason)
-      return
-    }
-    const reader = new FileReader()
-    const onAbort = () => {
-      reader.abort()
-      reject(signal?.reason)
-    }
-    signal?.addEventListener('abort', onAbort, { once: true })
-    reader.onload = () => {
-      signal?.removeEventListener('abort', onAbort)
-      resolve(String(reader.result))
-    }
-    reader.onerror = () => {
-      signal?.removeEventListener('abort', onAbort)
-      reject(reader.error ?? new Error('failed to read blob'))
-    }
-    reader.readAsDataURL(blob)
-  })
+  return new Promise((resolve, reject) => readInto(blob, signal, { resolve, reject }))
 }
 
 async function fetchChatAttachmentDataUrl(
@@ -67,11 +70,6 @@ async function fetchChatAttachmentDataUrl(
   } catch {
     return null
   }
-}
-
-export interface ChatAttachmentMetadata {
-  filename: string
-  size: number | null
 }
 
 export async function fetchChatAttachmentMetadata(

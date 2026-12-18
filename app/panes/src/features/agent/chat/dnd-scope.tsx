@@ -10,10 +10,12 @@ import {
 } from '@dnd-kit/core'
 import {
   applyAttachmentDrop,
-  type AttachmentDropTarget,
-  AttachmentDropTargetContext,
   resolveAttachmentDrop,
 } from '@/features/agent/composer/plate/attachment-drag-handle'
+import {
+  AttachmentDropTargetContext,
+  type AttachmentDropTarget,
+} from '@/features/agent/composer/plate/attachment-drop-target'
 
 const ACCESSIBILITY = {
   screenReaderInstructions: { draggable: 'Drag the handle to move this attachment.' },

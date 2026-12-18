@@ -3,6 +3,25 @@ import { WithTooltip } from '@/components/ui/with-tooltip'
 import { QueueIcon, StopIcon, UpIcon } from '@/features/agent/shared/agent-icons'
 import { cn } from '@/lib/utils'
 
+const ICON_SIZE = 16
+const MODE = {
+  stop: 'stop',
+  queue: 'queue',
+  send: 'send',
+  sending: 'sending',
+  idle: 'idle',
+} as const
+
+type Mode = (typeof MODE)[keyof typeof MODE]
+
+const TITLES: Record<Mode, string> = {
+  stop: 'Stop this turn — Esc',
+  queue: 'Queue — sends when this turn ends',
+  send: 'Send — Enter',
+  sending: 'Sending…',
+  idle: 'Send — Enter',
+}
+
 interface ComposerActionButtonProps {
   hasText: boolean
   working: boolean
@@ -12,6 +31,34 @@ interface ComposerActionButtonProps {
   sendBlockedReason?: string
   onSend: () => void
   onStop?: () => void
+}
+
+function modeOf({
+  hasText,
+  working,
+  canStop,
+  sending,
+}: Pick<ComposerActionButtonProps, 'hasText' | 'working' | 'canStop' | 'sending'>): Mode {
+  const running = working || sending
+  const stopping = running && canStop && !hasText
+  if (stopping) return MODE.stop
+  const queueing = hasText && (working || (sending && canStop))
+  if (queueing) return MODE.queue
+  if (hasText) return MODE.send
+  return sending ? MODE.sending : MODE.idle
+}
+
+function labelOf(mode: Mode, idleLabel: string): string {
+  if (mode === MODE.stop) return 'Stop this turn'
+  if (mode === MODE.queue) return 'Queue this message'
+  return mode === MODE.sending ? 'Sending' : idleLabel
+}
+
+function ActionIcon({ mode }: { mode: Mode }) {
+  if (mode === MODE.stop) return <StopIcon size={ICON_SIZE} />
+  if (mode === MODE.queue) return <QueueIcon size={ICON_SIZE} />
+  if (mode === MODE.sending) return <FlickerSpinner className="size-4" />
+  return <UpIcon size={ICON_SIZE} />
 }
 
 export function ComposerActionButton({
@@ -24,51 +71,29 @@ export function ComposerActionButton({
   onSend,
   onStop,
 }: ComposerActionButtonProps) {
-  const stopping = (working || sending) && canStop && !hasText
-  const queueing = hasText && (working || (sending && canStop))
-  const sendingVisual = !stopping && !hasText && sending
-  const idle = !stopping && !sendingVisual && !hasText
+  const mode = modeOf({ hasText, working, canStop, sending })
   const blocked = sendBlockedReason !== undefined && hasText
-  const inert = idle || sendingVisual || blocked
-
-  const label = stopping
-    ? 'Stop this turn'
-    : queueing
-      ? 'Queue this message'
-      : sendingVisual
-        ? 'Sending'
-        : idleLabel
-  const title = stopping
-    ? 'Stop this turn — Esc'
-    : blocked
-      ? sendBlockedReason
-      : queueing
-        ? 'Queue — sends when this turn ends'
-        : sendingVisual
-          ? 'Sending…'
-          : 'Send — Enter'
+  const inert = mode === MODE.idle || mode === MODE.sending || blocked
+  const className = cn(
+    'send',
+    mode === MODE.stop && 'halt',
+    mode === MODE.queue && 'queue',
+    inert && 'off',
+  )
 
   return (
     <WithTooltip
-      content={title}
+      content={blocked ? sendBlockedReason : TITLES[mode]}
       trigger={
         <button
           type="button"
-          className={cn('send', stopping && 'halt', queueing && 'queue', inert && 'off')}
+          className={className}
           disabled={inert}
-          aria-label={label}
+          aria-label={labelOf(mode, idleLabel)}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={stopping ? onStop : onSend}
+          onClick={mode === MODE.stop ? onStop : onSend}
         >
-          {stopping ? (
-            <StopIcon size={16} />
-          ) : queueing ? (
-            <QueueIcon size={16} />
-          ) : sendingVisual ? (
-            <FlickerSpinner className="size-4" />
-          ) : (
-            <UpIcon size={16} />
-          )}
+          <ActionIcon mode={mode} />
         </button>
       }
     />

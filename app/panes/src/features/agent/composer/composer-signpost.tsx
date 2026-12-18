@@ -3,7 +3,7 @@ import { StopIcon, TerminalIcon } from '@/features/agent/shared/agent-icons'
 import { Button } from '@/components/ui/button'
 import { IS_MOBILE } from '@/utils/platform'
 import type { AgentTerminalAnswer } from '@/features/agent/api/agent-terminal-answer'
-import type { SignpostReason } from '@/features/agent/composer/lib/composer-state'
+import type { SignpostReason } from '@/features/agent/composer/lib/signpost-reason'
 
 const STOP_ICON_PX = 12
 

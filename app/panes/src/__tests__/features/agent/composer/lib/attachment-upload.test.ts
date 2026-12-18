@@ -35,33 +35,25 @@ describe('uploadAttachmentMarkdown', () => {
     expect(markdown).toBe('[huge.csv](chats/c1/attachments/x-huge.csv)')
   })
 
-  it('uploads a non-CSV file and returns image markdown for an image contentType', async () => {
-    vi.mocked(uploadChatAttachment).mockResolvedValue({
-      ref: 'chats/c1/attachments/x-a.png',
-      filename: 'a.png',
-      size: 10,
-      contentType: 'image/png',
-    })
-    const file = new File(['bytes'], 'a.png', { type: 'image/png' })
+  it.each([
+    ['an image', 'a.png', 'image/png', '![a.png](chats/c1/attachments/x-a.png)'],
+    ['a non-image', 'b.pdf', 'application/pdf', '[b.pdf](chats/c1/attachments/x-b.pdf)'],
+  ])(
+    'uploads a non-CSV file and returns the right markdown for %s',
+    async (_, name, type, expected) => {
+      vi.mocked(uploadChatAttachment).mockResolvedValue({
+        ref: `chats/c1/attachments/x-${name}`,
+        filename: name,
+        size: 10,
+        contentType: type,
+      })
+      const file = new File(['bytes'], name, { type })
 
-    const markdown = await uploadAttachmentMarkdown('w1', 'c1', { file })
+      const markdown = await uploadAttachmentMarkdown('w1', 'c1', { file })
 
-    expect(markdown).toBe('![a.png](chats/c1/attachments/x-a.png)')
-  })
-
-  it('uploads a non-CSV file and returns file-link markdown for a non-image contentType', async () => {
-    vi.mocked(uploadChatAttachment).mockResolvedValue({
-      ref: 'chats/c1/attachments/x-b.pdf',
-      filename: 'b.pdf',
-      size: 20,
-      contentType: 'application/pdf',
-    })
-    const file = new File(['bytes'], 'b.pdf', { type: 'application/pdf' })
-
-    const markdown = await uploadAttachmentMarkdown('w1', 'c1', { file })
-
-    expect(markdown).toBe('[b.pdf](chats/c1/attachments/x-b.pdf)')
-  })
+      expect(markdown).toBe(expected)
+    },
+  )
 
   it('always uploads a {path} input, never attempting CSV resolution', async () => {
     vi.mocked(uploadChatAttachment).mockResolvedValue({

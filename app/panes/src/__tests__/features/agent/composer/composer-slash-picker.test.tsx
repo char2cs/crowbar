@@ -1,9 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  ComposerSlashPicker,
-  type PickerItem,
-} from '@/features/agent/composer/composer-slash-picker'
+import { ComposerSlashPicker } from '@/features/agent/composer/composer-slash-picker'
+import type { PickerItem } from '@/features/agent/composer/picker-item'
 
 const compact: PickerItem = {
   id: 'b-compact',
@@ -105,17 +103,17 @@ describe('ComposerSlashPicker files', () => {
     expect(screen.getByRole('listbox')).toHaveTextContent('2 matches')
   })
 
-  it('names what the files are of', () => {
+  it.each(['checkout', 'workspace'])('names what the files are of: %s', (scope) => {
     render(
       <ComposerSlashPicker
         variant="files"
-        scope="checkout"
+        scope={scope}
         items={[file]}
         selected={0}
         onSelect={() => {}}
       />,
     )
 
-    expect(screen.getByText('Files in checkout')).toBeInTheDocument()
+    expect(screen.getByText(`Files in ${scope}`)).toBeInTheDocument()
   })
 })

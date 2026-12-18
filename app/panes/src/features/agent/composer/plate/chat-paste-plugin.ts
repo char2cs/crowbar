@@ -41,16 +41,17 @@ function isRealCodeBlock(node: { type?: string; lang?: unknown }): boolean {
   return !ATTACHMENT_FENCE_LANG_PREFIXES.some((prefix) => lang.startsWith(prefix))
 }
 
+async function uploadImageMarkdown(target: ChatTarget, file: File): Promise<string> {
+  const input = { file }
+  const result = await uploadChatAttachment({ wsId: target.wsId, chatId: target.chatId, input })
+  return imageMarkdown(result.filename, result.ref)
+}
+
 async function attachImage(editor: PlateEditor, target: ChatTarget, file: File): Promise<void> {
   const objectUrl = URL.createObjectURL(file)
   insertPendingImageInto(editor, objectUrl, file.name)
   try {
-    const result = await uploadChatAttachment({
-      wsId: target.wsId,
-      chatId: target.chatId,
-      input: { file },
-    })
-    settlePendingImageInto(editor, objectUrl, imageMarkdown(result.filename, result.ref))
+    settlePendingImageInto(editor, objectUrl, await uploadImageMarkdown(target, file))
   } catch (err) {
     settlePendingImageInto(editor, objectUrl, null)
     throw err

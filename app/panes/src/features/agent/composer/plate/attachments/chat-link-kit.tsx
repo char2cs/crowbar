@@ -3,8 +3,9 @@
 import { LinkRules } from '@platejs/link'
 import { isUrl } from 'platejs'
 import { LinkPlugin } from '@platejs/link/react'
-import { LinkFloatingToolbar } from '@/components/ui/link-floating-toolbar'
-import { ChatLinkElement, ChatLinkElementStatic } from './chat-attachment-file-card'
+import { LinkFloatingToolbar } from '@/components/ui/link-toolbar'
+import { ChatLinkElement } from './chat-link-element'
+import { ChatLinkElementStatic } from './chat-link-element-static'
 
 type RuleContext = Parameters<NonNullable<Parameters<typeof LinkRules.autolink>[0]['enabled']>>[0]
 

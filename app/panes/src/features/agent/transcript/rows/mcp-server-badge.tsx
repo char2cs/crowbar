@@ -1,4 +1,4 @@
-import { Visible } from '@/features/agent/composer/visible-text'
+import { Visible } from '@/features/agent/composer/visible'
 
 const HUES = 5
 

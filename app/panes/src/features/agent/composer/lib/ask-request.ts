@@ -1,4 +1,7 @@
 import { diffLines } from '@/features/agent/composer/lib/line-diff'
+import type { CodeLine } from '@/features/agent/composer/lib/code-line'
+import type { FoldedCode } from '@/features/agent/composer/lib/folded-code'
+import type { RequestView } from '@/features/agent/composer/lib/request-view'
 
 export interface AskRequest {
   toolName?: string
@@ -7,24 +10,6 @@ export interface AskRequest {
   truncated?: boolean
   mcpServer?: string
   why?: string
-}
-
-export interface CodeLine {
-  text: string
-  key?: string
-  tone?: 'del' | 'add' | 'ctx'
-  n?: number
-  mark?: [number, number]
-  cut?: boolean
-}
-
-export interface RequestView {
-  server?: string
-  head?: string
-  code: CodeLine[]
-  markdown?: string
-  note?: string
-  shell?: boolean
 }
 
 const SHOWN_LINES = 12
@@ -36,9 +21,12 @@ const plain = (text: string): CodeLine[] => lines(text).map((line) => ({ text: l
 
 const argText = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
 function mcpArgs(input: unknown): CodeLine[] {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return []
-  return Object.entries(input as Record<string, unknown>).flatMap(([key, v]) =>
+  if (!isRecord(input)) return []
+  return Object.entries(input).flatMap(([key, v]) =>
     plain(argText(v)).map((line, i) => (i === 0 ? { ...line, key } : line)),
   )
 }
@@ -92,42 +80,38 @@ export function requestView(req: AskRequest): RequestView {
   )
 }
 
-const HIDDEN = /(?![\t\n])[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Zl}\p{Zp}\p{Cc}]/gu
+const HIDDEN = /((?![\t\n])[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Zl}\p{Zp}\p{Cc}])/gu
+const HEX_RADIX = 16
+const HIGH_SURROGATE_MIN = 0xd800
+const HIGH_SURROGATE_MAX = 0xdbff
 
-export function visibleParts(text: string): { text: string; escaped: boolean }[] {
-  const parts: { text: string; escaped: boolean }[] = []
-  let last = 0
-  for (const match of text.matchAll(HIDDEN)) {
-    if (match.index > last) parts.push({ text: text.slice(last, match.index), escaped: false })
-    const cp = match[0].codePointAt(0)!
-    parts.push({ text: `\\u{${cp.toString(16).toUpperCase()}}`, escaped: true })
-    last = match.index + match[0].length
-  }
-  if (last < text.length) parts.push({ text: text.slice(last), escaped: false })
-  return parts
+function escapeCodePoint(char: string): string {
+  const codePoint = char.codePointAt(0) ?? 0
+  return `\\u{${codePoint.toString(HEX_RADIX).toUpperCase()}}`
 }
 
-export interface FoldedCode {
-  lines: CodeLine[]
-  moreLines: number
-  moreChars: number
+export function visibleParts(text: string): { text: string; escaped: boolean }[] {
+  return text.split(HIDDEN).flatMap<{ text: string; escaped: boolean }>((piece, index) => {
+    if (index % 2 === 1) return [{ text: escapeCodePoint(piece), escaped: true }]
+    return piece ? [{ text: piece, escaped: false }] : []
+  })
 }
 
 function cutLine(line: CodeLine, max: number): CodeLine {
-  let end = max
-  const unit = line.text.charCodeAt(end - 1)
-  if (unit >= 0xd800 && unit <= 0xdbff) end -= 1
+  const unit = line.text.charCodeAt(max - 1)
+  const splitsPair = unit >= HIGH_SURROGATE_MIN && unit <= HIGH_SURROGATE_MAX
+  const end = splitsPair ? max - 1 : max
   return { ...line, text: line.text.slice(0, end), cut: true }
 }
 
 export function foldCode(code: CodeLine[]): FoldedCode {
-  let moreChars = 0
-  const lines = code.slice(0, SHOWN_LINES).map((line) => {
-    if (line.text.length <= LINE_CHARS) return line
-    const cut = cutLine(line, LINE_CHARS)
-    moreChars += line.text.length - cut.text.length
-    return cut
-  })
+  const lines = code
+    .slice(0, SHOWN_LINES)
+    .map((line) => (line.text.length <= LINE_CHARS ? line : cutLine(line, LINE_CHARS)))
+  const moreChars = lines.reduce(
+    (sum, line, index) => sum + code[index].text.length - line.text.length,
+    0,
+  )
   return { lines, moreLines: code.length - lines.length, moreChars }
 }
 
