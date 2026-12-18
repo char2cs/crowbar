@@ -1,7 +1,7 @@
-use crate::dialog::alert::AlertRequest;
 use crate::backend::desktop::alert_asking::{AlertAsking, ChosenButton};
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
+use crate::dialog::alert::AlertRequest;
 use crate::error::Result;
 use crate::hosted_page::view::ParentWindow;
 

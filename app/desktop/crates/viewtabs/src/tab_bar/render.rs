@@ -10,8 +10,8 @@ use gpui::{
 use layout::{DragSubject, TabId};
 use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
 
-use crate::strip_facts::event::Event;
 use crate::gesture::TabDrop;
+use crate::strip_facts::event::Event;
 use crate::strip_facts::strip_metrics::{
     BODY_HEIGHT, BODY_TOP, LEAD_TOGGLE_GAP, LIGHTS_CLIP, ROW_HEIGHT, TRAIL_TOGGLE_GAP,
 };

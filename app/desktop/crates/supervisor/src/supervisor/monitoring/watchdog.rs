@@ -1,7 +1,7 @@
 pub(crate) mod adapters;
 pub(crate) mod failure;
-mod watch;
 pub(crate) mod process_cpu;
+mod watch;
 
 pub(crate) use watch::guard::Guard;
 pub(crate) use watch::watch_context::WatchContext;
@@ -10,10 +10,10 @@ use std::time::Duration;
 
 use crate::health::{Probe, probe_ready};
 use crate::supervisor::event::daemon_event::DaemonEvent;
-use crate::supervisor::monitoring::watchdog::process_cpu::{cpu_time, is_suspended};
-use crate::supervisor::monitoring::watchdog::watch::watch_state::WatchState;
 use crate::supervisor::monitoring::watchdog::failure::watchdog_event::WatchdogEvent;
 use crate::supervisor::monitoring::watchdog::failure::wedge::{cycle_was_suspended, made_progress};
+use crate::supervisor::monitoring::watchdog::process_cpu::{cpu_time, is_suspended};
+use crate::supervisor::monitoring::watchdog::watch::watch_state::WatchState;
 
 async fn probe_within(
     ctx: &WatchContext,

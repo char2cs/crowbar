@@ -13,13 +13,13 @@ use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
 use crate::boot::config::Config;
-use crate::fault::error::Error;
 use crate::boot::leftover::{self, HomeClaim};
+use crate::fault::error::Error;
+use crate::supervisor::event::supervisor_event::SupervisorEvent;
 use crate::supervisor::supervise::supervise;
 use crate::supervisor::supervision::Bus;
 use crate::supervisor::supervision::Command;
 use crate::supervisor::supervision::Supervision;
-use crate::supervisor::event::supervisor_event::SupervisorEvent;
 
 const COMMAND_QUEUE: usize = 8;
 

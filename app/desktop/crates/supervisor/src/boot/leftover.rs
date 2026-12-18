@@ -14,9 +14,9 @@ use tokio::net::UnixStream;
 pub(crate) use home_claim::HomeClaim;
 
 use crate::boot::config::Config;
-use crate::fault::journal_sink::emit;
 use crate::boot::leftover::command_line::{command_line, is_orphaned, serves_for_an_app};
 use crate::boot::leftover::leftover_event::LeftoverEvent;
+use crate::fault::journal_sink::emit;
 
 pub(crate) async fn end(config: &Config) {
     let socket = &config.paths.socket;

@@ -5,8 +5,8 @@ use ui::{Surface, Theme};
 
 use crate::host_contract::actions::Actions;
 use crate::host_contract::content::Content;
-use crate::panel::halt_panel::halt_panel;
 use crate::host_contract::report::Input;
+use crate::panel::halt_panel::halt_panel;
 use crate::panel::stage::Stage;
 use crate::panel::starting::starting_logo;
 use crate::panel::upgrade_panel::upgrade_panel;

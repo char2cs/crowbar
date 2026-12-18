@@ -1,7 +1,7 @@
-mod progress;
-mod halt;
 pub(crate) mod client;
+mod halt;
 mod probe;
+mod progress;
 #[cfg(test)]
 mod test_support;
 
@@ -9,8 +9,8 @@ pub use client::fetch;
 pub(crate) use client::{SocketDial, get};
 pub use halt::halt_detail::HaltDetail;
 pub use halt::halted_step::HaltedStep;
-pub use progress::migration_progress::MigrationProgress;
 pub(crate) use probe::{Probe, probe_ready};
+pub use progress::migration_progress::MigrationProgress;
 
 use std::path::Path;
 
@@ -18,9 +18,9 @@ use serde_json::Value;
 
 use crate::boot::config::Timings;
 use crate::fault::error::Error;
-use crate::health::progress::announced::Announced;
-use crate::health::halt::attempt::Attempt;
 use crate::health::client::Dial;
+use crate::health::halt::attempt::Attempt;
+use crate::health::progress::announced::Announced;
 use crate::health::progress::health_event::HealthEvent;
 
 const HEALTH_BODY_LIMIT: usize = 1024 * 1024;

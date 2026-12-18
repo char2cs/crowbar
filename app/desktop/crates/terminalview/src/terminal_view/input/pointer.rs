@@ -1,5 +1,5 @@
-pub(crate) mod gesture;
 pub(crate) mod button_event;
+pub(crate) mod gesture;
 mod report;
 mod wheel;
 

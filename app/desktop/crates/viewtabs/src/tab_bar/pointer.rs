@@ -5,11 +5,11 @@ use gpui::{
 use layout::Command;
 use ui::Motion;
 
-use crate::strip_facts::event::Event;
 use crate::gesture::DragSession;
 use crate::gesture::Press;
 use crate::gesture::Settle;
 use crate::gesture::StripDrag;
+use crate::strip_facts::event::Event;
 use crate::strip_facts::strip_metrics::BODY_TOP;
 use crate::tab_bar::TabBar;
 

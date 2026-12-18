@@ -1,8 +1,8 @@
-pub(crate) mod layout;
-pub(crate) mod style;
 pub(crate) mod cursor;
+pub(crate) mod layout;
 mod scrollbar;
 pub(crate) mod shaping;
+pub(crate) mod style;
 mod text;
 
 pub(crate) use cursor::{BLINK_INTERVAL, FocusState, Look, PreeditSite, cursor_bounds};
@@ -14,17 +14,17 @@ use crate::paint_inputs::base_font;
 use crate::paint_inputs::terminal_palette;
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::input::pointer::gesture::drag_state::DragState;
-use crate::terminal_view::paint::layout::cell_size::cell_size;
-use crate::terminal_view::paint::style::colors::Colors;
 use crate::terminal_view::paint::cursor::paint_cursor;
+use crate::terminal_view::paint::layout::cell_size::cell_size;
 use crate::terminal_view::paint::layout::frame::Frame;
-use crate::terminal_view::paint::style::highlights::{paint_fills, paint_underlines};
-use crate::terminal_view::paint::style::layers::Layers;
 use crate::terminal_view::paint::layout::request::Request;
+use crate::terminal_view::paint::layout::view_layout::ViewLayout;
 use crate::terminal_view::paint::scrollbar::paint_scrollbar;
 use crate::terminal_view::paint::shaping::Shaping;
+use crate::terminal_view::paint::style::colors::Colors;
+use crate::terminal_view::paint::style::highlights::{paint_fills, paint_underlines};
+use crate::terminal_view::paint::style::layers::Layers;
 use crate::terminal_view::paint::text::{paint_backgrounds, paint_rows};
-use crate::terminal_view::paint::layout::view_layout::ViewLayout;
 
 const MEASURE_GLYPH: char = 'm';
 

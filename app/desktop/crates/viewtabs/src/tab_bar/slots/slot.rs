@@ -8,10 +8,12 @@ use gpui::{
 use layout::{Command, TabId};
 use ui::{ClickTarget as _, Motion, Surface, Theme, on_context_click};
 
-use crate::strip_facts::event::Event;
 use crate::gesture::{DragSession, TabDrop};
+use crate::strip_facts::event::Event;
 use crate::strip_facts::span::Span;
-use crate::strip_facts::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
+use crate::strip_facts::strip_metrics::{
+    BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width,
+};
 use crate::tab::{CloseAction, MemberPress, ShellLook, TabShell, TabView};
 use crate::tab_bar::motion::easing::tab_fades::separator_hidden;
 use crate::tab_bar::render::menu_action;

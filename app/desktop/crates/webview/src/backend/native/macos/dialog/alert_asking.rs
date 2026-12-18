@@ -6,9 +6,9 @@ use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSAlertStyle, NSModalResp
 use objc2_foundation::{MainThreadMarker, NSString};
 use platform::AppkitParent;
 
-use crate::dialog::alert::{AlertButton, AlertRequest, AlertRole};
 use crate::backend::desktop::alert_asking::{AlertAsking, ChosenButton};
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
+use crate::dialog::alert::{AlertButton, AlertRequest, AlertRole};
 use crate::error::{Error, Result};
 use crate::hosted_page::view::ParentWindow;
 

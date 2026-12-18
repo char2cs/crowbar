@@ -6,12 +6,12 @@ mod pointer;
 mod scroll;
 
 pub use clipboard::dropped_paths::format_dropped_paths;
+pub(crate) use clipboard::paste::encode_paste;
+pub(crate) use clipboard::paste_mode::PasteMode;
 pub use geometry::{CellHit, CellMetrics, CellSide, DragEdge, ViewPoint, cells_f32, floor_cells};
 pub use keyboard::KeyInput;
 pub(crate) use keyboard::{CursorKeys, encode_key};
 pub use modifiers::Modifiers;
-pub(crate) use clipboard::paste::encode_paste;
-pub(crate) use clipboard::paste_mode::PasteMode;
 pub use pointer::{
     ClickTracker, MouseAction, MouseButton, MouseEvent, MouseTracking, SelectionKind,
 };

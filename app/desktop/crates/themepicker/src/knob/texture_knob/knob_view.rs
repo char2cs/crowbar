@@ -6,10 +6,10 @@ use gpui::{
 use ui::{ClickTarget as _, Motion, Tooltip};
 
 use crate::knob::knob_button::drag_probe;
-use crate::palette::look::{Look, narrow};
 use crate::knob::texture_knob::dial::knob_dial::{disc, face, ticks};
 use crate::knob::texture_knob::knob_handle::handle;
 use crate::knob::texture_knob::knob_side;
+use crate::palette::look::{Look, narrow};
 use crate::theme_picker::ThemePicker;
 
 const TIP: &str = "Click or swipe to change the texture style";

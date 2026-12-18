@@ -3,10 +3,10 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::Term;
 
+use crate::readout::hyperlink::logical_line::LogicalLine;
 use crate::readout::hyperlink::target::link::Link;
 use crate::readout::hyperlink::target::link_target::LinkTarget;
 use crate::readout::hyperlink::target::target_span::TargetSpan;
-use crate::readout::hyperlink::logical_line::LogicalLine;
 use crate::readout::hyperlink::target::target_spans::target_spans;
 use crate::readout::snapshot::Highlight;
 use crate::readout::snapshot::Viewport;
@@ -77,10 +77,7 @@ fn span_cells(
     span: &TargetSpan,
     viewport: &Viewport,
 ) -> Vec<Highlight> {
-    let covered = logical
-        .cells
-        .get(span.start..span.end)
-        .unwrap_or_default();
+    let covered = logical.cells.get(span.start..span.end).unwrap_or_default();
     let visible = covered
         .iter()
         .filter_map(|cell| Some((viewport.row_of(cell.line)?, cell)));

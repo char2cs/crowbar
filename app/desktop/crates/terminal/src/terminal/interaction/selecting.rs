@@ -2,11 +2,11 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Point, Side};
 use alacritty_terminal::selection::{Selection, SelectionType};
 
-use crate::readout::hyperlink::Link;
-use crate::readout::hyperlink::find_link;
 use crate::input::CellSide;
 use crate::input::SelectionKind;
 use crate::input::ViewPoint;
+use crate::readout::hyperlink::Link;
+use crate::readout::hyperlink::find_link;
 use crate::terminal::Terminal;
 use crate::terminal::snapshot_builder::viewport_of;
 

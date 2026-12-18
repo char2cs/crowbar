@@ -6,9 +6,9 @@ use gpui::{
 use ui::{ClickTarget as _, Modality, focus_ring};
 
 use crate::knob::knob_button::drag_probe;
-use crate::palette::look::{Look, THUMB_FILL, TRACK_FILL, WAVE_FAINT, WAVE_STRONG};
 use crate::knob::opacity_wave::wave_stroke::wave_stroke;
 use crate::knob::opacity_wave::{INPUT_PADDING, progress, thumb_size};
+use crate::palette::look::{Look, THUMB_FILL, TRACK_FILL, WAVE_FAINT, WAVE_STRONG};
 use crate::theme_picker::ThemePicker;
 
 const HEIGHT: f32 = 55.0;

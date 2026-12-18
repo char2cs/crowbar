@@ -3,10 +3,10 @@ use terminal::{BackgroundSpan, Row};
 
 use crate::paint_inputs::hsla_of;
 use crate::terminal_view::paint::layout::frame::Frame;
+use crate::terminal_view::paint::layout::view_layout::ViewLayout;
 use crate::terminal_view::paint::shaping::LineCache;
 use crate::terminal_view::paint::shaping::RowInput;
 use crate::terminal_view::paint::shaping::RowLines;
-use crate::terminal_view::paint::layout::view_layout::ViewLayout;
 
 pub(crate) fn paint_backgrounds(
     frame: &Frame,

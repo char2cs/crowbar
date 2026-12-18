@@ -9,8 +9,8 @@ use gtk::prelude::{
 
 use crate::backend::desktop::menu_popping::{ChosenEntry, MenuPopping};
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
-use crate::error::{Error, Result};
 use crate::dialog::menu::{MenuEdge, MenuEntry, MenuRequest};
+use crate::error::{Error, Result};
 use crate::hosted_page::view::ParentWindow;
 use wry::dpi::LogicalPosition;
 

@@ -1,6 +1,6 @@
 mod daemon;
-mod search_bar;
 mod paint_inputs;
+mod search_bar;
 mod terminal_view;
 #[cfg(test)]
 mod test_support;

@@ -1,7 +1,7 @@
-mod slots;
 mod motion;
 mod pointer;
 mod render;
+mod slots;
 mod strip_geometry;
 
 pub use slots::sidebar_state::SidebarState;
@@ -17,8 +17,8 @@ use gpui::{
 use layout::TabId;
 use ui::{CubicBezier, timing};
 
-use crate::strip_facts::event::Event;
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
+use crate::strip_facts::event::Event;
 use crate::tab::TabView;
 use crate::tab_bar::motion::easing::merge_ease::MergeEase;
 use crate::tab_bar::motion::easing::tab_fades::TabFades;

@@ -4,10 +4,10 @@ use gtk::prelude::{
     StyleContextExt as _, WidgetExt as _,
 };
 
-use crate::dialog::alert::{AlertButton, AlertRequest, AlertRole};
 use crate::backend::desktop::alert_asking::{AlertAsking, ChosenButton};
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::backend::native::linux::gtk_state::keep_over;
+use crate::dialog::alert::{AlertButton, AlertRequest, AlertRole};
 use crate::error::{Error, Result};
 use crate::hosted_page::view::ParentWindow;
 

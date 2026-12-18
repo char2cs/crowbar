@@ -1,8 +1,8 @@
 use crate::backend::desktop::menu_popping::{ChosenEntry, MenuPopping};
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
-use crate::error::Result;
 use crate::dialog::menu::MenuRequest;
+use crate::error::Result;
 use crate::hosted_page::view::ParentWindow;
 
 impl MenuPopping for MockPlatform {

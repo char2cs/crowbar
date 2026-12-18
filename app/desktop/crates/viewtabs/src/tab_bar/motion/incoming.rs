@@ -3,9 +3,9 @@ use layout::{Command, DragSubject};
 use protocol::PaneId;
 use ui::{DraggedRow, Motion};
 
-use crate::strip_facts::event::Event;
 use crate::gesture::IncomingDrop;
 use crate::gesture::TabDrop;
+use crate::strip_facts::event::Event;
 use crate::tab::MemberView;
 use crate::tab_bar::TabBar;
 
@@ -159,9 +159,9 @@ mod tests {
     use layout::{Command, DragSubject, TabId};
     use protocol::PaneId;
 
-    use crate::strip_facts::event::Event;
     use crate::gesture::IncomingDrop;
     use crate::gesture::TabDrop;
+    use crate::strip_facts::event::Event;
     use crate::test_support::{ROW_SOURCE_Y, open, open_under_row_source, pinned, view};
 
     #[gpui::test]

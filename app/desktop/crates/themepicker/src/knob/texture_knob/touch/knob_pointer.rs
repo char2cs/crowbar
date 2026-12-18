@@ -1,10 +1,10 @@
 use gpui::{Context, MouseMoveEvent, Pixels, Point, ScrollEvent, Window};
 use gradient::Turn;
 
+use crate::knob::texture_knob::knob_handle::grab_box;
+use crate::knob::texture_knob::touch::knob_gesture::KnobGesture;
 use crate::palette::look::narrow;
 use crate::picker_event::PickerEvent;
-use crate::knob::texture_knob::touch::knob_gesture::KnobGesture;
-use crate::knob::texture_knob::knob_handle::grab_box;
 use crate::theme_picker::ThemePicker;
 
 impl ThemePicker {

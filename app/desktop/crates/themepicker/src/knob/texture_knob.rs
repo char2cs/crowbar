@@ -1,7 +1,7 @@
 mod dial;
-mod touch;
 mod knob_handle;
 mod knob_view;
+mod touch;
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -11,9 +11,9 @@ use gradient::{Backing, Texture};
 use ui::Motion;
 
 use dial::face_cache::FaceCache;
+use dial::tick_ring::TickRing;
 use touch::knob_gesture::KnobGesture;
 use touch::swipe::Swipe;
-use dial::tick_ring::TickRing;
 
 const TRANSLUCENT_SIDE: f32 = 78.0;
 const OPAQUE_SIDE: f32 = 65.0;

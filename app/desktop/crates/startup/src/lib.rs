@@ -1,5 +1,5 @@
-mod host_contract;
 mod flip_board;
+mod host_contract;
 mod panel;
 mod test_support;
 mod view;

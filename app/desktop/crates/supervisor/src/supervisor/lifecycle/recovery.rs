@@ -8,8 +8,8 @@ use crate::supervisor::supervision::Command;
 use crate::supervisor::supervision::Phase;
 use crate::supervisor::supervision::Supervision;
 use crate::supervisor::supervision::Verdict;
-use crate::supervisor::supervision::next_command;
 use crate::supervisor::supervision::exchange::reply::reply;
+use crate::supervisor::supervision::next_command;
 use crate::supervisor::supervision::{crash_report, crash_summary};
 
 type Commands = mpsc::Receiver<Command>;

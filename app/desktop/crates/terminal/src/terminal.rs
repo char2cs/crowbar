@@ -1,13 +1,13 @@
+mod interaction;
 mod setup;
 mod signal;
-mod interaction;
 pub(crate) mod snapshot_builder;
 mod wire;
 
 pub use setup::config::Config;
+pub(crate) use setup::grid_size::GridSize;
 pub use signal::event::Event;
 pub(crate) use signal::event_sink::{EventQueue, EventSink};
-pub(crate) use setup::grid_size::GridSize;
 pub use signal::title::sanitize_title;
 pub(crate) use wire::Feed;
 pub use wire::{ClientMessage, DaemonFrame};

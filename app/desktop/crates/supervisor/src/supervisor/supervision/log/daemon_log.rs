@@ -7,10 +7,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::fault::error::Error;
+use crate::supervisor::supervision::exchange::reply::reply;
 use crate::supervisor::supervision::log::daemon_log::daemon_log_event::DaemonLogEvent;
 use crate::supervisor::supervision::log::message::Message;
 use crate::supervisor::supervision::log::sink::Sink;
-use crate::supervisor::supervision::exchange::reply::reply;
 use crate::supervisor::{lifecycle::spawn::private_dir, supervision::log::adapters::Writer};
 
 const QUEUE_LINES: usize = 512;

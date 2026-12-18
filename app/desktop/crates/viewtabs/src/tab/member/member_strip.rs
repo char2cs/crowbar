@@ -6,10 +6,10 @@ use gpui::{
 use ui::text_size;
 
 use crate::tab::MemberPress;
-use crate::tab::paint::faded_label::FadedLabel;
 use crate::tab::member::member_focus::MemberFocus;
 use crate::tab::member::member_icon::member_icon;
 use crate::tab::member::member_view::MemberView;
+use crate::tab::paint::faded_label::FadedLabel;
 use crate::tab::paint::shell_look::ShellLook;
 use crate::tab::paint::strip_paint::StripPaint;
 

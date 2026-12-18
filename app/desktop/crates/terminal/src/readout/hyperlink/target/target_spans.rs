@@ -1,11 +1,11 @@
 use std::ops::Range;
 
-use crate::readout::hyperlink::target::link_target::LinkTarget;
-use crate::readout::hyperlink::target::target_span::TargetSpan;
 use crate::readout::hyperlink::scan::PathMatch;
 use crate::readout::hyperlink::scan::address_runs;
 use crate::readout::hyperlink::scan::find_paths;
 use crate::readout::hyperlink::scan::find_urls;
+use crate::readout::hyperlink::target::link_target::LinkTarget;
+use crate::readout::hyperlink::target::target_span::TargetSpan;
 
 pub(crate) fn target_spans(text: &str) -> Vec<TargetSpan> {
     let runs = address_runs(text);

@@ -72,7 +72,8 @@ mod tests {
         cx: &gpui::VisualTestContext,
     ) -> usize {
         let width = bar.read_with(cx, |bar, _| bar.strip_width());
-        let fits = |count: &u16| f32::from(*count) * crate::strip_facts::strip_metrics::SLOT_MIN < width;
+        let fits =
+            |count: &u16| f32::from(*count) * crate::strip_facts::strip_metrics::SLOT_MIN < width;
         (0..u16::MAX).take_while(fits).count()
     }
 

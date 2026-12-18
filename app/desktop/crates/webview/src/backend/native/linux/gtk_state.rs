@@ -1,14 +1,14 @@
 #[cfg(target_os = "linux")]
 mod adapters;
-mod page;
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 mod file_chooser;
-mod view;
+mod page;
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 mod remembered_place;
+mod view;
 
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -24,8 +24,8 @@ use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtUnix, WebViewExt
 
 use crate::backend::host_config::HostConfig;
 use crate::backend::native::linux::gtk_state::adapters::browser_data_dir;
-use crate::backend::native::linux::gtk_state::view::live_view::LiveView;
 use crate::backend::native::linux::gtk_state::remembered_place::RememberedPlace;
+use crate::backend::native::linux::gtk_state::view::live_view::LiveView;
 use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
 use crate::error::{Error, Result};
 use crate::hosted_page::scheme::ProtocolHandler;

@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
-use crate::dialog::alert::AlertRequest;
 use crate::backend::{ChosenButton, ChosenEntry, ChosenFiles, ColorScheme, Platform};
+use crate::dialog::alert::AlertRequest;
 use crate::dialog::chooser::FileChoice;
-use crate::error::Result;
 use crate::dialog::menu::MenuRequest;
+use crate::error::Result;
 use crate::hosted_page::view::ParentWindow;
 
 #[derive(Clone)]
@@ -65,8 +65,8 @@ impl Desktop {
 mod tests {
     use crate::backend::{Call, MockPlatform};
     use crate::dialog::chooser::ChoiceKind;
-    use crate::hosted_page::host::Host;
     use crate::dialog::menu::MenuEdge;
+    use crate::hosted_page::host::Host;
 
     use super::*;
 
