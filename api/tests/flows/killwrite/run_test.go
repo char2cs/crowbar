@@ -36,10 +36,12 @@ func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
 	require.NoError(t, err)
 	for _, point := range killwrite.Points(config) {
 		t.Run(point.Name, func(t *testing.T) {
+			t.Parallel()
 			require.NoError(t, killwrite.Run(t.Context(), config, socketDir(t), point))
 		})
 	}
 	t.Run(killwrite.PointBootMigration, func(t *testing.T) {
+		t.Parallel()
 		require.NoError(t, killwrite.RunBootMigration(t.Context(), config, socketDir(t)))
 	})
 }

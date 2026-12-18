@@ -7,7 +7,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
+	"sync"
 
 	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -34,19 +36,63 @@ func RunBootMigration(
 	if err != nil {
 		return fmt.Errorf("kill write %q undisturbed: %w", PointBootMigration, err)
 	}
-	for commits := 1; commits <= bootCommitsBound; commits++ {
-		got, end, err := bootRun(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), commits)
-		if err != nil {
-			return fmt.Errorf("kill write %q at commit %d: %w", PointBootMigration, commits, err)
-		}
-		if got != want {
-			return fmt.Errorf("kill write %q at commit %d: %+v, want %+v: %w", PointBootMigration, commits, got, want, ErrDiverged)
-		}
-		if end == bootCompleted {
-			return nil
+	width := runtime.GOMAXPROCS(0)
+	for first := 1; first <= bootCommitsBound; first += width {
+		batch := bootBatch(ctx, config, dir, first, min(width, bootCommitsBound-first+1))
+		done, err := judgeBatch(batch, want)
+		if err != nil || done {
+			return err
 		}
 	}
 	return fmt.Errorf("kill write %q: %w", PointBootMigration, ErrUnbounded)
+}
+
+type bootOutcome struct {
+	commits int
+	totals  Totals
+	end     bootEnd
+	err     error
+}
+
+func bootBatch(
+	ctx context.Context,
+	config Config,
+	dir string,
+	first int,
+	size int,
+) []bootOutcome {
+	outcomes := make([]bootOutcome, size)
+	var group sync.WaitGroup
+	for i := range outcomes {
+		commits := first + i
+		group.Go(func() {
+			totals, end, err := bootRun(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), commits)
+			outcomes[i] = bootOutcome{commits: commits, totals: totals, end: end, err: err}
+		})
+	}
+	group.Wait()
+	return outcomes
+}
+
+func judgeBatch(
+	batch []bootOutcome,
+	want Totals,
+) (
+	done bool,
+	err error,
+) {
+	for _, outcome := range batch {
+		if outcome.err != nil {
+			return false, fmt.Errorf("kill write %q at commit %d: %w", PointBootMigration, outcome.commits, outcome.err)
+		}
+		if outcome.totals != want {
+			return false, fmt.Errorf("kill write %q at commit %d: %+v, want %+v: %w", PointBootMigration, outcome.commits, outcome.totals, want, ErrDiverged)
+		}
+		if outcome.end == bootCompleted {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func bootRun(
