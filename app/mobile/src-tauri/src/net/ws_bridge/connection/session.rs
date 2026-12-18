@@ -80,7 +80,7 @@ where
     S: FrameSink,
 {
     pub(in crate::net::ws_bridge) async fn serve(mut self) {
-        let daemon_closed = self.pump().await;
+        let daemon_closed = self.pump().await == Step::DaemonClosed;
         let Self {
             read,
             on_message,
@@ -102,11 +102,11 @@ where
         }
     }
 
-    async fn pump(&mut self) -> bool {
+    async fn pump(&mut self) -> Step {
         loop {
             match self.step().await {
                 Step::Continue => {},
-                step => return step == Step::DaemonClosed,
+                step => return step,
             }
         }
     }

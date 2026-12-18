@@ -3,9 +3,6 @@ use rustls::crypto::{verify_tls12_signature, verify_tls13_signature, WebPkiSuppo
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{DigitallySignedStruct, Error as TlsError, SignatureScheme};
 
-// SAFETY: trusts ANY certificate, a MITM hole anywhere but first contact. Sound here only because
-// SAFETY: nothing is sent and a human compares the result with `crowbar pair`; signatures are
-// SAFETY: still checked, so the host must hold the key of the certificate it presents.
 #[derive(Debug)]
 pub(super) struct Unpinned {
     pub(super) algorithms: WebPkiSupportedAlgorithms,
