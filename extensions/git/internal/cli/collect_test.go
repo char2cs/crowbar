@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
@@ -22,7 +23,7 @@ func (c outputCase) run(t *testing.T) {
 func TestRunnerReturnsOutputAndExit(t *testing.T) {
 	cases := []outputCase{
 		{name: "stdout", reply: stdoutOf("main\n"), want: cli.Result{Stdout: "main\n"}},
-		{name: "interleaved streams", reply: reply{chunks: []cli.Chunk{{Data: []byte("a")}, {Stderr: true, Data: []byte("warn")}, {Data: []byte("b")}}}, want: cli.Result{Stdout: "ab", Stderr: "warn"}},
+		{name: "interleaved streams", reply: reply{chunks: []spawn.Chunk{{Data: []byte("a")}, {Stderr: true, Data: []byte("warn")}, {Data: []byte("b")}}}, want: cli.Result{Stdout: "ab", Stderr: "warn"}},
 		{name: "non zero exit is a result", reply: lockedReply("fatal"), want: cli.Result{Stderr: "fatal", ExitCode: 128}},
 	}
 	for _, tc := range cases {

@@ -2,6 +2,9 @@ package cli
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"time"
 )
 
@@ -16,15 +19,15 @@ const (
 )
 
 type Runner struct {
-	process Process
-	clock   Clock
-	files   Files
+	process spawn.Process
+	clock   clock.Clock
+	files   file.Files
 }
 
 func New(
-	process Process,
-	clock Clock,
-	files Files,
+	process spawn.Process,
+	clock clock.Clock,
+	files file.Files,
 ) *Runner {
 	return &Runner{process: process, clock: clock, files: files}
 }
@@ -87,12 +90,12 @@ func (r *Runner) exec(req Request) (
 	return collect(req.Template, child)
 }
 
-func commandOf(req Request) (cmd Command) {
+func commandOf(req Request) (cmd spawn.Command) {
 	timeout := req.Timeout
 	if timeout == 0 {
 		timeout = TimeoutLocal
 	}
-	cmd = Command{
+	cmd = spawn.Command{
 		Template:  req.Template,
 		Args:      req.Args,
 		Cwd:       req.Cwd,
@@ -100,7 +103,7 @@ func commandOf(req Request) (cmd Command) {
 		TimeoutMs: uint32(timeout / time.Millisecond),
 	}
 	if req.Template == TemplateGit {
-		cmd.Env = []Pair{{Key: optionalLocksKey, Value: optionalLocksOff}}
+		cmd.Env = []spawn.Pair{{Key: optionalLocksKey, Value: optionalLocksOff}}
 	}
 	return cmd
 }

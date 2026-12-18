@@ -1,4 +1,4 @@
-package cli
+package spawn
 
 type Command struct {
 	Template  string

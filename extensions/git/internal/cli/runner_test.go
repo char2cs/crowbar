@@ -7,13 +7,15 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
 const repoDir = "/repo"
 
 type reply struct {
-	chunks  []cli.Chunk
+	chunks  []spawn.Chunk
 	exit    int32
 	runErr  error
 	readErr error
@@ -27,15 +29,15 @@ type scriptedChild struct {
 }
 
 func (c *scriptedChild) Read() (
-	chunk cli.Chunk,
+	chunk spawn.Chunk,
 	found bool,
 	err error,
 ) {
 	if c.reply.readErr != nil {
-		return cli.Chunk{}, false, c.reply.readErr
+		return spawn.Chunk{}, false, c.reply.readErr
 	}
 	if c.next >= len(c.reply.chunks) {
-		return cli.Chunk{}, false, nil
+		return spawn.Chunk{}, false, nil
 	}
 	c.next++
 	return c.reply.chunks[c.next-1], true, nil
@@ -54,12 +56,12 @@ func (c *scriptedChild) Kill() {
 
 type scriptedProcess struct {
 	replies  []reply
-	commands []cli.Command
+	commands []spawn.Command
 	killed   int
 }
 
-func (p *scriptedProcess) Run(cmd cli.Command) (
-	child cli.Child,
+func (p *scriptedProcess) Run(cmd spawn.Command) (
+	child spawn.Child,
 	err error,
 ) {
 	p.commands = append(p.commands, cmd)
@@ -75,11 +77,11 @@ type fakeFiles struct {
 }
 
 func (f fakeFiles) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
 	found, err := f.fs.Stat(path)
-	return cli.Entry{ModifiedMs: found.ModifiedMs}, err
+	return file.Entry{ModifiedMs: found.ModifiedMs}, err
 }
 
 func (f fakeFiles) Remove(path string) error {
@@ -99,7 +101,7 @@ func newRig(replies ...reply) *rig {
 }
 
 func stdoutOf(text string) reply {
-	return reply{chunks: []cli.Chunk{{Data: []byte(text)}}}
+	return reply{chunks: []spawn.Chunk{{Data: []byte(text)}}}
 }
 
 func requireEqual[T any](
@@ -137,7 +139,7 @@ func requireIs(
 const lockFile = "/repo/.git/index.lock"
 
 func lockedReply(stderr string) reply {
-	return reply{chunks: []cli.Chunk{{Stderr: true, Data: []byte(stderr)}}, exit: 128}
+	return reply{chunks: []spawn.Chunk{{Stderr: true, Data: []byte(stderr)}}, exit: 128}
 }
 
 func (r *rig) lockRemoved() bool {
@@ -159,7 +161,7 @@ type commandCase struct {
 	name      string
 	req       cli.Request
 	wantMs    uint32
-	wantEnv   []cli.Pair
+	wantEnv   []spawn.Pair
 	wantArgs  []string
 	wantStdin []byte
 }
@@ -168,12 +170,12 @@ func (c commandCase) run(t *testing.T) {
 	r := newRig(stdoutOf("ok"))
 	_, err := r.runner.Run(c.req)
 	requireNoError(t, err)
-	want := cli.Command{Template: c.req.Template, Args: c.wantArgs, Cwd: repoDir, Env: c.wantEnv, Stdin: c.wantStdin, TimeoutMs: c.wantMs}
-	requireEqual(t, r.process.commands, []cli.Command{want})
+	want := spawn.Command{Template: c.req.Template, Args: c.wantArgs, Cwd: repoDir, Env: c.wantEnv, Stdin: c.wantStdin, TimeoutMs: c.wantMs}
+	requireEqual(t, r.process.commands, []spawn.Command{want})
 }
 
 func TestRunnerPassesTimeoutsAndEnv(t *testing.T) {
-	optionalLocks := []cli.Pair{{Key: "GIT_OPTIONAL_LOCKS", Value: "0"}}
+	optionalLocks := []spawn.Pair{{Key: "GIT_OPTIONAL_LOCKS", Value: "0"}}
 	cases := []commandCase{
 		{name: "git defaults to the local timeout", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"status"}}, wantMs: 60000, wantEnv: optionalLocks, wantArgs: []string{"status"}},
 		{name: "fetch", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"fetch"}, Timeout: cli.TimeoutFetch}, wantMs: 180000, wantEnv: optionalLocks, wantArgs: []string{"fetch"}},

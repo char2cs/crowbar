@@ -7,7 +7,7 @@ import (
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
@@ -144,7 +144,7 @@ func TestNewServesTheCliFiles(t *testing.T) {
 	if err := source.Write("/repo/.git/index.lock", nil); err != nil {
 		t.Fatal(err)
 	}
-	var port cli.Files = files
+	var port file.Files = files
 	entry, err := port.Stat("/repo/.git/index.lock")
 	if err != nil || entry.ModifiedMs != modifiedMs {
 		t.Fatalf("got %+v, %v", entry, err)

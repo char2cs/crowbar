@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
@@ -49,11 +50,11 @@ func (g execGit) Run(
 type diskFiles struct{}
 
 func (diskFiles) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
 	_, err = os.Stat(path)
-	return cli.Entry{}, err
+	return file.Entry{}, err
 }
 
 type recordingLogger struct {
@@ -232,13 +233,13 @@ func (g *scriptedGit) finishAbort() cli.Result {
 }
 
 func (g *scriptedGit) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
 	if g.present[path] {
-		return cli.Entry{}, nil
+		return file.Entry{}, nil
 	}
-	return cli.Entry{}, fs.ErrNotExist
+	return file.Entry{}, fs.ErrNotExist
 }
 
 type scriptCase struct {

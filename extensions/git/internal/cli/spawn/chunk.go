@@ -1,4 +1,4 @@
-package cli
+package spawn
 
 type Chunk struct {
 	Stderr bool

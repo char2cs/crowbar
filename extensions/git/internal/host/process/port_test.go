@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
@@ -13,7 +13,7 @@ import (
 
 type commandCase struct {
 	name string
-	cmd  cli.Command
+	cmd  spawn.Command
 	want fake.Command
 }
 
@@ -33,9 +33,9 @@ func TestRunSendsTheCommandToTheHost(t *testing.T) {
 	cases := []commandCase{
 		{
 			name: "full command",
-			cmd: cli.Command{
+			cmd: spawn.Command{
 				Template: "sh", Args: []string{"-c", "cat"}, Cwd: "/", Stdin: []byte("in"),
-				Env: []cli.Pair{{Key: "A", Value: "b"}}, TimeoutMs: 5000,
+				Env: []spawn.Pair{{Key: "A", Value: "b"}}, TimeoutMs: 5000,
 			},
 			want: fake.Command{
 				Template: "sh", Args: []string{"-c", "cat"}, Cwd: "/", Stdin: []byte("in"),
@@ -44,7 +44,7 @@ func TestRunSendsTheCommandToTheHost(t *testing.T) {
 		},
 		{
 			name: "no stdin, env or timeout",
-			cmd:  cli.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: "/"},
+			cmd:  spawn.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: "/"},
 			want: fake.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: "/"},
 		},
 	}
@@ -55,7 +55,7 @@ func TestRunSendsTheCommandToTheHost(t *testing.T) {
 
 func TestRunReportsTheDeadlineAsTimeout(t *testing.T) {
 	table := newTable(fake.NewFaults())
-	_, err := process.New(table.imports()).Run(cli.Command{Template: "sh", Args: []string{"-c", "while :; do :; done"}, Cwd: "/", TimeoutMs: 50})
+	_, err := process.New(table.imports()).Run(spawn.Command{Template: "sh", Args: []string{"-c", "while :; do :; done"}, Cwd: "/", TimeoutMs: 50})
 	requireKind(t, err, guest.KindTimeout)
 }
 
@@ -68,7 +68,7 @@ type errorCase struct {
 func (tc errorCase) run(t *testing.T) {
 	faults := fake.NewFaults()
 	faults.Inject(fake.CallProcessRun, tc.failure, 1)
-	_, err := process.New(newTable(faults).imports()).Run(cli.Command{Template: "sh"})
+	_, err := process.New(newTable(faults).imports()).Run(spawn.Command{Template: "sh"})
 	var got guest.Error
 	if !errors.As(err, &got) || got != tc.want {
 		t.Fatalf("got %v, want %+v", err, tc.want)

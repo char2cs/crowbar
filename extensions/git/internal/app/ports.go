@@ -1,7 +1,8 @@
 package app
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	cliclock "github.com/char2cs/crowbar/extensions/git/internal/cli/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
@@ -22,8 +23,8 @@ import (
 )
 
 type ports struct {
-	process         cli.Process
-	clock           cli.Clock
+	process         spawn.Process
+	clock           cliclock.Clock
 	files           fs.Files
 	folders         *folder.Port
 	spaces          *space.Port

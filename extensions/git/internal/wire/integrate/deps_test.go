@@ -12,6 +12,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -197,11 +198,11 @@ func (r worktreeRunner) Run(req worktree.Request) (
 type diskFiles struct{}
 
 func (diskFiles) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
 	_, err = os.Stat(path)
-	return cli.Entry{}, err
+	return file.Entry{}, err
 }
 
 type warnings struct {

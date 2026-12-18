@@ -1,4 +1,4 @@
-package cli
+package spawn
 
 type Child interface {
 	Read() (chunk Chunk, found bool, err error)

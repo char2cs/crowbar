@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
@@ -17,9 +18,9 @@ func startShell(
 	t *testing.T,
 	table *table,
 	script string,
-) cli.Child {
+) spawn.Child {
 	t.Helper()
-	child, err := process.New(table.imports()).Run(cli.Command{Template: "sh", Args: []string{"-c", script}, Cwd: t.TempDir()})
+	child, err := process.New(table.imports()).Run(spawn.Command{Template: "sh", Args: []string{"-c", script}, Cwd: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +30,7 @@ func startShell(
 func TestChildReadsChunksThenWaits(t *testing.T) {
 	table := newTable(fake.NewFaults())
 	child := startShell(t, table, "printf out; printf err >&2; exit 2")
-	want := []cli.Chunk{{Data: []byte("out")}, {Stderr: true, Data: []byte("err")}}
+	want := []spawn.Chunk{{Data: []byte("out")}, {Stderr: true, Data: []byte("err")}}
 	for _, chunk := range want {
 		got, found, err := child.Read()
 		if err != nil || !found {
@@ -90,7 +91,7 @@ func TestChildWaitFailureIsMapped(t *testing.T) {
 		result.SetErr(types.ErrorCancelled())
 		return result
 	}
-	child, err := process.New(imports).Run(cli.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: t.TempDir()})
+	child, err := process.New(imports).Run(spawn.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}

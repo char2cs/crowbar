@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 	"go.bytecodealliance.org/cm"
 )
@@ -13,8 +13,8 @@ type port struct {
 	imports Imports
 }
 
-func (p port) Run(cmd cli.Command) (
-	started cli.Child,
+func (p port) Run(cmd spawn.Command) (
+	started spawn.Child,
 	err error,
 ) {
 	result := p.imports.Run(encodeCommand(cmd))
@@ -24,7 +24,7 @@ func (p port) Run(cmd cli.Command) (
 	return &child{imports: p.imports, handle: *result.OK()}, nil
 }
 
-func encodeCommand(cmd cli.Command) witprocess.Command {
+func encodeCommand(cmd spawn.Command) witprocess.Command {
 	env := make([][2]string, 0, len(cmd.Env))
 	for _, pair := range cmd.Env {
 		env = append(env, [2]string{pair.Key, pair.Value})

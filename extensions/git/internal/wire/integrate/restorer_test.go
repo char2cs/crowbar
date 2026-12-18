@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 )
 
@@ -40,13 +41,13 @@ type markerFiles struct {
 }
 
 func (f markerFiles) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
 	if slices.Contains(f.present, path) {
-		return cli.Entry{}, nil
+		return file.Entry{}, nil
 	}
-	return cli.Entry{}, errors.New("missing")
+	return file.Entry{}, errors.New("missing")
 }
 
 func TestRestorerAbortsWhatWasLeftInProgress(t *testing.T) {
