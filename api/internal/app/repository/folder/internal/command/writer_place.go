@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -24,6 +25,13 @@ func (w *Writer) Drop(
 	thread domain.ThreadID,
 	working folder.Working,
 ) error {
-	_, err := w.send(ctx, DropThread(space, thread, working))
+	held, err := w.rows.Get(ctx, space)
+	if err != nil {
+		return fmt.Errorf("folder: drop %s: %w", thread, err)
+	}
+	if _, placed := held.Tree.Placement(thread); !placed {
+		return nil
+	}
+	_, err = w.send(ctx, DropThread(space, thread, working))
 	return err
 }

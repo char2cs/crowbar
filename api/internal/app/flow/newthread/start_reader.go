@@ -7,8 +7,10 @@ import (
 )
 
 type StartReader interface {
-	Snapshot(
+	Open(
 		ctx context.Context,
+		kind domainoperation.Kind,
+		space string,
 	) (
 		[]domainoperation.Operation,
 		error,

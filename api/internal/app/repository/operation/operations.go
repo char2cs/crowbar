@@ -50,6 +50,17 @@ func (r *operations) Snapshot(
 	return r.rows.All(ctx)
 }
 
+func (r *operations) Open(
+	ctx context.Context,
+	kind domainoperation.Kind,
+	space string,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return r.rows.Open(ctx, kind, space)
+}
+
 func (r *operations) CountExpired(
 	ctx context.Context,
 	now time.Time,

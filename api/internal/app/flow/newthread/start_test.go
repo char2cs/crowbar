@@ -46,13 +46,20 @@ func (r *startRig) Tree(
 	return folder.Snapshot{Tree: r.tree}, r.treeErr
 }
 
-func (r *startRig) Snapshot(
+func (r *startRig) Open(
 	_ context.Context,
+	kind domainoperation.Kind,
+	space string,
 ) (
-	[]domainoperation.Operation,
-	error,
+	open []domainoperation.Operation,
+	err error,
 ) {
-	return r.operations, r.snapshotErr
+	for _, op := range r.operations {
+		if op.Kind == kind && op.Space == space && op.State.Open() {
+			open = append(open, op)
+		}
+	}
+	return open, r.snapshotErr
 }
 
 func (r *startRig) Progress(

@@ -53,6 +53,17 @@ func (f *fake) Snapshot(
 	return append([]domainoperation.Operation(nil), f.ops...), f.err
 }
 
+func (f *fake) Open(
+	_ context.Context,
+	_ domainoperation.Kind,
+	_ string,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return nil, f.err
+}
+
 func (f *fake) CountExpired(
 	_ context.Context,
 	_ time.Time,

@@ -66,7 +66,7 @@ func (s *Start) Heard(
 	if fact.Name != event.FolderChanged {
 		return nil
 	}
-	operations, err := s.reader.Snapshot(ctx)
+	operations, err := s.reader.Open(ctx, domainoperation.ThreadCreate, fact.Space)
 	if err != nil {
 		return fmt.Errorf("newthread: start: list operations: %w", err)
 	}
@@ -128,8 +128,7 @@ func waitingOn(
 	fact event.Fact,
 	tree domainfolder.Tree,
 ) bool {
-	awaiting := op.Kind == domainoperation.ThreadCreate && op.State.Open() && op.Space == fact.Space
-	if !awaiting || !submitted(op) {
+	if !submitted(op) {
 		return false
 	}
 	at, placed := tree.Placement(domain.ThreadID(op.ID))

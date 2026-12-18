@@ -9,7 +9,7 @@ import (
 )
 
 type Operations struct {
-	rows adapterstore.Store[row, string]
+	rows adapterstore.ScopedStore[row, string]
 }
 
 func (o Operations) ByID(
@@ -42,6 +42,25 @@ func (o Operations) All(
 	rows, err := o.rows.FindAll(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("repository/operation: list: %w", err)
+	}
+	return decodeAll(rows)
+}
+
+func (o Operations) Open(
+	ctx context.Context,
+	kind domainoperation.Kind,
+	space string,
+) (
+	ops []domainoperation.Operation,
+	err error,
+) {
+	var rows []row
+	for _, state := range []domainoperation.State{domainoperation.Accepted, domainoperation.Running} {
+		found, err := o.rows.FindWhere(ctx, row{Kind: string(kind), Space: space, State: string(state)})
+		if err != nil {
+			return nil, fmt.Errorf("repository/operation: list open %s: %w", kind, err)
+		}
+		rows = append(rows, found...)
 	}
 	return decodeAll(rows)
 }

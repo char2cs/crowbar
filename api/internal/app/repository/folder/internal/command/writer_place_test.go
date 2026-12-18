@@ -51,3 +51,16 @@ func TestWriter_PlaceAndDropRefuseAWorkingThread(t *testing.T) {
 	require.True(t, found)
 	assert.Equal(t, "home", placed.Folder)
 }
+
+func TestWriter_DropOfAnUnplacedThreadWritesNothingToAForgottenSpace(t *testing.T) {
+	ctx := context.Background()
+	w := openWriter(t)
+	w.upsertOwned(t, testSpace, "own", "key")
+	require.NoError(t, w.writer.Forget(ctx, testSpace))
+
+	require.NoError(t, w.writer.Drop(ctx, testSpace, domain.ThreadID("gone"), workingSet{}))
+
+	held, err := w.rows.Get(ctx, testSpace)
+	require.NoError(t, err)
+	assert.Zero(t, held.Rev)
+}

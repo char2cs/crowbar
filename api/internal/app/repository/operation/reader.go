@@ -16,6 +16,14 @@ type Reader interface {
 		error,
 	)
 	Snapshot(ctx context.Context) ([]domainoperation.Operation, error)
+	Open(
+		ctx context.Context,
+		kind domainoperation.Kind,
+		space string,
+	) (
+		[]domainoperation.Operation,
+		error,
+	)
 	CountExpired(
 		ctx context.Context,
 		now time.Time,

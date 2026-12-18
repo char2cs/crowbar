@@ -305,3 +305,31 @@ func TestCountExpired(t *testing.T) {
 	assert.Equal(t, 0, live)
 	assert.Equal(t, 1, late)
 }
+
+func TestOpenListsOnlyTheOpenOperationsOfAKindInASpace(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	repo, _ := newRepo(t)
+	const thirdID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d103"
+	const fourthID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d104"
+	const fifthID = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d105"
+	elsewhere := spec(thirdID, "folder-3")
+	elsewhere.Subject.Space = "space-2"
+	otherKind := spec(fourthID, "folder-4")
+	otherKind.Kind = domainoperation.Kind("git.remove")
+	for _, s := range []operation.Spec{spec(firstID, "folder-1"), spec(secondID, "folder-2"), elsewhere, otherKind, spec(fifthID, "folder-5")} {
+		_, err := repo.Start(ctx, s)
+		require.NoError(t, err)
+	}
+	_, err := repo.Finish(ctx, secondID)
+	require.NoError(t, err)
+
+	open, err := repo.Open(ctx, kind, space)
+
+	require.NoError(t, err)
+	ids := make([]string, 0, len(open))
+	for _, op := range open {
+		ids = append(ids, op.ID)
+	}
+	assert.ElementsMatch(t, []string{firstID, fifthID}, ids)
+}
