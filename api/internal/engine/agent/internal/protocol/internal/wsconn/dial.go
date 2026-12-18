@@ -9,7 +9,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-const wsconnDialAttempts = 2
+const dialAttempts = 2
 
 func Dial(
 	ctx context.Context,
@@ -18,7 +18,7 @@ func Dial(
 	transport *Transport,
 	err error,
 ) {
-	for range wsconnDialAttempts {
+	for range dialAttempts {
 		endpoint, resolveErr := resolve(ctx)
 		if resolveErr != nil {
 			return nil, fmt.Errorf("wsconn: resolve endpoint: %w", resolveErr)

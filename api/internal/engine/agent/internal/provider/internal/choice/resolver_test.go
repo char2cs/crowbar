@@ -276,6 +276,6 @@ func newChoices(
 	prefs *testutil.MemoryStore[domain.AgentProviderPreference],
 	catalog choice.Catalog,
 	gate registry.Gate,
-) *choice.Choices {
-	return choice.NewChoices(prefs, catalog, gate, toolswitch.NewSwitch(prefs))
+) *choice.Resolver {
+	return choice.NewResolver(prefs, catalog, gate, toolswitch.NewSwitch(prefs))
 }

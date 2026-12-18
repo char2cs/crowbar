@@ -1,6 +1,6 @@
 package token
 
-type tokenEntry struct {
+type entry struct {
 	token   string
 	owner   string
 	servers map[string]struct{}

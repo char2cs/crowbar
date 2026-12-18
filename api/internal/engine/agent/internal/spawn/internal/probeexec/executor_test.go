@@ -41,7 +41,7 @@ func helperDescriptor(clear ...string) (d *descriptor.Descriptor) {
 func protocolCall(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	endpoint probeexec.ProbeEndpoint,
+	endpoint probeexec.Endpoint,
 	method string,
 	params map[string]any,
 ) (
@@ -120,11 +120,11 @@ func TestProbeExecutor_Call_RefusesANonWebsocketDelivery(t *testing.T) {
 func TestProbeExecutor_Call_HandsTheConnectCommandAProbeEnvironment(t *testing.T) {
 	d := helperDescriptor(testutil.HelperPayload)
 	d.Runtime.API.Connect = []string{os.Args[0]}
-	var got probeexec.ProbeEndpoint
+	var got probeexec.Endpoint
 	call := func(
 		ctx context.Context,
 		_ *descriptor.Descriptor,
-		endpoint probeexec.ProbeEndpoint,
+		endpoint probeexec.Endpoint,
 		_ string,
 		_ map[string]any,
 	) (

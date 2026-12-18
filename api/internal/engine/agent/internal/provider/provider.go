@@ -17,7 +17,7 @@ func NewChoices(
 	gate Gate,
 	tools *ToolSwitch,
 ) *Choices {
-	return choice.NewChoices(prefs, catalog, gate, tools)
+	return choice.NewResolver(prefs, catalog, gate, tools)
 }
 
 func NewDescriptors(
@@ -38,7 +38,7 @@ func NewOffers(
 	efforts EffortInventory,
 	bin port.BinPath,
 ) *Offers {
-	return offer.NewOffers(descriptors, models, efforts, bin)
+	return offer.NewSource(descriptors, models, efforts, bin)
 }
 
 func NewToolSwitch(

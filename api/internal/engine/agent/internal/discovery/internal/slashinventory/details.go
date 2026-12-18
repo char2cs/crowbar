@@ -20,11 +20,11 @@ const (
 	malformedRowsWarning     = "Some malformed provider inventory rows were omitted."
 )
 
-type slashInventoryDetails struct {
+type details struct {
 	paths modelshape.Paths
 }
 
-func (a slashInventoryDetails) Probe(
+func (a details) Probe(
 	ctx context.Context,
 	s *descriptor.SlashCatalogSpec,
 	runner probecmd.ModelRunner,
@@ -33,15 +33,7 @@ func (a slashInventoryDetails) Probe(
 	error,
 ) {
 	p := &s.Pipeline
-	raw, err := runner.Run(ctx, p.Command)
-	if err != nil {
-		return slashrow.Result{}, err
-	}
-	var document any
-	if err := json.Unmarshal(raw, &document); err != nil {
-		return slashrow.Result{}, capture.ErrCatalogMalformedOutput
-	}
-	rows, warnings, err := a.parseRows(a.paths.Select([]any{document}, p.RowsPath), p)
+	rows, warnings, err := a.listRows(ctx, s, runner)
 	if err != nil {
 		return slashrow.Result{}, err
 	}
@@ -57,20 +49,31 @@ func (a slashInventoryDetails) Probe(
 	if ctx.Err() != nil {
 		return slashrow.Result{}, ctx.Err()
 	}
-	candidates := make([]slashrow.Candidate, 0, len(results))
-	for _, result := range results {
-		if result.Err != nil {
-			return slashrow.Result{}, result.Err
-		}
-		candidates = append(candidates, result.Candidates...)
-		if result.Warning != "" {
-			warnings = append(warnings, result.Warning)
-		}
-	}
-	return slashrow.Result{Candidates: candidates, Warnings: warnings}, nil
+	return collect(results, warnings)
 }
 
-func (a slashInventoryDetails) parseRows(
+func (a details) listRows(
+	ctx context.Context,
+	s *descriptor.SlashCatalogSpec,
+	runner probecmd.ModelRunner,
+) (
+	[]slashrow.InventoryRow,
+	[]string,
+	error,
+) {
+	p := &s.Pipeline
+	raw, err := runner.Run(ctx, p.Command)
+	if err != nil {
+		return nil, nil, err
+	}
+	var document any
+	if err := json.Unmarshal(raw, &document); err != nil {
+		return nil, nil, capture.ErrCatalogMalformedOutput
+	}
+	return a.parseRows(a.paths.Select([]any{document}, p.RowsPath), p)
+}
+
+func (a details) parseRows(
 	values []any,
 	p *descriptor.CatalogPipelineSpec,
 ) (
@@ -154,4 +157,24 @@ func splitItems(
 		out = append(out, slashrow.Candidate{Name: name, Source: r.Source, ID: r.Id})
 	}
 	return out
+}
+
+func collect(
+	results []slashrow.DetailResult,
+	warnings []string,
+) (
+	slashrow.Result,
+	error,
+) {
+	candidates := make([]slashrow.Candidate, 0, len(results))
+	for _, result := range results {
+		if result.Err != nil {
+			return slashrow.Result{}, result.Err
+		}
+		candidates = append(candidates, result.Candidates...)
+		if result.Warning != "" {
+			warnings = append(warnings, result.Warning)
+		}
+	}
+	return slashrow.Result{Candidates: candidates, Warnings: warnings}, nil
 }

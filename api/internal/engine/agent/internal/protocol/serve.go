@@ -20,14 +20,14 @@ func StartAPIDriver(
 	stdio jsonrpcconn.Stdio,
 	origin apiwire.Origin,
 ) (
-	*APIConn,
+	Conn,
 	error,
 ) {
 	drv, err := apiclient.Start(ctx, d, stdio, origin)
 	if err != nil {
 		return nil, err
 	}
-	return &APIConn{drv: drv}, nil
+	return &apiConn{drv: drv}, nil
 }
 
 func StartServe(cmd *exec.Cmd) (

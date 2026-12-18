@@ -64,7 +64,7 @@ func connServe(
 	}
 }
 
-func TestAPIConn_ForwardsEveryCallThroughToTheUnderlyingDriver(t *testing.T) {
+func TestConn_ForwardsEveryCallThroughToTheUnderlyingDriver(t *testing.T) {
 	stdio, seen := connScriptedServer(t, []connScriptedCall{
 		{method: "thread/resume", result: `{"thread":{"id":"sid-1"}}`},
 		{method: "thread/inject_items", result: `{}`},
@@ -93,7 +93,7 @@ func TestAPIConn_ForwardsEveryCallThroughToTheUnderlyingDriver(t *testing.T) {
 	assert.False(t, conn.Overflowed())
 }
 
-func TestAPIConn_InjectAtAnUndeclaredMomentNeverReachesTheWire(t *testing.T) {
+func TestConn_InjectAtAnUndeclaredMomentNeverReachesTheWire(t *testing.T) {
 	stdio, seen := connScriptedServer(t, nil)
 	conn, err := protocol.StartAPIDriver(t.Context(), loadApidriverCodex(t), stdio, nil)
 	require.NoError(t, err)

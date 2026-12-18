@@ -20,9 +20,9 @@ const DescriptorChannelAPI = runstep.DescriptorChannelAPI
 
 const DescriptorChannelHooks = runstep.DescriptorChannelHooks
 
-type ProbeCall = probeexec.ProbeCall
+type ProbeCall = probeexec.Call
 
-type ProbeEndpoint = probeexec.ProbeEndpoint
+type ProbeEndpoint = probeexec.Endpoint
 
 type ProbeExecutor = probeexec.Executor
 

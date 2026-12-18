@@ -102,6 +102,12 @@ func paramValues(raw json.RawMessage) (
 	return values, nil
 }
 
+const (
+	errPrefix       = "httpdriver"
+	headerContent   = "Content-Type"
+	contentTypeJSON = "application/json"
+)
+
 func (c *Client) do(
 	ctx context.Context,
 	name string,
@@ -112,42 +118,86 @@ func (c *Client) do(
 ) {
 	req, ok := c.cfg.Requests[name]
 	if !ok {
-		return nil, fmt.Errorf("httpdriver: unknown request %q", name)
+		return nil, fmt.Errorf("%s: unknown request %q", errPrefix, name)
 	}
-	values := c.snapshot(params)
-	target, err := c.expandPath(req.Path, values)
+	hreq, cancel, err := c.build(ctx, name, req, params)
 	if err != nil {
-		return nil, fmt.Errorf("httpdriver: %s: %w", name, err)
+		return nil, err
 	}
-	body, err := requestBody(req, values)
-	if err != nil {
-		return nil, fmt.Errorf("httpdriver: %s: %w", name, err)
-	}
-	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
 	defer cancel()
-	defer c.abortOnClose(cancel)()
-	hreq, err := http.NewRequestWithContext(ctx, cmpMethod(req.Method), target, body)
+	raw, err := c.send(name, req, hreq)
 	if err != nil {
-		return nil, fmt.Errorf("httpdriver: %s: build request: %w", name, err)
-	}
-	if body != nil {
-		hreq.Header.Set("Content-Type", "application/json")
-	}
-	c.authorize(hreq)
-	resp, err := c.http.Do(hreq)
-	if err != nil {
-		return nil, fmt.Errorf("httpdriver: %s: %w", name, err)
-	}
-	defer closeBody(resp.Body)
-	if !statusOK(req, resp.StatusCode) {
-		return nil, fmt.Errorf("httpdriver: %s: status %d", name, resp.StatusCode)
-	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse))
-	if err != nil {
-		return nil, fmt.Errorf("httpdriver: %s: read response: %w", name, err)
+		return nil, err
 	}
 	if err := c.capture(name, req, raw); err != nil {
 		return nil, err
+	}
+	return raw, nil
+}
+
+func (c *Client) build(
+	ctx context.Context,
+	name string,
+	req httpwire.Request,
+	params map[string]string,
+) (
+	*http.Request,
+	context.CancelFunc,
+	error,
+) {
+	values := c.snapshot(params)
+	target, err := c.expandPath(req.Path, values)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: %s: %w", errPrefix, name, err)
+	}
+	body, err := requestBody(req, values)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: %s: %w", errPrefix, name, err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
+	release := c.abortOnClose(cancel)
+	hreq, err := http.NewRequestWithContext(ctx, cmpMethod(req.Method), target, body)
+	if err != nil {
+		release()
+		cancel()
+		return nil, nil, fmt.Errorf("%s: %s: build request: %w", errPrefix, name, err)
+	}
+	if body != nil {
+		hreq.Header.Set(headerContent, contentTypeJSON)
+	}
+	c.authorize(hreq)
+	return hreq, func() { release(); cancel() }, nil
+}
+
+func (c *Client) send(
+	name string,
+	req httpwire.Request,
+	hreq *http.Request,
+) (
+	[]byte,
+	error,
+) {
+	resp, err := c.http.Do(hreq)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s: %w", errPrefix, name, err)
+	}
+	defer closeBody(resp.Body)
+	if !statusOK(req, resp.StatusCode) {
+		return nil, fmt.Errorf("%s: %s: status %d", errPrefix, name, resp.StatusCode)
+	}
+	return readBody(name, resp.Body)
+}
+
+func readBody(
+	name string,
+	body io.Reader,
+) (
+	[]byte,
+	error,
+) {
+	raw, err := io.ReadAll(io.LimitReader(body, maxResponse))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s: read response: %w", errPrefix, name, err)
 	}
 	return raw, nil
 }
@@ -191,7 +241,7 @@ func (c *Client) capture(
 	}
 	var decoded map[string]any
 	if err := json.Unmarshal(raw, &decoded); err != nil {
-		return fmt.Errorf("httpdriver: %s: parse response: %w", name, err)
+		return fmt.Errorf("%s: %s: parse response: %w", errPrefix, name, err)
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -222,6 +272,6 @@ func statusOK(
 
 func closeBody(b io.Closer) {
 	if err := b.Close(); err != nil {
-		slog.Debug("httpdriver: close body", "err", err)
+		slog.Debug(errPrefix+": close body", "err", err)
 	}
 }

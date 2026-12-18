@@ -165,4 +165,4 @@ func TestDescriptorsBlocked_NamesTheFirstError(t *testing.T) {
 	require.ErrorContains(t, blocked["custom"], "line ")
 }
 
-var _ choice.Catalog = (*offer.Offers)(nil)
+var _ choice.Catalog = (*offer.Source)(nil)

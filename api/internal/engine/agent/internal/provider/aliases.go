@@ -10,7 +10,7 @@ import (
 
 type Catalog = choice.Catalog
 
-type Choices = choice.Choices
+type Choices = choice.Resolver
 
 type Descriptors = registry.Descriptors
 
@@ -24,7 +24,7 @@ type Listing = registry.Listing
 
 type ModelInventory = offer.ModelInventory
 
-type Offers = offer.Offers
+type Offers = offer.Source
 
 type Preferences = choice.Preferences
 

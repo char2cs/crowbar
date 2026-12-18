@@ -26,8 +26,8 @@ type Service struct {
 	set          serverSet
 	listener     server.Listener
 	relays       relay.Servers
-	runnerTokens *token.Tokens
-	relayTokens  *token.Tokens
+	runnerTokens *token.Store
+	relayTokens  *token.Store
 	wires        server.Wires
 	renderers    map[string]server.Renderer
 }
@@ -45,8 +45,8 @@ func New(
 		set:          serverSet{servers: servers, tools: tools},
 		listener:     listener,
 		relays:       relays,
-		runnerTokens: token.NewTokens(),
-		relayTokens:  token.NewTokens(),
+		runnerTokens: token.NewStore(),
+		relayTokens:  token.NewStore(),
 		wires:        wires,
 	}
 	injector.renderers = map[string]server.Renderer{

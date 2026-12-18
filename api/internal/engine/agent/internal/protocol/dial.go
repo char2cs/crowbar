@@ -34,7 +34,7 @@ func StartAPIEndpoint(
 	ep connectref.Endpoint,
 	origin apiwire.Origin,
 ) (
-	*APIConn,
+	Conn,
 	error,
 ) {
 	var (
@@ -52,7 +52,7 @@ func StartAPIEndpoint(
 	if err != nil {
 		return nil, err
 	}
-	return &APIConn{drv: drv}, nil
+	return &apiConn{drv: drv}, nil
 }
 
 func CallOnce(

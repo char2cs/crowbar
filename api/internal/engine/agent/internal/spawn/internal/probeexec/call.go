@@ -6,10 +6,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-type ProbeCall func(
+type Call func(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	endpoint ProbeEndpoint,
+	endpoint Endpoint,
 	method string,
 	params map[string]any,
 ) (

@@ -19,23 +19,23 @@ const (
 	apiTransport   = "api"
 )
 
-type Offers struct {
+type Source struct {
 	descriptors registry.Listing
 	models      ModelInventory
 	efforts     EffortInventory
 	bin         port.BinPath
 }
 
-func NewOffers(
+func NewSource(
 	descriptors registry.Listing,
 	models ModelInventory,
 	efforts EffortInventory,
 	bin port.BinPath,
-) *Offers {
-	return &Offers{descriptors: descriptors, models: models, efforts: efforts, bin: bin}
+) *Source {
+	return &Source{descriptors: descriptors, models: models, efforts: efforts, bin: bin}
 }
 
-func (o *Offers) Providers(
+func (o *Source) Providers(
 	ctx context.Context,
 ) (
 	offered []domain.AgentProvider,
@@ -53,7 +53,7 @@ func (o *Offers) Providers(
 	return offered, nil
 }
 
-func (o *Offers) offer(
+func (o *Source) offer(
 	d *descriptor.Descriptor,
 ) domain.AgentProvider {
 	models := o.models.Models(d)
@@ -80,7 +80,7 @@ func (o *Offers) offer(
 	}
 }
 
-func (o *Offers) installed(
+func (o *Source) installed(
 	cmd string,
 ) bool {
 	if cmd == "" {
@@ -90,7 +90,7 @@ func (o *Offers) installed(
 	return err == nil && !info.IsDir()
 }
 
-func (o *Offers) effortsByModel(
+func (o *Source) effortsByModel(
 	d *descriptor.Descriptor,
 	models []string,
 ) (
@@ -112,7 +112,7 @@ func (o *Offers) effortsByModel(
 	return byModel
 }
 
-func (o *Offers) defaultEfforts(
+func (o *Source) defaultEfforts(
 	d *descriptor.Descriptor,
 	models []string,
 ) (

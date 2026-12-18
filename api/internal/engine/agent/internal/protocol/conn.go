@@ -8,22 +8,33 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiframe"
 )
 
-type APIConn struct{ drv *apiclient.Driver }
+type Conn interface {
+	Events() <-chan apiframe.Event
+	Reply(askID json.RawMessage, rendered []byte) error
+	Close() error
+	Overflowed() bool
+	EstablishSession(ctx context.Context, canonical string, values map[string]string) (map[string]string, error)
+	Dispatch(ctx context.Context, canonical string, values map[string]string) (map[string]string, error)
+	Send(ctx context.Context, canonical string, values map[string]string) error
+	InjectAt(ctx context.Context, at string, values map[string]string) error
+}
 
-func (c *APIConn) Events() <-chan apiframe.Event { return c.drv.Events() }
+type apiConn struct{ drv *apiclient.Driver }
 
-func (c *APIConn) Reply(
+func (c *apiConn) Events() <-chan apiframe.Event { return c.drv.Events() }
+
+func (c *apiConn) Reply(
 	askID json.RawMessage,
 	rendered []byte,
 ) error {
 	return c.drv.Reply(askID, rendered)
 }
 
-func (c *APIConn) Close() error { return c.drv.Close() }
+func (c *apiConn) Close() error { return c.drv.Close() }
 
-func (c *APIConn) Overflowed() bool { return c.drv.Overflowed() }
+func (c *apiConn) Overflowed() bool { return c.drv.Overflowed() }
 
-func (c *APIConn) EstablishSession(
+func (c *apiConn) EstablishSession(
 	ctx context.Context,
 	canonical string,
 	values map[string]string,
@@ -34,7 +45,7 @@ func (c *APIConn) EstablishSession(
 	return c.drv.EstablishSession(ctx, canonical, values)
 }
 
-func (c *APIConn) Dispatch(
+func (c *apiConn) Dispatch(
 	ctx context.Context,
 	canonical string,
 	values map[string]string,
@@ -45,7 +56,7 @@ func (c *APIConn) Dispatch(
 	return c.drv.Dispatch(ctx, canonical, values)
 }
 
-func (c *APIConn) Send(
+func (c *apiConn) Send(
 	ctx context.Context,
 	canonical string,
 	values map[string]string,
@@ -53,7 +64,7 @@ func (c *APIConn) Send(
 	return c.drv.Send(ctx, canonical, values)
 }
 
-func (c *APIConn) InjectAt(
+func (c *apiConn) InjectAt(
 	ctx context.Context,
 	at string,
 	values map[string]string,

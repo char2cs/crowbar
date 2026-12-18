@@ -21,7 +21,7 @@ const codex = "codex"
 func (w world) liveAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[*protocol.APIConn, *spawn.AliasDescriptor] {
+) *thread.LiveConn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	w.seedTurnedSession(t, threadID)
 	return w.bindAPIRunner(t, threadID)
@@ -30,7 +30,7 @@ func (w world) liveAPIRunner(
 func (w world) liveUnturnedAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[*protocol.APIConn, *spawn.AliasDescriptor] {
+) *thread.LiveConn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	w.seedSession(t, threadID)
 	return w.bindAPIRunner(t, threadID)
@@ -70,7 +70,7 @@ func (w world) seedTurnedSession(
 func (w world) bindAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[*protocol.APIConn, *spawn.AliasDescriptor] {
+) *thread.LiveConn[protocol.Conn, *spawn.AliasDescriptor] {
 	t.Helper()
 	stages := agent.StagesOf(w.agent)
 	d, err := stages.Descriptors.Get(t.Context(), codex, nil)
@@ -79,7 +79,7 @@ func (w world) bindAPIRunner(
 	go serveHandshake(peer)
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	conn := thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
+	conn := thread.NewLiveConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
 	conn.Bind(d, model.TemplateCtx{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()})
 	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: codex, CurrentChatID: threadID}))
 	stages.Live.Table.MarkStarted("r1")

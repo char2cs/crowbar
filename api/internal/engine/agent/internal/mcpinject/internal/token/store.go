@@ -16,16 +16,16 @@ const (
 	tokenEntropy   = 32
 )
 
-type Tokens struct {
+type Store struct {
 	mu      sync.Mutex
-	entries map[string]tokenEntry
+	entries map[string]entry
 }
 
-func NewTokens() *Tokens {
-	return &Tokens{entries: map[string]tokenEntry{}}
+func NewStore() *Store {
+	return &Store{entries: map[string]entry{}}
 }
 
-func (t *Tokens) Issue(
+func (t *Store) Issue(
 	id string,
 	owner string,
 	servers []string,
@@ -38,7 +38,7 @@ func (t *Tokens) Issue(
 	return t.issueLocked(id, owner, servers)
 }
 
-func (t *Tokens) Ensure(
+func (t *Store) Ensure(
 	id string,
 	owner string,
 	servers []string,
@@ -58,7 +58,7 @@ func (t *Tokens) Ensure(
 	return entry.token, nil
 }
 
-func (t *Tokens) issueLocked(
+func (t *Store) issueLocked(
 	id string,
 	owner string,
 	servers []string,
@@ -75,11 +75,11 @@ func (t *Tokens) issueLocked(
 	for _, name := range servers {
 		allowed[name] = struct{}{}
 	}
-	t.entries[id] = tokenEntry{token: token, owner: owner, servers: allowed}
+	t.entries[id] = entry{token: token, owner: owner, servers: allowed}
 	return token, nil
 }
 
-func (t *Tokens) Verify(
+func (t *Store) Verify(
 	token string,
 	server string,
 ) (
@@ -96,7 +96,7 @@ func (t *Tokens) Verify(
 	return id, nil
 }
 
-func (t *Tokens) VerifyID(
+func (t *Store) VerifyID(
 	token string,
 	id string,
 ) error {
@@ -110,28 +110,28 @@ func (t *Tokens) VerifyID(
 	return nil
 }
 
-func (t *Tokens) authenticate(
+func (t *Store) authenticate(
 	token string,
 ) (
-	entry tokenEntry,
+	found entry,
 	id string,
 	err error,
 ) {
 	cut := strings.LastIndex(token, tokenSeparator)
 	if cut <= 0 {
-		return tokenEntry{}, "", spec.ErrUnauthorized
+		return entry{}, "", spec.ErrUnauthorized
 	}
 	id = token[:cut]
 	t.mu.Lock()
-	entry, known := t.entries[id]
+	found, known := t.entries[id]
 	t.mu.Unlock()
-	if !known || subtle.ConstantTimeCompare([]byte(entry.token), []byte(token)) != 1 {
-		return tokenEntry{}, "", spec.ErrUnauthorized
+	if !known || subtle.ConstantTimeCompare([]byte(found.token), []byte(token)) != 1 {
+		return entry{}, "", spec.ErrUnauthorized
 	}
-	return entry, id, nil
+	return found, id, nil
 }
 
-func (t *Tokens) RevokeOwner(
+func (t *Store) RevokeOwner(
 	owner string,
 ) {
 	t.mu.Lock()

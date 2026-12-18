@@ -12,23 +12,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-type Choices struct {
+type Resolver struct {
 	prefs   Preferences
 	catalog Catalog
 	gate    registry.Gate
 	tools   *toolswitch.Switch
 }
 
-func NewChoices(
+func NewResolver(
 	prefs Preferences,
 	catalog Catalog,
 	gate registry.Gate,
 	tools *toolswitch.Switch,
-) *Choices {
-	return &Choices{prefs: prefs, catalog: catalog, gate: gate, tools: tools}
+) *Resolver {
+	return &Resolver{prefs: prefs, catalog: catalog, gate: gate, tools: tools}
 }
 
-func (c *Choices) List(
+func (c *Resolver) List(
 	ctx context.Context,
 ) (
 	providers []domain.AgentProvider,
@@ -56,7 +56,7 @@ func (c *Choices) List(
 	return providers, nil
 }
 
-func (c *Choices) Default(
+func (c *Resolver) Default(
 	ctx context.Context,
 ) (
 	id string,
@@ -74,7 +74,7 @@ func (c *Choices) Default(
 	return "", nil
 }
 
-func (c *Choices) RequireEnabled(
+func (c *Resolver) RequireEnabled(
 	ctx context.Context,
 	id string,
 ) error {
@@ -95,7 +95,7 @@ func (c *Choices) RequireEnabled(
 	return nil
 }
 
-func (c *Choices) MCPEnabled(
+func (c *Resolver) MCPEnabled(
 	ctx context.Context,
 	id string,
 ) (
@@ -105,7 +105,7 @@ func (c *Choices) MCPEnabled(
 	return c.tools.MCPEnabled(ctx, id)
 }
 
-func (c *Choices) Replace(
+func (c *Resolver) Replace(
 	ctx context.Context,
 	prefs []domain.AgentProviderPreference,
 ) error {
@@ -136,7 +136,7 @@ func (c *Choices) Replace(
 	return nil
 }
 
-func (c *Choices) requireKnown(
+func (c *Resolver) requireKnown(
 	ctx context.Context,
 	prefs []domain.AgentProviderPreference,
 ) error {
@@ -157,7 +157,7 @@ func (c *Choices) requireKnown(
 	return nil
 }
 
-func (c *Choices) stored(
+func (c *Resolver) stored(
 	ctx context.Context,
 ) (
 	byID map[string]domain.AgentProviderPreference,

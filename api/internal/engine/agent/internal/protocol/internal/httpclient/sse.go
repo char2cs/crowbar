@@ -14,45 +14,51 @@ import (
 
 const sseInitialBuffer = 64 << 10
 
+type eventReader struct {
+	ev   httpwire.SSEEvent
+	data []string
+}
+
+func (e *eventReader) apply(line string) {
+	field, value, _ := strings.Cut(line, ":")
+	value = strings.TrimPrefix(value, " ")
+	switch {
+	case line[0] == ':':
+	case field == "event":
+		e.ev.Name = value
+	case field == "data":
+		e.data = append(e.data, value)
+	case field == "id" && !strings.ContainsRune(value, 0):
+		e.ev.Id = value
+	}
+}
+
+func (e *eventReader) dispatch(emit func(httpwire.SSEEvent) bool) bool {
+	defer func() { e.ev.Name, e.data = "", nil }()
+	if len(e.data) == 0 {
+		return true
+	}
+	e.ev.Data = strings.Join(e.data, "\n")
+	if e.ev.Name == "" {
+		e.ev.Name = "message"
+	}
+	return emit(e.ev)
+}
+
 func readEvents(
 	r io.Reader,
 	emit func(httpwire.SSEEvent) bool,
 ) error {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 0, sseInitialBuffer), maxResponse)
-	var ev httpwire.SSEEvent
-	var data []string
-	apply := func(line string) {
-		field, value, _ := strings.Cut(line, ":")
-		value = strings.TrimPrefix(value, " ")
-		switch {
-		case line[0] == ':':
-		case field == "event":
-			ev.Name = value
-		case field == "data":
-			data = append(data, value)
-		case field == "id" && !strings.ContainsRune(value, 0):
-			ev.Id = value
-		}
-	}
-	dispatch := func() bool {
-		defer func() { ev.Name, data = "", nil }()
-		if len(data) == 0 {
-			return true
-		}
-		ev.Data = strings.Join(data, "\n")
-		if ev.Name == "" {
-			ev.Name = "message"
-		}
-		return emit(ev)
-	}
+	var reader eventReader
 	for sc.Scan() {
 		line := sc.Text()
 		if line != "" {
-			apply(line)
+			reader.apply(line)
 			continue
 		}
-		if !dispatch() {
+		if !reader.dispatch(emit) {
 			return nil
 		}
 	}

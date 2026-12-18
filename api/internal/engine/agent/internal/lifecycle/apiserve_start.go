@@ -121,13 +121,13 @@ func (s *ApiserveStart) dial(
 func (s *ApiserveStart) register(
 	runnerID string,
 	kill func(),
-	driver *protocol.APIConn,
+	driver protocol.Conn,
 ) (
 	conn *RunnerConn,
 	connCtx context.Context,
 ) {
 	connCtx, cancel := context.WithCancel(context.Background())
-	conn = thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, cancel, kill)
+	conn = thread.NewLiveConn[protocol.Conn, *spawn.AliasDescriptor](driver, cancel, kill)
 	s.conns.Set(runnerID, conn)
 	return conn, connCtx
 }
@@ -138,7 +138,7 @@ func startDriver(
 	stdio protocol.JSONRPCStdio,
 	origin protocol.ApidriverOrigin,
 ) (
-	*protocol.APIConn,
+	protocol.Conn,
 	error,
 ) {
 	if d.Runtime.Transport != apiTransport && !hasAPIEventOverride(d) {

@@ -22,13 +22,13 @@ const (
 type Executor struct {
 	bin     port.BinPath
 	acquire runproc.Acquire
-	call    ProbeCall
+	call    Call
 }
 
 func NewExecutor(
 	bin port.BinPath,
 	acquire runproc.Acquire,
-	call ProbeCall,
+	call Call,
 ) *Executor {
 	return &Executor{bin: bin, acquire: acquire, call: call}
 }
@@ -66,7 +66,7 @@ func (e *Executor) Call(
 	[]byte,
 	error,
 ) {
-	raw, err := e.call(ctx, d, ProbeEndpoint{
+	raw, err := e.call(ctx, d, Endpoint{
 		Argv: d.Runtime.API.Connect,
 		Env:  probeEnv(d, cwd, opts),
 		Run:  e.connect(cwd),

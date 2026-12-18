@@ -1,6 +1,6 @@
 package probeexec
 
-type ProbeEndpoint struct {
+type Endpoint struct {
 	Argv []string
 	Env  []string
 	Run  ProbeConnect

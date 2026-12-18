@@ -10,7 +10,7 @@ import (
 )
 
 func TestTokensVerify(t *testing.T) {
-	tokens := NewTokens()
+	tokens := NewStore()
 	token, err := tokens.Issue("run.1", "run.1", []string{"crw", "crw_git"})
 	require.NoError(t, err)
 	other, err := tokens.Issue("run2", "run2", []string{"crw"})
@@ -40,7 +40,7 @@ func TestTokensVerify(t *testing.T) {
 }
 
 func TestTokensReissueReplacesAndRevokeOwner(t *testing.T) {
-	tokens := NewTokens()
+	tokens := NewStore()
 	first, err := tokens.Issue("relay", "runner", []string{"crw"})
 	require.NoError(t, err)
 	second, err := tokens.Issue("relay", "runner", []string{"crw"})
@@ -57,7 +57,7 @@ func TestTokensReissueReplacesAndRevokeOwner(t *testing.T) {
 }
 
 func TestTokensEnsure(t *testing.T) {
-	tokens := NewTokens()
+	tokens := NewStore()
 	first, err := tokens.Ensure("run1", "run1", []string{"crw"})
 	require.NoError(t, err)
 	second, err := tokens.Ensure("run1", "run1", []string{"crw_git"})
@@ -80,7 +80,7 @@ func TestTokensEnsure(t *testing.T) {
 }
 
 func TestTokensVerifyID(t *testing.T) {
-	tokens := NewTokens()
+	tokens := NewStore()
 	bare, err := tokens.Issue("run1", "run1", nil)
 	require.NoError(t, err)
 	other, err := tokens.Issue("run2", "run2", []string{"crw"})

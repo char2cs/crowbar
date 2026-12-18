@@ -39,7 +39,7 @@ func TestSpawnAbandonAbandon(t *testing.T) {
 	injections := &fakeInjections{}
 	surfaces := thread.NewLiveSurfaces()
 	surfaces.Set("r1", "chat")
-	abandon := lifecycle.NewSpawnAbandon(thread.NewLiveConns[*protocol.APIConn, *spawn.AliasDescriptor](), injections, surfaces, dirs)
+	abandon := lifecycle.NewSpawnAbandon(thread.NewLiveConns[protocol.Conn, *spawn.AliasDescriptor](), injections, surfaces, dirs)
 	abandon.Abandon(context.Background(), "r1", lifecycle.SpawnPaths{Home: "h", TmpDir: "tmp"})
 	require.Equal(t, []string{"r1"}, injections.forgot)
 	require.Equal(t, []string{"tmp"}, dirs.reaped)

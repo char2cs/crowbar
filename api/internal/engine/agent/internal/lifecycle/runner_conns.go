@@ -6,4 +6,4 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type RunnerConns = thread.LiveConns[*protocol.APIConn, *spawn.AliasDescriptor]
+type RunnerConns = thread.LiveConns[protocol.Conn, *spawn.AliasDescriptor]

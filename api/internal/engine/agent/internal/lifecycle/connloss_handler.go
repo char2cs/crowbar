@@ -34,7 +34,7 @@ func (h *ConnlossHandler) Lost(
 }
 
 func lossReason(
-	driver *protocol.APIConn,
+	driver protocol.Conn,
 ) string {
 	if driver != nil && driver.Overflowed() {
 		return model.AgentExitTransportOverflow
