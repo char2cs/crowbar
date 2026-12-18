@@ -16,7 +16,7 @@ import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { report, reportBackground } from '@/lib/errors/report'
 import { isNotFoundError } from '@/lib/errors/api-error'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import { joinPath } from '@/utils/file-paths'
+import { joinPath } from '@/lib/file-paths'
 import type { FileOpenTarget } from './file-open-target'
 
 function parentDir(path: string): string {

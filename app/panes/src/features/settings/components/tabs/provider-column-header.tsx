@@ -1,5 +1,5 @@
-import { cn } from '@/utils/cn'
-import { IS_MOBILE } from '@/utils/platform'
+import { cn } from '@/lib/class-names'
+import { IS_MOBILE } from '@/lib/platform'
 
 export const PROVIDER_COLUMN_CELL = 'flex w-14 shrink-0 items-center justify-center'
 

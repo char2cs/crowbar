@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { createSelectors } from '@/utils/zustand-selectors'
+import { createSelectors } from '@/lib/store/zustand-selectors'
 import { normalizeChord } from '@/features/keymaps/lib/chord'
 import {
   OVERRIDES_KEY,

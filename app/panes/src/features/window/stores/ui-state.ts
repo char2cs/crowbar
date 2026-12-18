@@ -1,5 +1,5 @@
 import type { Dispatch } from 'react'
-import type { SidebarView } from '@/features/layout/utils/sidebar-pane-utils'
+import type { SidebarView } from '@/features/layout/types/sidebar-view'
 import type { BottomPaneTab } from '@/features/window/stores/bottom-pane-tab'
 import type { SettingsTab } from '@/features/window/stores/settings-tab'
 

@@ -1,7 +1,7 @@
 import { EditorHostRegistry } from '@/features/panes/components/editor-host-registry'
 import { MobileChatStage } from '@/features/panes/components/mobile-chat-stage'
 import { SplitViewRoot } from '@/features/panes/components/split-view-root'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 
 export function WorkspaceLayoutRoot() {
   return (

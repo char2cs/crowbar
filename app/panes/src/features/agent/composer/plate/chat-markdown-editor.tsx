@@ -29,7 +29,7 @@ import {
 } from '@/features/agent/composer/plate/chat-paste-plugin'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { cn } from '@/lib/class-names'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 import {
   keepDraft,
   openDraftBox,

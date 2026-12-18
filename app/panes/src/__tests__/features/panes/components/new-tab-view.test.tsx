@@ -18,8 +18,8 @@ vi.mock('@/features/panes/lib/pane-command-actions', async (importOriginal) => (
   ...(await importOriginal<typeof import('@/features/panes/lib/pane-command-actions')>()),
   ensurePaneChatThenOpen,
 }))
-vi.mock('@/utils/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/platform')>()),
+vi.mock('@/lib/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

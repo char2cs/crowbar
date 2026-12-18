@@ -1,4 +1,4 @@
-import { scoreSearchQuery } from '@/utils/search-match'
+import { scoreSearchQuery } from '@/lib/search/search-match'
 import type { SearchResult } from '@/features/settings/types/search-result'
 import type { SettingSearchRecord } from '@/features/settings/types/setting-search-record'
 

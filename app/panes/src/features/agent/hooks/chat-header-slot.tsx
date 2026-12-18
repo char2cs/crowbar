@@ -1,5 +1,5 @@
 import { use } from 'react'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 import { cn } from '@/lib/class-names'
 import { ChatHeaderSlotContext } from '@/features/agent/hooks/chat-header-slot-context'
 

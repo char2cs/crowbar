@@ -18,8 +18,8 @@ import { SettingsCard } from '@/features/settings/components/settings-card'
 import { ProviderColumnHeader } from '@/features/settings/components/tabs/provider-column-header'
 import { reorderProviderIds } from '@/features/settings/components/tabs/provider-preferences'
 import { SortableProviderRow } from '@/features/settings/components/tabs/sortable-provider-row'
-import { cn } from '@/utils/cn'
-import { IS_MOBILE } from '@/utils/platform'
+import { cn } from '@/lib/class-names'
+import { IS_MOBILE } from '@/lib/platform'
 
 const DRAG_ACTIVATION_DISTANCE = 6
 

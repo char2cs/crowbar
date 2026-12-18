@@ -1,5 +1,5 @@
 import { logger } from './logger'
-import { frontendTrace } from '@/utils/frontend-trace'
+import { frontendTrace } from '@/lib/frontend-trace'
 
 interface FileOpenBenchmarkSession {
   path: string

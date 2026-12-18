@@ -16,9 +16,9 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { ContextMenu } from '@/components/ui/context-menu'
 import { type ContextMenuItem } from '@/lib/context-menu-item'
 import { primitivePrompt } from '@/components/ui/primitive-dialog'
-import { getBaseName, getDirName } from '@/utils/file-paths'
+import { getBaseName, getDirName } from '@/lib/file-paths'
 import Keybinding from '@/components/ui/keybinding'
-import { IS_MAC } from '@/utils/platform'
+import { IS_MAC } from '@/lib/platform'
 
 const closeKeys = [IS_MAC ? 'Cmd' : 'Ctrl', 'W']
 const TERMINAL_TYPE = 'terminal'

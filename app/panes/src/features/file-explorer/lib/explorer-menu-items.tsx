@@ -24,7 +24,7 @@ import { report } from '@/lib/errors/report'
 import { ENV_TEMPLATE_TARGETS, isEnvFileName } from '@/features/file-explorer/lib/env-template'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import type { ContextMenuItem } from '@/lib/context-menu-item'
-import { getBaseName, getRelativePath, joinPath } from '@/utils/file-paths'
+import { getBaseName, getRelativePath, joinPath } from '@/lib/file-paths'
 import type { ExplorerMenuContext } from './explorer-menu-context'
 import type { FileFeedbackKind } from './file-feedback-kind'
 

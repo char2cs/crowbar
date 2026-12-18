@@ -2,7 +2,7 @@ import type { Dispatch, KeyboardEvent, SetStateAction } from 'react'
 import type { DropdownProps } from '@/components/ui/dropdown-props'
 import type { DropdownSection } from '@/components/ui/dropdown-section'
 import type { MenuItem } from '@/components/ui/menu-item'
-import { matchesSearchQuery } from '@/utils/search-match'
+import { matchesSearchQuery } from '@/lib/search/search-match'
 
 const ENTER_KEY = 'Enter'
 

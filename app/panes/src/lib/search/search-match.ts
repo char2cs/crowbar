@@ -1,4 +1,4 @@
-import type { SearchCandidateField } from '@/utils/search-candidate-field'
+import type { SearchCandidateField } from '@/lib/search/search-candidate-field'
 
 const COMBINING_MARKS = /[̀-ͯ]/g
 const NON_ALPHANUMERIC = /[^a-z0-9]+/g

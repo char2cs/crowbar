@@ -2,7 +2,7 @@ import { useEffectEvent, useLayoutEffect, useState } from 'react'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { NO_OUTBOX } from '@/features/agent/transcript/hooks/use-transcript-rows'
 import { OutboxWatch } from '@/features/agent/transcript/lib/outbox-watch'
-import { IS_MOBILE } from '@/utils/platform'
+import { IS_MOBILE } from '@/lib/platform'
 
 interface OutboxPinQuery {
   chatId: string

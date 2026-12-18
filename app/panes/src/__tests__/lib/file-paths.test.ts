@@ -8,7 +8,7 @@ import {
   normalizePath,
   pathStartsWithRoot,
   stripTrailingPathSeparators,
-} from '@/utils/file-paths'
+} from '@/lib/file-paths'
 
 describe('file-paths', () => {
   it.each([

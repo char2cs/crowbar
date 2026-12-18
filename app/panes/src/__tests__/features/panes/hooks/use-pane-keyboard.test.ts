@@ -3,8 +3,8 @@ import { renderHook } from '@testing-library/react'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
-vi.mock('@/utils/platform', async () => {
-  const actual = await vi.importActual<typeof import('@/utils/platform')>('@/utils/platform')
+vi.mock('@/lib/platform', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/platform')>('@/lib/platform')
   return { ...actual, IS_MAC: true, APPLE_KEYBOARD: true }
 })
 

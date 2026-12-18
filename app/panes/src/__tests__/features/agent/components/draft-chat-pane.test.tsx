@@ -28,7 +28,7 @@ const agent = provider('agent-a', 'Agent A', {
 const platform = vi.hoisted(() => ({ mobile: false }))
 const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
 
-vi.mock('@/utils/platform', () => ({
+vi.mock('@/lib/platform', () => ({
   get IS_MOBILE() {
     return platform.mobile
   },
