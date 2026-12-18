@@ -1,4 +1,4 @@
-import type { RowActions } from '@/features/agent/transcript/rows/transcript-row'
+import type { RowActions } from '@/features/agent/transcript/rows/row-actions'
 
 export const noRowActions: RowActions = {
   retry: () => {},

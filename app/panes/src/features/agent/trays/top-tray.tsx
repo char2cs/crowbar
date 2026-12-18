@@ -7,7 +7,7 @@ import { ResolvedTray } from '@/features/agent/trays/resolved-tray'
 import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'
 import { TurnFailureTray, useNewestStop } from '@/features/agent/trays/turn-failure-tray'
 import { useTopTray } from '@/features/agent/trays/use-top-tray'
-import type { FailureActions } from '@/features/agent/transcript/lib/marker-failure'
+import type { FailureActions } from '@/features/agent/transcript/lib/failure-actions'
 
 interface TopTrayProps {
   chatId: string

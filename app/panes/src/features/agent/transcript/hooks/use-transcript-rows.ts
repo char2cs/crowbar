@@ -7,7 +7,7 @@ import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
 import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import type { UserItem } from '@/features/agent/stores/lib/user-item'
 import { placesOf, samePlace } from '@/features/agent/transcript/lib/row-places'
-import type { RowPlace } from '@/features/agent/transcript/rows/transcript-row'
+import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
 
 export const NO_OUTBOX: OutboxItem[] = []
 

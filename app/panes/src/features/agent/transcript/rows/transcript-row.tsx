@@ -2,31 +2,118 @@ import { memo } from 'react'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { useChatItem } from '@/features/agent/hooks/use-chat-feed'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import type { FailureActions, NoticeActions } from '@/features/agent/transcript/lib/marker-failure'
+import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
+import type { TextItem } from '@/features/agent/stores/lib/text-item'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
+import type { UserItem } from '@/features/agent/stores/lib/user-item'
 import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 import { MarkerRow } from '@/features/agent/transcript/rows/marker-row'
-import { TextRow } from '@/features/agent/transcript/rows/text-row'
-import { AskRow, ToolRow } from '@/features/agent/transcript/rows/tool-row'
-import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
 import { PlanRow } from '@/features/agent/transcript/rows/plan-row'
 import { ReasoningRow } from '@/features/agent/transcript/rows/reasoning-row'
+import type { RowActions } from '@/features/agent/transcript/rows/row-actions'
+import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
 import { SubagentCard } from '@/features/agent/transcript/rows/subagent-card'
-import { UserRow, type PromptActions } from '@/features/agent/transcript/rows/user-row'
+import { TextRow } from '@/features/agent/transcript/rows/text-row'
+import { AskRow, ToolRow } from '@/features/agent/transcript/rows/tool-row'
+import { UserRow } from '@/features/agent/transcript/rows/user-row'
+import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
 
-export type RowActions = PromptActions & FailureActions & NoticeActions
-
-export interface RowPlace {
-  firstTurn?: boolean
-  firstReply?: boolean
-  turnbar?: boolean
-}
+const FACT = { provider: 'providers', effort: 'efforts', model: 'models' } as const
 
 function useTurnFact(
   chatId: string,
   turnId: string | undefined,
-  fact: 'providers' | 'efforts' | 'models',
+  fact: (typeof FACT)[keyof typeof FACT],
 ) {
   return useChatStore((s) => (turnId ? s.feeds[chatId]?.facts[fact][turnId] : undefined))
+}
+
+interface ConversationRowProps {
+  chatId: string
+  providers: AgentProvider[]
+  actions: RowActions
+  place?: RowPlace
+}
+
+function PromptItemRow({
+  chatId,
+  id,
+  item,
+  providers,
+  place,
+  actions,
+}: ConversationRowProps & { id: string; item?: UserItem }) {
+  const provider = useTurnFact(chatId, item?.turnId, FACT.provider)
+  if (!item && !id.startsWith('p:')) return null
+  return (
+    <UserRow
+      chatId={chatId}
+      id={id}
+      item={item}
+      providers={providers}
+      provider={provider}
+      firstTurn={place?.firstTurn ?? false}
+      actions={actions}
+    />
+  )
+}
+
+function TextItemRow({
+  chatId,
+  item,
+  place,
+}: {
+  chatId: string
+  item: TextItem
+  place?: RowPlace
+}) {
+  const effort = useTurnFact(chatId, item.turnId, FACT.effort)
+  const model = useTurnFact(chatId, item.turnId, FACT.model)
+  return (
+    <TextRow
+      chatId={chatId}
+      item={item}
+      effort={effort}
+      model={model}
+      firstReply={place?.firstReply ?? false}
+      turnbar={place?.turnbar ?? false}
+    />
+  )
+}
+
+function MarkerItemRow({
+  chatId,
+  item,
+  providers,
+  actions,
+}: Omit<ConversationRowProps, 'place'> & { item: MarkerItem }) {
+  const provider = useTurnFact(chatId, item.turnId, FACT.provider)
+  return (
+    <MarkerRow
+      chatId={chatId}
+      item={item}
+      providers={providers}
+      actions={actions}
+      provider={provider}
+    />
+  )
+}
+
+type ActivityItem = Exclude<TranscriptItem, UserItem | TextItem | MarkerItem>
+
+function ActivityRow({ chatId, item }: { chatId: string; item: ActivityItem }) {
+  switch (item.kind) {
+    case 'tool':
+      return <ToolRow chatId={chatId} item={item} />
+    case 'ask':
+      return <AskRow item={item} />
+    case 'subagent':
+      return <SubagentCard chatId={chatId} id={item.id} />
+    case 'reasoning':
+      return <ReasoningRow chatId={chatId} item={item} />
+    case 'plan':
+      return <PlanRow item={item} />
+  }
 }
 
 function TranscriptRowBody({
@@ -47,9 +134,6 @@ function TranscriptRowBody({
   onHandedOver?: () => void
 }) {
   const item = useChatItem(chatId, id)
-  const provider = useTurnFact(chatId, item?.turnId, 'providers')
-  const effort = useTurnFact(chatId, item?.turnId, 'efforts')
-  const model = useTurnFact(chatId, item?.turnId, 'models')
   if (group?.members) {
     const { members, earlier, until } = group
     return (
@@ -63,52 +147,21 @@ function TranscriptRowBody({
       />
     )
   }
+  const conversation = { chatId, providers, actions, place }
   switch (item?.kind) {
     case undefined:
     case 'user':
-      if (!item && !id.startsWith('p:')) return null
-      return (
-        <UserRow
-          chatId={chatId}
-          id={id}
-          item={item}
-          providers={providers}
-          provider={provider}
-          firstTurn={place?.firstTurn ?? false}
-          actions={actions}
-        />
-      )
+      return <PromptItemRow {...conversation} id={id} item={item} />
     case 'text':
-      return (
-        <TextRow
-          chatId={chatId}
-          item={item}
-          effort={effort}
-          model={model}
-          firstReply={place?.firstReply ?? false}
-          turnbar={place?.turnbar ?? false}
-        />
-      )
-    case 'tool':
-      return <ToolRow chatId={chatId} item={item} />
-    case 'ask':
-      return <AskRow item={item} />
+      return <TextItemRow chatId={chatId} item={item} place={place} />
     case 'marker':
-      return (
-        <MarkerRow
-          chatId={chatId}
-          item={item}
-          providers={providers}
-          actions={actions}
-          provider={provider}
-        />
-      )
+      return <MarkerItemRow {...conversation} item={item} />
+    case 'tool':
+    case 'ask':
     case 'subagent':
-      return <SubagentCard chatId={chatId} id={id} />
     case 'reasoning':
-      return <ReasoningRow chatId={chatId} item={item} />
     case 'plan':
-      return <PlanRow item={item} />
+      return <ActivityRow chatId={chatId} item={item} />
   }
 }
 

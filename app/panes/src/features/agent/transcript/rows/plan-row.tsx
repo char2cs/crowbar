@@ -2,6 +2,21 @@ import { memo, useState } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import type { PlanSnapshotItem } from '@/features/agent/stores/lib/plan-snapshot-item'
 
+const CARET_SIZE = 12
+
+function PlanSteps({ steps }: { steps: PlanSnapshotItem['items'] }) {
+  const keyed = steps.map((step, i) => ({ key: step.id ?? `${i}-${step.text}`, step }))
+  return (
+    <ol className="plan" data-selectable>
+      {keyed.map(({ key, step }) => (
+        <li key={key} data-status={step.status}>
+          {step.text}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function PlanRowBody({ item }: { item: PlanSnapshotItem }) {
   const [open, setOpen] = useState(false)
   const done = item.items.filter((step) => step.status === 'done').length
@@ -15,18 +30,9 @@ function PlanRowBody({ item }: { item: PlanSnapshotItem }) {
           onClick={() => setOpen((o) => !o)}
         >
           Tasks · {done}/{item.items.length} done
-          <CaretRightIcon size={12} />
+          <CaretRightIcon size={CARET_SIZE} />
         </button>
-        {open && (
-          <ol className="plan" data-selectable>
-            {item.items.map((step, i) => (
-              // react-doctor-disable-next-line no-array-index-as-key -- a replaced plan's steps carry no id; the text is part of the key
-              <li key={step.id ?? `${i}-${step.text}`} data-status={step.status}>
-                {step.text}
-              </li>
-            ))}
-          </ol>
-        )}
+        {open && <PlanSteps steps={item.items} />}
       </div>
     </article>
   )

@@ -10,13 +10,15 @@ import type { UserItem } from '@/features/agent/stores/lib/user-item'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 import { MessageBoundary } from '@/features/agent/transcript/rows/message-boundary'
 import { slashCommand } from '@/features/agent/transcript/lib/slash-command'
+import type { PromptActions } from '@/features/agent/transcript/rows/prompt-actions'
 
-export interface PromptActions {
-  retry: (requestId: string) => void
-  edit: (requestId: string, text: string) => void
-}
+const REFUSED = 'refused'
+const PENDING = 'pending'
+const HARNESS = 'harness'
+const MAX_INLINE_CHARS = 160
+const MAX_INLINE_LINES = 3
 
-type Unsent = 'sending' | 'pending' | 'refused'
+type Unsent = 'sending' | typeof PENDING | typeof REFUSED
 
 interface PromptState {
   text?: string
@@ -44,20 +46,20 @@ function usePromptState(chatId: string, id: string, item?: UserItem): PromptStat
     item ? !!s.outbox[chatId]?.some((entry) => entry.retryOf === requestId) : false,
   )
   if (unsent) return { text: unsent.text, state: 'sending' }
-  if (fact?.state === 'pending') return { text: item?.text, state: 'pending' }
+  if (fact?.state === PENDING) return { text: item?.text, state: PENDING }
   if (fact?.state === 'settled' && fact.builtin) return { text: item?.text, builtin: true }
-  if (fact?.state !== 'refused') return { text: item?.text }
+  if (fact?.state !== REFUSED) return { text: item?.text }
   const error = refusedWords(fact.reason)
-  return { text: item?.text, state: 'refused', error, retried }
+  return { text: item?.text, state: REFUSED, error, retried }
 }
 
 function MachineRow({ item, name }: { item: UserItem; name: string }) {
-  const harness = item.origin === 'harness'
-  const big = item.text.length > 160 || item.text.split('\n').length > 3
+  const harness = item.origin === HARNESS
+  const big = item.text.length > MAX_INLINE_CHARS || item.text.split('\n').length > MAX_INLINE_LINES
   return (
-    <article className="row" data-row-id={item.id} data-role={harness ? 'harness' : 'notice'}>
+    <article className="row" data-row-id={item.id} data-role={harness ? HARNESS : 'notice'}>
       <div
-        className={harness ? 'harness' : 'notice'}
+        className={harness ? HARNESS : 'notice'}
         role={harness ? undefined : 'alert'}
         data-selectable
       >
@@ -118,7 +120,7 @@ function PromptActs({
   retried?: boolean
   actions: PromptActions
 }) {
-  if (state !== 'refused') return null
+  if (state !== REFUSED) return null
   return (
     <span className="acts">
       {!retried && (
@@ -145,6 +147,53 @@ function PromptActs({
   )
 }
 
+const isMachineOrigin = (item: UserItem) => item.origin === HARNESS || item.origin === 'note'
+
+interface PromptView {
+  id: string
+  text: string
+  state: Unsent
+  firstTurn: boolean
+  error?: string
+  retried?: boolean
+  actions: PromptActions
+}
+
+function QueuedPrompt({ id, text, state, firstTurn, error, retried, actions }: PromptView) {
+  const bad = state === REFUSED
+  return (
+    <div className={firstTurn ? 'frozen firstq' : cn('queued', bad ? 'bad' : 'sent')}>
+      <MarkdownMessageStatic variant="chat" className={firstTurn ? undefined : 'txt'}>
+        {text}
+      </MarkdownMessageStatic>
+      {error && (
+        <span className="err" data-selectable>
+          {error}
+        </span>
+      )}
+      <PromptActs
+        requestId={id.slice(2)}
+        text={text}
+        state={state}
+        retried={retried}
+        actions={actions}
+      />
+    </div>
+  )
+}
+
+function SentPrompt({ text, firstTurn }: { text: string; firstTurn: boolean }) {
+  return (
+    <div className={firstTurn ? 'frozen' : 'bubble'}>
+      <MessageBoundary text={text}>
+        <MarkdownMessageStatic diagrams variant="chat" className="break-words">
+          {text}
+        </MarkdownMessageStatic>
+      </MessageBoundary>
+    </div>
+  )
+}
+
 function UserRowBody({
   chatId,
   id,
@@ -163,14 +212,13 @@ function UserRowBody({
   actions: PromptActions
 }) {
   const { text, state, error, retried, builtin } = usePromptState(chatId, id, item)
-  if (item && (item.origin === 'harness' || item.origin === 'note')) {
+  if (item && isMachineOrigin(item)) {
     const name = providers.find((p) => p.id === provider)?.displayName ?? provider ?? 'the provider'
     return <MachineRow item={item} name={name} />
   }
   if (text === undefined) return null
   const slash = state ? undefined : slashCommand(text)
   if (slash) return <SlashRow id={id} command={slash.command} args={slash.args} builtin={builtin} />
-  const bad = state === 'refused'
   return (
     <article
       className={cn('row stacked', !firstTurn && 'me')}
@@ -181,31 +229,17 @@ function UserRowBody({
       data-first-turn={firstTurn ? 'true' : undefined}
     >
       {state ? (
-        <div className={firstTurn ? 'frozen firstq' : cn('queued', bad ? 'bad' : 'sent')}>
-          <MarkdownMessageStatic variant="chat" className={firstTurn ? undefined : 'txt'}>
-            {text}
-          </MarkdownMessageStatic>
-          {error && (
-            <span className="err" data-selectable>
-              {error}
-            </span>
-          )}
-          <PromptActs
-            requestId={id.slice(2)}
-            text={text}
-            state={state}
-            retried={retried}
-            actions={actions}
-          />
-        </div>
+        <QueuedPrompt
+          id={id}
+          text={text}
+          state={state}
+          firstTurn={firstTurn}
+          error={error}
+          retried={retried}
+          actions={actions}
+        />
       ) : (
-        <div className={firstTurn ? 'frozen' : 'bubble'}>
-          <MessageBoundary text={text}>
-            <MarkdownMessageStatic diagrams variant="chat" className="break-words">
-              {text}
-            </MarkdownMessageStatic>
-          </MessageBoundary>
-        </div>
+        <SentPrompt text={text} firstTurn={firstTurn} />
       )}
       {builtin && <p className="meta">Ran in the terminal</p>}
     </article>

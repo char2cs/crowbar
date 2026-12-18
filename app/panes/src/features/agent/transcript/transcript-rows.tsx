@@ -7,11 +7,9 @@ import { ROW_GAP } from '@/features/agent/transcript/lib/row-reach'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/row-virtualizer'
 import { isNotice } from '@/features/agent/transcript/rows/marker-notice-words'
 import { NoticeRow } from '@/features/agent/transcript/rows/notice-row'
-import {
-  TranscriptRow,
-  type RowActions,
-  type RowPlace,
-} from '@/features/agent/transcript/rows/transcript-row'
+import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
+import type { RowActions } from '@/features/agent/transcript/rows/row-actions'
+import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
 import type { SlotNotice } from '@/sdk/slot-notice'
 
 const NOTICE_GAP = 10

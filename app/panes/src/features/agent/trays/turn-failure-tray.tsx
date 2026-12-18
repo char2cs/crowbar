@@ -8,7 +8,8 @@ import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
 import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import type { UserItem } from '@/features/agent/stores/lib/user-item'
-import { markerFailure, type FailureActions } from '@/features/agent/transcript/lib/marker-failure'
+import { markerFailure } from '@/features/agent/transcript/lib/marker-failure'
+import type { FailureActions } from '@/features/agent/transcript/lib/failure-actions'
 import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'
 
 const MARKERS_THAT_STOP = ['turn_failed', 'session_lost', 'runner_exited', 'turn_interrupted']
