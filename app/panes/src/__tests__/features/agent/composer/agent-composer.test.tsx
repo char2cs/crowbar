@@ -312,6 +312,32 @@ describe('AgentComposer', () => {
     vi.unstubAllGlobals()
   })
 
+  it('takes its multiline shape in a chat that started as a blank document', () => {
+    const observers: Array<() => void> = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(report: () => void) {
+          observers.push(report)
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    const { pill, rerenderWith } = draw({ placement: 'document' })
+    rerenderWith({ placement: 'dock' })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      height: 60,
+      width: 0,
+    } as DOMRect)
+
+    for (const report of observers) report()
+
+    expect(pill()).toHaveAttribute('data-multi')
+    vi.unstubAllGlobals()
+  })
+
   it('places the same editor in the document with its own controls and banner', () => {
     draw({ placement: 'document', controls: <span data-testid="chips" /> })
 
