@@ -8,15 +8,14 @@ import (
 	"slices"
 )
 
-const gitBinary = "git"
+const (
+	gitBinary    = "git"
+	gitDirFlag   = "-C"
+	nulSeparator = "\x00"
+)
 
-var lsFilesArgs = []string{
-	"ls-files",
-	"-co",
-	"--exclude-standard",
-	"-z",
-	"--",
-	".",
+func lsFilesArgs(root string) []string {
+	return []string{gitDirFlag, root, "ls-files", "-co", "--exclude-standard", "-z", "--", "."}
 }
 
 func withoutIgnored(
@@ -36,14 +35,13 @@ func gitVisible(root string) (
 	visible map[string]bool,
 	ok bool,
 ) {
-	args := append([]string{"-C", root}, lsFilesArgs...)
-	cmd := exec.CommandContext(context.Background(), gitBinary, args...)
+	cmd := exec.CommandContext(context.Background(), gitBinary, lsFilesArgs(root)...)
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, false
 	}
 	visible = map[string]bool{}
-	for _, rel := range bytes.Split(out, []byte{0}) {
+	for _, rel := range bytes.Split(out, []byte(nulSeparator)) {
 		if len(rel) > 0 {
 			visible[filepath.Join(root, filepath.FromSlash(string(rel)))] = true
 		}
