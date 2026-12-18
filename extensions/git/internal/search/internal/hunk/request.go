@@ -1,6 +1,6 @@
-package search
+package hunk
 
-type request struct {
+type Request struct {
 	Commit        string `json:"commit"`
 	Query         string `json:"query"`
 	Regex         bool   `json:"regex"`

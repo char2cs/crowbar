@@ -1,4 +1,4 @@
-package search
+package hunk
 
 const (
 	SideOld = "old"

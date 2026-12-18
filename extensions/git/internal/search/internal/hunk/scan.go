@@ -1,4 +1,4 @@
-package search
+package hunk
 
 import (
 	"strconv"
@@ -18,28 +18,28 @@ const (
 	contextLine = ' '
 )
 
-type scan struct {
-	match     func(string) bool
-	limit     int
+type Scan struct {
+	Match     func(string) bool
+	Limit     int
 	path      string
 	oldPath   string
 	inHunk    bool
 	oldLine   int
 	newLine   int
-	hits      []Hit
-	truncated bool
+	Hits      []Hit
+	Truncated bool
 }
 
-func (s *scan) run(output string) {
+func (s *Scan) Run(output string) {
 	for line := range strings.SplitSeq(output, lineBreak) {
-		if s.truncated {
+		if s.Truncated {
 			return
 		}
 		s.consume(strings.TrimSuffix(line, carriage))
 	}
 }
 
-func (s *scan) consume(line string) {
+func (s *Scan) consume(line string) {
 	switch {
 	case strings.HasPrefix(line, fileHeader):
 		s.startFile()
@@ -52,13 +52,13 @@ func (s *scan) consume(line string) {
 	}
 }
 
-func (s *scan) startFile() {
+func (s *Scan) startFile() {
 	s.inHunk = false
 	s.path = ""
 	s.oldPath = ""
 }
 
-func (s *scan) header(line string) {
+func (s *Scan) header(line string) {
 	if rest, found := strings.CutPrefix(line, oldHeader); found {
 		s.oldPath = headerPath(rest)
 		return
@@ -73,7 +73,7 @@ func (s *scan) header(line string) {
 	}
 }
 
-func (s *scan) startHunk(line string) {
+func (s *Scan) startHunk(line string) {
 	oldStart, newStart, ok := hunkStarts(line)
 	if !ok {
 		return
@@ -83,7 +83,7 @@ func (s *scan) startHunk(line string) {
 	s.newLine = newStart
 }
 
-func (s *scan) body(line string) {
+func (s *Scan) body(line string) {
 	if line == "" {
 		s.oldLine++
 		s.newLine++
@@ -103,16 +103,16 @@ func (s *scan) body(line string) {
 	}
 }
 
-func (s *scan) record(
+func (s *Scan) record(
 	content string,
 	side string,
 	number int,
 ) {
-	if !s.match(content) {
+	if !s.Match(content) {
 		return
 	}
-	s.hits = append(s.hits, Hit{Path: s.path, Side: side, LineNumber: number, Preview: preview(content)})
-	s.truncated = s.limit > 0 && len(s.hits) >= s.limit
+	s.Hits = append(s.Hits, Hit{Path: s.path, Side: side, LineNumber: number, Preview: preview(content)})
+	s.Truncated = s.Limit > 0 && len(s.Hits) >= s.Limit
 }
 
 const (
