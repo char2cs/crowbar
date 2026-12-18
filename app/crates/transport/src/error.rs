@@ -4,7 +4,9 @@ use std::path::PathBuf;
 use protocol::HostId;
 use thiserror::Error;
 
-use crate::response::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, UNKNOWN_HOST};
+use crate::proxy::response::{
+    HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, UNKNOWN_HOST,
+};
 
 type Cause = Box<dyn std::error::Error + Send + Sync>;
 
@@ -169,7 +171,9 @@ impl Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::response::{HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, UNKNOWN_HOST};
+    use crate::proxy::response::{
+        HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, UNKNOWN_HOST,
+    };
 
     #[test]
     fn a_page_gets_a_marker_for_failures_it_can_act_on() {

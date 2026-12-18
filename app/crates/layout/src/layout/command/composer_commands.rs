@@ -1,11 +1,11 @@
 use protocol::PaneId;
 
 use crate::error::{Error, Result};
+use crate::identity::space_id::SpaceId;
+use crate::identity::tab_id::TabId;
 use crate::layout::Layout;
 use crate::layout::command::{Command, pane_commands, tab_commands};
 use crate::layout::tab::pane_instance::PaneInstance;
-use crate::space_id::SpaceId;
-use crate::tab_id::TabId;
 
 pub(crate) fn execute(
     layout: &mut Layout,
@@ -61,13 +61,13 @@ mod tests {
     use serde_json::json;
 
     use crate::error::Error;
+    use crate::identity::space_id::SpaceId;
+    use crate::identity::tab_id::TabId;
     use crate::layout::Layout;
     use crate::layout::command::Command;
-    use crate::layout::layout_history::LayoutHistory;
+    use crate::layout::history::layout_history::LayoutHistory;
     use crate::layout::tab::Tab;
     use crate::layout::tab::pane_instance::PaneInstance;
-    use crate::space_id::SpaceId;
-    use crate::tab_id::TabId;
     use crate::test_support::layout_fixtures::{add, chat, instance, open, sample};
     use crate::test_support::tab_fixtures::id;
 

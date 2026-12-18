@@ -82,15 +82,15 @@ mod tests {
     use protocol::Params;
 
     use super::*;
-    use crate::layout::layout_history::LayoutHistory;
-    use crate::tab_id::TabId;
+    use crate::identity::tab_id::TabId;
+    use crate::layout::history::layout_history::LayoutHistory;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::placement::Placement;
     use crate::test_support::group_fixtures::{
         SCREEN, add_tab, apply, chat, fixture, focus, focused, open_cmd, open_in, refuses,
         reorder_cmd, shown_tab, split, stack, strips,
     };
     use crate::test_support::tab_fixtures::{at, editor as pane, id};
-    use crate::tree::edge::Edge;
-    use crate::tree::placement::Placement;
 
     #[test]
     fn a_chat_never_becomes_an_editor_tab() {

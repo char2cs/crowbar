@@ -2,7 +2,7 @@ use protocol::PaneId;
 
 use crate::error::{Error, Result};
 use crate::layout::tab::Tab;
-use crate::tree::split_node::SplitNode;
+use crate::layout::tree::split::split_node::SplitNode;
 
 impl Tab {
     pub(crate) fn lifted(

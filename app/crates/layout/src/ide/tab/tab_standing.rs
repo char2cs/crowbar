@@ -1,7 +1,7 @@
 use protocol::PaneId;
 
 use crate::error::Result;
-use crate::ide::pane_standing::PaneStanding;
+use crate::ide::standing::pane_standing::PaneStanding;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 
@@ -57,9 +57,9 @@ mod tests {
     use protocol::{PaneId, PaneTypeId};
 
     use crate::layout::tab::pane_instance::PaneInstance;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::placement::Placement;
     use crate::test_support::tab_fixtures::{editor, id, order, pane, tab_with};
-    use crate::tree::edge::Edge;
-    use crate::tree::placement::Placement;
 
     fn pane_of_type(
         name: &str,

@@ -1,7 +1,7 @@
 use serde_json::json;
 
-use crate::rgb::Rgba;
-use crate::space_theme::SpaceTheme;
+use crate::color::rgb::Rgba;
+use crate::theme::space_theme::SpaceTheme;
 
 pub(crate) fn theme(
     dots: &[[u8; 3]],

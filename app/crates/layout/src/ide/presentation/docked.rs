@@ -1,8 +1,8 @@
 use crate::ide::presentation::{Presentation, docked_mode, lifted};
-use crate::tree::edge::Edge;
-use crate::tree::geometry::rect::Rect;
-use crate::tree::split_node::SASH_THICKNESS;
-use crate::tree::split_node_place::divide;
+use crate::layout::tree::edge::Edge;
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::split::split_node::SASH_THICKNESS;
+use crate::layout::tree::split::split_node_place::divide;
 
 impl Presentation {
     pub(crate) fn docked(

@@ -4,10 +4,10 @@ use std::time::Duration;
 
 use attach_event::AttachEvent;
 
-use crate::link::Ending;
-use crate::link::PeerConnector;
-use crate::link::PeerSession;
-use crate::link::serve;
+use crate::peer::link::Ending;
+use crate::peer::link::PeerConnector;
+use crate::peer::link::PeerSession;
+use crate::peer::link::serve;
 
 const RECONNECT_AFTER: Duration = Duration::from_secs(2);
 

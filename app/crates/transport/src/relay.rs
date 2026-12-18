@@ -1,16 +1,16 @@
-mod accept_loop;
-mod acceptor;
+mod accept;
 mod connections;
 mod grants;
 mod relay_config;
 mod session;
 mod state;
-mod subprotocol;
 
-pub use acceptor::Acceptor;
+pub use accept::acceptor::Acceptor;
+pub use accept::subprotocol::{
+    IDLE_SUBPROTOCOL_PREFIX, RELAY_SUBPROTOCOL, TOKEN_SUBPROTOCOL_PREFIX,
+};
 pub use grants::{ExactOrigins, OriginPolicy};
 pub use relay_config::RelayConfig;
-pub use subprotocol::{IDLE_SUBPROTOCOL_PREFIX, RELAY_SUBPROTOCOL, TOKEN_SUBPROTOCOL_PREFIX};
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
@@ -21,7 +21,7 @@ use tokio::sync::broadcast::{self, error::RecvError};
 use tokio_util::sync::CancellationToken;
 
 use crate::error::Error;
-use crate::relay::accept_loop::accept_loop;
+use crate::relay::accept::accept_loop::accept_loop;
 use crate::relay::connections::book::Book;
 use crate::relay::grants::token_book::TokenBook;
 use crate::relay::state::State;
@@ -140,7 +140,7 @@ mod tests {
     use tokio::sync::broadcast;
 
     use super::*;
-    use crate::hosts::HostRegistry;
+    use crate::host::hosts::HostRegistry;
     use crate::relay::grants::ExactOrigins;
     use crate::transport::MemoryTokenStore;
 

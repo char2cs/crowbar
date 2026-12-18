@@ -3,7 +3,7 @@ use std::future::Future;
 use tokio::sync::mpsc;
 
 use crate::error::Error;
-use crate::link::PeerStream;
+use crate::peer::link::PeerStream;
 
 pub(crate) struct FakeStream {
     pub(crate) inbound: mpsc::UnboundedReceiver<String>,

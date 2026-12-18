@@ -14,11 +14,11 @@ use http::{Method, Request, StatusCode};
 use tokio::net::UnixStream;
 
 use crate::error::Error;
-use crate::journal_sink::emit;
-use crate::response::{
+use crate::proxy::journal_sink::emit;
+use crate::proxy::response::{
     DAEMON_UNAVAILABLE, Forwarded, error_response, marked_response, proxy_answer,
 };
-use crate::transport::http_conn::exchange;
+use crate::transport::channel::http_conn::exchange;
 use crate::transport::local::local_event::LocalEvent;
 use crate::transport::local::socket_trust::verify;
 
@@ -145,7 +145,7 @@ mod tests {
     use std::sync::atomic::{AtomicU32, Ordering};
 
     use super::*;
-    use crate::response::marker_of;
+    use crate::proxy::response::marker_of;
 
     const MISSING_SOCKET: &str = "/crowbar-test-missing/d.sock";
 

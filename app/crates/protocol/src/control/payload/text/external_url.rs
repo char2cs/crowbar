@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::string_id::string_id;
+use crate::identity::string_id::string_id;
 
 const KIND: &str = "external url";
 const MAX_URL_BYTES: usize = 2048;

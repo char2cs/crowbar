@@ -1,12 +1,8 @@
-pub(super) mod attachment_type;
-pub(super) mod block_renderer;
-pub(super) mod chip;
-pub(super) mod composer_action;
+pub(crate) mod chat;
 pub(super) mod contribution;
 pub(super) mod footer;
 pub(super) mod form;
 pub(super) mod notice;
-pub(super) mod segment;
 pub(super) mod slot_tone;
 
 use serde::de::DeserializeOwned;

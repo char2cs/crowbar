@@ -3,13 +3,13 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
+use crate::identity::space_id::SpaceId;
+use crate::identity::tab_id::TabId;
 use crate::layout::stored::layout_document::LayoutDocument;
 use crate::layout::stored::restored::Restored;
 use crate::layout::stored::schema::current;
 use crate::layout::tab::Tab;
 use crate::layout::{Layout, MAX_TABS};
-use crate::space_id::SpaceId;
-use crate::tab_id::TabId;
 
 impl Layout {
     pub fn validate(&self) -> Result<()> {
@@ -105,9 +105,9 @@ mod tests {
     use crate::layout::command::Command;
     use crate::layout::stored::schema::SCHEMA_VERSION;
     use crate::layout::tab::tab_shape::TabShape;
+    use crate::layout::tree::split::split_node::SplitNode;
     use crate::test_support::layout_fixtures::{chat, sample};
     use crate::test_support::tab_fixtures::id;
-    use crate::tree::split_node::SplitNode;
     use protocol::PaneId;
 
     #[test]

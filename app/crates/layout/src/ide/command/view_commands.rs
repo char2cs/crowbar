@@ -6,7 +6,7 @@ use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::layout::Layout;
 use crate::layout::command::{Command, pane_commands};
-use crate::tree::edge::Edge;
+use crate::layout::tree::edge::Edge;
 
 pub(crate) fn execute(
     layout: &mut Layout,
@@ -118,12 +118,12 @@ mod tests {
     use crate::ide::presentation::Presentation;
     use crate::ide::presentation::editor_view::EditorView;
     use crate::ide::presentation::sidebar_side::SidebarSide;
+    use crate::identity::tab_id::TabId;
     use crate::layout::command::Command;
-    use crate::tab_id::TabId;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::geometry::rect::Rect;
     use crate::test_support::layout_fixtures::{add, chat, instance, layout, open};
     use crate::test_support::tab_fixtures::id;
-    use crate::tree::edge::Edge;
-    use crate::tree::geometry::rect::Rect;
 
     const AREA: Rect = Rect {
         x: 0.0,

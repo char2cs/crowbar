@@ -6,7 +6,7 @@ use protocol::{
 use tokio::runtime::Handle;
 
 use crate::error::Error;
-use crate::hosts::Target;
+use crate::host::hosts::Target;
 use crate::transport::port::daemon_wire::{from_http, refusal, to_http};
 use crate::transport::port::host_limits::HostLimits;
 use crate::transport::port::reply::Reply;
@@ -60,7 +60,7 @@ async fn answer(
     let host: HostId = request.host().clone();
     let queued = tokio::time::timeout(PROXY_TIMEOUT, limits.acquire(&host)).await;
     let Ok(Some(_slot)) = queued else {
-        return from_http(crate::response::error_response(
+        return from_http(crate::proxy::response::error_response(
             http::StatusCode::SERVICE_UNAVAILABLE,
             "too many requests are waiting for this host",
         ));
@@ -112,7 +112,7 @@ mod tests {
     use protocol::{DaemonResponse, ExtensionId, HttpMethod, PaneId, PaneOrigin, RequestTarget};
 
     use super::*;
-    use crate::hosts::HostRegistry;
+    use crate::host::hosts::HostRegistry;
     use crate::transport::remote::MemoryTokenStore;
 
     #[derive(Default)]

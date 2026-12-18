@@ -1,16 +1,16 @@
 use crate::ide::swipe::facts::guard::Guard;
-use crate::ide::swipe::gesture::claim::Claim;
-use crate::ide::swipe::ide_drawn::IdeDrawn;
-use crate::ide::swipe::ide_frame::IdeFrame;
-use crate::ide::swipe::settled::Settled;
-use crate::ide::swipe::track::drawn_point::DrawnPoint;
-use crate::ide::swipe::track::finger_trail::FingerTrail;
-use crate::ide::swipe::track::ide_stop::IdeStop;
-use crate::ide::swipe::track::stop_track::StopTrack;
+use crate::ide::swipe::frame::ide_drawn::IdeDrawn;
+use crate::ide::swipe::frame::ide_frame::IdeFrame;
+use crate::ide::swipe::frame::settled::Settled;
+use crate::ide::swipe::gesture::gate::claim::Claim;
+use crate::ide::swipe::track::stop::ide_stop::IdeStop;
+use crate::ide::swipe::track::stop::stop_track::StopTrack;
 use crate::ide::swipe::track::swipe_travel::SwipeTravel;
-use crate::ide::swipe::track::track_point::TrackPoint;
-use crate::tree::edge::Edge;
-use crate::tree::geometry::rect::Rect;
+use crate::ide::swipe::track::trail::drawn_point::DrawnPoint;
+use crate::ide::swipe::track::trail::finger_trail::FingerTrail;
+use crate::ide::swipe::track::trail::track_point::TrackPoint;
+use crate::layout::tree::edge::Edge;
+use crate::layout::tree::geometry::rect::Rect;
 
 const CATCH_BLEND: f32 = 120.0;
 

@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::string_id::string_id;
+use crate::identity::string_id::string_id;
 
 const MAX_DISPLAY_TEXT_BYTES: usize = 1024;
 

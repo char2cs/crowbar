@@ -3,7 +3,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use crate::file_store::FileStore;
+use crate::report::file_store::FileStore;
 
 #[derive(Debug, Default)]
 pub(crate) struct InMemoryFiles {

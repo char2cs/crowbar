@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use protocol::HostId;
 
-use crate::blocking::run_blocking;
 use crate::error::Error;
+use crate::proxy::blocking::run_blocking;
 use crate::transport::remote::secrets::credential::Credential;
-use crate::transport::remote::secrets::token_store::TokenStore;
+use crate::transport::remote::secrets::token::token_store::TokenStore;
 
 pub(crate) async fn load(
     tokens: &Arc<dyn TokenStore>,
@@ -39,7 +39,7 @@ pub(crate) async fn forget(
 
 #[cfg(test)]
 mod tests {
-    use crate::transport::remote::secrets::memory_token_store::MemoryTokenStore;
+    use crate::transport::remote::secrets::token::memory_token_store::MemoryTokenStore;
 
     use super::*;
 

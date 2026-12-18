@@ -2,12 +2,12 @@ use protocol::PaneId;
 
 use crate::error::{Error, Result};
 use crate::ide::pane_group::PaneGroup;
-use crate::ide::pane_standing::PaneStanding;
+use crate::ide::standing::pane_standing::PaneStanding;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
-use crate::tree::edge::Edge;
-use crate::tree::placement::Placement;
-use crate::tree::split_node::SplitNode;
+use crate::layout::tree::edge::Edge;
+use crate::layout::tree::placement::Placement;
+use crate::layout::tree::split::split_node::SplitNode;
 
 impl Tab {
     pub(crate) fn check_open(
@@ -136,7 +136,7 @@ impl Tab {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tab_id::TabId;
+    use crate::identity::tab_id::TabId;
     use crate::test_support::tab_fixtures::{at, editor, id, order, pane, tab_with};
 
     fn group_of<'a>(
@@ -235,7 +235,7 @@ mod tests {
 
     #[test]
     fn a_tab_holds_a_bounded_number_of_panes() {
-        let mut tab = Tab::new(TabId(1), "t", crate::space_id::SpaceId::default());
+        let mut tab = Tab::new(TabId(1), "t", crate::identity::space_id::SpaceId::default());
         for index in 0..MAX_PANES_PER_TAB {
             tab.open(pane(&format!("p{index}")), None).unwrap();
         }
@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn closing_the_right_pane_of_a_nested_row_focuses_the_pane_beside_it() {
-        let mut tab = Tab::new(TabId(1), "t", crate::space_id::SpaceId::default());
+        let mut tab = Tab::new(TabId(1), "t", crate::identity::space_id::SpaceId::default());
         tab.open(pane("a"), None).unwrap();
         tab.open(pane("x"), Some(at("a", Edge::Right))).unwrap();
         tab.open(pane("b"), Some(at("a", Edge::Right))).unwrap();

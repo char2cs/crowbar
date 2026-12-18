@@ -3,7 +3,6 @@ mod error;
 mod identity;
 mod port;
 mod protocol;
-mod string_id;
 
 pub use control::{
     AttachmentType, BlockRenderer, Breakpoint, Chip, Choice, ComposerAction, Contribution,

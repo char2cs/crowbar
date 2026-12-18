@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::error::{Error, Result};
-use crate::string_id::check_text;
+use crate::identity::string_id::check_text;
 
 const MAX_THEME_TOKENS: usize = 256;
 

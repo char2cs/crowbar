@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::string_id::string_id;
+use crate::identity::string_id::string_id;
 
 const MAX_TARGET_BYTES: usize = 8 * 1024;
 
