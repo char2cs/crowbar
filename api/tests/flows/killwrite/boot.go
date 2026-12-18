@@ -11,6 +11,9 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/session"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/migration"
@@ -29,7 +32,7 @@ var ErrDiverged = errors.New("killwrite: a killed boot migration ended different
 
 func RunBootMigration(
 	ctx context.Context,
-	config Config,
+	config world.Config,
 	dir string,
 ) error {
 	want, _, err := bootRun(ctx, config, filepath.Join(dir, "undisturbed"), 0)
@@ -49,7 +52,7 @@ func RunBootMigration(
 
 func bootBatch(
 	ctx context.Context,
-	config Config,
+	config world.Config,
 	dir string,
 	first int,
 	size int,
@@ -71,7 +74,7 @@ func bootBatch(
 
 func judgeBatch(
 	batch []bootOutcome,
-	want Totals,
+	want world.Totals,
 ) (
 	done bool,
 	err error,
@@ -92,51 +95,51 @@ func judgeBatch(
 
 func bootRun(
 	ctx context.Context,
-	config Config,
+	config world.Config,
 	dir string,
 	commits int,
 ) (
-	totals Totals,
+	totals world.Totals,
 	end bootEnd,
 	err error,
 ) {
 	home, err := sandbox.NewHome(dir)
 	if err != nil {
-		return Totals{}, bootCompleted, err
+		return world.Totals{}, bootCompleted, err
 	}
 	legacy := sandbox.CrowbarDirIn(home.Root)
 	if _, err = migration.GenerateCorpus(ctx, legacy, migration.CorpusSpec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
-		return Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
+		return world.Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}
 	spec := specFor(config, home)
 	if commits > 0 {
 		spec.Env[EnvExitAt] = strconv.Itoa(commits)
 	}
 	end = bootCompleted
-	open, err := openSession(ctx, spec)
+	open, err := session.OpenSession(ctx, spec)
 	if err != nil {
 		if open, end, err = restartAfterBootKill(ctx, config, home, err); err != nil {
-			return Totals{}, end, err
+			return world.Totals{}, end, err
 		}
 	}
-	totals, err = (&World{session: open, dir: dir}).totals(ctx)
-	return totals, end, errors.Join(err, open.close(ctx), os.RemoveAll(dir))
+	totals, err = (&world.World{Session: open, Dir: dir}).Totals(ctx)
+	return totals, end, errors.Join(err, open.Close(ctx), os.RemoveAll(dir))
 }
 
 func restartAfterBootKill(
 	ctx context.Context,
-	config Config,
+	config world.Config,
 	home sandbox.Home,
 	bootErr error,
 ) (
-	open *session,
+	open *session.Session,
 	end bootEnd,
 	err error,
 ) {
 	if !diedAtBoot(bootErr) {
 		return nil, bootCompleted, bootErr
 	}
-	if open, err = openSession(ctx, specFor(config, home)); err != nil {
+	if open, err = session.OpenSession(ctx, specFor(config, home)); err != nil {
 		return nil, bootKilled, fmt.Errorf("restart: %w", err)
 	}
 	return open, bootKilled, nil
@@ -146,31 +149,5 @@ func diedAtBoot(
 	err error,
 ) bool {
 	var exit *exec.ExitError
-	return errors.Is(err, engine.ErrExitedEarly) && errors.As(err, &exit) && diedByHook(exit)
-}
-
-func (w *World) totals(
-	ctx context.Context,
-) (
-	totals Totals,
-	err error,
-) {
-	all, err := w.session.snapshot(ctx, "")
-	if err != nil {
-		return Totals{}, fmt.Errorf("totals: %w", err)
-	}
-	totals.Spaces = len(all.Spaces)
-	for _, space := range all.Spaces {
-		snap, err := w.settle(ctx, space)
-		if err != nil {
-			return Totals{}, fmt.Errorf("totals: space %s: %w", space, err)
-		}
-		if err = snap.Faults(); err != nil {
-			return Totals{}, fmt.Errorf("totals: space %s: %w", space, err)
-		}
-		totals.Folders += len(snap.Folders)
-		totals.Threads += len(snap.Threads)
-		totals.Records += len(snap.Records)
-	}
-	return totals, nil
+	return errors.Is(err, engine.ErrExitedEarly) && errors.As(err, &exit) && session.DiedByHook(exit)
 }

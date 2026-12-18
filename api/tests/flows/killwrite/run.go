@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/session"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
@@ -27,9 +30,9 @@ var (
 
 func Run(
 	ctx context.Context,
-	config Config,
+	config world.Config,
 	dir string,
-	point Point,
+	point world.Point,
 ) error {
 	for commits := 1; commits <= commitsPerWriteBound; commits++ {
 		killed, err := attempt(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), point, commits)
@@ -45,9 +48,9 @@ func Run(
 
 func confirmed(
 	ctx context.Context,
-	config Config,
+	config world.Config,
 	dir string,
-	point Point,
+	point world.Point,
 	commits int,
 ) error {
 	killed, err := attempt(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), point, commits)
@@ -61,7 +64,7 @@ func confirmed(
 }
 
 func specFor(
-	config Config,
+	config world.Config,
 	home sandbox.Home,
 ) engine.Spec {
 	return engine.Spec{
@@ -76,9 +79,9 @@ func specFor(
 
 func attempt(
 	ctx context.Context,
-	config Config,
+	config world.Config,
 	dir string,
-	point Point,
+	point world.Point,
 	commits int,
 ) (
 	killed bool,
@@ -88,71 +91,71 @@ func attempt(
 	if err != nil {
 		return false, err
 	}
-	open, err := openSession(ctx, specFor(config, home))
+	open, err := session.OpenSession(ctx, specFor(config, home))
 	if err != nil {
 		return false, err
 	}
-	world := &World{session: open, dir: dir}
-	killed, err = strike(ctx, world, point, commits)
+	rig := &world.World{Session: open, Dir: dir}
+	killed, err = strike(ctx, rig, point, commits)
 	if err != nil {
-		return false, errors.Join(err, open.close(ctx))
+		return false, errors.Join(err, open.Close(ctx))
 	}
-	return killed, open.close(ctx)
+	return killed, open.Close(ctx)
 }
 
 func strike(
 	ctx context.Context,
-	world *World,
-	point Point,
+	rig *world.World,
+	point world.Point,
 	commits int,
 ) (
 	killed bool,
 	err error,
 ) {
-	scenario, err := prime(ctx, world, point, commits)
+	scenario, err := prime(ctx, rig, point, commits)
 	if err != nil {
 		return false, err
 	}
-	fireErr := point.Fire(ctx, world, scenario)
-	if err = await(ctx, world, point, scenario, fireErr); err != nil {
+	fireErr := point.Fire(ctx, rig, scenario)
+	if err = await(ctx, rig, point, scenario, fireErr); err != nil {
 		return false, err
 	}
-	if killed, err = world.session.reap(ctx); err != nil {
+	if killed, err = rig.Session.Reap(ctx); err != nil {
 		return false, fmt.Errorf("reap: %w", err)
 	}
-	return killed, verify(ctx, world, point, scenario, fireErr)
+	return killed, verify(ctx, rig, point, scenario, fireErr)
 }
 
 func prime(
 	ctx context.Context,
-	world *World,
-	point Point,
+	rig *world.World,
+	point world.Point,
 	commits int,
 ) (
-	Scenario,
+	world.Scenario,
 	error,
 ) {
-	scenario, err := point.Seed(ctx, world)
+	scenario, err := point.Seed(ctx, rig)
 	if err != nil {
-		return Scenario{}, fmt.Errorf("seed: %w", err)
+		return world.Scenario{}, fmt.Errorf("seed: %w", err)
 	}
-	if err = world.session.arm(ctx, commits); err != nil {
-		return Scenario{}, fmt.Errorf("arm: %w", err)
+	if err = rig.Session.Arm(ctx, commits); err != nil {
+		return world.Scenario{}, fmt.Errorf("arm: %w", err)
 	}
 	return scenario, nil
 }
 
 func await(
 	ctx context.Context,
-	world *World,
-	point Point,
-	scenario Scenario,
+	rig *world.World,
+	point world.Point,
+	scenario world.Scenario,
 	fireErr error,
 ) error {
 	if fireErr == nil {
-		return awaitApplied(ctx, world, point, scenario)
+		return awaitApplied(ctx, rig, point, scenario)
 	}
-	if world.session.alive(ctx) {
+	if rig.Session.Alive(ctx) {
 		return fmt.Errorf("fire: %w", fireErr)
 	}
 	return nil
@@ -160,19 +163,19 @@ func await(
 
 func awaitApplied(
 	ctx context.Context,
-	world *World,
-	point Point,
-	scenario Scenario,
+	rig *world.World,
+	point world.Point,
+	scenario world.Scenario,
 ) error {
 	applied := false
-	err := Until(ctx, func(
+	err := session.Until(ctx, func(
 		ctx context.Context,
 	) (
 		bool,
 		error,
 	) {
-		snap, err := world.session.snapshot(ctx, scenario.Space)
-		if err != nil && !world.session.alive(ctx) {
+		snap, err := rig.Session.Snapshot(ctx, scenario.Space)
+		if err != nil && !rig.Session.Alive(ctx) {
 			return true, nil
 		}
 		applied = err == nil && point.Applied(scenario, snap) && !snap.Open()
@@ -184,25 +187,25 @@ func awaitApplied(
 	if !applied {
 		return nil
 	}
-	return world.quiesce(ctx, scenario.Space)
+	return rig.Quiesce(ctx, scenario.Space)
 }
 
 func verify(
 	ctx context.Context,
-	world *World,
-	point Point,
-	scenario Scenario,
+	rig *world.World,
+	point world.Point,
+	scenario world.Scenario,
 	fireErr error,
 ) error {
-	if err := world.session.restart(ctx); err != nil {
+	if err := rig.Session.Restart(ctx); err != nil {
 		return fmt.Errorf("restart: %w", err)
 	}
-	after, err := world.settle(ctx, scenario.Space)
+	after, err := rig.Settle(ctx, scenario.Space)
 	if err != nil {
 		return err
 	}
 	err = errors.Join(after.Faults(), point.Intact(scenario, after))
-	if point.acknowledged(fireErr) && !point.Applied(scenario, after) {
+	if point.Acknowledged(fireErr) && !point.Applied(scenario, after) {
 		err = errors.Join(err, ErrNotDurable)
 	}
 	return err
