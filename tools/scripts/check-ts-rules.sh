@@ -25,7 +25,13 @@ package_root() {
 }
 
 list_files() {
-  local pkg=$1 sub=$2
+  local pkg=$1 sub=$2 rel
+  if git -C "$pkg" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$pkg" ls-files -co --exclude-standard -- "$sub" | while IFS= read -r rel; do
+      [[ -f $pkg/$rel ]] && echo "$rel"
+    done | grep -E '\.tsx?$' | grep -vE '(^|/)(node_modules|dist)/' | LC_ALL=C sort
+    return 0
+  fi
   (cd "$pkg" && find "$sub" -type f \( -name '*.ts' -o -name '*.tsx' \) -not -path '*/node_modules/*' -not -path '*/dist/*' 2>/dev/null | sed 's#^\./##' | LC_ALL=C sort)
 }
 
@@ -133,6 +139,23 @@ route_self_test() {
   return $rc
 }
 
+git_self_test() {
+  local tmp out rc=0 bad
+  tmp=$(mktemp -d); mkdir -p "$tmp/src"
+  bad=$(seq 1 501 | sed 's/.*/export const x = 1/')
+  echo '*.gen.ts' >"$tmp/.gitignore"
+  echo "$bad" >"$tmp/src/ignored.gen.ts"
+  echo "$bad" >"$tmp/src/untracked.ts"
+  echo "$bad" >"$tmp/src/tracked.ts"
+  git -C "$tmp" init -q && git -C "$tmp" add src/tracked.ts
+  out=$(scan_root "$tmp/src" 2>&1); rm -rf "$tmp"
+  grep -q 'ignored.gen.ts' <<<"$out" && { echo "FAIL ignored file reported"; rc=1; }
+  grep -q 'untracked.ts:1: \[size\]' <<<"$out" || { echo "FAIL untracked file not reported"; rc=1; }
+  grep -q '[^n]tracked.ts:1: \[size\]\|^tracked.ts:1: \[size\]' <<<"$out" || { echo "FAIL tracked file not reported"; rc=1; }
+  ((rc == 0)) && echo "ok   git-ignored files skipped"
+  return $rc
+}
+
 self_test() {
   local td="$here/testdata/ts-rules" rc=0 out d tag tmp
   out=$(scan_root "$td/good" 2>&1)
@@ -147,6 +170,7 @@ self_test() {
   seq 1 501 | sed 's/.*/export const x = 1/' >"$tmp/src/big.ts"
   out=$(scan_root "$tmp" 2>&1); rm -rf "$tmp"
   if grep -q '\[size\]' <<<"$out"; then echo "ok   size (501 lines)"; else echo "FAIL size not detected"; rc=1; fi
+  git_self_test || rc=1
   exit $rc
 }
 

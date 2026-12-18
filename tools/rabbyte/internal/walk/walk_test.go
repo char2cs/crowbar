@@ -2,6 +2,7 @@ package walk_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -151,5 +152,50 @@ func TestFilesMissingRoot(t *testing.T) {
 	_, err := walk.Files([]string{filepath.Join(t.TempDir(), "absent")}, acceptAll)
 	if err == nil {
 		t.Error("expected error")
+	}
+}
+
+func gitRun(
+	t *testing.T,
+	dir string,
+	args ...string,
+) {
+	t.Helper()
+	cmd := exec.CommandContext(t.Context(), "git", args...)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v: %s", args, err, out)
+	}
+}
+
+func TestFilesInGitRepo(t *testing.T) {
+	root := writeTree(t, []string{"tracked.ts", "ignored.gen.ts", "untracked.ts", "sub/ignored.gen.ts", "sub/keep.ts"})
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.gen.ts\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitRun(t, root, "init", "-q")
+	gitRun(t, root, "add", "-f", "tracked.ts")
+	got, err := walk.Files([]string{root}, walk.Suffix(".ts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"sub/keep.ts", "tracked.ts", "untracked.ts"}
+	if rels := relative(t, root, got); !slices.Equal(rels, want) {
+		t.Errorf("got %v want %v", rels, want)
+	}
+}
+
+func TestFilesInGitSubdirectory(t *testing.T) {
+	root := writeTree(t, []string{"app/a.ts", "app/b.gen.ts"})
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.gen.ts\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitRun(t, root, "init", "-q")
+	got, err := walk.Files([]string{filepath.Join(root, "app")}, walk.Suffix(".ts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rels := relative(t, root, got); !slices.Equal(rels, []string{"app/a.ts"}) {
+		t.Errorf("got %v", rels)
 	}
 }
