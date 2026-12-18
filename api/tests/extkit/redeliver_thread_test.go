@@ -100,12 +100,31 @@ func (e *fakeEngine) openStream(
 	if conn.ReadJSON(&sub) != nil {
 		return
 	}
+	if sub["scope"] == "operations" {
+		e.streamOperations(conn)
+		return
+	}
 	e.viewed(sub["scope"])
 	frame := `{"event":"snapshot"}`
 	if e.bug == refuseBug {
 		frame = `{"t":"closed"}`
 	}
 	_ = conn.WriteMessage(websocket.TextMessage, []byte(frame))
+}
+
+func (e *fakeEngine) streamOperations(
+	conn *websocket.Conn,
+) {
+	for _, frame := range e.operationFrames() {
+		if conn.WriteMessage(websocket.TextMessage, []byte(frame)) != nil {
+			return
+		}
+	}
+	for {
+		if _, _, err := conn.ReadMessage(); err != nil {
+			return
+		}
+	}
 }
 
 func (e *fakeEngine) viewed(

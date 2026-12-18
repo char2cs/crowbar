@@ -2,19 +2,20 @@ package extkit
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"slices"
-	"time"
 )
 
 const (
-	spacePathFormat   = "/v1/spaces/%s"
-	operationsPath    = "/v1/operations"
-	retireInterval    = 100 * time.Millisecond
-	operationAccepted = "accepted"
-	operationRunning  = "running"
+	spacePathFormat    = "/v1/spaces/%s"
+	operationsScope    = "operations"
+	operationKind      = "operation"
+	operationAccepted  = "accepted"
+	operationRunning   = "running"
+	operationSucceeded = "succeeded"
 )
 
 type operationState struct {
@@ -70,27 +71,61 @@ func (s *HarnessSession) deleteSpace(
 func (s *HarnessSession) awaitClosed(
 	ctx context.Context,
 	deletions []string,
-) error {
-	ticker := time.NewTicker(retireInterval)
-	defer ticker.Stop()
-	for len(deletions) > 0 {
-		var listed []operationState
-		if err := s.client.Call(ctx, http.MethodGet, operationsPath, nil, &listed); err != nil {
-			return fmt.Errorf("await space deletion: %w", err)
+) (
+	err error,
+) {
+	if len(deletions) == 0 {
+		return nil
+	}
+	stream, err := s.OpenStream(ctx)
+	if err != nil {
+		return fmt.Errorf("await space deletion: %w", err)
+	}
+	defer func() { err = errors.Join(err, stream.Close()) }()
+	if err = stream.Subscribe(operationsScope); err != nil {
+		return fmt.Errorf("await space deletion: %w", err)
+	}
+	pending := slices.Clone(deletions)
+	for len(pending) > 0 {
+		frame, readErr := stream.NextFrame(ctx)
+		if readErr != nil {
+			return errors.Join(err, fmt.Errorf("await space deletion: %w", readErr))
 		}
-		deletions = slices.DeleteFunc(deletions, func(id string) bool {
-			return !slices.ContainsFunc(listed, func(held operationState) bool {
-				return held.ID == id && held.open()
-			})
-		})
-		if len(deletions) == 0 {
-			return nil
+		ended, settled, parseErr := settledDeletion(frame, pending)
+		if parseErr != nil {
+			return errors.Join(err, parseErr)
 		}
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("await space deletion: %w", ctx.Err())
-		case <-ticker.C:
+		if !settled {
+			continue
+		}
+		pending = slices.DeleteFunc(pending, func(id string) bool { return id == ended.ID })
+		if ended.State != operationSucceeded {
+			err = errors.Join(err, fmt.Errorf("space deletion %s ended %s", ended.ID, ended.State))
 		}
 	}
-	return nil
+	return err
+}
+
+func settledDeletion(
+	frame HarnessFrame,
+	pending []string,
+) (
+	ended operationState,
+	settled bool,
+	err error,
+) {
+	if frame.Kind != operationKind {
+		return operationState{}, false, nil
+	}
+	var held struct {
+		ID   string         `json:"id"`
+		Data operationState `json:"data"`
+	}
+	if err = json.Unmarshal(frame.Raw, &held); err != nil {
+		return operationState{}, false, fmt.Errorf("await space deletion: operation frame: %w", err)
+	}
+	if !slices.Contains(pending, held.ID) || held.Data.open() {
+		return operationState{}, false, nil
+	}
+	return operationState{ID: held.ID, State: held.Data.State}, true, nil
 }
