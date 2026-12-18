@@ -27,8 +27,6 @@ const (
 	statCommEnd    = ")"
 )
 
-var errStatFormat = errors.New("unexpected stat format")
-
 func startTime(
 	pid int,
 ) (
@@ -46,11 +44,11 @@ func startTime(
 	text := string(data)
 	end := strings.LastIndex(text, statCommEnd)
 	if end < 0 {
-		return "", false, fmt.Errorf("process: parse stat of %d: %w", pid, errStatFormat)
+		return "", false, fmt.Errorf("process: parse stat of %d: unexpected stat format", pid)
 	}
 	fields := strings.Fields(text[end+len(statCommEnd):])
 	if len(fields) <= startTimeField {
-		return "", false, fmt.Errorf("process: parse stat of %d: %w", pid, errStatFormat)
+		return "", false, fmt.Errorf("process: parse stat of %d: unexpected stat format", pid)
 	}
 	return fields[startTimeField], true, nil
 }

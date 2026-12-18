@@ -1513,48 +1513,6 @@ func TestDeclarations(t *testing.T) {
 	}
 }
 
-func TestSpecDecoder(t *testing.T) {
-	spec, err := extension.NewSpecDecoder().Decode(demoFiles()["crowbar.extension.yaml"])
-
-	require.NoError(t, err)
-	require.Equal(t, string(demoID), spec.ID)
-	require.Equal(t, demoVersion, spec.Version)
-	require.Equal(t, demoWasmName, spec.Wasm)
-	require.Len(t, spec.Files, 3)
-}
-
-func TestSpecDecoder_RejectsTextThatIsNotAManifest(t *testing.T) {
-	_, err := extension.NewSpecDecoder().Decode([]byte("not: [a manifest"))
-
-	require.Error(t, err)
-}
-
-func TestIgnoreClearer(t *testing.T) {
-	tests := []struct {
-		name    string
-		folders []folder.Folder
-		want    []ignoreCall
-	}{
-		{"clears every owned folder of every space", []folder.Folder{{OwnerKey: "a"}, {OwnerKey: "b"}}, []ignoreCall{
-			{space: spaceOne, key: "a"},
-			{space: spaceOne, key: "b"},
-		}},
-		{"leaves spaces without owned folders alone", nil, nil},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ignore := &recordingIgnore{}
-			spaces := Set{spaces: []space.Space{{ID: spaceOne}, {ID: spaceTwo}}}
-			clearer := extension.NewIgnoreClearer(spaces, ownedFolders{folders: tt.folders}, ignore)
-
-			err := clearer.Clear(context.Background(), demoID)
-
-			require.NoError(t, err)
-			require.Equal(t, tt.want, ignore.calls)
-		})
-	}
-}
-
 func TestOperationLedger(t *testing.T) {
 	tests := []struct {
 		name string

@@ -229,8 +229,6 @@ func (e *Extension) Fail(
 
 const crashAction = "crash"
 
-var errCrashRequested = errors.New("crash requested")
-
 func (e *Extension) Crash(
 	ctx context.Context,
 	id domain.ExtensionID,
@@ -249,7 +247,7 @@ func requestCrash(
 	results []any,
 	err error,
 ) {
-	return nil, &runtime.CrashError{Action: crashAction, Cause: errCrashRequested}
+	return nil, &runtime.CrashError{Action: crashAction, Cause: fmt.Errorf("extension: %s requested", crashAction)}
 }
 
 func (e *Extension) RenameAction(

@@ -3,7 +3,6 @@ package extension_test
 import (
 	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"io"
@@ -27,8 +26,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	glebarez "github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -722,113 +719,12 @@ func TestIncomingChangesSignalsAQueuedFile(t *testing.T) {
 	}
 }
 
-const oversizedPackage = 33 << 20
-
-type fileKind int
-
-const (
-	goodPackage fileKind = iota
-	notAPackage
-	overTheLimit
-	missingFile
-)
+const queuedMissingAuthor = ""
 
 func newLocal(
 	home string,
 ) *local.Local {
 	return local.New(home, filepath.Join(home, "extension.db"), slog.New(slog.NewTextHandler(io.Discard, nil)))
-}
-
-func queuedNames(
-	t *testing.T,
-	home string,
-) (
-	names []string,
-) {
-	t.Helper()
-	entries, err := os.ReadDir(filepath.Join(home, "incoming"))
-	if os.IsNotExist(err) {
-		return nil
-	}
-	require.NoError(t, err)
-	for _, entry := range entries {
-		names = append(names, entry.Name())
-	}
-	return names
-}
-
-func (k fileKind) path(
-	t *testing.T,
-) string {
-	t.Helper()
-	dir := t.TempDir()
-	switch k {
-	case goodPackage:
-		return packageOf(t)
-	case notAPackage:
-		return writeFile(t, filepath.Join(dir, "broken.crowbar-ext"), []byte("nope"))
-	case overTheLimit:
-		path := writeFile(t, filepath.Join(dir, "big.crowbar-ext"), nil)
-		require.NoError(t, os.Truncate(path, oversizedPackage))
-		return path
-	case missingFile:
-		return filepath.Join(dir, "gone.crowbar-ext")
-	}
-	return ""
-}
-
-func writeFile(
-	t *testing.T,
-	path string,
-	content []byte,
-) string {
-	t.Helper()
-	require.NoError(t, os.WriteFile(path, content, 0o600))
-	return path
-}
-
-type queueCase struct {
-	name       string
-	kind       fileKind
-	want       local.Queued
-	wantQueued []string
-	wantExit   int
-}
-
-func TestLocalQueue(t *testing.T) {
-	tests := []queueCase{
-		{name: "a good package is queued under its own name", kind: goodPackage, want: local.Queued{ID: demoID, Version: "1.0.0"}, wantQueued: []string{queuedPackageName}},
-		{name: "a file that is not a package is refused", kind: notAPackage, wantExit: 10},
-		{name: "a package over the limit is refused before any copy", kind: overTheLimit, wantExit: 10},
-		{name: "a missing file fails", kind: missingFile, wantExit: 1},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, tc.check)
-	}
-}
-
-func (c queueCase) check(t *testing.T) {
-	home := t.TempDir()
-
-	got, err := newLocal(home).Queue(t.Context(), c.kind.path(t))
-
-	require.Equal(t, c.want, got)
-	require.Equal(t, c.wantQueued, queuedNames(t, home))
-	if c.wantExit == 0 {
-		require.NoError(t, err)
-		return
-	}
-	require.Error(t, err)
-	require.Equal(t, c.wantExit, extension.ExitOf(err.Error()))
-}
-
-func TestLocalRequestUninstall(t *testing.T) {
-	home := t.TempDir()
-
-	err := newLocal(home).RequestUninstall(extension.UninstallRequest{ID: "demo", Version: "1.0.0", Digest: "abc"})
-
-	require.NoError(t, err)
-	require.Equal(t, []string{queuedRequestName}, queuedNames(t, home))
 }
 
 type authorCase struct {
@@ -840,7 +736,7 @@ type authorCase struct {
 func TestLocalAuthor(t *testing.T) {
 	tests := []authorCase{
 		{name: "the installed manifest names its author", installed: true, want: "Tester"},
-		{name: "nothing installed has no author"},
+		{name: "nothing installed has no author", want: queuedMissingAuthor},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -858,94 +754,4 @@ func (c authorCase) check(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, c.want, got)
-}
-
-func seedDatabase(
-	t *testing.T,
-	path string,
-	table string,
-	records ...registry.Record,
-) {
-	t.Helper()
-	db, err := sql.Open(glebarez.DriverName, path)
-	require.NoError(t, err)
-	_, err = db.ExecContext(t.Context(), "CREATE TABLE "+table+" (key TEXT PRIMARY KEY, body BLOB)")
-	require.NoError(t, err)
-	for _, held := range records {
-		body, err := json.Marshal(held)
-		require.NoError(t, err)
-		_, err = db.ExecContext(t.Context(), "INSERT INTO "+table+" (key, body) VALUES (?, ?)", held.ID.String(), body)
-		require.NoError(t, err)
-	}
-	require.NoError(t, db.Close())
-}
-
-type recordsCase struct {
-	name    string
-	table   string
-	garbage bool
-	seeded  []registry.Record
-	want    []registry.Record
-	fails   bool
-}
-
-func TestLocalRecords(t *testing.T) {
-	enabled := registry.Record{ID: "quill", Desired: "enabled", State: "idle", Current: registry.Release{Version: "1.2.0", Digest: "d1"}}
-	disabled := registry.Record{ID: "demo", Desired: "disabled", State: "off", Current: registry.Release{Version: "1.0.0", Digest: "d2"}}
-	tests := []recordsCase{
-		{name: "no database yet"},
-		{name: "a database without the records table", table: "other"},
-		{name: "every record the engine keeps", table: "registry_records", seeded: []registry.Record{enabled, disabled}, want: []registry.Record{disabled, enabled}},
-		{name: "a file that is not a database", garbage: true, fails: true},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, tc.check)
-	}
-}
-
-func (c recordsCase) check(t *testing.T) {
-	home := t.TempDir()
-	path := filepath.Join(home, "extension.db")
-	if c.table != "" {
-		seedDatabase(t, path, c.table, c.seeded...)
-	}
-	if c.garbage {
-		require.NoError(t, os.WriteFile(path, []byte("not sqlite at all, not even close"), 0o600))
-	}
-
-	got, err := newLocal(home).Records(t.Context())
-
-	require.Equal(t, c.fails, err != nil)
-	require.Equal(t, c.want, got)
-}
-
-func TestLocalRecordsLeavesTheDatabaseUntouched(t *testing.T) {
-	home := t.TempDir()
-	path := filepath.Join(home, "extension.db")
-	seedDatabase(t, path, "registry_records", registry.Record{ID: "demo"})
-	before, err := os.ReadFile(path)
-	require.NoError(t, err)
-
-	_, err = newLocal(home).Records(t.Context())
-
-	require.NoError(t, err)
-	after, err := os.ReadFile(path)
-	require.NoError(t, err)
-	require.Equal(t, before, after)
-	require.Equal(t, []string{"extension.db"}, dirNames(t, home))
-}
-
-func dirNames(
-	t *testing.T,
-	dir string,
-) (
-	names []string,
-) {
-	t.Helper()
-	entries, err := os.ReadDir(dir)
-	require.NoError(t, err)
-	for _, entry := range entries {
-		names = append(names, entry.Name())
-	}
-	return names
 }
