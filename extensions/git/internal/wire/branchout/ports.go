@@ -1,21 +1,23 @@
 package branchout
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type Ports struct {
 	Threads    Threads
-	Notices    branchout.Notices
+	Notices    notice.Notices
 	Folders    Folders
-	Allocator  branchout.Allocator
-	Git        branchout.Git
+	Allocator  port.Allocator
+	Git        port.Git
 	Worktrees  Worktrees
 	Operations Operations
-	Names      branchout.Names
+	Names      work.Names
 	Locks      Checker
 	Listing    store.Listing
 	Refresher  store.Refresher
-	Logger     branchout.Logger
+	Logger     port.Logger
 }

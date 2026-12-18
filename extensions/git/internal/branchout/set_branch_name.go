@@ -5,6 +5,9 @@ import (
 	"slices"
 	"strings"
 
+	branchoutowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
@@ -27,7 +30,7 @@ func (s *Service) SetBranchName(
 	outcome guest.ToolOutcome,
 	err error,
 ) {
-	name, err := decodeName(args)
+	name, err := rename.DecodeName(args)
 	if err != nil {
 		return guest.ToolOutcome{}, err
 	}
@@ -45,67 +48,67 @@ func (s *Service) SetBranchName(
 }
 
 func (s *Service) rename(
-	target renaming,
+	target rename.Renaming,
 	name string,
 ) error {
-	current, err := s.currentBranch(target.path)
+	current, err := s.currentBranch(target.Path)
 	if err != nil || current == name {
 		return err
 	}
-	if err = s.requireFree(target.root, name); err != nil {
+	if err = s.requireFree(target.Root, name); err != nil {
 		return err
 	}
-	if err = s.moveBranch(target.root, current, name); err != nil {
+	if err = s.moveBranch(target.Root, current, name); err != nil {
 		return err
 	}
-	spec := target.spec
+	spec := target.Spec
 	spec.Style.Label = name
-	if err = s.deps.Folders.Upsert(target.space, spec); err != nil {
+	if err = s.deps.Folders.Upsert(target.Space, spec); err != nil {
 		return fmt.Errorf("branchout: relabel folder: %w", err)
 	}
-	if err = s.deps.Chips.Refresh(target.space, target.key); err != nil {
+	if err = s.deps.Chips.Refresh(target.Space, target.Key); err != nil {
 		return fmt.Errorf("branchout: refresh chips: %w", err)
 	}
 	return nil
 }
 
 func (s *Service) locate(call guest.Call) (
-	target renaming,
+	target rename.Renaming,
 	err error,
 ) {
 	key := ownedKey(call)
 	owner, found := s.deps.Keys.Parse(key)
 	if !found {
-		return renaming{}, guest.Refused(notInRepository)
+		return rename.Renaming{}, guest.Refused(notInRepository)
 	}
 	if err = requireWorktree(owner); err != nil {
-		return renaming{}, err
+		return rename.Renaming{}, err
 	}
 	locked, err := s.deps.Locks.Locked(key)
 	if err != nil {
-		return renaming{}, fmt.Errorf("branchout: lock state: %w", err)
+		return rename.Renaming{}, fmt.Errorf("branchout: lock state: %w", err)
 	}
 	if locked {
-		return renaming{}, guest.Refused(lockedReason)
+		return rename.Renaming{}, guest.Refused(lockedReason)
 	}
 	specs, err := s.deps.Folders.List(call.SpaceID)
 	if err != nil {
-		return renaming{}, fmt.Errorf("branchout: list folders: %w", err)
+		return rename.Renaming{}, fmt.Errorf("branchout: list folders: %w", err)
 	}
-	index := slices.IndexFunc(specs, func(spec Spec) bool {
+	index := slices.IndexFunc(specs, func(spec record.Spec) bool {
 		return spec.Key == key
 	})
 	if index < 0 {
-		return renaming{}, guest.Error{Kind: guest.KindNotFound, Message: "no folder " + key}
+		return rename.Renaming{}, guest.Error{Kind: guest.KindNotFound, Message: "no folder " + key}
 	}
-	return renaming{space: call.SpaceID, key: key, root: owner.Root, path: owner.Path, spec: specs[index]}, nil
+	return rename.Renaming{Space: call.SpaceID, Key: key, Root: owner.Root, Path: owner.Path, Spec: specs[index]}, nil
 }
 
-func requireWorktree(owner Owner) error {
+func requireWorktree(owner branchoutowner.Owner) error {
 	switch owner.Kind {
-	case KindWorktree:
+	case branchoutowner.KindWorktree:
 		return nil
-	case KindPlaceholder:
+	case branchoutowner.KindPlaceholder:
 		return guest.Refused(unbornReason)
 	}
 	return guest.Refused(adoptedReason)

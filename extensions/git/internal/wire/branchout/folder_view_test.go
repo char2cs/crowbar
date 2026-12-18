@@ -3,25 +3,25 @@ package branchout_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
 func TestFolderViewUpsertThenListRoundTripsTheSpec(t *testing.T) {
 	r := newRig(t)
 	parent, path, subtext, thread := "repo:/r", "/r/wt", "sub", threadID
-	spec := branchout.Spec{
+	spec := record.Spec{
 		Key:    "repo:/r/wt:/r/wt",
 		Parent: &parent,
 		Path:   &path,
-		Style: branchout.Style{
+		Style: record.Style{
 			Icon:      "git-branch",
-			Font:      branchout.FontText,
+			Font:      record.FontText,
 			Label:     "feat",
 			Subtext:   &subtext,
-			TitleFrom: branchout.TitleFromThread,
+			TitleFrom: record.TitleFromThread,
 		},
-		State:     branchout.State{Phase: branchout.PhaseReady, Detail: "ok"},
+		State:     record.State{Phase: record.PhaseReady, Detail: "ok"},
 		ForThread: &thread,
 	}
 	folders := r.deps().Folders
@@ -42,7 +42,7 @@ func TestFolderViewUpsertThenListRoundTripsTheSpec(t *testing.T) {
 func TestFolderViewRemoveAndFaults(t *testing.T) {
 	r := newRig(t)
 	folders := r.deps().Folders
-	if err := folders.Upsert(spaceID, branchout.Spec{Key: "k"}); err != nil {
+	if err := folders.Upsert(spaceID, record.Spec{Key: "k"}); err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}
 	if err := folders.Remove(spaceID, "k"); err != nil {
@@ -56,7 +56,7 @@ func TestFolderViewRemoveAndFaults(t *testing.T) {
 		t.Fatal("List ignored a host failure")
 	}
 	r.host.Faults.Inject(fake.CallFoldersUpsert, fake.NewError(fake.KindFailed, "boom"), 1)
-	if err := folders.Upsert(spaceID, branchout.Spec{Key: "k"}); err == nil {
+	if err := folders.Upsert(spaceID, record.Spec{Key: "k"}); err == nil {
 		t.Fatal("Upsert ignored a host failure")
 	}
 }

@@ -11,6 +11,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
@@ -253,19 +254,19 @@ func (l *silentLogger) Warn(message string) {
 }
 
 type recordedNotices struct {
-	byThread map[string]branchout.Notice
+	byThread map[string]notice.Notice
 }
 
 func (n recordedNotices) Set(
 	thread string,
-	notice branchout.Notice,
+	notice notice.Notice,
 ) error {
 	n.byThread[thread] = notice
 	return nil
 }
 
 func (n recordedNotices) Get(thread string) (
-	notice branchout.Notice,
+	notice notice.Notice,
 	found bool,
 	err error,
 ) {
@@ -345,7 +346,7 @@ func newRig(t *testing.T) (r *rig) {
 		t:         t,
 		repo:      repo,
 		host:      host,
-		notices:   recordedNotices{byThread: map[string]branchout.Notice{}},
+		notices:   recordedNotices{byThread: map[string]notice.Notice{}},
 		locks:     lockChecker{refused: map[string]bool{}},
 		refresher: &refreshedFolders{},
 		log:       &silentLogger{},

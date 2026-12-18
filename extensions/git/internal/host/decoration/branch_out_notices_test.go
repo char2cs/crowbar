@@ -3,7 +3,7 @@ package decoration_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 )
@@ -11,17 +11,17 @@ import (
 func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 	cases := []struct {
 		name   string
-		notice branchout.Notice
+		notice notice.Notice
 		want   fake.Notice
 	}{
 		{
 			"retryable failure",
-			branchout.Notice{Text: "Making a branch failed", Tone: branchout.ToneNegative, Action: "git.branch-out-retry", TurnID: "turn-1", Params: []branchout.Param{{Key: "branch", Value: "feat"}}},
+			notice.Notice{Text: "Making a branch failed", Tone: notice.ToneNegative, Action: "git.branch-out-retry", TurnID: "turn-1", Params: []notice.Param{{Key: "branch", Value: "feat"}}},
 			fake.Notice{Text: "Making a branch failed", Tone: "negative", Action: pointerTo("git.branch-out-retry"), TurnID: pointerTo("turn-1"), Params: []fake.Pair{{Key: "branch", Value: "feat"}}},
 		},
 		{
 			"plain",
-			branchout.Notice{Text: "Branch cancelled", Tone: branchout.ToneNeutral},
+			notice.Notice{Text: "Branch cancelled", Tone: notice.ToneNeutral},
 			fake.Notice{Text: "Branch cancelled", Tone: "neutral"},
 		},
 	}

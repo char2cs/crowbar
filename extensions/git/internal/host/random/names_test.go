@@ -3,7 +3,7 @@ package random_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"go.bytecodealliance.org/cm"
@@ -11,7 +11,7 @@ import (
 
 var (
 	_ provision.Names = (*random.Names)(nil)
-	_ branchout.Names = (*random.Names)(nil)
+	_ work.Names      = (*random.Names)(nil)
 )
 
 func TestShortEncodesTheRequestedRandomBytes(t *testing.T) {

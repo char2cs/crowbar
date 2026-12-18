@@ -7,6 +7,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	branchoutnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	branchoutowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
+	branchoutthread "github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -106,20 +111,20 @@ func (w *gitWorktrees) run(
 type testKeys struct{}
 
 func (testKeys) Parse(key string) (
-	owner branchout.Owner,
+	owner branchoutowner.Owner,
 	found bool,
 ) {
 	rest, found := strings.CutPrefix(key, repoPrefix)
 	if !found {
-		return branchout.Owner{}, false
+		return branchoutowner.Owner{}, false
 	}
 	if root, path, split := strings.Cut(rest, worktreeMark); split {
-		return branchout.Owner{Kind: branchout.KindWorktree, Root: root, Path: path}, true
+		return branchoutowner.Owner{Kind: branchoutowner.KindWorktree, Root: root, Path: path}, true
 	}
 	if root, _, split := strings.Cut(rest, branchMark); split {
-		return branchout.Owner{Kind: branchout.KindPlaceholder, Root: root}, true
+		return branchoutowner.Owner{Kind: branchoutowner.KindPlaceholder, Root: root}, true
 	}
-	return branchout.Owner{Kind: branchout.KindRepo, Root: rest}, true
+	return branchoutowner.Owner{Kind: branchoutowner.KindRepo, Root: rest}, true
 }
 
 func (testKeys) Worktree(
@@ -136,12 +141,12 @@ type hostThreads struct {
 }
 
 func (t *hostThreads) Get(id string) (
-	thread branchout.Thread,
+	thread branchoutthread.Thread,
 	err error,
 ) {
 	info, err := t.host.Threads.Get(id)
 	if err != nil {
-		return branchout.Thread{}, err
+		return branchoutthread.Thread{}, err
 	}
 	if info.LastTurn != nil {
 		thread.LastTurn = info.LastTurn.ID
@@ -170,7 +175,7 @@ type hostNotices struct {
 
 func (n hostNotices) Set(
 	thread string,
-	notice branchout.Notice,
+	notice branchoutnotice.Notice,
 ) error {
 	stored := fake.Notice{Text: notice.Text, Tone: string(notice.Tone)}
 	if notice.Action != "" {
@@ -186,16 +191,16 @@ func (n hostNotices) Set(
 }
 
 func (n hostNotices) Get(thread string) (
-	notice branchout.Notice,
+	notice branchoutnotice.Notice,
 	found bool,
 	err error,
 ) {
 	items := n.host.Decorations.Get(noticeTarget(thread), noticeSurface)
 	if len(items) == 0 {
-		return branchout.Notice{}, false, nil
+		return branchoutnotice.Notice{}, false, nil
 	}
 	stored := items[0].Notice
-	notice = branchout.Notice{Text: stored.Text, Tone: branchout.Tone(stored.Tone)}
+	notice = branchoutnotice.Notice{Text: stored.Text, Tone: branchoutnotice.Tone(stored.Tone)}
 	if stored.Action != nil {
 		notice.Action = *stored.Action
 	}
@@ -203,7 +208,7 @@ func (n hostNotices) Get(thread string) (
 		notice.TurnID = *stored.TurnID
 	}
 	for _, pair := range stored.Params {
-		notice.Params = append(notice.Params, branchout.Param{Key: pair.Key, Value: pair.Value})
+		notice.Params = append(notice.Params, branchoutnotice.Param{Key: pair.Key, Value: pair.Value})
 	}
 	return notice, true, nil
 }
@@ -228,7 +233,7 @@ func (f hostFolders) AllocatePath(
 
 func (f hostFolders) Upsert(
 	space string,
-	spec branchout.Spec,
+	spec record.Spec,
 ) error {
 	_, err := f.host.Folders.Upsert(toFake(space, spec), nil)
 	return err
@@ -242,7 +247,7 @@ func (f hostFolders) Remove(
 }
 
 func (f hostFolders) List(space string) (
-	specs []branchout.Spec,
+	specs []record.Spec,
 	err error,
 ) {
 	listed, err := f.host.Folders.List(space)
@@ -254,7 +259,7 @@ func (f hostFolders) List(space string) (
 
 func toFake(
 	space string,
-	spec branchout.Spec,
+	spec record.Spec,
 ) fake.FolderSpec {
 	return fake.FolderSpec{
 		SpaceID: space,
@@ -274,20 +279,20 @@ func toFake(
 	}
 }
 
-func fromFake(spec fake.FolderSpec) branchout.Spec {
-	return branchout.Spec{
+func fromFake(spec fake.FolderSpec) record.Spec {
+	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
 		Path:   spec.Path,
-		Style: branchout.Style{
+		Style: record.Style{
 			Icon:      spec.Style.Icon,
-			Font:      branchout.Font(spec.Style.Font),
+			Font:      record.Font(spec.Style.Font),
 			Label:     spec.Style.Label,
 			Subtext:   spec.Style.Subtext,
-			TitleFrom: branchout.TitleFrom(spec.Style.TitleFrom),
+			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     branchout.State{Phase: branchout.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
@@ -314,7 +319,7 @@ func (o hostOperations) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation branchout.Operation,
+	operation work.Operation,
 	err error,
 ) {
 	started, err := o.host.Operations.Start(kind, label, folder, thread)
@@ -556,5 +561,247 @@ func requireEqual[T comparable](
 	t.Helper()
 	if got != want {
 		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestCutReturnsTheNoteForTheMoveReminder(t *testing.T) {
+	r := newRig(t)
+	r.queue()
+	fork := r.head()
+	result, err := r.service.Cut(r.call(), cutValues)
+	if err != nil {
+		t.Fatalf("Cut: %v", err)
+	}
+	var value struct {
+		Note string `json:"note"`
+	}
+	if err = guest.DecodeJSON([]byte(result.Value), &value); err != nil {
+		t.Fatalf("decode %q: %v", result.Value, err)
+	}
+	requireEqual(t, value.Note, "You are on branch feat, which starts from commit "+fork+". This branch is yours: "+
+		"if its name does not say what the work is, rename it with set_branch_name to a short descriptive one.")
+	requireEqual(t, result.Then == nil, true)
+}
+
+func TestNoteResultCodec(t *testing.T) {
+	result, err := branchout.NoteResult(`say "hi"`)
+	if err != nil {
+		t.Fatalf("note result: %v", err)
+	}
+	requireEqual(t, result.Value, `{"note":"say \"hi\""}`)
+}
+
+func TestCutNeedsWellFormedValues(t *testing.T) {
+	tests := []string{`{`, `{}`, ``, `{"branch":""}`}
+	for _, values := range tests {
+		t.Run(values, func(t *testing.T) {
+			r := newRig(t)
+			r.queue()
+			_, err := r.service.Cut(r.call(), values)
+			requireKind(t, err, guest.KindInvalid)
+			requireEqual(t, len(r.host.Operations.Started()), 0)
+		})
+	}
+}
+
+func TestRetryNeedsWellFormedValues(t *testing.T) {
+	r := newRig(t)
+	_, err := r.service.Retry(r.call(), `{`)
+	requireKind(t, err, guest.KindInvalid)
+	r.requireNothingQueued()
+}
+
+func TestRetryGeneratesANameWhenTheNoticeCarriedNone(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.Retry(r.call(), ``); err != nil {
+		t.Fatalf("Retry: %v", err)
+	}
+	r.requireQueued("chat-aaaa1111")
+}
+
+func TestCutValuesCodec(t *testing.T) {
+	encoded, err := branchout.EncodeCutValues("feat")
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	requireEqual(t, encoded, `{"branch":"feat"}`)
+	branch, err := branchout.DecodeCutValues(encoded)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	requireEqual(t, branch, "feat")
+	_, err = branchout.DecodeCutValues(`{"branch":3}`)
+	requireKind(t, err, guest.KindInvalid)
+}
+
+type unusable struct {
+	name   string
+	queued bool
+	call   func(r *rig) guest.Call
+	fault  fake.CallName
+	want   guest.ErrorKind
+}
+
+func TestCutRejectsWhatItCannotRun(t *testing.T) {
+	tests := []unusable{
+		{name: "nothing pending", call: (*rig).call, want: guest.KindInvalid},
+		{name: "no working directory", queued: true, call: withoutCheckout, want: guest.KindInvalid},
+		{name: "no folder to hang the branch under", queued: true, call: withoutFolder, want: guest.KindInvalid},
+		{name: "thread unreadable", queued: true, call: (*rig).call, fault: fake.CallThreadsGet, want: guest.KindFailed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			requireUnusable(t, tt)
+		})
+	}
+}
+
+func withoutCheckout(r *rig) guest.Call {
+	call := r.call()
+	call.CWD = ""
+	return call
+}
+
+func withoutFolder(r *rig) guest.Call {
+	call := r.call()
+	call.FolderKey = ""
+	return call
+}
+
+func requireUnusable(
+	t *testing.T,
+	tt unusable,
+) {
+	t.Helper()
+	r := newRig(t)
+	if tt.queued {
+		r.queue()
+	}
+	if tt.fault != "" {
+		r.fail(tt.fault)
+	}
+	_, err := r.service.Cut(tt.call(r), cutValues)
+	requireKind(t, guest.AsError(err), tt.want)
+	requireEqual(t, len(r.host.Operations.Started()), 0)
+}
+
+func TestCutPlacesTheFolderUnderTheThreadsOwnedFolder(t *testing.T) {
+	r := newRig(t)
+	key, path := r.queue()
+	call := r.call()
+	call.FolderKey = "user-folder"
+	call.OwnedFolder = r.repoKey()
+	if _, err := r.service.Cut(call, cutValues); err != nil {
+		t.Fatalf("Cut: %v", err)
+	}
+	folder, found := r.folder(key)
+	if !found {
+		t.Fatalf("no folder %s", key)
+	}
+	requireEqual(t, *folder.Spec.Parent, r.repoKey())
+	requireEqual(t, *folder.Spec.ForThread, threadID)
+	requireEqual(t, *folder.Spec.Path, path)
+	requireEqual(t, folder.Spec.State.Phase, fake.PhaseReady)
+	requireEqual(t, folder.Spec.Style.Label, cutBranch)
+	requireEqual(t, folder.Spec.Style.Font, "text")
+	requireEqual(t, folder.Spec.Style.TitleFrom, "thread")
+}
+
+func TestBecomingNoticeCarriesTheBranchAndTurn(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.BranchOut(r.call(), `{"name":"feat"}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	notice := r.notice()
+	requireEqual(t, notice.Text, "Becoming a branch after this turn")
+	requireEqual(t, *notice.TurnID, turnID)
+	requireEqual(t, notice.Action == nil, true)
+	requireEqual(t, notice.Params[0].Key, "branch")
+	requireEqual(t, notice.Params[0].Value, cutBranch)
+}
+
+func TestArrivedNoticeNamesTheBranchAndPath(t *testing.T) {
+	r := newRig(t)
+	_, path := r.queue()
+	if _, err := r.service.Cut(r.call(), cutValues); err != nil {
+		t.Fatalf("Cut: %v", err)
+	}
+	notice := r.notice()
+	requireEqual(t, notice.Text, "Now on branch feat — working in "+path)
+	requireEqual(t, *notice.TurnID, turnID)
+	requireEqual(t, notice.Action == nil, true)
+}
+
+func TestFailedNoticeOffersRetryWithTheBranch(t *testing.T) {
+	r := newRig(t)
+	r.queue()
+	r.repo.Git("branch", cutBranch)
+	_, err := r.service.Cut(r.call(), cutValues)
+	requireKind(t, err, guest.KindFailed)
+	notice := r.notice()
+	if !strings.HasPrefix(notice.Text, "Making a branch failed: ") {
+		t.Fatalf("notice = %q", notice.Text)
+	}
+	requireEqual(t, *notice.Action, retryAction)
+	requireEqual(t, notice.Params[0].Value, cutBranch)
+	requireEqual(t, *notice.TurnID, turnID)
+}
+
+func TestCancelledNoticeHasNoRetry(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.BranchOut(r.call(), `{"name":"feat"}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	delete(r.threads.pending, threadID)
+	if err := r.service.Changed(r.call(), guest.Event{}); err != nil {
+		t.Fatalf("Changed: %v", err)
+	}
+	notice := r.notice()
+	requireEqual(t, notice.Text, "Branch cancelled")
+	requireEqual(t, notice.Action == nil, true)
+	requireEqual(t, *notice.TurnID, turnID)
+}
+
+func TestNamesAreTrimmed(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.BranchOut(r.call(), `{"name":"  fix-login "}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	r.requireQueued("fix-login")
+}
+
+func TestMalformedArgumentsAreInvalid(t *testing.T) {
+	tests := []string{`{"name":`, `[]`, `{"name":3}`}
+	for _, args := range tests {
+		t.Run(args, func(t *testing.T) {
+			r := newRig(t)
+			_, err := r.service.BranchOut(r.call(), args)
+			requireKind(t, err, guest.KindInvalid)
+			r.requireNothingQueued()
+		})
+	}
+}
+
+func TestSetBranchNameNeedsAName(t *testing.T) {
+	tests := []string{``, `{}`, `{"name":"  "}`, `{`}
+	for _, args := range tests {
+		t.Run(args, func(t *testing.T) {
+			r := newRig(t)
+			key, _ := r.worktree()
+			_, err := r.service.SetBranchName(r.callAt(key), args)
+			requireKind(t, err, guest.KindInvalid)
+		})
+	}
+}
+
+func TestNameCodec(t *testing.T) {
+	name, err := branchout.DecodeName(`{"name":"  fix-login "}`)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	requireEqual(t, name, "fix-login")
+	for _, raw := range []string{`{"name":`, `[]`, `{"name":3}`} {
+		_, err = branchout.DecodeName(raw)
+		requireKind(t, err, guest.KindInvalid)
 	}
 }

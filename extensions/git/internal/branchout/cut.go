@@ -4,6 +4,9 @@ import (
 	"errors"
 	"fmt"
 
+	branchoutcutting "github.com/char2cs/crowbar/extensions/git/internal/branchout/cutting"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -35,55 +38,55 @@ func (s *Service) Cut(
 	if err != nil {
 		return guest.ActionResult{}, s.fail(c, err)
 	}
-	return noteResult(note)
+	return branchoutcutting.NoteResult(note)
 }
 
 func (s *Service) prepare(
 	call guest.Call,
 	raw string,
 ) (
-	c cutting,
+	c branchoutcutting.Cutting,
 	err error,
 ) {
-	values, err := decodeCutValues(raw)
+	values, err := branchoutcutting.DecodeCutValues(raw)
 	if err != nil {
-		return cutting{}, err
+		return branchoutcutting.Cutting{}, err
 	}
 	if values.Branch == "" {
-		return cutting{}, guest.Invalid(noBranch)
+		return branchoutcutting.Cutting{}, guest.Invalid(noBranch)
 	}
 	if call.CWD == "" {
-		return cutting{}, guest.Invalid(noCheckout)
+		return branchoutcutting.Cutting{}, guest.Invalid(noCheckout)
 	}
 	if ownedKey(call) == "" {
-		return cutting{}, guest.Invalid(noParent)
+		return branchoutcutting.Cutting{}, guest.Invalid(noParent)
 	}
 	thread, err := s.deps.Threads.Get(call.ThreadID)
 	if err != nil {
-		return cutting{}, fmt.Errorf("branchout: read thread: %w", err)
+		return branchoutcutting.Cutting{}, fmt.Errorf("branchout: read thread: %w", err)
 	}
 	target, found := s.deps.Keys.Parse(thread.PendingMove)
-	if !found || target.Kind != KindWorktree {
-		return cutting{}, guest.Invalid(noPending)
+	if !found || target.Kind != owner.KindWorktree {
+		return branchoutcutting.Cutting{}, guest.Invalid(noPending)
 	}
-	return cutting{
-		space:  call.SpaceID,
-		thread: call.ThreadID,
-		turn:   thread.LastTurn,
-		cwd:    call.CWD,
-		branch: values.Branch,
-		key:    thread.PendingMove,
-		path:   target.Path,
-		root:   target.Root,
-		parent: ownedKey(call),
+	return branchoutcutting.Cutting{
+		Space:  call.SpaceID,
+		Thread: call.ThreadID,
+		Turn:   thread.LastTurn,
+		Cwd:    call.CWD,
+		Branch: values.Branch,
+		Key:    thread.PendingMove,
+		Path:   target.Path,
+		Root:   target.Root,
+		Parent: ownedKey(call),
 	}, nil
 }
 
-func (s *Service) run(c cutting) (
+func (s *Service) run(c branchoutcutting.Cutting) (
 	note string,
 	err error,
 ) {
-	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &c.key, &c.thread)
+	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &c.Key, &c.Thread)
 	if err != nil {
 		return "", fmt.Errorf("branchout: start operation: %w", err)
 	}
@@ -93,40 +96,40 @@ func (s *Service) run(c cutting) (
 		return "", err
 	}
 	s.warn(operation.Succeed())
-	return fmt.Sprintf(noteTemplate, c.branch, sha), nil
+	return fmt.Sprintf(noteTemplate, c.Branch, sha), nil
 }
 
-func (s *Service) build(c cutting) (
+func (s *Service) build(c branchoutcutting.Cutting) (
 	sha string,
 	err error,
 ) {
-	sha, err = s.deps.Worktrees.AddBranch(c.cwd, c.path, c.branch, headRev)
+	sha, err = s.deps.Worktrees.AddBranch(c.Cwd, c.Path, c.Branch, headRev)
 	if err != nil {
 		return "", fmt.Errorf("branchout: add worktree: %w", err)
 	}
 	if err = s.publish(c); err != nil {
-		s.deps.Worktrees.Remove(c.root, c.path)
+		s.deps.Worktrees.Remove(c.Root, c.Path)
 		return "", err
 	}
 	return sha, nil
 }
 
-func (s *Service) publish(c cutting) error {
-	if err := s.deps.Folders.Upsert(c.space, c.spec()); err != nil {
+func (s *Service) publish(c branchoutcutting.Cutting) error {
+	if err := s.deps.Folders.Upsert(c.Space, c.Spec()); err != nil {
 		return fmt.Errorf("branchout: upsert folder: %w", err)
 	}
-	if err := s.deps.Notices.Set(c.thread, arrived(c.branch, c.path, c.turn)); err != nil {
-		s.warn(s.deps.Folders.Remove(c.space, c.key))
+	if err := s.deps.Notices.Set(c.Thread, notice.Arrived(c.Branch, c.Path, c.Turn)); err != nil {
+		s.warn(s.deps.Folders.Remove(c.Space, c.Key))
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
 	return nil
 }
 
 func (s *Service) fail(
-	c cutting,
+	c branchoutcutting.Cutting,
 	cause error,
 ) error {
-	s.warn(s.deps.Notices.Set(c.thread, failed(c.branch, cause.Error(), c.turn)))
+	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(c.Branch, cause.Error(), c.Turn)))
 	var denied guest.Error
 	if errors.As(cause, &denied) && denied.Kind == guest.KindNeedsApproval {
 		return denied
@@ -139,4 +142,18 @@ func (s *Service) warn(err error) {
 		return
 	}
 	s.deps.Logger.Warn("branchout: " + err.Error())
+}
+
+func (s *Service) Retry(
+	call guest.Call,
+	raw string,
+) (
+	result guest.ActionResult,
+	err error,
+) {
+	values, err := branchoutcutting.DecodeCutValues(raw)
+	if err != nil {
+		return guest.ActionResult{}, err
+	}
+	return guest.ActionResult{}, s.schedule(call, values.Branch)
 }

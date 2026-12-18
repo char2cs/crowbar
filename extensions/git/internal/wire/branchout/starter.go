@@ -1,6 +1,8 @@
 package branchout
 
-import "github.com/char2cs/crowbar/extensions/git/internal/branchout"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
+)
 
 type starter struct {
 	operations Operations
@@ -12,7 +14,7 @@ func (s starter) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation branchout.Operation,
+	operation work.Operation,
 	err error,
 ) {
 	host, err := s.operations.Start(kind, label, folder, thread)

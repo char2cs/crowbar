@@ -1,18 +1,20 @@
 package branchout
 
-import "github.com/char2cs/crowbar/extensions/git/internal/branchout"
+import (
+	branchoutthread "github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
+)
 
 type threadView struct {
 	threads Threads
 }
 
 func (v threadView) Get(id string) (
-	thread branchout.Thread,
+	thread branchoutthread.Thread,
 	err error,
 ) {
 	host, err := v.threads.Get(id)
 	if err != nil {
-		return branchout.Thread{}, err
+		return branchoutthread.Thread{}, err
 	}
 	if host.LastTurn != nil {
 		thread.LastTurn = host.LastTurn.ID

@@ -3,6 +3,8 @@ package branchout
 import (
 	"fmt"
 
+	branchoutnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -17,7 +19,7 @@ func (s *Service) Changed(
 	if err != nil {
 		return fmt.Errorf("branchout: read notice: %w", err)
 	}
-	if !found || notice.Text != textBecoming {
+	if !found || notice.Text != branchoutnotice.TextBecoming {
 		return nil
 	}
 	thread, err := s.deps.Threads.Get(call.ThreadID)
@@ -34,11 +36,26 @@ func (s *Service) Changed(
 }
 
 func settled(
-	notice Notice,
-	thread Thread,
-) Notice {
+	notice branchoutnotice.Notice,
+	thread thread.Thread,
+) branchoutnotice.Notice {
 	if thread.MoveFailed == "" {
-		return cancelled(notice.TurnID)
+		return branchoutnotice.Cancelled(notice.TurnID)
 	}
-	return failed(branchOf(notice), thread.MoveFailed, notice.TurnID)
+	return branchoutnotice.Failed(branchoutnotice.BranchOf(notice), thread.MoveFailed, notice.TurnID)
+}
+
+const threadChangedEvent = "thread.changed"
+
+func (s *Service) Actions() map[string]guest.ActionFunc {
+	return map[string]guest.ActionFunc{
+		branchoutnotice.CutAction:   s.Cut,
+		branchoutnotice.RetryAction: s.Retry,
+	}
+}
+
+func (s *Service) Events() map[string]guest.EventFunc {
+	return map[string]guest.EventFunc{
+		threadChangedEvent: s.Changed,
+	}
 }
