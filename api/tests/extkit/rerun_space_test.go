@@ -42,11 +42,17 @@ const (
 	stuckDeleteBug  = "stuckdelete"
 	failDeleteBug   = "faildelete"
 	refuseDeleteBug = "refusedelete"
-	staleAction     = "sample.stale"
-	flakyAction     = "sample.flaky"
-	flakyRefusals   = 2
-	envelopeOK      = `{"success":true,"data":`
-	envelopeClose   = `}`
+	closeOpsBug     = "closeops"
+
+	stateAccepted  = "accepted"
+	stateRunning   = "running"
+	stateSucceeded = "succeeded"
+	stateFailed    = "failed"
+	staleAction    = "sample.stale"
+	flakyAction    = "sample.flaky"
+	flakyRefusals  = 2
+	envelopeOK     = `{"success":true,"data":`
+	envelopeClose  = `}`
 )
 
 type fakeFolder struct {
@@ -507,7 +513,7 @@ func (e *fakeEngine) closeSpace(
 	e.world.Deletions = append(e.world.Deletions, deletion)
 	e.commit("")
 	w.WriteHeader(http.StatusAccepted)
-	e.send(w, map[string]any{"operation": map[string]string{"id": deletion, "state": "accepted"}})
+	e.send(w, map[string]any{"operation": map[string]string{"id": deletion, "state": stateAccepted}})
 }
 
 func (e *fakeEngine) operationFrames() (
@@ -515,16 +521,16 @@ func (e *fakeEngine) operationFrames() (
 ) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	final := "succeeded"
+	final := stateSucceeded
 	switch e.bug {
 	case failDeleteBug:
-		final = "failed"
+		final = stateFailed
 	case stuckDeleteBug:
 		final = ""
 	}
 	for _, id := range e.world.Deletions {
 		if e.bug == slowDeleteBug || e.bug == stuckDeleteBug {
-			frames = append(frames, operationFrame(id, "running"))
+			frames = append(frames, operationFrame(id, stateRunning))
 		}
 		if final != "" {
 			frames = append(frames, operationFrame(id, final))

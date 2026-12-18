@@ -21,9 +21,22 @@ func TestRedeliverRetiresTheSpacesItOpened(t *testing.T) {
 	}{
 		{name: "a deletion that succeeds at once", window: caseWindow},
 		{name: "a deletion that runs before it succeeds", bug: slowDeleteBug, window: caseWindow},
-		{name: "a deletion that never settles", bug: stuckDeleteBug, window: 20 * time.Second, wantErr: extkit.ErrEventNotSeen},
-		{name: "a deletion that fails", bug: failDeleteBug, window: caseWindow, wantMessage: "ended failed"},
-		{name: "a deletion the engine refuses", bug: refuseDeleteBug, window: caseWindow, wantMessage: "delete space", wantSpaces: true},
+		{
+			name: "a deletion that never settles", bug: stuckDeleteBug,
+			window: stuckWindow, wantErr: extkit.ErrEventNotSeen,
+		},
+		{
+			name: "a deletion that fails", bug: failDeleteBug,
+			window: caseWindow, wantMessage: "ended failed",
+		},
+		{
+			name: "a deletion the engine refuses", bug: refuseDeleteBug,
+			window: caseWindow, wantMessage: "delete space", wantSpaces: true,
+		},
+		{
+			name: "an operations subscription the engine refuses", bug: closeOpsBug,
+			window: caseWindow, wantErr: extkit.ErrSubscriptionRefused, wantSpaces: false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

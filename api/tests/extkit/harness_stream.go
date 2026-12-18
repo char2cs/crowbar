@@ -83,14 +83,8 @@ func (s *HarnessStream) ReadUntil(
 func (s *HarnessStream) AwaitFrame(
 	ctx context.Context,
 ) error {
-	frame, err := s.NextFrame(ctx)
-	if err != nil {
-		return err
-	}
-	if frame.Is(closedFrame) {
-		return fmt.Errorf("await frame: %w", ErrSubscriptionRefused)
-	}
-	return nil
+	_, err := s.NextFrame(ctx)
+	return err
 }
 
 func (s *HarnessStream) NextFrame(
@@ -109,6 +103,9 @@ func (s *HarnessStream) NextFrame(
 	frame, err = s.next()
 	if err != nil {
 		return HarnessFrame{}, readFailure("any frame", err)
+	}
+	if frame.Is(closedFrame) {
+		return HarnessFrame{}, fmt.Errorf("next frame: %w", ErrSubscriptionRefused)
 	}
 	return frame, nil
 }

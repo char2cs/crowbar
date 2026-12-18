@@ -115,6 +115,10 @@ func (e *fakeEngine) openStream(
 func (e *fakeEngine) streamOperations(
 	conn *websocket.Conn,
 ) {
+	if e.bug == closeOpsBug {
+		_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"t":"closed"}`))
+		return
+	}
 	for _, frame := range e.operationFrames() {
 		if conn.WriteMessage(websocket.TextMessage, []byte(frame)) != nil {
 			return
