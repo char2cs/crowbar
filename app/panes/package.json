@@ -18,7 +18,7 @@
     "doctor": "react-doctor .",
     "knip": "node scripts/check-knip.mjs",
     "lint:baselines": "node scripts/check-eslint-baselines.mjs",
-    "lint:doctor": "react-doctor . -y --blocking warning --no-color"
+    "lint:doctor": "REACT_DOCTOR_NO_CACHE=1 react-doctor . -y --blocking warning --no-color"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.37",
