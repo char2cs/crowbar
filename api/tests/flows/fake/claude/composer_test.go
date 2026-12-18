@@ -4,6 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/session"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
@@ -27,7 +30,7 @@ func TestPaintComposer(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var out strings.Builder
-			paintComposer(NewScreen(&out), tc.ghost, tc.draft)
+			terminal.PaintComposer(terminal.NewScreen(&out), tc.ghost, tc.draft)
 			require.Equal(t, tc.want, out.String())
 		})
 	}
@@ -48,7 +51,7 @@ func TestRepaint(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var out strings.Builder
-			repaint(NewScreen(&out), Launch{Session: &Session{drafted: tc.drafted}, Typing: tc.typing})
+			repaint(terminal.NewScreen(&out), Launch{Session: &session.Session{Drafted: tc.drafted}, Typing: tc.typing})
 			require.Equal(t, tc.want, out.String())
 		})
 	}
