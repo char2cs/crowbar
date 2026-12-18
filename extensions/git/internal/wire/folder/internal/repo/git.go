@@ -1,4 +1,4 @@
-package folder
+package repo
 
 import (
 	"errors"
@@ -9,7 +9,7 @@ import (
 
 const (
 	opProcess = "process"
-	opFs      = "fs"
+	OpFs      = "fs"
 )
 
 type Git struct {
@@ -27,7 +27,7 @@ func NewGit(
 func (g Git) Verify(dir string) error {
 	result, err := g.runner.Run(dir, "rev-parse", "--git-dir")
 	if err != nil {
-		return denial(err, opProcess)
+		return Denial(err, opProcess)
 	}
 	if result.ExitCode != 0 {
 		return folder.NotRepositoryError{Dir: dir}
@@ -41,7 +41,7 @@ func (g Git) Worktrees(repo string) (
 ) {
 	entries, err := g.lister.List(repo)
 	if err != nil {
-		return nil, denial(err, opProcess)
+		return nil, Denial(err, opProcess)
 	}
 	worktrees = make([]folder.Worktree, 0, len(entries))
 	for _, entry := range entries {
@@ -50,7 +50,7 @@ func (g Git) Worktrees(repo string) (
 	return worktrees, nil
 }
 
-func denial(
+func Denial(
 	err error,
 	op string,
 ) error {

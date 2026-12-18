@@ -1,4 +1,4 @@
-package folder
+package store
 
 type Remover interface {
 	Remove(

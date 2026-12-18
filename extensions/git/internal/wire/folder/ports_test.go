@@ -29,16 +29,19 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	decorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/refresh"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 	ignorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 	lockwire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 var (
-	_ wire.Index    = (*hostfolder.Port)(nil)
-	_ wire.Upserter = (*hostfolder.Port)(nil)
-	_ wire.Remover  = (*hostfolder.Port)(nil)
-	_ wire.Pusher   = (*hostfolder.Port)(nil)
+	_ store.Index      = (*hostfolder.Port)(nil)
+	_ store.Upserter   = (*hostfolder.Port)(nil)
+	_ store.Remover    = (*hostfolder.Port)(nil)
+	_ exclusion.Pusher = (*hostfolder.Port)(nil)
 )
 
 type removal struct {
@@ -292,7 +295,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		threads:  map[string][]hostthread.Thread{treeKey: {{ID: "t1"}}},
 		pull:     &forge.PRInfo{Status: "open"},
 	}
-	refresher := wire.NewRefresher(wire.Refreshing{
+	refresher := wire.NewRefresher(refresh.Refreshing{
 		Index:    source,
 		Lister:   lister{entries: []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
 		Statuses: run,
@@ -353,4 +356,77 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 			t.Errorf("%s = %q found = %v", key, entry.Value, found)
 		}
 	}
+}
+
+type disk struct {
+	content []byte
+	entries []hostfs.Entry
+	failure error
+}
+
+func (d disk) Read(
+	path string,
+	offset uint64,
+	length uint32,
+) (
+	data []byte,
+	err error,
+) {
+	return d.content, d.failure
+}
+
+func (d disk) ReadFile(path string) (
+	content []byte,
+	err error,
+) {
+	return d.content, d.failure
+}
+
+func (d disk) ReadDir(path string) (
+	entries []hostfs.Entry,
+	err error,
+) {
+	return d.entries, d.failure
+}
+
+func (d disk) Stat(path string) (
+	entry cli.Entry,
+	err error,
+) {
+	return cli.Entry{}, d.failure
+}
+
+func (d disk) Remove(path string) error {
+	return d.failure
+}
+
+type runner struct {
+	result  cli.Result
+	failure error
+	dirs    []string
+	args    [][]string
+}
+
+func (r *runner) Run(
+	dir string,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	r.dirs = append(r.dirs, dir)
+	r.args = append(r.args, args)
+	return r.result, r.failure
+}
+
+type lister struct {
+	entries []worktree.Entry
+	failure error
+}
+
+func (l lister) List(repo string) (
+	entries []worktree.Entry,
+	err error,
+) {
+	return l.entries, l.failure
 }

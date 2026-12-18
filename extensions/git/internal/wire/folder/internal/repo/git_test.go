@@ -1,4 +1,4 @@
-package folder_test
+package repo_test
 
 import (
 	"errors"
@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -50,7 +50,7 @@ type verifyCase struct {
 }
 
 func (tc verifyCase) check(t *testing.T) {
-	err := wire.NewGit(tc.run, lister{}).Verify("/r")
+	err := repo.NewGit(tc.run, lister{}).Verify("/r")
 	if !errors.Is(err, tc.want) {
 		t.Fatalf("err = %v, want %v", err, tc.want)
 	}
@@ -80,7 +80,7 @@ type worktreesCase struct {
 }
 
 func (tc worktreesCase) run(t *testing.T) {
-	_, err := wire.NewGit(&runner{}, lister{failure: tc.failure}).Worktrees("/r")
+	_, err := repo.NewGit(&runner{}, lister{failure: tc.failure}).Worktrees("/r")
 	if !errors.Is(err, tc.want) {
 		t.Fatalf("err = %v, want %v", err, tc.want)
 	}
@@ -88,7 +88,7 @@ func (tc worktreesCase) run(t *testing.T) {
 
 func TestGitWorktreesListsPathAndBranch(t *testing.T) {
 	entries := []worktree.Entry{{Path: "/r", Branch: "main", Head: "abc"}, {Path: "/w", Branch: "feat", Prunable: true}}
-	got, err := wire.NewGit(&runner{}, lister{entries: entries}).Worktrees("/r")
+	got, err := repo.NewGit(&runner{}, lister{entries: entries}).Worktrees("/r")
 	want := []folder.Worktree{{Path: "/r", Branch: "main"}, {Path: "/w", Branch: "feat"}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v err=%v, want %+v", got, err, want)
@@ -104,4 +104,8 @@ func TestGitWorktreesClassifyFailures(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func denied(kind guest.ErrorKind) error {
+	return guest.Error{Kind: kind, Message: "no"}
 }

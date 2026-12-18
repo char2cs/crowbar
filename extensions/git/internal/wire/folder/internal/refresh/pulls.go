@@ -1,4 +1,4 @@
-package folder
+package refresh
 
 import "github.com/char2cs/crowbar/extensions/git/internal/forge"
 

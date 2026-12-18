@@ -1,4 +1,4 @@
-package folder
+package store
 
 type Removals struct {
 	remover Remover

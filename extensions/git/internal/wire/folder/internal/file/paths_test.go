@@ -1,4 +1,4 @@
-package folder_test
+package file_test
 
 import (
 	"errors"
@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
 )
 
 type stats struct {
@@ -29,7 +29,7 @@ type existsCase struct {
 }
 
 func (tc existsCase) run(t *testing.T) {
-	exists, err := wire.NewPaths(stats{failure: tc.failure}).Exists("/w")
+	exists, err := file.NewPaths(stats{failure: tc.failure}).Exists("/w")
 	if exists != tc.exists || !errors.Is(err, tc.want) {
 		t.Fatalf("exists = %v err = %v, want %v %v", exists, err, tc.exists, tc.want)
 	}

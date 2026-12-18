@@ -1,9 +1,10 @@
-package folder
+package file
 
 import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/repo"
 )
 
 type Paths struct {
@@ -26,5 +27,5 @@ func (p Paths) Exists(path string) (
 	if errors.As(err, &failure) && failure.Kind == guest.KindNotFound {
 		return false, nil
 	}
-	return false, denial(err, opFs)
+	return false, repo.Denial(err, repo.OpFs)
 }

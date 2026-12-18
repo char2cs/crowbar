@@ -1,4 +1,4 @@
-package folder
+package file
 
 import (
 	"errors"

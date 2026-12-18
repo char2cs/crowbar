@@ -4,13 +4,14 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/repo"
 )
 
 type Locks struct {
-	checker Checker
+	checker repo.Checker
 }
 
-func NewLocks(checker Checker) Locks {
+func NewLocks(checker repo.Checker) Locks {
 	return Locks{checker: checker}
 }
 

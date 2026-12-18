@@ -1,4 +1,4 @@
-package folder
+package store
 
 import hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 

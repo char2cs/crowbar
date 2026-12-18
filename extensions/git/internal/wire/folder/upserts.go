@@ -3,13 +3,14 @@ package folder
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
 
 type Upserts struct {
-	upserter Upserter
+	upserter store.Upserter
 }
 
-func NewUpserts(upserter Upserter) Upserts {
+func NewUpserts(upserter store.Upserter) Upserts {
 	return Upserts{upserter: upserter}
 }
 
