@@ -52,8 +52,8 @@ describe('SortableProviderRow', () => {
     await userEvent.click(screen.getByTestId('provider-toggle-codex'))
     await userEvent.click(screen.getByTestId('provider-tools-toggle-codex'))
 
-    expect(onToggle).toHaveBeenCalledWith('codex', false)
-    expect(onToggleTools).toHaveBeenCalledWith('codex', true)
+    expect(onToggle).toHaveBeenCalledWith({ id: 'codex', enabled: false })
+    expect(onToggleTools).toHaveBeenCalledWith({ id: 'codex', enabled: true })
   })
 
   it('offers a handle to reorder the row', () => {

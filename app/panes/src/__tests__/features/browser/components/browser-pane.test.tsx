@@ -227,14 +227,14 @@ describe('browser pane', () => {
       renderPane(<BrowserPane paneId="p-this" bufferId={id} visible />)
       await user.type(screen.getByRole('textbox', { name: 'Address' }), 'example.com{Enter}')
       expect(api.open).toHaveBeenCalledTimes(1)
-      expect(api.open).toHaveBeenCalledWith(id, 'https://example.com', rect, 1, false)
+      expect(api.open).toHaveBeenCalledWith(id, 'https://example.com', rect, 1, 'visible')
       expect(stored(id)).toMatchObject({ url: 'https://example.com' })
     })
 
     it('opens at mount when the tab already has a url', () => {
       const id = openBrowser('https://a.test')
       renderPane(<BrowserPane paneId="p-this" bufferId={id} visible />)
-      expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', rect, 1, false)
+      expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', rect, 1, 'visible')
     })
 
     it('creates the webview at the configured page zoom', () => {
@@ -243,7 +243,7 @@ describe('browser pane', () => {
       })
       const id = openBrowser('https://a.test')
       renderPane(<BrowserPane paneId="p-this" bufferId={id} visible />)
-      expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', rect, 1.5, false)
+      expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', rect, 1.5, 'visible')
     })
 
     it('searches with the configured engine when the address is not a host', async () => {
@@ -288,7 +288,7 @@ describe('browser pane', () => {
       expect(api.open).not.toHaveBeenCalled()
       expect(api.park).not.toHaveBeenCalled()
       await user.type(screen.getByRole('textbox', { name: 'Address' }), 'example.com{Enter}')
-      expect(api.open).toHaveBeenCalledWith(id, 'https://example.com', rect, 1, false)
+      expect(api.open).toHaveBeenCalledWith(id, 'https://example.com', rect, 1, 'visible')
     })
 
     it.each([
@@ -429,7 +429,7 @@ describe('browser pane', () => {
       const id = openBrowser('https://a.test')
       renderPane(hosted(id, { dropTargeted: false }))
       await vi.waitFor(() =>
-        expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', rect, 1, false),
+        expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', rect, 1, 'visible'),
       )
       expect(api.park).not.toHaveBeenCalled()
     })
