@@ -1,7 +1,7 @@
 import { FontSelector } from '@/features/settings/components/font-selector'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings-control-widths'
-import { useSettingField } from '@/features/settings/hooks/use-setting-field'
+import { useFontSettingField } from '@/features/settings/hooks/use-font-setting-field'
 
 type FontSetting = 'uiFontFamily' | 'headingFontFamily'
 
@@ -16,7 +16,7 @@ export function FontSelectorSettingRow({
   label,
   description,
 }: FontSelectorSettingRowProps) {
-  const field = useSettingField(setting)
+  const { field, resolvedValue, fontOptions } = useFontSettingField(setting)
   return (
     <SettingRow
       label={label}
@@ -26,10 +26,10 @@ export function FontSelectorSettingRow({
       canReset={field.canReset}
     >
       <FontSelector
-        value={field.value}
+        value={resolvedValue}
+        fontOptions={fontOptions}
         onChange={field.set}
         className={SETTINGS_CONTROL_WIDTHS.text}
-        monospaceOnly={false}
       />
     </SettingRow>
   )

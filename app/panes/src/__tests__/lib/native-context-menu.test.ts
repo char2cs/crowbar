@@ -87,6 +87,36 @@ describe('showNativeContextMenu', () => {
     })
   })
 
+  it('keeps item order when earlier items finish building later', async () => {
+    const { MenuItem } = await import('@tauri-apps/api/menu')
+    const original = MenuItem.new.bind(MenuItem)
+    const releases: (() => void)[] = []
+    vi.spyOn(MenuItem, 'new').mockImplementation(async (options) => {
+      await new Promise<void>((resolve) => releases.unshift(resolve))
+      return original(options)
+    })
+    const { Menu } = await import('@tauri-apps/api/menu')
+    const menuNew = vi.spyOn(Menu, 'new')
+    const { showNativeContextMenu } = await import('@/lib/native-context-menu')
+
+    const shown = showNativeContextMenu(
+      [
+        { id: 'first', label: 'First', onClick: () => {} },
+        { id: 'second', label: 'Second', onClick: () => {} },
+      ],
+      { x: 0, y: 0 },
+    )
+    await vi.waitFor(() => expect(releases).toHaveLength(2))
+    releases.forEach((release) => release())
+    await shown
+
+    const built = (await menuNew.mock.results.at(-1)?.value) as FakeResource
+    expect((built.options.items as FakeResource[]).map((e) => e.options.text)).toEqual([
+      'First',
+      'Second',
+    ])
+  })
+
   it('builds nested items as a Submenu whose children are item instances', async () => {
     const onClick = vi.fn()
     const { entries } = await show([

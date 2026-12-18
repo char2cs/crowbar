@@ -1,10 +1,10 @@
-import { useSettingField } from '@/features/settings/hooks/use-setting-field'
+import { useFontSettingField } from '@/features/settings/hooks/use-font-setting-field'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '../settings-control-widths'
 import { FontSelector } from '../font-selector'
 
 export function FontFamilySettingRow() {
-  const field = useSettingField('fontFamily')
+  const { field, resolvedValue, fontOptions } = useFontSettingField('fontFamily')
   return (
     <SettingRow
       label="Editor Font Family"
@@ -13,10 +13,10 @@ export function FontFamilySettingRow() {
       canReset={field.canReset}
     >
       <FontSelector
-        value={field.value}
+        value={resolvedValue}
+        fontOptions={fontOptions}
         onChange={field.set}
         className={SETTINGS_CONTROL_WIDTHS.text}
-        monospaceOnly={true}
       />
     </SettingRow>
   )

@@ -34,7 +34,9 @@ function setPlayState(
   el: HTMLElement | null,
   visible: IntersectionObserverEntry['isIntersecting'],
 ) {
-  if (el) el.style.animationPlayState = visible ? 'running' : 'paused'
+  if (!el) return
+  el.style.animationPlayState = visible ? 'running' : 'paused'
+  el.toggleAttribute('data-running', visible)
 }
 
 function usePauseOffscreen(
@@ -70,7 +72,8 @@ function AnimatedStrip({ strip, stripRef }: SpinnerStripProps) {
     <span
       ref={stripRef}
       aria-hidden="true"
-      className="absolute inset-y-0 left-0 will-change-transform [&>svg]:block [&>svg]:size-full! [&>svg]:mx-0!"
+      data-running=""
+      className="absolute inset-y-0 left-0 data-running:will-change-transform [&>svg]:block [&>svg]:size-full! [&>svg]:mx-0!"
       style={style}
     />
   )

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { selectWorkspaces, useSelect } from '@/core/entities/select'
 import { markEnd, markStart } from '@/lib/perf/instrumentation'
 import { getWorkspaceStore } from '../stores/workspace-store-registry'
@@ -66,7 +66,7 @@ export function WorkspaceHost({
 }: WorkspaceHostProps) {
   const ids = useWorkspaceIdSets(homeWsIds, paneWsIds, viewWsIds)
   const [retainer] = useState(() => new WorkspaceRetainer())
-  const [mountedIds, setMountedIds] = useState<string[]>(EMPTY_WS_IDS)
+  const mountedIds = useSyncExternalStore(retainer.subscribe, retainer.mountedIds)
   retainer.observe({
     active: activeWsId,
     existing: ids.existing,
@@ -76,12 +76,12 @@ export function WorkspaceHost({
 
   useWorkspaceSwitchSpan(activeWsId, retainer)
   useLayoutEffect(() => {
-    setMountedIds(retainer.reconcile())
+    retainer.reconcile()
   }, [retainer, activeWsId, ids.existing, ids.paneKey, ids.viewKey])
   useEffect(
     () =>
       subscribeWorkspaceEviction((wsId) => {
-        if (retainer.evictRequested(wsId)) setMountedIds(retainer.reconcile())
+        if (retainer.evictRequested(wsId)) retainer.reconcile()
       }),
     [retainer],
   )

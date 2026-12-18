@@ -38,13 +38,27 @@ type EquationPreviewProps = {
   katexRef: React.RefObject<HTMLDivElement | null>
 }
 
-function equationTrigger({ isEmpty, selected }: { isEmpty: boolean; selected: boolean }) {
+function equationTrigger({
+  isEmpty,
+  selected,
+  texExpression,
+}: {
+  isEmpty: boolean
+  selected: boolean
+  texExpression: string
+}) {
   const className = cn(
     'group flex cursor-pointer select-none items-center justify-center rounded-sm hover:bg-primary/10 data-[selected=true]:bg-primary/10',
     isEmpty ? 'bg-muted p-3 pr-9' : 'px-2 py-1',
   )
   return (
-    <div className={className} data-selected={selected} contentEditable={false} role="button" />
+    <div
+      className={className}
+      data-selected={selected}
+      contentEditable={false}
+      role="button"
+      aria-label={isEmpty ? 'Add a Tex equation' : `Equation ${texExpression}`}
+    />
   )
 }
 
@@ -53,7 +67,7 @@ export function EquationElement(props: EquationElementProps) {
   const [open, setOpen] = React.useState(selected)
   const katexRef = React.useRef<HTMLDivElement | null>(null)
   const isEmpty = props.element.texExpression.length === 0
-  const trigger = equationTrigger({ isEmpty, selected })
+  const trigger = equationTrigger({ isEmpty, selected, texExpression: props.element.texExpression })
 
   useEquationElement({ element: props.element, katexRef, options: EQUATION_KATEX_OPTIONS })
 

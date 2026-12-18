@@ -89,7 +89,7 @@ function useFirstItemActive(store: ReturnType<typeof useComboboxStore>) {
   const items = store.useState('items')
 
   React.useEffect(() => {
-    if (!store.getState().activeId) store.setActiveId(store.first())
+    if (!store.getState().activeId) store.setState('activeId', store.first())
   }, [items, store])
 
   return items

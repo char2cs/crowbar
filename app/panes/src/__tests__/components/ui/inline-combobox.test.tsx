@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import type { PlateElementProps } from 'platejs/react'
@@ -66,6 +66,19 @@ it('lists every item before anything is typed', () => {
     'Heading',
     'Table',
   ])
+})
+
+it('activates the first item once the items are listed', async () => {
+  renderCombobox()
+  await waitFor(() =>
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute('data-active-item', 'true'),
+  )
+})
+
+it('moves the active item to the first match when the search narrows the items', async () => {
+  renderCombobox()
+  await search('tab')
+  expect(screen.getByRole('option', { name: 'Table' })).toHaveAttribute('data-active-item', 'true')
 })
 
 it('narrows the items to the typed search', async () => {

@@ -58,11 +58,8 @@ function createEntry(build: MenuBuild, item: ContextMenuItem): Promise<NativeMen
   return toMenuItem(build, item)
 }
 
-async function toEntries(build: MenuBuild, items: ContextMenuItem[]): Promise<NativeMenuEntry[]> {
-  return items.reduce<Promise<NativeMenuEntry[]>>(
-    async (previous, item) => [...(await previous), await toEntry(build, item)],
-    Promise.resolve([]),
-  )
+function toEntries(build: MenuBuild, items: ContextMenuItem[]): Promise<NativeMenuEntry[]> {
+  return Promise.all(items.map((item) => toEntry(build, item)))
 }
 
 async function closeAll(owned: Closable[]): Promise<void> {
