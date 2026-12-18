@@ -5,7 +5,8 @@ import { useSettingsStore } from '@/features/settings/store'
 
 type FontSetting = 'fontFamily' | 'uiFontFamily' | 'headingFontFamily'
 
-export function useFontSettingField(setting: FontSetting, monospaceOnly: boolean) {
+export function useFontSettingField(setting: FontSetting) {
+  const monospaceOnly = setting === 'fontFamily'
   const field = useSettingField(setting)
   const { resolvedValue, fontOptions } = useFontSelection(field.value, { monospaceOnly })
   const { value } = field

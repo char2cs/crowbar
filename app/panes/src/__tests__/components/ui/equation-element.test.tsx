@@ -27,6 +27,15 @@ describe('EquationElement', () => {
     expect(screen.queryByText('Add a Tex equation') !== null).toBe(!typeset)
   })
 
+  it.each([
+    { tex: 'x^2', name: 'Equation x^2' },
+    { tex: '', name: 'Add a Tex equation' },
+  ])('names the trigger "$name"', ({ tex, name }) => {
+    renderEquation(tex)
+
+    expect(screen.getByRole('button', { name })).toBeInTheDocument()
+  })
+
   it('opens an editor for the expression when clicked', async () => {
     renderEquation('x^2')
 

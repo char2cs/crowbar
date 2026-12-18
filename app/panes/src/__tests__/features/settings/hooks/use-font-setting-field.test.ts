@@ -16,13 +16,13 @@ describe('useFontSettingField', () => {
       }),
     )
 
-    renderHook(() => useFontSettingField('fontFamily', true))
+    renderHook(() => useFontSettingField('fontFamily'))
 
     expect(useSettingsStore.getState().settings.fontFamily).toBe('Geist Mono Variable')
   })
 
   it('leaves an available font alone', () => {
-    const { result } = renderHook(() => useFontSettingField('uiFontFamily', false))
+    const { result } = renderHook(() => useFontSettingField('uiFontFamily'))
 
     expect(result.current.resolvedValue).toBe(useSettingsStore.getState().settings.uiFontFamily)
   })

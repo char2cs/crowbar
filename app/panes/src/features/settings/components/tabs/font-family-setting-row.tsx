@@ -4,7 +4,7 @@ import { SETTINGS_CONTROL_WIDTHS } from '../settings-control-widths'
 import { FontSelector } from '../font-selector'
 
 export function FontFamilySettingRow() {
-  const { field, resolvedValue, fontOptions } = useFontSettingField('fontFamily', true)
+  const { field, resolvedValue, fontOptions } = useFontSettingField('fontFamily')
   return (
     <SettingRow
       label="Editor Font Family"

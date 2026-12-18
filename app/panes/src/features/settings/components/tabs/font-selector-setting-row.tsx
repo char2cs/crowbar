@@ -16,7 +16,7 @@ export function FontSelectorSettingRow({
   label,
   description,
 }: FontSelectorSettingRowProps) {
-  const { field, resolvedValue, fontOptions } = useFontSettingField(setting, false)
+  const { field, resolvedValue, fontOptions } = useFontSettingField(setting)
   return (
     <SettingRow
       label={label}
