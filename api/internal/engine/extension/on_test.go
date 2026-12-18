@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -20,9 +21,9 @@ func TestOn(t *testing.T) {
 	) {
 		t.Helper()
 		r.guest.failure = &runtime.CrashError{Action: "action", Cause: errors.New("trap")}
-		require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
 		r.guest.failure = nil
-		r.clock.advance(model.CrashBackoffThird)
+		r.clock.advance(ceiling.CrashBackoffThird)
 	}
 	tests := []struct {
 		name string
@@ -64,7 +65,7 @@ func TestOn(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			for range model.CrashLimit {
+			for range ceiling.CrashLimit {
 				crash(t, r)
 			}
 		}, false},
@@ -74,7 +75,7 @@ func TestOn(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			for range model.CrashLimit {
+			for range ceiling.CrashLimit {
 				crash(t, r)
 			}
 			r.ext.Restart(demoID)

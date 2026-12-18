@@ -1,0 +1,25 @@
+package folderport
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+type Creations interface {
+	CreatedThread(
+		ctx context.Context,
+		id domain.ThreadID,
+	) bool
+
+	CreatedFolder(
+		ctx context.Context,
+		key model.FolderKey,
+	) bool
+
+	RecordFolder(
+		ctx context.Context,
+		key model.FolderKey,
+	)
+}

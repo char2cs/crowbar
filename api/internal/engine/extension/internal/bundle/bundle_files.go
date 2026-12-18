@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -32,7 +32,7 @@ func (v *bundleVersions) File(
 	err error,
 ) {
 	if !relativeUIPath(name) {
-		return nil, model.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
+		return nil, fault.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
 	}
 	version, err := v.Current(id)
 	if err != nil {
@@ -50,7 +50,7 @@ func (v *bundleVersions) fileAt(
 	err error,
 ) {
 	if !relativeUIPath(name) {
-		return nil, model.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
+		return nil, fault.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
 	}
 	root, err := os.OpenRoot(v.versionDir(id, version))
 	if err != nil {
@@ -59,7 +59,7 @@ func (v *bundleVersions) fileAt(
 	data, err = root.ReadFile(filepath.FromSlash(name))
 	err = errors.Join(err, root.Close())
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, model.NotFound{What: fmt.Sprintf(whatFile, name)}
+		return nil, fault.NotFound{What: fmt.Sprintf(whatFile, name)}
 	}
 	return data, err
 }

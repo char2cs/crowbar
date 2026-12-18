@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -44,7 +44,7 @@ func TestFailCallEndsTheTracedCallWithTheReason(t *testing.T) {
 	require.NoError(t, r.pool.FailCall(context.Background(), trace, "needs approval"))
 
 	got := <-done
-	require.ErrorIs(t, got.err, model.ErrFailed)
+	require.ErrorIs(t, got.err, fault.ErrFailed)
 	require.ErrorContains(t, got.err, "needs approval")
 }
 
@@ -57,7 +57,7 @@ func TestFailCallLeavesOtherTracesRunning(t *testing.T) {
 
 	require.NoError(t, r.pool.FailCall(context.Background(), trace, "denied"))
 
-	require.ErrorIs(t, (<-done).err, model.ErrFailed)
+	require.ErrorIs(t, (<-done).err, fault.ErrFailed)
 	finish(t, otherRec, other)
 }
 
@@ -66,7 +66,7 @@ func TestFailCallNeverCalledTrace(t *testing.T) {
 
 	err := r.pool.FailCall(context.Background(), trace, "late")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestFailCallFinishedTrace(t *testing.T) {
@@ -75,5 +75,5 @@ func TestFailCallFinishedTrace(t *testing.T) {
 
 	err := r.pool.FailCall(context.Background(), trace, "late")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }

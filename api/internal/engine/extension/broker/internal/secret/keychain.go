@@ -9,7 +9,8 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 const (
@@ -39,7 +40,7 @@ func (k *Keychain) Get(
 		return "", false, err
 	}
 	value, err = k.backend.Get(key)
-	if errors.Is(err, model.ErrSecretMissing) {
+	if errors.Is(err, rejection.ErrSecretMissing) {
 		return "", false, nil
 	}
 	if err != nil {
@@ -76,7 +77,7 @@ func (k *Keychain) Delete(
 	k.guard.Lock()
 	defer k.guard.Unlock()
 	err = k.backend.Delete(key)
-	if err != nil && !errors.Is(err, model.ErrSecretMissing) {
+	if err != nil && !errors.Is(err, rejection.ErrSecretMissing) {
 		return translate("delete", err)
 	}
 	return k.forget(extension, name)
@@ -90,7 +91,7 @@ func itemKey(
 	err error,
 ) {
 	if !validName(name) {
-		return "", model.Invalid{Reason: invalidNameReason}
+		return "", fault.Invalid{Reason: invalidNameReason}
 	}
 	key = keyPrefix + extension + keySeparator + name
 	return key, nil
@@ -118,8 +119,8 @@ func translate(
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, model.ErrNoKeychain) {
-		return model.Unavailable{Reason: noKeychainMessage}
+	if errors.Is(err, rejection.ErrNoKeychain) {
+		return fault.Unavailable{Reason: noKeychainMessage}
 	}
 	return fmt.Errorf("secret: %s: %w", operation, err)
 }
@@ -130,7 +131,7 @@ func (k *Keychain) Purge(
 	k.guard.Lock()
 	defer k.guard.Unlock()
 	names, err := k.names(extension)
-	if errors.Is(err, model.ErrUnavailable) {
+	if errors.Is(err, fault.ErrUnavailable) {
 		return nil
 	}
 	if err != nil {
@@ -148,7 +149,7 @@ func (k *Keychain) discard(
 	key string,
 ) error {
 	err := k.backend.Delete(key)
-	if errors.Is(err, model.ErrSecretMissing) {
+	if errors.Is(err, rejection.ErrSecretMissing) {
 		return nil
 	}
 	return translate("purge", err)
@@ -184,7 +185,7 @@ func (k *Keychain) names(
 	err error,
 ) {
 	raw, err := k.backend.Get(indexKey(extension))
-	if errors.Is(err, model.ErrSecretMissing) {
+	if errors.Is(err, rejection.ErrSecretMissing) {
 		return nil, nil
 	}
 	if err != nil {

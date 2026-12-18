@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -26,7 +26,7 @@ func TestCallRejectsUnknownLane(t *testing.T) {
 
 			_, err := r.pool.Call(context.Background(), tt.lane, actionExport)
 
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 			require.Zero(t, r.opener.opened())
 		})
 	}

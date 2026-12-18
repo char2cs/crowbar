@@ -2,7 +2,8 @@ package schedule
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func (t *Timers) Register(
@@ -10,8 +11,8 @@ func (t *Timers) Register(
 	entries []Entry,
 ) error {
 	for _, entry := range entries {
-		if entry.Every < model.MinScheduleInterval {
-			return model.Invalid{Reason: "schedule " + entry.ID + " fires more than once a minute"}
+		if entry.Every < ceiling.MinScheduleInterval {
+			return fault.Invalid{Reason: "schedule " + entry.ID + " fires more than once a minute"}
 		}
 	}
 	t.mu.Lock()

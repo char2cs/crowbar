@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type Record struct {
@@ -83,7 +83,7 @@ func (r *Record) Move(
 	to State,
 ) error {
 	if !slices.Contains(r.State.allowedNext(), to) {
-		return model.Invalid{Reason: "state " + string(r.State) + " does not lead to " + string(to)}
+		return fault.Invalid{Reason: "state " + string(r.State) + " does not lead to " + string(to)}
 	}
 	r.State = to
 	r.Reason = ""
@@ -113,7 +113,7 @@ func (r *Record) Upgrade(
 
 func (r *Record) Accept() error {
 	if r.Staged == nil {
-		return model.Invalid{Reason: "no staged update"}
+		return fault.Invalid{Reason: "no staged update"}
 	}
 	r.swapTo(*r.Staged)
 	return nil
@@ -121,7 +121,7 @@ func (r *Record) Accept() error {
 
 func (r *Record) Rollback() error {
 	if r.Previous == nil {
-		return model.Invalid{Reason: "no previous version"}
+		return fault.Invalid{Reason: "no previous version"}
 	}
 	r.Current = *r.Previous
 	r.Previous = nil
@@ -173,7 +173,7 @@ func (r *Record) requireUpdate(
 		return err
 	}
 	if outcome != OutcomeUpdate {
-		return model.Invalid{Reason: "offered release is not an update"}
+		return fault.Invalid{Reason: "offered release is not an update"}
 	}
 	return nil
 }

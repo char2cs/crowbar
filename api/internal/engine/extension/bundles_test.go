@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 var _ extui.Bundles = (*extension.Extension)(nil)
@@ -33,7 +33,7 @@ func TestBundlesOpenRefusesAnEscapingPath(t *testing.T) {
 
 	_, err := r.ext.Open(demoID, "../crowbar.extension.yaml")
 
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 }
 
 func TestBundlesUIDigest(t *testing.T) {

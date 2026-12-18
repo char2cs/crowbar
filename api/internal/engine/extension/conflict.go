@@ -1,5 +1,7 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+)
 
-type Conflict = model.Conflict
+type Conflict = fault.Conflict

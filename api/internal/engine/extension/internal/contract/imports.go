@@ -2,6 +2,31 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/boundary"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/callhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/constrainthost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/consumerhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/decorationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/eventhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/filesystemhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/networkhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/operationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/processhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/randomhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/secrethost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/settinghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/spacehost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/threadhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/threadhost/threadport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/wallclockhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -11,37 +36,37 @@ func (c *Contract) Imports(
 ) (
 	host runtime.Host,
 ) {
-	gate := NewProcessGate(owner, ports.Grants, ports.Leases)
-	roots := NewProcessRoots(owner, ports.Allocations)
-	states := NewCallStates()
-	interop := NewInterop(c, ports.Directory, ports.Grants, ports.Providers)
+	gate := gate.New(owner, ports.Grants, ports.Leases)
+	roots := boundary.New(owner, ports.Allocations)
+	states := callstate.NewStates()
+	interop := interop.New(c, ports.Directory, ports.Grants, ports.Providers)
 	return runtime.Host{
-		WallClock:   NewWallClockImport(c.clock),
-		Random:      NewRandomImport(ports.Random),
-		Calls:       NewCalls(owner, ports.Opener, ports.Settler),
-		Constraints: NewConstraints(owner, constraintPorts(ports)),
-		Decorations: NewDecorations(owner, decorationPorts(ports)),
-		Events:      NewEvents(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, c.clock),
-		Folders:     NewFolders(owner, folderPorts(ports, states)),
-		Fs:          NewFsimport(gate, roots, ports.Broker),
-		Interop:     NewInteropImport(owner, interop, states),
-		Log:         NewLog(owner, ports.Logger, c.clock, ports.Status),
-		Migration:   NewMigration(owner, ports.Handoff),
-		Net:         NewNetimport(owner, gate, ports.Hosts, ports.Broker),
-		Operations:  NewOperations(owner, operationPorts(ports, states)),
-		Process:     NewProcessImport(owner, gate, roots, ports.Templates, ports.Broker),
-		Secret:      NewSecretimport(owner, gate, ports.Broker),
-		Settings:    NewSettings(owner, ports.Settings),
-		Spaces:      NewSpaces(ports.Folders.Spaces),
-		Storage:     NewStorage(owner, ports.Storage),
-		Threads:     NewThreads(owner, gate, threadPorts(ports, states)),
+		WallClock:   wallclockhost.New(c.clock),
+		Random:      randomhost.New(ports.Random),
+		Calls:       callhost.New(owner, ports.Opener, ports.Settler),
+		Constraints: constrainthost.New(owner, constraintPorts(ports)),
+		Decorations: decorationhost.New(owner, decorationPorts(ports)),
+		Events:      eventhost.New(owner, ports.Schemas, ports.Emitter, ports.EmitAtomic, c.clock),
+		Folders:     folderhost.New(owner, folderPorts(ports, states)),
+		Fs:          filesystemhost.New(gate, roots, ports.Broker),
+		Interop:     consumerhost.New(owner, interop, states),
+		Log:         loghost.New(owner, ports.Logger, c.clock, ports.Status),
+		Migration:   migrationhost.New(owner, ports.Handoff),
+		Net:         networkhost.New(owner, gate, ports.Hosts, ports.Broker),
+		Operations:  operationhost.New(owner, operationPorts(ports, states)),
+		Process:     processhost.New(owner, gate, roots, ports.Templates, ports.Broker),
+		Secret:      secrethost.New(owner, gate, ports.Broker),
+		Settings:    settinghost.New(owner, ports.Settings),
+		Spaces:      spacehost.New(ports.Folders.Spaces),
+		Storage:     storagehost.New(owner, ports.Storage),
+		Threads:     threadhost.New(owner, gate, threadPorts(ports, states)),
 	}
 }
 
 func constraintPorts(
 	ports ImportPorts,
 ) (
-	wired ConstraintsPorts,
+	wired constrainthost.Ports,
 ) {
 	wired = ports.Constraints
 	wired.Folders = ports.Folders.Lister
@@ -51,7 +76,7 @@ func constraintPorts(
 func decorationPorts(
 	ports ImportPorts,
 ) (
-	wired DecorationsPorts,
+	wired decorationhost.Ports,
 ) {
 	wired = ports.Decorations
 	wired.Folders = ports.Folders.Lister
@@ -60,9 +85,9 @@ func decorationPorts(
 
 func folderPorts(
 	ports ImportPorts,
-	states *CallStates,
+	states *callstate.States,
 ) (
-	wired FoldersPorts,
+	wired folderport.Ports,
 ) {
 	wired = ports.Folders
 	wired.Call = states
@@ -72,9 +97,9 @@ func folderPorts(
 
 func operationPorts(
 	ports ImportPorts,
-	states *CallStates,
+	states *callstate.States,
 ) (
-	wired OperationsPorts,
+	wired operationhost.Ports,
 ) {
 	wired = ports.Operations
 	wired.Call = states
@@ -83,9 +108,9 @@ func operationPorts(
 
 func threadPorts(
 	ports ImportPorts,
-	states *CallStates,
+	states *callstate.States,
 ) (
-	wired ThreadsPorts,
+	wired threadport.Ports,
 ) {
 	wired = ports.Threads
 	wired.Lister = ports.Folders.Lister
@@ -93,6 +118,6 @@ func threadPorts(
 	wired.Mover = ports.Folders.Mover
 	wired.Call = states
 	wired.Creations = states
-	wired.Handoffs = NewHandoffNames(ports.Handoff)
+	wired.Handoffs = migrationhost.NewHandoffNames(ports.Handoff)
 	return wired
 }

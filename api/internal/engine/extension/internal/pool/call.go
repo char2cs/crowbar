@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -80,7 +80,7 @@ func failedByTrace(
 	if err == nil {
 		return nil
 	}
-	var failed model.Failed
+	var failed fault.Failed
 	if cause := context.Cause(ctx); errors.As(cause, &failed) {
 		return errors.Join(err, cause)
 	}

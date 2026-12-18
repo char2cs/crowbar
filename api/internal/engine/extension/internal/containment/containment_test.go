@@ -11,7 +11,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -150,7 +151,7 @@ func TestRunRecoversPanicsAsCrashes(t *testing.T) {
 
 			err := run(c, git, tt.invoke)
 
-			require.ErrorIs(t, err, model.ErrFailed)
+			require.ErrorIs(t, err, fault.ErrFailed)
 			require.Equal(t, uint64(1), c.Status(git).Counters.Crashes)
 			require.Equal(t, containment.CrashStateBackoff, c.Status(git).State)
 		})
@@ -163,10 +164,10 @@ func TestRunRefusesCallsWhileBackingOff(t *testing.T) {
 
 	err := run(c, git, succeed)
 
-	require.ErrorIs(t, err, model.ErrUnavailable)
+	require.ErrorIs(t, err, fault.ErrUnavailable)
 	require.Equal(t, uint64(1), c.Status(git).Counters.Calls)
 
-	clock.advance(model.CrashBackoffFirst)
+	clock.advance(ceiling.CrashBackoffFirst)
 	require.NoError(t, run(c, git, succeed))
 	require.Equal(t, containment.CrashStateHealthy, c.Status(git).State)
 }
@@ -181,12 +182,12 @@ func TestCrashesAreIsolatedPerExtension(t *testing.T) {
 
 func TestRestartLeavesCrashed(t *testing.T) {
 	c, clock := newFixture()
-	for _, wait := range []time.Duration{model.CrashBackoffFirst, model.CrashBackoffSecond, 0} {
+	for _, wait := range []time.Duration{ceiling.CrashBackoffFirst, ceiling.CrashBackoffSecond, 0} {
 		require.Error(t, run(c, git, trap))
 		clock.advance(wait)
 	}
 	require.Equal(t, containment.CrashStateCrashed, c.Status(git).State)
-	require.ErrorIs(t, run(c, git, succeed), model.ErrUnavailable)
+	require.ErrorIs(t, run(c, git, succeed), fault.ErrUnavailable)
 
 	c.Restart(git)
 

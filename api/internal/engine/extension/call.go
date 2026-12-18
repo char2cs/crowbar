@@ -8,8 +8,9 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/export"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -162,7 +163,7 @@ func (e *Extension) settleTool(
 	case runtime.ToolOutcomePending:
 		return e.awaitTool(ctx, settled.Value)
 	}
-	return result, model.Failed{Reason: unexpectedTool}
+	return result, fault.Failed{Reason: unexpectedTool}
 }
 
 func (e *Extension) awaitTool(
@@ -188,7 +189,7 @@ func (e *Extension) exports(
 	delivery route,
 	run runner,
 ) (
-	exports *contract.Exports,
+	exports *export.Exports,
 	err error,
 ) {
 	started, err := e.host(ctx, id)

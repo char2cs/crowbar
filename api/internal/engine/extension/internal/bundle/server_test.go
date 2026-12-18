@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func serving(
@@ -60,14 +60,14 @@ func TestServer_OpenRefusals(t *testing.T) {
 		rel     string
 		wantErr error
 	}{
-		{name: "traversal", rel: "../extension.wasm", wantErr: model.ErrInvalid},
-		{name: "deep traversal", rel: "assets/../../extension.wasm", wantErr: model.ErrInvalid},
-		{name: "absolute", rel: "/index.html", wantErr: model.ErrInvalid},
-		{name: "backslash", rel: `assets\app.js`, wantErr: model.ErrInvalid},
-		{name: "empty", rel: "", wantErr: model.ErrInvalid},
-		{name: "dot", rel: ".", wantErr: model.ErrInvalid},
-		{name: "missing", rel: "nope.html", wantErr: model.ErrNotFound},
-		{name: "directory", rel: "assets", wantErr: model.ErrNotFound},
+		{name: "traversal", rel: "../extension.wasm", wantErr: fault.ErrInvalid},
+		{name: "deep traversal", rel: "assets/../../extension.wasm", wantErr: fault.ErrInvalid},
+		{name: "absolute", rel: "/index.html", wantErr: fault.ErrInvalid},
+		{name: "backslash", rel: `assets\app.js`, wantErr: fault.ErrInvalid},
+		{name: "empty", rel: "", wantErr: fault.ErrInvalid},
+		{name: "dot", rel: ".", wantErr: fault.ErrInvalid},
+		{name: "missing", rel: "nope.html", wantErr: fault.ErrNotFound},
+		{name: "directory", rel: "assets", wantErr: fault.ErrNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -83,7 +83,7 @@ func TestServer_OpenUnknownExtension(t *testing.T) {
 
 	_, err := server.Open("absent", "index.html")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestServer_OpenServesTheCurrentVersion(t *testing.T) {
@@ -103,7 +103,7 @@ func TestServer_OpenPackageWithoutUI(t *testing.T) {
 	_, openErr := server.Open("demo", "index.html")
 	digest, digestErr := server.UIDigest("demo")
 
-	require.ErrorIs(t, openErr, model.ErrNotFound)
+	require.ErrorIs(t, openErr, fault.ErrNotFound)
 	require.NoError(t, digestErr)
 	require.Empty(t, digest)
 }
@@ -125,5 +125,5 @@ func TestServer_UIDigestUnknownExtension(t *testing.T) {
 
 	_, err := server.UIDigest("absent")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }

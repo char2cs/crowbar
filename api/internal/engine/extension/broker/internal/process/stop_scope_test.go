@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type scopeCase struct {
@@ -50,22 +50,22 @@ func TestDrainScope(t *testing.T) {
 		{
 			name:  "everything",
 			scope: brokermodel.StopScope{},
-			want:  []error{model.ErrCancelled, model.ErrCancelled, model.ErrCancelled},
+			want:  []error{fault.ErrCancelled, fault.ErrCancelled, fault.ErrCancelled},
 		},
 		{
 			name:  "one extension",
 			scope: brokermodel.StopScope{Owner: ownerA},
-			want:  []error{model.ErrCancelled, model.ErrCancelled, context.DeadlineExceeded},
+			want:  []error{fault.ErrCancelled, fault.ErrCancelled, context.DeadlineExceeded},
 		},
 		{
 			name:  "one grant",
 			scope: brokermodel.StopScope{Owner: ownerA, Template: "git"},
-			want:  []error{model.ErrCancelled, context.DeadlineExceeded, context.DeadlineExceeded},
+			want:  []error{fault.ErrCancelled, context.DeadlineExceeded, context.DeadlineExceeded},
 		},
 		{
 			name:  "one template of every extension",
 			scope: brokermodel.StopScope{Template: "git"},
-			want:  []error{model.ErrCancelled, context.DeadlineExceeded, model.ErrCancelled},
+			want:  []error{fault.ErrCancelled, context.DeadlineExceeded, fault.ErrCancelled},
 		},
 	}
 	for _, tt := range tests {

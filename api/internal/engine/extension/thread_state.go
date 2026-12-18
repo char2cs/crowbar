@@ -1,5 +1,7 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
+)
 
-type ThreadState = model.ThreadState
+type ThreadState = threadview.ThreadState

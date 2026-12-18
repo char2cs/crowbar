@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -23,7 +23,7 @@ func (e *Extension) host(
 	err error,
 ) {
 	if e.closed.Load() || !e.enabled(id) {
-		return nil, model.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+		return nil, fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
 	}
 	return e.hosts.ensure(id, func() (
 		*host,

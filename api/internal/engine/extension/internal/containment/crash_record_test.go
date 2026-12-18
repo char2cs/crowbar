@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func crashAt(
@@ -52,8 +52,8 @@ func TestCrashRecordStateTransitions(t *testing.T) {
 		},
 		{
 			name:   "old crash expires",
-			crash:  []time.Duration{0, time.Minute, model.CrashWindow},
-			at:     model.CrashWindow + time.Hour,
+			crash:  []time.Duration{0, time.Minute, ceiling.CrashWindow},
+			at:     ceiling.CrashWindow + time.Hour,
 			expect: containment.CrashStateHealthy,
 		},
 	}
@@ -71,7 +71,7 @@ func TestCrashRecordStateTransitions(t *testing.T) {
 
 func TestCrashRecordRestartClearsHistory(t *testing.T) {
 	c, _ := newFixture()
-	for range model.CrashLimit {
+	for range ceiling.CrashLimit {
 		require.Error(t, run(c, git, trap))
 		c.Restart(git)
 	}

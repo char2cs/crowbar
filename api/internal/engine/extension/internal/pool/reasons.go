@@ -1,7 +1,7 @@
 package pool
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -11,10 +11,10 @@ const (
 	reasonLane   = "lane"
 )
 
-func busy() error { return model.Unavailable{Reason: reasonBusy} }
+func busy() error { return fault.Unavailable{Reason: reasonBusy} }
 
-func memory() error { return model.Unavailable{Reason: reasonMemory} }
+func memory() error { return fault.Unavailable{Reason: reasonMemory} }
 
-func closed() error { return model.Unavailable{Reason: reasonClosed} }
+func closed() error { return fault.Unavailable{Reason: reasonClosed} }
 
-func unknownLane() error { return model.Invalid{Reason: reasonLane} }
+func unknownLane() error { return fault.Invalid{Reason: reasonLane} }

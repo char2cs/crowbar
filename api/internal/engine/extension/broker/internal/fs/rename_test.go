@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 func TestRename(t *testing.T) {
@@ -36,10 +36,10 @@ func TestRenameRefusals(t *testing.T) {
 		to      string
 		wantErr error
 	}{
-		{name: "across roots", from: source, to: filepath.Join(allocated, "b"), wantErr: model.ErrCrossRoot},
-		{name: "source outside", from: filepath.Join(fx.home, "x"), to: filepath.Join(fx.space, "y"), wantErr: model.ErrPathOutsideRoots},
-		{name: "destination outside", from: source, to: filepath.Join(fx.home, "y"), wantErr: model.ErrPathOutsideRoots},
-		{name: "relative", from: "b", to: "c", wantErr: model.ErrPathNotAbsolute},
+		{name: "across roots", from: source, to: filepath.Join(allocated, "b"), wantErr: rejection.ErrCrossRoot},
+		{name: "source outside", from: filepath.Join(fx.home, "x"), to: filepath.Join(fx.space, "y"), wantErr: rejection.ErrPathOutsideRoots},
+		{name: "destination outside", from: source, to: filepath.Join(fx.home, "y"), wantErr: rejection.ErrPathOutsideRoots},
+		{name: "relative", from: "b", to: "c", wantErr: rejection.ErrPathNotAbsolute},
 		{name: "missing source", from: filepath.Join(fx.space, "absent"), to: filepath.Join(fx.space, "z"), wantErr: os.ErrNotExist},
 	}
 	for _, tt := range tests {

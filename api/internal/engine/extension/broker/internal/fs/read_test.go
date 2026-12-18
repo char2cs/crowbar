@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 func writeSpaceFile(
@@ -54,9 +54,9 @@ func TestReadRefusals(t *testing.T) {
 		length  int64
 		wantErr error
 	}{
-		{name: "negative offset", offset: -1, length: 1, wantErr: model.ErrInvalidRange},
-		{name: "negative length", length: -1, wantErr: model.ErrInvalidRange},
-		{name: "too long", length: brokermodel.MaxReadLength + 1, wantErr: model.ErrReadTooLarge},
+		{name: "negative offset", offset: -1, length: 1, wantErr: rejection.ErrInvalidRange},
+		{name: "negative length", length: -1, wantErr: rejection.ErrInvalidRange},
+		{name: "too long", length: brokermodel.MaxReadLength + 1, wantErr: rejection.ErrReadTooLarge},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestDrainLetsProcessesFinish(t *testing.T) {
@@ -38,7 +38,7 @@ func TestDrainStopsStragglers(t *testing.T) {
 
 	fx.runner.Drain(context.Background(), brokermodel.StopScope{})
 	_, err = proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 }
 
 func TestDrainStopsWhenItsContextEnds(t *testing.T) {
@@ -51,5 +51,5 @@ func TestDrainStopsWhenItsContextEnds(t *testing.T) {
 
 	fx.runner.Drain(ctx, brokermodel.StopScope{})
 	_, err := proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 }

@@ -1,5 +1,7 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+)
 
-type DecorationSnapshot = decoration.Snapshot
+type DecorationSnapshot = stored.Snapshot

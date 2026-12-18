@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -38,7 +38,7 @@ func (s *Server) Open(
 	error,
 ) {
 	if !relativeUIPath(rel) {
-		return nil, model.Invalid{Reason: fmt.Sprintf(reasonUIPath, rel)}
+		return nil, fault.Invalid{Reason: fmt.Sprintf(reasonUIPath, rel)}
 	}
 	version, err := s.versions.Current(id)
 	if err != nil {
@@ -109,5 +109,5 @@ func notFound(
 	if cause != nil && !errors.Is(cause, os.ErrNotExist) {
 		return cause
 	}
-	return model.NotFound{What: fmt.Sprintf(whatUIFile, rel)}
+	return fault.NotFound{What: fmt.Sprintf(whatUIFile, rel)}
 }

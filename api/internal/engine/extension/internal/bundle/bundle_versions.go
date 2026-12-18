@@ -9,7 +9,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -48,7 +48,7 @@ func (v *bundleVersions) Rollback(
 		return err
 	}
 	if previous == "" {
-		return model.NotFound{What: fmt.Sprintf(whatPrevious, id)}
+		return fault.NotFound{What: fmt.Sprintf(whatPrevious, id)}
 	}
 	if err := v.write(id, previous, ""); err != nil {
 		return err
@@ -88,7 +88,7 @@ func (v *bundleVersions) swap(
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	current, _, err := v.read(id)
-	if err != nil && !errors.Is(err, model.ErrNotFound) {
+	if err != nil && !errors.Is(err, fault.ErrNotFound) {
 		return err
 	}
 	if current == version {
@@ -106,7 +106,7 @@ func (v *bundleVersions) read(
 ) {
 	data, err := os.ReadFile(filepath.Join(v.idDir(id), pointerName))
 	if errors.Is(err, os.ErrNotExist) {
-		return "", "", model.NotFound{What: fmt.Sprintf(whatExtension, id)}
+		return "", "", fault.NotFound{What: fmt.Sprintf(whatExtension, id)}
 	}
 	if err != nil {
 		return "", "", err

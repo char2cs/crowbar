@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const reasonOverLimit = "larger than %d bytes"
@@ -48,10 +48,10 @@ func copyLimited(
 	if err != nil {
 		return errors.Join(err, dst.Close())
 	}
-	written, err := io.Copy(dst, io.LimitReader(source, model.MaxPackageBytes+1))
+	written, err := io.Copy(dst, io.LimitReader(source, ceiling.MaxPackageBytes+1))
 	err = errors.Join(err, source.Close())
-	if err == nil && written > model.MaxPackageBytes {
-		err = rejectf(packageKey, reasonOverLimit, model.MaxPackageBytes)
+	if err == nil && written > ceiling.MaxPackageBytes {
+		err = rejectf(packageKey, reasonOverLimit, ceiling.MaxPackageBytes)
 	}
 	if err == nil {
 		err = dst.Sync()
@@ -66,8 +66,8 @@ func requireSize(
 	if err != nil {
 		return err
 	}
-	if info.Size() > model.MaxPackageBytes {
-		return rejectf(packageKey, reasonOverLimit, model.MaxPackageBytes)
+	if info.Size() > ceiling.MaxPackageBytes {
+		return rejectf(packageKey, reasonOverLimit, ceiling.MaxPackageBytes)
 	}
 	return nil
 }
@@ -86,12 +86,12 @@ func readPackage(
 	if err != nil {
 		return nil, "", err
 	}
-	raw, err = io.ReadAll(io.LimitReader(file, model.MaxPackageBytes+1))
+	raw, err = io.ReadAll(io.LimitReader(file, ceiling.MaxPackageBytes+1))
 	if err = errors.Join(err, file.Close()); err != nil {
 		return nil, "", err
 	}
-	if len(raw) > model.MaxPackageBytes {
-		return nil, "", rejectf(packageKey, reasonOverLimit, model.MaxPackageBytes)
+	if len(raw) > ceiling.MaxPackageBytes {
+		return nil, "", rejectf(packageKey, reasonOverLimit, ceiling.MaxPackageBytes)
 	}
 	sum := sha256.Sum256(raw)
 	return raw, hex.EncodeToString(sum[:]), nil

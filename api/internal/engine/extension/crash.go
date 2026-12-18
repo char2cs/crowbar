@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -18,7 +18,7 @@ func (e *Extension) Crash(
 	id domain.ExtensionID,
 ) error {
 	_, err := e.standard(ctx, id, requestCrash)
-	if !errors.Is(err, model.ErrFailed) {
+	if !errors.Is(err, fault.ErrFailed) {
 		return err
 	}
 	e.containment.Restart(id)

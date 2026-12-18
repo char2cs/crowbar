@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -21,8 +21,8 @@ func TestWithTraceNamesTheCallItCarries(t *testing.T) {
 	<-r.opener.started
 
 	wrong := r.pool.FailCall(context.Background(), "other", "denied")
-	require.ErrorIs(t, wrong, model.ErrNotFound)
+	require.ErrorIs(t, wrong, fault.ErrNotFound)
 	require.NoError(t, r.pool.FailCall(context.Background(), "named", "denied"))
 
-	require.ErrorIs(t, (<-done).err, model.ErrFailed)
+	require.ErrorIs(t, (<-done).err, fault.ErrFailed)
 }

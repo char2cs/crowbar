@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -50,7 +50,7 @@ func (e *Extension) staged(
 		return unpacked, err
 	}
 	if held == nil || held.Staged == nil {
-		return unpacked, model.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
+		return unpacked, fault.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
 	}
 	return bundle.Unpacked{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func (p *Pool) FailCall(
@@ -14,8 +14,8 @@ func (p *Pool) FailCall(
 ) (
 	err error,
 ) {
-	if !p.cancels.fail(trace, model.Failed{Reason: reason}) {
-		return model.NotFound{What: "call " + string(trace)}
+	if !p.cancels.fail(trace, fault.Failed{Reason: reason}) {
+		return fault.NotFound{What: "call " + string(trace)}
 	}
 	return nil
 }

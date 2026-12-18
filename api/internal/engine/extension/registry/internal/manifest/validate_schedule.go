@@ -3,7 +3,7 @@ package manifest
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const (
@@ -37,8 +37,8 @@ func validateEntry(
 	if err != nil {
 		return reject(member(key, "every"), reasonEveryForm)
 	}
-	if every < model.MinScheduleInterval {
-		return rejectf(member(key, "every"), reasonEvery, model.MinScheduleInterval)
+	if every < ceiling.MinScheduleInterval {
+		return rejectf(member(key, "every"), reasonEvery, ceiling.MinScheduleInterval)
 	}
 	return nil
 }

@@ -1,6 +1,8 @@
 package bundle
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+)
 
 const (
 	manifestName     = "crowbar.extension.yaml"
@@ -14,5 +16,5 @@ const (
 	fileMode         = 0o600
 	packageKey       = "package"
 	unpackedMultiple = 4
-	maxUnpackedBytes = unpackedMultiple * model.MaxPackageBytes
+	maxUnpackedBytes = unpackedMultiple * ceiling.MaxPackageBytes
 )

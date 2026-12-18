@@ -17,7 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 const (
@@ -45,7 +46,7 @@ func (m memoryBackend) Get(
 ) {
 	value, ok := m.items[key]
 	if !ok {
-		return "", model.ErrSecretMissing
+		return "", rejection.ErrSecretMissing
 	}
 	return value, nil
 }
@@ -173,7 +174,7 @@ func TestBrokerRunRefusesWorkingDirectoriesOutsideTheRoots(t *testing.T) {
 
 	_, err := fx.broker.Run(context.Background(), spec)
 
-	require.ErrorIs(t, err, model.ErrWorkdirOutsideRoots)
+	require.ErrorIs(t, err, rejection.ErrWorkdirOutsideRoots)
 }
 
 func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
@@ -206,7 +207,7 @@ func requireCancelled(
 ) {
 	t.Helper()
 	_, err := proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 }
 
 func requireRunning(
@@ -265,8 +266,8 @@ func TestBrokerFilesRefuse(t *testing.T) {
 		path string
 		want error
 	}{
-		{name: "relative path", path: "a.txt", want: model.ErrPathNotAbsolute},
-		{name: "outside the roots", path: filepath.Join(fx.home, "other.txt"), want: model.ErrPathOutsideRoots},
+		{name: "relative path", path: "a.txt", want: rejection.ErrPathNotAbsolute},
+		{name: "outside the roots", path: filepath.Join(fx.home, "other.txt"), want: rejection.ErrPathOutsideRoots},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -308,7 +309,7 @@ func TestBrokerFetchRefusesUngrantedHosts(t *testing.T) {
 		Hosts:  []string{"other.example"},
 	})
 
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 }
 
 func TestBrokerPurgeDeletesOnlyTheExtensionsSecrets(t *testing.T) {

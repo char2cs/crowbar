@@ -9,6 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -506,18 +509,18 @@ func TestRootAliasesAreIdenticalToModelTypes(t *testing.T) {
 		want any
 	}{
 		{"entry", extension.Entry{}, model.Entry{}},
-		{"storage op", extension.StorageOp{}, model.StorageOp{}},
-		{"conflict", extension.Conflict{}, model.Conflict{}},
-		{"storage set", extension.StorageSet, model.StorageSet},
-		{"storage delete", extension.StorageDelete, model.StorageDelete},
+		{"storage op", extension.StorageOp{}, storageop.StorageOp{}},
+		{"conflict", extension.Conflict{}, fault.Conflict{}},
+		{"storage set", extension.StorageSet, storageop.StorageSet},
+		{"storage delete", extension.StorageDelete, storageop.StorageDelete},
 		{"folder spec", extension.FolderSpec{}, model.FolderSpec{}},
-		{"thread spec", extension.ThreadSpec{}, model.ThreadSpec{}},
-		{"thread info", extension.ThreadInfo{}, model.ThreadInfo{}},
+		{"thread spec", extension.ThreadSpec{}, threadview.ThreadSpec{}},
+		{"thread info", extension.ThreadInfo{}, threadview.ThreadInfo{}},
 		{"folder key", extension.FolderKey(""), model.FolderKey("")},
-		{"storage op kind", extension.StorageOpKind(""), model.StorageOpKind("")},
-		{"thread state", extension.ThreadState(""), model.ThreadState("")},
-		{"turn info", extension.TurnInfo{}, model.TurnInfo{}},
-		{"turn status", extension.TurnStatus(""), model.TurnStatus("")},
+		{"storage op kind", extension.StorageOpKind(""), storageop.StorageOpKind("")},
+		{"thread state", extension.ThreadState(""), threadview.ThreadState("")},
+		{"turn info", extension.TurnInfo{}, threadview.TurnInfo{}},
+		{"turn status", extension.TurnStatus(""), threadview.TurnStatus("")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

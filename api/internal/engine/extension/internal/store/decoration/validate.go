@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
 func validate(
-	key Key,
-	items []Item,
+	key subject.Key,
+	items []facet.Item,
 ) (
 	payload json.RawMessage,
 	err error,
@@ -24,33 +27,33 @@ func validate(
 	if err != nil {
 		return nil, fmt.Errorf("decoration: encode items: %w", err)
 	}
-	if len(payload) > model.MaxDecorationBytes {
-		return nil, model.Invalid{Reason: fmt.Sprintf("entry is %d bytes, over %d", len(payload), model.MaxDecorationBytes)}
+	if len(payload) > ceiling.MaxDecorationBytes {
+		return nil, fault.Invalid{Reason: fmt.Sprintf("entry is %d bytes, over %d", len(payload), ceiling.MaxDecorationBytes)}
 	}
 	return payload, nil
 }
 
 func validateKey(
-	key Key,
+	key subject.Key,
 ) error {
-	targetComplete := key.Space != "" && key.Target.ID != "" && key.Target.Kind.known()
+	targetComplete := key.Space != "" && key.Target.ID != "" && key.Target.Kind.Known()
 	if !targetComplete {
-		return model.Invalid{Reason: "target is incomplete"}
+		return fault.Invalid{Reason: "target is incomplete"}
 	}
 	if _, ok := surfaceKind(key.Surface); !ok {
-		return model.Invalid{Reason: fmt.Sprintf("unknown surface %q", key.Surface)}
+		return fault.Invalid{Reason: fmt.Sprintf("unknown surface %q", key.Surface)}
 	}
 	return nil
 }
 
 func validateKinds(
 	surface string,
-	items []Item,
+	items []facet.Item,
 ) error {
 	want, _ := surfaceKind(surface)
 	for _, item := range items {
 		if item.Kind != want {
-			return model.Invalid{Reason: fmt.Sprintf("surface %q takes %s items, not %s", surface, want, item.Kind)}
+			return fault.Invalid{Reason: fmt.Sprintf("surface %q takes %s items, not %s", surface, want, item.Kind)}
 		}
 	}
 	return nil

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type Table struct {
@@ -53,7 +53,7 @@ func (t *Table) owned(
 	w, found := t.waits[id]
 	usable := found && w.owner == owner && !w.settled
 	if !usable {
-		return nil, model.Invalid{Reason: "unknown wait " + id}
+		return nil, fault.Invalid{Reason: "unknown wait " + id}
 	}
 	return w, nil
 }

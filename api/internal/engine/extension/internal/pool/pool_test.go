@@ -9,7 +9,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -217,7 +218,7 @@ func (r *rig) holdAfterDelay(
 ) {
 	t.Helper()
 	done := r.call(pool.User)
-	r.clock.next(t, model.UserLaneWait).fire <- time.Time{}
+	r.clock.next(t, ceiling.UserLaneWait).fire <- time.Time{}
 	return <-r.opener.started, done
 }
 
@@ -236,7 +237,7 @@ func reason(
 	err error,
 ) string {
 	t.Helper()
-	var unavailable model.Unavailable
+	var unavailable fault.Unavailable
 	require.ErrorAs(t, err, &unavailable)
 	return unavailable.Reason
 }
@@ -326,7 +327,7 @@ func TestStatsCountsIdleInstances(t *testing.T) {
 	r := newRig()
 	calls := holdLanes(r, []pool.Lane{pool.User}, 5)
 	calls.finish(t)
-	r.clock.next(t, model.IdleUnload)
+	r.clock.next(t, ceiling.IdleUnload)
 
 	require.Equal(t, pool.Stats{Instances: 1, Memory: 5}, r.pool.Stats())
 }

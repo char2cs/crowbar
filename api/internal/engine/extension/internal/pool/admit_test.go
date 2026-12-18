@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -36,7 +36,7 @@ func TestServeOnUserLaneWaitsTheDelayBeforeOpening(t *testing.T) {
 	rec, done := r.hold(pool.User)
 
 	served := r.serve(pool.User, actionExport)
-	timer := r.clock.next(t, model.UserLaneWait)
+	timer := r.clock.next(t, ceiling.UserLaneWait)
 
 	require.Equal(t, 1, r.opener.opened())
 	timer.fire <- time.Time{}

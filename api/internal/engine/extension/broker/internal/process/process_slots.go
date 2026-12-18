@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type processSlots struct {
@@ -75,7 +75,7 @@ func (s *processSlots) abandon(
 		s.free(entry.owner)
 	}
 	s.queue = slices.DeleteFunc(s.queue, func(queued *processWaiter) bool { return queued == entry })
-	return fmt.Errorf("process: wait for a slot: %w: %w", model.ErrCancelled, cause)
+	return fmt.Errorf("process: wait for a slot: %w: %w", fault.ErrCancelled, cause)
 }
 
 func (s *processSlots) release(

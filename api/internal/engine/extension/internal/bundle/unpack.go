@@ -8,7 +8,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func (v *bundleVersions) unpack(
@@ -68,7 +68,7 @@ func (v *bundleVersions) isReferenced(
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	current, previous, err := v.read(id)
-	if errors.Is(err, model.ErrNotFound) {
+	if errors.Is(err, fault.ErrNotFound) {
 		return false, nil
 	}
 	return err == nil && (current == version || previous == version), err

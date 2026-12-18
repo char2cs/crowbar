@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type Containment struct {
@@ -108,10 +108,10 @@ func (c *Containment) admit(
 	rec := c.recordLocked(id)
 	state := rec.state(c.now())
 	if state == CrashStateCrashed {
-		return model.Unavailable{Reason: string(id) + " crashed"}
+		return fault.Unavailable{Reason: string(id) + " crashed"}
 	}
 	if state == CrashStateBackoff {
-		return model.Unavailable{Reason: string(id) + " is restarting"}
+		return fault.Unavailable{Reason: string(id) + " is restarting"}
 	}
 	rec.counters.Calls++
 	return nil
@@ -141,5 +141,5 @@ func (c *Containment) settle(
 		return nil, result.err
 	}
 	rec.crash(c.now())
-	return nil, model.Failed{Reason: result.err.Error()}
+	return nil, fault.Failed{Reason: result.err.Error()}
 }

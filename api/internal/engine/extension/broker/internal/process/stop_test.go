@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func processGone(
@@ -33,6 +33,6 @@ func TestStopReachesTheWholeGroup(t *testing.T) {
 
 	proc.Drop()
 	_, err = proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 	require.Eventually(t, func() bool { return processGone(pid) }, waitDeadline, waitInterval)
 }

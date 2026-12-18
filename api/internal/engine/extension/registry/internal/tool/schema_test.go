@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
@@ -74,7 +74,7 @@ func TestSchemaInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			err := buildWithSchema(tt.schema)
 
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 			require.ErrorContains(t, err, tt.reason)
 		})
 	}

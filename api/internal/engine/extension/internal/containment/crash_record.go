@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 type crashRecord struct {
@@ -31,10 +31,10 @@ func (r *crashRecord) crash(
 ) {
 	r.counters.Crashes++
 	r.crashedAt = slices.DeleteFunc(r.crashedAt, func(at time.Time) bool {
-		return now.Sub(at) >= model.CrashWindow
+		return now.Sub(at) >= ceiling.CrashWindow
 	})
 	r.crashedAt = append(r.crashedAt, now)
-	if len(r.crashedAt) >= model.CrashLimit {
+	if len(r.crashedAt) >= ceiling.CrashLimit {
 		r.crashed = true
 		return
 	}

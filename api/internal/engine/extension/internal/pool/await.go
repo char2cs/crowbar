@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const awaitFailure = "pool: await instance: %w"
@@ -39,7 +39,7 @@ func (p *Pool) awaitDelay(
 	select {
 	case m := <-w.ready:
 		return admission{member: m}, true, nil
-	case <-p.clock.After(model.UserLaneWait):
+	case <-p.clock.After(ceiling.UserLaneWait):
 		granted, settled = p.promote(lane, w)
 		return granted, settled, nil
 	case <-ctx.Done():

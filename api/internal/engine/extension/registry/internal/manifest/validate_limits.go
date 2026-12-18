@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const (
@@ -22,7 +22,7 @@ const (
 
 func validateLimits(parsed Manifest) error {
 	memory := parsed.Limits.MemoryMiB
-	maxMemory := model.MaxInstanceMemory / bytesPerMiB
+	maxMemory := ceiling.MaxInstanceMemory / bytesPerMiB
 	if memory < 0 || memory > maxMemory {
 		return rejectf(member(keyLimits, "memory-mib"), reasonMemoryRange, maxMemory)
 	}
@@ -43,7 +43,7 @@ func validateCPULimit(
 	if err != nil {
 		return err
 	}
-	maxMilliseconds := int(model.MaxCPUPerExport.Milliseconds())
+	maxMilliseconds := int(ceiling.MaxCPUPerExport.Milliseconds())
 	if milliseconds < 1 || milliseconds > maxMilliseconds {
 		return rejectf(key, reasonCPURange, maxMilliseconds)
 	}

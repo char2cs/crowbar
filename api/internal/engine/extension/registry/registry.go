@@ -11,7 +11,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
@@ -67,7 +68,7 @@ func (r *Registry) Install(
 		return nil
 	}
 	if outcome != record.OutcomeInstall {
-		return model.Invalid{Reason: fmt.Sprintf(reasonOtherVer, offered.ID)}
+		return fault.Invalid{Reason: fmt.Sprintf(reasonOtherVer, offered.ID)}
 	}
 	return r.records.Put(ctx, record.New(offered))
 }
@@ -83,7 +84,7 @@ func (r *Registry) Declare(
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.declared[offer.ID].available {
-		return model.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
+		return fault.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
 	}
 	r.declared[offer.ID] = declaration{offer: offer}
 	return nil
@@ -94,7 +95,7 @@ func (r *Registry) validate(
 ) error {
 	for _, provided := range offer.Provides {
 		if _, _, ok := splitRef(provided.Ref); !ok {
-			return model.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
+			return fault.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
 		}
 	}
 	return contribution.Check(offer.Entry.Contributions)
@@ -108,7 +109,7 @@ func (r *Registry) Enable(
 	defer r.writer.Unlock()
 	held, ok := r.lookup(id)
 	if !ok {
-		return model.NotFound{What: fmt.Sprintf(whatExtension, id)}
+		return fault.NotFound{What: fmt.Sprintf(whatExtension, id)}
 	}
 	if err := r.requireFree(held.offer); err != nil {
 		return err
@@ -220,7 +221,7 @@ func (r *Registry) Route(
 ) {
 	name, version, ok := splitRef(requested)
 	if !ok {
-		return Provision{}, model.Invalid{Reason: fmt.Sprintf(reasonRef, requested)}
+		return Provision{}, fault.Invalid{Reason: fmt.Sprintf(reasonRef, requested)}
 	}
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -231,9 +232,9 @@ func (r *Registry) Route(
 		return matches[index], nil
 	}
 	if len(matches) > 0 {
-		return Provision{}, model.Unavailable{Reason: fmt.Sprintf(reasonOff, matches[0].Provider)}
+		return Provision{}, fault.Unavailable{Reason: fmt.Sprintf(reasonOff, matches[0].Provider)}
 	}
-	return Provision{}, model.NotFound{What: fmt.Sprintf(whatInterface, requested)}
+	return Provision{}, fault.NotFound{What: fmt.Sprintf(whatInterface, requested)}
 }
 
 func (r *Registry) lookup(
@@ -273,7 +274,7 @@ func (r *Registry) requireFree(
 			return held.Available && held.Provider != offer.ID && sameMajor(held, name, version)
 		})
 		if index >= 0 {
-			return model.Refused{Reason: fmt.Sprintf(reasonTaken, name, versionSeparator, major(version), taken[index].Provider)}
+			return verdict.Refused{Reason: fmt.Sprintf(reasonTaken, name, versionSeparator, major(version), taken[index].Provider)}
 		}
 	}
 	return nil

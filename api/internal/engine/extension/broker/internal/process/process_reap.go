@@ -7,7 +7,8 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func (p *Process) reap() {
@@ -50,9 +51,9 @@ func interruption(
 	err error,
 ) {
 	if errors.Is(cause, context.DeadlineExceeded) {
-		return model.ErrTimeout
+		return ceiling.ErrTimeout
 	}
-	return model.ErrCancelled
+	return fault.ErrCancelled
 }
 
 func (r *Runner) record(

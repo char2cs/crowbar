@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestAwaitReturnsTheCompletedValue(t *testing.T) {
@@ -73,5 +73,5 @@ func TestAwaitEndsWhenTheCallerGoesAway(t *testing.T) {
 func TestAwaitRefusesAnUnknownID(t *testing.T) {
 	table := continuation.New(newFakeClock())
 	_, err := table.Await(context.Background(), "git/w-7", timeout)
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 }

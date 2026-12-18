@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 )
 
@@ -25,11 +25,11 @@ func registerThenRevoke(grants *grant.Approvals) error {
 func assertDenial(
 	t *testing.T,
 	err error,
-	denial model.Denial,
+	denial verdict.Denial,
 ) {
 	t.Helper()
-	require.ErrorIs(t, err, model.ErrDenied)
-	var denied model.Denied
+	require.ErrorIs(t, err, verdict.ErrDenied)
+	var denied verdict.Denied
 	require.ErrorAs(t, err, &denied)
 	require.Equal(t, denial, denied.Denial)
 }
@@ -46,7 +46,7 @@ func TestCheckDenied(t *testing.T) {
 		name       string
 		capability grant.Capability
 		prepare    func(grants *grant.Approvals) error
-		denial     model.Denial
+		denial     verdict.Denial
 	}{
 		{
 			name:       "not yet approved",
@@ -54,25 +54,25 @@ func TestCheckDenied(t *testing.T) {
 			prepare: func(grants *grant.Approvals) error {
 				return grants.Register(context.Background(), gitID, gitAsk())
 			},
-			denial: model.NeedsApproval{Grant: "process:git"},
+			denial: verdict.NeedsApproval{Grant: "process:git"},
 		},
 		{
 			name:       "revoked reads as needing approval",
 			capability: grant.FSReadWrite,
 			prepare:    registerThenRevoke,
-			denial:     model.NeedsApproval{Grant: "fs:read-write"},
+			denial:     verdict.NeedsApproval{Grant: "fs:read-write"},
 		},
 		{
 			name:       "not in the manifest",
 			capability: grant.Net("example.com"),
 			prepare:    registerBundled,
-			denial:     model.Refused{Reason: "not in manifest"},
+			denial:     verdict.Refused{Reason: "not in manifest"},
 		},
 		{
 			name:       "extension not registered",
 			capability: grant.MCP,
 			prepare:    func(*grant.Approvals) error { return nil },
-			denial:     model.Refused{Reason: "not in manifest"},
+			denial:     verdict.Refused{Reason: "not in manifest"},
 		},
 	}
 	for _, tt := range tests {

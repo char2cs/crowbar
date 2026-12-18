@@ -8,7 +8,7 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 func (files *Files) Read(
@@ -21,10 +21,10 @@ func (files *Files) Read(
 	err error,
 ) {
 	if offset < 0 || length < 0 {
-		return nil, model.ErrInvalidRange
+		return nil, rejection.ErrInvalidRange
 	}
 	if length > brokermodel.MaxReadLength {
-		return nil, model.ErrReadTooLarge
+		return nil, rejection.ErrReadTooLarge
 	}
 	err = files.with(scope, path, func(
 		root *os.Root,

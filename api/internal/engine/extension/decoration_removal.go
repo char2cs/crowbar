@@ -3,7 +3,7 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
 func (e *Extension) CloseSpace(
@@ -19,5 +19,5 @@ func (e *Extension) DeleteTarget(
 	kind string,
 	id string,
 ) error {
-	return e.decorations.DeleteTarget(ctx, space, decoration.Target{Kind: decoration.TargetKind(kind), ID: id})
+	return e.decorations.DeleteTarget(ctx, space, subject.Target{Kind: subject.TargetKind(kind), ID: id})
 }

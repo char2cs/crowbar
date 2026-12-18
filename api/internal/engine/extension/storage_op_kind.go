@@ -1,10 +1,12 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
+)
 
-type StorageOpKind = model.StorageOpKind
+type StorageOpKind = storageop.StorageOpKind
 
 const (
-	StorageSet    = model.StorageSet
-	StorageDelete = model.StorageDelete
+	StorageSet    = storageop.StorageSet
+	StorageDelete = storageop.StorageDelete
 )

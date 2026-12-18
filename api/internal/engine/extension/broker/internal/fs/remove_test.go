@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 func seedTree(
@@ -54,8 +54,8 @@ func TestRemoveRefusals(t *testing.T) {
 		wantErr error
 	}{
 		{name: "single non-empty directory", target: "dir", depth: brokermodel.DepthSingle, wantErr: syscall.ENOTEMPTY},
-		{name: "unknown depth", target: "dir/file", depth: brokermodel.Depth(9), wantErr: model.ErrInvalidDepth},
-		{name: "the root itself", target: ".", depth: brokermodel.DepthTree, wantErr: model.ErrRootItself},
+		{name: "unknown depth", target: "dir/file", depth: brokermodel.Depth(9), wantErr: rejection.ErrInvalidDepth},
+		{name: "the root itself", target: ".", depth: brokermodel.DepthTree, wantErr: rejection.ErrRootItself},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

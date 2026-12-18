@@ -1,70 +1,57 @@
 package contract
 
 import (
-	"fmt"
-	"time"
-
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/export"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-)
-
-const (
-	originFailure = "contract: %s origin: %w"
-
-	slotOrigin = "slot"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type Contract struct {
-	clock  ContextClock
-	ledger KeyedLedger
+	*scope.Builder
+	clock  scope.Clock
+	ledger keyed.Ledger
 }
 
 func New(
-	clock ContextClock,
-	ledger KeyedLedger,
+	clock scope.Clock,
+	ledger keyed.Ledger,
 ) *Contract {
-	return &Contract{clock: clock, ledger: ledger}
+	return &Contract{Builder: scope.New(clock), clock: clock, ledger: ledger}
 }
 
-func (c *Contract) build(
-	call ContextCall,
-	origin domain.Origin,
-	budget time.Duration,
-) model.Context {
-	return model.Context{
-		HostID:          call.HostID,
-		SpaceID:         call.SpaceID,
-		SpaceRoot:       call.SpaceRoot,
-		FolderID:        call.FolderID,
-		FolderKey:       call.FolderKey,
-		ThreadID:        call.ThreadID,
-		Origin:          origin,
-		Deadline:        c.clock.Now().Add(budget),
-		TraceID:         call.TraceID,
-		IdempotencyKey:  call.IdempotencyKey,
-		Params:          call.Params,
-		PendingThreadID: call.PendingThreadID,
-		RetryState:      call.RetryState,
-		Consent:         call.Consent,
-		OwnedFolder:     call.OwnedFolder,
-		Cwd:             call.Cwd,
-		RetryOf:         call.RetryOf,
-		Operation:       call.Operation,
-	}
+func (c *Contract) KeyedWrites(
+	call domain.IdempotencyKey,
+) *keyed.Writes {
+	return keyed.NewWrites(c.ledger, call)
 }
 
-func (c *Contract) named(
-	call ContextCall,
-	kind string,
-	name string,
-	budget time.Duration,
-) (
+func (c *Contract) CallState(
 	built model.Context,
-	err error,
-) {
-	origin, err := domain.NewOrigin(kind, name)
-	if err != nil {
-		return model.Context{}, fmt.Errorf(originFailure, kind, err)
-	}
-	return c.build(call, origin, budget), nil
+) *callstate.State {
+	return callstate.New(c.KeyedWrites(built.IdempotencyKey), built.Operation)
+}
+
+func (c *Contract) PrepareState(
+	built model.Context,
+) *callstate.State {
+	return callstate.NewPrepared(c.KeyedWrites(built.IdempotencyKey), built.Operation)
+}
+
+func (c *Contract) Exports(
+	instance runtime.Instance,
+) *export.Exports {
+	return export.New(instance, c, c.clock)
+}
+
+func (c *Contract) Migrator(
+	pool migrator.Pool,
+	storage migrator.Storage,
+	swap migrator.Swap,
+) *migrator.Migrator {
+	return migrator.New(c, pool, storage, swap)
 }

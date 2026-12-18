@@ -7,7 +7,7 @@ import (
 	"math"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -32,12 +32,12 @@ func (e *Extension) migrate(
 	defer func() {
 		err = errors.Join(err, instance.Close(ctx), instances.Close(ctx))
 	}()
-	migrator := e.contract.Migrator(
+	migrating := e.contract.Migrator(
 		migrationPool{instances: instances},
 		e.migrations,
 		migrationSwap{unpacker: e.unpacker, registry: e.registry},
 	)
-	_, err = migrator.Migrate(ctx, contract.ExportMigrateRequest{
+	_, err = migrating.Migrate(ctx, migrator.Request{
 		Extension: id,
 		From:      storageFrom(from),
 		Instance:  instance,

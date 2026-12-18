@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
@@ -81,7 +81,7 @@ func (r *Repository) Change(
 			return err
 		}
 		if found == nil {
-			return model.NotFound{What: "extension " + id.String()}
+			return fault.NotFound{What: "extension " + id.String()}
 		}
 		if err := mutate(found); err != nil {
 			return err

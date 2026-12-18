@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestPinned(t *testing.T) {
@@ -23,8 +23,8 @@ func TestPinned(t *testing.T) {
 	}{
 		{"reads a file of the pinned staged version", "2.0.0", wasmFile, "wasm-2.0.0", nil},
 		{"reads a file of the current version", "1.0.0", wasmFile, "wasm-1.0.0", nil},
-		{"refuses a path that climbs out", "2.0.0", "../x", "", model.ErrInvalid},
-		{"reports a missing file", "2.0.0", "absent", "", model.ErrNotFound},
+		{"refuses a path that climbs out", "2.0.0", "../x", "", fault.ErrInvalid},
+		{"reports a missing file", "2.0.0", "absent", "", fault.ErrNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

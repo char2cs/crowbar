@@ -4,11 +4,11 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
 )
 
 type Handoff struct {
-	store *contract.MigrationStore
+	store *migrationhost.Store
 	owner domain.ExtensionID
 }
 
@@ -16,7 +16,7 @@ func NewHandoff(
 	stores Stores,
 	owner domain.ExtensionID,
 ) *Handoff {
-	return &Handoff{store: contract.NewMigrationStore(stores.Migration), owner: owner}
+	return &Handoff{store: migrationhost.NewStore(stores.Migration), owner: owner}
 }
 
 func (h *Handoff) Put(

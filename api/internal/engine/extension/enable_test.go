@@ -10,7 +10,7 @@ import (
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 var (
@@ -65,7 +65,7 @@ func TestEnable(t *testing.T) {
 			r *rig,
 		) {
 			t.Helper()
-			require.ErrorIs(t, r.ext.Enable(context.Background(), "absent"), model.ErrNotFound)
+			require.ErrorIs(t, r.ext.Enable(context.Background(), "absent"), fault.ErrNotFound)
 		}},
 	}
 	for _, tt := range tests {
@@ -90,7 +90,7 @@ func TestDisable(t *testing.T) {
 
 			_, err := r.ext.Action(context.Background(), demoID, "act", domain.UserOrigin(), extension.CallContext{}, "{}")
 
-			require.ErrorIs(t, err, model.ErrUnavailable)
+			require.ErrorIs(t, err, fault.ErrUnavailable)
 			require.ErrorContains(t, err, "demo is off")
 		}},
 		{"clears the ignore patterns of its folders", func(
@@ -116,7 +116,7 @@ func TestDisable(t *testing.T) {
 
 			require.NoError(t, r.ext.Disable(context.Background(), demoID))
 
-			require.ErrorIs(t, r.ext.Complete(demoID, waitID, []byte(`{}`)), model.ErrInvalid)
+			require.ErrorIs(t, r.ext.Complete(demoID, waitID, []byte(`{}`)), fault.ErrInvalid)
 		}},
 		{"drops its tools", func(
 			t *testing.T,

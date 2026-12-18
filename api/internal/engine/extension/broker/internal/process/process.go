@@ -9,7 +9,7 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type Process struct {
@@ -91,7 +91,7 @@ func (p *Process) Wait(
 }
 
 func (p *Process) Drop() {
-	p.cancel(model.ErrCancelled)
+	p.cancel(fault.ErrCancelled)
 	p.out.close()
 	<-p.exited
 }

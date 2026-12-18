@@ -10,10 +10,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -39,8 +41,8 @@ type Extension struct {
 	decorations   *decoration.Store
 	constraints   *constraint.Store
 	hosts         *hosts
-	handoff       *contract.MigrationStore
-	migrations    *contract.MigrationTransaction
+	handoff       *migrationhost.Store
+	migrations    *migrationhost.Transaction
 	operations    *operationLedger
 	opened        *openSpaces
 	imports       contract.ImportPorts
@@ -65,7 +67,7 @@ func New(
 	extension *Extension,
 ) {
 	clock := newWallClock()
-	handoff := contract.NewMigrationStore(ports.Stores.Migration)
+	handoff := migrationhost.NewStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, specDecoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	extension = &Extension{
@@ -82,11 +84,11 @@ func New(
 		containment:   containment.New(clock.Now),
 		inflight:      containment.NewInflight(ports.State),
 		continuations: continuation.New(clock),
-		decorations:   decoration.New(decoration.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
+		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         newHosts(),
 		handoff:       handoff,
-		migrations:    contract.NewMigrationTransaction(handoff),
+		migrations:    migrationhost.NewTransaction(handoff),
 		operations:    newOperationLedger(ports.Operations.Starter, ports.Operations.Finisher),
 		opened:        newOpenSpaces(),
 		clock:         clock,

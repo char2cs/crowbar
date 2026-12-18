@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type outputCase struct {
@@ -66,7 +66,7 @@ func TestRunRejectsInvalidSpecs(t *testing.T) {
 			spec := fx.shell(ownerA, `exit 0`)
 			tt.mutate(&spec)
 			_, err := fx.runner.Run(context.Background(), spec)
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 		})
 	}
 }

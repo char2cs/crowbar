@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestFile_Reads(t *testing.T) {
@@ -39,10 +39,10 @@ func TestFile_Refuses(t *testing.T) {
 		file string
 		want error
 	}{
-		{name: "missing file", id: "demo", file: "tools/none.schema.json", want: model.ErrNotFound},
-		{name: "parent segment", id: "demo", file: "../x", want: model.ErrInvalid},
-		{name: "absolute", id: "demo", file: "/etc/passwd", want: model.ErrInvalid},
-		{name: "unknown extension", id: "absent", file: indexFile, want: model.ErrNotFound},
+		{name: "missing file", id: "demo", file: "tools/none.schema.json", want: fault.ErrNotFound},
+		{name: "parent segment", id: "demo", file: "../x", want: fault.ErrInvalid},
+		{name: "absolute", id: "demo", file: "/etc/passwd", want: fault.ErrInvalid},
+		{name: "unknown extension", id: "absent", file: indexFile, want: fault.ErrNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62,5 +62,5 @@ func TestManifest(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(got), `"ID":"demo"`)
 	_, err = stage.Manifest("absent")
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }

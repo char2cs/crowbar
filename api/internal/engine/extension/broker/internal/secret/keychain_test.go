@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 type fakeBackend struct {
@@ -31,7 +32,7 @@ func (f *fakeBackend) Get(
 	}
 	value, ok := f.items[key]
 	if !ok {
-		return "", model.ErrSecretMissing
+		return "", rejection.ErrSecretMissing
 	}
 	return value, nil
 }
@@ -52,7 +53,7 @@ func (f *fakeBackend) Delete(key string) error {
 		return f.fail
 	}
 	if _, ok := f.items[key]; !ok {
-		return model.ErrSecretMissing
+		return rejection.ErrSecretMissing
 	}
 	delete(f.items, key)
 	return nil
@@ -109,10 +110,10 @@ func TestVaultRejectsInvalidNames(t *testing.T) {
 			backend := newFakeBackend()
 			vault := secret.New(backend)
 
-			require.ErrorIs(t, vault.Set("git", tc.secret, "v"), model.ErrInvalid)
+			require.ErrorIs(t, vault.Set("git", tc.secret, "v"), fault.ErrInvalid)
 			_, _, err := vault.Get("git", tc.secret)
-			require.ErrorIs(t, err, model.ErrInvalid)
-			require.ErrorIs(t, vault.Delete("git", tc.secret), model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
+			require.ErrorIs(t, vault.Delete("git", tc.secret), fault.ErrInvalid)
 			require.Empty(t, backend.items)
 		})
 	}
@@ -124,7 +125,7 @@ func TestVaultBackendFailures(t *testing.T) {
 		failure error
 		check   func(t *testing.T, failures ...error)
 	}{
-		{name: "no keychain", failure: model.ErrNoKeychain, check: requireUnavailable},
+		{name: "no keychain", failure: rejection.ErrNoKeychain, check: requireUnavailable},
 		{name: "other failure", failure: errors.New("locked"), check: requireOpaque},
 	}
 	for _, tc := range tests {
@@ -159,7 +160,7 @@ func requireOpaque(
 ) {
 	t.Helper()
 	for _, err := range failures {
-		require.NotErrorIs(t, err, model.ErrUnavailable)
+		require.NotErrorIs(t, err, fault.ErrUnavailable)
 	}
 }
 
@@ -169,8 +170,8 @@ func requireUnavailable(
 ) {
 	t.Helper()
 	for _, err := range failures {
-		require.ErrorIs(t, err, model.ErrUnavailable)
-		var reason model.Unavailable
+		require.ErrorIs(t, err, fault.ErrUnavailable)
+		var reason fault.Unavailable
 		require.ErrorAs(t, err, &reason)
 		require.Equal(t, "no keychain on this host", reason.Reason)
 	}
@@ -192,7 +193,7 @@ func checkFuzzName(
 
 	err := vault.Set("git", name, "v")
 	if err != nil {
-		require.ErrorIs(t, err, model.ErrInvalid)
+		require.ErrorIs(t, err, fault.ErrInvalid)
 		require.Empty(t, backend.items)
 		return
 	}
@@ -234,7 +235,7 @@ func TestVaultPurgeWithoutItemsOrKeychain(t *testing.T) {
 		fail error
 	}{
 		{name: "no items", fail: nil},
-		{name: "no keychain", fail: model.ErrNoKeychain},
+		{name: "no keychain", fail: rejection.ErrNoKeychain},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

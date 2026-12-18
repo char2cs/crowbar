@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -53,8 +53,8 @@ func TestBackoffGrowsThenCrashes(t *testing.T) {
 		state containment.CrashState
 		delay time.Duration
 	}{
-		{state: containment.CrashStateBackoff, delay: model.CrashBackoffFirst},
-		{state: containment.CrashStateBackoff, delay: model.CrashBackoffSecond},
+		{state: containment.CrashStateBackoff, delay: ceiling.CrashBackoffFirst},
+		{state: containment.CrashStateBackoff, delay: ceiling.CrashBackoffSecond},
 		{state: containment.CrashStateCrashed},
 	}
 	for _, step := range steps {
@@ -64,14 +64,14 @@ func TestBackoffGrowsThenCrashes(t *testing.T) {
 		require.Equal(t, step.delay, retryIn(status, clock.Now(), step.state))
 		clock.advance(step.delay)
 	}
-	require.Equal(t, uint64(model.CrashLimit), c.Status(git).Counters.Crashes)
+	require.Equal(t, uint64(ceiling.CrashLimit), c.Status(git).Counters.Crashes)
 }
 
 func TestCrashesOutsideWindowDoNotAccumulate(t *testing.T) {
 	c, clock := newFixture()
-	for range model.CrashLimit + 2 {
+	for range ceiling.CrashLimit + 2 {
 		require.Error(t, run(c, git, trap))
-		clock.advance(model.CrashWindow)
+		clock.advance(ceiling.CrashWindow)
 	}
 
 	require.Equal(t, containment.CrashStateHealthy, c.Status(git).State)

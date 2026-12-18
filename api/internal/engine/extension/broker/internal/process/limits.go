@@ -5,7 +5,8 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const (
@@ -15,12 +16,12 @@ const (
 
 func DefaultLimits() (limits brokermodel.Limits) {
 	return brokermodel.Limits{
-		PerOwner:       model.ProcessesPerExtension,
-		Total:          model.ProcessesTotal,
-		ChildBuffer:    model.ProcessChildBuffer,
-		CallOutput:     model.ProcessCallOutput,
-		DefaultTimeout: model.DefaultProcessTimeout,
-		MaxTimeout:     model.MaxProcessTimeout,
+		PerOwner:       ceiling.ProcessesPerExtension,
+		Total:          ceiling.ProcessesTotal,
+		ChildBuffer:    ceiling.ProcessChildBuffer,
+		CallOutput:     ceiling.ProcessCallOutput,
+		DefaultTimeout: ceiling.DefaultProcessTimeout,
+		MaxTimeout:     ceiling.MaxProcessTimeout,
 		Grace:          stopGrace,
 		DrainWait:      drainWait,
 	}
@@ -34,7 +35,7 @@ func clampTimeout(
 	err error,
 ) {
 	if requested < 0 {
-		return 0, model.Invalid{Reason: "timeout out of range"}
+		return 0, fault.Invalid{Reason: "timeout out of range"}
 	}
 	if requested == 0 {
 		return l.DefaultTimeout, nil

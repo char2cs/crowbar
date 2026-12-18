@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 var _ structure.SpaceExtensions = (*extension.SpaceOwners)(nil)
@@ -72,7 +72,7 @@ func (c removeCase) check(t *testing.T) {
 
 	calls := r.guest.called("action")
 	if c.missing {
-		require.ErrorIs(t, err, model.ErrNotFound)
+		require.ErrorIs(t, err, fault.ErrNotFound)
 		assert.Empty(t, calls)
 		return
 	}

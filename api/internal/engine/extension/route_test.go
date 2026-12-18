@@ -7,8 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -158,7 +159,7 @@ func requireFailCallEndsRoute(
 	opener := waitingOpener{instance: waitingInstance{started: started}}
 	instances := pool.New(opener, newWallClock(), silentReporter{})
 	closeAfter(t, instances)
-	ctx := contract.Bind(context.Background(), model.Context{TraceID: "trace-1"})
+	ctx := bound.Bind(context.Background(), model.Context{TraceID: "trace-1"})
 	errs := make(chan error, 1)
 	go func() {
 		_, err := via(ctx, instances, "action", nil)
@@ -169,7 +170,7 @@ func requireFailCallEndsRoute(
 	require.NoError(t, instances.FailCall(context.Background(), "trace-1", "needs approval"))
 
 	err := <-errs
-	require.ErrorIs(t, err, model.ErrFailed)
+	require.ErrorIs(t, err, fault.ErrFailed)
 	require.ErrorContains(t, err, "needs approval")
 }
 

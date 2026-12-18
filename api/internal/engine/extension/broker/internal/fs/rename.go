@@ -6,7 +6,7 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 func (files *Files) Rename(
@@ -25,7 +25,7 @@ func (files *Files) Rename(
 		return err
 	}
 	if source.root != destination.root {
-		return model.ErrCrossRoot
+		return rejection.ErrCrossRoot
 	}
 	return files.open(source, func(root *os.Root) error {
 		if renameErr := root.Rename(source.rel, destination.rel); renameErr != nil {

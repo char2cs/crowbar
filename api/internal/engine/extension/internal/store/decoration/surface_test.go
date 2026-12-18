@@ -6,30 +6,32 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/decorationtest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
 func TestSurfacesTakeTheirKind(t *testing.T) {
 	tests := []struct {
 		surface string
-		kind    decoration.Kind
+		kind    facet.Kind
 	}{
-		{"row.subtitle", decoration.KindSubtitle},
-		{"row.badges", decoration.KindBadge},
-		{"thread-header.chips", decoration.KindChip},
-		{"thread.notices", decoration.KindNotice},
-		{"row.actions", decoration.KindActions},
-		{"space.actions", decoration.KindActions},
-		{"composer.actions", decoration.KindActions},
+		{"row.subtitle", facet.KindSubtitle},
+		{"row.badges", facet.KindBadge},
+		{"thread-header.chips", facet.KindChip},
+		{"thread.notices", facet.KindNotice},
+		{"row.actions", facet.KindActions},
+		{"space.actions", facet.KindActions},
+		{"composer.actions", facet.KindActions},
 	}
 	for _, tt := range tests {
 		t.Run(tt.surface, func(t *testing.T) {
-			store, backing := newStore()
-			key := keyOf(gitOwner, spaceOne, decoration.TargetFolder, "f1", tt.surface)
+			store, backing := decorationtest.NewStore()
+			key := decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", tt.surface)
 
-			require.NoError(t, store.Set(context.Background(), key, itemsOf(tt.kind, `{}`)))
+			require.NoError(t, store.Set(context.Background(), key, decorationtest.ItemsOf(tt.kind, `{}`)))
 
-			require.Contains(t, backing.entries, key)
+			require.Contains(t, backing.Entries, key)
 		})
 	}
 }

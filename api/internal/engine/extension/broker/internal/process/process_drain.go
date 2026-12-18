@@ -7,7 +7,7 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func (r *Runner) Drain(
@@ -30,7 +30,7 @@ func (r *Runner) Drain(
 	case <-ctx.Done():
 	}
 	for _, proc := range procs {
-		proc.cancel(model.ErrCancelled)
+		proc.cancel(fault.ErrCancelled)
 	}
 	<-finished
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestIncomingDiscard(t *testing.T) {
@@ -40,7 +40,7 @@ func TestIncomingRefusesPathsOutsideTheQueue(t *testing.T) {
 	require.NoError(t, os.WriteFile(outside, []byte("x"), 0o600))
 	incoming := bundle.NewIncoming(home, quiet())
 
-	require.ErrorIs(t, incoming.Discard(outside), model.ErrInvalid)
-	require.ErrorIs(t, incoming.Quarantine(outside), model.ErrInvalid)
+	require.ErrorIs(t, incoming.Discard(outside), fault.ErrInvalid)
+	require.ErrorIs(t, incoming.Quarantine(outside), fault.ErrInvalid)
 	require.FileExists(t, outside)
 }

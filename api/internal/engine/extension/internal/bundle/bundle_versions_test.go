@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestVersions_UpdateRollbackSettle(t *testing.T) {
@@ -28,14 +28,14 @@ func TestVersions_UpdateRollbackSettle(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "1.0.0", current)
 	require.NoDirExists(t, filepath.Join(home, "demo", "2.0.0"))
-	require.ErrorIs(t, stage.Rollback("demo"), model.ErrNotFound)
+	require.ErrorIs(t, stage.Rollback("demo"), fault.ErrNotFound)
 
 	_, err = stage.Install(ctx, write(t, good("3.0.0").build(t)))
 	require.NoError(t, err)
 	require.NoError(t, stage.Settle("demo"))
 	require.NoDirExists(t, filepath.Join(home, "demo", "1.0.0"))
 	require.DirExists(t, filepath.Join(home, "demo", "3.0.0"))
-	require.ErrorIs(t, stage.Rollback("demo"), model.ErrNotFound)
+	require.ErrorIs(t, stage.Rollback("demo"), fault.ErrNotFound)
 }
 
 func TestVersions_UnknownExtension(t *testing.T) {
@@ -43,9 +43,9 @@ func TestVersions_UnknownExtension(t *testing.T) {
 
 	_, err := stage.Current("absent")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
-	require.ErrorIs(t, stage.Rollback("absent"), model.ErrNotFound)
-	require.ErrorIs(t, stage.Settle("absent"), model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
+	require.ErrorIs(t, stage.Rollback("absent"), fault.ErrNotFound)
+	require.ErrorIs(t, stage.Settle("absent"), fault.ErrNotFound)
 }
 
 func TestVersions_RemoveDeletesEveryVersion(t *testing.T) {
@@ -60,7 +60,7 @@ func TestVersions_RemoveDeletesEveryVersion(t *testing.T) {
 
 	require.NoDirExists(t, filepath.Join(home, "demo"))
 	_, err = stage.Current("demo")
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestVersions_ActivateMovesThePointerAndKeepsThePrevious(t *testing.T) {

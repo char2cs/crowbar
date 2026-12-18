@@ -3,7 +3,7 @@ package manifest
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const (
@@ -20,8 +20,8 @@ const (
 func validateTools(parsed Manifest) error {
 	tools := parsed.Contributes.Tools
 	key := member(keyContrib, "tools")
-	if len(tools) > model.MaxToolsPerExtension {
-		return rejectf(key, reasonToolCount, model.MaxToolsPerExtension)
+	if len(tools) > ceiling.MaxToolsPerExtension {
+		return rejectf(key, reasonToolCount, ceiling.MaxToolsPerExtension)
 	}
 	names := make([]string, 0, len(tools))
 	for index, tool := range tools {
@@ -41,11 +41,11 @@ func validateTool(
 	if !isIdentifier(tool.Name, toolJoiner) {
 		return reject(member(key, "name"), reasonToolName)
 	}
-	if len(parsed.ID)+len(tool.Name) > model.MaxToolIDLength {
-		return rejectf(member(key, "name"), reasonToolLength, model.MaxToolIDLength)
+	if len(parsed.ID)+len(tool.Name) > ceiling.MaxToolIDLength {
+		return rejectf(member(key, "name"), reasonToolLength, ceiling.MaxToolIDLength)
 	}
-	if size := len(tool.Description); size == 0 || size > model.MaxToolDescription {
-		return rejectf(member(key, "description"), reasonToolDesc, model.MaxToolDescription)
+	if size := len(tool.Description); size == 0 || size > ceiling.MaxToolDescription {
+		return rejectf(member(key, "description"), reasonToolDesc, ceiling.MaxToolDescription)
 	}
 	return validateToolSchema(parsed, member(key, "schema"), tool.Schema)
 }

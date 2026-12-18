@@ -3,7 +3,7 @@ package pool
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const deactivateExport = "deactivate"
@@ -29,7 +29,7 @@ func (p *Pool) elapsed(
 	select {
 	case <-stop:
 		return false
-	case <-p.clock.After(model.IdleUnload):
+	case <-p.clock.After(ceiling.IdleUnload):
 		return true
 	}
 }

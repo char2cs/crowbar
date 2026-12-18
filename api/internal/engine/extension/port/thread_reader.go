@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 )
 
 type ThreadReader interface {
@@ -12,7 +13,7 @@ type ThreadReader interface {
 		ctx context.Context,
 		id domain.ThreadID,
 	) (
-		model.ThreadInfo,
+		threadview.ThreadInfo,
 		error,
 	)
 
@@ -22,7 +23,7 @@ type ThreadReader interface {
 		spaceID string,
 		folder model.FolderKey,
 	) (
-		[]model.ThreadInfo,
+		[]threadview.ThreadInfo,
 		error,
 	)
 }

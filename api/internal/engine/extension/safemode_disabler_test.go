@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestSafemodeDisabler(t *testing.T) {
@@ -20,7 +20,7 @@ func TestSafemodeDisabler(t *testing.T) {
 		wantCallErr error
 	}{
 		{"keeps extensions on after a clean history", "", nil, nil},
-		{"turns off every installed extension once three exits blame one", exits, []domain.ExtensionID{demoID}, model.ErrUnavailable},
+		{"turns off every installed extension once three exits blame one", exits, []domain.ExtensionID{demoID}, fault.ErrUnavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

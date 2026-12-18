@@ -8,7 +8,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func (s *Server) Author(
@@ -18,7 +18,7 @@ func (s *Server) Author(
 	err error,
 ) {
 	version, err := s.versions.Current(id)
-	if errors.Is(err, model.ErrNotFound) {
+	if errors.Is(err, fault.ErrNotFound) {
 		return "", nil
 	}
 	if err != nil {
@@ -30,7 +30,7 @@ func (s *Server) Author(
 	}
 	var parsed manifestAuthor
 	if err = yaml.Unmarshal(data, &parsed); err != nil {
-		return "", model.Invalid{Reason: err.Error()}
+		return "", fault.Invalid{Reason: err.Error()}
 	}
 	return parsed.Author, nil
 }

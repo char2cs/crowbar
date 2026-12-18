@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func slotLimits(
@@ -42,7 +42,7 @@ func checkWait(
 	ctx, cancel := context.WithTimeout(context.Background(), queueDeadline)
 	defer cancel()
 	_, err := fx.runner.Run(ctx, fx.shell(tt.second, `exit 0`))
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 
 	openGate(t, gate)
 	_, err = first.Wait(context.Background())

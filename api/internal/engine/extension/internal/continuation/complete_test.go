@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestCompleteAndFailRefuseWhatTheCallerDoesNotOwn(t *testing.T) {
@@ -24,10 +24,10 @@ func TestCompleteAndFailRefuseWhatTheCallerDoesNotOwn(t *testing.T) {
 	table.Pending(git, timeout, nil, topic)
 	for _, tc := range tests {
 		t.Run(tc.name+" complete", func(t *testing.T) {
-			require.ErrorIs(t, table.Complete(tc.owner, tc.id, nil), model.ErrInvalid)
+			require.ErrorIs(t, table.Complete(tc.owner, tc.id, nil), fault.ErrInvalid)
 		})
 		t.Run(tc.name+" fail", func(t *testing.T) {
-			require.ErrorIs(t, table.Fail(tc.owner, tc.id, "no"), model.ErrInvalid)
+			require.ErrorIs(t, table.Fail(tc.owner, tc.id, "no"), fault.ErrInvalid)
 		})
 	}
 }
@@ -36,7 +36,7 @@ func TestCompleteSettlesOnlyOnce(t *testing.T) {
 	table := continuation.New(newFakeClock())
 	id := table.Pending(git, timeout, nil, topic)
 	require.NoError(t, table.Complete(git, id, []byte("first")))
-	require.ErrorIs(t, table.Complete(git, id, []byte("second")), model.ErrInvalid)
+	require.ErrorIs(t, table.Complete(git, id, []byte("second")), fault.ErrInvalid)
 	value, err := table.Await(context.Background(), id, timeout)
 	require.NoError(t, err)
 	require.Equal(t, []byte("first"), value)
@@ -47,6 +47,6 @@ func TestFailEndsTheParkedCallWithAnError(t *testing.T) {
 	id := table.Pending(git, timeout, nil, topic)
 	require.NoError(t, table.Fail(git, id, "worktree removed"))
 	_, err := table.Await(context.Background(), id, timeout)
-	require.ErrorIs(t, err, model.ErrFailed)
+	require.ErrorIs(t, err, fault.ErrFailed)
 	require.ErrorContains(t, err, "worktree removed")
 }

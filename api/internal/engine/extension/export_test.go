@@ -8,7 +8,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -92,13 +93,13 @@ func NewDispatcher(
 
 func NewProviders(
 	extension *Extension,
-) contract.InteropProviders {
+) interopport.Providers {
 	return providerRouter{extension: extension}
 }
 
 func LeasesOf(
 	extension *Extension,
-) contract.ProcessLeases {
+) gate.Leases {
 	return extension.hosts
 }
 

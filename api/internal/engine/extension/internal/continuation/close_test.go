@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestDisableAnswersOnlyThatExtensionsWaitsWithItsName(t *testing.T) {
@@ -28,6 +28,6 @@ func TestShutdownEndsEveryParkedCallWithARetryableError(t *testing.T) {
 	table.Shutdown()
 	for _, id := range ids {
 		_, err := table.Await(context.Background(), id, timeout)
-		require.ErrorIs(t, err, model.ErrUnavailable)
+		require.ErrorIs(t, err, fault.ErrUnavailable)
 	}
 }

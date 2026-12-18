@@ -9,8 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -79,7 +79,7 @@ func (e *Extension) declare(
 		return err
 	}
 	if held == nil {
-		return model.NotFound{What: fmt.Sprintf(notInstalled, id)}
+		return fault.NotFound{What: fmt.Sprintf(notInstalled, id)}
 	}
 	unpacked := bundle.Unpacked{ID: id, Version: held.Current.Version.String(), Digest: held.Current.Digest}
 	offer, _, _, err := e.reader.Read(unpacked)
@@ -133,7 +133,7 @@ func (e *Extension) scope(
 	if err != nil {
 		return call, err
 	}
-	return CallContext{ContextScope: contract.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
+	return CallContext{Scope: scope.Scope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
 }
 
 func (e *Extension) entry(

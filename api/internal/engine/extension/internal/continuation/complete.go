@@ -2,7 +2,7 @@ package continuation
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func (t *Table) Complete(
@@ -18,7 +18,7 @@ func (t *Table) Fail(
 	id string,
 	reason string,
 ) error {
-	return t.finish(owner, id, outcome{err: model.Failed{Reason: reason}})
+	return t.finish(owner, id, outcome{err: fault.Failed{Reason: reason}})
 }
 
 func (t *Table) finish(

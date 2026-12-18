@@ -10,7 +10,7 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const nulByte = "\x00"
@@ -91,7 +91,7 @@ func (r *Runner) prepare(
 	err error,
 ) {
 	if hasNul(spec) {
-		return 0, "", model.Invalid{Reason: "program and arguments cannot contain NUL"}
+		return 0, "", fault.Invalid{Reason: "program and arguments cannot contain NUL"}
 	}
 	timeout, err = clampTimeout(r.limits, spec.Timeout)
 	if err != nil {

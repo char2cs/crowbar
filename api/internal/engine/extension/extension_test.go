@@ -32,8 +32,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -515,7 +515,7 @@ func newRig(
 	t.Helper()
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
-	require.NoError(t, decoration.Migrate(db))
+	require.NoError(t, persisted.Migrate(db))
 	home := t.TempDir()
 	emits := &txEmitter{}
 	state, err := os.OpenRoot(t.TempDir())
@@ -829,22 +829,22 @@ func TestLifecycle(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 
-	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
 	require.NoError(t, r.ext.Enable(t.Context(), demoID))
 	require.NoError(t, r.callTimes(t, 1))
 	require.Equal(t, 1, r.guest.instances())
 
 	r.guest.failure = &runtime.CrashError{Action: "action", Cause: errors.New("trap")}
-	require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
+	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
 	r.guest.failure = nil
-	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
 	r.ext.Restart(demoID)
 	require.NoError(t, r.callTimes(t, 1))
 
 	require.NoError(t, r.ext.Disable(t.Context(), demoID))
-	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
 	require.NoError(t, r.ext.Remove(t.Context(), demoID))
 	require.NoDirExists(t, filepath.Join(r.home, string(demoID)))
@@ -986,7 +986,7 @@ func TestStops_DrainThenSigtermThenSigkill(t *testing.T) {
 			r.clock.advance(limits.Grace)
 
 			_, err = proc.Wait(t.Context())
-			require.ErrorIs(t, err, model.ErrCancelled)
+			require.ErrorIs(t, err, fault.ErrCancelled)
 			require.NoError(t, <-stopped)
 		})
 	}

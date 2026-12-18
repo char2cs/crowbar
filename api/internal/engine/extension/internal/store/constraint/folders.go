@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint/ruleset"
 )
 
-type folders map[string][]Rule
+type folders map[string][]ruleset.Rule
 
 func (s *Store) load(
 	ctx context.Context,

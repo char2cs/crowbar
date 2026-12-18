@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 var _ reconcile.RemovedDecorations = (*extension.Extension)(nil)
@@ -32,7 +32,7 @@ func (c closeSpaceCase) check(t *testing.T) {
 	err := newRig(t).ext.CloseSpace(t.Context(), c.space)
 
 	if c.invalid {
-		require.ErrorIs(t, err, model.ErrInvalid)
+		require.ErrorIs(t, err, fault.ErrInvalid)
 		return
 	}
 	require.NoError(t, err)
@@ -62,7 +62,7 @@ func (c deleteTargetCase) check(t *testing.T) {
 	err := newRig(t).ext.DeleteTarget(t.Context(), c.space, c.kind, c.id)
 
 	if c.invalid {
-		require.ErrorIs(t, err, model.ErrInvalid)
+		require.ErrorIs(t, err, fault.ErrInvalid)
 		return
 	}
 	require.NoError(t, err)

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 const reservedCoreServers = 1
@@ -46,7 +46,7 @@ func (c *Catalogue) Tools(extensionID string) []Definition {
 func (c *Catalogue) Hermes(installOrder []string) (selection Selection) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	slots := model.MaxHermesServers - reservedCoreServers
+	slots := ceiling.MaxHermesServers - reservedCoreServers
 	for _, extensionID := range installOrder {
 		if len(c.lists[extensionID]) == 0 {
 			continue

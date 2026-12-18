@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -19,8 +19,8 @@ func TestCancelsFailEveryCallOfOneTrace(t *testing.T) {
 
 	require.NoError(t, r.pool.FailCall(context.Background(), trace, "denied"))
 
-	require.ErrorIs(t, (<-first).err, model.ErrFailed)
-	require.ErrorIs(t, (<-second).err, model.ErrFailed)
+	require.ErrorIs(t, (<-first).err, fault.ErrFailed)
+	require.ErrorIs(t, (<-second).err, fault.ErrFailed)
 }
 
 func TestCancelsForgetFinishedCalls(t *testing.T) {
@@ -33,7 +33,7 @@ func TestCancelsForgetFinishedCalls(t *testing.T) {
 
 	require.NoError(t, r.pool.FailCall(context.Background(), trace, "denied"))
 
-	require.ErrorIs(t, (<-second).err, model.ErrFailed)
+	require.ErrorIs(t, (<-second).err, fault.ErrFailed)
 	secondRec.finish <- nil
 }
 
@@ -43,6 +43,6 @@ func TestCancelsLeaveUntracedCallsUnfailable(t *testing.T) {
 
 	err := r.pool.FailCall(context.Background(), trace, "denied")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 	finish(t, rec, done)
 }

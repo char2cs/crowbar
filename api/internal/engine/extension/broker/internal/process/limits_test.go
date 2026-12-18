@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func TestDefaultLimits(t *testing.T) {
@@ -40,7 +40,7 @@ func TestRunCapsTheTimeout(t *testing.T) {
 			spec.Timeout = tt.requested
 			proc := fx.run(t, spec)
 			_, err := proc.Wait(context.Background())
-			require.ErrorIs(t, err, model.ErrTimeout)
+			require.ErrorIs(t, err, ceiling.ErrTimeout)
 		})
 	}
 }

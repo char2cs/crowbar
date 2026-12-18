@@ -6,7 +6,7 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const assignment = "="
@@ -17,7 +17,7 @@ func CheckArgs(
 ) (err error) {
 	for i, arg := range args {
 		if denies(c, arg) && !allowsConfigAfter(c, args, i) {
-			return model.Invalid{Reason: "argument " + arg + " is not allowed"}
+			return fault.Invalid{Reason: "argument " + arg + " is not allowed"}
 		}
 	}
 	return nil

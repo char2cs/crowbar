@@ -6,7 +6,7 @@ import (
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 func (files *Files) Remove(
@@ -21,7 +21,7 @@ func (files *Files) Remove(
 		rel string,
 	) error {
 		if rel == "." {
-			return model.ErrRootItself
+			return rejection.ErrRootItself
 		}
 		return removeAt(root, rel, depth)
 	})
@@ -40,7 +40,7 @@ func removeAt(
 	case brokermodel.DepthTree:
 		err = root.RemoveAll(rel)
 	default:
-		return model.ErrInvalidDepth
+		return rejection.ErrInvalidDepth
 	}
 	if err != nil {
 		return fmt.Errorf("fs: remove: %w", err)

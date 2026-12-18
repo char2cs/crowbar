@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func (t *Table) Await(
@@ -44,7 +44,7 @@ func (t *Table) claim(
 	defer t.mu.Unlock()
 	w, found := t.waits[id]
 	if !found {
-		return nil, model.Invalid{Reason: "unknown wait " + id}
+		return nil, fault.Invalid{Reason: "unknown wait " + id}
 	}
 	return w, nil
 }

@@ -3,7 +3,7 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -70,7 +70,7 @@ func traced(
 ) (
 	scoped context.Context,
 ) {
-	built, found := contract.Bound(ctx)
+	built, found := bound.Bound(ctx)
 	if !found || built.TraceID == "" {
 		return ctx
 	}

@@ -1,5 +1,7 @@
 package decoration
 
+import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
+
 const (
 	surfaceRowSubtitle    = "row.subtitle"
 	surfaceRowBadges      = "row.badges"
@@ -13,20 +15,20 @@ const (
 func surfaceKind(
 	surface string,
 ) (
-	Kind,
+	facet.Kind,
 	bool,
 ) {
 	switch surface {
 	case surfaceRowSubtitle:
-		return KindSubtitle, true
+		return facet.KindSubtitle, true
 	case surfaceRowBadges:
-		return KindBadge, true
+		return facet.KindBadge, true
 	case surfaceThreadChips:
-		return KindChip, true
+		return facet.KindChip, true
 	case surfaceThreadNotices:
-		return KindNotice, true
+		return facet.KindNotice, true
 	case surfaceRowActions, surfaceSpaceActions, surfaceComposerAction:
-		return KindActions, true
+		return facet.KindActions, true
 	}
 	return "", false
 }

@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func TestCrashIsCountedAndTheExtensionKeepsServing(t *testing.T) {
@@ -25,7 +25,7 @@ func TestRepeatedCrashesNeverLeaveTheExtensionCrashed(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 
-	for range model.CrashLimit {
+	for range ceiling.CrashLimit {
 		require.NoError(t, r.ext.Crash(t.Context(), demoID))
 	}
 

@@ -9,7 +9,7 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 const keychainService = "crowbar"
@@ -50,10 +50,10 @@ func classify(err error) error {
 		return nil
 	}
 	if errors.Is(err, keyring.ErrNotFound) {
-		return model.ErrSecretMissing
+		return rejection.ErrSecretMissing
 	}
 	if isNoKeychain(err.Error()) {
-		return model.ErrNoKeychain
+		return rejection.ErrNoKeychain
 	}
 	return err
 }

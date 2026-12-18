@@ -8,7 +8,8 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
 const (
@@ -36,7 +37,7 @@ func (h *hosts) suspend(
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if _, busy := h.suspended[id]; busy {
-		return nil, model.Refused{Reason: fmt.Sprintf(updateBusy, id)}
+		return nil, verdict.Refused{Reason: fmt.Sprintf(updateBusy, id)}
 	}
 	h.suspended[id] = struct{}{}
 	return func() {
@@ -56,7 +57,7 @@ func (h *hosts) ensure(
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if _, busy := h.suspended[id]; busy {
-		return nil, model.Unavailable{Reason: fmt.Sprintf(updatingReason, id)}
+		return nil, fault.Unavailable{Reason: fmt.Sprintf(updatingReason, id)}
 	}
 	existing, found := h.held[id]
 	if found {
@@ -122,5 +123,5 @@ func (h *hosts) FailCall(
 			return nil
 		}
 	}
-	return model.NotFound{What: callSubject + trace.String()}
+	return fault.NotFound{What: callSubject + trace.String()}
 }

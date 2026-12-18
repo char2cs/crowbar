@@ -9,13 +9,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func inSpaceOne() extension.CallContext {
-	return extension.CallContext{ContextScope: contract.ContextScope{SpaceID: spaceOne, SpaceRoot: "/spaces/one"}}
+	return extension.CallContext{Scope: scope.Scope{SpaceID: spaceOne, SpaceRoot: "/spaces/one"}}
 }
 
 func TestCalls(t *testing.T) {
@@ -105,7 +105,7 @@ func TestCalls_Refusals(t *testing.T) {
 		}, func(r *rig) error {
 			_, err := r.ext.Action(ctx, demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
 			return err
-		}, model.ErrUnavailable},
+		}, fault.ErrUnavailable},
 		{"a slot with no context", func(
 			t *testing.T,
 			r *rig,
@@ -115,7 +115,7 @@ func TestCalls_Refusals(t *testing.T) {
 		}, func(r *rig) error {
 			_, err := r.ext.Slot(ctx, demoID, "new-thread.footer", nil)
 			return err
-		}, model.ErrInvalid},
+		}, fault.ErrInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

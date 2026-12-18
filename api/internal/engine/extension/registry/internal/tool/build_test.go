@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
@@ -53,13 +54,13 @@ func TestBuildDoesNotShareSchemaMemory(t *testing.T) {
 }
 
 func TestBuildRejects(t *testing.T) {
-	tooMany := make([]tool.Source, 0, model.MaxToolsPerExtension+1)
-	for index := range model.MaxToolsPerExtension + 1 {
+	tooMany := make([]tool.Source, 0, ceiling.MaxToolsPerExtension+1)
+	for index := range ceiling.MaxToolsPerExtension + 1 {
 		tooMany = append(tooMany, sourceNamed(fmt.Sprintf("t%d", index)))
 	}
-	longName := strings.Repeat("n", model.MaxToolIDLength-len("git")+1)
-	longDescription := strings.Repeat("d", model.MaxToolDescription+1)
-	padding := strings.Repeat(" ", model.MaxToolSchema)
+	longName := strings.Repeat("n", ceiling.MaxToolIDLength-len("git")+1)
+	longDescription := strings.Repeat("d", ceiling.MaxToolDescription+1)
+	padding := strings.Repeat(" ", ceiling.MaxToolSchema)
 	tests := []struct {
 		name    string
 		id      string
@@ -92,7 +93,7 @@ func TestBuildRejects(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := tool.Build(tt.id, tt.sources)
 
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 			require.ErrorContains(t, err, tt.reason)
 			assert.Nil(t, got)
 		})
@@ -100,7 +101,7 @@ func TestBuildRejects(t *testing.T) {
 }
 
 func TestBuildAcceptsLongestName(t *testing.T) {
-	name := strings.Repeat("n", model.MaxToolIDLength-len("git"))
+	name := strings.Repeat("n", ceiling.MaxToolIDLength-len("git"))
 
 	_, err := tool.Build("git", []tool.Source{sourceNamed(name)})
 
@@ -119,7 +120,7 @@ func FuzzBuild(f *testing.F) {
 	) {
 		got, err := tool.Build("git", []tool.Source{{Name: name, Description: description, Schema: schema}})
 		if err != nil {
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 			return
 		}
 		require.Len(t, got, 1)
