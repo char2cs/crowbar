@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
 )
 
 const (
@@ -22,8 +24,8 @@ var (
 )
 
 func Verify(
-	series Series,
-	window Window,
+	series sampler.Series,
+	window sampler.Window,
 ) error {
 	measured := series.After(window.Warmup)
 	if len(measured) < minimumMeasured {
@@ -32,24 +34,24 @@ func Verify(
 	return errors.Join(
 		rssBar(measured, window),
 		goroutineBand(measured),
-		lastCount("dead letters", series, func(s Sample) int { return s.DeadLetters }),
-		lastCount("expired leases", series, func(s Sample) int { return s.ExpiredLeases }),
+		lastCount("dead letters", series, func(s sampler.Sample) int { return s.DeadLetters }),
+		lastCount("expired leases", series, func(s sampler.Sample) int { return s.ExpiredLeases }),
 		restarts(series),
 	)
 }
 
 func rssBar(
-	measured Series,
-	window Window,
+	measured sampler.Series,
+	window sampler.Window,
 ) error {
-	if window.Duration < warmupThreshold {
+	if window.Duration < sampler.WarmupThreshold {
 		return nil
 	}
 	return rssGrowth(measured)
 }
 
 func rssGrowth(
-	measured Series,
+	measured sampler.Series,
 ) error {
 	quarter := max(len(measured)/quarterDivisor, 1)
 	head := medianRSS(measured[:quarter])
@@ -64,7 +66,7 @@ func rssGrowth(
 }
 
 func medianRSS(
-	samples Series,
+	samples sampler.Series,
 ) int64 {
 	values := make([]int64, len(samples))
 	for index, sample := range samples {
@@ -75,7 +77,7 @@ func medianRSS(
 }
 
 func goroutineBand(
-	measured Series,
+	measured sampler.Series,
 ) error {
 	counts := make([]int, len(measured))
 	for index, sample := range measured {
@@ -92,8 +94,8 @@ func goroutineBand(
 
 func lastCount(
 	name string,
-	series Series,
-	pick func(Sample) int,
+	series sampler.Series,
+	pick func(sampler.Sample) int,
 ) error {
 	count := pick(series[len(series)-1])
 	if count == 0 {
@@ -103,7 +105,7 @@ func lastCount(
 }
 
 func restarts(
-	series Series,
+	series sampler.Series,
 ) error {
 	seen := map[int]struct{}{}
 	for _, sample := range series {

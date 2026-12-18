@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/behaviour"
 )
 
 func TestRunBootMigration_SurvivesAKillAtEveryStep(t *testing.T) {
@@ -16,5 +16,5 @@ func TestRunBootMigration_SurvivesAKillAtEveryStep(t *testing.T) {
 
 func TestRunBootMigration_FlagsAKillThatLosesAStep(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, killwrite.RunBootMigration(t.Context(), fakeConfig(t, fakedaemon.FlagTorn), t.TempDir()), killwrite.ErrDiverged)
+	require.ErrorIs(t, killwrite.RunBootMigration(t.Context(), fakeConfig(t, behaviour.FlagTorn), t.TempDir()), killwrite.ErrDiverged)
 }

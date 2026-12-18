@@ -1,9 +1,0 @@
-package shell
-
-type PaneEntry struct {
-	ID      string `json:"id"`
-	Tab     string `json:"tab"`
-	Kind    string `json:"kind"`
-	Title   string `json:"title"`
-	Focused bool   `json:"focused"`
-}

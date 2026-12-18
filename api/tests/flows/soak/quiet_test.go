@@ -12,10 +12,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/cycle"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
 )
 
 type quietOutcome struct {
-	sample soak.Sample
+	sample sampler.Sample
 	err    error
 }
 
@@ -23,10 +27,10 @@ func addingCycle(
 	name string,
 	ran *atomic.Int64,
 	delta int64,
-) soak.Cycle {
-	return soak.Cycle{Name: name, Run: func(
+) cycle.Cycle {
+	return cycle.Cycle{Name: name, Run: func(
 		context.Context,
-		soak.Flow,
+		harness.Flow,
 	) error {
 		ran.Add(delta)
 		return nil
@@ -61,8 +65,8 @@ func sampleWhenIdle(
 	var count atomic.Int64
 	arrived := make(chan struct{}, 1)
 	drained := make(chan struct{})
-	endpoint := serveEngine(t, `{"data":{"pid":4242}}`, gatedStats(&count, arrived, drained, settled))
-	probe := soak.NewProbe(endpoint, fixedRSS(1, nil), &steppedClock{at: time.Unix(0, 0)})
+	endpoint := double.ServeEngine(t, `{"data":{"pid":4242}}`, gatedStats(&count, arrived, drained, settled))
+	probe := sampler.NewProbe(endpoint, double.FixedRSS(1, nil), &double.SteppedClock{At: time.Unix(0, 0)})
 	var quiet soak.Quiet
 	done := make(chan quietOutcome, 1)
 
@@ -78,13 +82,13 @@ func sampleWhenIdle(
 func TestQuietWrapKeepsTheCyclesAndTheirNames(t *testing.T) {
 	var ran atomic.Int64
 	var quiet soak.Quiet
-	cycles := []soak.Cycle{addingCycle("one", &ran, 1), addingCycle("two", &ran, 10)}
+	cycles := []cycle.Cycle{addingCycle("one", &ran, 1), addingCycle("two", &ran, 10)}
 
 	wrapped := quiet.Wrap(cycles)
 
 	require.Len(t, wrapped, 2)
 	for _, cycle := range wrapped {
-		require.NoError(t, cycle.Run(t.Context(), soak.Flow{}))
+		require.NoError(t, cycle.Run(t.Context(), harness.Flow{}))
 	}
 	assert.Equal(t, "one", wrapped[0].Name)
 	assert.Equal(t, "two", wrapped[1].Name)
@@ -111,11 +115,11 @@ func TestQuietSampleReadsOnceAfterTheEngineReportsIdle(t *testing.T) {
 }
 
 func TestQuietSampleFailsWhenTheEngineNeverReachesIdle(t *testing.T) {
-	endpoint := serveEngine(t, `{"data":{"pid":4242}}`, refuseWith(http.StatusServiceUnavailable, "bus still busy"))
-	probe := soak.NewProbe(endpoint, fixedRSS(1, nil), &steppedClock{at: time.Unix(0, 0)})
+	endpoint := double.ServeEngine(t, `{"data":{"pid":4242}}`, double.RefuseWith(http.StatusServiceUnavailable, "bus still busy"))
+	probe := sampler.NewProbe(endpoint, double.FixedRSS(1, nil), &double.SteppedClock{At: time.Unix(0, 0)})
 	var quiet soak.Quiet
 
 	_, err := quiet.Sample(t.Context(), probe)
 
-	require.ErrorIs(t, err, soak.ErrProbeStatus)
+	require.ErrorIs(t, err, sampler.ErrProbeStatus)
 }

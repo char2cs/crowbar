@@ -11,6 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/cycle"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
 )
 
 func countingCycle(
@@ -19,11 +22,11 @@ func countingCycle(
 	cancel context.CancelFunc,
 ) func(
 	ctx context.Context,
-	flow soak.Flow,
+	flow harness.Flow,
 ) error {
 	return func(
 		_ context.Context,
-		_ soak.Flow,
+		_ harness.Flow,
 	) error {
 		counts[index].Add(1)
 		if everyCycleRanFiveTimes(counts) {
@@ -48,11 +51,11 @@ func TestLoadRunsEveryCycleUntilTheContextEnds(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	var counts [3]atomic.Int64
-	cycles := make([]soak.Cycle, len(counts))
+	cycles := make([]cycle.Cycle, len(counts))
 	for index := range cycles {
-		cycles[index] = soak.Cycle{Name: "cycle", Run: countingCycle(&counts, index, cancel)}
+		cycles[index] = cycle.Cycle{Name: "cycle", Run: countingCycle(&counts, index, cancel)}
 	}
-	load := soak.Load{Flow: soak.Flow{Clock: tickingClock{}}, Cycles: cycles, Workers: 2, Every: time.Millisecond}
+	load := soak.Load{Flow: harness.Flow{Clock: double.TickingClock{}}, Cycles: cycles, Workers: 2, Every: time.Millisecond}
 
 	require.NoError(t, load.Run(ctx))
 
@@ -67,11 +70,11 @@ func failOnceThenCancel(
 	cancel context.CancelFunc,
 ) func(
 	ctx context.Context,
-	flow soak.Flow,
+	flow harness.Flow,
 ) error {
 	return func(
 		ctx context.Context,
-		_ soak.Flow,
+		_ harness.Flow,
 	) error {
 		if failed.CompareAndSwap(false, true) {
 			return failure
@@ -86,8 +89,8 @@ func TestLoadReportsCycleFailuresButNotTheOnesCausedByTheEnd(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	var failed atomic.Bool
-	cycles := []soak.Cycle{{Name: "flaky", Run: failOnceThenCancel(&failed, boom, cancel)}}
-	load := soak.Load{Flow: soak.Flow{Clock: tickingClock{}}, Cycles: cycles, Workers: 1, Every: time.Millisecond}
+	cycles := []cycle.Cycle{{Name: "flaky", Run: failOnceThenCancel(&failed, boom, cancel)}}
+	load := soak.Load{Flow: harness.Flow{Clock: double.TickingClock{}}, Cycles: cycles, Workers: 1, Every: time.Millisecond}
 
 	err := load.Run(ctx)
 

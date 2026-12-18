@@ -2,86 +2,46 @@ package storm_test
 
 import (
 	"context"
-	"fmt"
-	"net/http"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
 )
 
-type putEngine struct {
-	value   int
-	growing bool
-}
-
-func (e *putEngine) Resolve(
-	_ engine.APIVersion,
-	action string,
-	_ map[string]any,
-) (
-	binding.Request,
-	error,
-) {
-	return binding.Request{Method: "PUT", Path: "/" + action}, nil
-}
-
-func (e *putEngine) Do(
-	_ context.Context,
-	request binding.Request,
-) (
-	client.Response,
-	error,
-) {
-	switch request.Path {
-	case "/space.create":
-		return client.Response{Status: 201, Body: []byte(`{"data":{"id":"seed"}}`)}, nil
-	case "/probe":
-		if !e.growing {
-			e.value = 0
-		}
-		e.value++
-		return client.Response{Status: http.StatusOK, Body: []byte(`{}`)}, nil
-	case "/probe.get":
-		return client.Response{Status: http.StatusOK, Body: []byte(fmt.Sprintf(`{"value":%d}`, e.value))}, nil
-	}
-	return client.Response{Status: 201, Body: []byte(`{"data":{}}`)}, nil
-}
-
 func TestPut(t *testing.T) {
-	put := storm.Replace{Args: noArgs, Read: "probe.get"}
+	put := suite.Replace{Args: double.NoArgs, Read: "probe.get"}
 	tests := []struct {
 		name    string
-		engine  *putEngine
+		engine  *double.PutEngine
 		wantErr []error
 	}{
-		{name: "a replacing write applied twice changes nothing", engine: &putEngine{}},
-		{name: "a second write that changes state is caught", engine: &putEngine{growing: true}, wantErr: []error{storm.ErrEffect}},
+		{name: "a replacing write applied twice changes nothing", engine: &double.PutEngine{}},
+		{name: "a second write that changes state is caught", engine: &double.PutEngine{Growing: true}, wantErr: []error{link.ErrEffect}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			env := storm.Env{Caller: tc.engine, Resolver: tc.engine, NewDir: fixedDir}
+			env := link.Env{Caller: tc.engine, Resolver: tc.engine, NewDir: double.FixedDir}
 
-			err := storm.Put(context.Background(), env, storm.Route{Action: "probe"}, put)
+			err := storm.Put(context.Background(), env, route.Route{Action: "probe"}, put)
 
-			requireEveryError(t, err, tc.wantErr)
+			double.RequireEveryError(t, err, tc.wantErr)
 		})
 	}
 }
 
 func TestEveryReplacingRouteTwiceHasTheSameState(t *testing.T) {
-	routes, err := storm.ReplacingRoutes(os.DirFS("../binding"))
+	routes, err := route.ReplacingRoutes(double.Tables())
 	require.NoError(t, err)
-	cases := storm.ReplaceCases()
-	require.NoError(t, storm.CheckReplacingCovered(routes, cases))
-	rig := startRig(t, storm.Config{})
-	env := envOver(t, rig)
+	cases := suite.ReplaceCases()
+	require.NoError(t, suite.CheckReplacingCovered(routes, cases))
+	rig := double.StartRig(t, storm.Config{})
+	env := double.EnvOver(t, rig)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
 	for _, route := range routes {

@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 )
 
 const (
@@ -20,7 +22,7 @@ var (
 )
 
 func (s Scenario) withStepIDs() Scenario {
-	steps := make([]Step, len(s.When))
+	steps := make([]script.Step, len(s.When))
 	copy(steps, s.When)
 	for index := range steps {
 		if steps[index].ID == "" {

@@ -3,6 +3,10 @@ package soak
 import (
 	"context"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/cycle"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
 )
 
 type Quiet struct {
@@ -10,22 +14,22 @@ type Quiet struct {
 }
 
 func (q *Quiet) Wrap(
-	cycles []Cycle,
+	cycles []cycle.Cycle,
 ) (
-	wrapped []Cycle,
+	wrapped []cycle.Cycle,
 ) {
-	for _, cycle := range cycles {
-		wrapped = append(wrapped, Cycle{Name: cycle.Name, Run: q.cycle(cycle.Run)})
+	for _, entry := range cycles {
+		wrapped = append(wrapped, cycle.Cycle{Name: entry.Name, Run: q.cycle(entry.Run)})
 	}
 	return wrapped
 }
 
 func (q *Quiet) cycle(
-	run func(ctx context.Context, flow Flow) error,
-) func(ctx context.Context, flow Flow) error {
+	run func(ctx context.Context, flow harness.Flow) error,
+) func(ctx context.Context, flow harness.Flow) error {
 	return func(
 		ctx context.Context,
-		flow Flow,
+		flow harness.Flow,
 	) error {
 		q.gate.RLock()
 		defer q.gate.RUnlock()
@@ -35,9 +39,9 @@ func (q *Quiet) cycle(
 
 func (q *Quiet) Sample(
 	ctx context.Context,
-	probe Probe,
+	probe sampler.Probe,
 ) (
-	Sample,
+	sampler.Sample,
 	error,
 ) {
 	q.gate.Lock()

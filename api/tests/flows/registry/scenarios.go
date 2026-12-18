@@ -6,6 +6,7 @@ import (
 	"path"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
 const (
@@ -13,7 +14,7 @@ const (
 	testdataDir       = "testdata"
 )
 
-type Scenarios map[scenario.ID]scenario.Scenario
+type Scenarios map[kind.ID]scenario.Scenario
 
 func LoadScenarios(
 	fsys fs.FS,

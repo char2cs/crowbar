@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
-	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 )
 
 func armHandler(
@@ -84,7 +84,7 @@ func checkEngineError(
 	tc engineErrorCase,
 ) {
 	t.Helper()
-	armed := scenario.Fault{Kind: scenario.FaultEngineError, Op: "POST /v0/projects", Status: 503, Times: 2}
+	armed := condition.Fault{Kind: condition.FaultEngineError, Op: "POST /v0/projects", Status: 503, Times: 2}
 	var heard map[string]any
 	address := serveArm(t, tc.status, &heard)
 	err := fault.NewEngineError(placed(address, tc).locate).Arm(t.Context(), armed)

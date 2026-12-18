@@ -3,6 +3,8 @@ package scenario
 import (
 	"errors"
 	"fmt"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 )
 
 var (
@@ -26,7 +28,7 @@ func (s Scenario) validateGiven() error {
 func (s Scenario) validateNames() error {
 	taken := map[string]struct{}{}
 	for _, fixture := range s.Given {
-		if err := claimNames(taken, fixture.referenceNames()); err != nil {
+		if err := claimNames(taken, fixture.ReferenceNames()); err != nil {
 			return err
 		}
 	}
@@ -67,7 +69,7 @@ func (s Scenario) validateCounts() error {
 }
 
 func unnamedCount(
-	repo *RepoFixture,
+	repo *arrange.RepoFixture,
 ) int {
 	if repo.Name == "" {
 		return 1

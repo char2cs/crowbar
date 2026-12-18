@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 )
 
 var (
@@ -18,9 +20,9 @@ var (
 
 func Chaos(
 	ctx context.Context,
-	load Workload,
+	load disrupt.Workload,
 ) (
-	outcome Outcome,
+	outcome disrupt.Outcome,
 	err error,
 ) {
 	outcome.Answers = make([]client.Response, len(load.Requests))
@@ -39,7 +41,7 @@ func Chaos(
 
 func kill(
 	ctx context.Context,
-	load Workload,
+	load disrupt.Workload,
 ) (
 	kills int,
 	err error,
@@ -58,14 +60,14 @@ func kill(
 
 func settle(
 	ctx context.Context,
-	load Workload,
-	keyed Keyed,
+	load disrupt.Workload,
+	keyed disrupt.Keyed,
 ) (
 	answer client.Response,
 	err error,
 ) {
 	for {
-		answer, err = Send(ctx, load.Caller, keyed.Request, keyed.Key)
+		answer, err = link.Send(ctx, load.Caller, keyed.Request, keyed.Key)
 		if err == nil && final(answer) {
 			return answer, rejected(keyed, answer)
 		}
@@ -76,7 +78,7 @@ func settle(
 }
 
 func rejected(
-	keyed Keyed,
+	keyed disrupt.Keyed,
 	answer client.Response,
 ) error {
 	if answer.Status >= http.StatusOK && answer.Status < http.StatusMultipleChoices {
@@ -93,18 +95,18 @@ func final(
 
 func replayAll(
 	ctx context.Context,
-	load Workload,
+	load disrupt.Workload,
 	answers []client.Response,
 ) (
 	failures []error,
 ) {
 	for index, keyed := range load.Requests {
-		again, err := Send(ctx, load.Caller, keyed.Request, keyed.Key)
+		again, err := link.Send(ctx, load.Caller, keyed.Request, keyed.Key)
 		if err != nil {
 			failures = append(failures, err)
 			continue
 		}
-		failures = append(failures, SameAnswer(answers[index], again))
+		failures = append(failures, link.SameAnswer(answers[index], again))
 	}
 	return failures
 }

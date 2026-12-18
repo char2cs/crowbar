@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/behaviour"
 )
 
 const fakeServeFailed = 6
@@ -57,7 +58,7 @@ func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
 
 func TestRun_FlagsAHookThatMissedACommit(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, fakedaemon.FlagTwice, fakedaemon.FlagSkipFirst), killwrite.ErrMissedKill)
+	require.ErrorIs(t, runPoint(t, killwrite.PointDeleteSpace, behaviour.FlagTwice, behaviour.FlagSkipFirst), killwrite.ErrMissedKill)
 }
 
 func fakeConfig(
@@ -69,7 +70,7 @@ func fakeConfig(
 	require.NoError(t, err)
 	return killwrite.Config{
 		Binary:          engine.Binary{Path: exe},
-		BranchOutScript: strings.Join(append([]string{fakedaemon.ScriptName}, flags...), fakedaemon.ScriptSplit),
+		BranchOutScript: strings.Join(append([]string{behaviour.ScriptName}, flags...), behaviour.ScriptSplit),
 		Subject:         extkit.RerunSubject{ID: "ext", Version: "1", Package: "ext@1"},
 		Update:          extkit.RerunSubject{ID: "ext", Version: "2", Package: "ext@2"},
 		Migrate:         extkit.RerunSubject{ID: "ext", Version: "3", Package: "ext@3"},

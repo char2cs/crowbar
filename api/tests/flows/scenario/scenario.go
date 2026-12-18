@@ -9,6 +9,13 @@ import (
 	"slices"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 )
 
 const fileExtension = ".yaml"
@@ -19,14 +26,14 @@ var (
 )
 
 type Scenario struct {
-	ID       ID        `yaml:"id"`
-	Surfaces []Surface `yaml:"surfaces"`
-	Variants []Variant `yaml:"variants"`
-	Tags     []Tag     `yaml:"tags"`
-	Given    []Fixture `yaml:"given"`
-	When     []Step    `yaml:"when"`
-	Then     []Check   `yaml:"then"`
-	Ports    []string  `yaml:"-"`
+	ID       kind.ID             `yaml:"id"`
+	Surfaces []kind.Surface      `yaml:"surfaces"`
+	Variants []condition.Variant `yaml:"variants"`
+	Tags     []kind.Tag          `yaml:"tags"`
+	Given    []arrange.Fixture   `yaml:"given"`
+	When     []script.Step       `yaml:"when"`
+	Then     []script.Check      `yaml:"then"`
+	Ports    []string            `yaml:"-"`
 }
 
 func Parse(
@@ -110,7 +117,7 @@ func (s Scenario) validateHeader() error {
 }
 
 func (s Scenario) Real() bool {
-	return slices.Contains(s.Tags, TagReal)
+	return slices.Contains(s.Tags, kind.TagReal)
 }
 
 func (s Scenario) validateVariants() error {
@@ -119,9 +126,9 @@ func (s Scenario) validateVariants() error {
 			return err
 		}
 	}
-	restarts := slices.Contains(s.Variants, VariantShellRestart)
-	if restarts && !slices.Contains(s.Surfaces, SurfaceShell) {
-		return fmt.Errorf("validate variant %q: %w", string(VariantShellRestart), ErrSurfaceNotDeclared)
+	restarts := slices.Contains(s.Variants, condition.VariantShellRestart)
+	if restarts && !slices.Contains(s.Surfaces, kind.SurfaceShell) {
+		return fmt.Errorf("validate variant %q: %w", string(condition.VariantShellRestart), kind.ErrSurfaceNotDeclared)
 	}
 	return s.validateRestartSteps()
 }
@@ -144,4 +151,40 @@ func (s Scenario) validateBody() error {
 		return err
 	}
 	return s.validateOverrides()
+}
+
+func (s Scenario) validateOverrides() error {
+	var calls []*invoke.Call
+	for _, step := range s.When {
+		calls = append(calls, step.Calls()...)
+		for version := range step.Versions {
+			calls = append(calls, step.ForVersion(version).Calls()...)
+		}
+	}
+	for _, check := range s.Then {
+		if check.Get != nil {
+			calls = append(calls, check.Get)
+		}
+	}
+	for _, call := range calls {
+		if err := call.ValidateOverrides(s.Variants); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s Scenario) ForVariant(
+	variant condition.Variant,
+	version engine.APIVersion,
+) Scenario {
+	s.When = slices.Clone(s.When)
+	for index := range s.When {
+		s.When[index] = s.When[index].ForVersion(version).ForVariant(variant)
+	}
+	s.Then = slices.Clone(s.Then)
+	for index := range s.Then {
+		s.Then[index].Get = invoke.ResolvedCall(s.Then[index].Get, variant)
+	}
+	return s
 }

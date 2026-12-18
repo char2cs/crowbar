@@ -7,6 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 )
 
 func TestReferences(t *testing.T) {
@@ -168,13 +170,13 @@ then:
     capture: {made: id}
 then:
   - get: {action: c}
-`, wantErr: scenario.ErrBadPointer},
+`, wantErr: kind.ErrBadPointer},
 		{name: "the reserved capture name", source: refHead + `when:
   - post: {action: a}
     capture: {workdir: /id}
 then:
   - get: {action: c}
-`, wantErr: scenario.ErrReservedCapture},
+`, wantErr: script.ErrReservedCapture},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

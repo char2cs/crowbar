@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/cycle"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
 )
 
 const (
@@ -14,16 +17,16 @@ const (
 )
 
 type Load struct {
-	Flow    Flow
-	Cycles  []Cycle
+	Flow    harness.Flow
+	Cycles  []cycle.Cycle
 	Workers int
 	Every   time.Duration
 }
 
 func NewLoad(
-	flow Flow,
+	flow harness.Flow,
 ) Load {
-	return Load{Flow: flow, Cycles: Cycles(), Workers: loadWorkers, Every: loadPace}
+	return Load{Flow: flow, Cycles: cycle.Cycles(), Workers: loadWorkers, Every: loadPace}
 }
 
 func (l Load) Run(

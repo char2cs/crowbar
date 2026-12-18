@@ -16,11 +16,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
+	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/double"
 )
 
 func TestScreenshotsEncodeTheRootAsPng(t *testing.T) {
-	t.Setenv(stubEnv, stubXvfb)
-	shots := shell.NewScreenshots(os.Args[0], ":"+stubDisplay)
+	t.Setenv(double.StubEnv, double.StubXvfb)
+	shots := shell.NewScreenshots(os.Args[0], ":"+double.StubDisplay)
 	encoded, err := shots.Screenshot(context.Background())
 	require.NoError(t, err)
 	decoded, err := png.Decode(bytes.NewReader(encoded))
@@ -78,7 +79,7 @@ func distinctColours(
 }
 
 func TestRunningShellScreenshotIsNotUniform(t *testing.T) {
-	config := shell.ConfigFromEnv(os.Getenv, engine.Binary{Path: os.Getenv("CROWBAR_FLOWS_BIN")}, engine.Timeouts{Ready: renderTimeout, Stop: renderTimeout, Poll: testPoll})
+	config := shell.ConfigFromEnv(os.Getenv, engine.Binary{Path: os.Getenv("CROWBAR_FLOWS_BIN")}, engine.Timeouts{Ready: renderTimeout, Stop: renderTimeout, Poll: double.TestPoll})
 	if slices.Contains([]string{config.Binary, config.Xvfb, config.APIBinary}, "") {
 		t.Skip("set the shell, display and crowbar binaries to render the real shell")
 	}

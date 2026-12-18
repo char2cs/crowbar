@@ -14,10 +14,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 )
 
 type mcpServer struct {
@@ -90,33 +92,6 @@ func (s *mcpServer) call(
 	_, _ = w.Write([]byte(answer))
 }
 
-type mcpEngine struct{}
-
-func (mcpEngine) Resolve(
-	_ engine.APIVersion,
-	action string,
-	_ map[string]any,
-) (
-	binding.Request,
-	error,
-) {
-	return binding.Request{Method: "GET", Path: "/" + action}, nil
-}
-
-func (mcpEngine) Do(
-	_ context.Context,
-	request binding.Request,
-) (
-	client.Response,
-	error,
-) {
-	switch request.Path {
-	case "/home.thread.get":
-		return client.Response{Status: http.StatusOK, Body: []byte(`{"data":{"liveRunnerId":"seg-1"}}`)}, nil
-	}
-	return client.Response{Status: http.StatusOK, Body: []byte(`{}`)}, nil
-}
-
 func endpointOf(
 	endpoint client.Endpoint,
 ) func() (client.Endpoint, error) {
@@ -131,13 +106,13 @@ func endpointOf(
 func mcpEnv(
 	t *testing.T,
 	server *mcpServer,
-) storm.Env {
+) link.Env {
 	t.Helper()
 	listener := httptest.NewServer(server)
 	t.Cleanup(listener.Close)
 	endpoint, err := client.NewEndpoint(listener.URL)
 	require.NoError(t, err)
-	return storm.Env{Caller: mcpEngine{}, Resolver: mcpEngine{}, Endpoint: endpointOf(endpoint)}
+	return link.Env{Caller: double.McpEngine{}, Resolver: double.McpEngine{}, Endpoint: endpointOf(endpoint)}
 }
 
 func TestOpenMCPListsEveryPageAndCarriesTheSession(t *testing.T) {
@@ -146,7 +121,7 @@ func TestOpenMCPListsEveryPageAndCarriesTheSession(t *testing.T) {
 	endpoint, err := env.Endpoint()
 	require.NoError(t, err)
 
-	session, err := storm.OpenMCP(context.Background(), endpoint, storm.Runner{Segid: "seg-1", Token: "tok"}, "crw")
+	session, err := storm.OpenMCP(context.Background(), endpoint, scene.Runner{Segid: "seg-1", Token: "tok"}, "crw")
 	require.NoError(t, err)
 	tools, err := session.Tools(context.Background())
 
@@ -161,7 +136,7 @@ func TestOpenMCPRefusedToken(t *testing.T) {
 	endpoint, err := env.Endpoint()
 	require.NoError(t, err)
 
-	_, err = storm.OpenMCP(context.Background(), endpoint, storm.Runner{Segid: "seg-1", Token: "wrong"}, "crw")
+	_, err = storm.OpenMCP(context.Background(), endpoint, scene.Runner{Segid: "seg-1", Token: "wrong"}, "crw")
 
 	require.ErrorIs(t, err, storm.ErrMCPRefuse)
 }
@@ -173,13 +148,13 @@ func TestTools(t *testing.T) {
 		wantErr error
 	}{
 		{name: "a repeated call id returns the stored result", server: &mcpServer{stored: map[string]string{}}},
-		{name: "a tool that runs again is caught", server: &mcpServer{stored: map[string]string{}, repeats: true}, wantErr: storm.ErrDiverged},
+		{name: "a tool that runs again is caught", server: &mcpServer{stored: map[string]string{}, repeats: true}, wantErr: link.ErrDiverged},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			env := mcpEnv(t, tc.server)
 
-			err := storm.Tools(context.Background(), env, storm.World{SpaceID: "s", ThreadID: "t"}, storm.Runner{Segid: "seg-1", Token: "tok"}, "crw")
+			err := storm.Tools(context.Background(), env, scene.World{SpaceID: "s", ThreadID: "t"}, scene.Runner{Segid: "seg-1", Token: "tok"}, "crw")
 
 			require.ErrorIs(t, err, tc.wantErr)
 		})
@@ -213,17 +188,17 @@ func TestEveryToolTheRunningEngineListsIsCalledTwiceWithOneRequestID(t *testing.
 	if engine.FakesDir() == "" {
 		t.Skip("a live runner needs the fake provider CLIs; set CROWBAR_FLOWS_FAKES")
 	}
-	script, err := filepath.Abs(filepath.Join(providerScripts, "hang.yaml"))
+	script, err := filepath.Abs(filepath.Join(double.ProviderScripts(), "hang.yaml"))
 	require.NoError(t, err)
-	rig := startRig(t, storm.Config{Provider: script})
-	ctx, cancel := context.WithTimeout(context.Background(), faultDeadline)
+	rig := double.StartRig(t, storm.Config{Provider: script})
+	ctx, cancel := context.WithTimeout(context.Background(), double.FaultDeadline)
 	defer cancel()
-	env := envOver(t, rig)
-	world := seeded(ctx, t, rig)
-	require.Equal(t, http.StatusOK, call(ctx, t, rig, "home.thread.prompt", map[string]any{
+	env := double.EnvOver(t, rig)
+	world := double.Seeded(ctx, t, rig)
+	require.Equal(t, http.StatusOK, double.Call(ctx, t, rig, "home.thread.prompt", map[string]any{
 		"projectId": world.SpaceID, "id": world.ThreadID, "text": "hold the runner", "clientRequestId": uuid.NewString(),
 	}).Status)
-	var runner storm.Runner
+	var runner scene.Runner
 	require.Eventually(t, func() bool {
 		var findErr error
 		runner, findErr = storm.FindRunner(ctx, env, world)

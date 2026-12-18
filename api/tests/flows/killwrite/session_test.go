@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/behaviour"
 )
 
 func TestSession_ReapsAKillByTheHook(t *testing.T) {
@@ -17,7 +17,7 @@ func TestSession_ReapsAKillByTheHook(t *testing.T) {
 		flags []string
 	}{
 		{name: "exit 137"},
-		{name: "sigkill", flags: []string{fakedaemon.FlagSigKill}},
+		{name: "sigkill", flags: []string{behaviour.FlagSigKill}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -29,8 +29,8 @@ func TestSession_ReapsAKillByTheHook(t *testing.T) {
 
 func TestSession_RefusesADeathTheHookDidNotCause(t *testing.T) {
 	t.Parallel()
-	err := runPoint(t, killwrite.PointNewThread, fakedaemon.FlagCrash)
+	err := runPoint(t, killwrite.PointNewThread, behaviour.FlagCrash)
 	var exit *exec.ExitError
 	require.ErrorAs(t, err, &exit)
-	require.Equal(t, fakedaemon.CrashStatus, exit.ExitCode())
+	require.Equal(t, behaviour.CrashStatus, exit.ExitCode())
 }

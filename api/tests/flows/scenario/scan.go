@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 )
 
 const (
@@ -70,8 +72,8 @@ func mappingKeys(node *yaml.Node) (keys []*yaml.Node) {
 }
 
 func stepNames() (names []string) {
-	for _, candidate := range (Step{}).members() {
-		names = append(names, candidate.name)
+	for _, candidate := range (script.Step{}).Members() {
+		names = append(names, candidate.Name)
 	}
 	return names
 }

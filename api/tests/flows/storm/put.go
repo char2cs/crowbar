@@ -7,19 +7,24 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/prepare"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
 )
 
 func Put(
 	ctx context.Context,
-	env Env,
-	route Route,
-	put Replace,
+	env link.Env,
+	route route.Route,
+	put suite.Replace,
 ) (
 	err error,
 ) {
-	world, err := Seed(ctx, env)
+	world, err := suite.Seed(ctx, env)
 	if err == nil {
-		world, err = put.Prepare.run(ctx, env, world)
+		world, err = put.Prepare.Run(ctx, env, world)
 	}
 	if err != nil {
 		return fmt.Errorf("storm put %s: %w", route.Action, err)
@@ -42,13 +47,13 @@ func Put(
 	if err != nil {
 		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}
-	return sameStored(route.Action, stored, again)
+	return suite.SameStored(route.Action, stored, again)
 }
 
 func replaced(
 	ctx context.Context,
-	env Env,
-	route Route,
+	env link.Env,
+	route route.Route,
 	request binding.Request,
 	call string,
 ) error {
@@ -56,7 +61,7 @@ func replaced(
 	if err != nil {
 		return fmt.Errorf("%s call: %w", call, err)
 	}
-	if err = Reached(route.Action, response); err != nil {
+	if err = suite.Reached(route.Action, response); err != nil {
 		return fmt.Errorf("%s call: %w", call, err)
 	}
 	return nil
@@ -64,21 +69,21 @@ func replaced(
 
 func observed(
 	ctx context.Context,
-	env Env,
-	world World,
-	put Replace,
+	env link.Env,
+	world scene.World,
+	put suite.Replace,
 ) (
 	seen []string,
 	err error,
 ) {
-	if seen, err = Identities(ctx, env, world); err != nil {
+	if seen, err = prepare.Identities(ctx, env, world); err != nil {
 		return nil, err
 	}
 	var args map[string]any
 	if put.ReadArgs != nil {
 		args = put.ReadArgs(world)
 	}
-	read, err := Observe(ctx, env, put.Read, args)
+	read, err := prepare.Observe(ctx, env, put.Read, args)
 	if err != nil {
 		return nil, err
 	}

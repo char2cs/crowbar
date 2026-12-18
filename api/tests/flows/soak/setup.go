@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
 )
 
 const (
@@ -20,37 +21,37 @@ const (
 func Prepare(
 	ctx context.Context,
 	config Config,
-	flow Flow,
+	flow harness.Flow,
 ) (
-	targets Targets,
+	targets harness.Targets,
 	err error,
 ) {
 	dir := filepath.Join(config.Workdir, spaceDirName)
 	if err = engine.CopyFixture(config.Fixture, dir); err != nil {
-		return Targets{}, fmt.Errorf("prepare: %w", err)
+		return harness.Targets{}, fmt.Errorf("prepare: %w", err)
 	}
 	if targets.Space, err = createSpace(ctx, flow.Caller, dir); err != nil {
-		return Targets{}, err
+		return harness.Targets{}, err
 	}
 	repo, err := engine.BuildRepo(ctx, filepath.Join(config.Workdir, repoDirName), engine.RepoSpec{Commits: 1})
 	if err != nil {
-		return Targets{}, fmt.Errorf("prepare: %w", err)
+		return harness.Targets{}, fmt.Errorf("prepare: %w", err)
 	}
 	if targets.RepoSpace, err = createSpace(ctx, flow.Caller, repo.Path); err != nil {
-		return Targets{}, err
+		return harness.Targets{}, err
 	}
 	if err = addRepo(ctx, flow.Caller, targets.RepoSpace, repo.Path); err != nil {
-		return Targets{}, err
+		return harness.Targets{}, err
 	}
 	if targets.GitFolder, err = gitFolder(ctx, flow, targets.RepoSpace); err != nil {
-		return Targets{}, err
+		return harness.Targets{}, err
 	}
 	return targets, nil
 }
 
 func createSpace(
 	ctx context.Context,
-	caller Caller,
+	caller harness.Caller,
 	path string,
 ) (
 	id string,
@@ -71,7 +72,7 @@ func createSpace(
 
 func addRepo(
 	ctx context.Context,
-	caller Caller,
+	caller harness.Caller,
 	space string,
 	path string,
 ) error {
@@ -85,7 +86,7 @@ func addRepo(
 
 func gitFolder(
 	ctx context.Context,
-	flow Flow,
+	flow harness.Flow,
 	space string,
 ) (
 	folder string,
@@ -95,7 +96,7 @@ func gitFolder(
 		folder = gitFolderOf(response)
 		return folder != ""
 	}
-	if err = until(ctx, flow, "home.folder.list", map[string]any{"projectId": space}, found); err != nil {
+	if err = harness.Until(ctx, flow, "home.folder.list", map[string]any{"projectId": space}, found); err != nil {
 		return "", fmt.Errorf("prepare: git folder of %s: %w", space, err)
 	}
 	return folder, nil

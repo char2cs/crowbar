@@ -1,0 +1,34 @@
+package script
+
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/gesture"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/inspect"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
+)
+
+type Check struct {
+	Get    *invoke.Call        `yaml:"get"`
+	Stream string              `yaml:"stream"`
+	File   *invoke.FileCheck   `yaml:"file"`
+	CLI    *invoke.CLICall     `yaml:"cli"`
+	Pane   *inspect.PaneQuery  `yaml:"pane.query"`
+	PaneAt *inspect.PaneCheck  `yaml:"pane.check"`
+	Shell  *gesture.ShellCheck `yaml:"shell"`
+}
+
+func (c Check) Validate(declared []kind.Surface) error {
+	return kind.ValidateSingle("then", c.members(), declared)
+}
+
+func (c Check) members() []kind.Member {
+	return []kind.Member{
+		{Name: "get", Set: c.Get != nil, Surface: kind.SurfaceAPI, Validate: c.Get.Validate},
+		{Name: "stream", Set: c.Stream != "", Validate: kind.Accept},
+		{Name: "file", Set: c.File != nil, Validate: c.File.Validate},
+		{Name: "cli", Set: c.CLI != nil, Surface: kind.SurfaceCLI, Validate: c.CLI.Validate},
+		{Name: "pane.query", Set: c.Pane != nil, Surface: kind.SurfacePane, Validate: c.Pane.Validate},
+		{Name: "pane.check", Set: c.PaneAt != nil, Surface: kind.SurfacePane, Validate: c.PaneAt.Validate},
+		{Name: "shell", Set: c.Shell != nil, Surface: kind.SurfaceShell, Validate: c.Shell.Validate},
+	}
+}

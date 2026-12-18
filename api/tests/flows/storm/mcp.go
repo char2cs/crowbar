@@ -16,6 +16,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/prepare"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
 )
 
 const (
@@ -41,10 +46,10 @@ type MCP struct {
 
 func FindRunner(
 	ctx context.Context,
-	env Env,
-	world World,
+	env link.Env,
+	world scene.World,
 ) (
-	runner Runner,
+	runner scene.Runner,
 	err error,
 ) {
 	request, err := env.Resolver.Resolve(engine.V1, "home.thread.get", map[string]any{"projectId": world.SpaceID, "id": world.ThreadID})
@@ -65,7 +70,7 @@ func FindRunner(
 	if err != nil {
 		return runner, err
 	}
-	return Runner{Segid: live.ID, Token: token, Servers: servers}, nil
+	return scene.Runner{Segid: live.ID, Token: token, Servers: servers}, nil
 }
 
 func injected(
@@ -120,7 +125,7 @@ func injected(
 func OpenMCP(
 	ctx context.Context,
 	endpoint client.Endpoint,
-	runner Runner,
+	runner scene.Runner,
 	server string,
 ) (
 	session *MCP,
@@ -140,7 +145,7 @@ func OpenMCP(
 func (m *MCP) Tools(
 	ctx context.Context,
 ) (
-	tools []Tool,
+	tools []route.Tool,
 	err error,
 ) {
 	var cursor string
@@ -155,8 +160,8 @@ func (m *MCP) Tools(
 		}
 		var page struct {
 			Result struct {
-				Tools  []Tool `json:"tools"`
-				Cursor string `json:"nextCursor"`
+				Tools  []route.Tool `json:"tools"`
+				Cursor string       `json:"nextCursor"`
 			} `json:"result"`
 		}
 		if err = json.Unmarshal(body, &page); err != nil {
@@ -235,9 +240,9 @@ func (m *MCP) exchange(
 
 func Tools(
 	ctx context.Context,
-	env Env,
-	world World,
-	runner Runner,
+	env link.Env,
+	world scene.World,
+	runner scene.Runner,
 	server string,
 ) (
 	err error,
@@ -265,10 +270,10 @@ func Tools(
 
 func stormTool(
 	ctx context.Context,
-	env Env,
-	world World,
+	env link.Env,
+	world scene.World,
 	session *MCP,
-	tool Tool,
+	tool route.Tool,
 ) error {
 	id := session.next()
 	arguments := Arguments(tool.Schema)
@@ -276,7 +281,7 @@ func stormTool(
 	if err != nil {
 		return fmt.Errorf("storm tool %s: first call: %w", tool.Name, err)
 	}
-	stored, err := Identities(ctx, env, world)
+	stored, err := prepare.Identities(ctx, env, world)
 	if err != nil {
 		return fmt.Errorf("storm tool %s: %w", tool.Name, err)
 	}
@@ -284,11 +289,11 @@ func stormTool(
 	if err != nil {
 		return fmt.Errorf("storm tool %s: second call: %w", tool.Name, err)
 	}
-	again, err := Identities(ctx, env, world)
+	again, err := prepare.Identities(ctx, env, world)
 	if err != nil {
 		return fmt.Errorf("storm tool %s: %w", tool.Name, err)
 	}
-	return errors.Join(sameStored(tool.Name, stored, again), sameBody(tool.Name, first, second))
+	return errors.Join(suite.SameStored(tool.Name, stored, again), sameBody(tool.Name, first, second))
 }
 
 func sameBody(
@@ -299,7 +304,7 @@ func sameBody(
 	if bytes.Equal(first, second) {
 		return nil
 	}
-	return fmt.Errorf("storm tool %s: first %s, second %s: %w", tool, first, second, ErrDiverged)
+	return fmt.Errorf("storm tool %s: first %s, second %s: %w", tool, first, second, link.ErrDiverged)
 }
 
 func isRunnerConfig(

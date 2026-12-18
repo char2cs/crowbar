@@ -17,6 +17,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/prepare"
 )
 
 type flakyEngine struct {
@@ -73,10 +76,10 @@ func (h *countingHost) Kill(
 func requests(
 	keys ...string,
 ) (
-	keyed []storm.Keyed,
+	keyed []disrupt.Keyed,
 ) {
 	for _, key := range keys {
-		keyed = append(keyed, storm.Keyed{Request: binding.Request{Method: "POST", Path: "/v1/spaces"}, Key: key})
+		keyed = append(keyed, disrupt.Keyed{Request: binding.Request{Method: "POST", Path: "/v1/spaces"}, Key: key})
 	}
 	return keyed
 }
@@ -101,10 +104,10 @@ func TestChaos(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), tc.deadline)
 			defer cancel()
-			load := storm.Workload{
+			load := disrupt.Workload{
 				Caller:   tc.engine,
 				Host:     tc.host,
-				Schedule: storm.NewSchedule(5, 3, time.Millisecond),
+				Schedule: disrupt.NewSchedule(5, 3, time.Millisecond),
 				Requests: requests("a", "b", "c"),
 				Every:    time.Millisecond,
 			}
@@ -117,7 +120,7 @@ func TestChaos(t *testing.T) {
 
 func requireSettledAnswers(
 	t *testing.T,
-	outcome storm.Outcome,
+	outcome disrupt.Outcome,
 	wantErr error,
 	wantKills int,
 ) {
@@ -139,27 +142,27 @@ const (
 )
 
 func TestChaosKill9AtRandomPointsLeavesOneEffectPerKey(t *testing.T) {
-	seed, err := storm.SeedFrom(os.Getenv, func() uint64 { return uint64(time.Now().UnixNano()) })
+	seed, err := disrupt.SeedFrom(os.Getenv, func() uint64 { return uint64(time.Now().UnixNano()) })
 	require.NoError(t, err)
-	schedule := storm.NewSchedule(seed, chaosKills, chaosGap)
+	schedule := disrupt.NewSchedule(seed, chaosKills, chaosGap)
 	t.Cleanup(func() {
 		if t.Failed() {
 			t.Logf("chaos schedule, replay with the seed: %s", schedule)
 		}
 	})
-	rig := startRig(t, storm.Config{})
+	rig := double.StartRig(t, storm.Config{})
 	ctx, cancel := context.WithTimeout(context.Background(), chaosDeadline)
 	defer cancel()
 
-	load := storm.Workload{Caller: rig, Host: rig, Schedule: schedule, Every: chaosEvery}
+	load := disrupt.Workload{Caller: rig, Host: rig, Schedule: schedule, Every: chaosEvery}
 	names := make([]string, 0, chaosRequests)
 	for index := range chaosRequests {
-		dir, dirErr := spaceDir(t)
+		dir, dirErr := double.SpaceDir(t)
 		require.NoError(t, dirErr)
 		name := fmt.Sprintf("chaos-%d-%d", seed, index)
 		request, resolveErr := rig.Resolve(engine.V1, "space.create", map[string]any{"name": name, "path": dir})
 		require.NoError(t, resolveErr)
-		load.Requests = append(load.Requests, storm.Keyed{Request: request, Key: uuid.NewString()})
+		load.Requests = append(load.Requests, disrupt.Keyed{Request: request, Key: uuid.NewString()})
 		names = append(names, name)
 	}
 
@@ -173,7 +176,7 @@ func TestChaosKill9AtRandomPointsLeavesOneEffectPerKey(t *testing.T) {
 	listed, err := rig.Do(ctx, list)
 	require.NoError(t, err)
 	for _, name := range names {
-		count, namedErr := storm.Named(listed.Body, name)
+		count, namedErr := prepare.Named(listed.Body, name)
 		require.NoError(t, namedErr)
 		require.Equal(t, 1, count, "space %s is listed once", name)
 	}

@@ -8,7 +8,11 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
-	"github.com/char2cs/crowbar/api/tests/flows/variant"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/result"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/choice"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/matrix"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/xunit"
 )
 
 const (
@@ -20,9 +24,9 @@ const (
 func Plan(
 	fsys fs.FS,
 	now time.Time,
-	settings variant.Settings,
+	settings choice.Settings,
 ) (
-	jobs []variant.Job,
+	jobs []verdict.Job,
 	err error,
 ) {
 	flows, err := registry.Load(fsys, registryFile)
@@ -48,13 +52,13 @@ func Plan(
 	if err != nil {
 		return nil, err
 	}
-	return variant.Repeat(jobs, settings.Repeat)
+	return verdict.Repeat(jobs, settings.Repeat)
 }
 
 func checkRegistry(
 	flows registry.Registry,
 	found registry.Scenarios,
-	settings variant.Settings,
+	settings choice.Settings,
 ) error {
 	if settings.Selecting() {
 		return flows.CheckPresent(found)
@@ -64,18 +68,18 @@ func checkRegistry(
 
 func Conclude(
 	report io.Writer,
-	platform registry.Platform,
-	outcomes []variant.Outcome,
+	platform result.Platform,
+	outcomes []verdict.Outcome,
 ) (
-	failed []variant.Outcome,
+	failed []verdict.Outcome,
 	err error,
 ) {
-	folded := variant.Fold(outcomes)
-	if err = variant.WriteJUnit(report, platform, folded); err != nil {
+	folded := verdict.Fold(outcomes)
+	if err = xunit.WriteJUnit(report, platform, folded); err != nil {
 		return nil, fmt.Errorf("conclude: %w", err)
 	}
 	for _, outcome := range folded {
-		if outcome.Status == variant.StatusFailed {
+		if outcome.Status == verdict.StatusFailed {
 			failed = append(failed, outcome)
 		}
 	}
@@ -86,9 +90,9 @@ func expandLive(
 	flows registry.Registry,
 	found registry.Scenarios,
 	held registry.Quarantine,
-	settings variant.Settings,
+	settings choice.Settings,
 ) (
-	jobs []variant.Job,
+	jobs []verdict.Job,
 	err error,
 ) {
 	for _, entry := range flows.Live() {
@@ -97,12 +101,12 @@ func expandLive(
 		if excluded || !settings.Selects(declared) {
 			continue
 		}
-		cases, expandErr := variant.Expand(entry, declared)
+		cases, expandErr := matrix.Expand(entry, declared)
 		if expandErr != nil {
 			return nil, expandErr
 		}
-		for _, selected := range variant.Select(cases, settings.Mode, settings.Smoke) {
-			jobs = append(jobs, variant.Job{Case: selected, Scenario: declared})
+		for _, selected := range choice.Select(cases, settings.Mode, settings.Smoke) {
+			jobs = append(jobs, verdict.Job{Case: selected, Scenario: declared})
 		}
 	}
 	return jobs, nil
