@@ -3,13 +3,13 @@ package extension
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/extension/internal/install"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 )
 
 const (
 	pathExtensions    = "/extensions"
 	pathContributions = "/extensions/contributions"
-	pathExtension     = "/extensions/:id"
 	pathEnable        = "/extensions/:id/enable"
 	pathDisable       = "/extensions/:id/disable"
 	pathRestart       = "/extensions/:id/restart"
@@ -23,9 +23,8 @@ func Register(
 	reader usecase.Reader,
 ) {
 	guarded.GET(pathExtensions, list(installs, reader))
-	guarded.POST(pathExtensions, install(installs))
 	guarded.GET(pathContributions, contributions(reader))
-	guarded.DELETE(pathExtension, uninstall(installs))
+	install.Register(guarded, installs)
 	guarded.POST(pathEnable, enable(power))
 	guarded.POST(pathDisable, disable(power))
 	guarded.POST(pathRestart, restart(power))

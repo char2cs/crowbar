@@ -1,4 +1,4 @@
-package extension
+package install
 
 import (
 	"net/http"
@@ -9,6 +9,20 @@ import (
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
+
+const (
+	pathExtensions = "/extensions"
+	pathExtension  = "/extensions/:id"
+	idParam        = "id"
+)
+
+func Register(
+	guarded *gin.RouterGroup,
+	installs usecase.Installs,
+) {
+	guarded.POST(pathExtensions, install(installs))
+	guarded.DELETE(pathExtension, uninstall(installs))
+}
 
 func install(
 	installs usecase.Installs,

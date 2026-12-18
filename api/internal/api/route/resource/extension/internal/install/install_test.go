@@ -1,14 +1,80 @@
-package extension_test
+package install_test
 
 import (
+	"context"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/extension/internal/install"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 )
+
+type fakeInstalls struct {
+	views        []model.ExtensionView
+	installed    model.ExtensionView
+	err          error
+	installPaths []string
+	uninstalled  []string
+}
+
+func (f *fakeInstalls) List(
+	_ context.Context,
+) (
+	[]model.ExtensionView,
+	error,
+) {
+	return f.views, f.err
+}
+
+func (f *fakeInstalls) Install(
+	_ context.Context,
+	path string,
+) (
+	model.ExtensionView,
+	error,
+) {
+	f.installPaths = append(f.installPaths, path)
+	return f.installed, f.err
+}
+
+func (f *fakeInstalls) Uninstall(
+	_ context.Context,
+	id string,
+) error {
+	f.uninstalled = append(f.uninstalled, id)
+	return f.err
+}
+
+type rig struct {
+	installs *fakeInstalls
+}
+
+func newRig() *rig {
+	return &rig{installs: &fakeInstalls{}}
+}
+
+func (r *rig) serve(
+	t *testing.T,
+	method string,
+	path string,
+	body string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	install.Register(engine.Group("/v1"), r.installs)
+	req := httptest.NewRequestWithContext(t.Context(), method, "/v1"+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	return rec
+}
 
 func TestInstallAnswers(t *testing.T) {
 	tests := []struct {
@@ -52,7 +118,6 @@ func TestInstallAnswers(t *testing.T) {
 			require.Equal(t, tt.wantStatus, rec.Code)
 			require.Contains(t, rec.Body.String(), tt.wantBody)
 			require.Equal(t, tt.wantPaths, r.installs.installPaths)
-			require.Empty(t, r.power.enabled)
 		})
 	}
 }

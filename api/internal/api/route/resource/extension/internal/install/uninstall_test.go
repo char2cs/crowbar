@@ -1,4 +1,4 @@
-package extension_test
+package install_test
 
 import (
 	"net/http"
