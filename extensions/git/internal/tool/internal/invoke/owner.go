@@ -1,0 +1,31 @@
+package invoke
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+)
+
+const anonymousAgent = "agent"
+
+func OwnerOf(call guest.Call) string {
+	if call.OwnedFolder != "" {
+		return call.OwnedFolder
+	}
+	return call.FolderKey
+}
+
+func CommentBy(
+	call guest.Call,
+	body string,
+) thread.Comment {
+	author := anonymousAgent
+	if call.Origin.Name != "" {
+		author = call.Origin.Name
+	}
+	return thread.Comment{
+		Author:     author,
+		ProviderID: call.Origin.Name,
+		ChatID:     call.ThreadID,
+		Body:       body,
+	}
+}

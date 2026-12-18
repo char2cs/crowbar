@@ -1,0 +1,34 @@
+package scope
+
+import (
+	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/render"
+)
+
+const scopeFailed = "agenttools: get_review_scope: %w"
+
+func (s *Scoper) Tool(
+	call guest.Call,
+	raw string,
+) (
+	outcome guest.ToolOutcome,
+	err error,
+) {
+	in, err := invoke.Decode[scopeArgs](raw)
+	if err != nil {
+		return guest.ToolOutcome{}, err
+	}
+	scope, err := s.deps.Scopes.Scope(invoke.OwnerOf(call))
+	if err != nil {
+		return guest.ToolOutcome{}, fmt.Errorf(scopeFailed, err)
+	}
+	page := invoke.ForwardWindow(len(scope.Files), in.Offset, in.Limit, invoke.DefaultScopeFiles, invoke.MaxScopeFiles)
+	note := invoke.ForwardNote("changed files", invoke.NameScope, page)
+	if page.Empty() {
+		return invoke.Done(render.RenderScope(scope.Base, nil, nil, page.Start, note)), nil
+	}
+	return invoke.Done(render.RenderScope(scope.Base, scope.Files[page.Start:page.End], scope.Outline, page.Start, note)), nil
+}
