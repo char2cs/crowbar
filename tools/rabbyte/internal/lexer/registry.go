@@ -6,9 +6,10 @@ import (
 )
 
 const (
-	makefileName   = "Makefile"
-	dockerfileName = "Dockerfile"
-	goModName      = "go.mod"
+	makefileName      = "Makefile"
+	dockerfileName    = "Dockerfile"
+	goModName         = "go.mod"
+	declarationSuffix = ".d.ts"
 )
 
 func For(path string) (
@@ -31,6 +32,8 @@ func byName(base string) (
 		return Shell, true
 	case base == goModName:
 		return GoMod, true
+	case strings.HasSuffix(base, declarationSuffix):
+		return Declaration, true
 	case base == dockerfileName || strings.HasPrefix(base, dockerfileName+".") || strings.HasSuffix(base, "."+dockerfileName):
 		return Dockerfile, true
 	}

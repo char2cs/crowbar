@@ -1,9 +1,12 @@
 package discard
 
 func (s *Service) Remove(req RepoRequest) error {
-	all, repo, err := s.repoOf(req)
+	all, repo, err := s.folderOf(req)
 	if err != nil {
 		return err
+	}
+	if repo.Kind != KindRepo {
+		return nil
 	}
 	if err = refuseBusy(all); err != nil {
 		return err

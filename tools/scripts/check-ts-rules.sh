@@ -29,9 +29,20 @@ list_files() {
   (cd "$pkg" && find "$sub" -type f \( -name '*.ts' -o -name '*.tsx' \) -not -path '*/node_modules/*' -not -path '*/dist/*' 2>/dev/null | sed 's#^\./##' | LC_ALL=C sort)
 }
 
+route_name() {
+  local rel=$1 stem=$2
+  [[ $rel == src/routes/* || $rel == src/__tests__/routes/* ]] || return 1
+  case $stem in
+    \$*) [[ ${stem#\$} =~ ^[A-Za-z][A-Za-z0-9]*(\.[a-z0-9]+(-[a-z0-9]+)*)*$ ]] ;;
+    __*) kebab "${stem#__}" ;;
+    _*) kebab "${stem#_}" ;;
+    *) return 1 ;;
+  esac
+}
+
 check_names() {
   local rel=$1 base=$2 comp
-  kebab "${base%.*}" || fail "$rel:1: [file-name] '$base' must be kebab-case"
+  kebab "${base%.*}" || route_name "$rel" "${base%.*}" || fail "$rel:1: [file-name] '$base' must be kebab-case"
   for comp in $(echo "$rel" | tr '/' ' '); do
     case "${comp%%.*}" in util|utils|common|helper|helpers|base|misc|*-util|*-utils|*-helper|*-helpers) fail "$rel:1: [module-name] '$comp' is a banned name (util/common/helpers/base/misc)" ;; esac
   done
@@ -102,6 +113,26 @@ scan_root() {
   fi
 }
 
+route_self_test() {
+  local tmp out rc=0 path
+  tmp=$(mktemp -d)
+  for path in src/routes/__root.tsx src/routes/_shell.tsx 'src/routes/$wsId.tsx' src/__tests__/routes/__root.test.tsx 'src/__tests__/routes/$wsId.test.tsx'; do
+    mkdir -p "$tmp/$(dirname "$path")"
+    echo 'export const route = 1' >"$tmp/$path"
+  done
+  mkdir -p "$tmp/src/lib" "$tmp/src/routes"
+  echo 'export const route = 1' >"$tmp/src/lib/_shell.ts"
+  echo 'export const route = 1' >"$tmp/src/routes/_my_page.tsx"
+  echo 'export const route = 1' >"$tmp/src/routes/___triple.tsx"
+  out=$(scan_root "$tmp" 2>&1); rm -rf "$tmp"
+  grep -E 'routes/(__root|_shell|\$wsId)[^:]*:1: \[file-name\]' <<<"$out" && rc=1
+  for path in "src/lib/_shell.ts" "src/routes/_my_page.tsx" "src/routes/___triple.tsx"; do
+    grep -q "$path:1: \[file-name\]" <<<"$out" || { echo "FAIL route name $path not flagged"; rc=1; }
+  done
+  ((rc == 0)) && echo "ok   route file names"
+  return $rc
+}
+
 self_test() {
   local td="$here/testdata/ts-rules" rc=0 out d tag tmp
   out=$(scan_root "$td/good" 2>&1)
@@ -111,6 +142,7 @@ self_test() {
     out=$(scan_root "$d" 2>&1)
     if grep -q "\[$tag\]" <<<"$out"; then echo "ok   bad/$tag"; else echo "FAIL bad/$tag not detected"; echo "$out"; rc=1; fi
   done
+  route_self_test || rc=1
   tmp=$(mktemp -d); mkdir -p "$tmp/src"
   seq 1 501 | sed 's/.*/export const x = 1/' >"$tmp/src/big.ts"
   out=$(scan_root "$tmp" 2>&1); rm -rf "$tmp"
