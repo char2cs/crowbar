@@ -44,12 +44,7 @@ function equationTrigger({ isEmpty, selected }: { isEmpty: boolean; selected: bo
     isEmpty ? 'bg-muted p-3 pr-9' : 'px-2 py-1',
   )
   return (
-    <div
-      className={className}
-      data-selected={selected}
-      contentEditable={false}
-      role="button"
-    />
+    <div className={className} data-selected={selected} contentEditable={false} role="button" />
   )
 }
 
