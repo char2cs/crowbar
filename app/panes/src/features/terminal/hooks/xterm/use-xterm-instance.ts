@@ -12,6 +12,7 @@ import type { MountedXterm } from '../../lib/xterm/mounted-xterm'
 import { terminalLinksFor } from '../../lib/link/terminal-links'
 import type { TerminalView } from '../../lib/session/terminal-view'
 import { resolveTerminalFont } from '../../lib/xterm/resolve-font'
+import { roundToTenth } from '@/lib/round-to-tenth'
 
 interface UseXtermInstanceOptions {
   sessionId: string
@@ -63,7 +64,7 @@ function useLiveOptions(): LiveOptions {
   const cursorBlink = useSettingsStore((state) => state.settings.terminalCursorBlink)
   const baseCursorWidth = useSettingsStore((state) => state.settings.terminalCursorWidth)
   const zoomLevel = useZoomStore.use.terminalZoomLevel()
-  const fontSize = Math.round(baseFontSize * zoomLevel * 10) / 10
+  const fontSize = roundToTenth(baseFontSize * zoomLevel)
   const letterSpacing = baseLetterSpacing * zoomLevel
   const cursorWidth = Math.max(1, Math.round(baseCursorWidth * zoomLevel))
   return useMemo(

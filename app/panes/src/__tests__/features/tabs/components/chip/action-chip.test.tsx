@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip-provider'
-import { ActionChip, isActionChip } from '@/features/tabs/components/chip/action-chip'
+import { ActionChip } from '@/features/tabs/components/chip/action-chip'
 import type { SlotChip } from '@/sdk/slot-chip'
 
 function chip(overrides: Partial<SlotChip>): SlotChip {
@@ -23,15 +23,6 @@ function renderAction(source: SlotChip & { action: string }, onRun: (action: str
     </TooltipProvider>,
   )
 }
-
-describe('isActionChip', () => {
-  it.each([
-    { name: 'accepts a chip with an action', source: chip({ action: 'run' }), expected: true },
-    { name: 'rejects a chip without one', source: chip({}), expected: false },
-  ])('$name', ({ source, expected }) => {
-    expect(isActionChip(source)).toBe(expected)
-  })
-})
 
 describe('ActionChip', () => {
   it.each([

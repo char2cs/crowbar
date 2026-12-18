@@ -13,6 +13,7 @@ import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/search-engines'
 import { SYSTEM } from '@/features/settings/lib/appearance/system-theme'
 import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
 import type { Settings } from '@/features/settings/types/state/settings'
+import { roundToTenth } from '@/lib/round-to-tenth'
 
 type RenderWhitespaceMode = Settings['renderWhitespace']
 type ThemeId = Settings['theme']
@@ -45,7 +46,7 @@ function normalizeMonoFontFamily(fontFamily: string): string {
 function normalizeEditorLineHeight(value: number): number {
   if (!Number.isFinite(value)) return EDITOR_LINE_HEIGHT_FALLBACK
 
-  const snapped = Math.round(value * 10) / 10
+  const snapped = roundToTenth(value)
   return Math.min(EDITOR_LINE_HEIGHT_MAX, Math.max(EDITOR_LINE_HEIGHT_MIN, snapped))
 }
 
