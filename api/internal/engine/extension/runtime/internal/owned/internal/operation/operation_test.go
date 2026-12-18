@@ -1,4 +1,4 @@
-package owned
+package operation
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 
 func dropOperation(
 	ctx context.Context,
-	_ Set,
+	_ *ledgerFake,
 	operation wit.OperationsOperation,
 ) (
 	err error,
@@ -21,7 +21,7 @@ func dropOperation(
 
 func releaseOperations(
 	ctx context.Context,
-	set Set,
+	set *ledgerFake,
 	_ wit.OperationsOperation,
 ) (
 	err error,
@@ -32,7 +32,7 @@ func releaseOperations(
 func TestOwnedOperation(t *testing.T) {
 	tests := []struct {
 		name string
-		act  func(context.Context, Set, wit.OperationsOperation) error
+		act  func(context.Context, *ledgerFake, wit.OperationsOperation) error
 	}{
 		{name: "drop forgets the operation", act: dropOperation},
 		{name: "release drops the operation", act: releaseOperations},
@@ -40,9 +40,9 @@ func TestOwnedOperation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			set := New()
+			set := newLedger()
 			fake := &operationFake{}
-			result, err := set.Wrap(wit.Imports{Operations: operationsFake{operation: fake}}).Operations.Start(ctx, "kind", "label", nil, nil)
+			result, err := Wrap(operationsFake{operation: fake}, set).Start(ctx, "kind", "label", nil, nil)
 			require.NoError(t, err)
 			require.NoError(t, tt.act(ctx, set, result.Ok))
 			require.False(t, set.Held())

@@ -5,18 +5,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type RuntimeOpener struct {
-	runtime runtime.Runtime
+	runtime Runtime
 	module  loader.Module
 	imports wit.Imports
 }
 
 func NewRuntimeOpener(
-	engine runtime.Runtime,
+	engine Runtime,
 	module loader.Module,
 	imports wit.Imports,
 ) *RuntimeOpener {

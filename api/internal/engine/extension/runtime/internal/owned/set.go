@@ -3,6 +3,7 @@ package owned
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/owned/internal/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
@@ -13,5 +14,5 @@ type Set interface {
 }
 
 func New() (owner Set) {
-	return &tracker{live: map[releasable]struct{}{}}
+	return &tracker{live: map[lease.Handle]struct{}{}}
 }

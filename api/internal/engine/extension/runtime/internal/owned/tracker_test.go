@@ -12,6 +12,35 @@ import (
 
 var errReleaseFailed = errors.New("release failed")
 
+type operationFake struct {
+	wit.OperationsOperation
+	drops int
+	err   error
+}
+
+func (operation *operationFake) Drop(context.Context) (err error) {
+	operation.drops++
+	return operation.err
+}
+
+type operationsFake struct {
+	wit.Operations
+	operation *operationFake
+}
+
+func (fake operationsFake) Start(
+	context.Context,
+	string,
+	string,
+	*string,
+	*string,
+) (
+	result wit.Result[wit.OperationsOperation, wit.Error],
+	err error,
+) {
+	return wit.Result[wit.OperationsOperation, wit.Error]{Ok: fake.operation}, nil
+}
+
 func trackedSet(
 	t *testing.T,
 	fakes []*operationFake,

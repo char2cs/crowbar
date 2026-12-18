@@ -1,4 +1,4 @@
-package owned
+package process
 
 import (
 	"context"
@@ -79,8 +79,8 @@ func TestOwnedProcessRun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			set := New()
-			_, err := set.Wrap(wit.Imports{Process: tt.process}).Process.Run(context.Background(), wit.ProcessCommand{})
+			set := newLedger()
+			_, err := Wrap(tt.process, set).Run(context.Background(), wit.ProcessCommand{})
 			require.NoError(t, err)
 			require.Equal(t, tt.wantLive > 0, set.Held())
 		})

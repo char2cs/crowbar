@@ -1,4 +1,4 @@
-package owned
+package process
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 
 func dropChild(
 	ctx context.Context,
-	_ Set,
+	_ *ledgerFake,
 	child wit.ProcessChild,
 ) (
 	err error,
@@ -21,7 +21,7 @@ func dropChild(
 
 func releaseChildren(
 	ctx context.Context,
-	set Set,
+	set *ledgerFake,
 	_ wit.ProcessChild,
 ) (
 	err error,
@@ -32,7 +32,7 @@ func releaseChildren(
 func TestOwnedChild(t *testing.T) {
 	tests := []struct {
 		name      string
-		act       func(context.Context, Set, wit.ProcessChild) error
+		act       func(context.Context, *ledgerFake, wit.ProcessChild) error
 		wantKills int
 		wantDrops int
 	}{
@@ -42,9 +42,9 @@ func TestOwnedChild(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			set := New()
+			set := newLedger()
 			fake := &childFake{}
-			result, err := set.Wrap(wit.Imports{Process: processFake{child: fake}}).Process.Run(ctx, wit.ProcessCommand{})
+			result, err := Wrap(processFake{child: fake}, set).Run(ctx, wit.ProcessCommand{})
 			require.NoError(t, err)
 			require.NoError(t, tt.act(ctx, set, result.Ok))
 			require.False(t, set.Held())

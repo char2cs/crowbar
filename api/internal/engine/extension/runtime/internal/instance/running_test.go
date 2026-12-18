@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	fixtureDir    = "../testdata/guests/build"
+	fixtureDir    = "../../testdata/guests/build"
 	rustFixture   = "rust.wasm"
 	tinygoFixture = "tinygo.wasm"
 	testSpaceID   = "space-1"
@@ -251,7 +251,7 @@ func fixtureBytes(
 ) {
 	tb.Helper()
 	wasm, err := os.ReadFile(filepath.Join(fixtureDir, name))
-	require.NoError(tb, err, "build the guest fixtures with make -C ../testdata/guests")
+	require.NoError(tb, err, "build the guest fixtures with make -C ../../testdata/guests")
 	return wasm
 }
 
