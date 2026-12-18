@@ -46,21 +46,30 @@ func TestFilesGitVisible(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := writeTree(t, tt.files)
-			if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.gen.ts\n"), 0o600); err != nil {
-				t.Fatal(err)
-			}
-			gitRun(t, root, "init", "-q")
-			if tt.tracked != "" {
-				gitRun(t, root, "add", "-f", tt.tracked)
-			}
+			root := ignoringRepo(t, tt.files, tt.tracked)
 			got, err := walk.Files([]string{filepath.Join(root, tt.sub)}, walk.Suffix(".ts"))
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if rels := relative(t, root, got); !slices.Equal(rels, tt.want) {
 				t.Errorf("got %v want %v", rels, tt.want)
 			}
 		})
+	}
+}
+
+func ignoringRepo(t *testing.T, files []string, tracked string) string {
+	t.Helper()
+	root := writeTree(t, files)
+	requireNoError(t, os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.gen.ts\n"), 0o600))
+	gitRun(t, root, "init", "-q")
+	if tracked != "" {
+		gitRun(t, root, "add", "-f", tracked)
+	}
+	return root
+}
+
+func requireNoError(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
 	}
 }
