@@ -8,14 +8,16 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func patch(
-	reader usecase.Reader,
-	writer usecase.Writer,
-	arranger usecase.Arranger,
+	reader read.Reader,
+	writer write.Writer,
+	arranger arrange.Arranger,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -36,9 +38,9 @@ func patch(
 
 func apply(
 	ctx context.Context,
-	reader usecase.Reader,
-	writer usecase.Writer,
-	arranger usecase.Arranger,
+	reader read.Reader,
+	writer write.Writer,
+	arranger arrange.Arranger,
 	space string,
 	id string,
 	in patchBody,
@@ -55,7 +57,7 @@ func apply(
 	if err != nil {
 		return err
 	}
-	return arranger.Move(ctx, usecase.MoveInput{Space: space, ID: id, Parent: parent, Index: indexOf(in.Order)})
+	return arranger.Move(ctx, arrange.MoveInput{Space: space, ID: id, Parent: parent, Index: indexOf(in.Order)})
 }
 
 func empty(
@@ -72,7 +74,7 @@ func moves(
 
 func parentOf(
 	ctx context.Context,
-	reader usecase.Reader,
+	reader read.Reader,
 	space string,
 	id string,
 	in patchBody,

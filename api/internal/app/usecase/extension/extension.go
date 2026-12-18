@@ -1,19 +1,20 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
-
-var ErrPathNotAbsolute = problem.New(problem.InvalidArgument, "extension package path must be absolute")
+import (
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
+)
 
 func New(
-	installer Installer,
-	switcher Switcher,
-	records Records,
-	source Source,
+	installer install.Installer,
+	switcher power.Switcher,
+	records install.Records,
+	source contribution.Source,
 ) (
-	installs Installs,
-	power Power,
-	reads Reader,
+	installs install.Installs,
+	powers power.Power,
+	reads contribution.Reader,
 ) {
-	held := &usecase{installer: installer, switcher: switcher, records: records}
-	return held, held, sourceReads{source: source}
+	return install.New(installer, records), power.New(switcher), contribution.New(source)
 }

@@ -12,12 +12,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type fakeSpaceTree struct {
-	snapshot folder.Snapshot
+	snapshot read.Snapshot
 	err      error
 	asked    []string
 }
@@ -26,15 +26,15 @@ func (f *fakeSpaceTree) Tree(
 	_ context.Context,
 	space string,
 ) (
-	snapshot folder.Snapshot,
+	snapshot read.Snapshot,
 	err error,
 ) {
 	f.asked = append(f.asked, space)
 	return f.snapshot, f.err
 }
 
-func spaceTree() folder.Snapshot {
-	return folder.Snapshot{
+func spaceTree() read.Snapshot {
+	return read.Snapshot{
 		Offsets: structure.ReadOffsets{Folders: 5, Threads: 8},
 		Tree: model.TreeView{
 			Space: "s1",

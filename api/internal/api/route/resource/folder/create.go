@@ -6,11 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
 )
 
 func create(
-	writer usecase.Writer,
+	writer write.Writer,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -20,7 +20,7 @@ func create(
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		created, err := writer.Create(c.Request.Context(), usecase.CreateInput{
+		created, err := writer.Create(c.Request.Context(), write.CreateInput{
 			Space:  c.Param(spaceParam),
 			ID:     in.ID,
 			Parent: in.ParentID,

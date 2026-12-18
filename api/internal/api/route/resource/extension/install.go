@@ -6,12 +6,12 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func install(
-	installs usecase.Installs,
+	installs extensioninstall.Installs,
 ) (
 	handler gin.HandlerFunc,
 ) {

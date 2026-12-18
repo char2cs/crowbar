@@ -1,7 +1,13 @@
 package folder
 
+import (
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
+)
+
 type Usecase struct {
-	Reader   Reader
-	Writer   Writer
-	Arranger Arranger
+	Reader   read.Reader
+	Writer   write.Writer
+	Arranger arrange.Arranger
 }

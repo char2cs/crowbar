@@ -4,13 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	provider "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	providerslash "github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func slashCatalog(
 	reads read.Reads,
-	slash provider.Slash,
+	slash providerslash.Slash,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -14,13 +14,13 @@ import (
 func TestExtensionSettingViewsOf(t *testing.T) {
 	tests := []struct {
 		name    string
-		entries []usecase.ExtensionEntry
+		entries []read.ExtensionEntry
 		want    []model.SettingView
 	}{
 		{"empty", nil, []model.SettingView{}},
 		{
 			"declaration fields beside the value, in the given order",
-			[]usecase.ExtensionEntry{
+			[]read.ExtensionEntry{
 				{
 					Extension: "git",
 					Setting:   registry.Setting{Key: "git.tab", Section: "View", Title: "Tab", Description: "Width", Type: "number", Default: 4.0, Scope: "space"},

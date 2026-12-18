@@ -4,12 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
+	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
 )
 
 func list(
-	installs usecase.Installs,
-	reader usecase.Reader,
+	installs extensioninstall.Installs,
+	reader contribution.Reader,
 ) (
 	handler gin.HandlerFunc,
 ) {

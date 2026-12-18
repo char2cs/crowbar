@@ -2,20 +2,23 @@ package pairing
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
-
 	repoclient "github.com/char2cs/crowbar/api/internal/app/repository/client"
+	codepkg "github.com/char2cs/crowbar/api/internal/app/usecase/pairing/internal/code"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
+	"github.com/google/uuid"
 )
 
 type usecase struct {
 	reader ClientReader
 	writer ClientWriter
-	slot   codeSlot
+	slot   codepkg.Slot
 }
 
 func (u *usecase) Mint(
@@ -24,11 +27,11 @@ func (u *usecase) Mint(
 	code string,
 	err error,
 ) {
-	code, err = newCode()
+	code, err = codepkg.Generate()
 	if err != nil {
 		return "", err
 	}
-	u.slot.issue(code, now.Add(CodeTTL))
+	u.slot.Issue(code, now.Add(CodeTTL))
 	return code, nil
 }
 
@@ -42,14 +45,14 @@ func (u *usecase) Redeem(
 	c domainclient.Client,
 	err error,
 ) {
-	claimedCode, claimedExpiry, err := u.slot.claim(code, now)
+	claimedCode, claimedExpiry, err := u.slot.Claim(code, now)
 	if err != nil {
 		return "", domainclient.Client{}, err
 	}
 
 	token, err = newToken()
 	if err != nil {
-		u.slot.restore(claimedCode, claimedExpiry)
+		u.slot.Restore(claimedCode, claimedExpiry)
 		return "", domainclient.Client{}, err
 	}
 
@@ -61,7 +64,7 @@ func (u *usecase) Redeem(
 		LastSeen:  now,
 	}
 	if err = u.writer.Save(ctx, c); err != nil {
-		u.slot.restore(claimedCode, claimedExpiry)
+		u.slot.Restore(claimedCode, claimedExpiry)
 		return "", domainclient.Client{}, fmt.Errorf("pairing: persist client: %w", err)
 	}
 	return token, c, nil
@@ -93,4 +96,22 @@ func (u *usecase) Revoke(
 		return fmt.Errorf("pairing: revoke client: %w", err)
 	}
 	return nil
+}
+
+const tokenBytes = 32
+
+func newToken() (
+	token string,
+	err error,
+) {
+	buf := make([]byte, tokenBytes)
+	if _, err = rand.Read(buf); err != nil {
+		return "", fmt.Errorf("pairing: token entropy: %w", err)
+	}
+	return hex.EncodeToString(buf), nil
+}
+
+func HashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
 }

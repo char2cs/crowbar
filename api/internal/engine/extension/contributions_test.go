@@ -5,11 +5,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
-var _ extensionuse.Source = (*extension.Extension)(nil)
+var _ contribution.Source = (*extension.Extension)(nil)
 
 func TestContributionsListAnEnabledExtension(t *testing.T) {
 	r := newRig(t)

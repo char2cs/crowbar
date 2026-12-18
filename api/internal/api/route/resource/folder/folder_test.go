@@ -13,15 +13,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
+	folderread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
 )
 
 type fakeEngine struct {
-	snapshot  usecase.Snapshot
-	created   usecase.CreateInput
+	snapshot  folderread.Snapshot
+	created   write.CreateInput
 	creates   int
 	renamed   []string
-	moved     []usecase.MoveInput
+	moved     []arrange.MoveInput
 	deleted   []string
 	retried   []string
 	treeErr   error
@@ -60,7 +64,7 @@ func (f *fakeEngine) Tree(
 	ctx context.Context,
 	space string,
 ) (
-	snapshot usecase.Snapshot,
+	snapshot folderread.Snapshot,
 	err error,
 ) {
 	for range 2 {
@@ -71,7 +75,7 @@ func (f *fakeEngine) Tree(
 
 func (f *fakeEngine) Create(
 	_ context.Context,
-	in usecase.CreateInput,
+	in write.CreateInput,
 ) (
 	created model.FolderView,
 	err error,
@@ -95,14 +99,14 @@ func (f *fakeEngine) ChangeIcon(
 	_ context.Context,
 	_ string,
 	_ string,
-	_ usecase.IconChoice,
+	_ icon.IconChoice,
 ) error {
 	return nil
 }
 
 func (f *fakeEngine) Move(
 	_ context.Context,
-	in usecase.MoveInput,
+	in arrange.MoveInput,
 ) error {
 	f.moved = append(f.moved, in)
 	return f.moveErr

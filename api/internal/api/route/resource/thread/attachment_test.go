@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	provider "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	providerslash "github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	threadattachment "github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
 )
@@ -116,7 +116,7 @@ func (f *fakeUploads) Complete(
 func mount(
 	t *testing.T,
 	threads usecase.Usecase,
-	slash provider.Slash,
+	slash providerslash.Slash,
 ) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)

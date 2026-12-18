@@ -9,12 +9,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestTreeAnswers(t *testing.T) {
-	snapshot := usecase.Snapshot{
+	snapshot := read.Snapshot{
 		Rev:     7,
 		Offsets: structure.ReadOffsets{Folders: 41, Threads: 42},
 		Tree: model.TreeView{

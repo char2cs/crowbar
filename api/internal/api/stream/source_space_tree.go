@@ -3,7 +3,7 @@ package stream
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 )
 
 type SourceSpaceTree interface {
@@ -11,7 +11,7 @@ type SourceSpaceTree interface {
 		ctx context.Context,
 		space string,
 	) (
-		snapshot folder.Snapshot,
+		snapshot read.Snapshot,
 		err error,
 	)
 }

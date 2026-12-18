@@ -8,14 +8,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
+	spacecreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const idempotencyHeader = "Idempotency-Key"
 
 func create(
-	creator usecase.Creator,
+	creator spacecreate.Creator,
 ) (
 	handler gin.HandlerFunc,
 ) {

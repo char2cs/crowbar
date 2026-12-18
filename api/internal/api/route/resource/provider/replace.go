@@ -6,12 +6,12 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	providerselection "github.com/char2cs/crowbar/api/internal/app/usecase/provider/selection"
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func replace(
-	selection usecase.Selection,
+	selection providerselection.Selection,
 ) (
 	handler gin.HandlerFunc,
 ) {

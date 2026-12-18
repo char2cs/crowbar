@@ -4,12 +4,12 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
 )
 
 func tree(
-	reader usecase.Reader,
+	reader read.Reader,
 ) (
 	handler gin.HandlerFunc,
 ) {
