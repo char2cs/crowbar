@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { editor as monacoEditor, languages, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
+import { editor as monacoEditor, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
 import { loadEditorHost, type EditorHost } from '@/features/editor/host/editor-host'
 import { activeEditors } from '@/features/editor/lib/active-editor-context'
@@ -12,7 +12,7 @@ import { usePaneEditorSatellites } from '@/features/editor/hooks/use-pane-editor
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
-const PATH = 'package.json'
+const PATH = 'main.zig'
 const A = documentUri(workspaceRef('ws-a', PATH))
 
 async function openSamePathInTwoWorkspaces() {
@@ -74,17 +74,15 @@ describe('usePaneEditorSatellites model language', () => {
   it(
     'the bound model keeps its own language while the active tab overrides another’s',
     async () => {
-      languages.register({ id: 'json' })
-      languages.register({ id: 'python' })
       const { a, b, paneId, host, satellites } = await mountPane()
       activate(paneId, a)
       showActive(host, paneId)
       activate(paneId, b)
-      overrideLanguage(b, 'python')
+      overrideLanguage(b, 'gitignore')
 
       satellites()
 
-      expect(monacoEditor.getModel(Uri.parse(A))?.getLanguageId()).toBe('json')
+      expect(monacoEditor.getModel(Uri.parse(A))?.getLanguageId()).toBe('zig')
     },
     MONACO_LOAD_MS,
   )
@@ -92,16 +90,15 @@ describe('usePaneEditorSatellites model language', () => {
   it(
     'an untitled buffer’s chosen language reaches its model',
     async () => {
-      languages.register({ id: 'python' })
       const { paneId, host, satellites } = await mountPane()
       const untitled = await openUntitledDocument('ws-a', paneId)
       showActive(host, paneId)
       satellites()
 
-      overrideLanguage(untitled, 'python')
+      overrideLanguage(untitled, 'gitignore')
 
       const uri = documentUri(workspaceRef('ws-a', 'untitled:Untitled-1'))
-      expect(monacoEditor.getModel(Uri.parse(uri))?.getLanguageId()).toBe('python')
+      expect(monacoEditor.getModel(Uri.parse(uri))?.getLanguageId()).toBe('gitignore')
     },
     MONACO_LOAD_MS,
   )
