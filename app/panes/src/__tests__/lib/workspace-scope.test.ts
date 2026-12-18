@@ -7,6 +7,7 @@ import { entityStore } from '@/core/entities/entity-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
 import type { Project } from '@/lib/project'
 import {
+  setWorkspaceScope,
   recordWorkspaceScopeFromPath,
   getWorkspaceScope,
   getOwningChatId,
@@ -54,6 +55,39 @@ describe('recordWorkspaceScopeFromPath', () => {
     expect(recordWorkspaceScopeFromPath('/chat/abc')).toBeNull()
     expect(recordWorkspaceScopeFromPath('/workspaces/w9')).toBeNull()
     expect(getWorkspaceScope('w9')).toBeNull()
+  })
+})
+
+const SCOPE = { projectId: 'p1', repoId: 'r1', wsId: 'ws-1' }
+
+const OWNING_CHAT_WRITES: Array<[string, Array<() => void>, string | null]> = [
+  [
+    'a later route-derived scope write does not erase the sidebar-recorded chat',
+    [
+      () => recordWorkspaceScope({ ...SCOPE, owningChatId: 'chat-1' }),
+      () => setWorkspaceScope(SCOPE),
+    ],
+    'chat-1',
+  ],
+  [
+    'a fresh owning chat from the daemon replaces the old one',
+    [
+      () => recordWorkspaceScope({ ...SCOPE, owningChatId: 'chat-1' }),
+      () => recordWorkspaceScope({ ...SCOPE, owningChatId: 'chat-2' }),
+    ],
+    'chat-2',
+  ],
+  [
+    'reports null for a workspace the daemon resolved no chat for',
+    [() => recordWorkspaceScope({ ...SCOPE, owningChatId: '' })],
+    null,
+  ],
+]
+
+describe('owning-chat recording', () => {
+  it.each(OWNING_CHAT_WRITES)('%s', (_name, writes, expected) => {
+    for (const write of writes) write()
+    expect(getOwningChatId('ws-1')).toBe(expected)
   })
 })
 

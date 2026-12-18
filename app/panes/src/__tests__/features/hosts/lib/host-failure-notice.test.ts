@@ -12,9 +12,10 @@ import {
   getHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-import { HostNotConfiguredError, proxyMarkerError } from '@/lib/api/errors'
+import { proxyMarkerError } from '@/lib/api/errors'
+import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
 import { ApiError } from '@/lib/errors/api-error'
-import { HostNotResolvedError } from '@/lib/host-path'
+import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
 import { hostIdForProject, hostIdForWorkspace } from '@/lib/host-resolve'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {
@@ -32,8 +33,7 @@ import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
 
 const unreachable = (hostId = 'h1') => proxyMarkerError('host-unreachable', hostId)!
 const changed = (hostId = 'h1') => proxyMarkerError('host-identity-changed', hostId)!
-const refused = (hostId = 'h1') =>
-  new ApiError('client is not paired', 401, undefined, undefined, hostId)
+const refused = (hostId = 'h1') => new ApiError('client is not paired', 401, undefined, { hostId })
 const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status
 const toasted = () => toastError.mock.calls.map((call) => call.join(' | ')).join('\n')
 
@@ -83,9 +83,12 @@ describe('an action that failed because of its remote host', () => {
   })
 
   it('says an answer that carries only a status is the host’s error, never a bare number', () => {
-    expect(toastHostFailure(new ApiError('502 ', 502, undefined, undefined, 'h1'))).toBe(true)
+    expect(toastHostFailure(new ApiError('502 ', 502, undefined, { hostId: 'h1' }))).toBe(true)
     expect(
-      actionErrorMessage(new ApiError('504 Gateway Timeout', 504, undefined, undefined, 'h1'), 'x'),
+      actionErrorMessage(
+        new ApiError('504 Gateway Timeout', 504, undefined, { hostId: 'h1' }),
+        'x',
+      ),
     ).toBe('Studio Mac returned an error (504)')
 
     expect(toastError.mock.calls[0]?.[0]).toBe('Studio Mac returned an error (502)')
@@ -162,11 +165,11 @@ describe('an action whose host could not be told yet', () => {
 
 describe('a failure that is not its host’s', () => {
   it.each([
-    ['a local daemon’s 401', new ApiError('nope', 401, undefined, undefined, 'local')],
-    ['a local bare status', new ApiError('502 ', 502, undefined, undefined, 'local')],
+    ['a local daemon’s 401', new ApiError('nope', 401, undefined, { hostId: 'local' })],
+    ['a local bare status', new ApiError('502 ', 502, undefined, { hostId: 'local' })],
     [
       'a remote daemon’s own error',
-      new ApiError('branch is taken', 409, undefined, undefined, 'h1'),
+      new ApiError('branch is taken', 409, undefined, { hostId: 'h1' }),
     ],
     ['a plain error', new Error('boom')],
     ['something that is not an error', 'kaboom'],

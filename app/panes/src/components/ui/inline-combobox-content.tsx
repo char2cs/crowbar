@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 import { ComboboxPopover, Portal, useComboboxContext } from '@ariakit/react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 type ComboboxStore = NonNullable<ReturnType<typeof useComboboxContext>>
 

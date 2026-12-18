@@ -14,6 +14,54 @@ import (
 	"github.com/char2cs/crowbar/api/internal"
 )
 
+func leases(
+	n int,
+	err error,
+) internal.ExpiredLeases {
+	return func(context.Context) (
+		int,
+		error,
+	) {
+		return n, err
+	}
+}
+
+func busy(
+	err error,
+) internal.BusIdle {
+	return func(context.Context) error {
+		return err
+	}
+}
+
+func boundStats(
+	count internal.ExpiredLeases,
+	idle internal.BusIdle,
+) hookStats {
+	stats := newHookStats()
+	if count != nil {
+		stats.bind(count)
+	}
+	if idle != nil {
+		stats.bindIdle(idle)
+	}
+	return stats
+}
+
+func serveStats(
+	t *testing.T,
+	next http.Handler,
+	stats hookStats,
+	method string,
+	target string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	request := httptest.NewRequestWithContext(t.Context(), method, target, nil)
+	readsStats(next, stats).ServeHTTP(rec, request)
+	return rec
+}
+
 func TestReadsStats(
 	t *testing.T,
 ) {
@@ -32,26 +80,16 @@ func TestReadsStats(
 		status int
 		body   string
 	}{
-		{name: "reports", method: http.MethodGet, target: "/testhooks/stats", count: func(context.Context) (int, error) { return 2, nil }, idle: func(context.Context) error { return nil }, status: http.StatusOK, body: `"expiredLeases":2`},
+		{name: "reports", method: http.MethodGet, target: "/testhooks/stats", count: leases(2, nil), idle: busy(nil), status: http.StatusOK, body: `"expiredLeases":2`},
 		{name: "unbound", method: http.MethodGet, target: "/testhooks/stats", status: http.StatusServiceUnavailable, body: errStatsUnbound.Error()},
-		{name: "count fails", method: http.MethodGet, target: "/testhooks/stats", count: func(context.Context) (int, error) { return 0, errors.New("broken") }, idle: func(context.Context) error { return nil }, status: http.StatusServiceUnavailable, body: "broken"},
-		{name: "bus never idles", method: http.MethodGet, target: "/testhooks/stats", count: func(context.Context) (int, error) { return 2, nil }, idle: func(context.Context) error { return errors.New("still busy") }, status: http.StatusServiceUnavailable, body: "still busy"},
+		{name: "count fails", method: http.MethodGet, target: "/testhooks/stats", count: leases(0, errors.New("broken")), idle: busy(nil), status: http.StatusServiceUnavailable, body: "broken"},
+		{name: "bus never idles", method: http.MethodGet, target: "/testhooks/stats", count: leases(2, nil), idle: busy(errors.New("still busy")), status: http.StatusServiceUnavailable, body: "still busy"},
 		{name: "needs get", method: http.MethodPost, target: "/testhooks/stats", status: http.StatusBadRequest, body: "Bad Request"},
 		{name: "other routes pass through", method: http.MethodGet, target: "/v1/spaces", status: http.StatusTeapot},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stats := newHookStats()
-			if tt.count != nil {
-				stats.bind(tt.count)
-			}
-			if tt.idle != nil {
-				stats.bindIdle(tt.idle)
-			}
-			rec := httptest.NewRecorder()
-			request := httptest.NewRequestWithContext(t.Context(), tt.method, tt.target, nil)
-
-			readsStats(passthrough, stats).ServeHTTP(rec, request)
+			rec := serveStats(t, passthrough, boundStats(tt.count, tt.idle), tt.method, tt.target)
 
 			assert.Equal(t, tt.status, rec.Code)
 			assert.Contains(t, rec.Body.String(), tt.body)
@@ -62,12 +100,7 @@ func TestReadsStats(
 func TestReadsStats_ReportsGoroutines(
 	t *testing.T,
 ) {
-	stats := newHookStats()
-	stats.bind(func(context.Context) (int, error) { return 0, nil })
-	stats.bindIdle(func(context.Context) error { return nil })
-	rec := httptest.NewRecorder()
-
-	readsStats(http.NotFoundHandler(), stats).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/testhooks/stats", nil))
+	rec := serveStats(t, http.NotFoundHandler(), boundStats(leases(0, nil), busy(nil)), http.MethodGet, "/testhooks/stats")
 
 	assert.Contains(t, rec.Body.String(), `"goroutines":`)
 	assert.NotContains(t, rec.Body.String(), `"goroutines":0`)
@@ -76,13 +109,20 @@ func TestReadsStats_ReportsGoroutines(
 func TestReadsStats_WaitsForTheBusBeforeReadingGoroutines(
 	t *testing.T,
 ) {
-	stats := newHookStats()
 	var order []string
-	stats.bind(func(context.Context) (int, error) { order = append(order, "expired"); return 0, nil })
-	stats.bindIdle(func(context.Context) error { order = append(order, "idle"); return nil })
-	rec := httptest.NewRecorder()
+	count := internal.ExpiredLeases(func(context.Context) (
+		int,
+		error,
+	) {
+		order = append(order, "expired")
+		return 0, nil
+	})
+	idle := internal.BusIdle(func(context.Context) error {
+		order = append(order, "idle")
+		return nil
+	})
 
-	readsStats(http.NotFoundHandler(), stats).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/testhooks/stats", nil))
+	serveStats(t, http.NotFoundHandler(), boundStats(count, idle), http.MethodGet, "/testhooks/stats")
 
 	assert.Equal(t, []string{"idle", "expired"}, order)
 }

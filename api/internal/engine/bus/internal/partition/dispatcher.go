@@ -6,14 +6,14 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 type Dispatcher[E any] struct {
 	handler Handler[E]
 	sink    Sink[E]
 	clock   Clock
-	gauge   *idle.Gauge
+	gauge   *signal.Gauge
 	queues  *queues[E]
 }
 
@@ -21,7 +21,7 @@ func NewDispatcher[E any](
 	handler Handler[E],
 	sink Sink[E],
 	clock Clock,
-	gauge *idle.Gauge,
+	gauge *signal.Gauge,
 ) *Dispatcher[E] {
 	return &Dispatcher[E]{
 		handler: handler,

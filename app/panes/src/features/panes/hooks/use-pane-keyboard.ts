@@ -20,7 +20,7 @@ import {
   openDocumentFromDialog,
   openUntitledDocument,
 } from '@/features/editor/documents/open-document'
-import { isTauri } from '@/lib/crowbar-bridge'
+import { isTauri } from '@/lib/tauri-runtime'
 import {
   AGENT_NEW_CHAT,
   AGENT_NEW_CHAT_TERMINAL,

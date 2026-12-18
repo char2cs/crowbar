@@ -4,8 +4,8 @@ import {
   readSyntaxPalette,
   resolveCssVar,
   type SyntaxTokenKey,
-  withAlpha,
 } from '@/features/editor/theme/resolve-css-color'
+import { withAlpha } from '@/lib/css-color'
 import { SEMANTIC_TOKEN_RULES } from './semantic-tokens-legend'
 
 const LINE_HIGHLIGHT_ALPHA = 0.08

@@ -94,7 +94,7 @@ struct TabStrip: View {
 
     private var create: () -> Void {
       {
-        Haptics.tap()
+        Haptics.system.tap()
         send(.of("newTab", ["actionId": action.id]))
       }
     }

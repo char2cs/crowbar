@@ -108,7 +108,6 @@ extension ChromeOverlays {
   }
 
   func applyTheme(_ state: ChromeState) {
-    // PLATFORM: ios: app theme, not the device's, so sheets and glass match the web.
     webview?.window?.overrideUserInterfaceStyle =
       switch state.appearance {
       case "light": .light

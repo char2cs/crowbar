@@ -3,7 +3,7 @@
 import { useContext, type ReactNode } from 'react'
 import { type TCodeBlockElement, NodeApi } from 'platejs'
 import { PlateElement, type PlateElementProps } from 'platejs/react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { CODE_SYNTAX_THEME } from '@/components/ui/code-block-element'
 import { extensionAttachmentRef, parseAttachmentLang } from './attachment-lang'
 import { TextAttachmentPill } from './text-attachment-pill'

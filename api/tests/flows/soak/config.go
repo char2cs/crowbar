@@ -13,11 +13,6 @@ import (
 const (
 	EnvDuration     = "CROWBAR_SOAK_DURATION"
 	DefaultDuration = 5 * time.Minute
-	fullWarmup      = time.Hour
-	warmupThreshold = 2 * time.Hour
-	samplesPerRun   = 240
-	shortestSample  = time.Second
-	longestSample   = time.Minute
 )
 
 var (
@@ -31,11 +26,6 @@ type Config struct {
 	Workdir  string
 	Fixture  string
 	Script   string
-	Duration time.Duration
-}
-
-type Window struct {
-	Warmup   time.Duration
 	Duration time.Duration
 }
 
@@ -63,17 +53,4 @@ func RequireFakes() error {
 		return ErrNoFakes
 	}
 	return nil
-}
-
-func PlanWindow(
-	duration time.Duration,
-) Window {
-	if duration >= warmupThreshold {
-		return Window{Warmup: fullWarmup, Duration: duration}
-	}
-	return Window{Warmup: duration / 2, Duration: duration}
-}
-
-func (w Window) Interval() time.Duration {
-	return min(max(w.Duration/samplesPerRun, shortestSample), longestSample)
 }

@@ -32,8 +32,7 @@ async function terminalListLive(): Promise<string[]> {
   return [...bridge.live]
 }
 
-vi.mock('@/lib/crowbar-bridge', () => ({
-  isTauri: () => false,
+vi.mock('@/lib/terminal-sessions', () => ({
   openTerminal,
   terminalListLive,
   terminalCreate: async () => 'fresh',

@@ -1,10 +1,5 @@
 import type { Operation } from '@/core/entities/operations'
-
-export interface WorkspaceRouteKnowledge {
-  workspaceIds: readonly string[]
-  synced: boolean
-  merging: boolean
-}
+import type { WorkspaceRouteKnowledge } from '@/lib/store/workspace-route-knowledge'
 
 export function shouldRedirectUnknownWorkspace(
   route: { projectId: string; repoId: string; wsId: string | undefined },

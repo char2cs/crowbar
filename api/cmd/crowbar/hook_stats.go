@@ -13,10 +13,7 @@ type hookStats interface {
 	bindIdle(
 		idle internal.BusIdle,
 	)
-	idle(
-		ctx context.Context,
-	) error
-	expired(
+	settled(
 		ctx context.Context,
 	) (
 		int,

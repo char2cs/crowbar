@@ -72,7 +72,6 @@ impl RenderOnce for ContextMenu {
         let (laid_out, probe) = native_menu::trigger_probe();
         let mut area = div().id(self.id).relative();
         area.style().refine(&self.style);
-        // PLATFORM: linux the press holds an implicit X grab on the shell window, so GTK can only take the pointer for its menu once the button is up.
         area.child(self.child).child(probe).on_mouse_up(
             MouseButton::Right,
             move |event, window, cx| {

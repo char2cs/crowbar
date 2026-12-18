@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 import { Toolbar as ToolbarPrimitive } from '@base-ui/react/toolbar'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export function Toolbar({
   className,

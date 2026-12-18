@@ -24,7 +24,12 @@ func bindExpiredLeases(
 	if bind == nil {
 		return
 	}
-	bind(func(ctx context.Context) (int, error) {
+	bind(func(
+		ctx context.Context,
+	) (
+		int,
+		error,
+	) {
 		return reader.CountExpired(ctx, clock.Now())
 	})
 }

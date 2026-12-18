@@ -2,6 +2,7 @@ import { commit, getDB } from '@/lib/persistence/idb'
 import { WriteQueue } from '@/lib/persistence/write-queue'
 import { ItemMap } from '@/features/agent/stores/lib/item-map'
 import type { CachedFeed } from '@/features/agent/stores/lib/cached-feed'
+import type { CachedFeedRecord } from '@/lib/persistence/cached-feed-record'
 import type { ChatFeed } from '@/features/agent/stores/lib/transcript-items'
 
 const FEED_SCHEMA = 2
@@ -70,10 +71,10 @@ function restore(entry: CachedFeed): ChatFeed {
   }
 }
 
-const isEntry = (v: unknown): v is CachedFeed => {
-  const e = v as Partial<CachedFeed> | undefined
+const isEntry = (entry: CachedFeedRecord): entry is CachedFeed => {
+  const e = entry as Partial<CachedFeed>
   return (
-    e?.schema === FEED_SCHEMA &&
+    e.schema === FEED_SCHEMA &&
     Array.isArray(e.rows?.order) &&
     Array.isArray(e.rows.items) &&
     typeof e.cursor?.seq === 'number' &&

@@ -8,7 +8,7 @@ import { FileExplorerIcon } from '@/features/file-explorer/components/file-explo
 import { useMarkdownAsset } from '@/features/editor/markdown/plate/markdown-asset'
 import { useHostResolved } from '@/lib/host-resolve'
 import { handleMarkdownAnchorClick } from '@/lib/markdown-link'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import {
   AttachmentControls,
   AttachmentDropLine,

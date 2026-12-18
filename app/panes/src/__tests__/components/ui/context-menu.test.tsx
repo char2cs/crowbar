@@ -2,7 +2,7 @@ import { StrictMode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { ContextMenu } from '@/components/ui/context-menu'
-import { type ContextMenuItem } from '@/components/ui/context-menu-item'
+import { type ContextMenuItem } from '@/lib/context-menu-item'
 
 const MENU_RID = 7
 

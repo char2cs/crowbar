@@ -1,10 +1,10 @@
 import * as React from 'react'
-import type { ContextMenuItem } from '@/components/ui/context-menu-item'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu'
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 
 interface ContextMenuRootProps {

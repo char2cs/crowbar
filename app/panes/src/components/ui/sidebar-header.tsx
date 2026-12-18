@@ -1,7 +1,7 @@
 'use client'
 
 import type * as React from 'react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export function SidebarHeader({
   className,

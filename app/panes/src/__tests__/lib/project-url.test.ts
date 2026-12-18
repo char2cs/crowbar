@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HostNotResolvedError } from '@/lib/host-path'
+import { HostNotResolvedError } from '@/lib/host-not-resolved-error'
 import { projectAssetURL, projectBase } from '@/lib/project-url'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
@@ -173,6 +173,7 @@ describe.each([
     vi.resetModules()
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api: base }
     const mods: Mods = { api: await import('@/lib/api') }
+    await (await import('@/features/hosts/lib/install-host-hooks')).installHostHooks()
     ;(await import('@/lib/workspace-scope')).recordWorkspaceScope(SCOPE)
     expect((await import('@/lib/api/fetch')).apiBaseFor('local')).toBe(base)
     expect(await requested(() => call(mods))).toEqual([`${base}${path}`, method])
@@ -215,7 +216,7 @@ describe('hosts paired but the project list not loaded: a rejection, no request,
 const CYCLE: [string, () => Promise<unknown>][] = [
   ['@/lib/api', () => import('@/lib/api')],
   ['@/lib/project-url', () => import('@/lib/project-url')],
-  ['@/lib/crowbar-bridge', () => import('@/lib/crowbar-bridge')],
+  ['@/lib/tauri-runtime', () => import('@/lib/tauri-runtime')],
   ['@/lib/ws/url', () => import('@/lib/ws/url')],
 ]
 describe.each([
@@ -226,6 +227,7 @@ describe.each([
     vi.resetModules()
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api: apiBase }
     await load()
+    await (await import('@/features/hosts/lib/install-host-hooks')).installHostHooks()
     const urls = await import('@/lib/project-url')
     expect((await import('@/lib/api/fetch')).apiBaseFor('local')).toBe(apiBase)
     expect(urls.projectBase(P)).toBe('/v1/spaces/p1')

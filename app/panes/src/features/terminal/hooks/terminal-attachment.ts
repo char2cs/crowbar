@@ -1,4 +1,4 @@
-import type { TerminalConnection } from '@/lib/crowbar-bridge'
+import type { TerminalConnection } from '@/lib/terminal-connection'
 
 export interface TerminalAttachment {
   connection: TerminalConnection | null

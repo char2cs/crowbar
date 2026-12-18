@@ -1,8 +1,8 @@
-import { isTauri } from '@/lib/crowbar-bridge'
+import { isTauri } from '@/lib/tauri-runtime'
 import { splitHostPath } from '@/lib/host-path'
 
 import { wsUrl } from './url'
-import { TauriWebSocket } from './tauri-transport'
+import { TauriWebSocket } from './tauri-web-socket'
 import { inShell } from './in-shell'
 import { ShellWebSocket } from './shell-web-socket'
 import type { WsLike } from './ws-like'

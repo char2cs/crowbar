@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { SidebarContext } from '@/components/ui/sidebar-context'
 import type { SidebarContextProps } from '@/components/ui/sidebar-context-props'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 const SIDEBAR_WIDTH: string = '16rem'
 const SIDEBAR_WIDTH_ICON: string = '3rem'

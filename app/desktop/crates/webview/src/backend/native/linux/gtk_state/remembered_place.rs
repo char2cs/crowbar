@@ -7,7 +7,6 @@ use crate::error::Result;
 use crate::view::Visibility;
 
 pub(crate) struct RememberedPlace {
-    // PLATFORM: GTK reports a position that lags a queued move, so the last place asked for is kept here.
     wanted: Cell<Rect>,
 }
 

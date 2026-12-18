@@ -1,4 +1,4 @@
-import { pairRemoteHost } from '@/lib/crowbar-bridge'
+import { pairRemoteHost } from '@/lib/remote-host-commands'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 import type { PairingRedemption } from '@/features/hosts/types/pairing-redemption'
@@ -10,7 +10,13 @@ export async function redeemPairingCode({
   code,
   name,
 }: PairingRedemption): Promise<void> {
-  const clientId = await pairRemoteHost(hostId, endpoint, confirmedFingerprint, code, name)
+  const clientId = await pairRemoteHost({
+    hostId,
+    endpoint,
+    fingerprint: confirmedFingerprint,
+    code,
+    name,
+  })
   useHostConfigStore.getState().addHost({
     id: hostId,
     name,

@@ -62,7 +62,7 @@ final class RowMenu: NSObject {
   ) -> Bool {
     switch type {
     case "rowDrag":
-      (body["active"] as? Bool ?? false ? Haptics.lift : Haptics.tap)()
+      (body["active"] as? Bool ?? false ? Haptics.system.lift : Haptics.system.tap)()
       return true
     case "rowMenu":
       guard let rowId = body["rowId"] as? String else { return true }
@@ -113,8 +113,7 @@ final class RowMenu: NSObject {
       self?.menuGone()
     }
     host.addSubview(anchor)
-    Haptics.lift()
-    // PLATFORM: ios: .menuActionTriggered is sent as the menu presents; it does not present one.
+    Haptics.system.lift()
     anchor.performPrimaryAction()
   }
 
@@ -168,7 +167,6 @@ final class RowMenu: NSObject {
         handler: { [weak self] _ in self?.send(picked) }
       )
     )
-    // PLATFORM: ios: Presenting while the menu is still dismissing is silently dropped by UIKit.
     guard menuUp else { return present(alert) }
     pendingConfirm = alert
   }

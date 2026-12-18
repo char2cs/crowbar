@@ -12,9 +12,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
@@ -25,7 +25,7 @@ type subscription struct {
 	seen       map[string]int64
 	sources    []string
 	log        *buslog.Log
-	gauge      *idle.Gauge
+	gauge      *signal.Gauge
 	clock      partition.Clock
 	feed       *fanout.Subscriber
 	dispatcher *partition.Dispatcher[event.Fact]

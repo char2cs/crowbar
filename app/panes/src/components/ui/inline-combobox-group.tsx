@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 import { ComboboxGroup } from '@ariakit/react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export function InlineComboboxGroup({
   className,

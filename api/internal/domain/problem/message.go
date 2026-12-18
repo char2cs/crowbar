@@ -35,7 +35,7 @@ func isSentinel(
 	if ok && containsSentinel(coded) {
 		return true
 	}
-	for _, f := range foreign {
+	for _, f := range foreign() {
 		if sameNode(err, f.err) {
 			return true
 		}

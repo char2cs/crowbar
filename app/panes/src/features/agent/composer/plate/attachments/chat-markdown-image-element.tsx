@@ -6,7 +6,7 @@ import {
   useResolvedImageSrc,
   type MarkdownImageNode,
 } from '@/features/editor/markdown/plate/markdown-image-node'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import {
   AttachmentControls,
   AttachmentDropLine,

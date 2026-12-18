@@ -1,7 +1,7 @@
 import type { ConnectSheet } from '@/features/window/native-chrome/types/connect-sheet'
 import type { ChromeHeaders } from '@/features/window/native-chrome/types/chrome-headers'
 import type { ChromeReveal } from '@/features/window/native-chrome/types/chrome-reveal'
-import type { NativePalette } from '@/features/window/native-chrome/types/native-palette'
+import type { NativePalette } from '@/lib/native-palette'
 import type { HostDotState } from '@/features/hosts/types/host-dot-state'
 export interface NativeChrome {
   accent: string

@@ -186,7 +186,6 @@ mod tests {
             .unwrap()
             .reply()
             .unwrap();
-        // PLATFORM: linux X hands back the region as set; only its part inside the window counts.
         input
             .rectangles
             .iter()

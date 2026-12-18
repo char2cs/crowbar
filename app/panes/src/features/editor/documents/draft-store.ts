@@ -1,13 +1,7 @@
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { report } from '@/lib/errors/report'
+import type { EditorDraft } from '@/lib/persistence/editor-draft'
 import { commit, getDB } from '@/lib/persistence/idb'
-
-export interface EditorDraft {
-  uri: string
-  text: string
-  savedText: string
-  updatedAt: number
-}
 
 const unwritten = new Set<string>()
 

@@ -1,10 +1,13 @@
-import type { Problem, ProblemCode } from '@/lib/errors/problem'
+import type { Problem } from '@/lib/errors/problem'
+import type { ProblemCode } from '@/lib/errors/problem-code'
+
+const HTTP_NOT_FOUND = 404
 
 const CATEGORY_BY_STATUS: Record<number, ProblemCode> = {
   400: 'invalid_argument',
   401: 'unauthorized',
   403: 'forbidden',
-  404: 'not_found',
+  [HTTP_NOT_FOUND]: 'not_found',
   409: 'conflict',
   413: 'too_large',
   422: 'unprocessable',
@@ -23,16 +26,21 @@ export class ApiError extends Error {
   readonly problem: Problem
   readonly data?: unknown
   readonly hostId?: string
-  constructor(message: string, status: number, code?: string, data?: unknown, hostId?: string) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    context?: { data?: unknown; hostId?: string },
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.problem = { code: (code as ProblemCode | undefined) ?? categoryFor(status), message }
-    this.data = data
-    this.hostId = hostId
+    this.data = context?.data
+    this.hostId = context?.hostId
   }
 }
 
 export function isNotFoundError(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 404
+  return err instanceof ApiError && err.status === HTTP_NOT_FOUND
 }

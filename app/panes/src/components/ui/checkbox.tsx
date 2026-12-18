@@ -3,7 +3,7 @@
 import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox'
 import type React from 'react'
 import type { CheckboxRootProps } from '@/components/ui/checkbox-root-props'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 const INDETERMINATE_PATH = 'M5.252 12h13.496'
 const CHECKED_PATH = 'M5.252 12.7 10.2 18.63 18.748 5.37'

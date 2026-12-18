@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { terminalKill } from '@/lib/crowbar-bridge'
+import { terminalKill } from '@/lib/terminal-sessions'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
@@ -32,7 +32,7 @@ vi.mock('@/utils/platform', async (importOriginal) => ({
     return platform.mobile
   },
 }))
-vi.mock('@/lib/crowbar-bridge', () => ({ terminalKill: vi.fn(async () => {}) }))
+vi.mock('@/lib/terminal-sessions', () => ({ terminalKill: vi.fn(async () => {}) }))
 
 import { TerminalTab } from '@/features/terminal/components/terminal-tab'
 import { required } from '@/__tests__/__fixtures__/required'

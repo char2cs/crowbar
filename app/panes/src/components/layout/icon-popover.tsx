@@ -18,7 +18,7 @@ import { apiFetch } from '@/lib/api/fetch'
 import { toast } from '@/features/window/stores/toast-store'
 import { putIconFile } from './icon-upload'
 import { openNativeDialog as openDialog } from '@/lib/native-dialog'
-import { isTauri } from '@/lib/crowbar-bridge'
+import { isTauri } from '@/lib/tauri-runtime'
 import { report } from '@/lib/errors/report'
 
 interface IconPopoverProps {

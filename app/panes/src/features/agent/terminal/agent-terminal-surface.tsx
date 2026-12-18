@@ -10,7 +10,7 @@ import type { ChatPresentation } from '@/features/settings/lib/chat-presentation
 import { LazyXtermTerminal } from '@/features/terminal/components/lazy-xterm-terminal'
 import type { TerminalFocusHandle } from '@/features/terminal/components/terminal-focus-handle'
 import { TerminalKeyBar } from '@/features/terminal/components/terminal-key-bar'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { IS_MOBILE } from '@/utils/platform'
 
 export type TerminalAttachment =

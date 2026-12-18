@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiFetch } from '@/lib/api/fetch'
-import {
-  isHostIdentityChangedError,
-  isHostUnreachableError,
-  streamFailureOf,
-} from '@/lib/api/errors'
+import { hostFailureKind, streamFailureOf } from '@/lib/api/errors'
 import { ApiError } from '@/lib/errors/api-error'
+
+const isHostUnreachableError = (err: unknown) => hostFailureKind(err) === 'unreachable'
+const isHostIdentityChangedError = (err: unknown) => hostFailureKind(err) === 'identity-changed'
 
 describe('streamFailureOf', () => {
   it('names an identity change the way an HTTP request failing that way is named', () => {
@@ -100,5 +99,18 @@ describe('apiFetch on a proxy-marked answer', () => {
 
     expect(err).toMatchObject({ status: 503, problem: { code: 'unavailable' } })
     expect(isDaemonUnavailableError(err)).toBe(false)
+  })
+})
+
+describe('hostFailureKind', () => {
+  it.each([
+    ['an unreachable host', new ApiError('x', 503, 'host_unreachable'), 'unreachable'],
+    ['a changed identity', new ApiError('x', 502, 'host_identity_changed'), 'identity-changed'],
+    ['a refused credential', new ApiError('x', 401), 'refused'],
+    ['a plain server error', new ApiError('x', 500), null],
+    ['a transport failure', new TypeError('Load failed'), null],
+    ['a non-error', 'nope', null],
+  ])('names %s', (_name, err, kind) => {
+    expect(hostFailureKind(err)).toBe(kind)
   })
 })

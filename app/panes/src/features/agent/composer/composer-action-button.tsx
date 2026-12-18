@@ -1,7 +1,7 @@
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { WithTooltip } from '@/components/ui/with-tooltip'
 import { QueueIcon, StopIcon, UpIcon } from '@/features/agent/shared/agent-icons'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 interface ComposerActionButtonProps {
   hasText: boolean

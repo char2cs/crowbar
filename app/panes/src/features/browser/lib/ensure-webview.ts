@@ -1,5 +1,6 @@
 import { report } from '@/lib/errors/report'
-import { browserApi, type BrowserRect } from '@/lib/browser-bridge'
+import { browserApi } from '@/lib/browser-bridge'
+import type { BrowserRect } from '@/lib/browser-rect'
 import { useSettingsStore } from '@/features/settings/store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'

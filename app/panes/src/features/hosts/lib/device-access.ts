@@ -3,7 +3,8 @@ import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import type { DeviceAccess } from '@/features/hosts/types/device-access'
 import type { PairedDevice } from '@/features/hosts/types/paired-device'
 import type { PairingOffer } from '@/features/hosts/types/pairing-offer'
-import { apiFetch, type RetryConfig } from '@/lib/api/fetch'
+import { apiFetch } from '@/lib/api/fetch'
+import type { RetryConfig } from '@/lib/api/retry-config'
 
 export function getDeviceAccess(hostId: string, retry?: RetryConfig): Promise<DeviceAccess> {
   return apiFetch<DeviceAccess>('/v1/access', undefined, retry, hostId)

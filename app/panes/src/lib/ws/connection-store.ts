@@ -4,7 +4,7 @@ import type { Problem } from '@/lib/errors/problem'
 import { LOCAL_HOST_ID } from './local-host-id'
 import { STATUS, type ConnectionStatus } from './connection-status'
 import type { Migrating } from './migrating'
-import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
+import { haltDaemon } from './daemon-halt'
 
 interface ConnectionState {
   status: ConnectionStatus
@@ -122,7 +122,7 @@ export function reportMigrating(migrating: Migrating): void {
 
 export function reportDaemonRefusal(problem: Problem): boolean {
   if (problem.code === 'daemon_halted') {
-    useDaemonHaltStore.getState().halt(problem.message)
+    haltDaemon(problem.message)
     return true
   }
   if (problem.code !== 'daemon_migrating') return false

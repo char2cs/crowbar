@@ -6,12 +6,12 @@ vi.mock('@/features/hosts/lib/pairing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/hosts/lib/pairing')>()),
   redeemPairingCode: vi.fn(),
 }))
-vi.mock('@/lib/crowbar-bridge', () => ({ probeRemoteFingerprint: vi.fn() }))
+vi.mock('@/lib/remote-host-commands', () => ({ probeRemoteFingerprint: vi.fn() }))
 vi.mock('@/features/hosts/lib/device-access', () => ({ localDaemonFingerprint: vi.fn() }))
 
 import { redeemPairingCode } from '@/features/hosts/lib/pairing'
 import { localDaemonFingerprint } from '@/features/hosts/lib/device-access'
-import { probeRemoteFingerprint } from '@/lib/crowbar-bridge'
+import { probeRemoteFingerprint } from '@/lib/remote-host-commands'
 import { AddHostDialog } from '@/features/hosts/components/add-host-dialog'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 

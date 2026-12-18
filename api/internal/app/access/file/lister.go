@@ -7,7 +7,7 @@ type Lister interface {
 		root string,
 		dir string,
 	) (
-		nodes []workbench.FileNode,
+		nodes []workbench.Node,
 		err error,
 	)
 }

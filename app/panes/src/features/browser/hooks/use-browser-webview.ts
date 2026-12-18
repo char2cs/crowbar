@@ -1,6 +1,7 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { report } from '@/lib/errors/report'
-import { browserApi, type BrowserRect } from '@/lib/browser-bridge'
+import { browserApi } from '@/lib/browser-bridge'
+import type { BrowserRect } from '@/lib/browser-rect'
 import { observeRect } from '@/features/browser/lib/observe-rect'
 import { ensureWebview } from '@/features/browser/lib/ensure-webview'
 import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'

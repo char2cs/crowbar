@@ -6,8 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestOpenMCP_BuildsTheProtocolEngine(t *testing.T) {
-	built := fullLayers(t)
-
+func checkOpenMCP_BuildsTheProtocolEngine(
+	t *testing.T,
+	built layers,
+) {
 	assert.NotNil(t, built.mcp)
 }

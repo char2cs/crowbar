@@ -1,10 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Operation } from '@/core/entities/operations'
-import {
-  mergeRunsOn,
-  shouldRedirectUnknownWorkspace,
-  type WorkspaceRouteKnowledge,
-} from '@/lib/store/workspace-route-guard'
+import type { WorkspaceRouteKnowledge } from '@/lib/store/workspace-route-knowledge'
+import { mergeRunsOn, shouldRedirectUnknownWorkspace } from '@/lib/store/workspace-route-guard'
 
 const READ: WorkspaceRouteKnowledge = {
   workspaceIds: ['ws-base', 'ws-child', 'ws-default'],
@@ -14,32 +11,37 @@ const READ: WorkspaceRouteKnowledge = {
 
 const route = (wsId: string | undefined, repoId = 'repo-1') => ({ projectId: 'p1', repoId, wsId })
 
-test('does not redirect before the daemon has answered for the route', () => {
-  const cold: WorkspaceRouteKnowledge = { ...READ, workspaceIds: [], synced: false }
-  expect(shouldRedirectUnknownWorkspace(route('ws-base'), cold)).toBe(false)
-  expect(shouldRedirectUnknownWorkspace(route('ghost'), { ...READ, synced: false })).toBe(false)
-})
+const COLD: WorkspaceRouteKnowledge = { ...READ, workspaceIds: [], synced: false }
 
-test('does not redirect when the workspace exists', () => {
-  expect(shouldRedirectUnknownWorkspace(route('ws-base'), READ)).toBe(false)
-  expect(shouldRedirectUnknownWorkspace(route('ws-child'), READ)).toBe(false)
-})
+const REDIRECTS: Array<[string, ReturnType<typeof route>, WorkspaceRouteKnowledge, boolean]> = [
+  [
+    'does not redirect before the daemon has answered, for a known id',
+    route('ws-base'),
+    COLD,
+    false,
+  ],
+  [
+    'does not redirect before the daemon has answered, for an unknown id',
+    route('ghost'),
+    { ...READ, synced: false },
+    false,
+  ],
+  ['does not redirect when the workspace exists', route('ws-base'), READ, false],
+  ['does not redirect when a child workspace exists', route('ws-child'), READ, false],
+  ['redirects once the daemon has answered and the id is not known', route('ghost'), READ, true],
+  ['redirects an unknown id in an unknown repo', route('ghost', 'repo-gone'), READ, true],
+  ['has nothing to guard without an id', route(undefined), READ, false],
+  ['does not redirect for a default workspace id', route('ws-default'), READ, false],
+  [
+    'does not redirect while a merge folds the workspace',
+    route('ghost'),
+    { ...READ, merging: true },
+    false,
+  ],
+]
 
-test('redirects once the daemon has answered and the id is not known', () => {
-  expect(shouldRedirectUnknownWorkspace(route('ghost'), READ)).toBe(true)
-  expect(shouldRedirectUnknownWorkspace(route('ghost', 'repo-gone'), READ)).toBe(true)
-})
-
-test('no id means nothing to guard', () => {
-  expect(shouldRedirectUnknownWorkspace(route(undefined), READ)).toBe(false)
-})
-
-test('does not redirect for a default workspace id', () => {
-  expect(shouldRedirectUnknownWorkspace(route('ws-default'), READ)).toBe(false)
-})
-
-test('does not redirect while a merge folds the workspace', () => {
-  expect(shouldRedirectUnknownWorkspace(route('ghost'), { ...READ, merging: true })).toBe(false)
+test.each(REDIRECTS)('%s', (_name, target, knowledge, expected) => {
+  expect(shouldRedirectUnknownWorkspace(target, knowledge)).toBe(expected)
 })
 
 const op = (kind: string, state: Operation['state']): Operation => ({

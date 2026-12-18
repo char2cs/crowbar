@@ -53,12 +53,6 @@ func (d deviceLink) ReadUntil(
 	return client.Frame{}, ErrDeviceNoStream
 }
 
-func (d deviceLink) Reopen(
-	context.Context,
-) error {
-	return nil
-}
-
 func (d deviceLink) Read(
 	context.Context,
 	time.Time,

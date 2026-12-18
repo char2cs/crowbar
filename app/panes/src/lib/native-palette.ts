@@ -1,5 +1,18 @@
-import { cssColorToHex } from '@/features/editor/theme/resolve-css-color'
-import type { NativePalette } from '@/features/window/native-chrome/types/native-palette'
+import { cssColorToHex } from '@/lib/css-color'
+
+export interface NativePalette {
+  surface: string
+  raised: string
+  text: string
+  secondaryText: string
+  brandLight: string
+  brandDark: string
+  sidebar: {
+    text: string
+    brand: string
+    brandText: string
+  } | null
+}
 
 function colorOf(host: Element, name: string): string {
   const raw = getComputedStyle(host).getPropertyValue(name).trim()
@@ -11,9 +24,15 @@ function colorOf(host: Element, name: string): string {
   return cssColorToHex(resolved || raw) ?? (resolved || raw)
 }
 
+const HEX_RADIX = 16
+const CHANNEL_OFFSETS = [1, 3, 5]
+const LUMA_WEIGHTS = [0.299, 0.587, 0.114]
+const LIGHT_THRESHOLD = 128
+
 const isLight = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
-  return (r * 299 + g * 587 + b * 114) / 1000 > 128
+  const channels = CHANNEL_OFFSETS.map((at) => Number.parseInt(hex.slice(at, at + 2), HEX_RADIX))
+  const luma = channels.reduce((sum, channel, i) => sum + channel * LUMA_WEIGHTS[i], 0)
+  return luma > LIGHT_THRESHOLD
 }
 
 function readSidebarPalette(): NativePalette['sidebar'] {

@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { killTerminalSession } from '@/features/terminal/lib/kill-terminal-session'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import { terminalKill } from '@/lib/crowbar-bridge'
+import { terminalKill } from '@/lib/terminal-sessions'
 
-vi.mock('@/lib/crowbar-bridge', () => ({
+vi.mock('@/lib/terminal-sessions', () => ({
   terminalKill: vi.fn(async () => {}),
 }))
 

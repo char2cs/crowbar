@@ -1,7 +1,7 @@
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { PushPinIcon, XIcon } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
 import { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { TAB_IDLE } from '@/components/layout/workspace-row-base'

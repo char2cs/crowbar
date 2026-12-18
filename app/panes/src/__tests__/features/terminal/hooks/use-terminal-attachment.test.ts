@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/crowbar-bridge', () => import('@/__tests__/__fixtures__/terminal-bridge'))
+vi.mock('@/lib/terminal-sessions', () => import('@/__tests__/__fixtures__/terminal-bridge'))
 
 import { bridge } from '@/__tests__/__fixtures__/terminal-bridge'
 import { useTerminalAttachment } from '@/features/terminal/hooks/use-terminal-attachment'

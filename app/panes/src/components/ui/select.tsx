@@ -3,7 +3,7 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select'
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
 import type * as React from 'react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export const Select: typeof SelectPrimitive.Root = SelectPrimitive.Root
 

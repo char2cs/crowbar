@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/crowbar-bridge', () => ({
+vi.mock('@/lib/remote-host-commands', () => ({
   probeRemoteFingerprint: vi.fn(),
   pairRemoteHost: vi.fn(),
 }))
@@ -10,7 +10,7 @@ vi.mock('@/features/hosts/lib/device-access', () => ({
   localDaemonFingerprint: vi.fn(),
 }))
 
-import { pairRemoteHost, probeRemoteFingerprint } from '@/lib/crowbar-bridge'
+import { pairRemoteHost, probeRemoteFingerprint } from '@/lib/remote-host-commands'
 import { localDaemonFingerprint } from '@/features/hosts/lib/device-access'
 import { CODE_SHAPE_NOTICE, usePairingFlow } from '@/features/hosts/hooks/use-pairing-flow'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'

@@ -1,4 +1,4 @@
-import type { ProblemCode } from '@/lib/errors/problem'
+import type { ProblemCode } from '@/lib/errors/problem-code'
 import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
 import type { ChatFeed, TurnFacts, UserItem } from '@/features/agent/stores/lib/transcript-items'
 

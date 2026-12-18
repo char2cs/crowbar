@@ -1,4 +1,4 @@
-import type { ContextMenuItem } from '@/components/ui/context-menu-item'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { copyItem, defaultBrowserItem } from '@/components/ui/link-menu'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'

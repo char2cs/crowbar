@@ -1,3 +1,4 @@
+import { beforeEach, vi } from 'vitest'
 import { saveWorkspaceLayout, WINDOW_LAYOUT_VERSION } from '@/lib/persistence/workspace-layout'
 import { loadWindowPaneLayout } from '@/lib/persistence/workspace-layout'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
@@ -33,7 +34,7 @@ const mockLayout: WorkspaceLayout = {
 }
 
 beforeEach(() => {
-  globalThis.indexedDB = new IDBFactory()
+  vi.stubGlobal('indexedDB', new IDBFactory())
 })
 
 describe('window pane layout persistence', () => {

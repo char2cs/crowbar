@@ -30,7 +30,7 @@ vi.mock('@/features/files/lib/file-tree-api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/files/lib/file-tree-api')>()
   return { ...actual, copyFileNode }
 })
-vi.mock('@/lib/crowbar-bridge', () => ({ revealItemInFinder }))
+vi.mock('@/lib/reveal-in-finder', () => ({ revealItemInFinder }))
 vi.mock('@/lib/workspace/resolve-root-path', () => ({ workspaceRootPath }))
 
 const toastAdd = vi.spyOn(toastManager, 'add')

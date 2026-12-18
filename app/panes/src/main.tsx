@@ -1,7 +1,9 @@
 import './index.css'
 import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance-bootstrap'
+import { installHostHooks } from '@/features/hosts/lib/install-host-hooks'
 
 ensureStartupAppearanceApplied()
+installHostHooks()
 
 const hash = window.location.hash
 const isMobileSidebar = hash.startsWith('#/mobile-sidebar')

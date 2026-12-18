@@ -43,11 +43,10 @@ func (e *putEngine) Do(
 	case "/space.create":
 		return client.Response{Status: 201, Body: []byte(`{"data":{"id":"seed"}}`)}, nil
 	case "/probe":
-		if e.growing {
-			e.value++
-		} else {
-			e.value = 1
+		if !e.growing {
+			e.value = 0
 		}
+		e.value++
 		return client.Response{Status: http.StatusOK, Body: []byte(`{}`)}, nil
 	case "/probe.get":
 		return client.Response{Status: http.StatusOK, Body: []byte(fmt.Sprintf(`{"value":%d}`, e.value))}, nil
@@ -55,8 +54,8 @@ func (e *putEngine) Do(
 	return client.Response{Status: 201, Body: []byte(`{"data":{}}`)}, nil
 }
 
-func TestStormPut(t *testing.T) {
-	put := storm.Replace{Args: func(storm.World) map[string]any { return nil }, Read: "probe.get"}
+func TestPut(t *testing.T) {
+	put := storm.Replace{Args: noArgs, Read: "probe.get"}
 	tests := []struct {
 		name    string
 		engine  *putEngine
@@ -67,18 +66,11 @@ func TestStormPut(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			env := storm.Env{Caller: tc.engine, Resolver: tc.engine, NewDir: func() (string, error) { return "/tmp/dir", nil }}
+			env := storm.Env{Caller: tc.engine, Resolver: tc.engine, NewDir: fixedDir}
 
-			err := storm.StormPut(context.Background(), env, storm.Route{Action: "probe"}, put)
+			err := storm.Put(context.Background(), env, storm.Route{Action: "probe"}, put)
 
-			if len(tc.wantErr) == 0 {
-				require.NoError(t, err)
-				return
-			}
-			require.Error(t, err)
-			for _, want := range tc.wantErr {
-				require.ErrorIs(t, err, want)
-			}
+			requireEveryError(t, err, tc.wantErr)
 		})
 	}
 }
@@ -94,7 +86,7 @@ func TestEveryReplacingRouteTwiceHasTheSameState(t *testing.T) {
 	defer cancel()
 	for _, route := range routes {
 		t.Run(route.Action, func(t *testing.T) {
-			require.NoError(t, storm.StormPut(ctx, env, route, cases[route.Action]))
+			require.NoError(t, storm.Put(ctx, env, route, cases[route.Action]))
 		})
 	}
 }

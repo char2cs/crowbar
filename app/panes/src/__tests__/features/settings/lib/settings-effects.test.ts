@@ -4,7 +4,7 @@ const bridge = vi.hoisted(() => ({
   setMacOSWindowAppearance: vi.fn(async (_themeType: string) => {}),
 }))
 
-vi.mock('@/lib/crowbar-bridge', () => ({
+vi.mock('@/lib/window-appearance', () => ({
   setMacOSWindowAppearance: bridge.setMacOSWindowAppearance,
 }))
 

@@ -17,9 +17,11 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 
 beforeEach(() => {
   resetHostWorld()
+  installRemoteLoopbackNotice()
   useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
   recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })

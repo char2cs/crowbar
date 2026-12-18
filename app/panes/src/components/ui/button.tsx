@@ -3,7 +3,7 @@
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import type * as React from 'react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { buttonVariants } from '@/components/ui/button-variants'
 import type { ButtonProps } from '@/components/ui/button-props'
 import Keybinding from '@/components/ui/keybinding'

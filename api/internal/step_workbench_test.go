@@ -6,8 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestOpenWorkbench_BuildsEveryCapability(t *testing.T) {
-	built := fullLayers(t)
-
+func checkOpenWorkbench_BuildsEveryCapability(
+	t *testing.T,
+	built layers,
+) {
 	assert.NotNil(t, built.bench.Terminal)
 }

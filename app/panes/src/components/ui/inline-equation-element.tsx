@@ -13,7 +13,7 @@ import { EQUATION_KATEX_OPTIONS } from '@/components/ui/equation-katex-options'
 import { EquationPopoverContent } from '@/components/ui/equation-popover-content'
 import { Popover } from '@/components/ui/popover'
 import { PopoverTrigger } from '@/components/ui/popover-trigger'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { inlineSuggestionVariants } from '@/lib/suggestion'
 
 const TRIGGER_BASE_CLASS =

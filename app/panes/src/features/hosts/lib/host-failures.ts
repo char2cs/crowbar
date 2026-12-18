@@ -1,4 +1,5 @@
-import { classifyHostFailure, hostFailureKind } from '@/features/hosts/lib/classify-host-failure'
+import { classifyHostFailure } from '@/features/hosts/lib/classify-host-failure'
+import { hostFailureKind } from '@/lib/api/errors'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { getOrCreateHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'

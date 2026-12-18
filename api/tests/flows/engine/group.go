@@ -64,7 +64,9 @@ func parseMember(
 	pid, pidErr := strconv.Atoi(fields[psPIDField])
 	malformed := pgidErr != nil || pidErr != nil
 	zombie := fields[psStatField][0] == zombieState
-	if malformed || zombie || linePGID != pgid {
+	unusable := malformed || zombie
+	foreign := linePGID != pgid
+	if unusable || foreign {
 		return Member{}, false
 	}
 	return Member{PID: pid, Command: strings.Join(fields[psCmdField:], " ")}, true

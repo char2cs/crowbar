@@ -17,6 +17,8 @@ func TestComment(t *testing.T) {
 		Body("directive without separator is a comment", "//go:builder x\n//go:generated\nvar a = 1\n", At(1), At(2)),
 		Body("bare directive is allowed", "//go:build\nvar a = 1\n"),
 		Body("linkname is a comment", "//go:linkname a b\nvar a = 1\n", At(1)),
+		{Name: "cgo preamble before import C is allowed", Files: map[string]string{"c.go": "package p\n\n/*\n#include <stdlib.h>\n*/\nimport \"C\"\n"}},
+		{Name: "comment before another import is a comment", Files: map[string]string{"c.go": "package p\n\n// x\nimport \"os\"\n"}, Want: []string{"c.go:3"}},
 		Body("no comments", "var a = 1\n"),
 	})
 }

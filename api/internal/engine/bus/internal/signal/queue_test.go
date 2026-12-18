@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
@@ -34,7 +33,7 @@ func assertCoalesced(
 	want []signal.Signal,
 ) {
 	t.Helper()
-	q := signal.NewQueue(idle.NewGauge())
+	q := signal.NewQueue(signal.NewGauge())
 	for _, s := range push {
 		q.Push(s)
 	}
@@ -95,7 +94,7 @@ func TestQueueCoalescesPerTarget(t *testing.T) {
 }
 
 func TestQueueRequeuesAfterDelivery(t *testing.T) {
-	q := signal.NewQueue(idle.NewGauge())
+	q := signal.NewQueue(signal.NewGauge())
 	first := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a", Revision: 1}
 	second := signal.Signal{Kind: "fs.changed", Space: "s1", Target: "/a", Revision: 2}
 
@@ -106,7 +105,7 @@ func TestQueueRequeuesAfterDelivery(t *testing.T) {
 }
 
 func TestNextWaitsForPush(t *testing.T) {
-	q := signal.NewQueue(idle.NewGauge())
+	q := signal.NewQueue(signal.NewGauge())
 	want := signal.Signal{Kind: "timer", Space: "s1", Target: "t"}
 	got := make(chan signal.Signal, 1)
 	go func() {
@@ -139,7 +138,7 @@ func TestClosedQueueDiscardsSignals(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			q := signal.NewQueue(idle.NewGauge())
+			q := signal.NewQueue(signal.NewGauge())
 			q.Push(queued)
 
 			tt.close(q)

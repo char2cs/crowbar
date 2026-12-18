@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { tooltipContentPrimary } from '@/components/ui/tooltip'
 import { WithTooltip } from '@/components/ui/with-tooltip'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 import { TABLE_CELL_COLORS } from './table-cell-colors'
 import { ToolbarButton } from './toolbar-button'

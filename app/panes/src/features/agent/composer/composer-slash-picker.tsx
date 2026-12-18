@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { commandGroup } from '@/features/agent/hooks/use-slash-catalog'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export interface PickerItem {
   id: string

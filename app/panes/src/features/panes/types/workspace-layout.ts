@@ -1,11 +1,10 @@
+import type { WorkspaceLayoutRecord } from '@/lib/persistence/workspace-layout-record'
 import type { PaneGroup } from '@/features/panes/types/pane-group'
 import type { LayoutNode } from '@/features/panes/types/layout-node'
 import type { ViewRecord } from '@/features/panes/types/view-record'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 
-export interface WorkspaceLayout {
-  workspaceId: string
-  version?: number
+export interface WorkspaceLayout extends WorkspaceLayoutRecord {
   panes: Record<string, PaneGroup>
   views?: Record<string, ViewRecord>
   viewOrder?: string[]
@@ -16,5 +15,4 @@ export interface WorkspaceLayout {
   activePaneId: string
   mostRecentActivePaneIds: string[]
   buffers: PaneContent[]
-  updatedAt: number
 }

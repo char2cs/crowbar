@@ -11,7 +11,7 @@ import {
 import { useModelPickerOpen } from '@/features/agent/controls/model-picker-open'
 import { CheckIcon, UpDownIcon } from '@/features/agent/shared/agent-icons'
 import { isImeKey } from '@/lib/is-ime-key'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/utils/platform'
 import { effortLevelsFor, resolveEffort } from './agent-selection-efforts'

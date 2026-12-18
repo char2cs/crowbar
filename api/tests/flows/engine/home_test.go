@@ -82,3 +82,7 @@ func TestHomeEnvPutsTheFakeProvidersFirst(t *testing.T) {
 		})
 	}
 }
+
+func TestCrowbarDirIn(t *testing.T) {
+	require.Equal(t, filepath.Join("/u", ".crowbar"), engine.CrowbarDirIn("/u"))
+}

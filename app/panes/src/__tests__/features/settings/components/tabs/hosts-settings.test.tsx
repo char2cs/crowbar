@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-vi.mock('@/lib/crowbar-bridge', () => ({
-  isTauri: () => true,
+vi.mock('@/lib/remote-host-commands', () => ({
   registerRemoteHost: vi.fn(async () => {}),
   unregisterRemoteHost: vi.fn(),
   forgetHostToken: vi.fn(),
@@ -23,7 +22,11 @@ vi.mock('@/features/window/stores/toast-store', () => ({
 }))
 
 import { apiFetch } from '@/lib/api/fetch'
-import { unregisterRemoteHost, forgetHostToken, probeRemoteFingerprint } from '@/lib/crowbar-bridge'
+import {
+  unregisterRemoteHost,
+  forgetHostToken,
+  probeRemoteFingerprint,
+} from '@/lib/remote-host-commands'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   destroyHostRuntime,
@@ -62,7 +65,7 @@ async function askToRevoke(user: ReturnType<typeof userEvent.setup>, name = 'hom
 }
 async function rejectClientRequests(path: string) {
   if (!path.startsWith('/v1/clients/')) return
-  throw new ApiError('the remote host is unreachable', 503, 'host_unreachable', null, 'h1')
+  throw new ApiError('the remote host is unreachable', 503, 'host_unreachable', { hostId: 'h1' })
 }
 
 const hosts = () => useHostConfigStore.getState().hosts.map((h) => h.id)
@@ -87,6 +90,7 @@ async function revoke(name = 'homelab') {
 const dialogGone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
 beforeEach(() => {
+  vi.stubGlobal('__TAURI_INTERNALS__', {})
   useHostConfigStore.setState({ hosts: [] })
   vi.mocked(apiFetch).mockReset().mockResolvedValue(undefined)
   vi.mocked(unregisterRemoteHost).mockReset()
@@ -432,7 +436,7 @@ describe('revoking a host when something fails', () => {
 
   it('keeps a host whose revoke failed unless told otherwise: Keep it is first, Enter keeps', async () => {
     vi.mocked(apiFetch).mockRejectedValue(
-      new ApiError('database is locked', 500, undefined, undefined, 'h1'),
+      new ApiError('database is locked', 500, undefined, { hostId: 'h1' }),
     )
     const user = userEvent.setup()
 
@@ -475,7 +479,7 @@ describe('focus while revoking a host', () => {
 
   it('returns to the trash button when the user keeps a host whose revoke failed', async () => {
     vi.mocked(apiFetch).mockRejectedValue(
-      new ApiError('database is locked', 500, undefined, undefined, 'h1'),
+      new ApiError('database is locked', 500, undefined, { hostId: 'h1' }),
     )
     const user = userEvent.setup()
     renderSettings()

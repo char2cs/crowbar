@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/idle"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
 func keyA() partition.Key {
@@ -106,7 +106,7 @@ func start(
 		defer inFlight.Add(-1)
 		return handler(ctx, key, id)
 	}
-	d := partition.NewDispatcher(tracked, sink, clock, idle.NewGauge())
+	d := partition.NewDispatcher(tracked, sink, clock, signal.NewGauge())
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- d.Run(ctx) }()
@@ -251,7 +251,7 @@ func TestDispatcherReturnsSinkFailure(t *testing.T) {
 	) partition.Outcome {
 		return partition.Failed
 	}
-	d := partition.NewDispatcher(handler, sink, clock, idle.NewGauge())
+	d := partition.NewDispatcher(handler, sink, clock, signal.NewGauge())
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	done := make(chan error, 1)

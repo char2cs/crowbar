@@ -14,7 +14,10 @@ import (
 
 func TestOn(t *testing.T) {
 	ctx := context.Background()
-	crash := func(t *testing.T, r *rig) {
+	crash := func(
+		t *testing.T,
+		r *rig,
+	) {
 		t.Helper()
 		r.guest.failure = &runtime.CrashError{Action: "action", Cause: errors.New("trap")}
 		require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
@@ -26,31 +29,49 @@ func TestOn(t *testing.T) {
 		run  func(t *testing.T, r *rig)
 		want bool
 	}{
-		{"an extension that is not installed is off", func(t *testing.T, r *rig) {
+		{"an extension that is not installed is off", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 		}, false},
-		{"an enabled extension is on", func(t *testing.T, r *rig) {
+		{"an enabled extension is on", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 		}, true},
-		{"a disabled extension is off", func(t *testing.T, r *rig) {
+		{"a disabled extension is off", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 			require.NoError(t, r.ext.Disable(ctx, demoID))
 		}, false},
-		{"one crash within backoff leaves it on", func(t *testing.T, r *rig) {
+		{"one crash within backoff leaves it on", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 			crash(t, r)
 		}, true},
-		{"crashes past the limit turn it off", func(t *testing.T, r *rig) {
+		{"crashes past the limit turn it off", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 			for range model.CrashLimit {
 				crash(t, r)
 			}
 		}, false},
-		{"a restart after the crashed state turns it on", func(t *testing.T, r *rig) {
+		{"a restart after the crashed state turns it on", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 			for range model.CrashLimit {

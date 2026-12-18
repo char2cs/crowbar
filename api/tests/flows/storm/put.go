@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
-func StormPut(
+func Put(
 	ctx context.Context,
 	env Env,
 	route Route,

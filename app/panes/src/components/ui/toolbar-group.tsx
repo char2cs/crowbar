@@ -2,7 +2,7 @@
 
 import type * as React from 'react'
 import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 export function ToolbarGroup({ children, className }: React.ComponentProps<'div'>) {
   return (

@@ -2,7 +2,6 @@ package storm_test
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"os"
 	"os/exec"
@@ -98,7 +97,7 @@ func seeded(
 func TestBuildShimYieldsAGitThatAnswersVersion(t *testing.T) {
 	dir, err := storm.BuildShim(context.Background(), "../../..", t.TempDir())
 	require.NoError(t, err)
-	output, err := exec.Command(filepath.Join(dir, "git"), "--version").Output()
+	output, err := exec.CommandContext(t.Context(), filepath.Join(dir, "git"), "--version").Output()
 	require.NoError(t, err)
 	require.Contains(t, string(output), "git version")
 }
@@ -181,7 +180,10 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 		require.Equal(t, http.StatusCreated, call(ctx, t, rig, "thread.create", args).Status)
 	}
 
-	listStates := func() ([]string, error) {
+	listStates := func() (
+		[]string,
+		error,
+	) {
 		tree, err := attempt(ctx, rig, "home.folder.list", map[string]any{"projectId": world.SpaceID})
 		if err != nil {
 			return nil, err
@@ -243,7 +245,12 @@ func TestDiskFullFailsEachWriteVisiblyAndNothingIsHalfStored(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), faultDeadline)
 	defer cancel()
 	world := seeded(ctx, t, rig)
-	created := func(name string) (client.Response, int) {
+	created := func(
+		name string,
+	) (
+		client.Response,
+		int,
+	) {
 		spaceDir, dirErr := spaceDir(t)
 		require.NoError(t, dirErr)
 		answer := call(ctx, t, rig, "space.create", map[string]any{"name": name, "path": spaceDir})
@@ -266,7 +273,7 @@ func TestDiskFullFailsEachWriteVisiblyAndNothingIsHalfStored(t *testing.T) {
 
 	require.NoError(t, free())
 	freed := call(ctx, t, rig, "space.update", map[string]any{"projectId": world.SpaceID, "name": "after-free"})
-	require.Less(t, freed.Status, 300, fmt.Sprintf("writes work again once space is freed: %s", freed.Body))
+	require.Less(t, freed.Status, 300, "writes work again once space is freed: %s", freed.Body)
 	_, count = created("created-after-free")
 	require.Equal(t, 1, count)
 }
@@ -292,6 +299,45 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 	}
 }
 
+func createThenPrompt(
+	ctx context.Context,
+	rig *storm.Rig,
+	space string,
+	id string,
+	text string,
+) (
+	answer client.Response,
+	err error,
+) {
+	created, err := attempt(ctx, rig, "home.thread.create", map[string]any{
+		"projectId": space, "id": id, "provider": "claude",
+	})
+	if err != nil || created.Status != http.StatusCreated {
+		return created, err
+	}
+	return attempt(ctx, rig, "home.thread.prompt", map[string]any{
+		"projectId": space, "id": id, "text": text, "clientRequestId": uuid.NewString(),
+	})
+}
+
+func titledWithoutWorking(
+	ctx context.Context,
+	rig *storm.Rig,
+	space string,
+	id string,
+	title string,
+) bool {
+	got, err := attempt(ctx, rig, "home.thread.get", map[string]any{"projectId": space, "id": id})
+	if err != nil {
+		return false
+	}
+	var state struct {
+		Working bool   `json:"working"`
+		Title   string `json:"title"`
+	}
+	return got.Data(&state) == nil && !state.Working && state.Title == title
+}
+
 func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T) {
 	if engine.FakesDir() == "" {
 		t.Skip("a live runner needs the fake provider CLIs; set CROWBAR_FLOWS_FAKES")
@@ -313,16 +359,7 @@ func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T
 		group.Add(1)
 		go func() {
 			defer group.Done()
-			created, createErr := attempt(ctx, rig, "home.thread.create", map[string]any{
-				"projectId": world.SpaceID, "id": ids[i], "provider": "claude",
-			})
-			if createErr != nil || created.Status != http.StatusCreated {
-				answers[i], failures[i] = created, createErr
-				return
-			}
-			answers[i], failures[i] = attempt(ctx, rig, "home.thread.prompt", map[string]any{
-				"projectId": world.SpaceID, "id": ids[i], "text": text, "clientRequestId": uuid.NewString(),
-			})
+			answers[i], failures[i] = createThenPrompt(ctx, rig, world.SpaceID, ids[i], text)
 		}()
 	}
 	group.Wait()
@@ -342,15 +379,7 @@ func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T
 			continue
 		}
 		require.Eventually(t, func() bool {
-			got, getErr := attempt(ctx, rig, "home.thread.get", map[string]any{"projectId": world.SpaceID, "id": id})
-			if getErr != nil {
-				return false
-			}
-			var state struct {
-				Working bool   `json:"working"`
-				Title   string `json:"title"`
-			}
-			return got.Data(&state) == nil && !state.Working && state.Title == text
+			return titledWithoutWorking(ctx, rig, world.SpaceID, id, text)
 		}, hangRecovery, hangPoll, "an accepted prompt of thread %s never started a turn", id)
 	}
 	require.NoError(t, rig.Healthy(ctx))

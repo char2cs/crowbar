@@ -2,7 +2,6 @@ use gpui::{App, Context, Window};
 use ui::{Theme, Vibrancy};
 
 pub(crate) const fn of_platform() -> Vibrancy {
-    // PLATFORM: macos windows blur what is behind them; X11 and Wayland windows are opaque.
     if cfg!(target_os = "macos") {
         return Vibrancy::Translucent;
     }
@@ -39,7 +38,6 @@ fn frost_anew(
     }
 }
 
-// PLATFORM: macos only its windows blur what is behind them.
 #[cfg(target_os = "macos")]
 fn frost(
     window: &Window,

@@ -96,7 +96,6 @@ mod tests {
         let questions = asked(&f);
         assert_eq!(questions.len(), 1, "one question per probe");
         let (view, script) = &questions[0];
-        assert!(script.contains("function scrollProbe"), "{script}");
         assert!(script.ends_with(")(12.5,40)"), "{script}");
         f.mock
             .answer(

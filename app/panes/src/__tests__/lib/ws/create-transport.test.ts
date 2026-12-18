@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const state = vi.hoisted(() => ({ tauri: false, shell: false }))
-vi.mock('@/lib/crowbar-bridge', () => ({ isTauri: () => state.tauri }))
+vi.mock('@/lib/tauri-runtime', () => ({ isTauri: () => state.tauri }))
 vi.mock('@/lib/ws/in-shell', () => ({ inShell: () => state.shell }))
 vi.mock('@/lib/ws/shell-web-socket', () => ({
   ShellWebSocket: class {
@@ -21,7 +21,7 @@ class FakeNative {
 vi.stubGlobal('WebSocket', FakeNative)
 
 const { createTransport } = await import('@/lib/ws/create-transport')
-const { TauriWebSocket } = await import('@/lib/ws/tauri-transport')
+const { TauriWebSocket } = await import('@/lib/ws/tauri-web-socket')
 
 const isLocal = (hostId: string) => hostId === 'local'
 

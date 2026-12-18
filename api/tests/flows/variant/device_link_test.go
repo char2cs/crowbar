@@ -54,7 +54,6 @@ func TestDeviceLinkSendsOverTLSWithTheCallersCredential(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, http.StatusUnauthorized, response.Status)
 	require.Equal(t, "Bearer runner", string(response.Body))
-	require.NoError(t, link.Reopen(context.Background()))
 	_, err = link.ReadUntil(context.Background(), "x", time.Now())
 	require.ErrorIs(t, err, ErrDeviceNoStream)
 	_, err = link.Read(context.Background(), time.Now())

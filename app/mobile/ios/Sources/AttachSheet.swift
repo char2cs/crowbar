@@ -106,7 +106,7 @@ struct AttachSheet: View {
 
     private var choose: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         pick(source.id)
       }
     }
@@ -182,14 +182,14 @@ struct AttachSheet: View {
 
     private var retryFile: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         send(.of("retryAttachFile", ["id": file.id]))
       }
     }
 
     private var removeFile: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         send(.of("removeAttachFile", ["id": file.id]))
       }
     }
@@ -272,7 +272,7 @@ struct AttachSheet: View {
 
   private var attachFiles: () -> Void {
     {
-      Haptics.select()
+      Haptics.system.select()
       chrome.send(.of("attachFiles"))
     }
   }

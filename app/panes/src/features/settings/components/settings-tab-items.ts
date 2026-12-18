@@ -11,7 +11,7 @@ import {
   TerminalWindow,
   TreeStructure,
 } from '@phosphor-icons/react'
-import { isTauri } from '@/lib/crowbar-bridge'
+import { isTauri } from '@/lib/tauri-runtime'
 import type { SettingsTabItem } from '@/features/settings/components/settings-tab-item'
 
 const HOSTS_TAB: SettingsTabItem = { id: 'hosts', label: 'Hosts', icon: HardDrives }

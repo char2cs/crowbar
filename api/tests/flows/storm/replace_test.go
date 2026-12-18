@@ -22,14 +22,7 @@ func TestCheckReplacingCovered(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := storm.CheckReplacingCovered(routes, tc.cases)
-			if len(tc.wantErr) == 0 {
-				require.NoError(t, err)
-				return
-			}
-			for _, want := range tc.wantErr {
-				require.ErrorIs(t, err, want)
-			}
+			requireEveryError(t, storm.CheckReplacingCovered(routes, tc.cases), tc.wantErr)
 		})
 	}
 }
@@ -44,11 +37,20 @@ func TestReplaceCasesBuildTheirRequests(t *testing.T) {
 	world := storm.World{SpaceID: "space-1", ThreadID: "thread-1"}
 	for action, put := range storm.ReplaceCases() {
 		t.Run(action, func(t *testing.T) {
-			require.NotNil(t, put.Args(world))
-			require.NotEmpty(t, put.Read)
-			if put.ReadArgs != nil {
-				require.NotNil(t, put.ReadArgs(world))
-			}
+			requireBuildsRequests(t, world, put)
 		})
+	}
+}
+
+func requireBuildsRequests(
+	t *testing.T,
+	world storm.World,
+	put storm.Replace,
+) {
+	t.Helper()
+	require.NotNil(t, put.Args(world))
+	require.NotEmpty(t, put.Read)
+	if put.ReadArgs != nil {
+		require.NotNil(t, put.ReadArgs(world))
 	}
 }

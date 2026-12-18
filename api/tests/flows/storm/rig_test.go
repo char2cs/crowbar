@@ -44,12 +44,24 @@ func startRig(
 	if config.Workdir == "" {
 		config.Workdir = workdir(t)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), bootDeadline)
+	ctx, cancel := context.WithTimeout(t.Context(), bootDeadline)
 	defer cancel()
 	rig, err := storm.Start(ctx, config)
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, rig.Stop(context.Background())) })
+	t.Cleanup(func() { require.NoError(t, rig.Stop(context.WithoutCancel(t.Context()))) })
 	return rig
+}
+
+func newDirIn(
+	t *testing.T,
+) func() (string, error) {
+	t.Helper()
+	return func() (
+		string,
+		error,
+	) {
+		return spaceDir(t)
+	}
 }
 
 func envOver(
@@ -57,7 +69,7 @@ func envOver(
 	rig *storm.Rig,
 ) storm.Env {
 	t.Helper()
-	return storm.Env{Caller: rig, Resolver: rig, NewDir: func() (string, error) { return spaceDir(t) }, Home: rig.Home(), Endpoint: rig.Endpoint}
+	return storm.Env{Caller: rig, Resolver: rig, NewDir: newDirIn(t), Home: rig.Home(), Endpoint: rig.Endpoint}
 }
 
 func spaceDir(
@@ -101,7 +113,7 @@ func TestRigPinsTheLoginPathToTheConfiguredPath(t *testing.T) {
 			rig := startRig(t, storm.Config{Path: path})
 			profile := filepath.Join(rig.Home(), ".profile")
 
-			printed, err := exec.Command("sh", "-c", `. "$1" && printf %s "$PATH"`, "sh", profile).Output()
+			printed, err := exec.CommandContext(t.Context(), "sh", "-c", `. "$1" && printf %s "$PATH"`, "sh", profile).Output()
 
 			require.NoError(t, err)
 			require.Equal(t, path, string(printed))

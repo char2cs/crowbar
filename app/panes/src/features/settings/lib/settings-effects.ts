@@ -5,7 +5,7 @@ import {
 import { hasDocument, hasWindow } from '@/features/settings/lib/browser-environment'
 import { DARK, LIGHT, SYSTEM, getSystemThemePreference } from '@/features/settings/lib/system-theme'
 import { SystemThemeSync } from '@/features/settings/lib/system-theme-sync'
-import { setMacOSWindowAppearance } from '@/lib/crowbar-bridge'
+import { setMacOSWindowAppearance } from '@/lib/window-appearance'
 import type { Settings } from '@/features/settings/types/settings'
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
 

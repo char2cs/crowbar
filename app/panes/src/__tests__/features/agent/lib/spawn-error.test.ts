@@ -116,7 +116,7 @@ describe('toastSpawnFailure', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
     toastSpawnFailure(
-      new ApiError('workspace is locked', 409, undefined, undefined, 'local'),
+      new ApiError('workspace is locked', 409, undefined, { hostId: 'local' }),
       'Codex',
       'start',
     )

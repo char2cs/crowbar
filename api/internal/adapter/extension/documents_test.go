@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
+	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
 
@@ -70,7 +71,7 @@ func TestDocuments_AtomicallyRollsBackOnError(t *testing.T) {
 	docs := newNotes(t)
 	boom := errors.New("boom")
 
-	err := docs.Atomically(t.Context(), func(tx extension.DocumentTx[note, noteID]) error {
+	err := docs.Atomically(t.Context(), func(tx adapterstore.Tx[note, noteID]) error {
 		require.NoError(t, tx.Save(t.Context(), note{ID: "a"}))
 		return boom
 	})

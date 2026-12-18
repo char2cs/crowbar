@@ -26,8 +26,8 @@ func openApp(
 		Storage:     in.storage,
 		Toolset:     in.toolset,
 		Clock:       e.clock,
-		Identifiers: idGenerator{},
-		Files:       osPaths{},
+		Identifiers: newIDGenerator(),
+		Files:       newOSPaths(),
 		Home:        e.home.Root(),
 		StateRoot:   e.home.State(),
 	})

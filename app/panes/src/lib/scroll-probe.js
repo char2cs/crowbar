@@ -1,6 +1,5 @@
-/* global document, getComputedStyle -- runs in the page, not the app */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the host evaluates this file as text, so nothing here references the name
-function scrollProbe(x, y) {
+Object.freeze((x, y) => {
+  const { document, getComputedStyle } = globalThis
   const SLACK = 1
   const EITHER_WAY = { back: true, ahead: true }
 
@@ -45,4 +44,4 @@ function scrollProbe(x, y) {
     down = join(down, keeps ?? reach(node, 'overflowY', tall, node.scrollTop))
   }
   return { handle, x: across, y: down }
-}
+})

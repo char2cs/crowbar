@@ -11,7 +11,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: host.invoke,
   addPluginListener: host.addPluginListener,
 }))
-vi.mock('@/lib/crowbar-bridge', () => ({ isTauri: () => host.tauri }))
+vi.mock('@/lib/tauri-runtime', () => ({ isTauri: () => host.tauri }))
 vi.mock('@/utils/platform', () => ({
   get IS_MOBILE() {
     return host.mobile

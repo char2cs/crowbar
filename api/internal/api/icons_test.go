@@ -14,7 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var pngSignature = []byte("\x89PNG\r\n\x1a\n")
+func pngSignature() []byte {
+	return []byte("\x89PNG\r\n\x1a\n")
+}
 
 func storedIconPath(home string) string {
 	return filepath.Join(home, "projects", "s1", "icon")
@@ -41,7 +43,7 @@ func TestIcons_Upload(t *testing.T) {
 		wantStatus int
 		wantStored bool
 	}{
-		{name: "an image is stored", content: pngSignature, wantStatus: http.StatusNoContent, wantStored: true},
+		{name: "an image is stored", content: pngSignature(), wantStatus: http.StatusNoContent, wantStored: true},
 		{name: "text is refused", content: []byte("not an image"), wantStatus: http.StatusBadRequest, wantStored: false},
 	}
 	for _, tt := range tests {
@@ -91,7 +93,7 @@ func TestIcons_ServeAndRemove(t *testing.T) {
 	home := t.TempDir()
 	f := newFixtureAt(t, nil, home)
 	require.NoError(t, os.MkdirAll(filepath.Dir(storedIconPath(home)), 0o700))
-	require.NoError(t, os.WriteFile(storedIconPath(home), pngSignature, 0o600))
+	require.NoError(t, os.WriteFile(storedIconPath(home), pngSignature(), 0o600))
 
 	tests := []struct {
 		name       string

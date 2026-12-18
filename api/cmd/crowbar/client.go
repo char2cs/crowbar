@@ -11,13 +11,13 @@ import (
 
 const clientTimeout = 30 * time.Second
 
-type envelope[T any] struct {
-	Success bool   `json:"success"`
-	Data    T      `json:"data"`
-	Error   string `json:"error"`
-}
-
-func postJSON[T any](socket, path string) (T, error) {
+func postJSON[T any](
+	socket string,
+	path string,
+) (
+	T,
+	error,
+) {
 	var zero T
 	client, err := ipc.NewClientWithTimeout(socket, clientTimeout)
 	if err != nil {
@@ -30,7 +30,10 @@ func postJSON[T any](socket, path string) (T, error) {
 	return decodeEnvelope[T](body)
 }
 
-func decodeEnvelope[T any](body []byte) (T, error) {
+func decodeEnvelope[T any](body []byte) (
+	T,
+	error,
+) {
 	var zero T
 	var env envelope[T]
 	if err := json.Unmarshal(body, &env); err != nil {

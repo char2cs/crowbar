@@ -50,7 +50,6 @@ struct AppearanceCards: View {
       .contentShape(.rect)
     }
 
-    // PLATFORM: ios: strokeBorder draws inside the shape, so nothing leaves the card.
     private var preview: some View {
       Preview(mode: item.id, palette: palette)
         .frame(height: Metric.previewHeight)

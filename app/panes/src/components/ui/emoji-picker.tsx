@@ -8,7 +8,7 @@ import type { UseEmojiPickerType } from '@platejs/emoji/react'
 
 import { Button } from '@/components/ui/button'
 import { WithTooltip } from '@/components/ui/with-tooltip'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 import { EmojiPickerContent } from './emoji-picker-content'
 import { emojiCategoryIcons, emojiSearchIcons } from './emoji-picker-icons'

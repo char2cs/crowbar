@@ -1,6 +1,6 @@
 import { forwardRef } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import type { DropMode, RowRect } from '@/components/tree-dnd/drop-core'
 
 export const DropIndicator = forwardRef<HTMLDivElement>(function DropIndicator(_props, ref) {

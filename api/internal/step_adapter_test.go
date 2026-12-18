@@ -6,9 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestOpenAdapter_BuildsTheStores(t *testing.T) {
-	built := fullLayers(t)
-
+func checkOpenAdapter_BuildsTheStores(
+	t *testing.T,
+	built layers,
+) {
 	assert.NotNil(t, built.adapters)
 }
 

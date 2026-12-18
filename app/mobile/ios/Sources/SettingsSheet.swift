@@ -62,7 +62,7 @@ struct SettingsSheet: View {
 
     private var push: () -> Void {
       {
-        Haptics.select()
+        Haptics.system.select()
         path.append(route)
       }
     }
@@ -151,7 +151,7 @@ struct SettingsSheet: View {
 
   private var pickMode: (String) -> Void {
     { mode in
-      Haptics.select()
+      Haptics.system.select()
       model.send(.of("setThemeMode", ["mode": mode]))
     }
   }

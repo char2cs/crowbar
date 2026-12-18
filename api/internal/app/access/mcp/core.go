@@ -28,8 +28,10 @@ func NewCore(
 	logs CoreChatLogs,
 	folders folder.Reader,
 	metrics *CoreMetrics,
-) *Core {
-	core := &Core{
+) (
+	core *Core,
+) {
+	core = &Core{
 		titles:  titles,
 		threads: threads,
 		logs:    logs,

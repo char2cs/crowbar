@@ -28,9 +28,7 @@ func TestTxSave(t *testing.T) {
 
 			ops, db := newOperations(t)
 
-			_ = ops.Atomically(context.Background(), func(tx Tx) error {
-				return tx.Save(context.Background(), fullOperation(t), tc.fact)
-			})
+			_ = saveOperation(t, ops, tc.fact)
 
 			got, err := ops.ByID(context.Background(), fullOperation(t).ID)
 			require.NoError(t, err)
@@ -63,4 +61,15 @@ func TestTxFindAndAll(t *testing.T) {
 	})
 
 	require.NoError(t, err)
+}
+
+func saveOperation(
+	t *testing.T,
+	ops Operations,
+	fact []byte,
+) error {
+	t.Helper()
+	return ops.Atomically(context.Background(), func(tx Tx) error {
+		return tx.Save(context.Background(), fullOperation(t), fact)
+	})
 }

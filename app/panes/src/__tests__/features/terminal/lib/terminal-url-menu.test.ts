@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ContextMenuItem } from '@/components/ui/context-menu-item'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { showTerminalUrlMenu } from '@/features/terminal/lib/terminal-url-menu'
 import { toast } from '@/features/window/stores/toast-store'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
@@ -19,8 +20,8 @@ const shown = vi.hoisted(() => ({
 }))
 const openExternalUrl = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
-vi.mock('@/lib/crowbar-bridge', () => ({
-  isDesktopApp: () => shown.desktop,
+vi.mock('@/lib/tauri-runtime', () => ({ isDesktopApp: () => shown.desktop }))
+vi.mock('@/lib/native-context-menu', () => ({
   showNativeContextMenu: vi.fn((items: ContextMenuItem[], position: unknown) => {
     shown.items = items
     shown.position = position
@@ -109,6 +110,7 @@ describe('a loopback link printed in a terminal', () => {
 
   beforeEach(() => {
     resetHostWorld()
+    installRemoteLoopbackNotice()
     useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
     vi.spyOn(toast, 'info').mockReturnValue('')
     pairRemoteHost('h1', 'Build box')

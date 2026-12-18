@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { getBuildInfo } from '@/lib/build-info'
-import type { BuildChannel, BuildInfo } from '@/lib/build-info'
+import type { BuildChannel } from '@/lib/build-channel'
+import type { BuildInfo } from '@/lib/build-info'
 import { useSettingsStore } from '@/features/settings/store'
 import { useFrameStats, type FrameStats } from '@/lib/frame-stats'
 import { useConnectionStore } from '@/lib/ws/connection-store'
@@ -50,7 +51,7 @@ export function useReadoutLines(
 export function useNativeReadout(): Pick<NativeReadout, 'lines' | 'net'> | null {
   const info = useResolvedBuildInfo()
   const visible = useSettingsStore((s) => s.settings.buildReadout)
-  const frame = useFrameStats(visible)
+  const frame = useFrameStats({ enabled: visible })
   const parts = useReadoutLines(info, frame)
   const key = visible && parts ? JSON.stringify(parts) : ''
   return useMemo(() => (key ? (JSON.parse(key) as NonNullable<typeof parts>) : null), [key])

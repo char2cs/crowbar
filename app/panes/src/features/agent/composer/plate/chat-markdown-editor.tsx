@@ -24,7 +24,7 @@ import {
   chatUploadSink,
   createChatPastePlugin,
 } from '@/features/agent/composer/plate/chat-paste-plugin'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { IS_MOBILE } from '@/utils/platform'
 import {
   keepDraft,

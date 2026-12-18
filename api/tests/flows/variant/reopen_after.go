@@ -8,8 +8,8 @@ import (
 )
 
 type reopenAfter struct {
-	fault fault.Handler
-	link  Link
+	fault   fault.Handler
+	streams Streams
 }
 
 func (r *reopenAfter) Inject(
@@ -19,7 +19,7 @@ func (r *reopenAfter) Inject(
 	if err := r.fault.Inject(ctx, on); err != nil {
 		return fmt.Errorf("inject fault: %w", err)
 	}
-	if err := r.link.Reopen(ctx); err != nil {
+	if err := r.streams.Reopen(ctx); err != nil {
 		return fmt.Errorf("inject fault: reopen: %w", err)
 	}
 	return nil

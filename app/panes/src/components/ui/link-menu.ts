@@ -1,4 +1,4 @@
-import type { ContextMenuItem } from '@/components/ui/context-menu-item'
+import type { ContextMenuItem } from '@/lib/context-menu-item'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 import { toast } from '@/features/window/stores/toast-store'
 import { isExternalUrl, reportLinkFailure } from '@/lib/markdown-link'

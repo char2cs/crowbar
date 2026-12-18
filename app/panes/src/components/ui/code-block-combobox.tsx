@@ -9,7 +9,7 @@ import { useEditorRef, useElement, useReadOnly } from 'platejs/react'
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 
 import { CodeBlockLanguageLabel } from './code-block-language-label'
 import { codeBlockLanguages, getCodeBlockLanguageLabel } from './code-block-languages'

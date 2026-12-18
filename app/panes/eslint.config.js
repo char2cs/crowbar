@@ -232,8 +232,9 @@ export default tseslint.config(
   },
   {
     files: [
-      'src/lib/crowbar-bridge.ts',
-      'src/lib/ws/tauri-transport.ts',
+      'src/lib/tauri-runtime.ts',
+      'src/lib/native-context-menu.ts',
+      'src/lib/ws/tauri-web-socket.ts',
       'src/lib/native-dialog.ts',
       'src/lib/external-open.ts',
       'src/lib/browser-bridge.ts',

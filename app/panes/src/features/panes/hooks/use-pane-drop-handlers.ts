@@ -3,7 +3,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useDragStore } from '@/features/panes/stores/drag-store'
 import { openDocumentsAtPaths } from '@/features/editor/documents/open-document'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
-import { isTauri } from '@/lib/crowbar-bridge'
+import { isTauri } from '@/lib/tauri-runtime'
 import { ensureBufferInPaneDropTarget } from '@/features/panes/lib/pane-drop-actions'
 import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
 

@@ -27,24 +27,12 @@ func TestFollowingRecordsGet(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld(t)
-			stages := agent.StagesOf(w.agent)
-			require.NoError(t, stages.Defaults.Set(t.Context(), "guarded"))
-			w.create(t, "t1")
-			if tt.explicit != "" {
-				require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", tt.explicit))
-			}
-			require.NoError(t, stages.Defaults.Set(t.Context(), "full-auto"))
+			w := followingWorld(t, tt.explicit)
 			w.defaults.err = tt.failWith
 
-			record, err := agent.FollowingRecordsOf(w.agent).Get(t.Context(), "t1")
+			level, err := followedLevel(t, w)
 
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, record.PermissionLevel)
+			requireLevelOrError(t, level, err, tt.want, tt.wantErr)
 		})
 	}
 }
@@ -60,22 +48,62 @@ func TestFollowingRecords_SendLaunchesUnderTheFollowedLevel(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld(t)
-			stages := agent.StagesOf(w.agent)
-			require.NoError(t, stages.Defaults.Set(t.Context(), "guarded"))
-			w.create(t, "t1")
-			if tt.explicit != "" {
-				require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", tt.explicit))
-			}
-			require.NoError(t, stages.Defaults.Set(t.Context(), "full-auto"))
+			w := followingWorld(t, tt.explicit)
 
 			_, err := w.agent.Runs().Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
 
 			require.NoError(t, err)
-			runner, found := stages.Live.Table.ByThread("t1")
+			runner, found := agent.StagesOf(w.agent).Live.Table.ByThread("t1")
 			require.True(t, found)
 			assert.Equal(t, tt.want, runner.LaunchPermissionLevel)
 			require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
 		})
 	}
+}
+
+func followingWorld(
+	t *testing.T,
+	explicit string,
+) world {
+	t.Helper()
+	w := newWorld(t)
+	stages := agent.StagesOf(w.agent)
+	require.NoError(t, stages.Defaults.Set(t.Context(), "guarded"))
+	w.create(t, "t1")
+	if explicit != "" {
+		require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", explicit))
+	}
+	require.NoError(t, stages.Defaults.Set(t.Context(), "full-auto"))
+	return w
+}
+
+func followedLevel(
+	t *testing.T,
+	w world,
+) (
+	level string,
+	err error,
+) {
+	t.Helper()
+	record, err := agent.FollowingRecordsOf(w.agent).Get(t.Context(), "t1")
+	if err != nil {
+		return "", err
+	}
+	return record.PermissionLevel, nil
+}
+
+func requireLevelOrError(
+	t *testing.T,
+	level string,
+	err error,
+	want string,
+	wantErr error,
+) {
+	t.Helper()
+	if wantErr != nil {
+		require.ErrorIs(t, err, wantErr)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, want, level)
 }

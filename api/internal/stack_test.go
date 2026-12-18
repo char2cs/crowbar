@@ -9,8 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func (s *stack) names() []string {
-	names := make([]string, len(s.opened))
+func (s *stack) names() (
+	names []string,
+) {
+	names = make([]string, len(s.opened))
 	for i, opened := range s.opened {
 		names[i] = opened.name
 	}
@@ -29,20 +31,35 @@ func (j *journal) record(
 ) step {
 	return step{
 		name: name,
-		open: func(ctx context.Context, e env, in layers) (layers, closer, error) {
+		open: func(
+			ctx context.Context,
+			e env,
+			in layers,
+		) (
+			layers,
+			closer,
+			error,
+		) {
 			j.events = append(j.events, "open "+name)
 			out, shut, err := next.open(ctx, e, in)
 			if err != nil {
 				return out, nil, err
 			}
-			return out, func(ctx context.Context) error {
-				j.events = append(j.events, "close "+name)
-				if shut == nil {
-					return nil
-				}
-				return shut(ctx)
-			}, nil
+			return out, j.closing(name, shut), nil
 		},
+	}
+}
+
+func (j *journal) closing(
+	name string,
+	shut closer,
+) closer {
+	return func(ctx context.Context) error {
+		j.events = append(j.events, "close "+name)
+		if shut == nil {
+			return nil
+		}
+		return shut(ctx)
 	}
 }
 
@@ -52,7 +69,15 @@ func (j *journal) step(
 ) step {
 	return j.record(name, step{
 		name: name,
-		open: func(_ context.Context, _ env, in layers) (layers, closer, error) {
+		open: func(
+			_ context.Context,
+			_ env,
+			in layers,
+		) (
+			layers,
+			closer,
+			error,
+		) {
 			return in, nil, openErr
 		},
 	})
