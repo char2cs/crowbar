@@ -1,4 +1,4 @@
-import '@/features/file-explorer/file-explorer/styles/file-explorer-tree.css'
+import '@/features/file-explorer/styles/file-explorer-tree.css'
 import type { TreeGuideTarget } from './tree-guide-target'
 
 const GUIDE_CAP_INSET = '4px'
