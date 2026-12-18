@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { ToolCallBody } from '@/features/agent/api/chat-rows'
+import type { ToolCallBody } from '@/features/agent/api/tool-call-body'
 import { ItemMap } from '@/features/agent/stores/lib/item-map'
-import type {
-  ReasoningItem,
-  ToolItem,
-  TranscriptItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import type { ReasoningItem } from '@/features/agent/stores/lib/reasoning-item'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
 import { workedSeconds, workRows } from '@/features/agent/transcript/lib/work-groups'
 

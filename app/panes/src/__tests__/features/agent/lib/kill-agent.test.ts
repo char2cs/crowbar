@@ -33,25 +33,20 @@ describe('confirmAndKillAgent', () => {
     expect(killChat).not.toHaveBeenCalled()
   })
 
-  it('warns how many clients are attached before killing', async () => {
+  it.each([
+    [2, '2 clients are attached'],
+    [1, 'One client is attached'],
+  ])('warns who is attached before killing (%i viewers)', async (viewers, warning) => {
     vi.mocked(primitiveConfirm).mockResolvedValue(false)
 
-    await confirmAndKillAgent({ ...session, viewers: 2 })
+    await confirmAndKillAgent({ ...session, viewers })
 
     expect(primitiveConfirm).toHaveBeenCalledWith(
-      expect.stringContaining('2 clients are attached'),
-      expect.objectContaining({ destructive: true }),
-    )
-  })
-
-  it('names the chat and who is attached when asking', async () => {
-    vi.mocked(primitiveConfirm).mockResolvedValue(false)
-
-    await confirmAndKillAgent({ ...session, viewers: 1 })
-
-    expect(primitiveConfirm).toHaveBeenCalledWith(
-      expect.stringContaining('One client is attached'),
-      expect.objectContaining({ title: 'Kill the agent on \u201cFix login\u201d?' }),
+      expect.stringContaining(warning),
+      expect.objectContaining({
+        destructive: true,
+        title: 'Kill the agent on \u201cFix login\u201d?',
+      }),
     )
   })
 

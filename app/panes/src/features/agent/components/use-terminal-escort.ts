@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { switchToNative, switchToTerminal } from '@/features/agent/api/agent-chat-commands'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'

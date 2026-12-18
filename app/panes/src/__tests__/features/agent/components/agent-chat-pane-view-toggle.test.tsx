@@ -105,7 +105,7 @@ describe('AgentChatPane view toggle', () => {
       expect(submitPromptFn).not.toHaveBeenCalled()
       fireEvent.click(screen.getByRole('button', { name: /return to chat/i }))
       await vi.waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
-      expect(submitPromptFn.mock.calls[0]?.[2]).toBe('queued while busy')
+      expect(submitPromptFn.mock.calls[0]?.[0].text).toBe('queued while busy')
     })
 
     it('takes a non-hotswap chat back to its chat channel before sending what waited', async () => {

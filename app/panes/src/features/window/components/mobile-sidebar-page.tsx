@@ -11,7 +11,7 @@ import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/si
 import { HostViewsContext } from '@/features/hosts/hooks/use-host-status'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/native-sidebar'
 import { cn } from '@/lib/utils'
-import { NativeReadoutView } from '@/components/layout/build-readout'
+import { NativeReadoutView } from '@/components/layout/native-readout-view'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell-page-bridge'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 

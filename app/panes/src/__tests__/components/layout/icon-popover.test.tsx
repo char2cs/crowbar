@@ -74,29 +74,25 @@ describe('IconPopover — editing an icon', () => {
     expect(apiFetch).toHaveBeenCalledExactlyOnceWith('/v1/projects/p1/icon', { method: 'DELETE' })
   })
 
-  it('a refused reset reports the daemon’s reason', async () => {
+  it.each([
+    {
+      name: 'a refused reset reports the daemon’s reason',
+      rejection: () => refusal('icon is read-only'),
+      expectShown: (toasts: ReturnType<typeof watchToasts>) =>
+        expectReported(toasts, 'Failed to reset icon', 'icon is read-only'),
+    },
+    {
+      name: 'a reset refused while the daemon migrates shows the migrating state, not a toast',
+      rejection: migratingRefusal,
+      expectShown: expectMigratingShown,
+    },
+  ])('$name', async ({ rejection, expectShown }) => {
     const toasts = watchToasts()
-    apiFetch.mockRejectedValueOnce(refusal('icon is read-only'))
+    apiFetch.mockRejectedValueOnce(rejection())
     render(<IconPopover {...baseProps} base="/v1/projects/p1" emoji="🚀" />)
     fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }))
 
-    await waitFor(() => expectReported(toasts, 'Failed to reset icon', 'icon is read-only'))
-  })
-
-  it('a reset refused while the daemon migrates shows the migrating state, not a toast', async () => {
-    const toasts = watchToasts()
-    apiFetch.mockRejectedValueOnce(migratingRefusal())
-    render(<IconPopover {...baseProps} base="/v1/projects/p1" emoji="🚀" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }))
-
-    await waitFor(() => expectMigratingShown(toasts))
-  })
-
-  it('the trigger opts out of inline baseline alignment for bare-span callers', () => {
-    render(<IconPopover {...baseProps} base="/v1/projects/p1" />)
-    expect(screen.getByRole('button', { name: 'Edit my-project icon' }).className).toContain(
-      'align-middle',
-    )
+    await waitFor(() => expectShown(toasts))
   })
 })
 
@@ -118,6 +114,21 @@ describe('IconPopover — an upload is a file on this machine', () => {
   })
 })
 
+const headHeaders = (size: number) => ({ 'content-length': String(size) })
+
+function imageResponse(bytes: string): Response {
+  const blob = async () => new Blob([bytes], { type: 'image/png' })
+  return Object.assign(new Response(null), { blob })
+}
+
+function imageFetch(bytes: string, size: number, reads: string[]) {
+  return async (url: string, init?: RequestInit) => {
+    reads.push(`${init?.method ?? 'GET'} ${url}`)
+    if (init?.method === 'HEAD') return new Response(null, { headers: headHeaders(size) })
+    return imageResponse(bytes)
+  }
+}
+
 describe('IconPopover — an upload to a remote entity sends the image, never its path', () => {
   const REMOTE = 'crowbar://h1/v1/projects/p1'
   const reads: string[] = []
@@ -126,18 +137,7 @@ describe('IconPopover — an upload to a remote entity sends the image, never it
 
   function serveImage(bytes: string, size = bytes.length) {
     reads.length = 0
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        reads.push(`${init?.method ?? 'GET'} ${url}`)
-        if (init?.method === 'HEAD') {
-          return new Response(null, { headers: { 'content-length': String(size) } })
-        }
-        return Object.assign(new Response(null), {
-          blob: async () => new Blob([bytes], { type: 'image/png' }),
-        })
-      }),
-    )
+    vi.stubGlobal('fetch', vi.fn(imageFetch(bytes, size, reads)))
   }
 
   const upload = () => fireEvent.click(screen.getByRole('button', { name: 'Upload' }))

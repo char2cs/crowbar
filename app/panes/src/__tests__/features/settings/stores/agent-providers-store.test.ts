@@ -14,7 +14,7 @@ import {
   providersOf,
   useAgentProvidersStore,
 } from '@/features/settings/stores/agent-providers-store'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {

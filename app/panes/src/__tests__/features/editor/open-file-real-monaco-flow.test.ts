@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
-import { activeEditors } from '@/features/editor/lib/active-editor-context'
+import { activeEditors } from '@/features/editor/lib/active-editor-registry'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

@@ -69,22 +69,28 @@ describe('the landing', () => {
     expect(await screen.findByText('project home proj-1')).toBeTruthy()
   })
 
-  it('with no saved selection, enters the project the list draws first', async () => {
+  it.each([
+    {
+      name: 'with no saved selection, enters the project the list draws first',
+      projects: [
+        projectDTO({ id: 'b-first-made', order: 0 }),
+        projectDTO({ id: 'a-later', order: 0 }),
+      ],
+      saved: '',
+      entered: 'a-later',
+    },
+    {
+      name: 'enters the saved project when its host lists it',
+      projects: [projectDTO({ id: 'p1', order: 0 }), projectDTO({ id: 'p2', order: 1 })],
+      saved: 'p2',
+      entered: 'p2',
+    },
+  ])('$name', async ({ projects, saved, entered }) => {
     pairRemoteHost()
-    seedProjects([
-      projectDTO({ id: 'b-first-made', order: 0 }),
-      projectDTO({ id: 'a-later', order: 0 }),
-    ])
+    seedProjects(projects)
+    useProjectStore.setState({ activeProjectId: saved })
     renderLanding()
-    expect(await screen.findByText('project home a-later')).toBeTruthy()
-  })
-
-  it('enters the saved project when its host lists it', async () => {
-    pairRemoteHost()
-    seedProjects([projectDTO({ id: 'p1', order: 0 }), projectDTO({ id: 'p2', order: 1 })])
-    useProjectStore.setState({ activeProjectId: 'p2' })
-    renderLanding()
-    expect(await screen.findByText('project home p2')).toBeTruthy()
+    expect(await screen.findByText(`project home ${entered}`)).toBeTruthy()
   })
 })
 

@@ -1,3 +1,4 @@
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { ChatsCircle, Folder } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
@@ -12,16 +13,18 @@ import {
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 import { rowBoxStyle, rowGlyphStyle, useRowMetrics } from '@/components/sidebar/lib/row-metrics'
 
+type RowTabKind = 'tab' | 'tab-member'
+
 interface SidebarRowProps {
   row: SidebarRowType
   onOpen: (id: string) => void
   dragProps?: Record<string, string | undefined>
   isDragging?: boolean
   isNestTarget?: boolean
-  onPointerDownDrag?: (e: React.PointerEvent) => void
+  onPointerDownDrag?: (e: PointerEvent) => void
   hasViewIdle?: boolean
   folded?: boolean
-  tab?: 'tab' | 'tab-member'
+  tab?: RowTabKind
 }
 
 function rowClassName({
@@ -41,11 +44,11 @@ function rowClassName({
   )
 }
 
-function isActivation(e: React.KeyboardEvent<HTMLDivElement>) {
+function isActivation(e: KeyboardEvent<HTMLDivElement>) {
   return e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')
 }
 
-function RowGlyph({ row, tab }: Pick<SidebarRowProps, 'tab'> & { row: SidebarRowType }) {
+function RowGlyph({ row, tab }: { row: SidebarRowType; tab?: RowTabKind }) {
   const metrics = useRowMetrics()
   const Glyph = row.kind === 'folder' ? Folder : ChatsCircle
   if (tab === 'tab-member' && !row.working) return null
@@ -56,6 +59,21 @@ function RowGlyph({ row, tab }: Pick<SidebarRowProps, 'tab'> & { row: SidebarRow
       ) : (
         <Glyph aria-hidden="true" className="size-4" weight="regular" />
       )}
+    </span>
+  )
+}
+
+function RowLabel({ row, hasViewIdle }: { row: SidebarRowType; hasViewIdle?: boolean }) {
+  return (
+    <span
+      data-sidebar-row-label=""
+      className={cn(
+        'min-w-0 flex-1 truncate',
+        row.labelProvisional && 'italic',
+        row.hasView && !hasViewIdle && 'text-muted-foreground',
+      )}
+    >
+      {row.label}
     </span>
   )
 }
@@ -72,6 +90,15 @@ export function SidebarRow({
   tab,
 }: SidebarRowProps) {
   const metrics = useRowMetrics()
+  const handleClick = (e: MouseEvent<HTMLDivElement>) => {
+    e.currentTarget.blur()
+    onOpen(row.id)
+  }
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!isActivation(e)) return
+    e.preventDefault()
+    onOpen(row.id)
+  }
   return (
     <div className={ROW_INDENT_TRANSITION}>
       <div
@@ -84,28 +111,12 @@ export function SidebarRow({
         style={rowBoxStyle(metrics)}
         {...dragProps}
         className={rowClassName({ isNestTarget, hasViewIdle, hasView: row.hasView, isDragging })}
-        onClick={(e) => {
-          e.currentTarget.blur()
-          onOpen(row.id)
-        }}
+        onClick={handleClick}
         onPointerDown={onPointerDownDrag}
-        onKeyDown={(e) => {
-          if (!isActivation(e)) return
-          e.preventDefault()
-          onOpen(row.id)
-        }}
+        onKeyDown={handleKeyDown}
       >
         <RowGlyph row={row} tab={tab} />
-        <span
-          data-sidebar-row-label=""
-          className={cn(
-            'min-w-0 flex-1 truncate',
-            row.labelProvisional && 'italic',
-            row.hasView && !hasViewIdle && 'text-muted-foreground',
-          )}
-        >
-          {row.label}
-        </span>
+        <RowLabel row={row} hasViewIdle={hasViewIdle} />
       </div>
     </div>
   )

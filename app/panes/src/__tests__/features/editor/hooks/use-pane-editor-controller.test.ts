@@ -2,15 +2,11 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { createStore } from 'zustand'
 import { createRef } from 'react'
-import {
-  usePaneEditorController,
-  type PaneEditorControllerDeps,
-} from '@/features/editor/hooks/use-pane-editor-controller'
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-context'
-import type {
-  ActiveBufferInfo,
-  PaneSwitchManager,
-} from '@/features/editor/lib/pane-editor-controller'
+import { usePaneEditorController } from '@/features/editor/hooks/use-pane-editor-controller'
+import type { PaneEditorControllerDeps } from '@/features/editor/hooks/pane-editor-controller-deps'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-registry'
+import type { ActiveBufferInfo } from '@/features/editor/lib/active-buffer-info'
+import type { PaneSwitchManager } from '@/features/editor/lib/pane-switch-manager'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/documents'
 
@@ -48,7 +44,7 @@ function makeEditor() {
 let freshRegistry: ActiveEditorRegistry
 beforeEach(async () => {
   vi.resetModules()
-  freshRegistry = (await import('@/features/editor/lib/active-editor-context')).activeEditors
+  freshRegistry = (await import('@/features/editor/lib/active-editor-registry')).activeEditors
 })
 
 function makeDeps(store: ReturnType<typeof makeStore>, editor: ReturnType<typeof makeEditor>) {
@@ -59,15 +55,16 @@ function makeDeps(store: ReturnType<typeof makeStore>, editor: ReturnType<typeof
     showBuffer: vi.fn((_paneId: string, uri: string) => !closed.has(uri)),
     getRawEditor: vi.fn(() => editor),
   }
+  const subscribe = (listener: (uri: string) => void) => {
+    openListeners.add(listener)
+    return () => openListeners.delete(listener)
+  }
   const deps: PaneEditorControllerDeps<TestState> = {
     store,
     selectActiveBuffer: (s) => (s.activeBufferId ? s.buffers[s.activeBufferId] : null),
     manager,
     registry,
-    onDidOpen: (listener) => {
-      openListeners.add(listener)
-      return () => openListeners.delete(listener)
-    },
+    onDidOpen: subscribe,
     mountPane: vi.fn(),
     unmountPane: vi.fn(),
     syncCursorAndSelection: vi.fn(),
@@ -116,11 +113,12 @@ describe('usePaneEditorController', () => {
     expect(manager.showBuffer).not.toHaveBeenCalled()
   })
 
-  it('edits and caret moves sync the cursor', () => {
+  it.each(['content', 'cursor'])('an editor %s event syncs the cursor', (event) => {
     const { editor, deps } = setup()
-    act(() => editor.fire('content'))
-    act(() => editor.fire('cursor'))
-    expect(deps.syncCursorAndSelection).toHaveBeenCalledTimes(2)
+
+    act(() => editor.fire(event))
+
+    expect(deps.syncCursorAndSelection).toHaveBeenCalledTimes(1)
   })
 
   it('shows a document that opens after its tab became active', () => {

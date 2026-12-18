@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  getSlashCatalog,
-  type SlashCatalog,
-  type SlashCatalogItem,
-} from '@/features/agent/api/agent-chat-reads'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
+import { getSlashCatalog } from '@/features/agent/api/agent-chat-reads'
+import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
+import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
 import { ApiError } from '@/lib/errors/api-error'
+import type { SlashCatalogOptions } from '@/features/agent/hooks/slash-catalog-options'
 
 const SLASH_DEBOUNCE_MS = 150
+const UNPROCESSABLE_STATUS = 422
+const READY = 'ready'
+const ERROR = 'error'
 
 export function commandGroup(item: Partial<Pick<SlashCatalogItem, 'kind' | 'terminal'>>): number {
   if (item.kind === 'skill') return 2
@@ -18,80 +20,133 @@ type SlashCatalogState =
   | { state: 'ready'; catalog: SlashCatalog }
   | { state: 'error'; error: Error; unavailable: boolean }
 
+type ProbeInput = SlashCatalogOptions & { open: boolean }
+
+interface Probe {
+  signal: AbortSignal
+  providerAtRequest: string
+  providerRef: { current: string }
+  setState: Dispatch<SlashCatalogState>
+}
+
+interface Scoped<T> {
+  scope: string
+  value: T
+}
+
+const CLOSED: SlashCatalogState = { state: 'closed' }
+
 function isAbort(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError'
 }
 
-export interface SlashCatalogOptions {
-  wsId: string
-  chatId: string
-  providerId: string
-  active: boolean
+function failure(error: unknown): SlashCatalogState {
+  return {
+    state: ERROR,
+    error: error instanceof Error ? error : new Error(String(error)),
+    unavailable: error instanceof ApiError && error.status === UNPROCESSABLE_STATUS,
+  }
 }
 
-export function useSlashCatalog({ wsId, chatId, providerId, active }: SlashCatalogOptions) {
-  const [state, setState] = useState<SlashCatalogState>({ state: 'closed' })
-  const [open, setOpen] = useState(false)
+function answersCurrentProvider(catalog: SlashCatalog, probe: Probe): boolean {
+  const current = probe.providerAtRequest === probe.providerRef.current
+  return !probe.signal.aborted && current && catalog.providerId === probe.providerAtRequest
+}
+
+function probeCatalog(wsId: string, chatId: string, probe: Probe) {
+  return getSlashCatalog(wsId, chatId, probe.signal)
+    .then((catalog) => {
+      if (answersCurrentProvider(catalog, probe)) probe.setState({ state: READY, catalog })
+    })
+    .catch((error: unknown) => {
+      if (probe.signal.aborted || isAbort(error)) return
+      probe.setState(failure(error))
+    })
+}
+
+function startDebouncedProbe(probe: (signal: AbortSignal) => unknown): () => void {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => void probe(controller.signal), SLASH_DEBOUNCE_MS)
+  return () => {
+    window.clearTimeout(timer)
+    controller.abort()
+  }
+}
+
+function rankCatalog(state: SlashCatalogState, query: string): SlashCatalogItem[] {
+  if (state.state !== READY) return []
+  if (!query) return state.catalog.items
+  const named = (item: SlashCatalogItem) =>
+    item.insertText.replace(/^[/$]/, '').toLowerCase().startsWith(query)
+  const mentions = (item: SlashCatalogItem) =>
+    `${item.label}\n${item.description}\n${item.source}\n${item.insertText}`
+      .toLowerCase()
+      .includes(query)
+  const all = state.catalog.items
+  return [...all.filter(named), ...all.filter((item) => !named(item) && mentions(item))]
+}
+
+function scopeOf({ wsId, chatId, providerId }: SlashCatalogOptions): string {
+  return JSON.stringify([wsId, chatId, providerId])
+}
+
+function useScoped<T>(scope: string, initial: T) {
+  const [held, setHeld] = useState<Scoped<T>>({ scope, value: initial })
+  if (held.scope !== scope) setHeld({ scope, value: initial })
+  const set = useCallback((value: T) => setHeld({ scope, value }), [scope])
+  return [held.scope === scope ? held.value : initial, set] as const
+}
+
+function useSlashMenu(scope: string) {
+  const [open, setOpen] = useScoped(scope, false)
   const [selected, setSelected] = useState(0)
   const [query, setQuery] = useState('')
   const leadingRef = useRef(false)
+  const close = useCallback(() => setOpen(false), [setOpen])
+  const openAtTop = useCallback(() => {
+    setOpen(true)
+    setSelected(0)
+  }, [setOpen])
+  const noteQuery = useCallback(
+    (slashQuery: string | null) => {
+      const leading = slashQuery !== null
+      const was = leadingRef.current
+      leadingRef.current = leading
+      if (!leading && !was) return
+      setQuery((slashQuery ?? '').trim().toLowerCase())
+      if (leading && !was) return openAtTop()
+      if (!leading) close()
+    },
+    [openAtTop, close],
+  )
+  const reset = useCallback(() => {
+    leadingRef.current = false
+    close()
+  }, [close])
+  const accept = useCallback(
+    (item: Pick<SlashCatalogItem, 'insertText'>) => {
+      leadingRef.current = item.insertText.startsWith('/')
+      close()
+      return item.insertText
+    },
+    [close],
+  )
+  return { open, selected, setSelected, query, noteQuery, close, reset, accept }
+}
+
+function useCatalogProbe(input: ProbeInput, scope: string) {
+  const { wsId, chatId, providerId, active, open } = input
+  const [state, setState] = useScoped<SlashCatalogState>(scope, CLOSED)
   const providerRef = useRef(providerId)
   providerRef.current = providerId
 
-  const noteQuery = useCallback((slashQuery: string | null) => {
-    const leading = slashQuery !== null
-    const was = leadingRef.current
-    leadingRef.current = leading
-    if (!leading && !was) return
-    setQuery((slashQuery ?? '').trim().toLowerCase())
-    if (leading && !was) {
-      setOpen(true)
-      setSelected(0)
-    } else if (!leading) {
-      setOpen(false)
-    }
-  }, [])
-
-  const close = useCallback(() => setOpen(false), [])
-
-  const reset = useCallback(() => {
-    leadingRef.current = false
-    setOpen(false)
-  }, [])
-
-  useEffect(() => {
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- a provider switch keeps the key (see above), so only this reset closes the old CLI's menu.
-    setOpen(false)
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- same reset: the old CLI's catalog must not answer the new one's query.
-    setState({ state: 'closed' })
-  }, [wsId, chatId, providerId])
-
   const probe = useCallback(
-    (signal: AbortSignal) => {
-      const providerAtRequest = providerId
-      return getSlashCatalog(wsId, chatId, signal)
-        .then((catalog) => {
-          if (
-            signal.aborted ||
-            providerAtRequest !== providerRef.current ||
-            catalog.providerId !== providerAtRequest
-          )
-            return
-          setState({ state: 'ready', catalog })
-        })
-        .catch((error: unknown) => {
-          if (signal.aborted || isAbort(error)) return
-          setState({
-            state: 'error',
-            error: error instanceof Error ? error : new Error(String(error)),
-            unavailable: error instanceof ApiError && error.status === 422,
-          })
-        })
-    },
-    [wsId, chatId, providerId],
+    (signal: AbortSignal) =>
+      probeCatalog(wsId, chatId, { signal, providerAtRequest: providerId, providerRef, setState }),
+    [wsId, chatId, providerId, setState],
   )
 
-  const cached = state.state === 'ready' || (state.state === 'error' && state.unavailable)
+  const cached = state.state === READY || (state.state === ERROR && state.unavailable)
   useEffect(() => {
     if (!active || cached) return
     const controller = new AbortController()
@@ -101,62 +156,57 @@ export function useSlashCatalog({ wsId, chatId, providerId, active }: SlashCatal
 
   useEffect(() => {
     if (!open || !active) return
-    const controller = new AbortController()
-    const timer = window.setTimeout(() => void probe(controller.signal), SLASH_DEBOUNCE_MS)
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
+    return startDebouncedProbe(probe)
   }, [open, active, probe])
 
-  const ranked = useMemo(() => {
-    if (state.state !== 'ready') return []
-    if (!query) return state.catalog.items
-    const named = (item: SlashCatalogItem) =>
-      item.insertText.replace(/^[/$]/, '').toLowerCase().startsWith(query)
-    const mentions = (item: SlashCatalogItem) =>
-      `${item.label}\n${item.description}\n${item.source}\n${item.insertText}`
-        .toLowerCase()
-        .includes(query)
-    const all = state.catalog.items
-    return [...all.filter(named), ...all.filter((item) => !named(item) && mentions(item))]
-  }, [state, query])
+  return state
+}
+
+function useSlashItems(
+  state: SlashCatalogState,
+  query: string,
+  selected: number,
+  setSelected: Dispatch<number | ((current: number) => number)>,
+) {
   const items = useMemo(
-    () => [...ranked].sort((a, b) => commandGroup(a) - commandGroup(b)),
-    [ranked],
+    () => [...rankCatalog(state, query)].sort((a, b) => commandGroup(a) - commandGroup(b)),
+    [state, query],
   )
-  const total = state.state === 'ready' ? state.catalog.items.length : 0
 
   useEffect(() => {
     if (selected >= items.length) setSelected(Math.max(0, items.length - 1))
-  }, [items.length, selected])
+  }, [items.length, selected, setSelected])
 
   const move = useCallback(
     (direction: 1 | -1) =>
       setSelected((current) => (current + direction + items.length) % items.length),
-    [items.length],
+    [items.length, setSelected],
   )
 
-  const accept = useCallback((item: Pick<SlashCatalogItem, 'insertText'>) => {
-    leadingRef.current = item.insertText.startsWith('/')
-    setOpen(false)
-    return item.insertText
-  }, [])
+  return { items, move }
+}
 
-  const highlighted = open ? items[selected] : undefined
+export function useSlashCatalog(options: SlashCatalogOptions) {
+  const scope = scopeOf(options)
+  const menu = useSlashMenu(scope)
+  const state = useCatalogProbe({ ...options, open: menu.open }, scope)
+
+  const { items, move } = useSlashItems(state, menu.query, menu.selected, menu.setSelected)
+  const total = state.state === READY ? state.catalog.items.length : 0
+  const highlighted = menu.open ? items[menu.selected] : undefined
 
   return {
     state,
-    open,
+    open: menu.open,
     items,
     total,
-    query,
-    selected,
+    query: menu.query,
+    selected: menu.selected,
     highlighted,
-    noteQuery,
-    close,
-    reset,
+    noteQuery: menu.noteQuery,
+    close: menu.close,
+    reset: menu.reset,
     move,
-    accept,
+    accept: menu.accept,
   }
 }

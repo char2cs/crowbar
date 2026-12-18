@@ -11,7 +11,7 @@ import { operationsState, putLocalOperation, type Operation } from '@/core/entit
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import '@/features/agent/stores/chat-outbox'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
 import { chatEntity, projectDTO, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'

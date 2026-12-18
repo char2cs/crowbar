@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/native-agents-settings'
 import { MobileSettingsPage } from '@/features/settings/components/mobile-settings-page'
 import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'

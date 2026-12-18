@@ -2,17 +2,21 @@ import type { MdRootContent, MdRules } from '@platejs/markdown'
 import { convertNodesDeserialize, convertNodesSerialize, defaultRules } from '@platejs/markdown'
 import { KEYS, getPluginType } from 'platejs'
 import type { TCalloutElement } from 'platejs'
+import { required } from './markdown-required'
+
+const TEXT = 'text'
+const PARAGRAPH = 'paragraph'
 
 const ALERT_MARKER = /^\[!([A-Za-z][\w-]*)\](?:\n|$)/
 
 interface MdTextNode {
-  type: 'text'
+  type: typeof TEXT
   value: string
   [key: string]: unknown
 }
 
 interface MdParagraphNode {
-  type: 'paragraph'
+  type: typeof PARAGRAPH
   children: unknown[]
   [key: string]: unknown
 }
@@ -21,7 +25,7 @@ function isParagraphNode(node: unknown): node is MdParagraphNode {
   return (
     typeof node === 'object' &&
     node !== null &&
-    (node as { type?: unknown }).type === 'paragraph' &&
+    (node as { type?: unknown }).type === PARAGRAPH &&
     Array.isArray((node as { children?: unknown }).children)
   )
 }
@@ -30,7 +34,7 @@ function isTextNode(node: unknown): node is MdTextNode {
   return (
     typeof node === 'object' &&
     node !== null &&
-    (node as { type?: unknown }).type === 'text' &&
+    (node as { type?: unknown }).type === TEXT &&
     typeof (node as { value?: unknown }).value === 'string'
   )
 }
@@ -59,15 +63,18 @@ function extractAlert(children: unknown[]): { variant: string; rest: unknown[] }
   return { variant, rest }
 }
 
+const defaultBlockquote = required(
+  required(defaultRules.blockquote, 'blockquote rule').deserialize,
+  'blockquote deserializer',
+)
+
 export const calloutMarkdownRules: MdRules = {
   blockquote: {
     deserialize(mdastNode, deco, options) {
       const alert = extractAlert((mdastNode as { children: unknown[] }).children)
-      if (!alert) {
-        return defaultRules.blockquote!.deserialize!(mdastNode, deco, options)
-      }
+      if (!alert) return defaultBlockquote(mdastNode, deco, options)
       return {
-        type: getPluginType(options.editor!, KEYS.callout),
+        type: getPluginType(required(options.editor, 'editor'), KEYS.callout),
         variant: alert.variant,
         children: convertNodesDeserialize(alert.rest as MdRootContent[], deco, options),
       } as unknown as TCalloutElement
@@ -89,14 +96,11 @@ export const calloutMarkdownRules: MdRules = {
           ? [
               {
                 ...firstBody,
-                children: [{ type: 'text', value: `${markerText}\n` }, ...firstBody.children],
+                children: [{ type: TEXT, value: `${markerText}\n` }, ...firstBody.children],
               },
               ...restBody,
             ]
-          : [
-              { type: 'paragraph', children: [{ type: 'text', value: markerText }] },
-              ...bodyChildren,
-            ]
+          : [{ type: PARAGRAPH, children: [{ type: TEXT, value: markerText }] }, ...bodyChildren]
 
       return { type: 'blockquote', children } as unknown as ReturnType<
         NonNullable<NonNullable<MdRules['callout']>['serialize']>

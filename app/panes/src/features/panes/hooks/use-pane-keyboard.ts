@@ -114,14 +114,13 @@ function startNewChat(ctx: KeyContext): boolean {
   if (!provider) return true
   const onTerminal = wantsTerminal && providerCanStartOnTerminal(provider)
   const surface = createSurfaceFor(provider, onTerminal ? TERMINAL : undefined)
-  const started = createChat(
-    crypto.randomUUID(),
-    crypto.randomUUID(),
-    workspaceId,
-    provider.id,
-    '',
+  const started = createChat({
+    id: crypto.randomUUID(),
+    opId: crypto.randomUUID(),
+    wsId: workspaceId,
+    provider: provider.id,
     surface,
-  )
+  })
   started
     .then((chatId) => openStartedChat(chatId, surface, workspaceId))
     .catch((err: unknown) => toastSpawnFailure(err, provider.displayName, 'start'))

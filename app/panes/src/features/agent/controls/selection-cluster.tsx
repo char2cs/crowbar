@@ -1,4 +1,4 @@
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { AgentSelectionPicker } from '@/features/agent/controls/agent-selection-picker'
 import {
   PermissionLevelChip,

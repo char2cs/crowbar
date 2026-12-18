@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
-import type { AgentChoice } from '@/features/agent/api/agent-chat-activity'
+import type { AgentChoice } from '@/features/agent/api/agent-choice'
 import { describeChoice, optionLabel } from '@/features/agent/composer/lib/ask-labels'
 
 type Outcome = 'allowed' | 'denied' | 'timed out' | 'not answered'

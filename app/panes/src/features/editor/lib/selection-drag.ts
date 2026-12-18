@@ -1,26 +1,39 @@
 const ATTRIBUTE = 'data-editor-selecting'
+const ATTRIBUTE_VALUE = '1'
 
-let depth = 0
+class SelectionDragCounter {
+  private depth = 0
 
-export function isSelectionDragging(): boolean {
-  return depth > 0
-}
+  get active(): boolean {
+    return this.depth > 0
+  }
 
-export function beginSelectionDrag(): void {
-  depth++
-  if (depth === 1 && typeof document !== 'undefined') {
-    document.documentElement.setAttribute(ATTRIBUTE, '1')
+  begin(): void {
+    this.depth++
+    if (this.depth === 1) markSelecting()
+  }
+
+  end(): void {
+    if (this.depth === 0) return
+    this.depth--
+    if (this.depth === 0) unmarkSelecting()
   }
 }
 
-export function endSelectionDrag(): void {
-  if (depth === 0) return
-  depth--
-  if (depth === 0 && typeof document !== 'undefined') {
-    document.documentElement.removeAttribute(ATTRIBUTE)
-  }
+function markSelecting(): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.setAttribute(ATTRIBUTE, ATTRIBUTE_VALUE)
 }
 
-export function releaseSelectionDrag(held: boolean): void {
-  if (held) endSelectionDrag()
+function unmarkSelecting(): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.removeAttribute(ATTRIBUTE)
 }
+
+const counter = new SelectionDragCounter()
+
+export const isSelectionDragging = (): boolean => counter.active
+
+export const beginSelectionDrag = (): void => counter.begin()
+
+export const endSelectionDrag = (): void => counter.end()

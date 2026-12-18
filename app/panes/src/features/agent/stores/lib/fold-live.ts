@@ -1,29 +1,30 @@
-import type { FeedDelta } from '@/features/agent/api/chat-rows'
-import {
-  liveKey,
-  textItemId,
-  type ChatFeed,
-  type TextItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import type { FeedDelta } from '@/features/agent/api/feed-delta'
+import { liveKey, textItemId } from '@/features/agent/stores/lib/transcript-items'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
+import type { TextItem } from '@/features/agent/stores/lib/text-item'
 
 export function fuller(text: string, next: string): string {
-  if (text === '' || (next.length > text.length && next.startsWith(text))) return next
+  const extendsText = next.length > text.length && next.startsWith(text)
+  if (text === '' || extendsText) return next
   return text
+}
+
+function leadingStream(item: Pick<TextItem, 'chunks' | 'finalIndex'>) {
+  let stream = ''
+  let index = 0
+  while (index in item.chunks) {
+    stream += item.chunks[index]
+    if (index === item.finalIndex) return { stream, final: true }
+    index++
+  }
+  return { stream, final: false }
 }
 
 export function textOf(item: Pick<TextItem, 'chunks' | 'finalIndex' | 'complete'>): {
   text: string
   settled: boolean
 } {
-  let stream = ''
-  let final = false
-  for (let i = 0; i in item.chunks; i++) {
-    stream += item.chunks[i]
-    if (i === item.finalIndex) {
-      final = true
-      break
-    }
-  }
+  const { stream, final } = leadingStream(item)
   const complete = item.complete ?? ''
   if (final) return { text: fuller(stream, complete), settled: true }
   if (item.complete !== undefined) return { text: fuller(complete, stream), settled: true }
@@ -34,6 +35,8 @@ export function textOf(item: Pick<TextItem, 'chunks' | 'finalIndex' | 'complete'
     .join('')
   return { text: present, settled: false }
 }
+
+const LIVE = 'live'
 
 function liveItem(feed: ChatFeed, delta: FeedDelta): ChatFeed {
   if (delta.stream !== 'answer' || delta.scope) return feed
@@ -66,21 +69,20 @@ export function applyDelta(feed: ChatFeed, delta: FeedDelta): ChatFeed {
     live: { ...feed.live, [key]: text },
     liveN: { ...feed.liveN, [key]: delta.n },
   }
-  if (delta.stream === 'reasoning' && !delta.scope && feed.liveReasoning !== key) {
-    next.liveReasoning = key
-  }
+  const startsReasoning = delta.stream === 'reasoning' && !delta.scope
+  if (startsReasoning && feed.liveReasoning !== key) next.liveReasoning = key
   return liveItem(next, delta)
 }
 
 export function applyReady(feed: ChatFeed, epoch: string): ChatFeed {
-  if (feed.epoch === epoch) return feed.status === 'live' ? feed : { ...feed, status: 'live' }
-  if (feed.epoch === '') return { ...feed, epoch, status: 'live' }
+  if (feed.epoch === epoch) return feed.status === LIVE ? feed : { ...feed, status: LIVE }
+  if (feed.epoch === '') return { ...feed, epoch, status: LIVE }
   const items = feed.items.edit()
   for (const id of feed.liveTail) items.delete(id)
   return {
     ...feed,
     epoch,
-    status: 'live',
+    status: LIVE,
     items: items.finish(),
     liveTail: [],
     live: {},

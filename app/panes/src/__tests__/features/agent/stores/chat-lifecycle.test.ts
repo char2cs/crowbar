@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import '@/features/agent/stores/chat-outbox'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { chatStore, expand } from '@/features/agent/stores/chat-store'
 import { openFeed } from '@/features/agent/stores/feed-folds'

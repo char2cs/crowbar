@@ -1,4 +1,5 @@
 import { defaultRules, type MdRules } from '@platejs/markdown'
+import { required } from './markdown-required'
 
 type Leaf = { text?: string; softBreak?: boolean }
 type MdNode = { value?: unknown; children?: MdNode[] }
@@ -10,7 +11,11 @@ function restoreSoftBreaks(node: MdNode): void {
   node.children?.forEach(restoreSoftBreaks)
 }
 
-const paragraph = defaultRules.p!
+const paragraph = required(defaultRules.p, 'p rule')
+const serializeParagraph = required(paragraph.serialize, 'p serializer')
+
+type TextRule = NonNullable<MdRules['text']>
+type Deserialized = ReturnType<NonNullable<TextRule['deserialize']>>
 
 export const softBreakMarkdownRules: MdRules = {
   text: {
@@ -18,11 +23,9 @@ export const softBreakMarkdownRules: MdRules = {
       const value = (mdastNode as { value?: string }).value ?? ''
       const parts = value.split(/(\r?\n)/).filter((part) => part !== '')
       if (parts.length === 0) return { ...deco, text: '' }
-      return parts.map(
-        (part) =>
-          part.endsWith('\n') ? { ...deco, text: part, softBreak: true } : { ...deco, text: part },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the lib types one leaf per text node, but a rule may return several
-      ) as any
+      return parts.map((part) =>
+        part.endsWith('\n') ? { ...deco, text: part, softBreak: true } : { ...deco, text: part },
+      ) as unknown as Deserialized
     },
   },
   p: {
@@ -33,7 +36,7 @@ export const softBreakMarkdownRules: MdRules = {
           ? { ...child, text: child.text.replace(/\r?\n/g, SOFT) }
           : child,
       )
-      const md = paragraph.serialize!({ ...node, children } as typeof node, options)
+      const md = serializeParagraph({ ...node, children } as typeof node, options)
       restoreSoftBreaks(md as MdNode)
       return md
     },

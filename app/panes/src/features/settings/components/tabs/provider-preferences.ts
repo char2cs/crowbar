@@ -1,6 +1,7 @@
 import { arrayMove } from '@dnd-kit/sortable'
 import type { ProviderFlags } from '@/features/settings/components/tabs/provider-flags'
-import type { AgentProvider, ProviderPreference } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { ProviderPreference } from '@/features/agent/api/provider-preference'
 
 const NOT_FOUND = -1
 

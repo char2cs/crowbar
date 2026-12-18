@@ -1,5 +1,5 @@
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { MarkerItem } from '@/features/agent/stores/lib/transcript-items'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
 import { markerFailure, stoppedByYou } from '@/features/agent/transcript/lib/marker-failure'
 import { moveLabel } from '@/features/agent/transcript/rows/move-marker'
 

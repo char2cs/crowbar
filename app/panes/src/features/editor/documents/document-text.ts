@@ -44,18 +44,27 @@ export function documentText(ref: DocumentRef): string | null {
   return documents()?.text(documentUri(ref)) ?? null
 }
 
+function resolveWhenOpened(uri: string, done: () => void): (opened: string) => void {
+  return (opened) => {
+    if (opened === uri) done()
+  }
+}
+
+function settle(stop: () => void, resolve: () => void): void {
+  stop()
+  resolve()
+}
+
+function untilOpened(host: EditorHost, uri: string): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const stop = host.documents.onDidOpen(resolveWhenOpened(uri, () => settle(stop, resolve)))
+  })
+}
+
 export async function readDocumentText(ref: DocumentRef): Promise<string> {
   const host = await loadEditorHost()
   const uri = documentUri(ref)
-  if (!host.documents.has(uri)) {
-    await new Promise<void>((resolve) => {
-      const stop = host.documents.onDidOpen((opened) => {
-        if (opened !== uri) return
-        stop()
-        resolve()
-      })
-    })
-  }
+  if (!host.documents.has(uri)) await untilOpened(host, uri)
   return host.documents.text(uri) ?? readDocumentText(ref)
 }
 
@@ -67,8 +76,12 @@ export function applyExternalText(ref: DocumentRef, text: string, opts: { saved:
   const registry = documents()
   const uri = documentUri(ref)
   if (!registry?.has(uri)) return
-  registry.applyExternal(uri, text, opts.saved)
-  if (opts.saved) setDiskFlags(ref, { hasExternalChange: false, unavailable: undefined })
+  if (!opts.saved) {
+    registry.applyExternalUnsaved(uri, text)
+    return
+  }
+  registry.applyExternalSaved(uri, text)
+  setDiskFlags(ref, { hasExternalChange: false, unavailable: undefined })
 }
 
 export function markDocumentSaved(ref: DocumentRef, text: string): void {

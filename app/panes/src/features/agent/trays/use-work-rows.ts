@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useChatShells } from '@/features/agent/hooks/use-chat-shells'
 import { subagentAction } from '@/features/agent/hooks/use-subagent-action'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import type { SubagentItem } from '@/features/agent/stores/lib/transcript-items'
+import type { SubagentItem } from '@/features/agent/stores/lib/subagent-item'
 import { shellRow } from '@/features/agent/trays/lib/shell-rows'
 import type { TrayRow } from '@/features/agent/trays/lib/tray-rows'
 

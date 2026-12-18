@@ -1,5 +1,5 @@
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { PlanItem } from '@/features/agent/api/chat-rows'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { PlanItem } from '@/features/agent/api/plan-item'
 import { PlanTray } from '@/features/agent/trays/plan-tray'
 import { QueuedTray } from '@/features/agent/trays/queued-tray'
 import { SendFailureTray } from '@/features/agent/trays/send-failure-tray'

@@ -14,124 +14,101 @@ function expectRoundTrip(md: string) {
 }
 
 describe('splitFrontmatter / joinFrontmatter', () => {
-  it('round-trips a document with no frontmatter', () => {
-    const md = '# Hello\n\nJust a normal document.\n'
-    expectRoundTrip(md)
-    expect(splitFrontmatter(md)).toEqual({ frontmatter: '', body: md })
-  })
-
-  it('round-trips normal frontmatter, absorbing the blank separator line into frontmatter', () => {
-    const md = '---\ntitle: Plate Live Check\ntags: [verification, markdown]\n---\n\n# Body\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe(
+  it.each([
+    [
+      'a document with no frontmatter',
+      '# Hello\n\nJust a normal document.\n',
+      '',
+      '# Hello\n\nJust a normal document.\n',
+    ],
+    [
+      'normal frontmatter, absorbing the blank separator line into frontmatter',
+      '---\ntitle: Plate Live Check\ntags: [verification, markdown]\n---\n\n# Body\n',
       '---\ntitle: Plate Live Check\ntags: [verification, markdown]\n---\n\n',
-    )
-    expect(body).toBe('# Body\n')
-  })
-
-  it('absorbs multiple blank lines after the closing delimiter into frontmatter', () => {
-    const md = '---\ntitle: Doc\n---\n\n\n# Body\n'
+      '# Body\n',
+    ],
+    [
+      'multiple blank lines after the closing delimiter, absorbed into frontmatter',
+      '---\ntitle: Doc\n---\n\n\n# Body\n',
+      '---\ntitle: Doc\n---\n\n\n',
+      '# Body\n',
+    ],
+    [
+      'frontmatter containing blank lines and [brackets], with no blank separator after the close',
+      '---\ntitle: Test\n\ntags: [a, b, c]\nempty:\n---\nBody text follows immediately.\n',
+      '---\ntitle: Test\n\ntags: [a, b, c]\nempty:\n---\n',
+      'Body text follows immediately.\n',
+    ],
+    [
+      'a mid-document --- thematic break, which is not frontmatter',
+      '# Title\n\nSome text.\n\n---\n\nMore text after a thematic break.\n',
+      '',
+      '# Title\n\nSome text.\n\n---\n\nMore text after a thematic break.\n',
+    ],
+    [
+      'a mid-body thematic break after real frontmatter, which is left alone',
+      '---\ntitle: Doc\n---\n\nIntro paragraph.\n\n---\n\nSection after a thematic break.\n',
+      '---\ntitle: Doc\n---\n\n',
+      'Intro paragraph.\n\n---\n\nSection after a thematic break.\n',
+    ],
+    [
+      'a document starting with --- but with no closing delimiter, which has no frontmatter',
+      '---\ntitle: Unterminated\n\nThis never closes.\n',
+      '',
+      '---\ntitle: Unterminated\n\nThis never closes.\n',
+    ],
+    [
+      'a ... closing delimiter',
+      '---\ntitle: Doc\n...\nBody.\n',
+      '---\ntitle: Doc\n...\n',
+      'Body.\n',
+    ],
+    [
+      'CRLF line endings, absorbing the blank separator without corrupting them',
+      '---\r\ntitle: CRLF Doc\r\ntags: [x, y]\r\n---\r\n\r\n# Body\r\n',
+      '---\r\ntitle: CRLF Doc\r\ntags: [x, y]\r\n---\r\n\r\n',
+      '# Body\r\n',
+    ],
+    [
+      'a document mixing LF and CRLF line endings',
+      '---\ntitle: x\r\n---\r\n\r\n# Body\r\n',
+      '---\ntitle: x\r\n---\r\n\r\n',
+      '# Body\r\n',
+    ],
+    [
+      'a document starting CRLF and continuing LF',
+      '---\r\ntitle: x\n---\n\n# Body\n',
+      '---\r\ntitle: x\n---\n\n',
+      '# Body\n',
+    ],
+    [
+      'frontmatter behind a UTF-8 BOM, keeping the BOM in the output',
+      '﻿---\ntitle: BOM Doc\n---\n\n# Body\n',
+      '﻿---\ntitle: BOM Doc\n---\n\n',
+      '# Body\n',
+    ],
+    [
+      'a BOM document with no frontmatter, without losing the BOM',
+      '﻿# Hello\n\nNo frontmatter here.\n',
+      '',
+      '﻿# Hello\n\nNo frontmatter here.\n',
+    ],
+    [
+      'a whitespace-only separator line after the closing delimiter',
+      '---\ntitle: Doc\n---\n   \n# Body\n',
+      '---\ntitle: Doc\n---\n   \n',
+      '# Body\n',
+    ],
+    [
+      'mixed empty and whitespace-only separator lines',
+      '---\ntitle: Doc\n---\n\n\t\n  \n# Body\n',
+      '---\ntitle: Doc\n---\n\n\t\n  \n',
+      '# Body\n',
+    ],
+    ['an empty document', '', '', ''],
+  ])('splits and rejoins %s', (_label, md, expectedFrontmatter, expectedBody) => {
     expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\ntitle: Doc\n---\n\n\n')
-    expect(body).toBe('# Body\n')
-  })
-
-  it('round-trips frontmatter containing blank lines and [brackets], with no blank separator after the close', () => {
-    const md = '---\ntitle: Test\n\ntags: [a, b, c]\nempty:\n---\nBody text follows immediately.\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\ntitle: Test\n\ntags: [a, b, c]\nempty:\n---\n')
-    expect(body).toBe('Body text follows immediately.\n')
-  })
-
-  it('does not treat a mid-document --- thematic break as frontmatter', () => {
-    const md = '# Title\n\nSome text.\n\n---\n\nMore text after a thematic break.\n'
-    expectRoundTrip(md)
-    expect(splitFrontmatter(md)).toEqual({ frontmatter: '', body: md })
-  })
-
-  it('leaves a mid-body thematic break alone when real frontmatter precedes it', () => {
-    const md =
-      '---\ntitle: Doc\n---\n\nIntro paragraph.\n\n---\n\nSection after a thematic break.\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\ntitle: Doc\n---\n\n')
-    expect(body).toBe('Intro paragraph.\n\n---\n\nSection after a thematic break.\n')
-  })
-
-  it('treats a document starting with --- but with no closing delimiter as having no frontmatter', () => {
-    const md = '---\ntitle: Unterminated\n\nThis never closes.\n'
-    expectRoundTrip(md)
-    expect(splitFrontmatter(md)).toEqual({ frontmatter: '', body: md })
-  })
-
-  it('accepts a ... closing delimiter', () => {
-    const md = '---\ntitle: Doc\n...\nBody.\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\ntitle: Doc\n...\n')
-    expect(body).toBe('Body.\n')
-  })
-
-  it('round-trips CRLF line endings without corrupting them, absorbing the blank separator', () => {
-    const md = '---\r\ntitle: CRLF Doc\r\ntags: [x, y]\r\n---\r\n\r\n# Body\r\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\r\ntitle: CRLF Doc\r\ntags: [x, y]\r\n---\r\n\r\n')
-    expect(body).toBe('# Body\r\n')
-  })
-
-  it('detects frontmatter when the document mixes LF and CRLF line endings', () => {
-    const md = '---\ntitle: x\r\n---\r\n\r\n# Body\r\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\ntitle: x\r\n---\r\n\r\n')
-    expect(body).toBe('# Body\r\n')
-  })
-
-  it('detects frontmatter when the document starts CRLF and continues LF', () => {
-    const md = '---\r\ntitle: x\n---\n\n# Body\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\r\ntitle: x\n---\n\n')
-    expect(body).toBe('# Body\n')
-  })
-
-  it('detects frontmatter behind a UTF-8 BOM and keeps the BOM in the output', () => {
-    const md = '﻿---\ntitle: BOM Doc\n---\n\n# Body\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('﻿---\ntitle: BOM Doc\n---\n\n')
-    expect(body).toBe('# Body\n')
-  })
-
-  it('round-trips a BOM document with no frontmatter without losing the BOM', () => {
-    const md = '﻿# Hello\n\nNo frontmatter here.\n'
-    expectRoundTrip(md)
-    expect(splitFrontmatter(md)).toEqual({ frontmatter: '', body: md })
-  })
-
-  it('absorbs a whitespace-only separator line after the closing delimiter', () => {
-    const md = '---\ntitle: Doc\n---\n   \n# Body\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\ntitle: Doc\n---\n   \n')
-    expect(body).toBe('# Body\n')
-  })
-
-  it('absorbs mixed empty and whitespace-only separator lines', () => {
-    const md = '---\ntitle: Doc\n---\n\n\t\n  \n# Body\n'
-    expectRoundTrip(md)
-    const { frontmatter, body } = splitFrontmatter(md)
-    expect(frontmatter).toBe('---\ntitle: Doc\n---\n\n\t\n  \n')
-    expect(body).toBe('# Body\n')
-  })
-
-  it('returns empty frontmatter for an empty document', () => {
-    expectRoundTrip('')
-    expect(splitFrontmatter('')).toEqual({ frontmatter: '', body: '' })
+    expect(splitFrontmatter(md)).toEqual({ frontmatter: expectedFrontmatter, body: expectedBody })
   })
 
   it('joinFrontmatter returns body unchanged when frontmatter is empty', () => {

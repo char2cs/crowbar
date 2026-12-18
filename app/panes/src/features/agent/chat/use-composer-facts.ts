@@ -2,15 +2,14 @@ import { useMemo } from 'react'
 import type { ComposerFacts } from '@/features/agent/chat/composer-facts'
 import { useShallow } from 'zustand/react/shallow'
 import { useFeedStatus, useLiveReasoning } from '@/features/agent/hooks/use-chat-feed'
-import { chatStore, useChatStore, type ChatStoreState } from '@/features/agent/stores/chat-store'
+import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
+import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
 import type { ItemMap } from '@/features/agent/stores/lib/item-map'
-import {
-  userItemId,
-  type AskItem,
-  type ChatFeed,
-  type ToolItem,
-  type TranscriptItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import { userItemId } from '@/features/agent/stores/lib/transcript-items'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import type { WorkingLineProps } from '@/features/agent/activity/working-line'
 
 export const isBlankChat = (facts: ComposerFacts, queued: number) =>

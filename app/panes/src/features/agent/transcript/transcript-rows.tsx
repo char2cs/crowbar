@@ -1,5 +1,5 @@
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import { FirstTurnDivider } from '@/features/agent/transcript/first-turn-divider'
 import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 import { compact } from '@/features/agent/transcript/lib/row-places'

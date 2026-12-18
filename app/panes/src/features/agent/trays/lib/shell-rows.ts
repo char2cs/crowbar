@@ -1,4 +1,4 @@
-import type { ShellItem } from '@/features/agent/stores/lib/transcript-items'
+import type { ShellItem } from '@/features/agent/stores/lib/shell-item'
 import type { TrayRow } from '@/features/agent/trays/lib/tray-rows'
 
 const lastLine = (text: string | undefined) => text?.trimEnd().split('\n').pop() ?? ''

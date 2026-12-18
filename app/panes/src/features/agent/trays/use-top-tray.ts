@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { AgentChoice } from '@/features/agent/api/agent-chat-activity'
-import type { PlanItem } from '@/features/agent/api/chat-rows'
+import type { AgentChoice } from '@/features/agent/api/agent-choice'
+import type { PlanItem } from '@/features/agent/api/plan-item'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { openingPrompt, type OutboxItem } from '@/features/agent/stores/lib/outbox'
-import type { ChatFeed } from '@/features/agent/stores/lib/transcript-items'
+import { openingPrompt } from '@/features/agent/stores/lib/outbox'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 
 function resolvedSinceLastMessage(feed: ChatFeed | undefined): AgentChoice[] {
   const choices: AgentChoice[] = []

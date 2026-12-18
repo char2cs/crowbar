@@ -45,7 +45,7 @@ describe('usePromptTakeBack in the chat view', () => {
     await type('never mind')
     await press('Enter')
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    const requestId = String(submit.mock.calls[0]?.[3])
+    const requestId = String(submit.mock.calls[0]?.[0].clientRequestId)
     act(() => seedFeed('c1', [l.prompt(requestId, 'never mind')]))
     expect(markdown()).toBe('')
 

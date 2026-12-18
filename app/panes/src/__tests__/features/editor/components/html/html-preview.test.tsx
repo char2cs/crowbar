@@ -33,8 +33,11 @@ beforeEach(() => {
 })
 
 describe('HtmlPreview iframe sandbox', () => {
-  it('never grants allow-same-origin', async () => {
-    const container = await previewOf(workspaceRef('w1', 'a.html'), '<h1>hi</h1>')
+  it.each([
+    ['workspace', workspaceRef('w1', 'a.html')],
+    ['host', { authority: 'host', path: '/tmp/site/a.html' } as DocumentRef],
+  ])('never grants allow-same-origin to a %s document', async (_kind, doc) => {
+    const container = await previewOf(doc, '<h1>hi</h1>')
 
     expect(frame(container)).not.toBeNull()
     expect(frame(container)?.getAttribute('sandbox') ?? '').not.toContain('allow-same-origin')

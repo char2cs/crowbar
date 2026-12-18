@@ -2,8 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
 import { useChatField } from '@/features/agent/hooks/use-chat-entity'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { HtmlPreviewView } from '@/features/editor/components/html/html-preview'
-import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview'
+import { HtmlPreviewView } from '@/features/editor/components/html/html-preview-view'
+import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview-view'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import {
   getOrCreateWorkspaceStore,

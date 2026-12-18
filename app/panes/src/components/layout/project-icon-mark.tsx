@@ -1,17 +1,13 @@
 import type { ReactNode } from 'react'
 import { BooksIcon } from '@phosphor-icons/react'
 import { RepoAvatarImg } from './repo-avatar-img'
-import { IconPopover } from './icon-popover'
 import { useHostResolved } from '@/lib/host-resolve'
-import { projectAssetURL, projectBase } from '@/lib/project-url'
+import { projectAssetURL } from '@/lib/project-url'
 import { cn } from '@/lib/utils'
+import type { ProjectIconSize } from './project-icon-size'
+import type { ProjectIconSource } from './project-icon-source'
 
-type ProjectIconSource = {
-  name: string
-  avatarEmoji?: string
-} & ({ id: string; avatarUrl?: string } | { id?: string; avatarUrl?: undefined })
-
-const SIZES = {
+const SIZES: Record<ProjectIconSize, { box: string; emoji: string; glyph: number }> = {
   md: { box: 'size-4', emoji: 'text-sm', glyph: 14 },
   lg: { box: 'size-5', emoji: 'text-lg', glyph: 16 },
   xl: { box: 'size-6', emoji: 'text-xl', glyph: 24 },
@@ -19,7 +15,7 @@ const SIZES = {
 
 interface ProjectIconMarkProps {
   project: ProjectIconSource
-  size: keyof typeof SIZES
+  size: ProjectIconSize
   version?: number
 }
 
@@ -81,25 +77,4 @@ function ProjectIconImage({
   const src = version === undefined ? url : `${url}${url.includes('?') ? '&' : '?'}v=${version}`
 
   return <RepoAvatarImg src={src} alt={name} className={className} fallback={fallback} />
-}
-
-interface EditableProjectIconProps {
-  project: ProjectIconSource & { id: string }
-  size: keyof typeof SIZES
-}
-
-export function EditableProjectIcon({ project, size }: EditableProjectIconProps) {
-  const hostResolved = useHostResolved({ projectId: project.id })
-  if (!hostResolved) return <ProjectIconMark project={project} size={size} />
-  return (
-    <IconPopover
-      base={projectBase(project.id)}
-      name={project.name}
-      emoji={project.avatarEmoji}
-      iconUrl={project.avatarUrl ? projectAssetURL(project.id, project.avatarUrl) : undefined}
-      fallback={<ProjectIconMark project={project} size={size} />}
-      fallbackLarge={<ProjectIconMark project={project} size="xl" />}
-      trigger={(version) => <ProjectIconMark project={project} size={size} version={version} />}
-    />
-  )
 }

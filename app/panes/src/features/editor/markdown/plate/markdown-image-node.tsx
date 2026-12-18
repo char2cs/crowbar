@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPlatePlugin, PlateElement, type PlateElementProps } from 'platejs/react'
 import { loadLocalImage, useMarkdownAsset } from './markdown-asset'
+import type { MarkdownAssetInfo } from './markdown-asset-info'
 
 export interface MarkdownImageNode {
   type: 'img'
@@ -15,21 +16,27 @@ export function captionToAlt(caption: MarkdownImageNode['caption']): string {
   return typeof caption === 'string' ? caption : ''
 }
 
+function followImage(
+  asset: MarkdownAssetInfo | null,
+  url: string,
+  setSrc: (src: string) => void,
+): (() => void) | undefined {
+  if (!asset) {
+    setSrc(url)
+    return undefined
+  }
+  const controller = new AbortController()
+  void loadLocalImage(asset, url, controller.signal).then((data) => {
+    if (!controller.signal.aborted) setSrc(data ?? url)
+  })
+  return () => controller.abort()
+}
+
 export function useResolvedImageSrc(url: string): string {
   const asset = useMarkdownAsset()
   const [resolvedSrc, setResolvedSrc] = useState(url)
 
-  useEffect(() => {
-    if (!asset) {
-      setResolvedSrc(url)
-      return
-    }
-    const controller = new AbortController()
-    void loadLocalImage(asset, url, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setResolvedSrc(data ?? url)
-    })
-    return () => controller.abort()
-  }, [asset, url])
+  useEffect(() => followImage(asset, url, setResolvedSrc), [asset, url])
 
   return resolvedSrc
 }

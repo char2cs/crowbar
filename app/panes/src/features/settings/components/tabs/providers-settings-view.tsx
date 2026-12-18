@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { SettingsCard } from '@/features/settings/components/settings-card'
 import Section from '@/features/settings/components/settings-section'
 import { ProvidersListNotice } from '@/features/settings/components/tabs/providers-list-notice'

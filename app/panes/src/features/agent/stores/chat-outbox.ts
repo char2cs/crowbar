@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError, isNotFoundError } from '@/lib/errors/api-error'
 import { report } from '@/lib/errors/report'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import { toastManager } from '@/lib/toast-manager'
@@ -15,10 +15,13 @@ import {
   loadPromptStashes,
   savePromptStashes,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
-import { chatStore, type ChatStoreState } from '@/features/agent/stores/chat-store'
-import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
+import type { SubmitAgentPromptOptions } from '@/features/agent/api/submit-agent-prompt-options'
+import type { PromptMoment } from '@/features/agent/api/prompt-moment'
 import { clearStopping, markStopping } from '@/features/agent/stores/feed-folds'
 import { entityOf, entityStore, patchEntities } from '@/core/entities/entity-store'
+import type { EntityState } from '@/core/entities/entity-state'
 import { entityKey } from '@/core/stream/host-scope'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
 import {
@@ -33,20 +36,16 @@ import {
   refusal,
   retryFailed,
   retryRow,
-  type OutboxItem,
-  type SendFailure,
 } from '@/features/agent/stores/lib/outbox'
+import { mintRequestId } from '@/features/agent/stores/lib/mint-request-id'
+import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
+import type { SendFailure } from '@/features/agent/stores/lib/send-failure'
+import type { PromptInput } from '@/features/agent/stores/prompt-input'
+import type { SendResult } from '@/features/agent/stores/send-result'
 
-export interface PromptInput {
-  text: string
-  acceptsDuring: readonly PromptMoment[]
-  provider?: string
-  model?: string
-  effort?: string
-}
-
-export type SendResult = { ok: true } | { ok: false; error?: string }
-
+const QUEUED = 'queued'
+const FAILED = 'failed'
+const CONFLICT_STATUS = 409
 const NO_ITEMS: OutboxItem[] = []
 const feedHolds = new Map<string, () => void>()
 interface Pending {
@@ -61,11 +60,8 @@ function itemsOf(chatId: string): OutboxItem[] {
 }
 
 function unsentById(items: OutboxItem[]) {
-  const unsent = new Map<string, OutboxItem>()
-  for (const item of items)
-    if (item.state === 'failed' || item.state === 'queued')
-      unsent.set(`unsent:${item.requestId}`, item)
-  return unsent
+  const unsent = items.filter((item) => item.state === FAILED || item.state === QUEUED)
+  return new Map(unsent.map((item) => [`unsent:${item.requestId}`, item]))
 }
 
 function stashUnsent(chatId: string, before: OutboxItem[], next: OutboxItem[]) {
@@ -101,15 +97,6 @@ function update(chatId: string, change: (items: OutboxItem[]) => OutboxItem[]) {
 const drop = (chatId: string, requestId: string) =>
   update(chatId, (items) => items.filter((item) => item.requestId !== requestId))
 
-function mintRequestId(): string {
-  if (typeof globalThis.crypto.randomUUID === 'function') return globalThis.crypto.randomUUID()
-  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80
-  const hex = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-}
-
 function failureOf(error: unknown): SendFailure {
   const message = actionErrorMessage(error, String(error))
   if (error instanceof ApiError) return { status: error.status, code: error.problem.code, message }
@@ -121,30 +108,38 @@ function drain(chatId: string) {
   if (feed?.status !== 'live' || terminalHolds.has(chatId)) return
   const hostId = chatHostOf(chatId)
   const chat = hostId ? entityOf(entityStore.getState(), 'chat', hostId, chatId) : undefined
-  const waits = chat?.terminalWait !== undefined
-  const head = nextToSend(itemsOf(chatId), feed, waits)
+  if (chat?.terminalWait !== undefined) return
+  const head = nextToSend(itemsOf(chatId), feed)
   if (head) void send(chatId, head)
+}
+
+function rememberPick(chatId: string, item: OutboxItem) {
+  const hostId = chatHostOf(chatId)
+  const picked = item.model !== undefined || item.effort !== undefined
+  if (!hostId || !picked) return
+  const pick = { model: item.model ?? '', effort: item.effort ?? '' }
+  patchEntities('chat', { [entityKey(hostId, chatId)]: pick })
+}
+
+function promptOptions(chatId: string, item: OutboxItem): SubmitAgentPromptOptions {
+  return {
+    wsId: item.wsId,
+    id: chatId,
+    text: item.text,
+    clientRequestId: item.requestId,
+    provider: item.provider ?? '',
+    model: item.model,
+    effort: item.effort,
+    retryOf: item.retryOf,
+  }
 }
 
 async function send(chatId: string, item: OutboxItem) {
   update(chatId, (items) => onSending(items, item.requestId))
   let failure: unknown
   try {
-    await submitAgentPrompt(
-      item.wsId,
-      chatId,
-      item.text,
-      item.requestId,
-      item.provider ?? '',
-      item.model,
-      item.effort,
-      item.retryOf,
-    )
-    const hostId = chatHostOf(chatId)
-    if (hostId && (item.model !== undefined || item.effort !== undefined)) {
-      const pick = { model: item.model ?? '', effort: item.effort ?? '' }
-      patchEntities('chat', { [entityKey(hostId, chatId)]: pick })
-    }
+    await submitAgentPrompt(promptOptions(chatId, item))
+    rememberPick(chatId, item)
     update(chatId, (items) => onSent(items, item.requestId))
   } catch (error) {
     failure = error
@@ -159,9 +154,9 @@ async function send(chatId: string, item: OutboxItem) {
   }
   const { code } = failureOf(failure)
   const stillHere = itemsOf(chatId).some((left) => left.requestId === item.requestId)
-  if (failure && stillHere && code !== 'chat_busy' && code !== 'session_lost') {
-    report(failure, { action: 'Couldn’t send the prompt' })
-  }
+  const expected = code === 'chat_busy' || code === 'session_lost'
+  const surfaced = stillHere && !expected
+  if (failure && surfaced) report(failure, { action: 'Couldn’t send the prompt' })
 }
 
 function answerEsc(chatId: string, item: OutboxItem, failure: unknown) {
@@ -184,19 +179,27 @@ async function takeBack(
     const spoke = promptSpoke(chatStore.getState().feeds[chatId], requestId)
     return answer.state === 'interrupted' && spoke ? null : answer.text
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
-      drop(chatId, requestId)
-      return unsentText ?? null
-    }
-    if (error instanceof ApiError && error.problem.code === 'prompt_with_provider') {
-      toastManager.add({ type: 'error', title: WITH_PROVIDER, description: 'Stop ends its turn.' })
-      return null
-    }
-    if (!(error instanceof ApiError && error.status === 409)) {
-      report(error, { action: 'Couldn’t take the prompt back' })
-    }
+    return takeBackFailed(chatId, requestId, error, unsentText)
+  }
+}
+
+function takeBackFailed(
+  chatId: string,
+  requestId: string,
+  error: unknown,
+  unsentText?: string,
+): string | null {
+  if (isNotFoundError(error)) {
+    drop(chatId, requestId)
+    return unsentText ?? null
+  }
+  if (error instanceof ApiError && error.problem.code === 'prompt_with_provider') {
+    toastManager.add({ type: 'error', title: WITH_PROVIDER, description: 'Stop ends its turn.' })
     return null
   }
+  const conflict = error instanceof ApiError && error.status === CONFLICT_STATUS
+  if (!conflict) report(error, { action: 'Couldn’t take the prompt back' })
+  return null
 }
 
 const WITH_PROVIDER = 'Its provider already has this prompt'
@@ -206,29 +209,38 @@ function retracting(requestId: string, answer: Promise<string | null>) {
   return answer.finally(() => toastManager.close(id))
 }
 
-let watching = false
-
-function watch() {
-  if (watching) return
-  watching = true
-  chatStore.subscribe((state: ChatStoreState, prev: ChatStoreState) => {
-    for (const chatId of Object.keys(state.outbox)) {
-      const feed = state.feeds[chatId]
-      const was = prev.feeds[chatId]
-      if (feed?.facts === was?.facts && feed?.status === was?.status) continue
-      if (feed) update(chatId, (items) => onRowsApplied(items, feed.facts))
-      drain(chatId)
-    }
-  })
-  entityStore.subscribe((s, prev) => {
-    if (s.byKind.chat === prev.byKind.chat) return
-    for (const chatId of Object.keys(chatStore.getState().outbox)) {
-      const hostId = chatHostOf(chatId)
-      const key = hostId && entityKey(hostId, chatId)
-      if (key && s.byKind.chat[key] !== prev.byKind.chat[key]) drain(chatId)
-    }
-  })
+function redrainOnFeedChange(state: ChatStoreState, prev: ChatStoreState) {
+  for (const chatId of Object.keys(state.outbox)) {
+    const feed = state.feeds[chatId]
+    const was = prev.feeds[chatId]
+    if (feed?.facts === was?.facts && feed?.status === was?.status) continue
+    if (feed) update(chatId, (items) => onRowsApplied(items, feed.facts))
+    drain(chatId)
+  }
 }
+
+function redrainOnChatChange(s: EntityState, prev: EntityState) {
+  if (s.byKind.chat === prev.byKind.chat) return
+  for (const chatId of Object.keys(chatStore.getState().outbox)) {
+    const hostId = chatHostOf(chatId)
+    const key = hostId && entityKey(hostId, chatId)
+    if (key && s.byKind.chat[key] !== prev.byKind.chat[key]) drain(chatId)
+  }
+}
+
+function once(run: () => void): () => void {
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    run()
+  }
+}
+
+const watch = once(() => {
+  chatStore.subscribe(redrainOnFeedChange)
+  entityStore.subscribe(redrainOnChatChange)
+})
 
 export function sendPrompt(wsId: string, chatId: string, input: PromptInput): SendResult {
   const text = input.text.trim()
@@ -240,7 +252,7 @@ export function sendPrompt(wsId: string, chatId: string, input: PromptInput): Se
     text,
     wsId,
     requestId: mintRequestId(),
-    state: 'queued',
+    state: QUEUED,
     enteredAt: new Date().toISOString(),
   }
   update(chatId, (items) => [...items, item])
@@ -290,6 +302,15 @@ export function stopTurn(wsId: string, chatId: string): Promise<void> {
   )
 }
 
+function freshItem(
+  wsId: string,
+  requestId: string,
+  text: string,
+  acceptsDuring: readonly PromptMoment[],
+): OutboxItem {
+  return { requestId, wsId, text, state: QUEUED, acceptsDuring }
+}
+
 export function retryPrompt(
   wsId: string,
   chatId: string,
@@ -298,19 +319,16 @@ export function retryPrompt(
 ) {
   const freshId = mintRequestId()
   const feed = chatStore.getState().feeds[chatId]
-  const row = feed?.items.get(`p:${requestId}`)
+  const found = feed?.items.get(`p:${requestId}`)
+  const row = found?.kind === 'user' ? found : undefined
   watch()
+  const retryFromRow = (items: OutboxItem[]) => {
+    if (!feed || !row) return items
+    return retryRow(items, feed.facts, row, freshItem(wsId, freshId, row.text, acceptsDuring))
+  }
   update(chatId, (items) => {
     const retried = retryFailed(items, requestId, freshId)
-    if (retried !== items || row?.kind !== 'user' || !feed) return retried
-    const fresh: OutboxItem = {
-      requestId: freshId,
-      wsId,
-      text: row.text,
-      state: 'queued',
-      acceptsDuring,
-    }
-    return retryRow(items, feed.facts, row, fresh)
+    return retried === items ? retryFromRow(items) : retried
   })
   drain(chatId)
 }
@@ -333,13 +351,12 @@ export function holdForTerminal(chatId: string): () => void {
     held = false
     const left = (terminalHolds.get(chatId) ?? 1) - 1
     if (left > 0) terminalHolds.set(chatId, left)
-    else terminalHolds.delete(chatId)
+    if (left <= 0) terminalHolds.delete(chatId)
     drain(chatId)
   }
 }
 
-/** @internal */
-export function forgetOutbox(chatId: string) {
+function forgetOutbox(chatId: string) {
   update(chatId, () => NO_ITEMS)
 }
 forgetWithChat(forgetOutbox)

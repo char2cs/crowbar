@@ -1,69 +1,89 @@
 import type * as Monaco from 'monaco-editor'
-import type { DocumentTarget } from '@/lib/api/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
-import { openDocument, type OpenDocumentOptions } from '@/features/editor/documents/open-document'
-import { activeEditors } from './active-editor-context'
+import { openDocument } from '@/features/editor/documents/open-document'
+import type { RevealTarget } from '@/features/editor/lib/reveal-target'
+import type { ActiveEditorContext } from '@/features/editor/lib/active-editor-context'
+import { activeEditors } from '@/features/editor/lib/active-editor-registry'
 
 type CodeEditor = Monaco.editor.ICodeEditor
 
-export interface RevealTarget extends Pick<OpenDocumentOptions, 'paneId' | 'onRefused'> {
-  doc: DocumentTarget
-  position?: { line: number; character: number }
-  beforeShow?: (bufferId: string) => void
+function selectAt(editor: CodeEditor, position: { lineNumber: number; column: number }): void {
+  editor.setSelection({
+    startLineNumber: position.lineNumber,
+    startColumn: position.column,
+    endLineNumber: position.lineNumber,
+    endColumn: position.column,
+  })
+  editor.revealPositionInCenterIfOutsideViewport(position)
 }
 
 function placeCursor(editor: CodeEditor, target: RevealTarget): void {
-  if (target.position) {
-    const position = {
-      lineNumber: target.position.line + 1,
-      column: target.position.character + 1,
-    }
-    editor.setSelection({
-      startLineNumber: position.lineNumber,
-      startColumn: position.column,
-      endLineNumber: position.lineNumber,
-      endColumn: position.column,
-    })
-    editor.revealPositionInCenterIfOutsideViewport(position)
-  }
+  const { position } = target
+  if (position) selectAt(editor, { lineNumber: position.line + 1, column: position.character + 1 })
   editor.focus()
 }
 
-function placeWhenShown(
-  paneId: string,
-  uri: string,
-  bufferId: string,
-  target: RevealTarget,
-): Promise<CodeEditor | null> {
-  return new Promise((resolve) => {
-    const cleanups: Array<() => void> = []
-    let settled = false
-    const own = (cleanup: () => void) => (settled ? cleanup() : cleanups.push(cleanup))
-    const settle = (editor: CodeEditor | null) => {
-      if (settled) return
-      settled = true
-      for (const cleanup of cleanups) cleanup()
-      resolve(editor)
+interface PlacementRequest {
+  paneId: string
+  uri: string
+  bufferId: string
+  target: RevealTarget
+}
+
+class PlacementWatch {
+  private readonly cleanups: Array<() => void> = []
+  private settled = false
+
+  constructor(
+    private readonly request: PlacementRequest,
+    private readonly resolve: (editor: CodeEditor | null) => void,
+  ) {}
+
+  start(): void {
+    this.own(activeEditors.subscribe(this.request.paneId, (ctx) => this.onContext(ctx)))
+    if (this.abandoned()) this.settle(null)
+    this.own(windowPaneStore.subscribe(() => this.settleIfAbandoned()))
+  }
+
+  private onContext(ctx: ActiveEditorContext | undefined): void {
+    const showsRequestedBuffer = ctx?.uri === this.request.uri && Boolean(ctx.editor)
+    if (this.settled || !showsRequestedBuffer) return
+    const editor = ctx?.editor as CodeEditor
+    placeCursor(editor, this.request.target)
+    this.settle(editor)
+  }
+
+  private own(cleanup: () => void): void {
+    if (this.settled) {
+      cleanup()
+      return
     }
-    const abandoned = () => {
-      const state = windowPaneStore.getState()
-      return (
-        !state.buffers.some((b) => b.id === bufferId) ||
-        state.panes[paneId]?.activeEditorTabId !== bufferId
-      )
-    }
-    own(
-      activeEditors.subscribe(paneId, (ctx) => {
-        if (settled || ctx?.uri !== uri || !ctx.editor) return
-        placeCursor(ctx.editor as CodeEditor, target)
-        settle(ctx.editor as CodeEditor)
-      }),
-    )
-    if (abandoned()) settle(null)
-    own(windowPaneStore.subscribe(() => abandoned() && settle(null)))
-  })
+    this.cleanups.push(cleanup)
+  }
+
+  private settleIfAbandoned(): void {
+    if (this.abandoned()) this.settle(null)
+  }
+
+  private abandoned(): boolean {
+    const { paneId, bufferId } = this.request
+    const state = windowPaneStore.getState()
+    const bufferClosed = !state.buffers.some((b) => b.id === bufferId)
+    return bufferClosed || state.panes[paneId]?.activeEditorTabId !== bufferId
+  }
+
+  private settle(editor: CodeEditor | null): void {
+    if (this.settled) return
+    this.settled = true
+    for (const cleanup of this.cleanups) cleanup()
+    this.resolve(editor)
+  }
+}
+
+function placeWhenShown(request: PlacementRequest): Promise<CodeEditor | null> {
+  return new Promise((resolve) => new PlacementWatch(request, resolve).start())
 }
 
 export async function revealInEditor(target: RevealTarget): Promise<CodeEditor | null> {
@@ -76,5 +96,5 @@ export async function revealInEditor(target: RevealTarget): Promise<CodeEditor |
   const paneId = state.panes[state.activePaneId]?.editorTabIds.includes(bufferId)
     ? state.activePaneId
     : (state.paneActions.getPaneByEditorTabId(bufferId)?.id ?? state.activePaneId)
-  return placeWhenShown(paneId, documentUri(documentRefOf(buffer)), bufferId, target)
+  return placeWhenShown({ paneId, uri: documentUri(documentRefOf(buffer)), bufferId, target })
 }

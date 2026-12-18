@@ -1,4 +1,5 @@
-import type { ChatFeed, TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 
 type Rows = Omit<
   ChatFeed,

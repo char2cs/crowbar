@@ -12,7 +12,7 @@ export function RichMarkdownEditor(props: RichMarkdownDocument) {
   const { scrollKey, content, asset, linkWorkspace, readOnly } = props
   const { editor, frontmatterText, onChange } = useMarkdownSync(props)
   const scrollRef = useRef<HTMLDivElement>(null)
-  usePreservedScroll(scrollRef, scrollKey, content !== null)
+  usePreservedScroll(scrollRef, { key: scrollKey, isContentReady: content !== null })
 
   return (
     <MarkdownAssetContext.Provider value={asset}>

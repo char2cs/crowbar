@@ -33,8 +33,8 @@ function releaseWith([, save]: Loaded, released: Released) {
 function registryOver(loaded: Loaded, released: Released): DocumentRegistry {
   const [adapters, save, , , registry] = loaded
   return new registry.DocumentRegistry(adapters.realModelApi(), {
-    dirtyChanged: (uri, dirty) =>
-      dirty ? save.markDocumentDirty(uri) : save.markDocumentClean(uri),
+    becameDirty: save.markDocumentDirty,
+    becameClean: save.markDocumentClean,
     contentChanged: save.noteDocumentEdited,
     opened: attachLsp(loaded),
     released: releaseWith(loaded, released),

@@ -5,8 +5,8 @@ import {
   loadLocalImage,
   MarkdownAssetContext,
   useMarkdownAsset,
-  type MarkdownAssetInfo,
 } from '@/features/editor/markdown/plate/markdown-asset'
+import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 
 const { readDisk } = vi.hoisted(() => ({ readDisk: vi.fn() }))
@@ -50,22 +50,17 @@ describe('loadLocalImage resolve override', () => {
     expect(result).toMatch(/^data:image\/png;base64,/)
   })
 
-  it('returns null when there is no asset (pre-existing early return)', async () => {
-    expect(await loadLocalImage(null, 'logo.png')).toBeNull()
-    expect(readDisk).not.toHaveBeenCalled()
-  })
-
-  it('returns null for an empty src (pre-existing early return)', async () => {
-    const asset = beside('README.md')
-    expect(await loadLocalImage(asset, '')).toBeNull()
-    expect(readDisk).not.toHaveBeenCalled()
-  })
-
-  it('returns null for a non-image extension (pre-existing early return)', async () => {
-    const asset = beside('README.md')
-    expect(await loadLocalImage(asset, 'notes.txt')).toBeNull()
-    expect(readDisk).not.toHaveBeenCalled()
-  })
+  it.each([
+    ['there is no asset', null, 'logo.png'],
+    ['the src is empty', beside('README.md'), ''],
+    ['the src has a non-image extension', beside('README.md'), 'notes.txt'],
+  ])(
+    'returns null without reading when %s (pre-existing early return)',
+    async (_label, asset, src) => {
+      expect(await loadLocalImage(asset, src)).toBeNull()
+      expect(readDisk).not.toHaveBeenCalled()
+    },
+  )
 
   it('utf8-encodes an svg read', async () => {
     readDisk.mockResolvedValue('<svg></svg>')

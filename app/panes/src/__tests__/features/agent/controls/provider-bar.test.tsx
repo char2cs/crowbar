@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import { ProviderBar } from '@/features/agent/controls/provider-bar'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 

@@ -3,8 +3,8 @@ import { useSettingsStore } from '@/features/settings/store'
 import { createElement } from 'react'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentChat } from '@/features/agent/api/agent-chat'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
 const { slashCatalogFn, switchToTerminalFn, switchToNativeFn } = vi.hoisted(() => ({

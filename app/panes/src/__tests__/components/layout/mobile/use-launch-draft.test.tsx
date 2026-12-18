@@ -31,12 +31,6 @@ beforeEach(() => {
 afterEach(() => resetWindowPaneStoreForTests())
 
 describe('useLaunchDraft', () => {
-  it('lands a cold launch on a blank draft in the project home, over the last chat', async () => {
-    renderHook(() => useLaunchDraft('p1', 'home-1', navigate))
-    await vi.waitFor(() => expect(isDraftChatId(activeChatId())).toBe(true))
-    expect(createChat).not.toHaveBeenCalled()
-  })
-
   it('waits for the home workspace to resolve, leaving the restored chat meanwhile', async () => {
     const { rerender } = renderHook(
       ({ ws }: { ws: string | null }) => useLaunchDraft('p1', ws, navigate),
@@ -57,8 +51,28 @@ describe('useLaunchDraft', () => {
     expect(activeChatId()).toBe('picked')
   })
 
-  it('does nothing with no project to open a draft in', () => {
-    renderHook(() => useLaunchDraft(null, null, navigate))
-    expect(activeChatId()).toBe('last-chat')
+  it.each([
+    {
+      name: 'lands a cold launch on a blank draft in the project home, over the last chat',
+      project: 'p1',
+      home: 'home-1',
+      draft: true,
+    },
+    {
+      name: 'does nothing with no project to open a draft in',
+      project: null,
+      home: null,
+      draft: false,
+    },
+    {
+      name: 'does nothing before the project’s home workspace resolves',
+      project: 'p1',
+      home: null,
+      draft: false,
+    },
+  ])('$name', async ({ project, home, draft }) => {
+    renderHook(() => useLaunchDraft(project, home, navigate))
+    await vi.waitFor(() => expect(isDraftChatId(activeChatId())).toBe(draft))
+    expect(createChat).not.toHaveBeenCalled()
   })
 })

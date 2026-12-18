@@ -12,12 +12,13 @@ vi.mock('@/lib/api/documents', async (importOriginal) => ({
 import { createRef, StrictMode } from 'react'
 import { renderHook } from '@testing-library/react'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
-import { EditorManager, type IEditorLike } from '@/features/editor/lib/editor-manager'
-import type { IModelLike } from '@/features/editor/documents/document-registry'
+import { EditorManager } from '@/features/editor/lib/editor-manager'
+import type { IEditorLike } from '@/features/editor/lib/i-editor-like'
+import type { IModelLike } from '@/features/editor/documents/i-model-like'
 import { usePaneEditorController } from '@/features/editor/hooks/use-pane-editor-controller'
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import { documentRefOf } from '@/features/editor/documents/document-ref'
-import { activeEditors } from '@/features/editor/lib/active-editor-context'
+import { activeEditors } from '@/features/editor/lib/active-editor-registry'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { revealInEditor } from '@/features/editor/lib/reveal'
@@ -76,6 +77,14 @@ function caretEditor(): IEditorLike & { caret: Caret | null } {
   return ed
 }
 
+function activeDocumentOf(paneId: string) {
+  return (state: ReturnType<typeof windowPaneStore.getState>) => {
+    const id = state.panes[paneId]?.activeEditorTabId
+    const buffer = state.buffers.find((b) => b.id === id)
+    return buffer && isEditorContent(buffer) ? { doc: documentRefOf(buffer) } : null
+  }
+}
+
 function mountPaneEditor(paneId: string) {
   const created: ReturnType<typeof caretEditor>[] = []
   const editors = { create: () => created[created.push(caretEditor()) - 1] }
@@ -86,11 +95,7 @@ function mountPaneEditor(paneId: string) {
     () =>
       usePaneEditorController(paneId, container, {
         store: windowPaneStore,
-        selectActiveBuffer: (state) => {
-          const id = state.panes[paneId]?.activeEditorTabId
-          const buffer = state.buffers.find((b) => b.id === id)
-          return buffer && isEditorContent(buffer) ? { doc: documentRefOf(buffer) } : null
-        },
+        selectActiveBuffer: activeDocumentOf(paneId),
         manager,
         registry: activeEditors,
         onDidOpen: (listener) => getEditorHost()!.documents.onDidOpen(listener),
@@ -209,14 +214,17 @@ describe('revealInEditor', () => {
     expect(await pending).toBeNull()
   })
 
-  it('a failed read tells the user and reveals nothing', async () => {
-    const toastError = vi.spyOn(toast, 'error').mockImplementation(() => '')
-    readDisk.mockRejectedValue(new Error('path escapes the workspace'))
+  it.each(['missing.ts', 'gone.ts'])(
+    'a failed read of %s tells the user and reveals nothing',
+    async (name) => {
+      const toastError = vi.spyOn(toast, 'error').mockImplementation(() => '')
+      readDisk.mockRejectedValue(new Error('path escapes the workspace'))
 
-    expect(await revealInEditor({ doc: workspaceRef('ws-1', 'src/missing.ts') })).toBeNull()
-    expect(toastError).toHaveBeenCalledWith('Failed to open file', 'missing.ts')
-    toastError.mockRestore()
-  })
+      expect(await revealInEditor({ doc: workspaceRef('ws-1', `src/${name}`) })).toBeNull()
+      expect(toastError).toHaveBeenCalledWith('Failed to open file', name)
+      toastError.mockRestore()
+    },
+  )
 
   it('reveals an absolute path outside every workspace as a host document', async () => {
     readDisk.mockResolvedValue('host text')

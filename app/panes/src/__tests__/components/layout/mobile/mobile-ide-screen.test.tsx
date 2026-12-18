@@ -58,11 +58,10 @@ describe('MobileIdeScreen', () => {
     expect(screen.getByTestId(`terminal-${first}`)).toHaveAttribute('data-visible', 'true')
   })
 
-  it('draws no tab strip or chat title of its own', () => {
+  it.each(['tablist', 'heading'] as const)('draws no %s of its own', (role) => {
     render(<MobileIdeScreen hidden={false} />)
     fireEvent.click(screen.getByRole('button', { name: /new terminal/i }))
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+    expect(screen.queryByRole(role)).not.toBeInTheDocument()
   })
 
   it('shows the workspace’s files over its tabs, and Back puts them away', () => {

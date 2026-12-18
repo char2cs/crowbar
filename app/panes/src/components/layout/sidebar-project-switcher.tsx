@@ -13,7 +13,8 @@ import { useRowMetrics } from '@/components/sidebar/lib/row-metrics'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { cn } from '@/lib/utils'
 import type { Project } from '@/lib/project'
-import { EditableProjectIcon, ProjectIconMark } from './project-icon-mark'
+import { EditableProjectIcon } from './editable-project-icon'
+import { ProjectIconMark } from './project-icon-mark'
 
 const ADD_ICON_SIZE = 16
 

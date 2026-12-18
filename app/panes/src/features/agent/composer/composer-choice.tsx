@@ -1,7 +1,7 @@
 import type { ToolFamily } from '@/features/agent/transcript/lib/tool-family'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { AgentChoice } from '@/features/agent/api/agent-chat-activity'
+import type { AgentChoice } from '@/features/agent/api/agent-choice'
 import { choiceDetail, describeChoice } from '@/features/agent/composer/lib/ask-labels'
 import {
   ChoiceButtons,

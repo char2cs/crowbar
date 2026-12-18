@@ -1,6 +1,7 @@
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import type { FeedFold } from '@/features/agent/stores/lib/fold-rows'
-import { moveItemId, type MarkerItem } from '@/features/agent/stores/lib/transcript-items'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import type { FeedFold } from '@/features/agent/stores/lib/feed-fold'
+import { moveItemId } from '@/features/agent/stores/lib/transcript-items'
+import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
 
 export function applyMove(fold: FeedFold, row: LedgerRow<'move'>) {
   if (row.scope) return

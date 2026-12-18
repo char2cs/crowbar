@@ -11,7 +11,7 @@ import {
   listGlobalProviders,
   updateProviderPreferences,
 } from '@/features/agent/api/agent-providers-api'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { useProvidersSettings } from '@/features/settings/hooks/use-providers-settings'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { toast } from '@/features/window/stores/toast-store'

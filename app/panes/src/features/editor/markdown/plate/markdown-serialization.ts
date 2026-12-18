@@ -1,5 +1,6 @@
 import type { Value } from 'platejs'
-import { createMarkdownCodec, type ParsedMarkdown } from './markdown-codec'
+import { createMarkdownCodec } from './markdown-codec'
+import type { ParsedMarkdown } from '@/features/editor/markdown/plate/parsed-markdown'
 import type { MarkdownSource } from './markdown-source'
 import { markdownPlugins } from './markdown-plugins'
 

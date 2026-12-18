@@ -6,7 +6,7 @@ import { reasoningHeadline } from '@/features/agent/activity/lib/reasoning-headl
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
 import { VERB_ROTATION_MS, verbAt } from '@/features/agent/activity/lib/verbs'
 import { useWorkBlock } from '@/features/agent/hooks/use-work-block'
-import type { ToolItem } from '@/features/agent/stores/lib/transcript-items'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
 import { FAMILY_ICONS } from '@/features/agent/transcript/lib/family-icons'
 import { toolLabel } from '@/features/agent/transcript/lib/tool-label'
 import { WorkMembers } from '@/features/agent/transcript/rows/work-members'

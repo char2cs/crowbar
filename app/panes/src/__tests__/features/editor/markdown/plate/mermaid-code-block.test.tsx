@@ -2,16 +2,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MermaidCodeBlock } from '@/features/editor/markdown/plate/mermaid-code-block'
 
+const renderDiagram = vi.hoisted(
+  () => (_id: string, code: string) =>
+    code.includes('BAD')
+      ? Promise.reject(new Error('Parse error: expected token'))
+      : Promise.resolve({ svg: '<svg data-testid="rendered-diagram"></svg>' }),
+)
+
 vi.mock('mermaid', () => ({
-  default: {
-    initialize: vi.fn(),
-    render: vi.fn((_id: string, code: string) => {
-      if (code.includes('BAD')) {
-        return Promise.reject(new Error('Parse error: expected token'))
-      }
-      return Promise.resolve({ svg: '<svg data-testid="rendered-diagram"></svg>' })
-    }),
-  },
+  default: { initialize: vi.fn(), render: vi.fn(renderDiagram) },
 }))
 
 describe('MermaidCodeBlock', () => {
@@ -49,21 +48,24 @@ describe('MermaidCodeBlock', () => {
     expect(screen.queryByText('Edit source')).toBeNull()
   })
 
-  it('never sets state (or warns) after unmount while a render is in flight', async () => {
-    vi.useFakeTimers()
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    try {
-      const { unmount } = render(
-        <MermaidCodeBlock code="flowchart LR\nA --> B">
-          <pre data-testid="raw-source">x</pre>
-        </MermaidCodeBlock>,
-      )
-      unmount()
-      await vi.advanceTimersByTimeAsync(1000)
-      expect(errorSpy).not.toHaveBeenCalled()
-    } finally {
-      errorSpy.mockRestore()
-      vi.useRealTimers()
-    }
-  })
+  it.each([['flowchart LR\nA --> B'], ['BAD SYNTAX HERE']])(
+    'never sets state (or warns) after unmount while a render of %j is in flight',
+    async (code) => {
+      vi.useFakeTimers()
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const { unmount } = render(
+          <MermaidCodeBlock code={code}>
+            <pre data-testid="raw-source">x</pre>
+          </MermaidCodeBlock>,
+        )
+        unmount()
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(errorSpy).not.toHaveBeenCalled()
+      } finally {
+        errorSpy.mockRestore()
+        vi.useRealTimers()
+      }
+    },
+  )
 })

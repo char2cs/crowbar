@@ -31,18 +31,16 @@ import { underlineMarkdownRules } from '@/features/editor/markdown/plate/markdow
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/chat-missing-path-plugin'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/typographic-ligature-kit'
-import { shikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
+import { createShikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
 import { CodeSyntaxLeaf } from '@/components/ui/code-syntax-leaf'
 import { CodeSyntaxLeafStatic } from '@/components/ui/code-syntax-leaf-static'
 import { CodeLeafStatic } from '@/components/ui/code-leaf-static'
 import { CodePlugin } from '@platejs/basic-nodes/react'
-import {
-  CommentCodeLineElement,
-  CommentTableCellElement,
-  CommentTableCellHeaderElement,
-  CommentTableElement,
-  CommentTableRowElement,
-} from '@/features/editor/markdown/plate/comment/comment-nodes'
+import { CommentCodeLineElement } from '@/features/editor/markdown/plate/comment/comment-code-line-element'
+import { CommentTableCellElement } from '@/features/editor/markdown/plate/comment/comment-table-cell-element'
+import { CommentTableCellHeaderElement } from '@/features/editor/markdown/plate/comment/comment-table-cell-header-element'
+import { CommentTableElement } from '@/features/editor/markdown/plate/comment/comment-table-element'
+import { CommentTableRowElement } from '@/features/editor/markdown/plate/comment/comment-table-row-element'
 import { ChatCodeBlockElement } from '@/features/agent/composer/plate/attachments/chat-code-block-element'
 import { ChatCodeBlockElementStatic } from '@/features/agent/composer/plate/attachments/chat-code-block-element-static'
 import { ChatMarkdownImageElement } from '@/features/agent/composer/plate/attachments/chat-markdown-image-element'
@@ -51,7 +49,7 @@ import { ChatParagraphElement } from '@/features/agent/composer/plate/attachment
 
 const CHAT_CODE_BLOCK_CONFIG = {
   inputRules: [CodeBlockRules.markdown({ on: 'match' })],
-  options: { lowlight: shikiLowlight as unknown as CodeBlockConfig['options']['lowlight'] },
+  options: { lowlight: createShikiLowlight() as unknown as CodeBlockConfig['options']['lowlight'] },
   shortcuts: { toggle: { keys: 'mod+alt+8' } },
 }
 

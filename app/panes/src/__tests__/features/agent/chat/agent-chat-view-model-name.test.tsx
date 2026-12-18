@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
 import * as reads from '@/features/agent/api/agent-chat-reads'
+import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity-store'
 import { provider, slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
@@ -28,7 +29,7 @@ describe('AgentChatView model name', () => {
   })
 
   it('keeps the reported display name when a live runner reports its raw launch id', () => {
-    const report: reads.AgentTelemetry = {
+    const report: AgentTelemetry = {
       observedAt: '2026-09-23T00:00:00Z',
       source: 'callback',
       model: { id: 'model-x-4-5', displayName: 'Model X 4.5' },

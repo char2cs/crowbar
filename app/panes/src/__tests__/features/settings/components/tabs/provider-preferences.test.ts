@@ -5,7 +5,7 @@ import {
   providerDisabledMap,
   reorderProviderIds,
 } from '@/features/settings/components/tabs/provider-preferences'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 
 interface ProviderSwitches {
   enabled: boolean

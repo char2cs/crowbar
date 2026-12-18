@@ -35,16 +35,24 @@ describe('useSlashCatalog presaving', () => {
     expect(getSlashCatalog).not.toHaveBeenCalled()
   })
 
-  it('probes once when first shown and keeps the catalogue across hide and show', async () => {
+  it.each([
+    ['probes once when first shown and keeps the catalogue across hide and show', null, 'ready'],
+    [
+      'does not re-ask a provider the daemon declared has no catalogue',
+      new ApiError('unavailable', 422),
+      'error',
+    ],
+  ])('%s', async (_name, refusal, settled) => {
+    if (refusal) getSlashCatalog.mockRejectedValue(refusal)
     const { result, rerender } = mount({ active: true })
-    await waitFor(() => expect(result.current.state.state).toBe('ready'))
+    await waitFor(() => expect(result.current.state.state).toBe(settled))
 
     rerender({ active: false })
     rerender({ active: true })
     await act(async () => {})
 
     expect(getSlashCatalog).toHaveBeenCalledTimes(1)
-    expect(result.current.state.state).toBe('ready')
+    expect(result.current.state.state).toBe(settled)
   })
 
   it('asks again after a provider switch, since those are another CLI skills', async () => {
@@ -57,6 +65,23 @@ describe('useSlashCatalog presaving', () => {
     await waitFor(() => expect(getSlashCatalog).toHaveBeenCalledTimes(2))
   })
 
+  it('returns closed and asks again when the scope comes back after a switch', async () => {
+    const { result, rerender } = mount({ active: true })
+    await waitFor(() => expect(result.current.state.state).toBe('ready'))
+    act(() => result.current.noteQuery(''))
+    expect(result.current.open).toBe(true)
+    getSlashCatalog.mockResolvedValue({ ...catalog, providerId: 'codex' })
+
+    rerender({ active: true, providerId: 'codex' })
+    getSlashCatalog.mockResolvedValue(catalog)
+    rerender({ active: true, providerId: 'claude' })
+
+    expect(result.current.open).toBe(false)
+    expect(result.current.state.state).toBe('closed')
+    await waitFor(() => expect(result.current.state.state).toBe('ready'))
+    expect(getSlashCatalog).toHaveBeenCalledTimes(3)
+  })
+
   it('retries a failed probe the next time the chat is shown', async () => {
     getSlashCatalog.mockRejectedValueOnce(new Error('probe failed'))
     const { result, rerender } = mount({ active: true })
@@ -67,18 +92,6 @@ describe('useSlashCatalog presaving', () => {
 
     await waitFor(() => expect(result.current.state.state).toBe('ready'))
     expect(getSlashCatalog).toHaveBeenCalledTimes(2)
-  })
-
-  it('does not re-ask a provider the daemon declared has no catalogue', async () => {
-    getSlashCatalog.mockRejectedValue(new ApiError('unavailable', 422))
-    const { result, rerender } = mount({ active: true })
-    await waitFor(() => expect(result.current.state.state).toBe('error'))
-
-    rerender({ active: false })
-    rerender({ active: true })
-    await act(async () => {})
-
-    expect(getSlashCatalog).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -1,13 +1,51 @@
+import type { SyntaxTokenKey } from '@/features/editor/theme/syntax-token-key'
+import { SYNTAX_TOKEN_KEYS } from '@/features/editor/theme/syntax-token-key'
+import type { TerminalAnsiKey } from '@/features/editor/theme/terminal-ansi-key'
+import { TERMINAL_ANSI_KEYS } from '@/features/editor/theme/terminal-ansi-key'
+
+const BYTE_MAX = 255
+const HEX_RADIX = 16
+const SHORT_HEX_LENGTH = 4
+const HALF_TURN_DEGREES = 180
+const CUBE = 3
+const SHORT_HEX = /^#[0-9a-f]{3}$/
+const LONG_HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/
+const RGB_FUNCTION = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/
+const OKLCH_FUNCTION = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/
+
+const SRGB = {
+  linearThreshold: 0.0031308,
+  linearScale: 12.92,
+  gammaScale: 1.055,
+  gammaExponent: 2.4,
+  gammaOffset: 0.055,
+}
+
+const LMS_FROM_AB = {
+  lA: 0.3963377774,
+  lB: 0.2158037573,
+  mA: 0.1055613458,
+  mB: 0.0638541728,
+  sA: 0.0894841775,
+  sB: 1.291485548,
+}
+
+const LINEAR_RGB_FROM_LMS = {
+  r: [4.0767416621, -3.3077115913, 0.2309699292],
+  g: [-1.2684380046, 2.6097574011, -0.3413193965],
+  b: [-0.0041960863, -0.7034186147, 1.707614701],
+}
+
 function clamp255(n: number): number {
-  return Math.max(0, Math.min(255, Math.round(n)))
+  return Math.max(0, Math.min(BYTE_MAX, Math.round(n)))
 }
 
 function toHexByte(n: number): string {
-  return clamp255(n).toString(16).padStart(2, '0')
+  return clamp255(n).toString(HEX_RADIX).padStart(2, '0')
 }
 
 function expandShortHex(hex: string): string {
-  if (hex.length === 4) {
+  if (hex.length === SHORT_HEX_LENGTH) {
     const [, r, g, b] = hex
     return `#${r}${r}${g}${g}${b}${b}`
   }
@@ -15,29 +53,34 @@ function expandShortHex(hex: string): string {
 }
 
 function gammaEncode(c: number): number {
-  const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055
-  return v * 255
+  const linear = c <= SRGB.linearThreshold
+  const v = linear
+    ? SRGB.linearScale * c
+    : SRGB.gammaScale * c ** (1 / SRGB.gammaExponent) - SRGB.gammaOffset
+  return v * BYTE_MAX
+}
+
+function mix(weights: number[], lc: number, mc: number, sc: number): number {
+  const [wl = 0, wm = 0, ws = 0] = weights
+  return wl * lc + wm * mc + ws * sc
+}
+
+function withOptionalAlpha(hex: string, alpha: number): string {
+  return alpha >= 1 ? hex : `${hex}${toHexByte(alpha * BYTE_MAX)}`
 }
 
 function oklchToHex(l: number, c: number, hDeg: number, alpha: number): string {
-  const h = (hDeg * Math.PI) / 180
+  const h = (hDeg * Math.PI) / HALF_TURN_DEGREES
   const a = c * Math.cos(h)
   const b = c * Math.sin(h)
 
-  const l_ = l + 0.3963377774 * a + 0.2158037573 * b
-  const m_ = l - 0.1055613458 * a - 0.0638541728 * b
-  const s_ = l - 0.0894841775 * a - 1.291485548 * b
+  const lc = (l + LMS_FROM_AB.lA * a + LMS_FROM_AB.lB * b) ** CUBE
+  const mc = (l - LMS_FROM_AB.mA * a - LMS_FROM_AB.mB * b) ** CUBE
+  const sc = (l - LMS_FROM_AB.sA * a - LMS_FROM_AB.sB * b) ** CUBE
 
-  const lc = l_ ** 3
-  const mc = m_ ** 3
-  const sc = s_ ** 3
-
-  const r = 4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc
-  const g = -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc
-  const bl = -0.0041960863 * lc - 0.7034186147 * mc + 1.707614701 * sc
-
-  const hex = `#${toHexByte(gammaEncode(r))}${toHexByte(gammaEncode(g))}${toHexByte(gammaEncode(bl))}`
-  return alpha >= 1 ? hex : `${hex}${toHexByte(alpha * 255)}`
+  const channels = [LINEAR_RGB_FROM_LMS.r, LINEAR_RGB_FROM_LMS.g, LINEAR_RGB_FROM_LMS.b]
+  const bytes = channels.map((weights) => toHexByte(gammaEncode(mix(weights, lc, mc, sc))))
+  return withOptionalAlpha(`#${bytes.join('')}`, alpha)
 }
 
 function parseAlpha(raw: string | undefined): number {
@@ -47,113 +90,63 @@ function parseAlpha(raw: string | undefined): number {
   return Number.parseFloat(t)
 }
 
+function rgbToHex(match: RegExpMatchArray): string {
+  const [, r, g, b, a] = match
+  const hex = `#${toHexByte(Number(r))}${toHexByte(Number(g))}${toHexByte(Number(b))}`
+  return withOptionalAlpha(hex, parseAlpha(a))
+}
+
+function oklchMatchToHex(match: RegExpMatchArray): string {
+  const [, lRaw = '', cRaw, hRaw, aRaw] = match
+  const l = lRaw.endsWith('%') ? Number.parseFloat(lRaw) / 100 : Number.parseFloat(lRaw)
+  return oklchToHex(l, Number(cRaw), Number(hRaw), parseAlpha(aRaw))
+}
+
 export function cssColorToHex(value: string): string | null {
   const v = value.trim().toLowerCase()
   if (!v) return null
 
-  if (/^#[0-9a-f]{3}$/.test(v)) return expandShortHex(v)
-  if (/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(v)) return v
+  if (SHORT_HEX.test(v)) return expandShortHex(v)
+  if (LONG_HEX.test(v)) return v
 
-  const rgb = v.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/)
-  if (rgb) {
-    const [, r, g, b, a] = rgb
-    const alpha = parseAlpha(a)
-    const hex = `#${toHexByte(Number(r))}${toHexByte(Number(g))}${toHexByte(Number(b))}`
-    return alpha >= 1 ? hex : `${hex}${toHexByte(alpha * 255)}`
-  }
+  const rgb = v.match(RGB_FUNCTION)
+  if (rgb) return rgbToHex(rgb)
 
-  const oklch = v.match(/^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/)
-  if (oklch) {
-    const [, lRaw, cRaw, hRaw, aRaw] = oklch
-    const l = lRaw.endsWith('%') ? Number.parseFloat(lRaw) / 100 : Number.parseFloat(lRaw)
-    return oklchToHex(l, Number(cRaw), Number(hRaw), parseAlpha(aRaw))
-  }
+  const oklch = v.match(OKLCH_FUNCTION)
+  if (oklch) return oklchMatchToHex(oklch)
 
   return null
 }
 
 export function withAlpha(hex: string, alpha: number): string {
-  return `${hex.slice(0, 7)}${toHexByte(alpha * 255)}`
+  return `${hex.slice(0, 7)}${toHexByte(alpha * BYTE_MAX)}`
 }
-
-const SYNTAX_TOKEN_KEYS = [
-  'keyword',
-  'string',
-  'number',
-  'constant',
-  'comment',
-  'variable',
-  'property',
-  'type',
-  'function',
-  'operator',
-  'punctuation',
-  'tag',
-  'attribute',
-  'boolean',
-  'null',
-  'regex',
-  'jsx',
-  'jsx-attribute',
-  'error',
-  'markdown-heading',
-  'markdown-bold',
-  'markdown-italic',
-  'markdown-strikethrough',
-  'markdown-link',
-  'markdown-link-text',
-  'markdown-code',
-  'markdown-list',
-  'markdown-quote',
-] as const
-export type SyntaxTokenKey = (typeof SYNTAX_TOKEN_KEYS)[number]
-
-const TERMINAL_ANSI_KEYS = [
-  'black',
-  'red',
-  'green',
-  'yellow',
-  'blue',
-  'magenta',
-  'cyan',
-  'white',
-  'bright-black',
-  'bright-red',
-  'bright-green',
-  'bright-yellow',
-  'bright-blue',
-  'bright-magenta',
-  'bright-cyan',
-  'bright-white',
-] as const
-export type TerminalAnsiKey = (typeof TERMINAL_ANSI_KEYS)[number]
 
 export function resolveCssVar(name: string, el: Element = document.documentElement): string | null {
   const raw = getComputedStyle(el).getPropertyValue(name).trim()
   if (!raw) return null
 
-  if (raw.startsWith('var(')) {
-    const tmp = document.createElement('span')
-    tmp.style.color = raw
-    document.body.appendChild(tmp)
-    const resolved = getComputedStyle(tmp).color
-    document.body.removeChild(tmp)
-    return cssColorToHex(resolved)
-  }
+  return cssColorToHex(raw.startsWith('var(') ? computedColorOf(raw) : raw)
+}
 
-  return cssColorToHex(raw)
+function computedColorOf(cssValue: string): string {
+  const tmp = document.createElement('span')
+  tmp.style.color = cssValue
+  document.body.appendChild(tmp)
+  const resolved = getComputedStyle(tmp).color
+  document.body.removeChild(tmp)
+  return resolved
 }
 
 function readPalette<K extends string>(
   keys: readonly K[],
   prefix: string,
 ): Partial<Record<K, string>> {
-  const out: Partial<Record<K, string>> = {}
-  for (const key of keys) {
+  const resolved = keys.flatMap((key) => {
     const hex = resolveCssVar(`${prefix}${key}`)
-    if (hex) out[key] = hex
-  }
-  return out
+    return hex ? [[key, hex] as const] : []
+  })
+  return Object.fromEntries(resolved) as Partial<Record<K, string>>
 }
 
 export function readSyntaxPalette(): Partial<Record<SyntaxTokenKey, string>> {

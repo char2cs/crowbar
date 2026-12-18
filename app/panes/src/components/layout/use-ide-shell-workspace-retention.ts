@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
 import { selectWorkspaces, useSelect } from '@/core/entities/select'
+import type { SelectState } from '@/core/entities/select-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { selectIsFocusedPaneEmpty } from '@/features/panes/lib/view-selectors'
 import {
@@ -10,31 +11,38 @@ import {
 } from '@/features/panes/hooks/use-chat-workspace-id'
 import { holdScope } from '@/core/stream/stream'
 import { useResolvedHost } from '@/lib/host-resolve'
+import type { IdeShellWorkspaceRetention } from './ide-shell-workspace-retention'
+import type { IdeShellWorkspaceRetentionInput } from './ide-shell-workspace-retention-input'
 import { usePublishFocusedWorkspaceContext } from './use-publish-focused-workspace-context'
 
-export interface IdeShellWorkspaceRetention {
-  effectiveActiveWorkspaceId: string | null
-  paneWsIds: string[]
-  viewWsIds: string[]
-  sidebarWorkspacePath: string
+interface SidebarPathInput {
+  workspaceId: string | null
+  homeWorkspaceId: string | null
+  homeWorkspacePath: string | null
+  isHomeRoute: boolean
 }
 
-export function useIdeShellWorkspaceRetention(
-  activeWorkspaceId: string | undefined,
-  homeWorkspaceId: string | null,
-  activeProjectIdFromRoute: string | undefined,
-  isHomeRoute: boolean,
-  homeWorkspacePath: string | null = null,
-  projectPath = '',
-): IdeShellWorkspaceRetention {
-  const activePaneWorkspaceId = useActivePaneWorkspaceId()
-  const viewWorkspaceIds = useViewWorkspaceIds()
-  const paneEditorWorkspaceIds = usePaneEditorWorkspaceIds()
-  const effectiveActiveWorkspaceId =
+function sidebarPathOf(s: SelectState, input: SidebarPathInput): string {
+  const { workspaceId, homeWorkspaceId, homeWorkspacePath, isHomeRoute } = input
+  if (workspaceId && workspaceId === homeWorkspaceId) return homeWorkspacePath ?? ''
+  if (workspaceId) return selectWorkspaces(s)[workspaceId]?.localPath ?? ''
+  return isHomeRoute ? (homeWorkspacePath ?? '') : ''
+}
+
+function effectiveWorkspaceId(
+  activePaneWorkspaceId: string | null,
+  input: IdeShellWorkspaceRetentionInput,
+): string | null {
+  const { isHomeRoute, homeWorkspaceId, activeWorkspaceId } = input
+  return (
     activePaneWorkspaceId ??
     (isHomeRoute ? homeWorkspaceId : activeWorkspaceId) ??
     (isHomeRoute ? activeWorkspaceId : homeWorkspaceId) ??
     null
+  )
+}
+
+function useForgeScopeHold(activeWorkspaceId: string | undefined): void {
   const forgeHost = useResolvedHost({ wsId: activeWorkspaceId ?? '' })
   useEffect(
     () =>
@@ -43,13 +51,24 @@ export function useIdeShellWorkspaceRetention(
         : undefined,
     [activeWorkspaceId, forgeHost],
   )
-  const sidebarWorkspaceId = effectiveActiveWorkspaceId
-  const sidebarWorkspacePath = useSelect((s) => {
-    if (sidebarWorkspaceId && sidebarWorkspaceId === homeWorkspaceId) return homeWorkspacePath ?? ''
-    if (sidebarWorkspaceId) return selectWorkspaces(s)[sidebarWorkspaceId]?.localPath ?? ''
-    return isHomeRoute ? (homeWorkspacePath ?? '') : ''
-  })
+}
 
+export function useIdeShellWorkspaceRetention(
+  input: IdeShellWorkspaceRetentionInput,
+): IdeShellWorkspaceRetention {
+  const { activeWorkspaceId, homeWorkspaceId, activeProjectIdFromRoute, isHomeRoute } = input
+  const viewWorkspaceIds = useViewWorkspaceIds()
+  const paneEditorWorkspaceIds = usePaneEditorWorkspaceIds()
+  const effectiveActiveWorkspaceId = effectiveWorkspaceId(useActivePaneWorkspaceId(), input)
+  useForgeScopeHold(activeWorkspaceId)
+  const sidebarWorkspacePath = useSelect((s) =>
+    sidebarPathOf(s, {
+      workspaceId: effectiveActiveWorkspaceId,
+      homeWorkspaceId,
+      homeWorkspacePath: input.homeWorkspacePath ?? null,
+      isHomeRoute,
+    }),
+  )
   const isFocusedPaneEmpty = useStore(windowPaneStore, selectIsFocusedPaneEmpty)
   usePublishFocusedWorkspaceContext({
     workspaceId: isFocusedPaneEmpty ? null : effectiveActiveWorkspaceId,
@@ -57,7 +76,7 @@ export function useIdeShellWorkspaceRetention(
     projectId: activeProjectIdFromRoute ?? null,
     isHomeRoute,
     workspacePath: sidebarWorkspacePath,
-    projectPath,
+    projectPath: input.projectPath ?? '',
   })
 
   return {

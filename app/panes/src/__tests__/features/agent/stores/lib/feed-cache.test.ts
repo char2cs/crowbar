@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { getDB } from '@/lib/persistence/idb'
 import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 import { applyReady } from '@/features/agent/stores/lib/fold-live'
-import { emptyFeed } from '@/features/agent/stores/lib/fold-rows'
+import { emptyFeed } from '@/features/agent/stores/lib/feed-fold'
 import { shellsOf } from '@/features/agent/stores/lib/fold-shells'
 import { abortDuring, watchUnhandled } from '@/__tests__/__fixtures__/aborted-write'
 import {

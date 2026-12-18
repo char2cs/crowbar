@@ -28,17 +28,23 @@ beforeEach(() => {
 })
 
 describe('useFileMention', () => {
-  it('lists the folder an @ path is in, narrowed by what follows its last slash', async () => {
-    const { result } = renderHook(() => useFileMention('ws1'))
+  it.each([
+    ['src/ma', '@src/main.ts '],
+    ['src/ut', '@src/util.ts '],
+  ])(
+    'lists the folder an @ path is in, narrowed by what follows its last slash (%s)',
+    async (query, shown) => {
+      const { result } = renderHook(() => useFileMention('ws1'))
 
-    act(() => result.current.noteQuery('src/ma'))
+      act(() => result.current.noteQuery(query))
 
-    await waitFor(() =>
-      expect(result.current.items.map((item) => item.insertText)).toEqual(['@src/main.ts ']),
-    )
-    expect(fetchFileTree).toHaveBeenCalledWith('ws1', 'src')
-    expect(result.current.highlighted?.insertText).toBe('@src/main.ts ')
-  })
+      await waitFor(() =>
+        expect(result.current.items.map((item) => item.insertText)).toEqual([shown]),
+      )
+      expect(fetchFileTree).toHaveBeenCalledWith('ws1', 'src')
+      expect(result.current.highlighted?.insertText).toBe(shown)
+    },
+  )
 
   it('opens the workspace root on a bare @ and keeps a folder open to go on typing', async () => {
     const { result } = renderHook(() => useFileMention('ws1'))

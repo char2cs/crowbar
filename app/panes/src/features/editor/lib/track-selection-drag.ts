@@ -1,4 +1,4 @@
-import { beginSelectionDrag, endSelectionDrag, releaseSelectionDrag } from './selection-drag'
+import { beginSelectionDrag, endSelectionDrag } from './selection-drag'
 
 const PRIMARY_BUTTON = 0
 
@@ -21,7 +21,7 @@ class DragTracker {
   }
 
   release(): void {
-    releaseSelectionDrag(this.held)
+    if (this.held) endSelectionDrag()
     this.held = false
   }
 }

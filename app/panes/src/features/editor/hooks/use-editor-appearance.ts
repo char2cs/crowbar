@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
 import { themeRegistry } from '@/extensions/themes/theme-registry'
@@ -6,39 +7,64 @@ import { useSettingsStore } from '@/features/settings/store'
 import { useZoomStore } from '@/features/window/stores/zoom-store'
 import { defineMonacoTheme } from '../monaco/define-theme'
 import { toMonacoLanguageId } from '../monaco/language'
-import { getLanguageIdFromPath } from '../utils/language-id'
-import { calculateLineHeight } from '../utils/lines'
+import { getLanguageIdFromPath } from '../lib/language-id'
+import { calculateLineHeight } from '../lib/line-height'
 import { IS_MOBILE } from '@/utils/platform'
+import type { EditorOptionInputs } from '@/features/editor/hooks/editor-option-inputs'
 
 const MIN_PHONE_FONT_SIZE = 16
 
 type StandaloneEditor = Monaco.editor.IStandaloneCodeEditor
 
-let rootColorVersion = 0
-const rootColorListeners = new Set<() => void>()
-let rootColorObserver: MutationObserver | null = null
+const UNDEFINED = 'undefined'
+const OFF = 'off'
+const SERVER_ROOT_COLOR_VERSION = 0
 
-function subscribeRootColors(listener: () => void): () => void {
-  if (!rootColorObserver && typeof MutationObserver !== 'undefined') {
-    rootColorObserver = new MutationObserver(() => {
-      rootColorVersion++
-      rootColorListeners.forEach((l) => l())
-    })
-    rootColorObserver.observe(document.documentElement, {
+class RootColorStore {
+  private version = 0
+  private readonly listeners = new Set<() => void>()
+  private observer: MutationObserver | null = null
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.observeRoot()
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  readonly getVersion = (): number => this.version
+
+  private observeRoot(): void {
+    if (this.observer || typeof MutationObserver === UNDEFINED) return
+    this.observer = new MutationObserver(() => this.bump())
+    this.observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class', 'style'],
     })
   }
-  rootColorListeners.add(listener)
-  return () => rootColorListeners.delete(listener)
+
+  private bump(): void {
+    this.version++
+    this.listeners.forEach((l) => l())
+  }
 }
+
+const rootColors = new RootColorStore()
 
 function useRootColorVersion(): number {
   return useSyncExternalStore(
-    subscribeRootColors,
-    () => rootColorVersion,
-    () => 0,
+    rootColors.subscribe,
+    rootColors.getVersion,
+    () => SERVER_ROOT_COLOR_VERSION,
   )
+}
+
+function followThemeChanges(apply: () => void): () => void {
+  const offRegistry = themeRegistry.onRegistryChange(apply)
+  const offTheme = themeRegistry.onThemeChange(apply)
+  return () => {
+    offRegistry()
+    offTheme()
+  }
 }
 
 export function useEditorTheme(editor: StandaloneEditor | null): void {
@@ -48,83 +74,84 @@ export function useEditorTheme(editor: StandaloneEditor | null): void {
     if (!editor) return
     const apply = () => monacoEditor.setTheme(defineMonacoTheme(theme || 'crowbar-dark'))
     apply()
-    const offRegistry = themeRegistry.onRegistryChange(apply)
-    const offTheme = themeRegistry.onThemeChange(apply)
-    return () => {
-      offRegistry()
-      offTheme()
-    }
+    return followThemeChanges(apply)
   }, [editor, theme, rootColors])
 }
 
-export interface EditorOptionInputs {
-  readOnly: boolean
-  scrollable: boolean
+function useEditorSettingValues() {
+  return useSettingsStore(
+    useShallow((s) => ({
+      baseFontSize: s.settings.fontSize,
+      fontFamily: s.settings.fontFamily,
+      lineHeightSetting: s.settings.editorLineHeight,
+      tabSize: s.settings.tabSize,
+      wordWrap: s.settings.wordWrap,
+      lineNumbers: s.settings.lineNumbers,
+      renderWhitespace: s.settings.renderWhitespace,
+      renderIndentGuides: s.settings.renderIndentGuides,
+      semanticHighlighting: s.settings.semanticHighlighting,
+      highlightOccurrences: s.settings.highlightOccurrences,
+      autoCompletion: s.settings.autoCompletion,
+      parameterHints: s.settings.parameterHints,
+    })),
+  )
+}
+
+type EditorSettingValues = ReturnType<typeof useEditorSettingValues>
+
+interface ResolvedEditorOptions extends EditorOptionInputs {
+  fontSize: number
+  lineHeight: number
+}
+
+function scaledFontSize(baseFontSize: number, zoomLevel: number): number {
+  const scaled = baseFontSize * zoomLevel
+  return IS_MOBILE ? Math.max(MIN_PHONE_FONT_SIZE, scaled) : scaled
+}
+
+function buildEditorOptions(
+  values: EditorSettingValues,
+  resolved: ResolvedEditorOptions,
+): Monaco.editor.IEditorOptions & Monaco.editor.IGlobalEditorOptions {
+  const { readOnly, scrollable, fontSize, lineHeight } = resolved
+  const indentGuides = values.renderIndentGuides
+  const scrollbarVisibility = scrollable ? 'auto' : 'hidden'
+  return {
+    fontFamily: values.fontFamily,
+    fontSize,
+    lineHeight,
+    tabSize: values.tabSize,
+    readOnly,
+    domReadOnly: readOnly,
+    lineNumbers: values.lineNumbers ? 'on' : OFF,
+    renderWhitespace: values.renderWhitespace,
+    wordWrap: values.wordWrap ? 'on' : OFF,
+    guides: { indentation: indentGuides, highlightActiveIndentation: indentGuides },
+    'semanticHighlighting.enabled': values.semanticHighlighting,
+    occurrencesHighlight: values.highlightOccurrences ? 'singleFile' : OFF,
+    quickSuggestions: values.autoCompletion,
+    suggestOnTriggerCharacters: values.autoCompletion,
+    parameterHints: { enabled: values.parameterHints },
+    scrollbar: { vertical: scrollbarVisibility, horizontal: scrollbarVisibility },
+  }
 }
 
 export function useEditorOptions(
   editor: StandaloneEditor | null,
   { readOnly, scrollable }: EditorOptionInputs,
 ): void {
-  const baseFontSize = useSettingsStore((s) => s.settings.fontSize)
-  const fontFamily = useSettingsStore((s) => s.settings.fontFamily)
-  const lineHeightSetting = useSettingsStore((s) => s.settings.editorLineHeight)
-  const tabSize = useSettingsStore((s) => s.settings.tabSize)
-  const wordWrap = useSettingsStore((s) => s.settings.wordWrap)
-  const lineNumbers = useSettingsStore((s) => s.settings.lineNumbers)
-  const renderWhitespace = useSettingsStore((s) => s.settings.renderWhitespace)
-  const renderIndentGuides = useSettingsStore((s) => s.settings.renderIndentGuides)
-  const semanticHighlighting = useSettingsStore((s) => s.settings.semanticHighlighting)
-  const highlightOccurrences = useSettingsStore((s) => s.settings.highlightOccurrences)
-  const autoCompletion = useSettingsStore((s) => s.settings.autoCompletion)
-  const parameterHints = useSettingsStore((s) => s.settings.parameterHints)
+  const values = useEditorSettingValues()
   const zoomLevel = useZoomStore.use.editorZoomLevel()
-
-  const fontSize = IS_MOBILE
-    ? Math.max(MIN_PHONE_FONT_SIZE, baseFontSize * zoomLevel)
-    : baseFontSize * zoomLevel
-  const lineHeight = calculateLineHeight(fontSize, lineHeightSetting)
+  const fontSize = scaledFontSize(values.baseFontSize, zoomLevel)
+  const lineHeight = calculateLineHeight(fontSize, values.lineHeightSetting)
+  const options = useMemo(
+    () => buildEditorOptions(values, { readOnly, scrollable, fontSize, lineHeight }),
+    [values, readOnly, scrollable, fontSize, lineHeight],
+  )
 
   useEffect(() => {
-    if (!editor) return
-    editor.updateOptions({
-      fontFamily,
-      fontSize,
-      lineHeight,
-      tabSize,
-      readOnly,
-      domReadOnly: readOnly,
-      lineNumbers: lineNumbers ? 'on' : 'off',
-      renderWhitespace,
-      wordWrap: wordWrap ? 'on' : 'off',
-      guides: { indentation: renderIndentGuides, highlightActiveIndentation: renderIndentGuides },
-      'semanticHighlighting.enabled': semanticHighlighting,
-      occurrencesHighlight: highlightOccurrences ? 'singleFile' : 'off',
-      quickSuggestions: autoCompletion,
-      suggestOnTriggerCharacters: autoCompletion,
-      parameterHints: { enabled: parameterHints },
-      scrollbar: {
-        vertical: scrollable ? 'auto' : 'hidden',
-        horizontal: scrollable ? 'auto' : 'hidden',
-      },
-    })
-  }, [
-    editor,
-    autoCompletion,
-    fontFamily,
-    fontSize,
-    highlightOccurrences,
-    lineHeight,
-    lineNumbers,
-    parameterHints,
-    readOnly,
-    renderIndentGuides,
-    renderWhitespace,
-    scrollable,
-    semanticHighlighting,
-    tabSize,
-    wordWrap,
-  ])
+    editor?.updateOptions(options)
+  }, [editor, options])
 }
 
 export function useModelOptions(

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import type { NativeModelPicker } from '@/features/window/native-chrome/types/native-model-picker'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'

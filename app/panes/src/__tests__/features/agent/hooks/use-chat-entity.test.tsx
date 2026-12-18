@@ -1,7 +1,7 @@
 import { act, render, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
+import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import { applyEntityFrame } from '@/core/entities/entity-store'
 import {
   limitResetsAt,
@@ -76,9 +76,19 @@ describe('useChatTelemetry', () => {
 })
 
 describe('limitResetsAt', () => {
-  it('is undefined when the provider reports no windows', () => {
-    expect(limitResetsAt(null)).toBeUndefined()
-    expect(limitResetsAt(telemetry(10))).toBeUndefined()
+  it.each([
+    ['is undefined when there is no telemetry', null],
+    ['is undefined when the provider reports no windows', telemetry(10)],
+    [
+      'ignores a window the provider gave no reset for',
+      {
+        observedAt: '2026-08-24T12:00:00Z',
+        source: 'callback' as const,
+        rateLimits: [{ id: 'five_hour', usedPercent: 99 }],
+      },
+    ],
+  ])('%s', (_name, report) => {
+    expect(limitResetsAt(report)).toBeUndefined()
   })
 
   it('names the most-consumed window, not the earliest one', () => {
@@ -91,15 +101,5 @@ describe('limitResetsAt', () => {
       ],
     })
     expect(resets).toBe('2026-08-31T00:00:00Z')
-  })
-
-  it('ignores a window the provider gave no reset for', () => {
-    expect(
-      limitResetsAt({
-        observedAt: '2026-08-24T12:00:00Z',
-        source: 'callback',
-        rateLimits: [{ id: 'five_hour', usedPercent: 99 }],
-      }),
-    ).toBeUndefined()
   })
 })

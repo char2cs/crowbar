@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useOlderTurns } from '@/features/agent/hooks/use-older-turns'
 import { loadOlder } from '@/features/agent/stores/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { emptyFeed } from '@/features/agent/stores/lib/fold-rows'
+import { emptyFeed } from '@/features/agent/stores/lib/feed-fold'
 
 vi.mock('@/features/agent/stores/chat-feed', () => ({ loadOlder: vi.fn() }))
 
@@ -23,9 +23,12 @@ beforeEach(() => {
 })
 
 describe('useOlderTurns', () => {
-  it('loads nothing when mounted at the bottom of a feed that can scroll', () => {
-    const el = scroller(3600)
-    renderHook(() => useOlderTurns('chat-1', el, () => {}))
+  it.each([
+    ['when mounted at the bottom of a feed that can scroll', 40, 3600],
+    ['when the feed holds the chat from its start', 0, 0],
+  ])('loads nothing %s', (_name, from, scrollTop) => {
+    holding(from)
+    renderHook(() => useOlderTurns('chat-1', scroller(scrollTop), () => {}))
     expect(loadOlder).not.toHaveBeenCalled()
   })
 
@@ -44,12 +47,6 @@ describe('useOlderTurns', () => {
     const el = scroller(0, 300)
     renderHook(() => useOlderTurns('chat-1', el, () => {}))
     expect(loadOlder).toHaveBeenCalledTimes(1)
-  })
-
-  it('asks for nothing when the feed holds the chat from its start', () => {
-    holding(0)
-    renderHook(() => useOlderTurns('chat-1', scroller(0), () => {}))
-    expect(loadOlder).not.toHaveBeenCalled()
   })
 
   it('keeps the reader in place when older rows land above them', () => {

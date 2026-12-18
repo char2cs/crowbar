@@ -1,18 +1,15 @@
 import { afterEach } from 'vitest'
+import { releaseOutboxHolds } from '@/__tests__/__fixtures__/agent-chat'
 import { openHomeChat } from '@/components/layout/open-actions'
 import type { NavigateFn } from '@/components/layout/navigate-fn'
 import { startThread } from '@/components/layout/thread-create'
 import type { DraftPrompt } from '@/components/layout/draft-prompt'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
-import { forgetOutbox } from '@/features/agent/stores/chat-outbox'
-import { chatStore } from '@/features/agent/stores/chat-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
 export const FIRST_PROMPT: DraftPrompt = { text: 'hello', provider: '', model: '', effort: '' }
 
-afterEach(() => {
-  for (const chatId of Object.keys(chatStore.getState().outbox)) forgetOutbox(chatId)
-})
+afterEach(releaseOutboxHolds)
 
 export function draftPaneId(): string | undefined {
   return Object.values(windowPaneStore.getState().panes).find((p) => isDraftChatId(p.chatId))?.id

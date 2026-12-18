@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StateStack } from 'shiki/textmate'
-import type { ShikiGrammar } from '@/features/editor/lib/shiki-grammars'
+import type { ShikiGrammar } from '@/features/editor/lib/shiki-grammar'
 
 const grammars = vi.hoisted(() => new Map<string, ShikiGrammar>())
 

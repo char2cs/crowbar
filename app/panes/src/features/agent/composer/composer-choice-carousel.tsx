@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ComposerChoice } from '@/features/agent/composer/composer-choice'
-import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
+import type { AskItem } from '@/features/agent/stores/lib/ask-item'
 
 interface ComposerChoiceCarouselProps {
   asks: AskItem[]

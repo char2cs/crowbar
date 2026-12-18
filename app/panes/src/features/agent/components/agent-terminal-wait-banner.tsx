@@ -1,9 +1,7 @@
 import { TerminalIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import {
-  TERMINAL_WAIT_TRUST,
-  type AgentTerminalAnswer,
-} from '@/features/agent/api/agent-chat-reads'
+import { TERMINAL_WAIT_TRUST } from '@/features/agent/api/agent-chat-reads'
+import type { AgentTerminalAnswer } from '@/features/agent/api/agent-terminal-answer'
 
 interface AgentTerminalWaitBannerProps {
   kind: string

@@ -1,35 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { madeWorkers } from '@/__tests__/__mocks__/monaco-workers/made-workers'
 import '@/features/editor/monaco/monaco-environment'
 
-class RecordingWorker {
-  constructor(readonly scriptUrl: string | URL) {}
-}
-
-function workerFor(label: string): RecordingWorker {
-  return window.MonacoEnvironment?.getWorker('id', label) as unknown as RecordingWorker
-}
-
 describe('MonacoEnvironment', () => {
-  beforeEach(() => {
-    vi.stubGlobal('Worker', RecordingWorker)
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it.each([
+    ['json', 'json'],
+    ['css', 'css'],
     ['scss', 'css'],
     ['less', 'css'],
+    ['html', 'html'],
     ['handlebars', 'html'],
     ['razor', 'html'],
-    ['json', 'json'],
     ['typescript', 'editor'],
-  ])('routes the %s label to the %s worker', (label, worker) => {
-    expect(String(workerFor(label).scriptUrl)).toContain(worker)
-  })
-
-  it('shares one worker script across labels of the same language', () => {
-    expect(String(workerFor('css').scriptUrl)).toBe(String(workerFor('less').scriptUrl))
+    ['', 'editor'],
+  ])('label %j starts the %s worker', (label, worker) => {
+    madeWorkers.length = 0
+    window.MonacoEnvironment?.getWorker('id', label)
+    expect(madeWorkers).toEqual([worker])
   })
 })

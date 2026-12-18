@@ -47,6 +47,37 @@ type InsertBlockOptions = {
   upsert?: boolean
 }
 
+const insertBlockquote = (
+  editor: PlateEditor,
+  path: Path,
+  current: { empty: boolean; same: boolean },
+) => {
+  const insertPath = PathApi.next(path)
+  const replacesCurrent = current.empty && !current.same
+
+  editor.tf.insertNodes(createBlockquote(editor), { at: insertPath })
+  if (replacesCurrent) editor.tf.removeNodes({ at: path })
+  selectBlockquoteStart(editor, replacesCurrent ? path : insertPath)
+}
+
+const insertPlainOrMapped = (editor: PlateEditor, type: string, path: Path) => {
+  if (type in insertBlockMap) return insertBlockMap[type](editor, type)
+  editor.tf.insertNodes(editor.api.create.block({ type }), {
+    at: PathApi.next(path),
+    select: true,
+  })
+}
+
+const insertAfterBlock = (editor: PlateEditor, type: string, entry: NodeEntry<TElement>) => {
+  const [currentNode, path] = entry
+  const empty = editor.api.isEmpty(currentNode)
+  const same = type === getBlockType(currentNode)
+
+  if (type === KEYS.blockquote) return insertBlockquote(editor, path, { empty, same })
+  insertPlainOrMapped(editor, type, path)
+  if (!same) editor.tf.removeNodes({ previousEmptyBlock: true })
+}
+
 export const insertBlock = (
   editor: PlateEditor,
   type: string,
@@ -56,44 +87,13 @@ export const insertBlock = (
 
   editor.tf.withoutNormalizing(() => {
     const block = editor.api.block()
-
     if (!block) return
 
-    const [currentNode, path] = block
-    const isCurrentBlockEmpty = editor.api.isEmpty(currentNode)
-    const currentBlockType = getBlockType(currentNode)
+    const alreadyEmptyOfType =
+      upsert && editor.api.isEmpty(block[0]) && type === getBlockType(block[0])
+    if (alreadyEmptyOfType) return
 
-    const isSameBlockType = type === currentBlockType
-
-    if (upsert && isCurrentBlockEmpty && isSameBlockType) {
-      return
-    }
-
-    if (type === KEYS.blockquote) {
-      const insertPath = PathApi.next(path)
-
-      editor.tf.insertNodes(createBlockquote(editor), { at: insertPath })
-
-      if (!isSameBlockType && isCurrentBlockEmpty) {
-        editor.tf.removeNodes({ at: path })
-      }
-
-      selectBlockquoteStart(editor, isCurrentBlockEmpty && !isSameBlockType ? path : insertPath)
-
-      return
-    }
-    if (type in insertBlockMap) {
-      insertBlockMap[type](editor, type)
-    } else {
-      editor.tf.insertNodes(editor.api.create.block({ type }), {
-        at: PathApi.next(path),
-        select: true,
-      })
-    }
-
-    if (!isSameBlockType) {
-      editor.tf.removeNodes({ previousEmptyBlock: true })
-    }
+    insertAfterBlock(editor, type, block)
   })
 }
 
@@ -119,65 +119,39 @@ const setBlockMap: Record<
   [KEYS.codeBlock]: (editor) => toggleCodeBlock(editor),
 }
 
+const setBlockquote = (editor: PlateEditor, at: Path | undefined) => {
+  const target = at ?? editor.selection
+  const alreadyQuoted = !target || editor.api.some({ at: target, match: { type: KEYS.blockquote } })
+  if (alreadyQuoted) return
+
+  editor.tf.toggleBlock(KEYS.blockquote, { ...(at ? { at } : {}), wrap: true })
+}
+
+const setEntryType = (editor: PlateEditor, type: string, entry: NodeEntry<TElement>) => {
+  const [node, path] = entry
+
+  if (node[KEYS.listType]) editor.tf.unsetNodes([KEYS.listType, 'indent'], { at: path })
+  if (type in setBlockMap) return setBlockMap[type](editor, type, entry)
+  if (node.type !== type) editor.tf.setNodes({ type }, { at: path })
+}
+
+const setEntries = (editor: PlateEditor, type: string, at: Path | undefined) => {
+  const entry = at ? editor.api.node<TElement>(at) : undefined
+  const entries = entry ? [entry] : editor.api.blocks({ mode: 'lowest' })
+  entries.forEach((e) => setEntryType(editor, type, e))
+}
+
 export const setBlockType = (editor: PlateEditor, type: string, { at }: { at?: Path } = {}) => {
   editor.tf.withoutNormalizing(() => {
-    if (type === KEYS.blockquote) {
-      const target = at ?? editor.selection
-
-      if (!target || editor.api.some({ at: target, match: { type } })) {
-        return
-      }
-
-      editor.tf.toggleBlock(type, {
-        ...(at ? { at } : {}),
-        wrap: true,
-      })
-
-      return
-    }
-
-    const setEntry = (entry: NodeEntry<TElement>) => {
-      const [node, path] = entry
-
-      if (node[KEYS.listType]) {
-        editor.tf.unsetNodes([KEYS.listType, 'indent'], { at: path })
-      }
-      if (type in setBlockMap) {
-        return setBlockMap[type](editor, type, entry)
-      }
-      if (node.type !== type) {
-        editor.tf.setNodes({ type }, { at: path })
-      }
-    }
-
-    if (at) {
-      const entry = editor.api.node<TElement>(at)
-
-      if (entry) {
-        setEntry(entry)
-
-        return
-      }
-    }
-
-    const entries = editor.api.blocks({ mode: 'lowest' })
-
-    entries.forEach((entry) => {
-      setEntry(entry)
-    })
+    if (type === KEYS.blockquote) return setBlockquote(editor, at)
+    setEntries(editor, type, at)
   })
 }
 
-const getBlockType = (block: TElement) => {
-  if (block[KEYS.listType]) {
-    if (block[KEYS.listType] === KEYS.ol) {
-      return KEYS.ol
-    }
-    if (block[KEYS.listType] === KEYS.listTodo) {
-      return KEYS.listTodo
-    }
-    return KEYS.ul
-  }
+const LIST_TYPES = [KEYS.ol, KEYS.listTodo] as const
 
-  return block.type
+const getBlockType = (block: TElement) => {
+  const listType = block[KEYS.listType]
+  if (!listType) return block.type
+  return LIST_TYPES.find((type) => type === listType) ?? KEYS.ul
 }

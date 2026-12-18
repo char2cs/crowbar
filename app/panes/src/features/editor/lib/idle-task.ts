@@ -1,44 +1,43 @@
-export interface IdleTaskHandle {
+const DEFAULT_IDLE_TIMEOUT_MS = 200
+
+interface IdleTaskHandle {
   cancel: () => void
 }
 
-export interface ScheduleIdleOptions {
-  timeout?: number
+function guarded(task: () => void, isCancelled: () => boolean): () => void {
+  return () => {
+    if (!isCancelled()) task()
+  }
+}
+
+function cancellable(release: () => void): { handle: IdleTaskHandle; isCancelled: () => boolean } {
+  let cancelled = false
+  const handle = {
+    cancel: () => {
+      if (cancelled) return
+      cancelled = true
+      release()
+    },
+  }
+  return { handle, isCancelled: () => cancelled }
 }
 
 export function scheduleIdleTask(
   task: () => void,
-  options: ScheduleIdleOptions = {},
+  options: { timeout?: number } = {},
 ): IdleTaskHandle {
-  const timeout = options.timeout ?? 200
-  let cancelled = false
+  const timeout = options.timeout ?? DEFAULT_IDLE_TIMEOUT_MS
+  let release = (): void => {}
+  const { handle, isCancelled } = cancellable(() => release())
+  const run = guarded(task, isCancelled)
 
   if (typeof requestIdleCallback === 'function') {
-    const id = requestIdleCallback(
-      () => {
-        if (cancelled) return
-        task()
-      },
-      { timeout },
-    )
-    return {
-      cancel: () => {
-        if (cancelled) return
-        cancelled = true
-        cancelIdleCallback(id)
-      },
-    }
+    const id = requestIdleCallback(run, { timeout })
+    release = () => cancelIdleCallback(id)
+    return handle
   }
 
-  const id = setTimeout(() => {
-    if (cancelled) return
-    task()
-  }, 0)
-  return {
-    cancel: () => {
-      if (cancelled) return
-      cancelled = true
-      clearTimeout(id)
-    },
-  }
+  const id = setTimeout(run, 0)
+  release = () => clearTimeout(id)
+  return handle
 }

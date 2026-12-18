@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import { PermissionLevelChip } from '@/features/agent/composer/permission-level-switcher'
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { toast } from '@/features/window/stores/toast-store'

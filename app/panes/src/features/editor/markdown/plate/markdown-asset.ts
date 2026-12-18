@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
-import { readDocument, type DocumentRef } from '@/lib/api/documents'
+import { readDocument } from '@/lib/api/documents'
+import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
 import { siblingRef } from '@/features/editor/documents/document-ref'
 import {
   isImagePath,
@@ -7,10 +8,6 @@ import {
   mimeForPath,
   toDataUrl,
 } from '@/features/editor/lib/asset-data-url'
-
-export type MarkdownAssetInfo =
-  | { doc: DocumentRef }
-  | { wsId: string; resolve: (src: string, signal?: AbortSignal) => Promise<string | null> }
 
 export const MarkdownAssetContext = createContext<MarkdownAssetInfo | null>(null)
 
@@ -23,7 +20,8 @@ export async function loadLocalImage(
   src: string,
   signal?: AbortSignal,
 ): Promise<string | null> {
-  if (!asset || !src || isSelfLoading(src)) return null
+  if (!asset || !src) return null
+  if (isSelfLoading(src)) return null
   if ('resolve' in asset) return asset.resolve(src, signal)
   const ref = siblingRef(asset.doc, src)
   const mime = mimeForPath(ref.path)
