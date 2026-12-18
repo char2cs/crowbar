@@ -14,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
@@ -258,7 +260,7 @@ func TestDiffRunsOverRealRepository(t *testing.T) {
 	if len(files) != 1 {
 		t.Fatalf("files = %+v", files)
 	}
-	want := diff.Summary{Path: "a.txt", Status: files[0].Status, Additions: 1}
+	want := summary.Summary{Path: "a.txt", Status: files[0].Status, Additions: 1}
 	if files[0] != want {
 		t.Fatalf("files = %+v, want %+v", files, want)
 	}
@@ -326,7 +328,7 @@ func TestOneRunnerSatisfiesEveryGitDependency(t *testing.T) {
 	git := wire.NewGit(&scriptedRunner{})
 	var (
 		_ status.Git = git
-		_ diff.Git   = git
+		_ port.Git   = git
 		_ side.Git   = git
 		_ search.Git = git
 		_ merge.Git  = git

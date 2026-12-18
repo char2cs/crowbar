@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
 type outlineCase struct {
 	name  string
 	setup func(repo *fake.Repo)
-	want  []diff.FileOutline
+	want  []scan.FileOutline
 }
 
 func (tc outlineCase) run(t *testing.T) {
@@ -32,31 +33,31 @@ func TestOutline(t *testing.T) {
 		{
 			name:  "modified file",
 			setup: func(repo *fake.Repo) { repo.Write("a.txt", "a\nb\n") },
-			want: []diff.FileOutline{{
-				Path: "a.txt", Hunks: []diff.HunkShape{{OldStart: 1, OldLines: 1, NewStart: 1, NewLines: 2}},
+			want: []scan.FileOutline{{
+				Path: "a.txt", Hunks: []scan.HunkShape{{OldStart: 1, OldLines: 1, NewStart: 1, NewLines: 2}},
 			}},
 		},
 		{
 			name:  "committed new file",
 			setup: func(repo *fake.Repo) { commitFile(repo, "b.txt", "1\n2\n3\n") },
-			want: []diff.FileOutline{{
-				Path: "b.txt", Hunks: []diff.HunkShape{{NewStart: 1, NewLines: 3}},
+			want: []scan.FileOutline{{
+				Path: "b.txt", Hunks: []scan.HunkShape{{NewStart: 1, NewLines: 3}},
 			}},
 		},
 		{
 			name:  "binary file",
 			setup: func(repo *fake.Repo) { commitFile(repo, "img.bin", "\x00\x01") },
-			want:  []diff.FileOutline{{Path: "img.bin", Hunks: []diff.HunkShape{}, IsBinary: true}},
+			want:  []scan.FileOutline{{Path: "img.bin", Hunks: []scan.HunkShape{}, IsBinary: true}},
 		},
 		{
 			name:  "pure rename",
 			setup: func(repo *fake.Repo) { repo.Git("mv", "a.txt", "b.txt") },
-			want:  []diff.FileOutline{{Path: "b.txt", OldPath: "a.txt", Hunks: []diff.HunkShape{}}},
+			want:  []scan.FileOutline{{Path: "b.txt", OldPath: "a.txt", Hunks: []scan.HunkShape{}}},
 		},
 		{
 			name:  "untracked files are not part of the diff",
 			setup: func(repo *fake.Repo) { repo.Write("new.txt", "n\n") },
-			want:  []diff.FileOutline{},
+			want:  []scan.FileOutline{},
 		},
 	}
 	for _, tc := range cases {
@@ -73,7 +74,7 @@ func TestRangeOutlineReadsTheCommittedRange(t *testing.T) {
 	if err != nil {
 		t.Fatalf("range outline: %v", err)
 	}
-	want := []diff.FileOutline{{Path: "b.txt", Hunks: []diff.HunkShape{{NewStart: 1, NewLines: 1}}}}
+	want := []scan.FileOutline{{Path: "b.txt", Hunks: []scan.HunkShape{{NewStart: 1, NewLines: 1}}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("range outline = %+v, want %+v", got, want)
 	}

@@ -2,22 +2,28 @@ package diff
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	diffcache "github.com/char2cs/crowbar/extensions/git/internal/diff/cache"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
+	difftree "github.com/char2cs/crowbar/extensions/git/internal/diff/tree"
 )
 
 func (r *Reader) Files(
 	dir string,
 	ref string,
 ) (
-	files []Summary,
+	files []summary.Summary,
 	err error,
 ) {
-	if err = checkRef(ref); err != nil {
+	if err = arg.CheckRef(ref); err != nil {
 		return nil, err
 	}
-	tree, treeErr := readWorkingTree(r.git, dir)
+	tree, treeErr := difftree.ReadWorkingTree(r.git, dir)
 	if treeErr != nil {
 		return r.summarize(dir, ref, nil)
 	}
@@ -25,17 +31,17 @@ func (r *Reader) Files(
 	if err != nil {
 		return nil, err
 	}
-	return tree.merge(files), nil
+	return tree.Merge(files), nil
 }
 
 func (r *Reader) RangeFiles(
 	dir string,
 	ref string,
 ) (
-	files []Summary,
+	files []summary.Summary,
 	err error,
 ) {
-	if err = checkRef(ref); err != nil {
+	if err = arg.CheckRef(ref); err != nil {
 		return nil, err
 	}
 	return r.summarize(dir, ref, nil)
@@ -44,26 +50,26 @@ func (r *Reader) RangeFiles(
 func (r *Reader) summarize(
 	dir string,
 	ref string,
-	tree *workingTree,
+	tree *difftree.WorkingTree,
 ) (
-	entries []Summary,
+	entries []summary.Summary,
 	err error,
 ) {
-	out, err := r.git.Run(dir, diffOp, nameStatusFlag, renameFlag, nulFlag, ref, pathsFollow)
+	out, err := r.git.Run(dir, arg.DiffOp, arg.NameStatusFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow)
 	if err != nil {
 		return nil, fmt.Errorf("diff: list changed files: %w", err)
 	}
 	if err = cli.RequireSuccess("diff: file summary name-status", out); err != nil {
 		return nil, err
 	}
-	entries = parseNameStatus(out.Stdout)
+	entries = difftree.ParseNameStatus(out.Stdout)
 	counts, err := r.countLines(dir, ref, entries, tree)
 	if err != nil {
 		return nil, err
 	}
 	for i := range entries {
 		if found, ok := counts[entries[i].Path]; ok {
-			entries[i].Additions, entries[i].Deletions = found.additions, found.deletions
+			entries[i].Additions, entries[i].Deletions = found.Additions, found.Deletions
 		}
 	}
 	return entries, nil
@@ -72,40 +78,40 @@ func (r *Reader) summarize(
 func (r *Reader) countLines(
 	dir string,
 	ref string,
-	entries []Summary,
-	tree *workingTree,
+	entries []summary.Summary,
+	tree *difftree.WorkingTree,
 ) (
-	counts map[string]count,
+	counts map[string]summary.Count,
 	err error,
 ) {
 	head, cacheable := r.cacheableHead(dir, ref, tree)
 	if !cacheable {
-		return r.numstat(dir, diffOp, numstatFlag, renameFlag, nulFlag, ref, pathsFollow)
+		return r.numstat(dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow)
 	}
-	committed, err := r.counts.get(cacheKey{dir: dir, ref: ref, head: head}, r.treeCounts)
+	committed, err := r.counts.Get(diffcache.CacheKey{Dir: dir, Ref: ref, Head: head}, r.treeCounts)
 	if err != nil {
 		return nil, err
 	}
-	stale := staleEntries(entries, tree.dirty(), committed)
+	stale := difftree.StaleEntries(entries, tree.Dirty(), committed)
 	fresh, err := r.pathspecCounts(dir, ref, stale)
 	if err != nil {
 		return nil, err
 	}
-	return mergeCounts(entries, committed, stale, fresh), nil
+	return difftree.MergeCounts(entries, committed, stale, fresh), nil
 }
 
-func (r *Reader) treeCounts(key cacheKey) (
-	counts map[string]count,
+func (r *Reader) treeCounts(key diffcache.CacheKey) (
+	counts map[string]summary.Count,
 	err error,
 ) {
-	return r.numstat(key.dir, diffOp, numstatFlag, renameFlag, nulFlag, key.ref, key.head, pathsFollow)
+	return r.numstat(key.Dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, key.Ref, key.Head, arg.PathsFollow)
 }
 
 func (r *Reader) numstat(
 	dir string,
 	args ...string,
 ) (
-	counts map[string]count,
+	counts map[string]summary.Count,
 	err error,
 ) {
 	out, err := r.git.Run(dir, args...)
@@ -115,31 +121,102 @@ func (r *Reader) numstat(
 	if err = cli.RequireSuccess("diff: file summary numstat", out); err != nil {
 		return nil, err
 	}
-	return parseNumstat(out.Stdout), nil
+	return difftree.ParseNumstat(out.Stdout), nil
 }
 
 func (r *Reader) cacheableHead(
 	dir string,
 	ref string,
-	tree *workingTree,
+	tree *difftree.WorkingTree,
 ) (
 	head string,
 	ok bool,
 ) {
-	if tree == nil || strings.Contains(ref, rangeMarker) {
+	if tree == nil || strings.Contains(ref, arg.RangeMarker) {
 		return "", false
 	}
-	return r.head(dir)
+	return r.Head(dir)
 }
 
-func (r *Reader) head(dir string) (
+func (r *Reader) Head(dir string) (
 	head string,
 	ok bool,
 ) {
-	out, err := r.git.Run(dir, revParseOp, headRevision)
+	out, err := r.git.Run(dir, arg.RevParseOp, arg.HeadRevision)
 	if err != nil || out.ExitCode != 0 {
 		return "", false
 	}
 	head = strings.TrimSpace(out.Stdout)
 	return head, head != ""
+}
+
+const (
+	pathspecChunkBytes = 96 * 1024
+	pathspecSeparator  = 1
+	firstGroup         = 1
+)
+
+func (r *Reader) pathspecCounts(
+	dir string,
+	ref string,
+	stale []summary.Summary,
+) (
+	counts map[string]summary.Count,
+	err error,
+) {
+	counts = make(map[string]summary.Count, len(stale))
+	for _, chunk := range chunkPathspecs(stale) {
+		args := append([]string{arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow}, chunk...)
+		out, runErr := r.git.Run(dir, args...)
+		if runErr != nil {
+			return nil, fmt.Errorf("diff: dirty numstat: %w", runErr)
+		}
+		if err = cli.RequireSuccess("diff: dirty numstat", out); err != nil {
+			return nil, err
+		}
+		maps.Copy(counts, difftree.ParseNumstat(out.Stdout))
+	}
+	return counts, nil
+}
+
+func chunkPathspecs(stale []summary.Summary) (chunks [][]string) {
+	groups := make([][]string, len(stale))
+	for i, entry := range stale {
+		groups[i] = entryPathspecs(entry)
+	}
+	for len(groups) > 0 {
+		take := chunkLength(groups)
+		chunks = append(chunks, slices.Concat(groups[:take]...))
+		groups = groups[take:]
+	}
+	return chunks
+}
+
+func chunkLength(groups [][]string) int {
+	used := 0
+	overflowAt := slices.IndexFunc(groups, func(group []string) bool {
+		used += pathspecsSize(group)
+		return used > pathspecChunkBytes
+	})
+	switch {
+	case overflowAt < 0:
+		return len(groups)
+	case overflowAt == 0:
+		return firstGroup
+	}
+	return overflowAt
+}
+
+func entryPathspecs(entry summary.Summary) []string {
+	if entry.OldPath == "" {
+		return []string{arg.LiteralPathspec + entry.Path}
+	}
+	return []string{arg.LiteralPathspec + entry.Path, arg.LiteralPathspec + entry.OldPath}
+}
+
+func pathspecsSize(specs []string) (size int) {
+	for _, spec := range specs {
+		size += len(spec) + pathspecSeparator
+	}
+	return size
 }

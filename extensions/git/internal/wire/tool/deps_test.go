@@ -8,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
@@ -102,8 +103,8 @@ func (m *sequentialMinter) Mint() string {
 }
 
 type scriptedDiff struct {
-	files   []diff.Summary
-	outline []diff.FileOutline
+	files   []summary.Summary
+	outline []scan.FileOutline
 	err     error
 	dirs    []string
 	refs    []string
@@ -113,7 +114,7 @@ func (d *scriptedDiff) Files(
 	dir string,
 	ref string,
 ) (
-	files []diff.Summary,
+	files []summary.Summary,
 	err error,
 ) {
 	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
@@ -124,7 +125,7 @@ func (d *scriptedDiff) Outline(
 	dir string,
 	ref string,
 ) (
-	files []diff.FileOutline,
+	files []scan.FileOutline,
 	err error,
 ) {
 	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
@@ -222,8 +223,8 @@ func (r *rig) call(
 }
 
 func (r *rig) withChangedFile() {
-	r.diff.files = []diff.Summary{{Path: "a.go", Status: "M", Additions: 4, Deletions: 1}}
-	r.diff.outline = []diff.FileOutline{{Path: "a.go", Hunks: []diff.HunkShape{{NewStart: 1, NewLines: 5}}}}
+	r.diff.files = []summary.Summary{{Path: "a.go", Status: "M", Additions: 4, Deletions: 1}}
+	r.diff.outline = []scan.FileOutline{{Path: "a.go", Hunks: []scan.HunkShape{{NewStart: 1, NewLines: 5}}}}
 }
 
 type flowStep struct {

@@ -3,7 +3,7 @@ package search
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -11,10 +11,10 @@ const ActionSearch = "git.review-search"
 
 type actions struct {
 	reader *Reader
-	refs   diff.Refs
+	refs   arg.Refs
 }
 
-func (r *Reader) Actions(refs diff.Refs) map[string]guest.ActionFunc {
+func (r *Reader) Actions(refs arg.Refs) map[string]guest.ActionFunc {
 	routes := &actions{reader: r, refs: refs}
 	return map[string]guest.ActionFunc{ActionSearch: routes.search}
 }
@@ -30,7 +30,7 @@ func (a *actions) search(
 	if err = guest.DecodeValues(call, values, &req); err != nil {
 		return guest.ActionResult{}, err
 	}
-	ref, err := diff.Resolve(a.refs, call, req.Commit)
+	ref, err := arg.Resolve(a.refs, call, req.Commit)
 	if err != nil {
 		return guest.ActionResult{}, guestError(err)
 	}
@@ -51,5 +51,5 @@ func guestError(err error) error {
 	if errors.As(err, &invalid) {
 		return guest.Invalid(err.Error())
 	}
-	return diff.GuestError(err)
+	return arg.GuestError(err)
 }

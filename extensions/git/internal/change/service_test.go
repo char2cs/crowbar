@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/payload"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	diffsummary "github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
@@ -30,7 +30,7 @@ type world struct {
 	parents   map[string]folder.Folder
 	snap      status.Snapshot
 	point     status.ForkPoint
-	summaries []diff.Summary
+	summaries []diffsummary.Summary
 	threads   []review.Thread
 	strategy  lock.Strategy
 	pull      *forge.PRInfo
@@ -117,7 +117,7 @@ func (w *world) Files(
 	_ string,
 	ref string,
 ) (
-	files []diff.Summary,
+	files []diffsummary.Summary,
 	err error,
 ) {
 	w.diffRefs = append(w.diffRefs, ref)
@@ -179,32 +179,32 @@ func TestReadBasesTheForkPointOnTheOwnedParentBranch(t *testing.T) {
 func TestFilesCarryTheReviewsStatusCountsAndSignature(t *testing.T) {
 	cases := []struct {
 		name    string
-		summary diff.Summary
+		summary diffsummary.Summary
 		want    payload.File
 	}{
 		{
 			name:    "added",
-			summary: diff.Summary{Path: "a", Status: diff.StatusAdded, Additions: 18},
+			summary: diffsummary.Summary{Path: "a", Status: diffsummary.StatusAdded, Additions: 18},
 			want:    payload.File{Path: "a", Status: "added", Added: 18, Signature: "A||18|0"},
 		},
 		{
 			name:    "untracked reads as added",
-			summary: diff.Summary{Path: "a", Status: diff.StatusUntracked, Additions: 3},
+			summary: diffsummary.Summary{Path: "a", Status: diffsummary.StatusUntracked, Additions: 3},
 			want:    payload.File{Path: "a", Status: "added", Added: 3, Signature: "A||3|0"},
 		},
 		{
 			name:    "deleted",
-			summary: diff.Summary{Path: "a", Status: diff.StatusDeleted, Deletions: 9},
+			summary: diffsummary.Summary{Path: "a", Status: diffsummary.StatusDeleted, Deletions: 9},
 			want:    payload.File{Path: "a", Status: "deleted", Deleted: 9, Signature: "D||0|9"},
 		},
 		{
 			name:    "renamed",
-			summary: diff.Summary{Path: "n", OldPath: "o", Status: diff.StatusRenamed, Additions: 1, Deletions: 1},
+			summary: diffsummary.Summary{Path: "n", OldPath: "o", Status: diffsummary.StatusRenamed, Additions: 1, Deletions: 1},
 			want:    payload.File{Path: "n", Status: "renamed", Added: 1, Deleted: 1, Signature: "R|o|1|1"},
 		},
 		{
 			name:    "binary",
-			summary: diff.Summary{Path: "logo.png", Status: diff.StatusModified, Additions: -1, Deletions: -1},
+			summary: diffsummary.Summary{Path: "logo.png", Status: diffsummary.StatusModified, Additions: -1, Deletions: -1},
 			want:    payload.File{Path: "logo.png", Status: "modified", Signature: "M||-1|-1"},
 		},
 	}
@@ -215,12 +215,12 @@ func TestFilesCarryTheReviewsStatusCountsAndSignature(t *testing.T) {
 
 func requireFile(
 	t *testing.T,
-	summary diff.Summary,
+	summary diffsummary.Summary,
 	want payload.File,
 ) {
 	t.Helper()
 	w := newWorld()
-	w.summaries = []diff.Summary{summary}
+	w.summaries = []diffsummary.Summary{summary}
 	files := read(t, w, childKey).Files
 	if !reflect.DeepEqual(files, []payload.File{want}) {
 		t.Fatalf("files = %+v, want %+v", files, want)
@@ -229,10 +229,10 @@ func requireFile(
 
 func TestUncommittedListsTheUncommittedPathsInOrder(t *testing.T) {
 	w := newWorld()
-	w.summaries = []diff.Summary{
-		{Path: "a", Status: diff.StatusModified, Uncommitted: true},
-		{Path: "b", Status: diff.StatusModified},
-		{Path: "c", Status: diff.StatusUntracked, Uncommitted: true},
+	w.summaries = []diffsummary.Summary{
+		{Path: "a", Status: diffsummary.StatusModified, Uncommitted: true},
+		{Path: "b", Status: diffsummary.StatusModified},
+		{Path: "c", Status: diffsummary.StatusUntracked, Uncommitted: true},
 	}
 	if got := read(t, w, childKey).Merge.Uncommitted; !reflect.DeepEqual(got, []string{"a", "c"}) {
 		t.Fatalf("uncommitted = %v", got)
@@ -241,7 +241,7 @@ func TestUncommittedListsTheUncommittedPathsInOrder(t *testing.T) {
 
 type blockedCase struct {
 	name      string
-	summaries []diff.Summary
+	summaries []diffsummary.Summary
 	threads   []review.Thread
 	conflict  bool
 	locked    bool
@@ -250,10 +250,10 @@ type blockedCase struct {
 }
 
 func TestBlockedReasonFollowsDevelopsPriority(t *testing.T) {
-	changed := []diff.Summary{{Path: "a", Status: diff.StatusModified}}
-	dirty := []diff.Summary{
-		{Path: "a", Status: diff.StatusModified, Uncommitted: true},
-		{Path: "b", Status: diff.StatusModified, Uncommitted: true},
+	changed := []diffsummary.Summary{{Path: "a", Status: diffsummary.StatusModified}}
+	dirty := []diffsummary.Summary{
+		{Path: "a", Status: diffsummary.StatusModified, Uncommitted: true},
+		{Path: "b", Status: diffsummary.StatusModified, Uncommitted: true},
 	}
 	open := []review.Thread{{ID: "1", FilePath: "a", Status: review.StatusOpen}}
 	cases := []blockedCase{

@@ -1,20 +1,23 @@
 package tool
 
-import "github.com/char2cs/crowbar/extensions/git/internal/diff"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
+)
 
 type Diff interface {
 	Files(
 		dir string,
 		ref string,
 	) (
-		files []diff.Summary,
+		files []summary.Summary,
 		err error,
 	)
 	Outline(
 		dir string,
 		ref string,
 	) (
-		files []diff.FileOutline,
+		files []scan.FileOutline,
 		err error,
 	)
 }

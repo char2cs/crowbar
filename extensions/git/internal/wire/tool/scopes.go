@@ -3,7 +3,9 @@ package tool
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
@@ -18,7 +20,7 @@ const (
 
 type scopes struct {
 	diff Diff
-	refs diff.Refs
+	refs arg.Refs
 }
 
 func (s scopes) Scope(owner string) (
@@ -58,7 +60,7 @@ func checkoutOf(owner string) (
 	return "", guest.Invalid(fmt.Sprintf(notCheckout, owner))
 }
 
-func scopeFiles(files []diff.Summary) (
+func scopeFiles(files []summary.Summary) (
 	out []tool.ScopeFile,
 ) {
 	out = make([]tool.ScopeFile, 0, len(files))
@@ -74,7 +76,7 @@ func scopeFiles(files []diff.Summary) (
 	return out
 }
 
-func scopeOutline(files []diff.FileOutline) (
+func scopeOutline(files []scan.FileOutline) (
 	out []tool.FileOutline,
 ) {
 	out = make([]tool.FileOutline, 0, len(files))

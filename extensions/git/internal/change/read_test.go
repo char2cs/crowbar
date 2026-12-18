@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
@@ -37,9 +37,9 @@ func text(value *string) string {
 func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 	w := newWorld()
 	w.strategy = lock.StrategySquash
-	w.summaries = []diff.Summary{
-		{Path: "a.ts", Status: diff.StatusModified, Additions: 3, Deletions: 1},
-		{Path: "b.ts", Status: diff.StatusAdded, Additions: 4, Uncommitted: true},
+	w.summaries = []summary.Summary{
+		{Path: "a.ts", Status: summary.StatusModified, Additions: 3, Deletions: 1},
+		{Path: "b.ts", Status: summary.StatusAdded, Additions: 4, Uncommitted: true},
 	}
 	payload := read(t, w, childKey)
 	want := changepayload.Payload{
@@ -198,7 +198,7 @@ func TestReadWorkIsMergingWhileTheFolderMerges(t *testing.T) {
 
 func TestPayloadFixtureMatchesTheChangesPanelStatus(t *testing.T) {
 	w := newWorld()
-	w.summaries = []diff.Summary{{Path: "src/a.ts", OldPath: "src/b.ts", Status: diff.StatusRenamed, Additions: 2, Deletions: 1}}
+	w.summaries = []summary.Summary{{Path: "src/a.ts", OldPath: "src/b.ts", Status: summary.StatusRenamed, Additions: 2, Deletions: 1}}
 	encoded, err := guest.EncodeJSON(read(t, w, childKey))
 	if err != nil {
 		t.Fatal(err)
