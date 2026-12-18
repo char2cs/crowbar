@@ -1,11 +1,7 @@
 package discard
 
 func (s *Service) Remove(req RepoRequest) error {
-	all, err := s.listAll(req.Space)
-	if err != nil {
-		return err
-	}
-	repo, err := find(all, req.Key)
+	all, repo, err := s.folderOf(req)
 	if err != nil {
 		return err
 	}

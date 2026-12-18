@@ -49,9 +49,12 @@ func TestRemoveSumsWorkAtRiskOverEveryRepoBeforeStoppingAnything(t *testing.T) {
 			wantRisks: spaceRisks(),
 		},
 		{
-			name:    "a root that holds no repository is nothing to tear down",
-			setup:   seedRepo,
-			request: repoRequest(holderKey, discard.ConsentKeep),
+			name: "a root whose key git cannot parse holds no repository and is nothing to tear down",
+			setup: func(w *world) {
+				seedRepo(w)
+				w.folders = append(w.folders, discard.Folder{Key: "board-1", Kind: discard.KindUser})
+			},
+			request: repoRequest("board-1", discard.ConsentKeep),
 		},
 		{
 			name:    "a busy folder of the Space refuses with nothing removed",
