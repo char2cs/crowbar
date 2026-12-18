@@ -1,4 +1,4 @@
-package provider_test
+package choice_test
 
 import (
 	"context"
@@ -6,11 +6,14 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/toolswitch"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 )
 
 type memoryStore[T any] struct {
@@ -239,12 +242,12 @@ func TestChoicesRequireEnabled(t *testing.T) {
 		{
 			name:    "disabled by the user",
 			stored:  []domain.AgentProviderPreference{{ProviderID: "alpha", Disabled: true}},
-			wantErr: provider.ErrDisabled,
+			wantErr: registry.ErrDisabled,
 		},
 		{
 			name:    "blocked descriptor",
-			gate:    staticGate{"alpha": provider.ErrBlocked},
-			wantErr: provider.ErrBlocked,
+			gate:    staticGate{"alpha": registry.ErrBlocked},
+			wantErr: registry.ErrBlocked,
 		},
 	}
 	for _, tt := range tests {
@@ -341,8 +344,8 @@ func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 
 func newChoices(
 	prefs *memoryStore[domain.AgentProviderPreference],
-	catalog provider.Catalog,
-	gate provider.Gate,
-) *provider.Choices {
-	return provider.NewChoices(prefs, catalog, gate, provider.NewToolSwitch(prefs))
+	catalog choice.Catalog,
+	gate registry.Gate,
+) *choice.Choices {
+	return choice.NewChoices(prefs, catalog, gate, toolswitch.NewToolSwitch(prefs))
 }

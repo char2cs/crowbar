@@ -1,9 +1,12 @@
-package provider
+package choice
 
 import (
 	"context"
 	"fmt"
 	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/toolswitch"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -12,15 +15,15 @@ import (
 type Choices struct {
 	prefs   Preferences
 	catalog Catalog
-	gate    Gate
-	tools   *ToolSwitch
+	gate    registry.Gate
+	tools   *toolswitch.ToolSwitch
 }
 
 func NewChoices(
 	prefs Preferences,
 	catalog Catalog,
-	gate Gate,
-	tools *ToolSwitch,
+	gate registry.Gate,
+	tools *toolswitch.ToolSwitch,
 ) *Choices {
 	return &Choices{prefs: prefs, catalog: catalog, gate: gate, tools: tools}
 }
@@ -80,7 +83,7 @@ func (c *Choices) RequireEnabled(
 		return fmt.Errorf("agent: provider preference %q: %w", id, err)
 	}
 	if pref != nil && pref.Disabled {
-		return fmt.Errorf("%w (%q)", ErrDisabled, id)
+		return fmt.Errorf("%w (%q)", registry.ErrDisabled, id)
 	}
 	blocked, err := c.gate.Blocked(ctx)
 	if err != nil {

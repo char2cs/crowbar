@@ -1,10 +1,12 @@
-package provider
+package offer
 
 import (
 	"context"
 	"fmt"
 	"os"
 	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -18,14 +20,14 @@ const (
 )
 
 type Offers struct {
-	descriptors Listing
+	descriptors registry.Listing
 	models      ModelInventory
 	efforts     EffortInventory
 	bin         port.BinPath
 }
 
 func NewOffers(
-	descriptors Listing,
+	descriptors registry.Listing,
 	models ModelInventory,
 	efforts EffortInventory,
 	bin port.BinPath,

@@ -1,4 +1,4 @@
-package provider_test
+package offer_test
 
 import (
 	"context"
@@ -7,14 +7,16 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/offer"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 )
 
-var _ provider.Catalog = (*provider.Offers)(nil)
+var _ choice.Catalog = (*offer.Offers)(nil)
 
 type listingStub struct {
 	listed []*descriptor.Descriptor
@@ -95,7 +97,7 @@ func TestOffers_Providers_DescribesEachDescriptor(t *testing.T) {
 		defaultModel:   "m1",
 		defaultEfforts: map[string]string{"m1": "low"},
 	}
-	offers := provider.NewOffers(listingStub{listed: []*descriptor.Descriptor{claude}}, inventory, inventory, binPathStub{claude.Spawn.Cmd: installed})
+	offers := offer.NewOffers(listingStub{listed: []*descriptor.Descriptor{claude}}, inventory, inventory, binPathStub{claude.Spawn.Cmd: installed})
 
 	got, err := offers.Providers(t.Context())
 
@@ -168,7 +170,7 @@ func TestOffers_Providers_OfferedAbilities(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			offers := provider.NewOffers(listingStub{listed: []*descriptor.Descriptor{onAPI(tc.d)}}, inventoryStub{}, inventoryStub{}, binPathStub{})
+			offers := offer.NewOffers(listingStub{listed: []*descriptor.Descriptor{onAPI(tc.d)}}, inventoryStub{}, inventoryStub{}, binPathStub{})
 
 			got, err := offers.Providers(t.Context())
 
@@ -196,7 +198,7 @@ func onAPI(
 
 func TestOffers_Providers_ListingFailure(t *testing.T) {
 	boom := errors.New("boom")
-	offers := provider.NewOffers(listingStub{err: boom}, inventoryStub{}, inventoryStub{}, binPathStub{})
+	offers := offer.NewOffers(listingStub{err: boom}, inventoryStub{}, inventoryStub{}, binPathStub{})
 
 	_, err := offers.Providers(t.Context())
 

@@ -1,4 +1,4 @@
-package provider_test
+package registry_test
 
 import (
 	"os"
@@ -6,11 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/offer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 )
 
 const (
@@ -46,7 +49,7 @@ func TestDescriptorsInstall_WritesTheDescriptorPrivately(t *testing.T) {
 		t.Run(id, func(t *testing.T) {
 			home := t.TempDir()
 
-			got, err := provider.NewDescriptors(descriptor.New(home)).Install(t.Context(), renamedClaude(t, id))
+			got, err := registry.NewDescriptors(descriptor.New(home)).Install(t.Context(), renamedClaude(t, id))
 
 			require.NoError(t, err)
 			require.Equal(t, id, got)
@@ -75,7 +78,7 @@ func TestDescriptorsInstall_Rejects(t *testing.T) {
 			home := t.TempDir()
 			raw := rawFor(t, tt.raw, tt.id)
 
-			_, err := provider.NewDescriptors(descriptor.New(home)).Install(t.Context(), raw)
+			_, err := registry.NewDescriptors(descriptor.New(home)).Install(t.Context(), raw)
 
 			require.Equal(t, tt.wantCode, codeOf(err))
 			require.NoFileExists(t, filepath.Join(home, "descriptors", tt.id+".yaml"))
@@ -96,24 +99,24 @@ func rawFor(
 }
 
 func TestDescriptorsInstall_RejectsASecondInstallOfTheSameID(t *testing.T) {
-	descriptors := provider.NewDescriptors(descriptor.New(t.TempDir()))
+	descriptors := registry.NewDescriptors(descriptor.New(t.TempDir()))
 	raw := renamedClaude(t, "mine")
 	_, err := descriptors.Install(t.Context(), raw)
 	require.NoError(t, err)
 
 	_, err = descriptors.Install(t.Context(), raw)
 
-	require.ErrorIs(t, err, provider.ErrExists)
+	require.ErrorIs(t, err, registry.ErrExists)
 }
 
 func TestDescriptorsInstall_NeedsAHome(t *testing.T) {
-	_, err := provider.NewDescriptors(descriptor.New("")).Install(t.Context(), renamedClaude(t, "mine"))
+	_, err := registry.NewDescriptors(descriptor.New("")).Install(t.Context(), renamedClaude(t, "mine"))
 
 	require.Equal(t, problem.Unprocessable, codeOf(err))
 }
 
 func TestDescriptorsReports_IncludeInstalledDescriptors(t *testing.T) {
-	descriptors := provider.NewDescriptors(descriptor.New(t.TempDir()))
+	descriptors := registry.NewDescriptors(descriptor.New(t.TempDir()))
 	_, err := descriptors.Install(t.Context(), renamedClaude(t, "mine"))
 	require.NoError(t, err)
 
@@ -142,7 +145,7 @@ func TestDescriptorsBlocked(t *testing.T) {
 			home := t.TempDir()
 			writeOverride(t, home, tt.id, "id: "+tt.id+"\nruntime: [unterminated\n")
 
-			blocked, err := provider.NewDescriptors(descriptor.New(home)).Blocked(t.Context())
+			blocked, err := registry.NewDescriptors(descriptor.New(home)).Blocked(t.Context())
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantBlocked, blocked[tt.id] != nil)
@@ -154,9 +157,18 @@ func TestDescriptorsBlocked_NamesTheFirstError(t *testing.T) {
 	home := t.TempDir()
 	writeOverride(t, home, "custom", "id: custom\nruntime: [unterminated\n")
 
-	blocked, err := provider.NewDescriptors(descriptor.New(home)).Blocked(t.Context())
+	blocked, err := registry.NewDescriptors(descriptor.New(home)).Blocked(t.Context())
 
 	require.NoError(t, err)
-	require.ErrorIs(t, blocked["custom"], provider.ErrBlocked)
+	require.ErrorIs(t, blocked["custom"], registry.ErrBlocked)
 	require.ErrorContains(t, blocked["custom"], "line ")
 }
+
+func codeOf(err error) problem.Code {
+	if err == nil {
+		return ""
+	}
+	return problem.CodeOf(err)
+}
+
+var _ choice.Catalog = (*offer.Offers)(nil)

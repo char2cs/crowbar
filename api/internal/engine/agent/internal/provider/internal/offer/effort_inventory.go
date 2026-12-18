@@ -1,4 +1,4 @@
-package provider
+package offer
 
 import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 

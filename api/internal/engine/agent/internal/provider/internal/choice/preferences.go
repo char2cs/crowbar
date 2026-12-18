@@ -1,4 +1,4 @@
-package provider
+package choice
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
