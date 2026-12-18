@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
 
@@ -100,7 +102,7 @@ func TestCorruptLedgerInject(t *testing.T) {
 			root := t.TempDir()
 			path := seedLedger(t, root)
 			journal := []string{}
-			start := &queuedStart{engines: []*fakeEngine{{pid: 1, journal: &journal}, {pid: 2, journal: &journal}}}
+			start := &testkit.QueuedStart{Engines: []*testkit.FakeEngine{{Pid: 1, Journal: &journal}, {Pid: 2, Journal: &journal}}}
 			host := boot.NewHost(engine.Spec{}, start.Start)
 			require.NoError(t, host.Boot(context.Background()))
 

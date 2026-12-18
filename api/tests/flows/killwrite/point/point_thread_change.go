@@ -26,7 +26,7 @@ var ErrHalfMoved = errors.New("killwrite: a thread sits neither where it was nor
 
 func deletePending() world.Point {
 	return world.Point{
-		Name: PointDeletePending,
+		Name: DeletePending,
 		Seed: func(
 			ctx context.Context,
 			w *world.World,
@@ -71,7 +71,7 @@ func deletePending() world.Point {
 
 func threadMove() world.Point {
 	return world.Point{
-		Name: PointThreadMove,
+		Name: ThreadMove,
 		Seed: seedMove,
 		Fire: func(
 			ctx context.Context,

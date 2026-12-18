@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/payload"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/settings"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/setting"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
@@ -114,6 +114,6 @@ func (t *turn) telemetry(
 	_ payload.Scope,
 ) error {
 	frame := payload.Payload{wire.KeySessionID: t.wire().SessionID, wire.KeyTranscriptPath: t.wire().TranscriptPath, wire.KeyCwd: t.wire().Cwd}
-	t.emit(ctx, settings.StatusLineEvent, "", frame.With(payload.StatusFields(actionOf[progress.Telemetry](step))))
+	t.emit(ctx, setting.StatusLineEvent, "", frame.With(payload.StatusFields(actionOf[progress.Telemetry](step))))
 	return nil
 }

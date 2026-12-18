@@ -80,7 +80,7 @@ func (h Hook) Post(
 		return "", fmt.Errorf("post hook: read answer: %w", err)
 	}
 	if response.StatusCode >= statusRefusedFrom {
-		return "", HookRefusedError{Route: h.Route(), Status: response.StatusCode, Body: strings.TrimSpace(string(reply))}
+		return "", RefusedError{Route: h.Route(), Status: response.StatusCode, Body: strings.TrimSpace(string(reply))}
 	}
 	return strings.TrimSpace(string(reply)), nil
 }

@@ -52,7 +52,7 @@ func TestGroupMembersSkipsUnreapedZombies(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, reap.KillGroup(pgid))
 
-	require.NoError(t, await.AwaitExit(time.Minute, members))
+	require.NoError(t, await.Exit(time.Minute, members))
 
 	members, err = reap.GroupMembers(context.Background(), pgid)
 	require.NoError(t, err)

@@ -466,7 +466,7 @@ func requireProvidersResolveTo(
 ) {
 	t.Helper()
 	t.Setenv("PATH", path)
-	for _, name := range provider.ProviderCLIs() {
+	for _, name := range provider.CLIs() {
 		resolved, err := exec.LookPath(name)
 		require.NoError(t, err)
 		require.Equal(t, want(name), resolved)
@@ -508,7 +508,7 @@ func hostAndFakeProviders(
 	fakes, host := filepath.Join(root, "fakes"), filepath.Join(root, "host")
 	for _, dir := range []string{fakes, host} {
 		require.NoError(t, os.MkdirAll(dir, 0o700))
-		for _, name := range provider.ProviderCLIs() {
+		for _, name := range provider.CLIs() {
 			require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o700))
 		}
 	}

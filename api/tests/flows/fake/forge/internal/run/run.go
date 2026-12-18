@@ -36,7 +36,7 @@ func Run(
 	env invocation.Environment,
 ) int {
 	args := invocation.Arguments(env.Args)
-	fixtures := fixture.OpenFixtures(env)
+	fixtures := fixture.Open(env)
 	if args.Starts(versionFlag) {
 		return say(env.Stdout, exitClean, versionFormat, env.Name)
 	}
@@ -73,10 +73,10 @@ func signedOutCode(
 
 func answer(
 	env invocation.Environment,
-	fixtures fixture.Fixtures,
+	fixtures fixture.Set,
 	args invocation.Arguments,
 ) int {
-	handlers := map[string]func(invocation.Environment, fixture.Fixtures, invocation.Arguments) error{
+	handlers := map[string]func(invocation.Environment, fixture.Set, invocation.Arguments) error{
 		nameGh:   gh,
 		nameGlab: glab,
 	}

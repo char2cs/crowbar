@@ -23,7 +23,7 @@ type Session struct {
 	turns      int
 	generation string
 	cancel     context.CancelFunc
-	relays     map[string]*mcp.McpClient
+	relays     map[string]*mcp.Client
 }
 
 func NewSession(
@@ -31,7 +31,7 @@ func NewSession(
 	editor string,
 	servers []peer.Server,
 ) *Session {
-	return &Session{ID: id, Editor: editor, servers: servers, relays: map[string]*mcp.McpClient{}}
+	return &Session{ID: id, Editor: editor, servers: servers, relays: map[string]*mcp.Client{}}
 }
 
 func (s *Session) Begin(cancel context.CancelFunc) (
@@ -73,7 +73,7 @@ func (s *Session) Relay(
 	name string,
 	spawn peer.Spawner,
 ) (
-	client *mcp.McpClient,
+	client *mcp.Client,
 	err error,
 ) {
 	s.mu.Lock()

@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 )
@@ -20,30 +20,8 @@ const (
 	initializeRPC = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}\n"
 )
 
-func scriptFile(
-	t *testing.T,
-	body string,
-) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "script.yaml")
-	require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
-	return path
-}
-
-type environ map[string]string
-
-func (e environ) Lookup(
-	name string,
-) (
-	value string,
-	found bool,
-) {
-	value, found = e[name]
-	return value, found
-}
-
 func TestRun(t *testing.T) {
-	good := scriptFile(t, echoScript)
+	good := flowskit.ScriptFile(t, echoScript)
 	tests := []struct {
 		name       string
 		args       []string
@@ -63,7 +41,7 @@ func TestRun(t *testing.T) {
 			var out bytes.Buffer
 			got := Run(context.Background(), Environment{
 				Args:   tc.args,
-				Lookup: environ(tc.env).Lookup,
+				Lookup: flowskit.Environ(tc.env).Lookup,
 				Stdin:  strings.NewReader(tc.stdin),
 				Stdout: &out,
 			})
@@ -77,7 +55,7 @@ func TestRunResumeHoldsTheNativeViewUntilTerminated(t *testing.T) {
 	ctx, terminate := context.WithCancel(context.Background())
 	exited := make(chan int)
 	go func() {
-		exited <- Run(ctx, Environment{Args: []string{"resume", "S1"}, Lookup: environ{}.Lookup, Stdin: strings.NewReader("")})
+		exited <- Run(ctx, Environment{Args: []string{"resume", "S1"}, Lookup: flowskit.Environ{}.Lookup, Stdin: strings.NewReader("")})
 	}()
 
 	terminate()
@@ -105,7 +83,7 @@ func startProcess(
 	go func() {
 		code := Run(context.Background(), Environment{
 			Args:   []string{"app-server"},
-			Lookup: environ{"CROWBAR_FAKE_SCRIPT": script}.Lookup,
+			Lookup: flowskit.Environ{"CROWBAR_FAKE_SCRIPT": script}.Lookup,
 			Stdin:  inReader,
 			Stdout: outWriter,
 			PID:    pid,
@@ -152,7 +130,7 @@ func (p *process) stop(
 }
 
 func TestRunSessionsSurviveAcrossProcesses(t *testing.T) {
-	good := scriptFile(t, echoScript)
+	good := flowskit.ScriptFile(t, echoScript)
 	first := startProcess(t, good, 1)
 	first.send(t, 1, "initialize", "{}")
 	first.send(t, 2, "thread/start", `{"cwd":"/work"}`)

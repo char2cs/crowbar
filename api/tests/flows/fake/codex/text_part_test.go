@@ -3,6 +3,8 @@ package codex_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -22,21 +24,21 @@ func TestPromptComesFromTheFirstTextPart(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := start(t, "steps: [{do: text, text: ok, stream: false}]\n")
-			r.begin()
-			r.call("turn/start", map[string]any{"threadId": r.thread, "input": tc.input})
-			messages := r.collect()
+			r := testkit.Start(t, "steps: [{do: text, text: ok, stream: false}]\n")
+			r.Begin()
+			r.Call("turn/start", map[string]any{"threadId": r.Thread, "input": tc.input})
+			messages := r.Collect()
 			require.Equal(t, tc.wantPrompt, userPrompt(messages))
 		})
 	}
 }
 
 func userPrompt(
-	messages []message,
+	messages []testkit.Message,
 ) any {
-	users := items(messages, "item/started", "userMessage")
+	users := testkit.Items(messages, "item/started", "userMessage")
 	if len(users) == 0 {
 		return nil
 	}
-	return at(users[0], "content", 0, "text")
+	return testkit.At(users[0], "content", 0, "text")
 }

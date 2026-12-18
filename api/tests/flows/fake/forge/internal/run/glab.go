@@ -21,7 +21,7 @@ const (
 
 func glab(
 	env invocation.Environment,
-	fixtures fixture.Fixtures,
+	fixtures fixture.Set,
 	args invocation.Arguments,
 ) (
 	err error,

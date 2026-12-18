@@ -2,12 +2,13 @@ package arm_test
 
 import (
 	"encoding/json"
-	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
 
@@ -17,8 +18,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
-
-var errBoom = errors.New("boom")
 
 func armHandler(
 	t *testing.T,
@@ -102,7 +101,7 @@ func TestEngineError_Arm(t *testing.T) {
 	tests := []engineErrorCase{
 		{name: "accepted", status: http.StatusNoContent},
 		{name: "refused", status: http.StatusBadRequest, wantErr: arm.ErrNotArmed},
-		{name: "engine not located", forced: true, forcedErr: errBoom, wantErr: errBoom},
+		{name: "engine not located", forced: true, forcedErr: testkit.ErrBoom, wantErr: testkit.ErrBoom},
 		{name: "address of no scheme", forced: true, forcedTo: "bad", wantErr: client.ErrUnsupportedAddress},
 	}
 	for _, tc := range tests {

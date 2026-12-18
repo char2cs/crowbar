@@ -104,7 +104,7 @@ func (h Health) probe(
 	ctx context.Context,
 	client *http.Client,
 ) (
-	report HealthReport,
+	report Report,
 	err error,
 ) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf(healthURLFmt, h.version), http.NoBody)

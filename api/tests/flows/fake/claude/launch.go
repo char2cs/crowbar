@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/mcp"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/session"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/settings"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/setting"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 
 	"github.com/google/uuid"
@@ -51,7 +51,7 @@ func OpenLaunch(
 	if err != nil {
 		return Launch{}, err
 	}
-	hooks, err := settings.LoadHooks(invocation.Settings)
+	hooks, err := setting.LoadHooks(invocation.Settings)
 	if err != nil {
 		return Launch{}, err
 	}

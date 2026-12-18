@@ -13,12 +13,12 @@ import (
 )
 
 type Emitter struct {
-	hooks  hook.Hooks
+	hooks  hook.Table
 	screen *terminal.Screen
 }
 
 func NewEmitter(
-	hooks hook.Hooks,
+	hooks hook.Table,
 	screen *terminal.Screen,
 ) Emitter {
 	return Emitter{hooks: hooks, screen: screen}
@@ -58,7 +58,7 @@ func (e Emitter) RouteStatus(
 	body []byte,
 ) int {
 	_, err := e.hooks.FireRoute(ctx, route, body)
-	var refused hook.HookRefusedError
+	var refused hook.RefusedError
 	switch {
 	case err == nil:
 		return http.StatusOK

@@ -24,7 +24,7 @@ func hasThread(
 
 func newThread() world.Point {
 	return world.Point{
-		Name: PointNewThread,
+		Name: NewThread,
 		Seed: func(
 			ctx context.Context,
 			w *world.World,
@@ -53,7 +53,7 @@ func newThread() world.Point {
 
 func newOwnedThread() world.Point {
 	return world.Point{
-		Name: PointNewOwnedThread,
+		Name: NewOwnedThread,
 		Seed: func(
 			ctx context.Context,
 			w *world.World,

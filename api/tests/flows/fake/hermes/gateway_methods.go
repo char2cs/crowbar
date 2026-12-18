@@ -49,7 +49,7 @@ func (g *Gateway) create(
 	_ *rpc.Conn,
 	params json.RawMessage,
 ) rpc.Reply {
-	var request session.SessionParams
+	var request session.Params
 	if err := json.Unmarshal(params, &request); err != nil {
 		return invalid(err)
 	}
@@ -69,7 +69,7 @@ func (g *Gateway) resume(
 	_ *rpc.Conn,
 	params json.RawMessage,
 ) rpc.Reply {
-	var request session.SessionParams
+	var request session.Params
 	if err := json.Unmarshal(params, &request); err != nil {
 		return invalid(err)
 	}

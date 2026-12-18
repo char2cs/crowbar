@@ -53,7 +53,7 @@ func live(
 	if err != nil {
 		return nil, fmt.Errorf("read state: %w", err)
 	}
-	var state gateway.GatewayState
+	var state gateway.State
 	if err = json.Unmarshal(data, &state); err != nil {
 		return nil, fmt.Errorf("decode state: %w", err)
 	}
@@ -93,7 +93,7 @@ func launch(
 	if line, err = bufio.NewReader(out).ReadBytes(lineEnd); err != nil {
 		return nil, errors.Join(fmt.Errorf("read announcement: %w", err), child.Process.Kill(), child.Wait())
 	}
-	if err = record(env, gateway.GatewayState{Line: string(line), PID: child.Process.Pid}); err != nil {
+	if err = record(env, gateway.State{Line: string(line), PID: child.Process.Pid}); err != nil {
 		return nil, errors.Join(err, child.Process.Kill(), child.Wait())
 	}
 	return line, child.Process.Release()
@@ -101,7 +101,7 @@ func launch(
 
 func record(
 	env environment.Environment,
-	state gateway.GatewayState,
+	state gateway.State,
 ) error {
 	data, err := json.Marshal(state)
 	if err != nil {

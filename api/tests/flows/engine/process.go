@@ -14,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/await"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/address"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/owner"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
@@ -78,7 +80,7 @@ func serveCommandFor(
 		Env:         spec.Home.Env(tagged(spec.Env, tag)),
 		Stdout:      stdout,
 		Stderr:      stderr,
-		SysProcAttr: dieWithOwner(),
+		SysProcAttr: owner.Group(),
 		WaitDelay:   pipeDrain,
 	}
 }
@@ -142,7 +144,7 @@ func (p *Process) Stop(
 		return errors.Join(stopErr, err, reapErr)
 	}
 	killErr := reap.KillGroup(p.PID())
-	awaitErr := await.AwaitExit(p.spec.Timeouts.Stop, members)
+	awaitErr := await.Exit(p.spec.Timeouts.Stop, members)
 	return errors.Join(stopErr, &reap.LeftoverError{Members: members}, killErr, awaitErr, reapErr)
 }
 
@@ -213,7 +215,7 @@ func (p *Process) resolveAddress(
 ) (
 	err error,
 ) {
-	p.address, err = developAddress(ctx, p.spec)
+	p.address, err = address.Develop(ctx, p.spec.Binary.Path, p.spec.Home, p.spec.Env)
 	return err
 }
 

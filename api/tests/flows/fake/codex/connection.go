@@ -21,15 +21,17 @@ type connection struct {
 	running     sync.WaitGroup
 	fatal       chan error
 	exitDelayMS atomic.Int64
-	env         *turn.TurnEnv
+	env         *turn.Env
 }
 
 func newConnection(
 	app *app,
 	out io.Writer,
-) *connection {
-	c := &connection{app: app, wire: wire.NewWire(out), turns: dispatch.NewTurns(), fatal: make(chan error, 1)}
-	c.env = &turn.TurnEnv{Wire: c.wire, Ids: app.ids, Pace: app.pace, Sessions: app.sessions, ExitDelayMS: &c.exitDelayMS, Play: dispatch.PlaySteps}
+) (
+	c *connection,
+) {
+	c = &connection{app: app, wire: wire.NewWire(out), turns: dispatch.NewTurns(), fatal: make(chan error, 1)}
+	c.env = &turn.Env{Wire: c.wire, Ids: app.ids, Pace: app.pace, Sessions: app.sessions, ExitDelayMS: &c.exitDelayMS, Play: dispatch.PlaySteps}
 	return c
 }
 

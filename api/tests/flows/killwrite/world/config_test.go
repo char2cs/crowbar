@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
 
 	"github.com/stretchr/testify/require"
@@ -29,14 +31,8 @@ func TestConfigFromEnv_RefusesWhatIsMissing(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := world.ConfigFromEnv(lookupIn(tc.env))
+			_, err := world.ConfigFromEnv(flowskit.Environ(tc.env).Get)
 			require.ErrorIs(t, err, tc.want)
 		})
 	}
-}
-
-func lookupIn(
-	env map[string]string,
-) func(string) string {
-	return func(name string) string { return env[name] }
 }

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 
@@ -21,15 +23,6 @@ type launchWant struct {
 	session string
 	resumed bool
 	prompt  string
-}
-
-func lookupOf(
-	values map[string]string,
-) func(string) (string, bool) {
-	return func(key string) (string, bool) {
-		value, found := values[key]
-		return value, found
-	}
 }
 
 func assertLaunch(
@@ -59,7 +52,7 @@ func TestOpenLaunch(t *testing.T) {
 	scriptPath := filepath.Join(root, "script.yaml")
 	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: sleep, ms: 1}\n"), 0o600))
 	cwd := filepath.Join(root, "ws")
-	known, err := host.OpenHome(lookupOf(map[string]string{"CLAUDE_CONFIG_DIR": home}), scriptPath)
+	known, err := host.OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": home}).Lookup, scriptPath)
 	require.NoError(t, err)
 	require.NoError(t, known.WriteSession(cwd, "kept"))
 	require.NoError(t, known.WriteSession(cwd, "lost"))
@@ -86,7 +79,7 @@ func TestOpenLaunch(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			env := host.Environment{Lookup: lookupOf(tc.lookup), Cwd: cwd, Stdin: strings.NewReader(""), Sleeper: host.Sleep}
+			env := host.Environment{Lookup: flowskit.Environ(tc.lookup).Lookup, Cwd: cwd, Stdin: strings.NewReader(""), Sleeper: host.Sleep}
 			launch, err := OpenLaunch(env, tc.invocation, terminal.NewScreen(&strings.Builder{}))
 			assertLaunch(t, launch, err, launchWant{err: tc.wantErr, fail: tc.wantFail, session: tc.wantSession, resumed: tc.wantResumed, prompt: tc.invocation.Prompt})
 		})
@@ -99,7 +92,7 @@ func TestOpenLaunchRecordsItsArgvCwdAndPid(t *testing.T) {
 	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: sleep, ms: 1}\n"), 0o600))
 	env := host.Environment{
 		Args:   []string{"--session-id", "fixed"},
-		Lookup: lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}),
+		Lookup: flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}).Lookup,
 		Cwd:    root, Stdin: strings.NewReader(""), Sleeper: host.Sleep,
 	}
 	_, err := OpenLaunch(env, Invocation{SessionID: "fixed"}, terminal.NewScreen(&strings.Builder{}))
@@ -115,7 +108,7 @@ func TestOpenLaunchRecordsARefusedResume(t *testing.T) {
 	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: sleep, ms: 1}\n"), 0o600))
 	env := host.Environment{
 		Args:   []string{"--resume", "unknown"},
-		Lookup: lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}),
+		Lookup: flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}).Lookup,
 		Cwd:    root, Stdin: strings.NewReader(""), Sleeper: host.Sleep,
 	}
 	_, err := OpenLaunch(env, Invocation{Resume: "unknown"}, terminal.NewScreen(&strings.Builder{}))
@@ -130,7 +123,7 @@ func TestOpenLaunchGeneratesASessionId(t *testing.T) {
 	scriptPath := filepath.Join(root, "script.yaml")
 	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: sleep, ms: 1}\n"), 0o600))
 	env := host.Environment{
-		Lookup: lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}),
+		Lookup: flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": root}).Lookup,
 		Cwd:    root, Stdin: strings.NewReader(""), Sleeper: host.Sleep,
 	}
 	first, err := OpenLaunch(env, Invocation{}, terminal.NewScreen(&strings.Builder{}))
@@ -145,7 +138,7 @@ func TestOpenLaunchRefusesAPromptItCannotLaunchWith(t *testing.T) {
 	root := t.TempDir()
 	scriptPath := filepath.Join(root, "script.yaml")
 	require.NoError(t, os.WriteFile(scriptPath, []byte("steps:\n  - {do: refuse-launch, on: no CLI}\n"), 0o600))
-	lookup := lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": filepath.Join(root, "home")})
+	lookup := flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": filepath.Join(root, "home")}).Lookup
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "home"), 0o700))
 	tests := []struct {
 		name    string

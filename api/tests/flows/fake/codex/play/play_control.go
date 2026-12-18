@@ -73,7 +73,7 @@ func Stop(
 	_ *turn.Turn,
 	stop *sequence.Stop,
 ) error {
-	return &turn.TurnEnd{Status: stoppedStatus(stop.Status), Message: stop.Message}
+	return &turn.End{Status: stoppedStatus(stop.Status), Message: stop.Message}
 }
 
 func stoppedStatus(
@@ -95,7 +95,7 @@ func Fail(
 	if reason == "" {
 		reason = wire.DefaultFailure
 	}
-	return &turn.TurnEnd{Status: wire.StatusFailed, Reason: reason, Kind: fail.Kind, Detail: fail.Detail}
+	return &turn.End{Status: wire.StatusFailed, Reason: reason, Kind: fail.Kind, Detail: fail.Detail}
 }
 
 func Exit(

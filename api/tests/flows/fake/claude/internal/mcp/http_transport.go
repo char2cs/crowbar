@@ -35,14 +35,14 @@ type httpTransport struct {
 func (h *httpTransport) Exchange(
 	ctx context.Context,
 	id int,
-	message rpc.RpcMessage,
+	message rpc.Message,
 ) (
-	reply rpc.RpcReply,
+	reply rpc.Reply,
 	err error,
 ) {
 	response, err := h.send(ctx, message)
 	if err != nil {
-		return rpc.RpcReply{}, err
+		return rpc.Reply{}, err
 	}
 	defer func() { err = errors.Join(err, response.Body.Close()) }()
 	if session := response.Header.Get(headerSessionID); session != "" {
@@ -53,7 +53,7 @@ func (h *httpTransport) Exchange(
 
 func (h *httpTransport) Notify(
 	ctx context.Context,
-	message rpc.RpcMessage,
+	message rpc.Message,
 ) error {
 	response, err := h.send(ctx, message)
 	if err != nil {
@@ -68,7 +68,7 @@ func (h *httpTransport) Close() error {
 
 func (h *httpTransport) send(
 	ctx context.Context,
-	message rpc.RpcMessage,
+	message rpc.Message,
 ) (
 	response *http.Response,
 	err error,
@@ -95,7 +95,7 @@ func (h *httpTransport) send(
 	}
 	if response.StatusCode >= statusMCPRefusedFrom {
 		refusal, readErr := io.ReadAll(response.Body)
-		refused := hook.HookRefusedError{Route: h.name, Status: response.StatusCode, Body: strings.TrimSpace(string(refusal))}
+		refused := hook.RefusedError{Route: h.name, Status: response.StatusCode, Body: strings.TrimSpace(string(refusal))}
 		return nil, errors.Join(refused, readErr, response.Body.Close())
 	}
 	return response, nil
@@ -105,7 +105,7 @@ func readReply(
 	response *http.Response,
 	id int,
 ) (
-	reply rpc.RpcReply,
+	reply rpc.Reply,
 	err error,
 ) {
 	if !strings.HasPrefix(response.Header.Get(hook.HeaderContentType), contentTypeEvents) {
@@ -123,5 +123,5 @@ func readReply(
 			return reply, nil
 		}
 	}
-	return rpc.RpcReply{}, errors.Join(ErrNoReply, scanner.Err())
+	return rpc.Reply{}, errors.Join(ErrNoReply, scanner.Err())
 }

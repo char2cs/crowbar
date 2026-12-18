@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fake/forge/internal/invocation"
 
 	"github.com/stretchr/testify/require"
@@ -32,7 +34,7 @@ func invoke(
 	code := Run(invocation.Environment{
 		Name:   name,
 		Args:   args,
-		Lookup: func(key string) (string, bool) { return dir, key == fixturesEnv },
+		Lookup: flowskit.Environ{fixturesEnv: dir}.Lookup,
 		Home:   t.TempDir(),
 		Stdout: &stdout,
 		Stderr: &stderr,

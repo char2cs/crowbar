@@ -4,121 +4,29 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"net/http"
 	"net/http/httptest"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
+
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/session"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
-	"github.com/stretchr/testify/require"
 )
-
-const holdNotice = "[holding: this turn runs until it is stopped]"
-
-type RecordedSleeper struct {
-	mutex sync.Mutex
-	Slept []int
-}
-
-func (s *RecordedSleeper) Sleep(
-	_ context.Context,
-	ms int,
-) {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	s.Slept = append(s.Slept, ms)
-}
-
-type WatchedBuffer struct {
-	mutex sync.Mutex
-	text  strings.Builder
-	Held  chan struct{}
-	once  sync.Once
-}
-
-func NewWatchedBuffer() *WatchedBuffer {
-	return &WatchedBuffer{Held: make(chan struct{})}
-}
-
-func (b *WatchedBuffer) Write(
-	data []byte,
-) (
-	int,
-	error,
-) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	b.text.Write(data)
-	if strings.Contains(b.text.String(), holdNotice) {
-		b.once.Do(func() { close(b.Held) })
-	}
-	return len(data), nil
-}
-
-func (b *WatchedBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.String()
-}
-
-func HookRoutes() map[string]string {
-	return map[string]string{
-		"SessionStart": "session_start", "SessionEnd": "session_end", "UserPromptSubmit": "user_prompt",
-		"Stop": "turn_stop", "StopFailure": "turn_failed", "MessageDisplay": "message_delta",
-		"PreToolUse": "tool_pre", "PostToolUse": "tool_post", "PostToolUseFailure": "tool_fail",
-		"SubagentStart": "subagent_pre", "SubagentStop": "subagent_post", "TaskCreated": "plan_step",
-		"TaskCompleted": "plan_step", "PermissionRequest": "permission", "Elicitation": "elicitation",
-		"PreCompact": "compact_pre", "PostCompact": "compact_post", "statusLine": "telemetry",
-	}
-}
-
-type hookReceiver struct {
-	Mutex    sync.Mutex
-	Routes   []string
-	Bodies   []string
-	Replies  map[string][]string
-	fallback string
-	Status   int
-	Seen     chan string
-}
-
-func (r *hookReceiver) ServeHTTP(
-	w http.ResponseWriter,
-	req *http.Request,
-) {
-	raw, _ := io.ReadAll(req.Body)
-	r.Mutex.Lock()
-	route := path.Base(req.URL.Path)
-	r.Routes = append(r.Routes, req.URL.Path)
-	r.Bodies = append(r.Bodies, string(raw))
-	reply := r.fallback
-	if queued := r.Replies[route]; len(queued) > 0 {
-		reply = queued[0]
-		r.Replies[route] = queued[1:]
-	}
-	r.Mutex.Unlock()
-	if r.Seen != nil {
-		r.Seen <- route
-	}
-	if r.Status != 0 {
-		w.WriteHeader(r.Status)
-	}
-	_, _ = w.Write([]byte(reply))
-}
 
 type rig struct {
 	env      host.Environment
-	receiver *hookReceiver
-	out      *WatchedBuffer
-	sleeper  *RecordedSleeper
+	receiver *testkit.HookReceiver
+	out      *testkit.WatchedBuffer
+	sleeper  *testkit.RecordedSleeper
 	root     string
 }
 
@@ -129,7 +37,7 @@ func newRig(
 	stdin io.Reader,
 ) *rig {
 	t.Helper()
-	receiver := &hookReceiver{Replies: map[string][]string{}, Seen: make(chan string, 64)}
+	receiver := &testkit.HookReceiver{Replies: map[string][]string{}, Seen: make(chan string, 64)}
 	server := httptest.NewServer(receiver)
 	t.Cleanup(server.Close)
 	root := t.TempDir()
@@ -138,7 +46,7 @@ func newRig(
 	home := filepath.Join(root, "home")
 	require.NoError(t, os.MkdirAll(home, 0o700))
 	registrations := map[string][]map[string]any{}
-	for event, route := range HookRoutes() {
+	for event, route := range testkit.HookRoutes() {
 		if event == "statusLine" {
 			continue
 		}
@@ -149,11 +57,11 @@ func newRig(
 	require.NoError(t, err)
 	settingsPath := filepath.Join(root, "settings.json")
 	require.NoError(t, os.WriteFile(settingsPath, document, 0o600))
-	out := NewWatchedBuffer()
-	sleeper := &RecordedSleeper{}
+	out := testkit.NewWatchedBuffer()
+	sleeper := &testkit.RecordedSleeper{}
 	env := host.Environment{
 		Args:    append([]string{"--settings", settingsPath}, args...),
-		Lookup:  lookupOf(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": home}),
+		Lookup:  flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": scriptPath, "CLAUDE_CONFIG_DIR": home}).Lookup,
 		Cwd:     filepath.Join(root, "ws"),
 		Stdin:   stdin,
 		Stdout:  out,
@@ -198,7 +106,7 @@ func TestRunAnswersTheCliQueries(t *testing.T) {
 
 func TestRunFailsWithoutAScript(t *testing.T) {
 	r := newRig(t, "steps:\n  - {do: sleep, ms: 1}\n", nil, strings.NewReader(""))
-	r.env.Lookup = lookupOf(map[string]string{})
+	r.env.Lookup = flowskit.Environ(map[string]string{}).Lookup
 	require.Equal(t, 2, Run(context.Background(), r.env))
 	require.Contains(t, r.out.String(), "no script selected")
 }
@@ -272,7 +180,7 @@ func TestRunRefusesToResumeASessionTheScriptLost(t *testing.T) {
 	require.Equal(t, 143, <-done)
 	second := first.env
 	second.Args = []string{"--settings", first.env.Args[1], "--resume", "keep"}
-	second.Stdout = NewWatchedBuffer()
+	second.Stdout = testkit.NewWatchedBuffer()
 	require.Equal(t, 1, Run(context.Background(), second))
 }
 

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
-	"github.com/char2cs/crowbar/api/tests/flows/fault/slowfs"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
 )
 
 const (
@@ -70,7 +70,7 @@ func MountSlow(
 	if err = os.MkdirAll(backing, backingMode); err != nil {
 		return nil, fmt.Errorf("mount slow volume: %w", err)
 	}
-	mounted, err := slowfs.NewSlowFS(backing, slowfs.Delay(slowDelay)).Mount(ctx, dir)
+	mounted, err := slow.NewFS(backing, slow.Delay(slowDelay)).Mount(ctx, dir)
 	if err != nil {
 		return nil, fmt.Errorf("mount slow volume: %w", err)
 	}

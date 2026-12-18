@@ -64,7 +64,7 @@ func escapedMember(
 		return reap.Member{}, false
 	}
 	argv0, _, _ := strings.Cut(string(cmdline), procNUL)
-	if !slices.Contains(ProviderCLIs(), filepath.Base(argv0)) {
+	if !slices.Contains(CLIs(), filepath.Base(argv0)) {
 		return reap.Member{}, false
 	}
 	exe, err := os.Readlink(filepath.Join(dir, procExe))

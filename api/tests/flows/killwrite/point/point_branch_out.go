@@ -20,7 +20,7 @@ const (
 
 func branchOut() world.Point {
 	return world.Point{
-		Name: PointBranchOut,
+		Name: BranchOut,
 		Acks: func(error) bool { return false },
 		Seed: func(
 			ctx context.Context,

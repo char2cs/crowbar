@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/address"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
@@ -408,4 +410,97 @@ func TestProcessStopFailsWhenAProviderIsNotAFake(t *testing.T) {
 	err = process.Stop(context.Background())
 
 	require.ErrorIs(t, err, provider.ErrProviderEscaped)
+}
+
+func startDevelopFake(
+	t *testing.T,
+	mode string,
+	socket string,
+	timeouts engine.Timeouts,
+) (
+	*engine.Process,
+	error,
+) {
+	t.Helper()
+	home, err := sandbox.NewHome(t.TempDir())
+	require.NoError(t, err)
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	return engine.Start(context.Background(), engine.Spec{
+		Binary:   daemon.Binary{Path: exe, Readiness: daemon.ReadyHealth},
+		Home:     home,
+		Env:      map[string]string{fakeModeEnv: mode, fakeSocketEnv: socket},
+		Version:  daemon.V0,
+		Timeouts: timeouts,
+	})
+}
+
+func TestDevelopAddress(t *testing.T) {
+	socket := filepath.Join(t.TempDir(), "s")
+	tests := []struct {
+		name    string
+		mode    string
+		wantErr string
+	}{
+		{name: "paths reports the socket", mode: developMode},
+		{name: "paths exits non-zero", mode: "paths-fail", wantErr: "develop address"},
+		{name: "paths prints invalid json", mode: "paths-garbage", wantErr: "develop address: decode"},
+		{name: "paths reports an empty socket", mode: "paths-empty", wantErr: address.ErrNoSocket.Error()},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			process, err := startDevelopFake(t, tc.mode, socket, quick())
+			requireDevelopStart(t, process, err, tc.wantErr, socket)
+		})
+	}
+}
+
+func requireDevelopStart(
+	t *testing.T,
+	process *engine.Process,
+	err error,
+	wantErr string,
+	socket string,
+) {
+	t.Helper()
+	if wantErr != "" {
+		require.ErrorContains(t, err, wantErr)
+		require.Nil(t, process)
+		return
+	}
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = process.Stop(context.Background()) })
+	require.Equal(t, "unix://"+socket, process.Address())
+	require.NoError(t, process.WaitHealthy(context.Background()))
+}
+
+func processGone(
+	pid int,
+) bool {
+	stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return true
+	}
+	_, afterName, _ := strings.Cut(string(stat), ") ")
+	return strings.HasPrefix(afterName, "Z")
+}
+
+func TestEngineExitsWhenTheTestProcessDies(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	owner := exec.CommandContext(t.Context(), exe)
+	owner.Env = append(os.Environ(), ownerHelperEnv+"="+t.TempDir())
+	stdout, err := owner.StdoutPipe()
+	require.NoError(t, err)
+	require.NoError(t, owner.Start())
+	t.Cleanup(func() { _ = owner.Process.Kill() })
+	var enginePID int
+	_, err = fmt.Fscanln(stdout, &enginePID)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = syscall.Kill(-enginePID, syscall.SIGKILL) })
+	require.False(t, processGone(enginePID))
+
+	require.NoError(t, owner.Process.Kill())
+
+	require.Eventually(t, func() bool { return processGone(enginePID) }, 10*time.Second, 10*time.Millisecond)
 }

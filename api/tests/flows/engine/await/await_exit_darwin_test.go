@@ -54,7 +54,7 @@ func TestAwaitExitDarwin(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := AwaitExit(50*time.Millisecond, tt.prepare(t))
+			err := Exit(50*time.Millisecond, tt.prepare(t))
 			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
@@ -63,5 +63,5 @@ func TestAwaitExitDarwin(t *testing.T) {
 func TestAwaitExitReturnsWhenTheMemberDies(t *testing.T) {
 	cmd := startSleeper(t)
 	go func() { _ = cmd.Process.Kill() }()
-	require.NoError(t, AwaitExit(time.Minute, []reap.Member{{PID: cmd.Process.Pid, Command: "sleep"}}))
+	require.NoError(t, Exit(time.Minute, []reap.Member{{PID: cmd.Process.Pid, Command: "sleep"}}))
 }

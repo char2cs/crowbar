@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -18,12 +20,6 @@ func (e mapEnv) Lookup(
 ) {
 	value, set = e[name]
 	return value, set
-}
-
-func LookupOf(
-	values map[string]string,
-) func(string) (string, bool) {
-	return mapEnv(values).Lookup
 }
 
 func TestOpenHome(t *testing.T) {
@@ -44,7 +40,7 @@ func TestOpenHome(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := OpenHome(LookupOf(tc.env), script)
+			_, err := OpenHome(flowskit.Environ(tc.env).Lookup, script)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -52,7 +48,7 @@ func TestOpenHome(t *testing.T) {
 
 func TestHomeSessions(t *testing.T) {
 	root := t.TempDir()
-	home, err := OpenHome(LookupOf(map[string]string{"CLAUDE_CONFIG_DIR": root}), filepath.Join(root, "script.yaml"))
+	home, err := OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": root}).Lookup, filepath.Join(root, "script.yaml"))
 	require.NoError(t, err)
 	require.Equal(t, filepath.Join(home.Dir, "projects", "-ws-a", "s1.jsonl"), home.TranscriptPath("/ws/a", "s1"))
 	require.False(t, home.HasSession("/ws/a", "s1"))
@@ -63,7 +59,7 @@ func TestHomeSessions(t *testing.T) {
 
 func TestHomeRefusals(t *testing.T) {
 	root := t.TempDir()
-	home, err := OpenHome(LookupOf(map[string]string{"CLAUDE_CONFIG_DIR": root}), filepath.Join(root, "script.yaml"))
+	home, err := OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": root}).Lookup, filepath.Join(root, "script.yaml"))
 	require.NoError(t, err)
 	require.False(t, home.Refused("s1"))
 	require.NoError(t, home.Refuse("s1"))
@@ -73,7 +69,7 @@ func TestHomeRefusals(t *testing.T) {
 
 func TestHomeRecordLaunchAppendsEachLaunchOfASession(t *testing.T) {
 	root := t.TempDir()
-	home, err := OpenHome(LookupOf(map[string]string{"CLAUDE_CONFIG_DIR": root}), filepath.Join(root, "script.yaml"))
+	home, err := OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": root}).Lookup, filepath.Join(root, "script.yaml"))
 	require.NoError(t, err)
 	require.NoError(t, home.RecordLaunch("s1", []string{"--session-id", "s1"}, "/work", 7))
 	require.NoError(t, home.RecordLaunch("s1", []string{"--resume", "s1"}, "/other", 8))

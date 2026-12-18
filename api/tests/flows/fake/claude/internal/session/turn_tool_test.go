@@ -2,118 +2,19 @@ package session
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
-	"sync"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/payload"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
-
-const (
-	ReplyJSON   = "json"
-	replyEvents = "events"
-)
-
-type mcpMessage struct {
-	ID     *int           `json:"id"`
-	Method string         `json:"method"`
-	Params map[string]any `json:"params"`
-}
-
-type mcpFake struct {
-	t        *testing.T
-	mutex    sync.Mutex
-	methods  []string
-	sessions []string
-	tokens   []string
-	Args     []map[string]any
-	tools    []string
-	style    string
-}
-
-func (f *mcpFake) ServeHTTP(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
-	var message mcpMessage
-	assert.NoError(f.t, json.NewDecoder(r.Body).Decode(&message))
-	f.note(r, message)
-	if message.ID == nil {
-		w.WriteHeader(http.StatusAccepted)
-		return
-	}
-	w.Header().Set("Mcp-Session-Id", "sess-1")
-	body := fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,%s}`, *message.ID, f.outcome(message))
-	if f.style == replyEvents {
-		w.Header().Set("Content-Type", "text/event-stream")
-		body = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\"}\n\ndata: " + body + "\n\n"
-	}
-	_, err := fmt.Fprint(w, body)
-	assert.NoError(f.t, err)
-}
-
-func (f *mcpFake) note(
-	r *http.Request,
-	message mcpMessage,
-) {
-	f.mutex.Lock()
-	defer f.mutex.Unlock()
-	f.methods = append(f.methods, message.Method)
-	f.sessions = append(f.sessions, r.Header.Get("Mcp-Session-Id"))
-	f.tokens = append(f.tokens, r.Header.Get("Authorization"))
-	if arguments, ok := message.Params["arguments"].(map[string]any); ok {
-		f.Args = append(f.Args, arguments)
-	}
-}
-
-func (f *mcpFake) outcome(
-	message mcpMessage,
-) string {
-	switch {
-	case message.Method == "tools/list":
-		return `"result":{"tools":[` + f.listing() + `]}`
-	case message.Params["name"] == "explode":
-		return `"error":{"code":-32000,"message":"boom"}`
-	case message.Method == "tools/call":
-		return `"result":{"content":[{"type":"text","text":"done"}]}`
-	}
-	return `"result":{}`
-}
-
-func (f *mcpFake) listing() string {
-	names := make([]string, 0, len(f.tools))
-	for _, name := range f.tools {
-		names = append(names, fmt.Sprintf(`{"name":%q}`, name))
-	}
-	return strings.Join(names, ",")
-}
-
-func NewMCPFake(
-	t *testing.T,
-	style string,
-	tools ...string,
-) (
-	fake *mcpFake,
-	server *httptest.Server,
-) {
-	t.Helper()
-	fake = &mcpFake{t: t, tools: tools, style: style}
-	server = httptest.NewServer(fake)
-	t.Cleanup(server.Close)
-	return fake, server
-}
 
 func TestTurnToolOutcomes(t *testing.T) {
 	denyTool := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny"}}`
@@ -365,7 +266,7 @@ func TestTurnMCP(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			fake, server := NewMCPFake(t, ReplyJSON, "branch_out")
+			fake, server := testkit.NewMCPFake(t, testkit.ReplyJSON, "branch_out")
 			steps := "steps:\n  - {do: mcp, tool: " + tc.tool + ", args: {base: main}" + tc.show + "}\n"
 			h := newHarness(t, steps, rpc.MCPConfig{"crw_git": {URL: server.URL, Headers: map[string]string{"Authorization": "Bearer tok"}}}, "")
 			require.NoError(t, h.session.Prompt(context.Background(), "go"))

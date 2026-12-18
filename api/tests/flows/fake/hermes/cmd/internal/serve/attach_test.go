@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/environment"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/cmd/internal/gateway"
 
@@ -33,12 +35,12 @@ func TestMain(m *testing.M) {
 
 func TestRunAttachLaunchesOneGatewayAndReusesIt(t *testing.T) {
 	home := t.TempDir()
-	script := scriptFile(t, textScript)
+	script := flowskit.ScriptFile(t, textScript)
 	t.Setenv("CROWBAR_FAKE_SCRIPT", script)
 	env := func(out *bytes.Buffer) environment.Environment {
 		return environment.Environment{
 			Args:       []string{"gateway", "attach", "--json", "--recover"},
-			Lookup:     environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
+			Lookup:     flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
 			Stdout:     out,
 			Exit:       func(int) {},
 			Executable: os.Args[0],
@@ -46,7 +48,7 @@ func TestRunAttachLaunchesOneGatewayAndReusesIt(t *testing.T) {
 	}
 	var first, second bytes.Buffer
 	require.Equal(t, 0, Run(context.Background(), env(&first)))
-	var state gateway.GatewayState
+	var state gateway.State
 	data, err := os.ReadFile(filepath.Join(home, stateFileName))
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(data, &state))
@@ -59,7 +61,7 @@ func TestRunAttachLaunchesOneGatewayAndReusesIt(t *testing.T) {
 func TestRunAttachRefusesAnUnrunnableGateway(t *testing.T) {
 	got := Run(context.Background(), environment.Environment{
 		Args:       []string{"gateway", "attach"},
-		Lookup:     environ(map[string]string{"HOME": t.TempDir()}).Lookup,
+		Lookup:     flowskit.Environ(map[string]string{"HOME": t.TempDir()}).Lookup,
 		Stdout:     &bytes.Buffer{},
 		Exit:       func(int) {},
 		Executable: "/nonexistent/hermes",
@@ -72,19 +74,19 @@ func TestRunAttachLaunchesAGatewayThatDiesWithItsParent(t *testing.T) {
 	require.NoError(t, parent.Start())
 	t.Cleanup(func() { _ = parent.Process.Kill() })
 	home := t.TempDir()
-	script := scriptFile(t, textScript)
+	script := flowskit.ScriptFile(t, textScript)
 	t.Setenv("CROWBAR_FAKE_SCRIPT", script)
 	var out bytes.Buffer
 	got := Run(context.Background(), environment.Environment{
 		Args:       []string{"gateway", "attach"},
-		Lookup:     environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
+		Lookup:     flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
 		Stdout:     &out,
 		Exit:       func(int) {},
 		Executable: os.Args[0],
 		Parent:     parent.Process.Pid,
 	})
 	require.Equal(t, 0, got)
-	var state gateway.GatewayState
+	var state gateway.State
 	data, err := os.ReadFile(filepath.Join(home, stateFileName))
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(data, &state))
@@ -117,18 +119,18 @@ func TestRunAttachLaunchesAGatewayThatInheritsNoExtraDescriptors(t *testing.T) {
 	require.NoError(t, parent.Start())
 	t.Cleanup(func() { _ = parent.Process.Kill() })
 	home := t.TempDir()
-	script := scriptFile(t, textScript)
+	script := flowskit.ScriptFile(t, textScript)
 	t.Setenv("CROWBAR_FAKE_SCRIPT", script)
 	got := Run(context.Background(), environment.Environment{
 		Args:       []string{"gateway", "attach"},
-		Lookup:     environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
+		Lookup:     flowskit.Environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
 		Stdout:     &bytes.Buffer{},
 		Exit:       func(int) {},
 		Executable: os.Args[0],
 		Parent:     parent.Process.Pid,
 	})
 	require.Equal(t, 0, got)
-	var state gateway.GatewayState
+	var state gateway.State
 	data, err := os.ReadFile(filepath.Join(home, stateFileName))
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(data, &state))

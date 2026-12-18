@@ -21,5 +21,5 @@ func VerifyProviders(
 	if len(escaped) == 0 {
 		return nil
 	}
-	return &ProviderEscapeError{Members: escaped}
+	return &EscapeError{Members: escaped}
 }

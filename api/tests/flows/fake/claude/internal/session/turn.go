@@ -130,9 +130,3 @@ func (t *turn) next() int {
 	t.count++
 	return t.count
 }
-
-type stepHandler func(
-	ctx context.Context,
-	step sequence.Step,
-	scope payload.Scope,
-) error

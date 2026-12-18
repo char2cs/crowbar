@@ -5,18 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 
 	"github.com/stretchr/testify/require"
 )
-
-func lookupIn(
-	env map[string]string,
-) func(string) string {
-	return func(key string) string {
-		return env[key]
-	}
-}
 
 func TestLocateBinary(t *testing.T) {
 	existing := filepath.Join(t.TempDir(), "crowbar")
@@ -33,7 +27,7 @@ func TestLocateBinary(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			binary, err := daemon.LocateBinary(lookupIn(tc.env))
+			binary, err := daemon.LocateBinary(flowskit.Environ(tc.env).Get)
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, binary.Path)
 		})
@@ -58,7 +52,7 @@ func TestLocateDevelopBuilds(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			binary, err := tc.locate(lookupIn(tc.env))
+			binary, err := tc.locate(flowskit.Environ(tc.env).Get)
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, binary.Path)
 			require.Equal(t, daemon.ReadyHealth, binary.Readiness)

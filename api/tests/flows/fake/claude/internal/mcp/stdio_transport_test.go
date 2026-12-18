@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 )
@@ -46,7 +47,7 @@ func (p *stdioPeer) serve(
 ) {
 	scanner := bufio.NewScanner(requests)
 	for scanner.Scan() {
-		var message mcpMessage
+		var message testkit.MCPMessage
 		if json.Unmarshal(scanner.Bytes(), &message) != nil {
 			continue
 		}
@@ -62,7 +63,7 @@ func (p *stdioPeer) serve(
 }
 
 func stdioOutcome(
-	message mcpMessage,
+	message testkit.MCPMessage,
 	listing string,
 ) string {
 	switch {
@@ -122,7 +123,7 @@ func TestStdioTransportEndsWhenThePeerCloses(t *testing.T) {
 	input, output := io.Pipe()
 	transport := newStdioTransport("crowbar", output, input, func() error { return nil }, func() error { return nil })
 	require.NoError(t, input.Close())
-	_, err := transport.Exchange(context.Background(), 1, rpc.RpcMessage{JSONRPC: rpc.JsonRPCVersion, Method: "x"})
+	_, err := transport.Exchange(context.Background(), 1, rpc.Message{JSONRPC: rpc.JsonRPCVersion, Method: "x"})
 	require.Error(t, err)
 }
 
@@ -130,7 +131,7 @@ func TestStdioTransportKillsThePeerWhenTheCallIsCancelled(t *testing.T) {
 	peer, transport := newStdioPeer(t, "")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := transport.Exchange(ctx, 99, rpc.RpcMessage{JSONRPC: rpc.JsonRPCVersion, Method: "silent"})
+	_, err := transport.Exchange(ctx, 99, rpc.Message{JSONRPC: rpc.JsonRPCVersion, Method: "silent"})
 	require.Error(t, err)
 	peer.mutex.Lock()
 	defer peer.mutex.Unlock()
@@ -141,7 +142,7 @@ func TestStartStdioRunsTheConfiguredCommand(t *testing.T) {
 	script := `while IFS= read -r line; do id=${line#*\"id\":}; id=${id%%,*}; case $line in *'"id"'*) printf '{"jsonrpc":"2.0","id":%s,"result":{}}\n' "$id";; esac; done`
 	transport, err := startStdio(context.Background(), "crowbar", rpc.MCPServer{Command: "sh", Args: []string{"-c", script}})
 	require.NoError(t, err)
-	reply, err := transport.Exchange(context.Background(), 7, rpc.RpcMessage{JSONRPC: rpc.JsonRPCVersion, ID: new(7), Method: "ping"})
+	reply, err := transport.Exchange(context.Background(), 7, rpc.Message{JSONRPC: rpc.JsonRPCVersion, ID: new(7), Method: "ping"})
 	require.NoError(t, err)
 	require.JSONEq(t, `{}`, string(reply.Result))
 	require.NoError(t, transport.Close())
@@ -150,7 +151,7 @@ func TestStartStdioRunsTheConfiguredCommand(t *testing.T) {
 func TestStartStdioReportsAMissingCommand(t *testing.T) {
 	transport, err := startStdio(context.Background(), "crowbar", rpc.MCPServer{Command: "/nonexistent/crowbar-binary"})
 	require.NoError(t, err)
-	_, err = transport.Exchange(context.Background(), 1, rpc.RpcMessage{JSONRPC: rpc.JsonRPCVersion, ID: new(1), Method: "ping"})
+	_, err = transport.Exchange(context.Background(), 1, rpc.Message{JSONRPC: rpc.JsonRPCVersion, ID: new(1), Method: "ping"})
 	require.Error(t, err)
 	require.NoError(t, transport.Close())
 }

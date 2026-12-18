@@ -132,7 +132,7 @@ func (c *MCPClient) start(
 		return err
 	}
 	c.started[server] = true
-	return transport.Notify(ctx, rpc.RpcMessage{JSONRPC: rpc.JsonRPCVersion, Method: methodInitialized})
+	return transport.Notify(ctx, rpc.Message{JSONRPC: rpc.JsonRPCVersion, Method: methodInitialized})
 }
 
 func (c *MCPClient) request(
@@ -150,7 +150,7 @@ func (c *MCPClient) request(
 	}
 	c.lastID++
 	id := c.lastID
-	reply, err := transport.Exchange(ctx, id, rpc.RpcMessage{JSONRPC: rpc.JsonRPCVersion, ID: &id, Method: method, Params: params})
+	reply, err := transport.Exchange(ctx, id, rpc.Message{JSONRPC: rpc.JsonRPCVersion, ID: &id, Method: method, Params: params})
 	if err != nil {
 		return nil, fmt.Errorf("%s on %s: %w", method, server, err)
 	}

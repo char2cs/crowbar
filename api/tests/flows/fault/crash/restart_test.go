@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
 
@@ -14,9 +16,9 @@ import (
 
 func TestRestartInject(t *testing.T) {
 	journal := []string{}
-	first := &fakeEngine{pid: 1, stopErr: sigkillExit(t), journal: &journal}
-	second := &fakeEngine{pid: 2, journal: &journal}
-	start := &queuedStart{engines: []*fakeEngine{first, second}}
+	first := &testkit.FakeEngine{Pid: 1, StopErr: testkit.SigkillExit(t), Journal: &journal}
+	second := &testkit.FakeEngine{Pid: 2, Journal: &journal}
+	start := &testkit.QueuedStart{Engines: []*testkit.FakeEngine{first, second}}
 	host := boot.NewHost(engine.Spec{}, start.Start)
 	require.NoError(t, host.Boot(context.Background()))
 

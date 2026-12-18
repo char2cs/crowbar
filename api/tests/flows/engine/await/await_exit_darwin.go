@@ -10,7 +10,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func AwaitExit(
+func Exit(
 	timeout time.Duration,
 	members []reap.Member,
 ) error {

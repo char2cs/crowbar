@@ -71,13 +71,13 @@ func startStdio(
 func (s *stdioTransport) Exchange(
 	ctx context.Context,
 	id int,
-	message rpc.RpcMessage,
+	message rpc.Message,
 ) (
-	reply rpc.RpcReply,
+	reply rpc.Reply,
 	err error,
 ) {
 	if err = s.Write(message); err != nil {
-		return rpc.RpcReply{}, err
+		return rpc.Reply{}, err
 	}
 	stop := context.AfterFunc(ctx, s.Interrupt)
 	defer stop()
@@ -89,12 +89,12 @@ func (s *stdioTransport) Exchange(
 			return reply, nil
 		}
 	}
-	return rpc.RpcReply{}, errors.Join(ErrNoReply, s.replies.Err(), ctx.Err())
+	return rpc.Reply{}, errors.Join(ErrNoReply, s.replies.Err(), ctx.Err())
 }
 
 func (s *stdioTransport) Notify(
 	_ context.Context,
-	message rpc.RpcMessage,
+	message rpc.Message,
 ) error {
 	return s.Write(message)
 }
@@ -123,7 +123,7 @@ func (s *stdioTransport) Interrupt() {
 }
 
 func (s *stdioTransport) Write(
-	message rpc.RpcMessage,
+	message rpc.Message,
 ) error {
 	line, err := json.Marshal(message)
 	if err != nil {

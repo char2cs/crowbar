@@ -18,7 +18,7 @@ var ErrHalfDeleted = errors.New("killwrite: a delete left some of its subject be
 
 func deleteSpace() world.Point {
 	return world.Point{
-		Name: PointDeleteSpace,
+		Name: DeleteSpace,
 		Seed: func(
 			ctx context.Context,
 			w *world.World,
@@ -63,7 +63,7 @@ func deleteSpace() world.Point {
 
 func deleteRepo() world.Point {
 	return world.Point{
-		Name: PointDeleteRepo,
+		Name: DeleteRepo,
 		Seed: seedWorktree,
 		Fire: func(
 			ctx context.Context,
@@ -93,7 +93,7 @@ func deleteRepo() world.Point {
 
 func discard() world.Point {
 	return world.Point{
-		Name: PointDiscard,
+		Name: Discard,
 		Seed: seedWorktree,
 		Fire: func(
 			ctx context.Context,

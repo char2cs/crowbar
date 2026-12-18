@@ -5,6 +5,8 @@ import (
 	"io"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
 
 	"github.com/stretchr/testify/require"
@@ -14,9 +16,9 @@ import (
 )
 
 func TestServeEndsWhenInputCloses(t *testing.T) {
-	r := start(t, "steps: [{do: hang}]\n")
-	r.begin()
-	require.NoError(t, r.finish())
+	r := testkit.Start(t, "steps: [{do: hang}]\n")
+	r.Begin()
+	require.NoError(t, r.Finish())
 }
 
 func TestServeEndsWhenContextIsCanceled(t *testing.T) {

@@ -128,7 +128,7 @@ func install(
 	config world.Config,
 ) world.Point {
 	return world.Point{
-		Name: PointInstall,
+		Name: Install,
 		Seed: func(
 			ctx context.Context,
 			w *world.World,
@@ -161,13 +161,13 @@ func install(
 func update(
 	config world.Config,
 ) world.Point {
-	return reinstall(PointUpdate, config.Subject, config.Update)
+	return reinstall(Update, config.Subject, config.Update)
 }
 
 func migrate(
 	config world.Config,
 ) world.Point {
-	return reinstall(PointMigrate, config.Subject, config.Migrate)
+	return reinstall(Migrate, config.Subject, config.Migrate)
 }
 
 func reinstall(
@@ -196,7 +196,7 @@ func disable(
 	config world.Config,
 ) world.Point {
 	return world.Point{
-		Name: PointDisable,
+		Name: Disable,
 		Seed: seedOwned(config.Subject),
 		Fire: func(
 			ctx context.Context,
@@ -220,7 +220,7 @@ func uninstall(
 	config world.Config,
 ) world.Point {
 	return world.Point{
-		Name: PointUninstall,
+		Name: Uninstall,
 		Seed: seedDisabled(config.Subject),
 		Fire: func(
 			ctx context.Context,

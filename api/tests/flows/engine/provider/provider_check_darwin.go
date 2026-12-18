@@ -61,7 +61,7 @@ func escapedImage(
 	pid, err := strconv.Atoi(pidField)
 	image = strings.TrimSpace(image)
 	_, carriesTag := carriers[pid]
-	provider := slices.Contains(ProviderCLIs(), filepath.Base(image))
+	provider := slices.Contains(CLIs(), filepath.Base(image))
 	candidate := err == nil && carriesTag
 	if !candidate || !provider {
 		return reap.Member{}, false

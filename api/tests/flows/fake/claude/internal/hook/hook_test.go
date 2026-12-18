@@ -42,7 +42,7 @@ func TestHookRunHTTP(t *testing.T) {
 	}{
 		{name: "answer", status: http.StatusOK, reply: " {\"decision\":\"block\"}\n", wantAnswer: "{\"decision\":\"block\"}"},
 		{name: "empty", status: http.StatusOK},
-		{name: "refused", status: http.StatusForbidden, reply: "no", wantErr: ErrHookRefused},
+		{name: "refused", status: http.StatusForbidden, reply: "no", wantErr: ErrRefused},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

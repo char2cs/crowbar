@@ -7,7 +7,7 @@ import (
 )
 
 type Turn struct {
-	Env    *TurnEnv
+	Env    *Env
 	Thread string
 	ID     string
 	Prompt string
@@ -15,7 +15,7 @@ type Turn struct {
 }
 
 func NewTurn(
-	env *TurnEnv,
+	env *Env,
 	thread string,
 	id string,
 	prompt string,
@@ -103,7 +103,7 @@ func (t *Turn) Begin() error {
 }
 
 func (t *Turn) Finish(
-	end TurnEnd,
+	end End,
 ) error {
 	if end.Status == wire.StatusCompleted {
 		if err := t.Env.Sessions.Remember(t.Thread); err != nil {
@@ -118,7 +118,7 @@ func (t *Turn) Finish(
 }
 
 func (t *Turn) completion(
-	end TurnEnd,
+	end End,
 ) (
 	completed map[string]any,
 ) {
@@ -130,7 +130,7 @@ func (t *Turn) completion(
 }
 
 func (t *Turn) closingItems(
-	end TurnEnd,
+	end End,
 ) []any {
 	text := t.Reply
 	if end.Message != nil {

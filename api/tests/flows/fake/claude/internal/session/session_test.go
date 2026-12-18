@@ -5,17 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net/http"
 	"net/http/httptest"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
+
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/emission"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/hook"
@@ -23,69 +22,13 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/mcp"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
-
-type hookReceiver struct {
-	Mutex    sync.Mutex
-	Routes   []string
-	Bodies   []string
-	Replies  map[string][]string
-	fallback string
-	Status   int
-	Seen     chan string
-}
-
-func lookupOf(
-	values map[string]string,
-) func(string) (string, bool) {
-	return func(key string) (string, bool) {
-		value, found := values[key]
-		return value, found
-	}
-}
-
-func (r *hookReceiver) ServeHTTP(
-	w http.ResponseWriter,
-	req *http.Request,
-) {
-	raw, _ := io.ReadAll(req.Body)
-	r.Mutex.Lock()
-	route := path.Base(req.URL.Path)
-	r.Routes = append(r.Routes, req.URL.Path)
-	r.Bodies = append(r.Bodies, string(raw))
-	reply := r.fallback
-	if queued := r.Replies[route]; len(queued) > 0 {
-		reply = queued[0]
-		r.Replies[route] = queued[1:]
-	}
-	r.Mutex.Unlock()
-	if r.Seen != nil {
-		r.Seen <- route
-	}
-	if r.Status != 0 {
-		w.WriteHeader(r.Status)
-	}
-	_, _ = w.Write([]byte(reply))
-}
-
-type RecordedSleeper struct {
-	mutex sync.Mutex
-	Slept []int
-}
-
-func (s *RecordedSleeper) Sleep(
-	_ context.Context,
-	ms int,
-) {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	s.Slept = append(s.Slept, ms)
-}
 
 func dig(
 	t *testing.T,
@@ -130,38 +73,6 @@ func words(
 	return asText
 }
 
-type WatchedBuffer struct {
-	mutex sync.Mutex
-	text  strings.Builder
-	Held  chan struct{}
-	once  sync.Once
-}
-
-func NewWatchedBuffer() *WatchedBuffer {
-	return &WatchedBuffer{Held: make(chan struct{})}
-}
-
-func (b *WatchedBuffer) Write(
-	data []byte,
-) (
-	int,
-	error,
-) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	b.text.Write(data)
-	if strings.Contains(b.text.String(), holdNotice) {
-		b.once.Do(func() { close(b.Held) })
-	}
-	return len(data), nil
-}
-
-func (b *WatchedBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.String()
-}
-
 type received struct {
 	Route string
 	Body  map[string]any
@@ -176,23 +87,12 @@ func (r received) Event() string {
 
 type harness struct {
 	t        *testing.T
-	receiver *hookReceiver
-	out      *WatchedBuffer
-	sleeper  *RecordedSleeper
+	receiver *testkit.HookReceiver
+	out      *testkit.WatchedBuffer
+	sleeper  *testkit.RecordedSleeper
 	cwd      string
 	home     host.Home
 	session  *Session
-}
-
-func HookRoutes() map[string]string {
-	return map[string]string{
-		"SessionStart": "session_start", "SessionEnd": "session_end", "UserPromptSubmit": "user_prompt",
-		"Stop": "turn_stop", "StopFailure": "turn_failed", "MessageDisplay": "message_delta",
-		"PreToolUse": "tool_pre", "PostToolUse": "tool_post", "PostToolUseFailure": "tool_fail",
-		"SubagentStart": "subagent_pre", "SubagentStop": "subagent_post", "TaskCreated": "plan_step",
-		"TaskCompleted": "plan_step", "PermissionRequest": "permission", "Elicitation": "elicitation",
-		"PreCompact": "compact_pre", "PostCompact": "compact_post", "statusLine": "telemetry",
-	}
 }
 
 func newHarness(
@@ -204,21 +104,21 @@ func newHarness(
 	t.Helper()
 	parsed, err := script.Parse([]byte(scriptYAML))
 	require.NoError(t, err)
-	receiver := &hookReceiver{Replies: map[string][]string{}}
+	receiver := &testkit.HookReceiver{Replies: map[string][]string{}}
 	server := httptest.NewServer(receiver)
 	t.Cleanup(server.Close)
-	hooks := hook.Hooks{}
-	for event, route := range HookRoutes() {
+	hooks := hook.Table{}
+	for event, route := range testkit.HookRoutes() {
 		command := hook.Hook{Type: "http", URL: server.URL + "/hooks/" + route, Headers: map[string]string{"X-Crowbar-Runner-Token": "tok"}}
 		hooks[event] = append(hooks[event], hook.Registration{Hook: command})
 	}
 	root := t.TempDir()
 	cwd := filepath.Join(root, "ws")
-	home, err := host.OpenHome(lookupOf(map[string]string{"CLAUDE_CONFIG_DIR": root}), filepath.Join(root, "script.yaml"))
+	home, err := host.OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": root}).Lookup, filepath.Join(root, "script.yaml"))
 	require.NoError(t, err)
-	out := NewWatchedBuffer()
+	out := testkit.NewWatchedBuffer()
 	screen := terminal.NewScreen(out)
-	sleeper := &RecordedSleeper{}
+	sleeper := &testkit.RecordedSleeper{}
 	session := NewSession(emission.SessionConfig{
 		ID: "11111111-2222-4333-8444-555555555555", Cwd: cwd, Home: home, Script: parsed,
 		Emitter: emission.NewEmitter(hooks, screen), Screen: screen, Sleeper: sleeper.Sleep,

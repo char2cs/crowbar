@@ -36,17 +36,17 @@ func Subagent(
 }
 
 func childEnd(
-	nested turn.TurnEnd,
+	nested turn.End,
 	sub *sequence.Subagent,
-) turn.TurnEnd {
+) turn.End {
 	if nested.Status != wire.StatusCompleted || sub.Status == "" {
 		return nested
 	}
 	switch sub.Status {
 	case wire.StatusFailed:
-		return turn.TurnEnd{Status: wire.StatusFailed, Reason: cmp.Or(sub.Result, wire.ChildFailure)}
+		return turn.End{Status: wire.StatusFailed, Reason: cmp.Or(sub.Result, wire.ChildFailure)}
 	case wire.StatusInterrupted:
-		return turn.TurnEnd{Status: wire.StatusInterrupted}
+		return turn.End{Status: wire.StatusInterrupted}
 	}
 	return nested
 }

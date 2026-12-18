@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
-	"github.com/char2cs/crowbar/api/tests/flows/fault/slowfs"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
 )
 
 type tmpfsMounter struct {
@@ -40,7 +40,7 @@ func (m tmpfsMounter) Mount(
 func skipWhenUnavailable(
 	err error,
 ) error {
-	unavailable := errors.Is(err, mount.ErrMountDenied) || errors.Is(err, slowfs.ErrFuseUnavailable)
+	unavailable := errors.Is(err, mount.ErrMountDenied) || errors.Is(err, slow.ErrFuseUnavailable)
 	if unavailable {
 		return errors.Join(ErrSkipped, err)
 	}

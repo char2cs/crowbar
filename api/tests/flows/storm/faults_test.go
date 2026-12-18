@@ -20,7 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
-	"github.com/char2cs/crowbar/api/tests/flows/fault/slowfs"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
@@ -140,7 +140,7 @@ func TestMountSlowServesTheBackingDirectory(t *testing.T) {
 	dir := t.TempDir()
 	release, err := storm.MountSlow(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, slowfs.ErrFuseUnavailable)
+		require.ErrorIs(t, err, slow.ErrFuseUnavailable)
 		t.Skipf("FUSE is not available here: %v", err)
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("x"), 0o600))
@@ -286,7 +286,7 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 	dir := workdir(t)
 	release, err := storm.MountSlow(context.Background(), dir)
 	if err != nil {
-		require.ErrorIs(t, err, slowfs.ErrFuseUnavailable)
+		require.ErrorIs(t, err, slow.ErrFuseUnavailable)
 		t.Skipf("FUSE is not available here: %v", err)
 	}
 	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir+".backing")) })
