@@ -20,7 +20,7 @@ func TestStreamMCP_WritesNoticesUntilTheyEnd(t *testing.T) {
 	close(notices)
 	router := newRouter(&fakeMCP{notices: notices})
 
-	rec := send(t, router, http.MethodGet, mcpURL, "", map[string]string{"Authorization": bearer})
+	rec := send(t, router, http.MethodGet, "", map[string]string{"Authorization": bearer})
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Header().Get("Content-Type"), "text/event-stream")
@@ -41,7 +41,7 @@ func TestStreamMCP_RefusedStreamIsAnError(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			router := newRouter(&fakeMCP{err: tc.err})
 
-			rec := send(t, router, http.MethodGet, mcpURL, "", map[string]string{"Authorization": bearer})
+			rec := send(t, router, http.MethodGet, "", map[string]string{"Authorization": bearer})
 
 			assert.Equal(t, tc.want, rec.Code)
 		})

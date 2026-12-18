@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -85,12 +84,10 @@ func (f *fakeThreads) Snapshot(
 func serve(
 	t *testing.T,
 	engine *gin.Engine,
-	method string,
 	path string,
-	body string,
 ) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), method, "/v1/spaces/"+spaceID+"/threads"+path, strings.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/spaces/"+spaceID+"/threads"+path, nil)
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
@@ -235,7 +232,7 @@ func TestRegisterMountsSignalRoutes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			engine := feedEngine(t, &fakeFeeds{}, &fakeArtifacts{}, &fakeSlash{})
 
-			rec := serve(t, engine, http.MethodGet, tt.path, "")
+			rec := serve(t, engine, tt.path)
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 		})
@@ -263,7 +260,7 @@ func TestSignalRoutesRefuseThreadOfAnotherSpace(t *testing.T) {
 				Artifacts: &fakeArtifacts{found: true, handoff: "secret"},
 			}, slash)
 
-			rec := serve(t, engine, http.MethodGet, tt.path, "")
+			rec := serve(t, engine, tt.path)
 
 			require.Equal(t, http.StatusNotFound, rec.Code)
 			require.NotContains(t, rec.Body.String(), "secret")

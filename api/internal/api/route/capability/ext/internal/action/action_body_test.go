@@ -25,7 +25,7 @@ func TestActionOriginComesFromTheBodyAsCallerKind(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t)
-			rec := h.send(t, http.MethodPost, "/ext/git/action", tt.body)
+			rec := h.send(t, "/ext/git/action", tt.body)
 			require.Equal(t, tt.wantStatus, rec.Code)
 			require.Equal(t, tt.want, h.actions.got.Caller)
 		})
@@ -34,7 +34,7 @@ func TestActionOriginComesFromTheBodyAsCallerKind(t *testing.T) {
 
 func TestActionValuesAreOptional(t *testing.T) {
 	h := newHarness(t)
-	rec := h.send(t, http.MethodPost, "/ext/git/action", `{"id":"a","origin":"user"}`)
+	rec := h.send(t, "/ext/git/action", `{"id":"a","origin":"user"}`)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Empty(t, h.actions.got.Values)
 }
@@ -56,7 +56,7 @@ func TestActionConsentsComeFromTheBody(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t)
-			rec := h.send(t, http.MethodPost, "/ext/git/action", tt.body)
+			rec := h.send(t, "/ext/git/action", tt.body)
 			require.Equal(t, tt.wantStatus, rec.Code)
 			require.Equal(t, tt.consent, h.actions.got.Consent)
 			require.Equal(t, tt.resume, h.actions.got.ResumeConsent)

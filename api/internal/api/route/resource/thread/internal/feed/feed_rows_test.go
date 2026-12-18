@@ -36,9 +36,9 @@ func TestRows(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			feeds := &fakeFeeds{page: tt.page, err: tt.err}
-			engine := feedEngine(t, feeds, &fakeArtifacts{}, &fakeSlash{})
+			engine := feedEngine(t, feeds, &fakeArtifacts{})
 
-			rec := serve(t, engine, http.MethodGet, "/"+threadID+"/rows"+tt.query, "")
+			rec := serve(t, engine, "/"+threadID+"/rows"+tt.query)
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 			require.Contains(t, rec.Body.String(), tt.wantBody)

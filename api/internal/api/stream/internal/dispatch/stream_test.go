@@ -85,26 +85,26 @@ func (f *fakeSocket) CloseWith(
 }
 
 func (f *fakeSocket) request(
-	t testing.TB,
+	tb testing.TB,
 	req event.Request,
 ) {
-	t.Helper()
+	tb.Helper()
 	raw, err := json.Marshal(req)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	select {
 	case f.in <- raw:
 	case <-f.closed:
-		require.FailNow(t, "closed before the request")
+		require.FailNow(tb, "closed before the request")
 	}
 }
 
 func (f *fakeSocket) frame(
-	t testing.TB,
+	tb testing.TB,
 ) (
 	frame event.Frame,
 ) {
-	t.Helper()
-	require.NoError(t, json.Unmarshal(<-f.out, &frame))
+	tb.Helper()
+	require.NoError(tb, json.Unmarshal(<-f.out, &frame))
 	return frame
 }
 

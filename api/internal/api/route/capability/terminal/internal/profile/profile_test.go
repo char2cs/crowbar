@@ -19,7 +19,6 @@ import (
 var errBoom = errors.New("boom")
 
 type fakeAccess struct {
-	profileID  string
 	theme      model.TerminalThemeView
 	profiles   []model.TerminalProfileView
 	readErr    error

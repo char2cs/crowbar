@@ -123,14 +123,14 @@ type hubClient struct {
 }
 
 func newHubRig(
-	t testing.TB,
+	tb testing.TB,
 	chat follow.Attacher,
 ) (
 	rig *hubRig,
 ) {
-	t.Helper()
-	ctx, cancel := context.WithCancel(t.Context())
-	t.Cleanup(cancel)
+	tb.Helper()
+	ctx, cancel := context.WithCancel(tb.Context())
+	tb.Cleanup(cancel)
 	rig = &hubRig{
 		bus:     &fakeHubBus{},
 		head:    &fakeHubHead{cursor: read.Cursor{"outbox": 9}},
@@ -157,31 +157,31 @@ func newHubRig(
 		map[scope.Kind]join.Deltas{scope.Space: rig.deltas},
 		chat,
 	)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	rig.hub = hub
 	return rig
 }
 
 func (r *hubRig) connect(
-	t testing.TB,
+	tb testing.TB,
 ) (
 	client *hubClient,
 ) {
-	t.Helper()
+	tb.Helper()
 	socket := newFakeSocket()
 	result := make(chan error, 1)
-	go func() { result <- dispatch.Serve(t.Context(), socket, r.hub) }()
+	go func() { result <- dispatch.Serve(tb.Context(), socket, r.hub) }()
 	client = &hubClient{socket: socket, done: result}
-	require.Equal(t, event.FrameReady, client.socket.frame(t).T)
+	require.Equal(tb, event.FrameReady, client.socket.frame(tb).T)
 	return client
 }
 
 func (c *hubClient) sub(
-	t testing.TB,
+	tb testing.TB,
 	scope string,
 ) {
-	t.Helper()
-	c.socket.request(t, event.Request{Op: event.OpSub, Scope: scope})
+	tb.Helper()
+	c.socket.request(tb, event.Request{Op: event.OpSub, Scope: scope})
 }
 
 func (c *hubClient) unsub(
@@ -193,13 +193,13 @@ func (c *hubClient) unsub(
 }
 
 func (c *hubClient) synced(
-	t testing.TB,
+	tb testing.TB,
 	scope string,
 ) {
-	t.Helper()
-	for frame := c.socket.frame(t); ; frame = c.socket.frame(t) {
+	tb.Helper()
+	for frame := c.socket.frame(tb); ; frame = c.socket.frame(tb) {
 		if frame.T == event.FrameSynced {
-			require.Equal(t, scope, frame.Scope)
+			require.Equal(tb, scope, frame.Scope)
 			return
 		}
 	}
@@ -281,26 +281,26 @@ func (f *fakeSocket) CloseWith(
 }
 
 func (f *fakeSocket) request(
-	t testing.TB,
+	tb testing.TB,
 	req event.Request,
 ) {
-	t.Helper()
+	tb.Helper()
 	raw, err := json.Marshal(req)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	select {
 	case f.in <- raw:
 	case <-f.closed:
-		require.FailNow(t, "closed before the request")
+		require.FailNow(tb, "closed before the request")
 	}
 }
 
 func (f *fakeSocket) frame(
-	t testing.TB,
+	tb testing.TB,
 ) (
 	frame event.Frame,
 ) {
-	t.Helper()
-	require.NoError(t, json.Unmarshal(<-f.out, &frame))
+	tb.Helper()
+	require.NoError(tb, json.Unmarshal(<-f.out, &frame))
 	return frame
 }
 

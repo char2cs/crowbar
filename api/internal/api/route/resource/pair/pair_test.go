@@ -64,14 +64,6 @@ func (f fakeAccess) Status() coreexposure.Status {
 	return f.st
 }
 
-type clock struct {
-	now time.Time
-}
-
-func (c *clock) Now() time.Time {
-	return c.now
-}
-
 func newEngine(
 	register func(rg *gin.RouterGroup),
 ) *gin.Engine {

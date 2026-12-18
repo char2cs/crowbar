@@ -1,7 +1,6 @@
 package system
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -19,8 +18,6 @@ const (
 	dirsFirst = -1
 	filesLast = 1
 )
-
-var ErrNotDir = errors.New("path is not a directory")
 
 func Browse(c *gin.Context) {
 	path := c.Query(pathParam)

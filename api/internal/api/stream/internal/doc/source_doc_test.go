@@ -39,10 +39,3 @@ func TestSourceDoc_RefusesAnyOtherPath(t *testing.T) {
 
 	assert.Equal(t, problem.Forbidden, problem.CodeOf(err))
 }
-
-func TestSourceDoc_ReadSnapshotsNothing(t *testing.T) {
-	snap, err := doc.New(fakeDocAdmitter{}).Read(t.Context(), "/h/notes.md")
-
-	require.NoError(t, err)
-	assert.Empty(t, snap.Frames)
-}

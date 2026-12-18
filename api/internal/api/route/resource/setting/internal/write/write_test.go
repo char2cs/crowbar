@@ -109,11 +109,3 @@ func serve(
 	engine.ServeHTTP(rec, req)
 	return rec
 }
-
-type routeCase struct {
-	name       string
-	method     string
-	path       string
-	body       string
-	wantStatus int
-}

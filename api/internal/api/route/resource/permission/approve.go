@@ -12,11 +12,6 @@ import (
 
 const grantIDSeparator = ":"
 
-var (
-	errApproveBody  = problem.New(problem.InvalidArgument, "approve body must be {extension, grant}")
-	errUnknownGrant = problem.New(problem.InvalidArgument, "unknown grant")
-)
-
 func approve(
 	approvals usecase.Approvals,
 ) (

@@ -25,7 +25,7 @@ func TestAnswerTerminalWait(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			runs := &fakeRuns{err: tt.err}
 
-			rec := serve(t, newRunsEngine(t, newFake(), runs), http.MethodPost, "/"+threadID+"/terminal-wait/answer", tt.body)
+			rec := serve(t, newRunsEngine(t, newFake(), runs), "/"+threadID+"/terminal-wait/answer", tt.body)
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 			require.Equal(t, tt.wantCall, runs.waited)

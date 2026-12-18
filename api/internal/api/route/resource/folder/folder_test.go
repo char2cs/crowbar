@@ -129,12 +129,11 @@ func (f *fakeEngine) Retry(
 func newEngine(
 	t *testing.T,
 	fake *fakeEngine,
-	middleware ...gin.HandlerFunc,
 ) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	guarded := engine.Group("/v1", middleware...)
+	guarded := engine.Group("/v1")
 	folder.Register(
 		guarded,
 		usecase.Usecase{Reader: fake, Writer: fake, Arranger: fake},

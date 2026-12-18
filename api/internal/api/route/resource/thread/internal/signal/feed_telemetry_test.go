@@ -35,7 +35,7 @@ func TestTelemetry(t *testing.T) {
 			artifacts := &fakeArtifacts{found: tt.found, report: tt.report}
 			engine := feedEngine(t, &fakeFeeds{}, artifacts, &fakeSlash{})
 
-			rec := serve(t, engine, http.MethodGet, "/"+threadID+"/telemetry", "")
+			rec := serve(t, engine, "/"+threadID+"/telemetry")
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 			require.Contains(t, rec.Body.String(), tt.wantBody)

@@ -24,7 +24,7 @@ func TestNewRequest_CarriesTokenRunnerServerAndSession(t *testing.T) {
 			close(access.notices)
 			router := newRouter(access)
 
-			send(t, router, tc.method, mcpURL, "{}", map[string]string{"Authorization": bearer, "Mcp-Session-Id": "sess-1"})
+			send(t, router, tc.method, "{}", map[string]string{"Authorization": bearer, "Mcp-Session-Id": "sess-1"})
 
 			require.Len(t, access.got, 1)
 			got := access.got[0]
@@ -52,7 +52,7 @@ func TestNewRequest_RefusesAMissingOrMalformedBearer(t *testing.T) {
 			access := &fakeMCP{}
 			router := newRouter(access)
 
-			rec := send(t, router, tc.method, mcpURL, "{}", tc.header)
+			rec := send(t, router, tc.method, "{}", tc.header)
 
 			assert.Equal(t, http.StatusUnauthorized, rec.Code)
 			assert.Empty(t, access.got)

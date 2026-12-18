@@ -1,7 +1,6 @@
 package console
 
 import (
-	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -15,18 +14,11 @@ import (
 )
 
 const (
-	levelParam      = "level"
-	sinceParam      = "since"
-	defaultSince    = "0"
-	decimalBase     = 10
-	uintBitSize     = 64
-	badLevelMessage = "level must be debug, info, warn or error"
-	badSinceMessage = "since must be an unsigned integer"
-)
-
-var (
-	ErrLevel = errors.New(badLevelMessage)
-	ErrSince = errors.New(badSinceMessage)
+	levelParam   = "level"
+	sinceParam   = "since"
+	defaultSince = "0"
+	decimalBase  = 10
+	uintBitSize  = 64
 )
 
 type handler struct {

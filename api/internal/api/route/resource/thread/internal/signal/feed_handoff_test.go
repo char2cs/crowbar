@@ -23,7 +23,7 @@ func TestHandoff(t *testing.T) {
 			artifacts := &fakeArtifacts{handoff: "=== HANDED-OFF CONTEXT ===", err: tt.err}
 			engine := feedEngine(t, &fakeFeeds{}, artifacts, &fakeSlash{})
 
-			rec := serve(t, engine, http.MethodGet, "/"+threadID+"/handoff", "")
+			rec := serve(t, engine, "/"+threadID+"/handoff")
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 			require.Contains(t, rec.Body.String(), tt.wantBody)

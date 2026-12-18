@@ -237,16 +237,3 @@ func TestRegisterMountsSocketsUnderBothScopes(t *testing.T) {
 		})
 	}
 }
-
-func requireResponse(
-	t *testing.T,
-	rec *httptest.ResponseRecorder,
-	status int,
-	wantBody string,
-) {
-	t.Helper()
-	require.Equal(t, status, rec.Code, rec.Body.String())
-	if wantBody != "" {
-		require.JSONEq(t, wantBody, rec.Body.String())
-	}
-}

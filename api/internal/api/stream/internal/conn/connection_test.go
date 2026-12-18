@@ -100,12 +100,12 @@ func (f *fakeSocket) CloseWith(
 }
 
 func (f *fakeSocket) frame(
-	t testing.TB,
+	tb testing.TB,
 ) (
 	frame event.Frame,
 ) {
-	t.Helper()
-	require.NoError(t, json.Unmarshal(<-f.out, &frame))
+	tb.Helper()
+	require.NoError(tb, json.Unmarshal(<-f.out, &frame))
 	return frame
 }
 

@@ -48,7 +48,7 @@ func TestPostMCP_AnswersPerResponse(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			router := newRouter(tc.access)
 
-			rec := send(t, router, http.MethodPost, mcpURL, tc.body, map[string]string{"Authorization": bearer})
+			rec := send(t, router, http.MethodPost, tc.body, map[string]string{"Authorization": bearer})
 
 			assert.Equal(t, tc.wantStatus, rec.Code)
 			assert.Equal(t, tc.wantSession, rec.Header().Get("Mcp-Session-Id"))
@@ -61,7 +61,7 @@ func TestPostMCP_ForwardsTheRawBody(t *testing.T) {
 	access := &fakeMCP{}
 	router := newRouter(access)
 
-	send(t, router, http.MethodPost, mcpURL, `{"jsonrpc":"2.0","id":7}`, map[string]string{"Authorization": bearer})
+	send(t, router, http.MethodPost, `{"jsonrpc":"2.0","id":7}`, map[string]string{"Authorization": bearer})
 
 	require.Len(t, access.got, 1)
 	assert.JSONEq(t, `{"jsonrpc":"2.0","id":7}`, string(access.got[0].Body))

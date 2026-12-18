@@ -4,13 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 )
 
 type Source interface {
 	scope.Gate
-	read.Reader
 }
 
 type source struct {
@@ -33,14 +31,4 @@ func (s *source) Admit(
 		return fmt.Errorf("stream: doc %s: %w", scope.Key, err)
 	}
 	return nil
-}
-
-func (s *source) Read(
-	context.Context,
-	string,
-) (
-	snap read.Snapshot,
-	err error,
-) {
-	return read.Snapshot{}, nil
 }

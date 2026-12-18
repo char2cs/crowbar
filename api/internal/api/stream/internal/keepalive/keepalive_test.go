@@ -1,10 +1,13 @@
 package keepalive_test
 
 import (
+	"context"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -45,6 +48,53 @@ func TestDefaultKeepAlive_WritesWithinTenSeconds(t *testing.T) {
 	keep := keepalive.Default()
 
 	assert.Equal(t, 10*time.Second, keep.WriteTimeout())
+}
+
+type deadlineConn struct {
+	net.Conn
+	mu       sync.Mutex
+	deadline time.Time
+}
+
+func (d *deadlineConn) SetReadDeadline(
+	at time.Time,
+) error {
+	d.mu.Lock()
+	d.deadline = at
+	d.mu.Unlock()
+	return d.Conn.SetReadDeadline(at)
+}
+
+func (d *deadlineConn) armedDeadline() (at time.Time) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.deadline
+}
+
+func TestDefaultKeepAlive_ArmsAMinuteToReadAPong(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err == nil {
+			_ = conn.Close()
+		}
+	}))
+	t.Cleanup(srv.Close)
+	var tracked *deadlineConn
+	dialer := websocket.Dialer{NetDialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+		raw, err := (&net.Dialer{}).DialContext(ctx, network, addr)
+		tracked = &deadlineConn{Conn: raw}
+		return tracked, err
+	}}
+	conn, resp, err := dialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	t.Cleanup(func() { _ = conn.Close() })
+	before := time.Now()
+
+	require.NoError(t, keepalive.Default().Arm(conn))
+
+	window := tracked.armedDeadline().Sub(before)
+	assert.InDelta(t, time.Minute.Seconds(), window.Seconds(), 5)
 }
 
 func TestKeepAlive_PingsUntilDone(t *testing.T) {

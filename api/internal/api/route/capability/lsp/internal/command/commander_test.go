@@ -28,11 +28,7 @@ type fakeAccess struct {
 	threadID string
 	filePath string
 	raw      json.RawMessage
-	locs     []domlsp.Location
-	edit     domlsp.WorkspaceEdit
 	result   domlsp.CommandResult
-	status   domlsp.ServerStatus
-	diags    []domlsp.Diagnostic
 	err      error
 }
 

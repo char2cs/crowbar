@@ -44,10 +44,3 @@ func TestSourceFiles_RefusesAKeyWithNoRoot(t *testing.T) {
 
 	assert.Equal(t, problem.NotFound, problem.CodeOf(err))
 }
-
-func TestSourceFiles_ReadSnapshotsNothing(t *testing.T) {
-	snap, err := files.New(fakeFilesRoots{}).Read(t.Context(), "thread-1")
-
-	require.NoError(t, err)
-	assert.Empty(t, snap.Frames)
-}

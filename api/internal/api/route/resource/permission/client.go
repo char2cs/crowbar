@@ -1,8 +1,9 @@
 package permission
 
 import (
-	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 )
 
 const localClient = "local"

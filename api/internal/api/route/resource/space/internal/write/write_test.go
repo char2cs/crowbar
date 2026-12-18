@@ -20,8 +20,6 @@ import (
 	domainspace "github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-const crowbarHome = "/home/test/.crowbar"
-
 type world struct {
 	spaces     []domainspace.Space
 	operations []domainoperation.Operation
@@ -367,12 +365,4 @@ func (m *memoryStore) Complete(
 	defer m.mu.Unlock()
 	m.results[client+"/"+key] = result
 	return nil
-}
-
-type routeCase struct {
-	name       string
-	method     string
-	path       string
-	body       string
-	wantStatus int
 }

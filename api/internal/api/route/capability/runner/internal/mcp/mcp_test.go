@@ -68,12 +68,11 @@ func send(
 	t *testing.T,
 	router http.Handler,
 	method string,
-	url string,
 	body string,
 	headers map[string]string,
 ) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), method, url, strings.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), method, mcpURL, strings.NewReader(body))
 	for name, value := range headers {
 		req.Header.Set(name, value)
 	}

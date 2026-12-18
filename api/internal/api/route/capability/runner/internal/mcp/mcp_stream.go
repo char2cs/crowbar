@@ -4,8 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 )
 
 const (

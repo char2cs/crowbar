@@ -61,7 +61,7 @@ func TestPrompt(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			runs := &fakeRuns{err: tt.err}
 
-			rec := serve(t, newRunsEngine(t, newFake(), runs), http.MethodPost, "/"+threadID+"/prompts", tt.body)
+			rec := serve(t, newRunsEngine(t, newFake(), runs), "/"+threadID+"/prompts", tt.body)
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 			require.Equal(t, tt.wantSends, runs.sends)

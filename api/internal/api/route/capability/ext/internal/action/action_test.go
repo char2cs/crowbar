@@ -55,12 +55,11 @@ func newHarness(
 
 func (h harness) send(
 	t *testing.T,
-	method string,
 	target string,
 	body string,
 ) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), method, "/v1"+target, strings.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1"+target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.engine.ServeHTTP(rec, req)
@@ -71,7 +70,7 @@ func TestActionRunsAndAnswersOnTheSameResponse(t *testing.T) {
 	h := newHarness(t)
 	h.actions.result = extui.ActionResult{Value: `{"ok":true}`}
 	body := `{"id":"git.diff","values":{"path":"a.go"},"origin":"user","spaceId":"s1","folderId":"f1","threadId":"t1"}`
-	rec := h.send(t, http.MethodPost, "/ext/git/action", body)
+	rec := h.send(t, "/ext/git/action", body)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Body.String(), `"value":"{\"ok\":true}"`)
 	require.NotEmpty(t, h.actions.got.OperationID)
@@ -110,7 +109,7 @@ func TestActionFailuresMapToProblems(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t)
 			h.actions.err = tt.err
-			rec := h.send(t, http.MethodPost, tt.target, tt.body)
+			rec := h.send(t, tt.target, tt.body)
 			require.Equal(t, tt.wantStatus, rec.Code)
 			require.Contains(t, rec.Body.String(), tt.wantBody)
 			require.Equal(t, tt.wantCalls, h.actions.calls)
@@ -149,7 +148,7 @@ func TestActionReturnsTheFollowUpOnlyToAUserOrigin(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t)
 			h.actions.result = extui.ActionResult{Value: `{}`, Then: &model.ActionFollowUp{Kind: "open-thread", Thread: "t9"}}
-			rec := h.send(t, http.MethodPost, "/ext/git/action", `{"id":"git.diff","origin":"`+tt.origin+`"}`)
+			rec := h.send(t, "/ext/git/action", `{"id":"git.diff","origin":"`+tt.origin+`"}`)
 			require.Equal(t, tt.wantCode, rec.Code)
 			requireThen(t, rec, tt.wantThen)
 		})

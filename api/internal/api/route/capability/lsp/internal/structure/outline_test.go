@@ -28,11 +28,6 @@ type fakeAccess struct {
 	threadID string
 	filePath string
 	raw      json.RawMessage
-	locs     []domlsp.Location
-	edit     domlsp.WorkspaceEdit
-	result   domlsp.CommandResult
-	status   domlsp.ServerStatus
-	diags    []domlsp.Diagnostic
 	err      error
 }
 
@@ -141,16 +136,6 @@ func send(
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
 	return rec
-}
-
-func mustJSON(
-	t *testing.T,
-	value any,
-) string {
-	t.Helper()
-	raw, err := json.Marshal(value)
-	require.NoError(t, err)
-	return string(raw)
 }
 
 type routeCase struct {

@@ -24,9 +24,9 @@ func TestBlob(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			artifacts := &fakeArtifacts{blob: []byte("tool output"), err: tt.err}
-			engine := feedEngine(t, &fakeFeeds{}, artifacts, &fakeSlash{})
+			engine := feedEngine(t, &fakeFeeds{}, artifacts)
 
-			rec := serve(t, engine, http.MethodGet, "/"+threadID+"/blobs/ref-1", "")
+			rec := serve(t, engine, "/"+threadID+"/blobs/ref-1")
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 			require.Equal(t, tt.wantType, rec.Header().Get("Content-Type"))

@@ -84,12 +84,11 @@ func (f *fakeThreads) Snapshot(
 func serve(
 	t *testing.T,
 	engine *gin.Engine,
-	method string,
 	path string,
 	body string,
 ) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), method, "/v1/spaces/"+spaceID+"/threads"+path, strings.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/spaces/"+spaceID+"/threads"+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
@@ -211,12 +210,10 @@ func newRunsEngine(
 	t *testing.T,
 	reads *fakeThreads,
 	runs *fakeRuns,
-	middleware ...gin.HandlerFunc,
 ) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	engine.Use(middleware...)
 	halt.Register(engine.Group("/v1"), usecase.Usecase{Reads: reads, Halts: runs})
 	return engine
 }
@@ -238,7 +235,7 @@ func TestHaltRoutesRefuseAThreadOfAnotherSpace(t *testing.T) {
 			reads.records[threadID] = model.ThreadView{ID: threadID, Space: "other"}
 			runs := &fakeRuns{}
 
-			rec := serve(t, newRunsEngine(t, reads, runs), http.MethodPost, tt.path, tt.body)
+			rec := serve(t, newRunsEngine(t, reads, runs), tt.path, tt.body)
 
 			require.Equal(t, http.StatusNotFound, rec.Code)
 			require.Equal(t, &fakeRuns{}, runs)

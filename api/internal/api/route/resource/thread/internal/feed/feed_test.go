@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -84,12 +83,10 @@ func (f *fakeThreads) Snapshot(
 func serve(
 	t *testing.T,
 	engine *gin.Engine,
-	method string,
 	path string,
-	body string,
 ) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), method, "/v1/spaces/"+spaceID+"/threads"+path, strings.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/spaces/"+spaceID+"/threads"+path, nil)
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
@@ -180,28 +177,10 @@ func (f *fakeArtifacts) Blob(
 	return f.blob, f.err
 }
 
-type fakeSlash struct {
-	catalog model.ProviderSlashCatalogView
-	asked   string
-	err     error
-}
-
-func (f *fakeSlash) SlashCatalog(
-	_ context.Context,
-	threadID string,
-) (
-	catalog model.ProviderSlashCatalogView,
-	err error,
-) {
-	f.asked = threadID
-	return f.catalog, f.err
-}
-
 func feedEngine(
 	t *testing.T,
 	feeds *fakeFeeds,
 	artifacts *fakeArtifacts,
-	slash *fakeSlash,
 ) *gin.Engine {
 	t.Helper()
 	return mount(t, usecase.Usecase{Reads: newFake(), Feeds: feeds, Artifacts: artifacts})
@@ -231,9 +210,9 @@ func TestRegisterMountsFeedRoutes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			engine := feedEngine(t, &fakeFeeds{}, &fakeArtifacts{}, &fakeSlash{})
+			engine := feedEngine(t, &fakeFeeds{}, &fakeArtifacts{})
 
-			rec := serve(t, engine, http.MethodGet, tt.path, "")
+			rec := serve(t, engine, tt.path)
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 		})
@@ -260,7 +239,7 @@ func TestFeedRoutesRefuseThreadOfAnotherSpace(t *testing.T) {
 				Artifacts: &fakeArtifacts{found: true, handoff: "secret"},
 			})
 
-			rec := serve(t, engine, http.MethodGet, tt.path, "")
+			rec := serve(t, engine, tt.path)
 
 			require.Equal(t, http.StatusNotFound, rec.Code)
 			require.NotContains(t, rec.Body.String(), "secret")

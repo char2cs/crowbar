@@ -375,14 +375,6 @@ func (m *memoryStore) Complete(
 	return nil
 }
 
-type routeCase struct {
-	name       string
-	method     string
-	path       string
-	body       string
-	wantStatus int
-}
-
 func TestServeIconAnswers(t *testing.T) {
 	spaces := []domainspace.Space{
 		{ID: "pic", Icon: domainspace.Icon{HasImage: true, ImageVersion: 1}},

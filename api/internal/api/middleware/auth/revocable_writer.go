@@ -10,8 +10,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var ErrClientRevoked = errors.New("auth: client was revoked during the upgrade")
-
 type revocableWriter struct {
 	gin.ResponseWriter
 	request   *http.Request

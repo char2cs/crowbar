@@ -37,7 +37,7 @@ func TestSlashCatalog(t *testing.T) {
 			slash := &fakeSlash{catalog: tt.catalog, err: tt.err}
 			engine := feedEngine(t, &fakeFeeds{}, &fakeArtifacts{}, slash)
 
-			rec := serve(t, engine, http.MethodGet, "/"+threadID+"/slash-catalog", "")
+			rec := serve(t, engine, "/"+threadID+"/slash-catalog")
 
 			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 			requireContainsAll(t, rec.Body.String(), tt.wantBody)
