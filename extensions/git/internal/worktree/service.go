@@ -2,6 +2,9 @@ package worktree
 
 import (
 	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -65,4 +68,50 @@ func (s *Service) warn(
 		return
 	}
 	s.logger.Warn("worktree: " + message + ": " + err.Error())
+}
+
+const missingRevExitCode = 1
+
+func (s *Service) revParse(
+	dir string,
+	rev string,
+) (
+	sha string,
+	err error,
+) {
+	result, err := s.run("rev-parse", dir, 0, "rev-parse", "--verify", "--quiet", rev)
+	if err != nil {
+		return "", err
+	}
+	if result.ExitCode == missingRevExitCode && strings.TrimSpace(result.Stdout) == "" {
+		return "", &BranchNotFoundError{Ref: rev}
+	}
+	if err = requireSuccess("rev-parse", result); err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(result.Stdout), nil
+}
+
+func (s *Service) owns(path string) bool {
+	return slices.ContainsFunc(s.roots(), func(root string) bool {
+		return under(path, root)
+	})
+}
+
+func under(
+	path string,
+	root string,
+) bool {
+	if path == "" || root == "" {
+		return false
+	}
+	prefix := strings.TrimRight(filepath.Clean(root), "/") + "/"
+	return strings.HasPrefix(filepath.Clean(path), prefix)
+}
+
+func samePath(
+	first string,
+	second string,
+) bool {
+	return filepath.Clean(first) == filepath.Clean(second)
 }
