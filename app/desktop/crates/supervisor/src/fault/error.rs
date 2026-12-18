@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use rustix::io::Errno;
 use thiserror::Error;
 
-use crate::health::HaltDetail;
+use crate::health::halt::halt_detail::HaltDetail;
 
 #[derive(Debug, Error)]
 #[non_exhaustive]

@@ -7,14 +7,14 @@ const REST: Duration = Duration::from_millis(350);
 const THRESHOLD: f64 = 40.0;
 
 #[derive(Debug, Default)]
-pub(in super::super) struct Swipe {
+pub(crate) struct Swipe {
     sum: f64,
     last_event: Option<Instant>,
     last_turn: Option<Instant>,
 }
 
 impl Swipe {
-    pub(in super::super) fn turn(
+    pub(crate) fn turn(
         &mut self,
         dx: f64,
         at: Instant,

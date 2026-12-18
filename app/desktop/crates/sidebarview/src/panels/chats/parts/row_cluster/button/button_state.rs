@@ -1,11 +1,11 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::panels::chats::parts::row_cluster) enum ButtonState {
+pub(crate) enum ButtonState {
     Live,
     Inert,
 }
 
 impl ButtonState {
-    pub(in crate::panels::chats::parts::row_cluster) fn of(live: Option<&String>) -> Self {
+    pub(crate) fn of(live: Option<&String>) -> Self {
         match live {
             None => Self::Live,
             Some(_) => Self::Inert,

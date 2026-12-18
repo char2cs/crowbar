@@ -16,7 +16,7 @@ use crate::panels::chats::parts::row_cluster::button::{VERB_ICON, button_frame};
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 use crate::sidebar::RowAction;
 
-pub(in crate::panels::chats::parts::row_cluster) fn action_button(
+pub(crate) fn action_button(
     spec: &ClusterSpec<'_>,
     action: &Action,
 ) -> AnyElement {

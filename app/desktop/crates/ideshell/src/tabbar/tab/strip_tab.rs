@@ -13,9 +13,9 @@ use crate::tabbar::action::tab_actions::{TabActions, TabMenu};
 use crate::tabbar::look::tab_access::TabAccess;
 use crate::tabbar::look::tab_look::TabLook;
 use crate::tabbar::tab::end::close_button::CloseButton;
-use crate::tabbar::tab::marks::Marks;
 use crate::tabbar::tab::end::tab_end::TabEnd;
 use crate::tabbar::tab::face::tab_face::TabFace;
+use crate::tabbar::tab::marks::Marks;
 use crate::tabbar::tab::tab_frame::group_of;
 use crate::tabbar::tab::tab_state::TabState;
 

@@ -7,12 +7,12 @@ type Key = (TextureKind, u32);
 type Face = (Key, Option<Arc<RenderImage>>);
 
 #[derive(Debug, Default)]
-pub(in super::super) struct FaceCache {
+pub(crate) struct FaceCache {
     faces: Vec<Face>,
 }
 
 impl FaceCache {
-    pub(in super::super) fn face(
+    pub(crate) fn face(
         &mut self,
         kind: TextureKind,
         scale: f32,
@@ -26,7 +26,7 @@ impl FaceCache {
         face
     }
 
-    pub(in super::super) fn drawn(&self) -> impl Iterator<Item = Arc<RenderImage>> {
+    pub(crate) fn drawn(&self) -> impl Iterator<Item = Arc<RenderImage>> {
         let faces = self.faces.iter().filter_map(|(_, face)| face.clone());
         faces.collect::<Vec<_>>().into_iter()
     }

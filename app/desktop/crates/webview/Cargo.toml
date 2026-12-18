@@ -46,6 +46,6 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 workspace = true
 
 [[test]]
-name = "view"
-path = "tests/view.rs"
+name = "webview"
+path = "tests/webview.rs"
 harness = false

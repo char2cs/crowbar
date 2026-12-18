@@ -1,5 +1,5 @@
 pub(crate) mod client;
-mod halt;
+pub(crate) mod halt;
 mod probe;
 mod progress;
 #[cfg(test)]

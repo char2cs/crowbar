@@ -1,5 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(in super::super) enum FieldGesture {
+pub(crate) enum FieldGesture {
     #[default]
     Idle,
     Pressed,

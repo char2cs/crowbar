@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 
-const SCRIPT: &str = include_str!("../../../../../panes/src/lib/scroll-probe.js");
+const SCRIPT: &str = include_str!("../../../../../panes/src/lib/diagnostic/scroll-probe.js");
 
 impl PaneHost {
     pub fn probe(

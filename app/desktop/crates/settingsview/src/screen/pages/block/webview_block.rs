@@ -12,7 +12,7 @@ use crate::screen::pages::records::note_text;
 
 const SLOT_HEIGHT: f32 = 240.0;
 
-pub(in crate::screen::pages) fn webview_block(
+pub(crate) fn webview_block(
     frame: &Frame<'_>,
     section: &WebviewSection,
     cx: &App,

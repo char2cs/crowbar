@@ -177,7 +177,7 @@ async fn kill_wedged(
             &String::from_utf8_lossy(&body),
         ),
         Ok(Err(error)) => {
-            crate::fault::journal_sink::emit(&WedgeKillEvent::NoDump { error: &error })
+            crate::fault::journal_sink::emit(&WedgeKillEvent::NoDump { error: &error });
         },
         Err(elapsed) => crate::fault::journal_sink::emit(&WedgeKillEvent::NoDumpInTime {
             timeout: t.dump_timeout,

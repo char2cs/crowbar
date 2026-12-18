@@ -2,19 +2,19 @@ use std::time::{Duration, Instant};
 
 use ui::{CubicBezier, Glide, Motion};
 
-pub(in super::super) const COUNT: usize = 16;
+pub(crate) const COUNT: usize = 16;
 const TICKS: u8 = 16;
 const TOP_OFFSET: u8 = 4;
 const DIMMED: f32 = 0.4;
 const FADE: Duration = Duration::from_millis(200);
 
 #[derive(Debug)]
-pub(in super::super) struct TickRing {
+pub(crate) struct TickRing {
     shown: [Glide; COUNT],
 }
 
 impl TickRing {
-    pub(in super::super) fn resting(value: f64) -> Self {
+    pub(crate) fn resting(value: f64) -> Self {
         let shown = std::array::from_fn(|index| {
             let index = u8::try_from(index).unwrap_or(TICKS);
             Glide::resting(opacity_of(index, value), FADE, CubicBezier::EASE)
@@ -22,7 +22,7 @@ impl TickRing {
         Self { shown }
     }
 
-    pub(in super::super) fn follow(
+    pub(crate) fn follow(
         &mut self,
         value: f64,
         (now, motion): (Instant, Motion),
@@ -32,14 +32,14 @@ impl TickRing {
         }
     }
 
-    pub(in super::super) fn shown(
+    pub(crate) fn shown(
         &self,
         (now, motion): (Instant, Motion),
     ) -> [f32; COUNT] {
         self.shown.map(|glide| glide.value(now, motion))
     }
 
-    pub(in super::super) fn is_running(
+    pub(crate) fn is_running(
         &self,
         (now, motion): (Instant, Motion),
     ) -> bool {

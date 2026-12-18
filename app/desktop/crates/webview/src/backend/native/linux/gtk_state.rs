@@ -269,10 +269,10 @@ mod tests {
     use crate::hosted_page::scheme::ProtocolRequest;
     use crate::hosted_page::scheme::ProtocolResponse;
     use crate::hosted_page::scheme::{ProtocolHandler, ProtocolResponder};
-    use crate::test_support::x11_windows::{transient_for, xid};
     use crate::hosted_page::view::Bounds;
     use crate::hosted_page::view::Color;
     use crate::hosted_page::view::Visibility;
+    use crate::test_support::x11_windows::{transient_for, xid};
 
     const SAVE_PAGE: &str =
         "<script>fetch('crowbar://app/save', { method: 'PUT', body: 'payload' })</script>";

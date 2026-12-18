@@ -7,10 +7,10 @@ use crate::panels::chats::parts::row_cluster::button::ButtonState;
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 
 const BUTTON_PADDING: f32 = 6.0;
-pub(in crate::panels::chats::parts::row_cluster) const VERB_ICON: f32 = 12.0;
+pub(crate) const VERB_ICON: f32 = 12.0;
 const DISABLED_OPACITY: f32 = 0.4;
 
-pub(in crate::panels::chats::parts::row_cluster) fn button_frame(
+pub(crate) fn button_frame(
     id: ElementId,
     spec: &ClusterSpec<'_>,
     state: ButtonState,

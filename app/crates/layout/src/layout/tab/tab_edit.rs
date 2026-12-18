@@ -366,12 +366,13 @@ mod tests {
             assert_eq!(tab.resize(path, area, extent), Err(error), "{name}");
             assert_eq!(tab, before, "{name}: unchanged");
         }
+    }
+
+    #[test]
+    fn resizing_a_tab_without_a_tree_finds_no_split() {
+        let mut tab = Tab::new(TabId(2), "e", crate::identity::space_id::SpaceId::default());
         assert_eq!(
-            Tab::new(TabId(2), "e", crate::identity::space_id::SpaceId::default()).resize(
-                &[],
-                bounds,
-                1.0
-            ),
+            tab.resize(&[], screen(1006.0, 600.0), 1.0),
             Err(Error::NoSuchSplit),
             "no tree"
         );

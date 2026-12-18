@@ -16,7 +16,7 @@ const CORNER: Pixels = px(14.0);
 const ICON: Pixels = px(28.0);
 const TEXT: Pixels = px(13.0);
 
-pub(in crate::screen::pages) fn empty_block(
+pub(crate) fn empty_block(
     notice: &EmptyNotice,
     width: PaneWidth,
     cx: &App,

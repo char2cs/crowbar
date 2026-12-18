@@ -7,7 +7,7 @@ use ui::{ScaledText, Surface, Theme};
 use crate::frame::Frame;
 use crate::frame::spacing;
 
-pub(in crate::screen::pages) fn banner_block(
+pub(crate) fn banner_block(
     frame: &Frame<'_>,
     banner: &BannerBlock,
     cx: &App,

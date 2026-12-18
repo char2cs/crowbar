@@ -13,8 +13,8 @@ use crate::tabbar::action::tab_actions::{TabActions, TabMenu, TabMove, TabOverfl
 use crate::tabbar::look::tab_look::TabLook;
 use crate::tabbar::strip::overflow_entry::OverflowEntry;
 use crate::tabbar::strip::pane_strip::PaneStrip;
-use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::end::tab_end::TabEnd;
+use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::tab_state::TabState;
 
 pub(crate) fn themed(cx: &mut TestAppContext) {

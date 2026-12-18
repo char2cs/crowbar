@@ -1,6 +1,6 @@
 use ui::IconName;
 
-pub(in crate::panels::chats::parts::row_cluster) fn action_icon(name: &str) -> Option<IconName> {
+pub(crate) fn action_icon(name: &str) -> Option<IconName> {
     match name {
         "x" => Some(IconName::XBold),
         "link-break" => Some(IconName::LinkBreakBold),

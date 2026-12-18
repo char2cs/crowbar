@@ -6,8 +6,8 @@ use ui::{Float, Portal, Surface, Theme, layer};
 
 use crate::tabbar::strip::strip_state::StripState;
 use crate::tabbar::tab::end::close_button::resting_end;
-use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::face::tab_face::TabFace;
+use crate::tabbar::tab::strip_tab::StripTab;
 
 const LIFTED: &str = "lifted";
 
