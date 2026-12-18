@@ -1,6 +1,8 @@
 package legacyworld
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chain"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/data"
@@ -13,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
@@ -47,4 +50,18 @@ func (w World) Impls(
 	)
 	impls[step.Drop] = drop.Impl(w, opener[migration.DropSession]{s.Drop})
 	return impls
+}
+
+type opener[S any] struct {
+	session S
+}
+
+func (o opener[S]) Open(
+	context.Context,
+	home.Home,
+) (
+	S,
+	error,
+) {
+	return o.session, nil
 }
