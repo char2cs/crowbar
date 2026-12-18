@@ -23,35 +23,36 @@ interface FakeSocket {
 
 const sockets = vi.hoisted(() => {
   const all = new Map<string, FakeSocket>()
+  const fresh = (): FakeSocket => ({
+    sent: [],
+    deliver: () => {},
+    drop: () => {},
+    subscribed: false,
+  })
   const of = (endpoint: string): FakeSocket => {
-    let s = all.get(endpoint)
-    if (!s) {
-      s = { sent: [], deliver: () => {}, drop: () => {}, subscribed: false }
-      all.set(endpoint, s)
-    }
+    const s = all.get(endpoint) ?? fresh()
+    all.set(endpoint, s)
     return s
   }
-  return { all, of }
+  const detach = (s: FakeSocket) => {
+    s.subscribed = false
+    s.deliver = () => {}
+  }
+  const subscribe = (endpoint: string, cb: (data: unknown) => void) => {
+    const s = of(endpoint)
+    s.deliver = cb
+    s.subscribed = true
+    return () => detach(s)
+  }
+  const send = (endpoint: string, data: unknown) => void of(endpoint).sent.push(data)
+  const onDrop = (endpoint: string, listener: () => void) => {
+    of(endpoint).drop = listener
+    return () => {}
+  }
+  return { all, of, wsManager: { subscribe, send, onDrop } }
 })
 
-vi.mock('@/core/stream/ws-manager', () => ({
-  wsManager: {
-    subscribe: (endpoint: string, cb: (data: unknown) => void) => {
-      const s = sockets.of(endpoint)
-      s.deliver = cb
-      s.subscribed = true
-      return () => {
-        s.subscribed = false
-        s.deliver = () => {}
-      }
-    },
-    send: (endpoint: string, data: unknown) => void sockets.of(endpoint).sent.push(data),
-    onDrop: (endpoint: string, listener: () => void) => {
-      sockets.of(endpoint).drop = listener
-      return () => {}
-    },
-  },
-}))
+vi.mock('@/core/stream/ws-manager', () => ({ wsManager: sockets.wsManager }))
 
 const L = 'local'
 const socket = sockets.of('/v1/stream')
@@ -164,37 +165,40 @@ describe('the one stream', () => {
     expect(socket.sent).toEqual([{ op: 'sub', scope: 'chat:a' }])
   })
 
-  it('a closed refused frame no watch tells is logged once, never toasted, and drops the scope', () => {
-    const { toasts, logged } = failures()
-    const release = hold('chat:a')
-    socket.deliver({
-      t: 'closed',
-      scope: 'chat:a',
-      reason: 'refused',
-      problem: { code: 'not_found', message: 'no such chat' },
-    })
-    expect(toasts).not.toHaveBeenCalled()
-    expect(logged).toHaveBeenCalledTimes(1)
-    expect((logged.mock.calls[0][1] as Error).message).toBe('no such chat')
+  const surprise = { t: 'synced', scope: 'chat:a', surprise: true }
+  it.each([
+    [
+      'a closed refused frame no watch tells',
+      [
+        {
+          t: 'closed',
+          scope: 'chat:a',
+          reason: 'refused',
+          problem: { code: 'not_found', message: 'no such chat' },
+        },
+      ],
+      [],
+    ],
+    ['an undecodable frame', [surprise, surprise], []],
+    [
+      'an error frame',
+      [{ t: 'error', problem: { code: 'invalid_argument', message: 'stream: unknown op' } }],
+      [{ op: 'sub', scope: 'chat:a' }],
+    ],
+  ])(
+    '%s is logged once, never toasted, and leaves the scope as expected',
+    (_name, frames, sent) => {
+      const { toasts, logged } = failures()
+      hold('chat:a')
+      frames.forEach((frame) => socket.deliver(frame))
+      expect(logged).toHaveBeenCalledTimes(1)
+      expect(toasts).not.toHaveBeenCalled()
 
-    socket.sent.length = 0
-    reconnect()
-    release()
-    expect(sentBesidesProjects()).toEqual([])
-  })
-
-  it('an undecodable frame is logged once, never toasted, and its scope dropped', () => {
-    const { toasts, logged } = failures()
-    hold('chat:a')
-    socket.deliver({ t: 'synced', scope: 'chat:a', surprise: true })
-    socket.deliver({ t: 'synced', scope: 'chat:a', surprise: true })
-    expect(logged).toHaveBeenCalledTimes(1)
-    expect(toasts).not.toHaveBeenCalled()
-
-    socket.sent.length = 0
-    reconnect()
-    expect(sentBesidesProjects()).toEqual([])
-  })
+      socket.sent.length = 0
+      reconnect()
+      expect(sentBesidesProjects()).toEqual(sent)
+    },
+  )
 
   it('an undecodable projects frame is logged and the projects asked for again, never let go', () => {
     const { toasts, logged } = failures()
@@ -223,21 +227,6 @@ describe('the one stream', () => {
     reconnect()
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(1)
-  })
-
-  it('an error frame is logged, never toasted, and drops no scope', () => {
-    const { toasts, logged } = failures()
-    hold('chat:a')
-    socket.deliver({
-      t: 'error',
-      problem: { code: 'invalid_argument', message: 'stream: unknown op' },
-    })
-    expect(logged).toHaveBeenCalledTimes(1)
-    expect(toasts).not.toHaveBeenCalled()
-
-    socket.sent.length = 0
-    reconnect()
-    expect(sentBesidesProjects()).toEqual([{ op: 'sub', scope: 'chat:a' }])
   })
 
   it('holds the projects scope from boot, across every reconnect', () => {

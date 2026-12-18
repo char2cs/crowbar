@@ -2,14 +2,14 @@ import { PaneClient } from './pane-client'
 import type { PaneParams } from './pane-params'
 import { shellChannel } from './shell-channel'
 
-let shared: PaneClient | null = null
+const shared: { client: PaneClient | null } = { client: null }
 
 export function page(): PaneClient {
-  if (shared) return shared
+  if (shared.client) return shared.client
   const channel = shellChannel()
   if (!channel) throw new Error('crowbar: this page is not hosted by the shell')
-  shared = new PaneClient(channel, '')
-  return shared
+  shared.client = new PaneClient(channel, '')
+  return shared.client
 }
 
 export function request(method: string, params?: unknown): Promise<unknown> {

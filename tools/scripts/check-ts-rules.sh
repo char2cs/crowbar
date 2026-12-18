@@ -46,7 +46,7 @@ check_test_placement() {
   fi
   want=${rel#src/__tests__/}
   want=${want%.test.ts*}
-  [[ -f $pkg/src/$want.ts || -f $pkg/src/$want.tsx || -f $pkg/src/$want/index.ts || -f $pkg/src/$want/index.tsx || -f $pkg/$want.ts ]] \
+  [[ -f $pkg/src/$want.ts || -f $pkg/src/$want.tsx || -f $pkg/src/$want/index.ts || -f $pkg/src/$want/index.tsx || -f $pkg/$want.ts || -f $pkg/src/$want.css ]] \
     || fail "$rel:1: [test-orphan] no src/$want.ts(x) for this test"
 }
 

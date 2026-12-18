@@ -3,29 +3,30 @@ import { HostStream } from '@/core/stream/host-stream'
 import type { Frame } from '@/core/stream/frame'
 import type { ScopeKindHandler } from '@/core/stream/scope-kind-handler'
 
-const wire = vi.hoisted(() => ({
-  sent: [] as unknown[],
-  deliver: (_raw: unknown) => {},
-  drop: () => {},
-  stopped: 0,
-}))
+const wire = vi.hoisted(() => {
+  const state = {
+    sent: [] as unknown[],
+    deliver: (_raw: unknown) => {},
+    drop: () => {},
+    stopped: 0,
+  }
+  const stop = () => {
+    state.stopped++
+  }
+  const subscribe = (_endpoint: string, cb: (raw: unknown) => void) => {
+    state.deliver = cb
+    return stop
+  }
+  const send = (_endpoint: string, data: unknown) => void state.sent.push(data)
+  const onDrop = (_endpoint: string, listener: () => void) => {
+    state.drop = listener
+    return () => {}
+  }
+  const opened = () => Promise.resolve()
+  return Object.assign(state, { wsManager: { subscribe, send, onDrop, opened } })
+})
 
-vi.mock('@/core/stream/ws-manager', () => ({
-  wsManager: {
-    subscribe: (_endpoint: string, cb: (raw: unknown) => void) => {
-      wire.deliver = cb
-      return () => {
-        wire.stopped++
-      }
-    },
-    send: (_endpoint: string, data: unknown) => void wire.sent.push(data),
-    onDrop: (_endpoint: string, listener: () => void) => {
-      wire.drop = listener
-      return () => {}
-    },
-    opened: () => Promise.resolve(),
-  },
-}))
+vi.mock('@/core/stream/ws-manager', () => ({ wsManager: wire.wsManager }))
 
 let stream: HostStream
 const frames: Frame[] = []
@@ -130,9 +131,8 @@ describe('HostStream', () => {
     expect(frames).toEqual([])
   })
 
-  it('stop lets go of the socket once', () => {
-    stream.stop()
-    stream.stop()
+  it.each([1, 2, 3])('stop called %i times lets go of the socket once', (calls) => {
+    for (let i = 0; i < calls; i++) stream.stop()
     expect(wire.stopped).toBe(1)
   })
 })

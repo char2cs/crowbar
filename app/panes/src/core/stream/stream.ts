@@ -76,19 +76,19 @@ function startHostStreams(): () => void {
   }
 }
 
-let running: (() => void) | null = null
+const started: { stop: (() => void) | null } = { stop: null }
 
 export function startStream(): () => void {
-  if (running) return running
+  if (started.stop) return started.stop
   const local = hasLocalDaemon() ? streamOf(LOCAL_HOST.id) : null
   local?.start()
   const stopHosts = startHostStreams()
   const stop = () => {
-    if (running !== stop) return
-    running = null
+    if (started.stop !== stop) return
+    started.stop = null
     stopHosts()
     local?.stop()
   }
-  running = stop
+  started.stop = stop
   return stop
 }
