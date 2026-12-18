@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/registry/result"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/xunit"
 )
@@ -60,9 +60,9 @@ func (brokenWriter) Write(
 	int,
 	error,
 ) {
-	return 0, double.ErrBoom
+	return 0, boom.Err
 }
 
 func TestWriteJUnitReportsWriterFailure(t *testing.T) {
-	require.ErrorIs(t, xunit.WriteJUnit(brokenWriter{}, result.PlatformLinux, nil), double.ErrBoom)
+	require.ErrorIs(t, xunit.WriteJUnit(brokenWriter{}, result.PlatformLinux, nil), boom.Err)
 }

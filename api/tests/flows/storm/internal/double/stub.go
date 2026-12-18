@@ -1,25 +1,24 @@
 package double
 
 import (
-	"testing"
-
-	"github.com/stretchr/testify/require"
+	"errors"
 
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 )
 
 func RequireEveryError(
-	t *testing.T,
+	t Reporter,
 	err error,
 	wants []error,
 ) {
 	t.Helper()
-	if len(wants) == 0 {
-		require.NoError(t, err)
-		return
+	if len(wants) == 0 && err != nil {
+		t.Fatalf("unexpected error: %v", err)
 	}
 	for _, want := range wants {
-		require.ErrorIs(t, err, want)
+		if !errors.Is(err, want) {
+			t.Fatalf("error %v is not %v", err, want)
+		}
 	}
 }
 

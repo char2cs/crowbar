@@ -11,7 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/request"
 )
@@ -29,10 +30,10 @@ func runnerStep(
 }
 
 func TestRunnerStepCarriesTheIssuedToken(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Sequence = []string{`{"token":"tok-1"}`, `{"data":{}}`}
 	step := runnerStep(runnerAction, map[string]any{"chat": "c1", "event": "stop"})
-	job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 
 	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 
@@ -64,17 +65,17 @@ func TestRunnerStepFailures(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Status, r.Body = tc.status, tc.body
-			job := double.JobOf(condition.VariantSteady, []script.Step{runnerStep(tc.action, tc.args)}, []script.Check{{Stream: "x"}})
+			job := playbook.Job(condition.VariantSteady, []script.Step{runnerStep(tc.action, tc.args)}, []script.Check{{Stream: "x"}})
 			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
 
 func TestStepsWithoutAsKeepTheDefaultTransport(t *testing.T) {
-	r := double.NewRig()
-	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("space.create")}, []script.Check{{Stream: "x"}})
+	r := fakerig.New()
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("space.create")}, []script.Check{{Stream: "x"}})
 
 	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 
@@ -83,12 +84,12 @@ func TestStepsWithoutAsKeepTheDefaultTransport(t *testing.T) {
 }
 
 func TestRunnerStepOffTheRunnerRoutesSendsTheTokenAsBearerOverTheDeviceLink(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Sequence = []string{`{"token":"tok-1"}`}
-	device := double.NewRig()
+	device := fakerig.New()
 	r.Device = device
 	step := runnerStep("permission.approve", map[string]any{"chat": "c1", "space": "sp-1"})
-	job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 
 	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 

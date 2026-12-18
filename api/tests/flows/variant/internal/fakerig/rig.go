@@ -1,0 +1,110 @@
+package fakerig
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/extension"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/panel"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/traffic"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/operator"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/stage"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
+)
+
+type Rig struct {
+	journal.Log
+	traffic.Endpoint
+	panel.Controls
+	extension.Admin
+	Shellless  bool
+	Engineless bool
+	Root       string
+	Testdata   string
+	Hosts      map[string]endpoint.Host
+	Device     endpoint.Link
+}
+
+func New() *Rig {
+	r := &Rig{}
+	r.Log = journal.Log{FailOn: map[string]error{}}
+	r.Endpoint = traffic.Endpoint{
+		Log:     &r.Log,
+		Status:  200,
+		Body:    `{"data":{}}`,
+		Args:    map[string]map[string]any{},
+		Replies: map[string]client.Response{"/space.list": {Status: 200, Body: []byte(`{"data":[{"id":"s1"}]}`)}},
+	}
+	r.Controls = panel.Controls{Log: &r.Log}
+	r.Admin = extension.Admin{Log: &r.Log}
+	return r
+}
+
+func (r *Rig) Inject(
+	_ context.Context,
+	fault condition.Fault,
+) error {
+	return r.Record("inject:" + fault.Kind + ":" + fault.On)
+}
+
+func (r *Rig) WaitHealthy(
+	context.Context,
+) error {
+	return r.Record("healthy")
+}
+
+func (r *Rig) Close(
+	context.Context,
+) error {
+	return r.Record("close")
+}
+
+func (r *Rig) Open(
+	context.Context,
+	verdict.Job,
+) (
+	stage.Session,
+	error,
+) {
+	if err := r.Record("open"); err != nil {
+		return stage.Session{}, err
+	}
+	shell := desk.Shell{Keys: r, Clicks: r, Drags: r, Menus: r, Paste: r, Panes: r, Clock: r, Restarter: r, Snapshots: r, Supervision: r}
+	if r.Shellless {
+		shell = desk.Shell{}
+	}
+	var engineClock observe.Clock
+	if !r.Engineless {
+		engineClock = r
+	}
+	return stage.Session{
+		Engine:   engineClock,
+		Version:  engine.V1,
+		Root:     r.Root,
+		Resolver: r,
+		Scope:    ledger.NewScope(r.Testdata),
+		Hosts:    r.Hosts,
+		Link:     r,
+		Device:   r.Device,
+		Streams:  r,
+		Commands: r,
+		Faults:   r,
+		Health:   r,
+		Shell:    shell,
+		Extensions: operator.Extensions{
+			Toggler:     r,
+			Crasher:     r,
+			Reinstaller: r,
+			Approver:    r,
+		},
+		Keep:  func() error { return r.Record("keep") },
+		Close: r.Close,
+	}, nil
+}

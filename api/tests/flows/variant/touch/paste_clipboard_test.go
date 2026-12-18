@@ -12,7 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/gesture"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
 
@@ -27,8 +28,8 @@ func TestPasteSetsTheClipboardThenPressesThePasteChord(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
-			job := double.JobOf(condition.VariantSteady, []script.Step{{Paste: &tc.paste}}, []script.Check{{Stream: "x"}})
+			r := fakerig.New()
+			job := playbook.Job(condition.VariantSteady, []script.Step{{Paste: &tc.paste}}, []script.Check{{Stream: "x"}})
 			require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 			require.Subset(t, r.Ops(), tc.want)
 			require.Less(t, slices.Index(r.Ops(), tc.want[0]), slices.Index(r.Ops(), tc.want[1]))
@@ -38,5 +39,5 @@ func TestPasteSetsTheClipboardThenPressesThePasteChord(t *testing.T) {
 
 func TestPasteWithoutAShellReportsErrNoShell(t *testing.T) {
 	step := script.Step{Paste: &gesture.StepPaste{Text: "hello"}}
-	require.ErrorIs(t, double.RunWithoutShell(t, step), desk.ErrNoShell)
+	require.ErrorIs(t, fakerig.RunWithoutShell(step), desk.ErrNoShell)
 }

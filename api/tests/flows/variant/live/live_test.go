@@ -19,16 +19,18 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
 func TestLiveOpenWiresAndClosesASession(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "main"}))
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "main"}))
 	require.Equal(t, engine.V1, session.Version)
 	require.Equal(t, "main", filepath.Base(session.Root))
 	require.Equal(t, "spaces", filepath.Base(filepath.Dir(session.Root)))
@@ -40,17 +42,17 @@ func TestLiveOpenWiresAndClosesASession(t *testing.T) {
 }
 
 func TestLiveCloseReportsAnEngineStopFailure(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	rig.StopErr = engine.ErrProviderEscaped
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 
 	require.ErrorIs(t, session.Close(context.Background()), engine.ErrProviderEscaped)
 }
 
 func TestLiveSessionLinkAndExtensionControls(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, session.Extensions.Toggler.Disable(ctx, "git"))
 	require.NoError(t, session.Extensions.Toggler.Enable(ctx, "git"))
 	require.NoError(t, session.Extensions.Crasher.Crash(ctx, "sample"))
@@ -61,14 +63,14 @@ func TestLiveSessionLinkAndExtensionControls(t *testing.T) {
 }
 
 func TestLiveExtensionControlFailures(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	cfg := rig.Config()
 	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V1: {
 		refuse.ActionPairRedeem: {Method: "POST", Path: "/pair"},
 		refuse.ActionStreamOpen: {Method: "GET", Path: "/stream"},
 	}})
 	ctx := context.Background()
-	session, err := live.NewLive(cfg).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(cfg).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	require.ErrorIs(t, session.Extensions.Toggler.Disable(ctx, "git"), binding.ErrUnknownAction)
 	require.NoError(t, session.Close(ctx))
@@ -85,8 +87,8 @@ func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			rig := double.NewLiveRig(t)
-			session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, tc.variant, arrange.Fixture{Provider: "scripted"}))
+			rig := liverig.NewLiveRig(t)
+			session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, tc.variant, arrange.Fixture{Provider: "scripted"}))
 			scriptPath := rig.Specs[0].Env[script.EnvScript]
 			require.Equal(t, tc.want, filepath.Base(scriptPath))
 			require.Equal(t, filepath.Join(filepath.Dir(scriptPath), "claude-home"), rig.Specs[0].Env[engine.EnvClaudeConfig])
@@ -141,8 +143,8 @@ func TestLiveMissingCLIIsRemovedFromTheEnginePath(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			rig := double.NewLiveRig(t)
-			session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, tc.given...))
+			rig := liverig.NewLiveRig(t)
+			session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, tc.given...))
 			require.Equal(t, tc.want, dirNames(t, filepath.SplitList(rig.Specs[0].Env[engine.EnvPath])[0]))
 			require.NoError(t, session.Close(context.Background()))
 		})
@@ -170,8 +172,8 @@ func hostAndFakeProviders(
 
 func TestLiveEngineOnlyResolvesFakeProviders(t *testing.T) {
 	fakes := hostAndFakeProviders(t)
-	rig := double.NewLiveRig(t)
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	rig := liverig.NewLiveRig(t)
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.Equal(t, fakes, rig.Specs[0].Fakes)
 	requireProvidersResolveTo(t, rig.Specs[0].Env[engine.EnvPath], func(name string) string { return filepath.Join(fakes, name) })
 	require.NoError(t, session.Close(context.Background()))
@@ -179,8 +181,8 @@ func TestLiveEngineOnlyResolvesFakeProviders(t *testing.T) {
 
 func TestLiveRealScenarioKeepsTheHostPath(t *testing.T) {
 	hostAndFakeProviders(t)
-	rig := double.NewLiveRig(t)
-	job := double.LiveJob(kind.SurfaceAPI, condition.VariantSteady)
+	rig := liverig.NewLiveRig(t)
+	job := liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady)
 	job.Scenario.Tags = []kind.Tag{kind.TagReal}
 	session := rig.Open(t, job)
 	require.Empty(t, rig.Specs[0].Fakes)
@@ -189,8 +191,8 @@ func TestLiveRealScenarioKeepsTheHostPath(t *testing.T) {
 }
 
 func TestLiveKeepPreservesTheEngineLogAndStreamCapture(t *testing.T) {
-	rig := double.NewLiveRig(t)
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	rig := liverig.NewLiveRig(t)
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, session.Keep())
 	kept := filepath.Join(rig.Artifact, "UF-THR-03-api-steady-1")
 	log, err := os.ReadFile(filepath.Join(kept, "engine.log"))
@@ -213,7 +215,7 @@ func checkOpenFailure(
 	tc openFailure,
 ) {
 	t.Helper()
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	rig.StartErr = tc.startErr
 	cfg := rig.Config()
 	if tc.noBindings {
@@ -229,10 +231,10 @@ func checkOpenFailure(
 
 func TestLiveOpenFailuresCleanUpTheWorkdir(t *testing.T) {
 	tests := []openFailure{
-		{name: "engine fails to start", startErr: double.ErrBoom, job: double.LiveJob(kind.SurfaceAPI, condition.VariantSteady), wantErr: double.ErrBoom},
-		{name: "unknown space fixture", job: double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "absent"}), wantErr: os.ErrNotExist},
-		{name: "no shell to drive", job: double.LiveJob(kind.SurfaceShell, condition.VariantSteady), wantErr: verdict.ErrSkipped},
-		{name: "pairing has no route", noBindings: true, job: double.LiveJob(kind.SurfaceAPI, condition.VariantSteady), wantErr: binding.ErrUnknownAction},
+		{name: "engine fails to start", startErr: boom.Err, job: liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady), wantErr: boom.Err},
+		{name: "unknown space fixture", job: liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "absent"}), wantErr: os.ErrNotExist},
+		{name: "no shell to drive", job: liverig.LiveJob(kind.SurfaceShell, condition.VariantSteady), wantErr: verdict.ErrSkipped},
+		{name: "pairing has no route", noBindings: true, job: liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady), wantErr: binding.ErrUnknownAction},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -280,12 +282,12 @@ func checkMounts(
 	tc mountCase,
 ) {
 	t.Helper()
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	disk, slow := &recordingMounter{}, &recordingMounter{}
 	cfg := rig.Config()
 	cfg.DiskFull, cfg.SlowFS = disk, slow
 	ctx := context.Background()
-	session, err := live.NewLive(cfg).Open(ctx, double.LiveJob(kind.SurfaceAPI, tc.variant))
+	session, err := live.NewLive(cfg).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, tc.variant))
 	require.NoError(t, err)
 	require.NoError(t, session.Close(ctx))
 	require.Len(t, disk.mounted, tc.diskHit)
@@ -309,10 +311,10 @@ func TestLiveMountsTheVolumeForItsVariantOnly(t *testing.T) {
 }
 
 func TestLiveUnavailableVolumeSkipsTheCase(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	cfg := rig.Config()
 	cfg.DiskFull = &recordingMounter{err: errors.Join(verdict.ErrSkipped, fault.ErrMountDenied)}
-	_, err := live.NewLive(cfg).Open(context.Background(), double.LiveJob(kind.SurfaceAPI, condition.VariantDiskFull))
+	_, err := live.NewLive(cfg).Open(context.Background(), liverig.LiveJob(kind.SurfaceAPI, condition.VariantDiskFull))
 	require.ErrorIs(t, err, verdict.ErrSkipped)
 	require.Empty(t, rig.Leftovers())
 	require.Empty(t, rig.Engines)
@@ -333,7 +335,7 @@ func (s *shellRecorder) launch(
 	error,
 ) {
 	s.addresses = append(s.addresses, address)
-	return desk.Shell{Restarter: double.NewRig()}, s.stop, nil
+	return desk.Shell{Restarter: fakerig.New()}, s.stop, nil
 }
 
 func (s *shellRecorder) stop(
@@ -354,12 +356,12 @@ func checkLaunch(
 	tc launchCase,
 ) {
 	t.Helper()
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	recorder := &shellRecorder{}
 	cfg := rig.Config()
 	cfg.Launch = recorder.launch
 	ctx := context.Background()
-	session, err := live.NewLive(cfg).Open(ctx, double.LiveJob(tc.surface, condition.VariantSteady))
+	session, err := live.NewLive(cfg).Open(ctx, liverig.LiveJob(tc.surface, condition.VariantSteady))
 	require.NoError(t, err)
 	require.Equal(t, tc.launch != 0, session.Shell.Restarter != nil)
 	require.NoError(t, session.Close(ctx))
@@ -383,7 +385,7 @@ func TestLiveLaunchesTheShellOnShellSurfaces(t *testing.T) {
 }
 
 func TestLiveRegistersTheGivenSpacesBeforeTheShellLaunches(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	var seenAtLaunch []string
 	cfg := rig.Config()
 	cfg.Launch = func(
@@ -396,25 +398,25 @@ func TestLiveRegistersTheGivenSpacesBeforeTheShellLaunches(t *testing.T) {
 		error,
 	) {
 		seenAtLaunch = rig.Seen()
-		return desk.Shell{Restarter: double.NewRig()}, func(context.Context) error { return nil }, nil
+		return desk.Shell{Restarter: fakerig.New()}, func(context.Context) error { return nil }, nil
 	}
 	given := arrange.Fixture{Space: "main"}
-	_, err := live.NewLive(cfg).Open(context.Background(), double.LiveJob(kind.SurfaceShell, condition.VariantSteady, given))
+	_, err := live.NewLive(cfg).Open(context.Background(), liverig.LiveJob(kind.SurfaceShell, condition.VariantSteady, given))
 	require.NoError(t, err)
 	require.Contains(t, strings.Join(seenAtLaunch, " "), "space:main=")
 }
 
 func TestLiveCreatesTheGivenThreadsInTheFirstSpace(t *testing.T) {
-	rig := double.NewLiveRig(t)
-	job := double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "main"}, arrange.Fixture{Thread: "seed"})
+	rig := liverig.NewLiveRig(t)
+	job := liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "main"}, arrange.Fixture{Thread: "seed"})
 	_, err := live.NewLive(rig.Config()).Open(context.Background(), job)
 	require.NoError(t, err)
 	require.Regexp(t, `thread:id-main:claude:[0-9a-f-]{36}`, strings.Join(rig.Seen(), " "))
 }
 
 func TestLiveRefusesAThreadWithoutASpace(t *testing.T) {
-	rig := double.NewLiveRig(t)
-	job := double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Thread: "seed"})
+	rig := liverig.NewLiveRig(t)
+	job := liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Thread: "seed"})
 	_, err := live.NewLive(rig.Config()).Open(context.Background(), job)
 	require.ErrorIs(t, err, live.ErrThreadNeedsSpace)
 }

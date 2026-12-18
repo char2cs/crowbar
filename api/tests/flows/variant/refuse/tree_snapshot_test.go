@@ -10,7 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
 )
@@ -70,14 +71,14 @@ func TestExtOffKeepsTheTreeListedAndOpenable(t *testing.T) {
 }
 
 func (tc treeCase) run(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Sequence = tc.sequence
 	action := "a"
 	if tc.variant == condition.VariantExtOff {
 		action = "git.a"
 		r.Replies["/git.a"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"git is off","code":"unavailable"}`)}
 	}
-	job := double.JobOf(tc.variant, []script.Step{double.Post(action)}, []script.Check{{Stream: "x"}})
+	job := playbook.Job(tc.variant, []script.Step{playbook.Post(action)}, []script.Check{{Stream: "x"}})
 	err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, tc.wantErr)
 	require.Subset(t, r.Ops(), tc.wantOps)

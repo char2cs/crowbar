@@ -10,12 +10,14 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
 
 func TestTreatmentsPerVariant(t *testing.T) {
-	two := []script.Step{double.Post("first"), double.Post("second")}
+	two := []script.Step{playbook.Post("first"), playbook.Post("second")}
 	then := []script.Check{{Stream: "done"}}
 	sample := arrange.Fixture{Extension: "sample"}
 	tests := []struct {
@@ -64,8 +66,8 @@ func TestTreatmentsPerVariant(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
-			require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), double.JobOf(tc.variant, two, then, tc.given...)))
+			r := fakerig.New()
+			require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(tc.variant, two, then, tc.given...)))
 			require.Equal(t, tc.want, r.Ops())
 		})
 	}
@@ -99,10 +101,10 @@ func TestTreatmentFailuresAreNamedAfterTheVariant(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
-			r.FailOn[tc.failOn] = double.ErrBoom
-			job := double.JobOf(tc.variant, []script.Step{double.Post("first")}, []script.Check{{Stream: "done"}}, tc.given...)
-			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+			r := fakerig.New()
+			r.FailOn[tc.failOn] = boom.Err
+			job := playbook.Job(tc.variant, []script.Step{playbook.Post("first")}, []script.Check{{Stream: "done"}}, tc.given...)
+			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), boom.Err)
 			require.NotContains(t, r.Ops(), "read:done")
 		})
 	}

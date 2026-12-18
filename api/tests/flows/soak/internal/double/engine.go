@@ -3,12 +3,15 @@ package double
 import (
 	"net/http"
 	"net/http/httptest"
-	"testing"
-
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 )
+
+type Reporter interface {
+	Helper()
+	Cleanup(func())
+	Fatalf(format string, args ...any)
+}
 
 func WriteBody(
 	body string,
@@ -34,7 +37,7 @@ func RefuseWith(
 }
 
 func ServeEngine(
-	t *testing.T,
+	t Reporter,
 	health string,
 	stats http.HandlerFunc,
 ) client.Endpoint {
@@ -45,12 +48,14 @@ func ServeEngine(
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	endpoint, err := client.NewEndpoint(server.URL)
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("serve engine: %v", err)
+	}
 	return endpoint
 }
 
 func EngineStub(
-	t *testing.T,
+	t Reporter,
 	stats int,
 ) client.Endpoint {
 	t.Helper()

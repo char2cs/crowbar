@@ -8,10 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/gesture"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 )
 
 func TestMenuWithoutAShellReportsErrNoShell(t *testing.T) {
 	step := script.Step{Menu: &gesture.StepMenu{Path: []string{"Crowbar", "Quit Crowbar"}}}
-	require.ErrorIs(t, double.RunWithoutShell(t, step), desk.ErrNoShell)
+	require.ErrorIs(t, fakerig.RunWithoutShell(step), desk.ErrNoShell)
 }

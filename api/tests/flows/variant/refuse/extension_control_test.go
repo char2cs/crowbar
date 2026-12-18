@@ -11,15 +11,15 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 )
 
 func TestExtensionControlRefusals(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session, err := live.NewLive(rig.Config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(rig.Config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	require.ErrorIs(t, session.Extensions.Toggler.Disable(ctx, "broken"), ledger.ErrUnexpected)
 	require.ErrorIs(t, session.Extensions.Crasher.Crash(ctx, "broken"), ledger.ErrUnexpected)
@@ -28,9 +28,9 @@ func TestExtensionControlRefusals(t *testing.T) {
 }
 
 func TestExtensionControlInstallsFromTheFixturePackage(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session, err := live.NewLive(rig.Config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(rig.Config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	require.NoError(t, session.Extensions.Reinstaller.Install(ctx, "workflow"))
 	require.NoError(t, session.Extensions.Reinstaller.Uninstall(ctx, "workflow"))
@@ -45,8 +45,8 @@ func TestExtensionControlInstallsFromTheFixturePackage(t *testing.T) {
 }
 
 func TestOpeningASampleScenarioInstallsAndEnablesTheSamplePackages(t *testing.T) {
-	rig := double.NewLiveRig(t)
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Extension: "sample"}))
+	rig := liverig.NewLiveRig(t)
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Extension: "sample"}))
 	logs, err := filepath.Glob(filepath.Join(rig.Scratch, "*", "home", "ext.log"))
 	require.NoError(t, err)
 	require.Len(t, logs, 1)
@@ -61,9 +61,9 @@ func TestOpeningASampleScenarioInstallsAndEnablesTheSamplePackages(t *testing.T)
 }
 
 func TestExtensionControlEnableDoesNotApprove(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, session.Extensions.Toggler.Enable(ctx, "workflow"))
 	require.Equal(t, []string{"enable:workflow"}, rig.ExtensionRoutes())
 	require.NoError(t, session.Extensions.Approver.Approve(ctx, "workflow"))

@@ -108,7 +108,7 @@ func mcpEnv(
 	t.Cleanup(listener.Close)
 	endpoint, err := client.NewEndpoint(listener.URL)
 	require.NoError(t, err)
-	return link.Env{Caller: double.McpEngine{}, Resolver: double.McpEngine{}, Endpoint: endpointOf(endpoint)}
+	return link.Env{Caller: double.McpEngine{Runner: "seg-1"}, Resolver: double.McpEngine{Runner: "seg-1"}, Endpoint: endpointOf(endpoint)}
 }
 
 func TestOpenMCPListsEveryPageAndCarriesTheSession(t *testing.T) {

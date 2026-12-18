@@ -1,0 +1,144 @@
+package liverig
+
+import (
+	"context"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/starter"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/stubserver"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/stage"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
+)
+
+const (
+	dirPerm  = 0o700
+	filePerm = 0o600
+	execPerm = 0o700
+)
+
+const CliScript = `#!/bin/sh
+case "$1" in
+  pair) echo "Pairing code 424242" ;;
+  ext)
+    echo "$@" >> "$HOME/ext.log"
+    if [ "$3" = broken ]; then exit 3; fi ;;
+esac
+`
+
+type LiveRig struct {
+	stubserver.Server
+	starter.Starter
+	T         Workspace
+	Scratch   string
+	Fixtures  string
+	Testdata  string
+	Artifact  string
+	Successor *LiveRig
+}
+
+func NewLiveRig(
+	t Workspace,
+) (
+	rig *LiveRig,
+) {
+	t.Helper()
+	root := t.TempDir()
+	rig = &LiveRig{
+		T:        t,
+		Scratch:  filepath.Join(root, "scratch"),
+		Fixtures: filepath.Join(root, "fixtures"),
+		Testdata: filepath.Join(root, "testdata"),
+		Artifact: filepath.Join(root, "artifacts"),
+	}
+	rig.Report = t.Errorf
+	rig.mkdirs(filepath.Join(rig.Scratch), filepath.Join(rig.Fixtures, "spaces", "main"), filepath.Join(rig.Fixtures, "providers"))
+	for _, name := range []string{"scripted", "hang"} {
+		rig.write(filepath.Join(rig.Fixtures, "providers", name+".yaml"), []byte("steps: []\n"), filePerm)
+	}
+	server := httptest.NewServer(rig.Serve())
+	t.Cleanup(server.Close)
+	rig.Address = server.URL
+	return rig
+}
+
+func (r *LiveRig) mkdirs(
+	dirs ...string,
+) {
+	for _, dir := range dirs {
+		if err := os.MkdirAll(dir, dirPerm); err != nil {
+			r.T.Fatalf("live rig: %v", err)
+		}
+	}
+}
+
+func (r *LiveRig) write(
+	path string,
+	content []byte,
+	perm os.FileMode,
+) {
+	if err := os.WriteFile(path, content, perm); err != nil {
+		r.T.Fatalf("live rig: %v", err)
+	}
+}
+
+func (r *LiveRig) Start(
+	ctx context.Context,
+	spec engine.Spec,
+) (
+	fault.Engine,
+	error,
+) {
+	address := r.Address
+	if r.Successor != nil && r.Started() > 0 {
+		address = r.Successor.Address
+	}
+	return r.Starter.Start(ctx, spec, address)
+}
+
+func (r *LiveRig) Config() live.Config {
+	binary := filepath.Join(r.T.TempDir(), "crowbar")
+	r.write(binary, []byte(CliScript), execPerm)
+	return live.Config{
+		Binary:    engine.Binary{Path: binary},
+		Version:   engine.V1,
+		Timeouts:  engine.DefaultTimeouts(),
+		Scratch:   r.Scratch,
+		Fixtures:  r.Fixtures,
+		Testdata:  r.Testdata,
+		Artifacts: engine.Artifacts{Dir: r.Artifact},
+		Resolver:  binding.New(Tables()),
+		Start:     r.Start,
+		Launch:    NoLauncher,
+	}
+}
+
+func (r *LiveRig) Leftovers() (
+	names []string,
+) {
+	entries, err := os.ReadDir(r.Scratch)
+	if err != nil {
+		r.T.Fatalf("live rig: %v", err)
+	}
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	return names
+}
+
+func (r *LiveRig) Open(
+	t Workspace,
+	job verdict.Job,
+) stage.Session {
+	t.Helper()
+	session, err := live.NewLive(r.Config()).Open(context.Background(), job)
+	if err != nil {
+		t.Fatalf("live rig: open: %v", err)
+	}
+	return session
+}

@@ -5,9 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"testing"
-
-	"github.com/stretchr/testify/require"
+	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
@@ -15,6 +13,9 @@ import (
 )
 
 const (
+	TestPoll    = 5 * time.Millisecond
+	TestTimeout = 10 * time.Second
+
 	StubEnv   = "CROWBAR_SHELL_TEST_STUB"
 	StubShell = "shell"
 	StubXvfb  = "xvfb"
@@ -31,13 +32,15 @@ const (
 )
 
 func LinesOf(
-	t *testing.T,
+	t Reporter,
 	home engine.Home,
 	name string,
 ) []string {
 	t.Helper()
 	content, err := os.ReadFile(filepath.Join(home.Root, name))
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("read %s: %v", name, err)
+	}
 	return strings.Split(strings.TrimSpace(string(content)), "\n")
 }
 
@@ -52,7 +55,7 @@ func StubConfig() shell.Config {
 
 func LaunchStub(
 	ctx context.Context,
-	t *testing.T,
+	t Reporter,
 	config shell.Config,
 ) (
 	desk.Shell,
@@ -61,10 +64,14 @@ func LaunchStub(
 ) {
 	t.Helper()
 	home, err := engine.NewHome(t.TempDir())
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("new home: %v", err)
+	}
 	launchCtx, cancel := context.WithTimeout(ctx, TestTimeout)
 	defer cancel()
 	driven, stop, err := shell.NewLauncher(config)(launchCtx, "unix:///engine", home)
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("launch stub shell: %v", err)
+	}
 	return driven, home, stop
 }

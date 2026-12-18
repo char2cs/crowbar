@@ -9,15 +9,16 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
 
 func TestRunnerMCPStepTakesTheSpaceFromItsArgument(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Sequence = []string{`{"token":"tok-2"}`, `{"data":{}}`}
 	step := runnerStep(mcpAction, map[string]any{"chat": "c1", "space": "sp-9", "method": "tools/list"})
-	job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 
 	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 

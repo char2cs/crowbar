@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 )
 
@@ -51,11 +51,11 @@ func keepShot(
 	error,
 ) {
 	t.Helper()
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	cfg := rig.Config()
 	cfg.Launch = shot.launch
 	ctx := context.Background()
-	session, err := live.NewLive(cfg).Open(ctx, double.LiveJob(kind.SurfaceShell, condition.VariantSteady))
+	session, err := live.NewLive(cfg).Open(ctx, liverig.LiveJob(kind.SurfaceShell, condition.VariantSteady))
 	require.NoError(t, err)
 	keepErr := session.Keep()
 	require.NoError(t, session.Close(ctx))

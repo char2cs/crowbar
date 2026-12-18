@@ -15,7 +15,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/stage"
@@ -38,19 +40,19 @@ func TestCLICallExpectations(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Result = tc.result
-			job := double.JobOf(condition.VariantSteady, []script.Step{{CLI: &tc.call}}, []script.Check{{Stream: "x"}})
+			job := playbook.Job(condition.VariantSteady, []script.Step{{CLI: &tc.call}}, []script.Check{{Stream: "x"}})
 			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
 
 func TestCLICallRunFailure(t *testing.T) {
-	r := double.NewRig()
-	r.FailOn["cli:pair"] = double.ErrBoom
-	job := double.JobOf(condition.VariantSteady, []script.Step{{CLI: &invoke.CLICall{Args: []string{"pair"}}}}, nil)
-	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+	r := fakerig.New()
+	r.FailOn["cli:pair"] = boom.Err
+	job := playbook.Job(condition.VariantSteady, []script.Step{{CLI: &invoke.CLICall{Args: []string{"pair"}}}}, nil)
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), boom.Err)
 }
 
 func TestAPICallExpectations(t *testing.T) {
@@ -72,10 +74,10 @@ func TestAPICallExpectations(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Status, r.Body = tc.status, tc.body
 			step := script.Step{Get: &invoke.Call{Action: "thread.get", Expect: tc.expect}}
-			job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
+			job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
@@ -83,37 +85,37 @@ func TestAPICallExpectations(t *testing.T) {
 }
 
 func TestAPICallRefusesABodyThatIsNotJSON(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Body = "nope"
 	step := script.Step{Get: &invoke.Call{Action: "thread.get", Expect: map[string]any{"id": "a"}}}
-	job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 	var syntax *json.SyntaxError
 	require.ErrorAs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), &syntax)
 }
 
 func TestCapturedValuesFlowIntoLaterStepsAndChecks(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Body = `{"data":{"id":"abc","items":[{"ref":"r0"}]}}`
 	steps := []script.Step{
 		{Get: &invoke.Call{Action: "first"}, Capture: map[string]string{"made": "/id", "ref": "/items/0/ref"}},
 		{Post: &invoke.Call{Action: "second", Args: map[string]any{"id": "${made}", "note": "ref-${ref}", "nested": []any{"${made}"}}}},
 	}
 	then := script.Check{Get: &invoke.Call{Action: "third", Expect: map[string]any{"id": "${made}"}}}
-	require.NoError(t, double.PlaySteps(r, steps, then))
+	require.NoError(t, fakerig.PlaySteps(r, steps, then))
 	require.Equal(t, map[string]any{"id": "abc", "note": "ref-r0", "nested": []any{"abc"}}, r.Args["second"])
 }
 
 func TestAnUnresolvedReferenceFailsTheStep(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	steps := []script.Step{{Post: &invoke.Call{Action: "second", Args: map[string]any{"id": "${made}"}}}}
-	require.ErrorIs(t, double.PlaySteps(r, steps), ledger.ErrUnresolved)
+	require.ErrorIs(t, fakerig.PlaySteps(r, steps), ledger.ErrUnresolved)
 	require.NotContains(t, r.Ops(), "do:/second")
 }
 
 func TestACaptureThatFindsNothingFailsTheStep(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	steps := []script.Step{{Get: &invoke.Call{Action: "first"}, Capture: map[string]string{"made": "/id"}}}
-	require.ErrorIs(t, double.PlaySteps(r, steps), ledger.ErrNoPointerTarget)
+	require.ErrorIs(t, fakerig.PlaySteps(r, steps), ledger.ErrNoPointerTarget)
 }
 
 func TestCLIStdoutIsCapturedAndStdinIsFed(t *testing.T) {
@@ -130,14 +132,14 @@ func TestCLIStdoutIsCapturedAndStdinIsFed(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Testdata = testdata
 			r.Result = client.CLIResult{Stdout: `{"id":"abc"}`}
 			steps := []script.Step{
 				{CLI: &invoke.CLICall{Args: []string{"made"}, Stdout: "abc"}, Capture: map[string]string{"made": "/id"}},
 				{CLI: &invoke.CLICall{Args: []string{"mcp", "${made}"}, Stdin: tc.stdin, Stdout: "abc"}},
 			}
-			require.NoError(t, double.PlaySteps(r, steps))
+			require.NoError(t, fakerig.PlaySteps(r, steps))
 			require.Contains(t, r.Ops(), "cli:mcp abc")
 			require.Equal(t, tc.wantStdin, r.Stdin)
 		})
@@ -145,15 +147,15 @@ func TestCLIStdoutIsCapturedAndStdinIsFed(t *testing.T) {
 }
 
 func TestAStdinFixtureThatIsMissingFailsTheStep(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Testdata = t.TempDir()
 	steps := []script.Step{{CLI: &invoke.CLICall{Args: []string{"mcp"}, Stdin: "${fixture.absent}"}}}
-	require.ErrorIs(t, double.PlaySteps(r, steps), os.ErrNotExist)
+	require.ErrorIs(t, fakerig.PlaySteps(r, steps), os.ErrNotExist)
 }
 
 func TestAStepTargetsTheHostItNames(t *testing.T) {
-	r := double.NewRig()
-	far := double.NewRig()
+	r := fakerig.New()
+	far := fakerig.New()
 	far.Result = client.CLIResult{Stdout: "far"}
 	r.Hosts = map[string]endpoint.Host{"far": {Link: far, Commands: far}}
 	steps := []script.Step{
@@ -161,7 +163,7 @@ func TestAStepTargetsTheHostItNames(t *testing.T) {
 		{Host: "far", CLI: &invoke.CLICall{Args: []string{"status"}, Stdout: "far"}},
 		{Post: &invoke.Call{Action: "local"}},
 	}
-	require.NoError(t, double.PlaySteps(r, steps))
+	require.NoError(t, fakerig.PlaySteps(r, steps))
 	require.Equal(t, []string{"do:/remote", "cli:status"}, far.Ops())
 	require.NotContains(t, r.Ops(), "do:/remote")
 	require.Contains(t, r.Ops(), "do:/local")
@@ -169,14 +171,14 @@ func TestAStepTargetsTheHostItNames(t *testing.T) {
 
 func TestAStepNamingAnUnknownHostFails(t *testing.T) {
 	steps := []script.Step{{Host: "ghost", Post: &invoke.Call{Action: "remote"}}}
-	require.ErrorIs(t, double.PlaySteps(double.NewRig(), steps), stage.ErrUnknownHost)
+	require.ErrorIs(t, fakerig.PlaySteps(fakerig.New(), steps), stage.ErrUnknownHost)
 	steps = []script.Step{{Host: "ghost", CLI: &invoke.CLICall{Args: []string{"x"}}}}
-	require.ErrorIs(t, double.PlaySteps(double.NewRig(), steps), stage.ErrUnknownHost)
+	require.ErrorIs(t, fakerig.PlaySteps(fakerig.New(), steps), stage.ErrUnknownHost)
 }
 
 func TestAnEngineErrorFaultIsHandedToTheInjector(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	steps := []script.Step{{Fault: &condition.Fault{Kind: condition.FaultEngineError, Op: "POST /v0/projects", Status: 503, Times: 1}}}
-	require.NoError(t, double.PlaySteps(r, steps))
+	require.NoError(t, fakerig.PlaySteps(r, steps))
 	require.Contains(t, r.Ops(), "inject:engine-error:")
 }

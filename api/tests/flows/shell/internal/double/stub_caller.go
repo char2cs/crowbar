@@ -2,9 +2,17 @@ package double
 
 import (
 	"context"
+	"errors"
 
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/wire"
 )
+
+var ErrDriver = errors.New("driver down")
+
+type SentCall struct {
+	Op     string
+	Fields map[string]any
+}
 
 type StubCaller struct {
 	Reply wire.Reply

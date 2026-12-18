@@ -14,7 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
@@ -31,9 +32,9 @@ func TestLiveStartsAHostEngineWithItsOwnHome(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			rig := double.NewLiveRig(t)
+			rig := liverig.NewLiveRig(t)
 			ctx := context.Background()
-			session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Hosts: []arrange.HostFixture{{Name: "far", TLS: tc.tls}}}))
+			session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Hosts: []arrange.HostFixture{{Name: "far", TLS: tc.tls}}}))
 
 			require.Len(t, rig.Specs, 2)
 			require.NotEqual(t, rig.Specs[0].Home.Root, rig.Specs[1].Home.Root)
@@ -57,10 +58,10 @@ func TestLiveStartsAHostEngineWithItsOwnHome(t *testing.T) {
 }
 
 func TestLiveHostStartFailureIsNamedAndCleansUp(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	rig.FailAfter = 1
-	_, err := live.NewLive(rig.Config()).Open(context.Background(), double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Hosts: []arrange.HostFixture{{Name: "far", TLS: true}}}))
-	require.ErrorIs(t, err, double.ErrBoom)
+	_, err := live.NewLive(rig.Config()).Open(context.Background(), liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Hosts: []arrange.HostFixture{{Name: "far", TLS: true}}}))
+	require.ErrorIs(t, err, boom.Err)
 	require.ErrorContains(t, err, `"far"`)
 	require.Empty(t, rig.Leftovers())
 	require.True(t, rig.Engines[0].Stopped)
@@ -68,16 +69,16 @@ func TestLiveHostStartFailureIsNamedAndCleansUp(t *testing.T) {
 
 func developConfig(
 	t *testing.T,
-	rig *double.LiveRig,
+	rig *liverig.LiveRig,
 	builds ...arrange.HostBuild,
 ) live.Config {
 	t.Helper()
 	cfg := rig.Config()
-	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: double.Tables()[engine.V1], engine.V1: double.Tables()[engine.V1]})
+	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: liverig.Tables()[engine.V1], engine.V1: liverig.Tables()[engine.V1]})
 	cfg.Builds = map[arrange.HostBuild]engine.Binary{}
 	for _, build := range builds {
 		path := filepath.Join(t.TempDir(), string(build))
-		require.NoError(t, os.WriteFile(path, []byte(double.CliScript), 0o700))
+		require.NoError(t, os.WriteFile(path, []byte(liverig.CliScript), 0o700))
 		cfg.Builds[build] = engine.Binary{Path: path}
 	}
 	return cfg
@@ -86,7 +87,7 @@ func developConfig(
 func developJob(
 	build arrange.HostBuild,
 ) verdict.Job {
-	return double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Hosts: []arrange.HostFixture{{Name: "old", Build: build}}})
+	return liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Hosts: []arrange.HostFixture{{Name: "old", Build: build}}})
 }
 
 func TestLiveHostBootsTheDevelopBuildItNames(t *testing.T) {
@@ -99,7 +100,7 @@ func TestLiveHostBootsTheDevelopBuildItNames(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			rig := double.NewLiveRig(t)
+			rig := liverig.NewLiveRig(t)
 			cfg := developConfig(t, rig, arrange.BuildDevelopDev, arrange.BuildDevelopRelease)
 
 			session, err := live.NewLive(cfg).Open(context.Background(), developJob(tc.build))
@@ -116,7 +117,7 @@ func TestLiveHostBootsTheDevelopBuildItNames(t *testing.T) {
 }
 
 func TestLiveHostWithoutItsDevelopBuildFails(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	cfg := developConfig(t, rig, arrange.BuildDevelopDev)
 
 	_, err := live.NewLive(cfg).Open(context.Background(), developJob(arrange.BuildDevelopRelease))
@@ -137,8 +138,8 @@ func TestLiveEngineFixtureChoosesTheListeners(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			rig := double.NewLiveRig(t)
-			session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Engine: &arrange.EngineFixture{Listen: tc.listen}}))
+			rig := liverig.NewLiveRig(t)
+			session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Engine: &arrange.EngineFixture{Listen: tc.listen}}))
 			require.Equal(t, tc.device, strings.HasPrefix(rig.Specs[0].Host, "tcp://0.0.0.0:"), rig.Specs[0].Host)
 			require.NoError(t, session.Close(context.Background()))
 		})

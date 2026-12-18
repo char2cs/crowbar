@@ -12,7 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
 
@@ -32,7 +33,7 @@ func TestClockAdvanceReachesEveryClock(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Shellless, r.Engineless = tt.shellless, tt.engineless
 
 			err := advanceOn(r, advance)
@@ -44,15 +45,15 @@ func TestClockAdvanceReachesEveryClock(t *testing.T) {
 }
 
 func advanceOn(
-	r *double.Rig,
+	r *fakerig.Rig,
 	by time.Duration,
 ) error {
-	job := double.JobOf(condition.VariantSteady, []script.Step{{ClockAdvance: &by}}, []script.Check{{Stream: "x"}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{{ClockAdvance: &by}}, []script.Check{{Stream: "x"}})
 	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
 }
 
 func advances(
-	r *double.Rig,
+	r *fakerig.Rig,
 ) []string {
 	return slices.DeleteFunc(r.Ops(), func(op string) bool { return op != "advance:1s" })
 }

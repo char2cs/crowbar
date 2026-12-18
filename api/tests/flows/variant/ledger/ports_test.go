@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
@@ -16,14 +16,14 @@ import (
 func portJob(
 	ports ...string,
 ) verdict.Job {
-	job := double.LiveJob(kind.SurfaceAPI, condition.VariantSteady)
+	job := liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady)
 	job.Scenario.Ports = ports
 	return job
 }
 
 func TestLiveReservesPortsPerRun(t *testing.T) {
 	ctx := context.Background()
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	first := rig.Open(t, portJob("access"))
 	second := rig.Open(t, portJob("access"))
 	const address = "0.0.0.0:${port.access}"
@@ -40,7 +40,7 @@ func TestLiveReservesPortsPerRun(t *testing.T) {
 }
 
 func TestLiveWithoutPortsLeavesThemUnresolved(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	session := rig.Open(t, portJob())
 	_, err := session.Scope.ExpandText("${port.access}")
 	require.ErrorIs(t, err, ledger.ErrUnresolved)

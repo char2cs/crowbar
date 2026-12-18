@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
@@ -48,8 +48,8 @@ func TestBuildSamplesNamesEachPackageAfterItsFixtureFile(t *testing.T) {
 }
 
 func TestNeedsSamplesOnlyForJobsGivingTheSampleExtension(t *testing.T) {
-	plain := double.LiveJob(kind.SurfaceAPI, condition.VariantSteady)
-	sample := double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Extension: "sample"})
+	plain := liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady)
+	sample := liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Extension: "sample"})
 	require.False(t, bundled.NeedsSamples([]verdict.Job{plain}))
 	require.True(t, bundled.NeedsSamples([]verdict.Job{plain, sample}))
 }

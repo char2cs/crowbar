@@ -1,0 +1,22 @@
+package liverig
+
+import (
+	"context"
+	"errors"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
+)
+
+func NoLauncher(
+	context.Context,
+	string,
+	engine.Home,
+) (
+	desk.Shell,
+	func(context.Context) error,
+	error,
+) {
+	return desk.Shell{}, nil, errors.Join(verdict.ErrSkipped, desk.ErrNoShell)
+}

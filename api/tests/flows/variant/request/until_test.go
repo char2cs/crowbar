@@ -9,12 +9,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 )
 
 func requestsOf(
-	r *double.Rig,
+	r *fakerig.Rig,
 	action string,
 ) int {
 	return len(slices.DeleteFunc(r.Ops(), func(op string) bool { return op != "do:/"+action }))
@@ -34,21 +35,21 @@ func TestGetUntilReadsAgainUntilTheExpectationHolds(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Body = `{"data":{"state":"pending"}}`
 			r.Sequence = tc.sequence
 			until := &invoke.GetUntil{
 				Call:     invoke.Call{Action: "thread.get", Expect: map[string]any{"state": "ready"}},
 				Deadline: tc.deadline,
 			}
-			err := double.PlaySteps(r, []script.Step{{GetUntil: until}})
+			err := fakerig.PlaySteps(r, []script.Step{{GetUntil: until}})
 			requireReads(t, r, err, tc.wantErr, tc.wantReads)
 		})
 	}
 }
 
 func TestGetUntilCapturesTheResponseThatHeld(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Sequence = []string{`{"data":{"id":"old","state":"pending"}}`, `{"data":{"id":"new","state":"ready"}}`}
 	until := &invoke.GetUntil{
 		Call:     invoke.Call{Action: "thread.get", Expect: map[string]any{"state": "ready"}},
@@ -58,24 +59,24 @@ func TestGetUntilCapturesTheResponseThatHeld(t *testing.T) {
 		{GetUntil: until, Capture: map[string]string{"made": "/id"}},
 		{Post: &invoke.Call{Action: "second", Args: map[string]any{"id": "${made}"}}},
 	}
-	require.NoError(t, double.PlaySteps(r, steps))
+	require.NoError(t, fakerig.PlaySteps(r, steps))
 	require.Equal(t, map[string]any{"id": "new"}, r.Args["second"])
 }
 
 func TestGetUntilStopsOnATransportFailure(t *testing.T) {
-	r := double.NewRig()
-	r.FailOn["do:/thread.get"] = double.ErrBoom
+	r := fakerig.New()
+	r.FailOn["do:/thread.get"] = boom.Err
 	until := &invoke.GetUntil{
 		Call:     invoke.Call{Action: "thread.get", Expect: map[string]any{"state": "ready"}},
 		Deadline: time.Minute,
 	}
-	require.ErrorIs(t, double.PlaySteps(r, []script.Step{{GetUntil: until}}), double.ErrBoom)
+	require.ErrorIs(t, fakerig.PlaySteps(r, []script.Step{{GetUntil: until}}), boom.Err)
 	require.Equal(t, 1, requestsOf(r, "thread.get"))
 }
 
 func requireReads(
 	t *testing.T,
-	r *double.Rig,
+	r *fakerig.Rig,
 	err error,
 	wantErr error,
 	wantReads int,

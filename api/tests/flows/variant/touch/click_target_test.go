@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 )
 
@@ -26,7 +26,7 @@ func TestClickTargetsExpandCapturedValues(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Body = `{"data":{"id":"abc"}}`
 			steps := []script.Step{{Get: &invoke.Call{Action: "first"}, Capture: map[string]string{"made": "/id"}}, tc.step}
 			requirePlayed(t, r, steps, tc.wantErr, tc.want)
@@ -36,18 +36,18 @@ func TestClickTargetsExpandCapturedValues(t *testing.T) {
 
 func TestClickWithoutAShellReportsErrNoShell(t *testing.T) {
 	step := script.Step{Click: &gesture.Click{Target: "projects-retry"}}
-	require.ErrorIs(t, double.RunWithoutShell(t, step), desk.ErrNoShell)
+	require.ErrorIs(t, fakerig.RunWithoutShell(step), desk.ErrNoShell)
 }
 
 func requirePlayed(
 	t *testing.T,
-	r *double.Rig,
+	r *fakerig.Rig,
 	steps []script.Step,
 	wantErr error,
 	want string,
 ) {
 	t.Helper()
-	require.ErrorIs(t, double.PlaySteps(r, steps), wantErr)
+	require.ErrorIs(t, fakerig.PlaySteps(r, steps), wantErr)
 	if wantErr == nil {
 		require.Contains(t, r.Ops(), want)
 	}

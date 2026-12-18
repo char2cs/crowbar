@@ -17,15 +17,15 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
 )
 
 func TestLinkDoesRequestsAndReadsTheStream(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session, err := live.NewLive(rig.Config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(rig.Config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	request, err := session.Resolver.Resolve(session.Version, refuse.ActionExtensionEnable, map[string]any{"id": "sample"})
 	require.NoError(t, err)
@@ -39,9 +39,9 @@ func TestLinkDoesRequestsAndReadsTheStream(t *testing.T) {
 }
 
 func TestLinkReopenFailureKeepsTheCurrentConnection(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session, err := live.NewLive(rig.Config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(rig.Config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	rig.Mu.Lock()
 	rig.Refuse = true
@@ -53,9 +53,9 @@ func TestLinkReopenFailureKeepsTheCurrentConnection(t *testing.T) {
 }
 
 func TestLinkReadTimesOutWithoutTheEvent(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session, err := live.NewLive(rig.Config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(rig.Config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	_, err = session.Link.ReadUntil(ctx, "never", time.Now().Add(100*time.Millisecond))
 	require.ErrorIs(t, err, client.ErrEventNotSeen)
@@ -63,12 +63,12 @@ func TestLinkReadTimesOutWithoutTheEvent(t *testing.T) {
 }
 
 func TestLinkOnTheDevelopEngineNeverPairs(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
 	config := rig.Config()
 	config.Version = engine.V0
-	config.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: double.Tables()[engine.V1]})
-	session, err := live.NewLive(config).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	config.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: liverig.Tables()[engine.V1]})
+	session, err := live.NewLive(config).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	require.Empty(t, rig.Pairings())
 	_, err = session.Link.ReadUntil(ctx, "ready", time.Now().Add(time.Minute))
@@ -78,9 +78,9 @@ func TestLinkOnTheDevelopEngineNeverPairs(t *testing.T) {
 }
 
 func TestLinkSubscribesToEachScopeOnceAndAgainAfterAReopen(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session, err := live.NewLive(rig.Config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(rig.Config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	chatSub := "stream:{\"op\":\"sub\",\"scope\":\"chat:t1\"}\n"
 	count := func() int {
@@ -95,9 +95,9 @@ func TestLinkSubscribesToEachScopeOnceAndAgainAfterAReopen(t *testing.T) {
 }
 
 func TestLinkOnTheRefactoredEngineSubscribesToNothing(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session, err := live.NewLive(rig.Config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(rig.Config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	require.NoError(t, session.Close(ctx))
 	for _, route := range rig.Seen() {
@@ -106,7 +106,7 @@ func TestLinkOnTheRefactoredEngineSubscribesToNothing(t *testing.T) {
 }
 
 func TestLinkOnAUnixSocketNeverPairs(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	socket := filepath.Join(t.TempDir(), "engine.sock")
 	var listenConfig net.ListenConfig
 	listener, err := listenConfig.Listen(t.Context(), "unix", socket)
@@ -122,7 +122,7 @@ func TestLinkOnAUnixSocketNeverPairs(t *testing.T) {
 	config := rig.Config()
 	require.NoError(t, os.WriteFile(config.Binary.Path, []byte("#!/bin/sh\necho 'device connections are off' >&2\nexit 1\n"), 0o700))
 	ctx := context.Background()
-	session, err := live.NewLive(config).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(config).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	require.Empty(t, rig.Pairings())
 	require.NoError(t, session.Close(ctx))

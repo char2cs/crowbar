@@ -11,22 +11,24 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
 
 const shutdownVariant condition.Variant = "engine-shutdown-send"
 
 func runShutdown(
-	r *double.Rig,
+	r *fakerig.Rig,
 ) error {
-	steps := []script.Step{{ID: "send", Post: &invoke.Call{Action: "send"}}, double.Post("after")}
-	job := double.JobOf(shutdownVariant, steps, []script.Check{{Stream: "turn.finished"}})
+	steps := []script.Step{{ID: "send", Post: &invoke.Call{Action: "send"}}, playbook.Post("after")}
+	job := playbook.Job(shutdownVariant, steps, []script.Check{{Stream: "turn.finished"}})
 	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
 }
 
 func TestShutdownRestartsGracefullyAfterTheNamedStepWithoutAKill(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	require.NoError(t, runShutdown(r))
 	ops := r.Ops()
 	sent := slices.Index(ops, "do:/send")
@@ -48,9 +50,9 @@ func TestShutdownReportsARestartThatDidNotLand(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
-			r.FailOn[tc.failOn] = double.ErrBoom
-			require.ErrorIs(t, runShutdown(r), double.ErrBoom)
+			r := fakerig.New()
+			r.FailOn[tc.failOn] = boom.Err
+			require.ErrorIs(t, runShutdown(r), boom.Err)
 			require.NotContains(t, r.Ops(), "do:/after")
 		})
 	}

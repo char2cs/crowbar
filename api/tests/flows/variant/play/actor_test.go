@@ -11,15 +11,17 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
 func TestPlayerRunsWhenThenAndClosesTheSession(t *testing.T) {
-	r := double.NewRig()
-	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("thread.create"), {WaitFor: &invoke.WaitFor{Event: "turn.finished", Deadline: time.Second}}}, []script.Check{{Stream: "turn.finished"}})
+	r := fakerig.New()
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("thread.create"), {WaitFor: &invoke.WaitFor{Event: "turn.finished", Deadline: time.Second}}}, []script.Check{{Stream: "turn.finished"}})
 	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 	require.Equal(t, []string{
 		"open", "resolve:thread.create", "do:/thread.create", "read:turn.finished", "read:turn.finished", "close",
@@ -27,25 +29,25 @@ func TestPlayerRunsWhenThenAndClosesTheSession(t *testing.T) {
 }
 
 func TestPlayerFailureKeepsArtifactsAndStillCloses(t *testing.T) {
-	r := double.NewRig()
-	r.FailOn["do:/thread.create"] = double.ErrBoom
-	err := play.NewActor(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("thread.create")}, []script.Check{{Stream: "x"}}))
-	require.ErrorIs(t, err, double.ErrBoom)
+	r := fakerig.New()
+	r.FailOn["do:/thread.create"] = boom.Err
+	err := play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("thread.create")}, []script.Check{{Stream: "x"}}))
+	require.ErrorIs(t, err, boom.Err)
 	require.Equal(t, []string{"open", "resolve:thread.create", "do:/thread.create", "keep", "close"}, r.Ops())
 }
 
 func TestPlayerReportsCloseFailureOfAPassingRun(t *testing.T) {
-	r := double.NewRig()
-	r.FailOn["close"] = double.ErrBoom
-	err := play.NewActor(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{Stream: "x"}}))
-	require.ErrorIs(t, err, double.ErrBoom)
+	r := fakerig.New()
+	r.FailOn["close"] = boom.Err
+	err := play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Stream: "x"}}))
+	require.ErrorIs(t, err, boom.Err)
 }
 
 func TestPlayerOpenFailure(t *testing.T) {
-	r := double.NewRig()
-	r.FailOn["open"] = double.ErrBoom
-	err := play.NewActor(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, nil))
-	require.ErrorIs(t, err, double.ErrBoom)
+	r := fakerig.New()
+	r.FailOn["open"] = boom.Err
+	err := play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, nil))
+	require.ErrorIs(t, err, boom.Err)
 	require.Equal(t, []string{"open"}, r.Ops())
 }
 
@@ -58,8 +60,8 @@ func TestPlayerSkipsExtensionVariantsOnTheBaseline(t *testing.T) {
 	}
 	for _, name := range tests {
 		t.Run(string(name), func(t *testing.T) {
-			r := double.NewRig()
-			err := play.NewActor(engine.V0, r).Execute(context.Background(), double.JobOf(name, []script.Step{double.Post("a")}, []script.Check{{Stream: "x"}}))
+			r := fakerig.New()
+			err := play.NewActor(engine.V0, r).Execute(context.Background(), playbook.Job(name, []script.Step{playbook.Post("a")}, []script.Check{{Stream: "x"}}))
 			require.ErrorIs(t, err, verdict.ErrSkipped)
 			require.ErrorIs(t, err, play.ErrNeedsExtensions)
 			require.Empty(t, r.Ops())
@@ -68,16 +70,16 @@ func TestPlayerSkipsExtensionVariantsOnTheBaseline(t *testing.T) {
 }
 
 func TestPlayerRunsSteadyOnTheBaseline(t *testing.T) {
-	r := double.NewRig()
-	err := play.NewActor(engine.V0, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{Stream: "x"}}))
+	r := fakerig.New()
+	err := play.NewActor(engine.V0, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Stream: "x"}}))
 	require.NoError(t, err)
 }
 
 func TestPlayerSettleFailureStopsBeforeThen(t *testing.T) {
-	r := double.NewRig()
-	r.FailOn["healthy"] = double.ErrBoom
-	job := double.JobOf(condition.VariantExtCrash, []script.Step{double.Post("a")}, []script.Check{{Stream: "x"}})
-	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+	r := fakerig.New()
+	r.FailOn["healthy"] = boom.Err
+	job := playbook.Job(condition.VariantExtCrash, []script.Step{playbook.Post("a")}, []script.Check{{Stream: "x"}})
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), boom.Err)
 	require.NotContains(t, r.Ops(), "read:x")
 }
 
@@ -94,8 +96,8 @@ func TestPlayerAppliesThePerVariantExpectation(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			job := double.JobOf(tc.variant, steps, []script.Check{{Stream: "x"}})
-			err := play.NewActor(engine.V1, double.NewRig()).Execute(context.Background(), job)
+			job := playbook.Job(tc.variant, steps, []script.Check{{Stream: "x"}})
+			err := play.NewActor(engine.V1, fakerig.New()).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -119,8 +121,8 @@ func TestPlayerAppliesThePerVersionExpectation(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			job := double.JobOf(condition.VariantSteady, steps, []script.Check{{Stream: "x"}})
-			err := play.NewActor(tc.version, double.NewRig()).Execute(context.Background(), job)
+			job := playbook.Job(condition.VariantSteady, steps, []script.Check{{Stream: "x"}})
+			err := play.NewActor(tc.version, fakerig.New()).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}

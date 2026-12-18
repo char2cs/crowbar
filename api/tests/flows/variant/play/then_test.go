@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
@@ -35,9 +36,9 @@ func TestThenFileChecks(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Root = tc.root
-			job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{File: &tc.check}})
+			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{File: &tc.check}})
 			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
@@ -45,35 +46,35 @@ func TestThenFileChecks(t *testing.T) {
 }
 
 func TestThenChecksRunInOrderAndNameTheFailingOne(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.FailOn["read:second"] = client.ErrEventNotSeen
 	then := []script.Check{
 		{Stream: "first"},
 		{Stream: "second"},
 		{Get: &invoke.Call{Action: "thread.get"}},
 	}
-	err := play.NewActor(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, then))
+	err := play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then))
 	require.ErrorIs(t, err, client.ErrEventNotSeen)
 	require.ErrorContains(t, err, "then check 2")
 	require.NotContains(t, r.Ops(), "do:/thread.get")
 }
 
 func TestThenGetAndCLIChecks(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Body = `{"data":{"state":"idle"}}`
 	then := []script.Check{
 		{Get: &invoke.Call{Action: "thread.get", Expect: map[string]any{"state": "idle"}}},
 		{CLI: &invoke.CLICall{Args: []string{"ext", "list"}}},
 	}
-	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, then)))
+	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then)))
 	require.Contains(t, r.Ops(), "cli:ext list")
 }
 
 func TestThenFileCheckStaysInsideTheRoot(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(filepath.Dir(root), "outside"), []byte("x"), 0o600))
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Root = root
-	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{File: &invoke.FileCheck{Path: "../outside"}}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{File: &invoke.FileCheck{Path: "../outside"}}})
 	require.Error(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 }

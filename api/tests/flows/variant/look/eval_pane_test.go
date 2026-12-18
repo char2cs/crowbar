@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/inspect"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 )
 
 func TestPanesWithoutAShellReportErrNoShell(t *testing.T) {
@@ -21,7 +21,7 @@ func TestPanesWithoutAShellReportErrNoShell(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			require.ErrorIs(t, double.RunWithoutShell(t, tc.step), desk.ErrNoShell)
+			require.ErrorIs(t, fakerig.RunWithoutShell(tc.step), desk.ErrNoShell)
 		})
 	}
 }

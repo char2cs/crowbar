@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/volume"
 )
@@ -48,13 +48,13 @@ func TestTmpfsMounterFailures(t *testing.T) {
 		wantSent error
 	}{
 		{name: "not permitted skips", output: "mount: permission denied", skipped: true, wantSent: fault.ErrMountDenied},
-		{name: "other failure fails", output: "no such device", wantSent: double.ErrBoom},
+		{name: "other failure fails", output: "no such device", wantSent: boom.Err},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			mount := &commandLog{output: tc.output, err: double.ErrBoom}
+			mount := &commandLog{output: tc.output, err: boom.Err}
 			_, err := volume.NewTmpfsMounter(1, mount.run, (&commandLog{}).run).Mount(context.Background(), "/d")
-			require.ErrorIs(t, err, double.ErrBoom)
+			require.ErrorIs(t, err, boom.Err)
 			require.Equal(t, tc.skipped, errors.Is(err, verdict.ErrSkipped))
 			require.ErrorIs(t, err, tc.wantSent)
 		})

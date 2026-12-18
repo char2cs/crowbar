@@ -1,4 +1,4 @@
-package double
+package fakerig
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
 
@@ -17,5 +18,5 @@ func PlaySteps(
 	if then == nil {
 		then = []script.Check{{Stream: "x"}}
 	}
-	return play.NewActor(engine.V1, r).Execute(context.Background(), JobOf(condition.VariantSteady, steps, then))
+	return play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, steps, then))
 }

@@ -14,15 +14,15 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
 )
 
 func TestLiveRegistersEveryGivenSpaceAndCapturesItsID(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	require.NoError(t, os.MkdirAll(filepath.Join(rig.Fixtures, "spaces", "second"), 0o700))
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady,
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady,
 		arrange.Fixture{Space: "main"},
 		arrange.Fixture{Space: "second"},
 		arrange.Fixture{Repo: &arrange.RepoFixture{Name: "lib", Commits: 1}},
@@ -53,12 +53,12 @@ func TestLiveRegistersEveryGivenSpaceAndCapturesItsID(t *testing.T) {
 }
 
 func TestLiveReadsTheSpaceIDFromTheDevelopOperationEnvelope(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	rig.Envelope = true
 	config := rig.Config()
 	config.Version = engine.V0
-	config.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: double.Tables()[engine.V1]})
-	session, err := live.NewLive(config).Open(context.Background(), double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "main"}))
+	config.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: liverig.Tables()[engine.V1]})
+	session, err := live.NewLive(config).Open(context.Background(), liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "main"}))
 	require.NoError(t, err)
 	got, err := session.Scope.ExpandText("${space.main.id}")
 	require.NoError(t, err)
@@ -67,13 +67,13 @@ func TestLiveReadsTheSpaceIDFromTheDevelopOperationEnvelope(t *testing.T) {
 }
 
 func TestLiveRegistrationFailureCleansUp(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	cfg := rig.Config()
 	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V1: {
 		refuse.ActionPairRedeem: {Method: "POST", Path: "/pair"},
 		refuse.ActionStreamOpen: {Method: "GET", Path: "/stream"},
 	}})
-	_, err := live.NewLive(cfg).Open(context.Background(), double.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "main"}))
+	_, err := live.NewLive(cfg).Open(context.Background(), liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady, arrange.Fixture{Space: "main"}))
 	require.ErrorContains(t, err, `register space "main"`)
 	require.Empty(t, rig.Leftovers())
 	require.True(t, rig.Engines[0].Stopped)

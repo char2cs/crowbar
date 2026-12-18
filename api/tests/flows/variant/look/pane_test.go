@@ -13,7 +13,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/inspect"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
@@ -27,15 +29,15 @@ func TestPaneQueryExpectations(t *testing.T) {
 	}{
 		{name: "text contains the expectation", text: "Agent: done"},
 		{name: "text lacks the expectation", text: "nothing", wantErr: ledger.ErrUnexpected},
-		{name: "query fails", failOn: map[string]error{"query:chat": double.ErrBoom}, wantErr: double.ErrBoom},
+		{name: "query fails", failOn: map[string]error{"query:chat": boom.Err}, wantErr: boom.Err},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.PaneText = tc.text
 			maps.Copy(r.FailOn, tc.failOn)
 			then := []script.Check{{Pane: &inspect.PaneQuery{Label: "chat", Expect: "done"}}}
-			job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, then)
+			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then)
 			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
@@ -50,15 +52,15 @@ func TestPaneCheckExpectations(t *testing.T) {
 	}{
 		{name: "pointers match", value: `{"composer":{"text":"hi","chips":[1,2]}}`},
 		{name: "pointer differs", value: `{"composer":{"text":"no"}}`, wantErr: ledger.ErrUnexpected},
-		{name: "eval fails", failOn: map[string]error{"eval:chat:read()": double.ErrBoom}, wantErr: double.ErrBoom},
+		{name: "eval fails", failOn: map[string]error{"eval:chat:read()": boom.Err}, wantErr: boom.Err},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.PaneValue = tc.value
 			maps.Copy(r.FailOn, tc.failOn)
 			check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}}
-			job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{PaneAt: check}})
+			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
 			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
@@ -66,10 +68,10 @@ func TestPaneCheckExpectations(t *testing.T) {
 }
 
 func TestPaneCheckWaitsUntilTheDeadline(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.PaneValue = `{"composer":{"text":"later"}}`
 	check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}, Deadline: 50 * time.Millisecond}
-	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{PaneAt: check}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
 	err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, ledger.ErrUnexpected)
 	reads := 0
@@ -82,10 +84,10 @@ func TestPaneCheckWaitsUntilTheDeadline(t *testing.T) {
 }
 
 func TestPaneCheckRefusesAReplyThatIsNotJSON(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.PaneValue = "undefined"
 	check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}}
-	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{PaneAt: check}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
 	err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 	var syntax *json.SyntaxError
 	require.ErrorAs(t, err, &syntax)

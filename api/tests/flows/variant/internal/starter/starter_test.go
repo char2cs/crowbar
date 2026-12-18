@@ -1,0 +1,52 @@
+package starter_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/starter"
+)
+
+func newSpec(t *testing.T) engine.Spec {
+	t.Helper()
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	return engine.Spec{Home: home}
+}
+
+func TestStarterStartsStubEnginesAtTheGivenAddress(t *testing.T) {
+	s := &starter.Starter{Health: errors.New("late")}
+	_, err := s.Start(context.Background(), newSpec(t), "unix:///a")
+	require.NoError(t, err)
+	require.Equal(t, "unix:///a", s.Engines[0].Address())
+	require.Equal(t, 1, s.Started())
+	require.Len(t, s.Specs, 1)
+}
+
+func TestStarterFailures(t *testing.T) {
+	errStart := errors.New("start")
+	tests := []struct {
+		name    string
+		starter *starter.Starter
+		prior   int
+		wantErr error
+	}{
+		{"configured start error", &starter.Starter{StartErr: errStart}, 0, errStart},
+		{"fails after the allowed starts", &starter.Starter{FailAfter: 1}, 1, boom.Err},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			for range tc.prior {
+				_, err := tc.starter.Start(context.Background(), newSpec(t), "a")
+				require.NoError(t, err)
+			}
+			_, err := tc.starter.Start(context.Background(), newSpec(t), "a")
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}

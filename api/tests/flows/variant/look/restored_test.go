@@ -10,7 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
@@ -35,27 +37,27 @@ func TestShellRestartWaitsForTheRestoredPanesAndDrafts(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Elements, r.Relaunched = held, tc.relaunched
 			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 			defer cancel()
-			job := double.JobOf(condition.VariantShellRestart, double.KeyPresses(2), []script.Check{{Stream: "x"}})
+			job := playbook.Job(condition.VariantShellRestart, playbook.KeyPresses(2), []script.Check{{Stream: "x"}})
 			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(ctx, job), tc.wantErr)
 		})
 	}
 }
 
 func TestShellRestartNeedsNothingBackWhenNothingWasOpen(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Elements, r.Relaunched = []observe.Element{{ID: "toast:0"}}, nil
-	job := double.JobOf(condition.VariantShellRestart, double.KeyPresses(2), []script.Check{{Stream: "x"}})
+	job := playbook.Job(condition.VariantShellRestart, playbook.KeyPresses(2), []script.Check{{Stream: "x"}})
 	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 }
 
 func TestShellRestartReportsASnapshotFailureBeforeRestarting(t *testing.T) {
-	r := double.NewRig()
-	r.FailOn["snapshot"] = double.ErrBoom
-	job := double.JobOf(condition.VariantShellRestart, double.KeyPresses(2), []script.Check{{Stream: "x"}})
-	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+	r := fakerig.New()
+	r.FailOn["snapshot"] = boom.Err
+	job := playbook.Job(condition.VariantShellRestart, playbook.KeyPresses(2), []script.Check{{Stream: "x"}})
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), boom.Err)
 	require.NotContains(t, r.Ops(), "restart")
 }

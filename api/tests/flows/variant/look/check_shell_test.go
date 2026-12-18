@@ -13,7 +13,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
@@ -43,28 +45,28 @@ func TestShellChecks(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Elements = elements
 			steps := []script.Step{{Get: &invoke.Call{Action: "label"}, Capture: map[string]string{"label": "/label"}}}
 			r.Body = `{"data":{"label":"Chat"}}`
-			job := double.JobOf(condition.VariantSteady, steps, []script.Check{{Shell: &tc.check}})
+			job := playbook.Job(condition.VariantSteady, steps, []script.Check{{Shell: &tc.check}})
 			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
 
 func TestShellChecksNeedAShellAndASnapshot(t *testing.T) {
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Shellless = true
-	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
 	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), desk.ErrNoShell)
 }
 
 func TestShellChecksReportASnapshotFailure(t *testing.T) {
-	r := double.NewRig()
-	r.FailOn["snapshot"] = double.ErrBoom
-	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
-	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+	r := fakerig.New()
+	r.FailOn["snapshot"] = boom.Err
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), boom.Err)
 }
 
 func TestShellChecksWaitForTheElementUntilTheDeadline(t *testing.T) {
@@ -82,9 +84,9 @@ func TestShellChecksWaitForTheElementUntilTheDeadline(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Elements, r.Late = element, tc.late
-			job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{Shell: &tc.check}})
+			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Shell: &tc.check}})
 			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}

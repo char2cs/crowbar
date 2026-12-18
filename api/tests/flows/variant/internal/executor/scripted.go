@@ -1,21 +1,18 @@
-package double
+package executor
 
 import (
 	"context"
-	"errors"
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
-var ErrBoom = errors.New("boom")
-
-type ScriptedExecutor struct {
+type Scripted struct {
 	Results map[string]error
 	Calls   atomic.Int64
 }
 
-func (e *ScriptedExecutor) Execute(
+func (e *Scripted) Execute(
 	_ context.Context,
 	job verdict.Job,
 ) error {

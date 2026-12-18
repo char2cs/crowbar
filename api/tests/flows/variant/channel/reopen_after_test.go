@@ -10,15 +10,15 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
 )
 
 func TestRestartFaultReconnectsTheLinkToTheNewEngine(t *testing.T) {
-	rig := double.NewLiveRig(t)
-	rig.Successor = double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
+	rig.Successor = liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.Empty(t, rig.Successor.Pairings())
 	require.NoError(t, session.Faults.Inject(ctx, condition.Fault{Kind: condition.FaultRestart}))
 	require.Len(t, rig.Successor.Pairings(), 1)
@@ -37,9 +37,9 @@ func TestRestartFaultReconnectsTheLinkToTheNewEngine(t *testing.T) {
 }
 
 func TestRestartFaultReportsALinkThatCannotReconnect(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	rig.Mu.Lock()
 	rig.Refuse = true
 	rig.Mu.Unlock()
@@ -50,9 +50,9 @@ func TestRestartFaultReportsALinkThatCannotReconnect(t *testing.T) {
 const corruptedChat = "7a110000-0000-4000-8000-000000000022"
 
 func TestCorruptLedgerFaultFailureNamesTheChat(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 
 	err := session.Faults.Inject(ctx, condition.Fault{Kind: condition.FaultCorruptLedger, On: corruptedChat})
 
@@ -61,10 +61,10 @@ func TestCorruptLedgerFaultFailureNamesTheChat(t *testing.T) {
 }
 
 func TestCorruptLedgerFaultFailureDoesNotReopenTheLink(t *testing.T) {
-	rig := double.NewLiveRig(t)
-	rig.Successor = double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
+	rig.Successor = liverig.NewLiveRig(t)
 	ctx := context.Background()
-	session := rig.Open(t, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session := rig.Open(t, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 
 	require.Error(t, session.Faults.Inject(ctx, condition.Fault{Kind: condition.FaultCorruptLedger, On: corruptedChat}))
 

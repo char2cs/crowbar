@@ -1,4 +1,4 @@
-package double
+package playbook
 
 import "github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 

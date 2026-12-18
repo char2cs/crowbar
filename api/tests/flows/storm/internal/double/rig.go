@@ -4,32 +4,42 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"testing"
 	"time"
-
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
-const (
-	BootDeadline = 2 * time.Minute
-)
+const BootDeadline = 2 * time.Minute
+
+type Reporter interface {
+	Helper()
+	Cleanup(func())
+	Context() context.Context
+	Skipf(format string, args ...any)
+	Errorf(format string, args ...any)
+	Fatalf(format string, args ...any)
+}
 
 func Workdir(
-	t *testing.T,
+	t Reporter,
 ) string {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "storm-*")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir)) })
+	if err != nil {
+		t.Fatalf("workdir: %v", err)
+	}
+	t.Cleanup(func() {
+		if removeErr := os.RemoveAll(dir); removeErr != nil {
+			t.Errorf("remove workdir: %v", removeErr)
+		}
+	})
 	return dir
 }
 
 func StartRig(
-	t *testing.T,
+	t Reporter,
 	config rig.Config,
 ) *rig.Rig {
 	t.Helper()
@@ -45,13 +55,19 @@ func StartRig(
 	ctx, cancel := context.WithTimeout(t.Context(), BootDeadline)
 	defer cancel()
 	rig, err := rig.Start(ctx, config)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, rig.Stop(context.WithoutCancel(t.Context()))) })
+	if err != nil {
+		t.Fatalf("start rig: %v", err)
+	}
+	t.Cleanup(func() {
+		if stopErr := rig.Stop(context.WithoutCancel(t.Context())); stopErr != nil {
+			t.Errorf("stop rig: %v", stopErr)
+		}
+	})
 	return rig
 }
 
 func NewDirIn(
-	t *testing.T,
+	t Reporter,
 ) func() (string, error) {
 	t.Helper()
 	return func() (
@@ -63,7 +79,7 @@ func NewDirIn(
 }
 
 func EnvOver(
-	t *testing.T,
+	t Reporter,
 	rig *rig.Rig,
 ) link.Env {
 	t.Helper()
@@ -71,7 +87,7 @@ func EnvOver(
 }
 
 func SpaceDir(
-	t *testing.T,
+	t Reporter,
 ) (
 	dir string,
 	err error,
@@ -82,7 +98,7 @@ func SpaceDir(
 }
 
 func RigConfig(
-	t *testing.T,
+	t Reporter,
 	script string,
 ) (
 	config rig.Config,
@@ -92,7 +108,9 @@ func RigConfig(
 		return config
 	}
 	path, err := filepath.Abs(filepath.Join(ProviderScripts(), script))
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("rig config: %v", err)
+	}
 	config.Provider = path
 	return config
 }

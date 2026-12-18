@@ -23,7 +23,7 @@ func TestFindRunner(t *testing.T) {
 		config := `{"mcpServers":{"crw":{"headers":{"Authorization":"Bearer ` + token + `"}},"crw_git":{"headers":{"Authorization":"Bearer ` + token + `"}}}}`
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "mcp.json"), []byte(config), 0o600))
 	}
-	env := link.Env{Caller: double.McpEngine{}, Resolver: double.McpEngine{}, Home: home}
+	env := link.Env{Caller: double.McpEngine{Runner: "seg-1"}, Resolver: double.McpEngine{Runner: "seg-1"}, Home: home}
 
 	found, err := runner.Find(context.Background(), env, scene.World{SpaceID: "s", ThreadID: "t"})
 
@@ -46,7 +46,7 @@ func TestFindRunnerFailures(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			env := link.Env{Caller: double.McpEngine{}, Resolver: double.McpEngine{}, Home: tc.home}
+			env := link.Env{Caller: double.McpEngine{Runner: "seg-1"}, Resolver: double.McpEngine{Runner: "seg-1"}, Home: tc.home}
 
 			_, err := runner.Find(context.Background(), env, scene.World{SpaceID: "s", ThreadID: "t"})
 

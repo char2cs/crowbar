@@ -2,13 +2,15 @@ package double
 
 import "time"
 
-type TickingClock struct{}
-
-func (TickingClock) Now() time.Time {
-	return time.Unix(0, 0)
+type TickingClock struct {
+	At time.Time
 }
 
-func (TickingClock) Ticker(
+func (c TickingClock) Now() time.Time {
+	return c.At
+}
+
+func (c TickingClock) Ticker(
 	time.Duration,
 ) (
 	ticks <-chan time.Time,
@@ -16,17 +18,18 @@ func (TickingClock) Ticker(
 ) {
 	channel := make(chan time.Time)
 	done := make(chan struct{})
-	go TickUntil(channel, done)
+	go tickUntil(channel, done, c.At)
 	return channel, func() { close(done) }
 }
 
-func TickUntil(
+func tickUntil(
 	ticks chan<- time.Time,
 	done <-chan struct{},
+	at time.Time,
 ) {
 	for {
 		select {
-		case ticks <- time.Unix(0, 0):
+		case ticks <- at:
 		case <-done:
 			return
 		}

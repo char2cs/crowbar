@@ -2,10 +2,7 @@ package double
 
 import (
 	"context"
-	"testing"
 	"time"
-
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -34,24 +31,28 @@ func Attempt(
 
 func Call(
 	ctx context.Context,
-	t *testing.T,
+	t Reporter,
 	rig *rig.Rig,
 	action string,
 	args map[string]any,
 ) client.Response {
 	t.Helper()
 	answer, err := Attempt(ctx, rig, action, args)
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("call %s: %v", action, err)
+	}
 	return answer
 }
 
 func Seeded(
 	ctx context.Context,
-	t *testing.T,
+	t Reporter,
 	rig *rig.Rig,
 ) scene.World {
 	t.Helper()
 	world, err := suite.Seed(ctx, EnvOver(t, rig))
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
 	return world
 }

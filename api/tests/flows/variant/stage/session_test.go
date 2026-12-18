@@ -20,7 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/stage"
 )
@@ -129,7 +129,8 @@ func requireProcessGone(
 }
 
 type gatewayRig struct {
-	*double.LiveRig
+	*liverig.LiveRig
+	t        *testing.T
 	binary   string
 	gateways []int
 	engines  []int
@@ -146,9 +147,9 @@ func (g *gatewayRig) start(
 	if err != nil {
 		return nil, fmt.Errorf("start gateway engine: %w", err)
 	}
-	pid := gatewayPID(g.T, spec.Home)
-	g.T.Cleanup(func() { _ = syscall.Kill(pid, syscall.SIGKILL) })
-	require.NoError(g.T, syscall.Kill(pid, 0))
+	pid := gatewayPID(g.t, spec.Home)
+	g.t.Cleanup(func() { _ = syscall.Kill(pid, syscall.SIGKILL) })
+	require.NoError(g.t, syscall.Kill(pid, 0))
 	g.gateways = append(g.gateways, pid)
 	g.engines = append(g.engines, process.PID())
 	return reapedEngine{Process: process, address: g.Address}, nil
@@ -169,7 +170,7 @@ func TestLiveSessionLeavesNoFakeGatewayBehind(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := newGatewayRig(t, hermes)
 			ctx := context.Background()
-			session, err := live.NewLive(rig.config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+			session, err := live.NewLive(rig.config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 			require.NoError(t, err)
 
 			injectAll(ctx, t, session, tc.faults)
@@ -184,7 +185,7 @@ func TestLiveSessionLeavesNoFakeGatewayBehind(t *testing.T) {
 func TestLiveGatewayExitsWithItsEngineWhenTheHarnessDies(t *testing.T) {
 	rig := newGatewayRig(t, buildHermesFake(t))
 	ctx := context.Background()
-	session, err := live.NewLive(rig.config()).Open(ctx, double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	session, err := live.NewLive(rig.config()).Open(ctx, liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close(ctx) })
 	require.Len(t, rig.gateways, 1)
@@ -201,7 +202,7 @@ func newGatewayRig(
 	rig *gatewayRig,
 ) {
 	t.Helper()
-	rig = &gatewayRig{LiveRig: double.NewLiveRig(t)}
+	rig = &gatewayRig{LiveRig: liverig.NewLiveRig(t), t: t}
 	steps := filepath.Join(t.TempDir(), "steps.yaml")
 	require.NoError(t, os.WriteFile(steps, []byte("steps:\n  - do: text\n    text: hi\n"), 0o600))
 	body := "#!/bin/sh\nif [ \"$1\" != serve ]; then echo 'Pairing code 424242'; exit 0; fi\n" +

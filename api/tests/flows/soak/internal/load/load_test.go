@@ -55,7 +55,7 @@ func TestLoadRunsEveryCycleUntilTheContextEnds(t *testing.T) {
 	for index := range cycles {
 		cycles[index] = cycle.Cycle{Name: "cycle", Run: countingCycle(&counts, index, cancel)}
 	}
-	load := load.Load{Flow: harness.Flow{Clock: double.TickingClock{}}, Cycles: cycles, Workers: 2, Every: time.Millisecond}
+	load := load.Load{Flow: harness.Flow{Clock: double.TickingClock{At: time.Unix(0, 0)}}, Cycles: cycles, Workers: 2, Every: time.Millisecond}
 
 	require.NoError(t, load.Run(ctx))
 
@@ -90,7 +90,7 @@ func TestLoadReportsCycleFailuresButNotTheOnesCausedByTheEnd(t *testing.T) {
 	defer cancel()
 	var failed atomic.Bool
 	cycles := []cycle.Cycle{{Name: "flaky", Run: failOnceThenCancel(&failed, boom, cancel)}}
-	load := load.Load{Flow: harness.Flow{Clock: double.TickingClock{}}, Cycles: cycles, Workers: 1, Every: time.Millisecond}
+	load := load.Load{Flow: harness.Flow{Clock: double.TickingClock{At: time.Unix(0, 0)}}, Cycles: cycles, Workers: 1, Every: time.Millisecond}
 
 	err := load.Run(ctx)
 

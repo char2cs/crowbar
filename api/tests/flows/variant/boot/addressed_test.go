@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/boot"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/liverig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
 )
 
@@ -34,7 +34,7 @@ func (silentEngine) Stop(
 }
 
 func TestOpenNeedsTheEngineToReportItsAddress(t *testing.T) {
-	rig := double.NewLiveRig(t)
+	rig := liverig.NewLiveRig(t)
 	cfg := rig.Config()
 	cfg.Start = func(
 		context.Context,
@@ -45,7 +45,7 @@ func TestOpenNeedsTheEngineToReportItsAddress(t *testing.T) {
 	) {
 		return silentEngine{}, nil
 	}
-	_, err := live.NewLive(cfg).Open(context.Background(), double.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
+	_, err := live.NewLive(cfg).Open(context.Background(), liverig.LiveJob(kind.SurfaceAPI, condition.VariantSteady))
 	require.ErrorIs(t, err, boot.ErrNoAddress)
 	require.Empty(t, rig.Leftovers())
 }

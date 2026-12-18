@@ -11,7 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
@@ -22,9 +23,9 @@ func runExpectation(
 	call invoke.Call,
 ) error {
 	t.Helper()
-	r := double.NewRig()
+	r := fakerig.New()
 	r.Body = body
-	job := double.JobOf(condition.VariantSteady, []script.Step{{Get: &call}}, []script.Check{{Stream: "x"}})
+	job := playbook.Job(condition.VariantSteady, []script.Step{{Get: &call}}, []script.Check{{Stream: "x"}})
 	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
 }
 
@@ -115,11 +116,11 @@ func TestExpectedValuesCompareAsJSON(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := double.NewRig()
+			r := fakerig.New()
 			r.Body = tc.body
 			r.Status = cmp.Or(tc.status, r.Status)
 			step := script.Step{Get: &invoke.Call{Action: "a", Expect: tc.expect}}
-			job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
+			job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
