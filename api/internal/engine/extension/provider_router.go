@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
@@ -26,7 +27,7 @@ func (r providerRouter) Serve(
 	result string,
 	err error,
 ) {
-	exports, err := r.extension.exports(ctx, provider, serveRoute(poolLane(lane)), r.extension.standard)
+	exports, err := r.extension.exports(ctx, provider, host.ServeRoute(poolLane(lane)), r.extension.standard)
 	if err != nil {
 		return "", err
 	}

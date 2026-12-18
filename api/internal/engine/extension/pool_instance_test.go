@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -26,7 +27,7 @@ func TestPoolInstance_Call(t *testing.T) {
 		observed = append(observed, id)
 		return invoke(ctx)
 	}
-	instance := poolInstance{id: "demo", instances: instances, route: callRoute(pool.User), run: around}
+	instance := host.Instance{Id: "demo", Instances: instances, Route: host.CallRoute(pool.User), Run: around}
 
 	results, err := instance.Call(context.Background(), "action", "a")
 
@@ -39,7 +40,7 @@ func TestPoolInstance_Call(t *testing.T) {
 func TestPoolInstance_Usage(t *testing.T) {
 	instances, _ := newEchoPool()
 	closeAfter(t, instances)
-	instance := poolInstance{id: "demo", instances: instances, route: callRoute(pool.User)}
+	instance := host.Instance{Id: "demo", Instances: instances, Route: host.CallRoute(pool.User)}
 	tests := []struct {
 		name    string
 		prepare func(t *testing.T)
@@ -65,7 +66,7 @@ func TestPoolInstance_Usage(t *testing.T) {
 
 func TestPoolInstance_Close(t *testing.T) {
 	instances, _ := newEchoPool()
-	instance := poolInstance{id: "demo", instances: instances, route: callRoute(pool.User)}
+	instance := host.Instance{Id: "demo", Instances: instances, Route: host.CallRoute(pool.User)}
 
 	require.NoError(t, instance.Close(context.Background()))
 

@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -24,7 +25,7 @@ func NewIncoming(
 func (i *Incoming) Pending(
 	ctx context.Context,
 ) (
-	entries []QueueEntry,
+	entries []local.Entry,
 	err error,
 ) {
 	paths, err := i.extension.incoming.Files()
@@ -43,17 +44,17 @@ func (i *Incoming) Pending(
 func (i *Incoming) entryOf(
 	ctx context.Context,
 	path string,
-) QueueEntry {
+) local.Entry {
 	if incoming.IsUninstallRequest(path) {
 		return requestEntry(path)
 	}
 	unpacked, err := i.extension.unpacker.Inspect(ctx, path)
 	if err != nil {
-		return QueueEntry{Path: path, Kind: QueuedPackage, Invalid: err}
+		return local.Entry{Path: path, Kind: local.QueuedPackage, Invalid: err}
 	}
-	return QueueEntry{
+	return local.Entry{
 		Path:    path,
-		Kind:    QueuedPackage,
+		Kind:    local.QueuedPackage,
 		ID:      unpacked.ID,
 		Release: releaseOf(unpacked.Version, unpacked.Digest),
 	}
@@ -62,10 +63,10 @@ func (i *Incoming) entryOf(
 func requestEntry(
 	path string,
 ) (
-	entry QueueEntry,
+	entry local.Entry,
 ) {
 	entry.Path = path
-	entry.Kind = QueuedUninstall
+	entry.Kind = local.QueuedUninstall
 	request, err := incoming.ReadUninstallRequest(path)
 	if err != nil {
 		entry.Invalid = err

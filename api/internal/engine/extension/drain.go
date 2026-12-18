@@ -15,12 +15,12 @@ func (e *Extension) Drain(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
-	running, found := e.hosts.take(id)
+	running, found := e.hosts.Take(id)
 	e.broker.Drain(ctx, broker.StopScope{Owner: id})
 	if !found {
 		return nil
 	}
-	if err := running.pool.Close(ctx); err != nil {
+	if err := running.Pool.Close(ctx); err != nil {
 		return fmt.Errorf(drainFailure, id, err)
 	}
 	return nil
@@ -33,9 +33,9 @@ func (e *Extension) Shutdown(
 	e.stop()
 	<-e.stopped
 	failures := []error{e.inflight.MarkClean()}
-	for id, running := range e.hosts.takeAll() {
+	for id, running := range e.hosts.TakeAll() {
 		e.broker.Drain(ctx, broker.StopScope{Owner: id})
-		failures = append(failures, running.pool.Close(ctx))
+		failures = append(failures, running.Pool.Close(ctx))
 	}
 	e.continuations.Shutdown()
 	return errors.Join(failures...)

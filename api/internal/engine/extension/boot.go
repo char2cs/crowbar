@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -29,7 +30,7 @@ func (e *Extension) Boot(
 func (e *Extension) seedBundled(
 	ctx context.Context,
 ) error {
-	installer := bundle.NewBundledUnpacker(e.home, specDecoder(registry.Decode), e.wasm)
+	installer := bundle.NewBundledUnpacker(e.home, declaration.Decoder(registry.Decode), e.wasm)
 	enroller := registry.NewEnroll(e.registry, e.reader, e.clock.Now)
 	err := bundle.Seed(ctx, e.home, installer, enroller, e.bundled)
 	if err == nil {

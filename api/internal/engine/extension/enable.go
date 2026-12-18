@@ -57,7 +57,7 @@ func (e *Extension) Disable(
 	e.continuations.Disable(id, name)
 	return errors.Join(
 		drained,
-		e.operations.end(ctx, id, name),
+		e.operations.End(ctx, id, name),
 		e.decorations.DeleteExtension(ctx, id),
 		e.constraints.DropExtension(ctx, id.String()),
 		e.ignores.Clear(ctx, id),
@@ -111,7 +111,7 @@ func (e *Extension) activate(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) {
-	for _, spaceID := range e.opened.list() {
+	for _, spaceID := range e.opened.List() {
 		call, err := e.scope(ctx, spaceID)
 		if err == nil {
 			err = e.Event(ctx, id, "", activatedEvent, signalPayload, call)

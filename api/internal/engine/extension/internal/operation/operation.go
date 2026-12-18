@@ -1,4 +1,4 @@
-package extension
+package operation
 
 import (
 	"context"
@@ -12,23 +12,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
-const operationFailed = "extension: end operation %s: %w"
+const (
+	operationFailed = "extension: end operation %s: %w"
+	endReason       = "%s is off"
+)
 
-type operationLedger struct {
+type Ledger struct {
 	starter  port.OperationStarter
 	finisher port.OperationFinisher
 	mu       sync.Mutex
 	active   map[string]domain.ExtensionID
 }
 
-func newOperationLedger(
+func NewLedger(
 	starter port.OperationStarter,
 	finisher port.OperationFinisher,
-) *operationLedger {
-	return &operationLedger{starter: starter, finisher: finisher, active: map[string]domain.ExtensionID{}}
+) *Ledger {
+	return &Ledger{starter: starter, finisher: finisher, active: map[string]domain.ExtensionID{}}
 }
 
-func (l *operationLedger) Start(
+func (l *Ledger) Start(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	space string,
@@ -51,7 +54,7 @@ func (l *operationLedger) Start(
 	return id, nil
 }
 
-func (l *operationLedger) Succeed(
+func (l *Ledger) Succeed(
 	ctx context.Context,
 	id string,
 	text string,
@@ -60,7 +63,7 @@ func (l *operationLedger) Succeed(
 	return l.finisher.Succeed(ctx, id, text)
 }
 
-func (l *operationLedger) Fail(
+func (l *Ledger) Fail(
 	ctx context.Context,
 	id string,
 	reason string,
@@ -69,21 +72,21 @@ func (l *operationLedger) Fail(
 	return l.finisher.Fail(ctx, id, reason)
 }
 
-func (l *operationLedger) end(
+func (l *Ledger) End(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	name string,
 ) error {
 	var failures []error
-	for _, id := range l.take(owner) {
-		if err := l.finisher.Fail(ctx, id, fmt.Sprintf(offReason, name)); err != nil {
+	for _, id := range l.Take(owner) {
+		if err := l.finisher.Fail(ctx, id, fmt.Sprintf(endReason, name)); err != nil {
 			failures = append(failures, fmt.Errorf(operationFailed, id, err))
 		}
 	}
 	return errors.Join(failures...)
 }
 
-func (l *operationLedger) take(
+func (l *Ledger) Take(
 	owner domain.ExtensionID,
 ) (
 	ids []string,
@@ -99,7 +102,7 @@ func (l *operationLedger) take(
 	return ids
 }
 
-func (l *operationLedger) release(
+func (l *Ledger) release(
 	id string,
 ) {
 	l.mu.Lock()

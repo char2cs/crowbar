@@ -13,6 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/local"
 )
 
 var (
@@ -57,19 +58,19 @@ func TestIncomingPendingDescribesEachQueuedFile(t *testing.T) {
 	entries, err := extension.NewIncoming(r.ext).Pending(t.Context())
 
 	require.NoError(t, err)
-	byName := map[string]extension.QueueEntry{}
+	byName := map[string]local.Entry{}
 	for _, entry := range entries {
 		byName[filepath.Base(entry.Path)] = entry
 	}
 	require.Len(t, byName, 5)
 	pkg := byName[queuedPackageName]
-	assert.Equal(t, extension.QueuedPackage, pkg.Kind)
+	assert.Equal(t, local.QueuedPackage, pkg.Kind)
 	assert.Equal(t, demoID, pkg.ID)
 	assert.Equal(t, "1.0.0", pkg.Release.Version.String())
 	assert.Equal(t, digest, pkg.Release.Digest)
 	require.NoError(t, pkg.Invalid)
 	request := byName[queuedRequestName]
-	assert.Equal(t, extension.QueuedUninstall, request.Kind)
+	assert.Equal(t, local.QueuedUninstall, request.Kind)
 	assert.Equal(t, demoID, request.ID)
 	assert.Equal(t, "abc", request.Release.Digest)
 	require.NoError(t, request.Invalid)

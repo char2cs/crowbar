@@ -1,13 +1,13 @@
-package extension
+package local
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-type QueueEntry struct {
+type Entry struct {
 	Path    string
-	Kind    QueueKind
+	Kind    Kind
 	ID      domain.ExtensionID
 	Release registry.Release
 	Invalid error

@@ -1,4 +1,4 @@
-package extension
+package space
 
 import (
 	"maps"
@@ -6,16 +6,16 @@ import (
 	"sync"
 )
 
-type openSpaces struct {
+type Set struct {
 	mu  sync.Mutex
 	ids map[string]struct{}
 }
 
-func newOpenSpaces() *openSpaces {
-	return &openSpaces{ids: map[string]struct{}{}}
+func NewSet() *Set {
+	return &Set{ids: map[string]struct{}{}}
 }
 
-func (o *openSpaces) add(
+func (o *Set) Add(
 	id string,
 ) {
 	o.mu.Lock()
@@ -23,7 +23,7 @@ func (o *openSpaces) add(
 	o.ids[id] = struct{}{}
 }
 
-func (o *openSpaces) remove(
+func (o *Set) Remove(
 	id string,
 ) {
 	o.mu.Lock()
@@ -31,7 +31,7 @@ func (o *openSpaces) remove(
 	delete(o.ids, id)
 }
 
-func (o *openSpaces) list() (
+func (o *Set) List() (
 	ids []string,
 ) {
 	o.mu.Lock()

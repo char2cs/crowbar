@@ -1,4 +1,4 @@
-package extension
+package cover
 
 import (
 	"context"
@@ -14,12 +14,12 @@ import (
 
 const parentSegment = ".."
 
-type fsCover struct {
-	grants *registry.Grants
-	spaces port.SpaceReader
+type Cover struct {
+	Grants *registry.Grants
+	Spaces port.SpaceReader
 }
 
-func (c fsCover) CoversPath(
+func (c Cover) CoversPath(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	path string,
@@ -27,20 +27,20 @@ func (c fsCover) CoversPath(
 	return c.granted(ctx, owner) && c.insideSpace(ctx, path)
 }
 
-func (c fsCover) granted(
+func (c Cover) granted(
 	ctx context.Context,
 	owner domain.ExtensionID,
 ) bool {
-	readable := c.grants.Check(ctx, owner, registry.FSReadCapability) == nil
-	writable := c.grants.Check(ctx, owner, registry.FSReadWriteCapability) == nil
+	readable := c.Grants.Check(ctx, owner, registry.FSReadCapability) == nil
+	writable := c.Grants.Check(ctx, owner, registry.FSReadWriteCapability) == nil
 	return readable || writable
 }
 
-func (c fsCover) insideSpace(
+func (c Cover) insideSpace(
 	ctx context.Context,
 	path string,
 ) bool {
-	spaces, err := c.spaces.List(ctx)
+	spaces, err := c.Spaces.List(ctx)
 	if err != nil {
 		return false
 	}

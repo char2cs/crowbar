@@ -1,4 +1,4 @@
-package extension
+package clock
 
 import (
 	"time"
@@ -6,32 +6,32 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-type wallClock struct {
+type Wall struct {
 	now func() time.Time
 }
 
-func newWallClock() wallClock {
-	return wallClock{now: time.Now}
+func NewWall() Wall {
+	return Wall{now: time.Now}
 }
 
-func (c wallClock) Now() time.Time {
+func (c Wall) Now() time.Time {
 	return c.now()
 }
 
-func (wallClock) After(
+func (Wall) After(
 	delay time.Duration,
 ) <-chan time.Time {
 	return time.After(delay)
 }
 
-func (wallClock) AfterFunc(
+func (Wall) AfterFunc(
 	delay time.Duration,
 	fire func(),
 ) runtime.Timer {
 	return time.AfterFunc(delay, fire)
 }
 
-func (wallClock) ThreadCPU() (
+func (Wall) ThreadCPU() (
 	cpu runtime.ThreadCPU,
 	err error,
 ) {

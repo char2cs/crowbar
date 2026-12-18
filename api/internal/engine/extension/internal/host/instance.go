@@ -1,4 +1,4 @@
-package extension
+package host
 
 import (
 	"context"
@@ -8,14 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-type poolInstance struct {
-	id        domain.ExtensionID
-	instances *pool.Pool
-	route     route
-	run       runner
+type Instance struct {
+	Id        domain.ExtensionID
+	Instances *pool.Pool
+	Route     Route
+	Run       Runner
 }
 
-func (p poolInstance) Call(
+func (p Instance) Call(
 	ctx context.Context,
 	export string,
 	args ...any,
@@ -23,23 +23,23 @@ func (p poolInstance) Call(
 	results []any,
 	err error,
 ) {
-	return p.run(ctx, p.id, func(
+	return p.Run(ctx, p.Id, func(
 		inner context.Context,
 	) (
 		[]any,
 		error,
 	) {
-		return p.route(inner, p.instances, export, args)
+		return p.Route(inner, p.Instances, export, args)
 	})
 }
 
-func (p poolInstance) Usage() runtime.Usage {
-	stats := p.instances.Stats()
+func (p Instance) Usage() runtime.Usage {
+	stats := p.Instances.Stats()
 	return runtime.Usage{Held: stats.Instances > 0, Memory: stats.Memory}
 }
 
-func (p poolInstance) Close(
+func (p Instance) Close(
 	ctx context.Context,
 ) error {
-	return p.instances.Close(ctx)
+	return p.Instances.Close(ctx)
 }

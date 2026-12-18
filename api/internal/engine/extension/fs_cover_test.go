@@ -30,7 +30,7 @@ func TestPathCover(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			reg := tt.build(t, tt.capability)
-			spaces := openSpaces{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
+			spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 
 			got := extension.NewPathCover(reg.Grants(), spaces).CoversPath(ctx, demoID, tt.path)
 

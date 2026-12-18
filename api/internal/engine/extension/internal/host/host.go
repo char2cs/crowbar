@@ -1,7 +1,7 @@
-package extension
+package host
 
 import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 
-type host struct {
-	pool *pool.Pool
+type Host struct {
+	Pool *pool.Pool
 }

@@ -7,14 +7,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
@@ -41,17 +46,17 @@ type Extension struct {
 	timers        *schedule.Timers
 	decorations   *decoration.Store
 	constraints   *constraint.Store
-	hosts         *hosts
+	hosts         *host.Table
 	handoff       *contract.MigrationStore
 	migrations    *contract.MigrationTransaction
-	operations    *operationLedger
-	opened        *openSpaces
+	operations    *operation.Ledger
+	opened        *space.Set
 	imports       contract.ImportPorts
-	clock         wallClock
+	clock         clock.Wall
 	reporter      *pool.SlogReporter
 	logger        *slog.Logger
 	spaces        port.SpaceReader
-	ignores       ignoreClearer
+	ignores       space.Clearer
 	stop          context.CancelFunc
 	stopped       chan struct{}
 	closed        atomic.Bool
@@ -67,9 +72,9 @@ func New(
 ) (
 	extension *Extension,
 ) {
-	clock := newWallClock()
+	clock := clock.NewWall()
 	handoff := contract.NewMigrationStore(ports.Stores.Migration)
-	unpacker := bundle.NewUnpacker(ports.Home, specDecoder(registry.Decode), ports.Wasm)
+	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	extension = &Extension{
 		registry:      ports.Registry,
@@ -77,7 +82,7 @@ func New(
 		unpacker:      unpacker,
 		home:          ports.Home,
 		bundled:       ports.Bundled,
-		bundles:       bundle.NewServer(ports.Home, specDecoder(registry.Decode)),
+		bundles:       bundle.NewServer(ports.Home, declaration.Decoder(registry.Decode)),
 		incoming:      incoming.New(ports.Home, ports.Logger),
 		wasm:          ports.Wasm,
 		broker:        ports.Broker,
@@ -87,16 +92,16 @@ func New(
 		continuations: continuation.New(clock),
 		decorations:   decoration.New(decoration.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
 		constraints:   constraint.New(ports.Stores.Constraints),
-		hosts:         newHosts(),
+		hosts:         host.NewTable(),
 		handoff:       handoff,
 		migrations:    contract.NewMigrationTransaction(handoff),
-		operations:    newOperationLedger(ports.Operations.Starter, ports.Operations.Finisher),
-		opened:        newOpenSpaces(),
+		operations:    operation.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
+		opened:        space.NewSet(),
 		clock:         clock,
 		reporter:      pool.NewSlogReporter(ports.Logger),
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
-		ignores:       ignoreClearer{spaces: ports.Spaces, lister: ports.Folders.Lister, ignore: ports.Folders.Ignore},
+		ignores:       space.Clearer{Spaces: ports.Spaces, Lister: ports.Folders.Lister, Ignore: ports.Folders.Ignore},
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}

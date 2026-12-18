@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -19,14 +20,14 @@ func (e *Extension) host(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
-	running *host,
+	running *host.Host,
 	err error,
 ) {
 	if e.closed.Load() || !e.enabled(id) {
 		return nil, model.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
 	}
-	return e.hosts.ensure(id, func() (
-		*host,
+	return e.hosts.Ensure(id, func() (
+		*host.Host,
 		error,
 	) {
 		return e.start(ctx, id)
@@ -72,12 +73,12 @@ func (e *Extension) start(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
-	started *host,
+	started *host.Host,
 	err error,
 ) {
 	opener, err := e.opener(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return &host{pool: pool.New(opener, e.clock, e.reporter)}, nil
+	return &host.Host{Pool: pool.New(opener, e.clock, e.reporter)}, nil
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -33,9 +34,9 @@ func (e *Extension) migrate(
 		err = errors.Join(err, instance.Close(ctx), instances.Close(ctx))
 	}()
 	migrator := e.contract.Migrator(
-		migrationPool{instances: instances},
+		migration.MigrationPool{Instances: instances},
 		e.migrations,
-		migrationSwap{unpacker: e.unpacker, registry: e.registry},
+		migration.MigrationSwap{Unpacker: e.unpacker, Registry: e.registry},
 	)
 	_, err = migrator.Migrate(ctx, contract.ExportMigrateRequest{
 		Extension: id,

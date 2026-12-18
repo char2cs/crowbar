@@ -1,8 +1,11 @@
 package extension
 
 import (
+	"log/slog"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
@@ -87,4 +90,25 @@ func ExitOf(
 	message string,
 ) int {
 	return registry.ExitOf(message)
+}
+
+type Local = local.Local
+
+type QueueEntry = local.Entry
+
+type QueueKind = local.Kind
+
+type Queued = local.Queued
+
+const (
+	QueuedPackage   = local.QueuedPackage
+	QueuedUninstall = local.QueuedUninstall
+)
+
+func NewLocal(
+	home string,
+	database string,
+	logger *slog.Logger,
+) *Local {
+	return local.New(home, database, logger)
 }

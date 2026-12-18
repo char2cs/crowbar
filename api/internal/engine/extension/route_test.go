@@ -7,7 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -69,18 +71,18 @@ func newEchoPool() (
 ) {
 	calls = &[]string{}
 	opener := echoOpener{instance: echoInstance{mu: &sync.Mutex{}, calls: calls}}
-	return pool.New(opener, newWallClock(), silentReporter{}), calls
+	return pool.New(opener, clock.NewWall(), silentReporter{}), calls
 }
 
 func TestRoutes(t *testing.T) {
 	tests := []struct {
 		name string
-		via  route
+		via  host.Route
 	}{
-		{"call on the user lane", callRoute(pool.User)},
-		{"call on the slot lane", callRoute(pool.Slot)},
-		{"serve on the background lane", serveRoute(pool.Background)},
-		{"coalesced background call", coalesceRoute("folder-1")},
+		{"call on the user lane", host.CallRoute(pool.User)},
+		{"call on the slot lane", host.CallRoute(pool.Slot)},
+		{"serve on the background lane", host.ServeRoute(pool.Background)},
+		{"coalesced background call", host.CoalesceRoute("folder-1")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -139,10 +141,10 @@ func (o waitingOpener) Open(
 func TestRoutesRegisterTheBoundTraceForFailCall(t *testing.T) {
 	tests := []struct {
 		name string
-		via  route
+		via  host.Route
 	}{
-		{"call", callRoute(pool.User)},
-		{"serve", serveRoute(pool.User)},
+		{"call", host.CallRoute(pool.User)},
+		{"serve", host.ServeRoute(pool.User)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { requireFailCallEndsRoute(t, tt.via) })
@@ -151,12 +153,12 @@ func TestRoutesRegisterTheBoundTraceForFailCall(t *testing.T) {
 
 func requireFailCallEndsRoute(
 	t *testing.T,
-	via route,
+	via host.Route,
 ) {
 	t.Helper()
 	started := make(chan struct{}, 1)
 	opener := waitingOpener{instance: waitingInstance{started: started}}
-	instances := pool.New(opener, newWallClock(), silentReporter{})
+	instances := pool.New(opener, clock.NewWall(), silentReporter{})
 	closeAfter(t, instances)
 	ctx := contract.Bind(context.Background(), model.Context{TraceID: "trace-1"})
 	errs := make(chan error, 1)

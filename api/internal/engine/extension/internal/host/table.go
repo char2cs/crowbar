@@ -1,4 +1,4 @@
-package extension
+package host
 
 import (
 	"context"
@@ -17,17 +17,17 @@ const (
 	updateBusy     = "an update of %s is already being applied"
 )
 
-type hosts struct {
+type Table struct {
 	mu        sync.Mutex
-	held      map[domain.ExtensionID]*host
+	held      map[domain.ExtensionID]*Host
 	suspended map[domain.ExtensionID]struct{}
 }
 
-func newHosts() *hosts {
-	return &hosts{held: map[domain.ExtensionID]*host{}, suspended: map[domain.ExtensionID]struct{}{}}
+func NewTable() *Table {
+	return &Table{held: map[domain.ExtensionID]*Host{}, suspended: map[domain.ExtensionID]struct{}{}}
 }
 
-func (h *hosts) suspend(
+func (h *Table) Suspend(
 	id domain.ExtensionID,
 ) (
 	resume func(),
@@ -46,11 +46,11 @@ func (h *hosts) suspend(
 	}, nil
 }
 
-func (h *hosts) ensure(
+func (h *Table) Ensure(
 	id domain.ExtensionID,
-	build func() (*host, error),
+	build func() (*Host, error),
 ) (
-	started *host,
+	started *Host,
 	err error,
 ) {
 	h.mu.Lock()
@@ -70,10 +70,10 @@ func (h *hosts) ensure(
 	return started, nil
 }
 
-func (h *hosts) take(
+func (h *Table) Take(
 	id domain.ExtensionID,
 ) (
-	taken *host,
+	taken *Host,
 	found bool,
 ) {
 	h.mu.Lock()
@@ -83,17 +83,17 @@ func (h *hosts) take(
 	return taken, found
 }
 
-func (h *hosts) takeAll() (
-	taken map[domain.ExtensionID]*host,
+func (h *Table) TakeAll() (
+	taken map[domain.ExtensionID]*Host,
 ) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	taken = h.held
-	h.held = map[domain.ExtensionID]*host{}
+	h.held = map[domain.ExtensionID]*Host{}
 	return taken
 }
 
-func (h *hosts) usage(
+func (h *Table) Usage(
 	id domain.ExtensionID,
 ) (
 	instances int,
@@ -105,11 +105,11 @@ func (h *hosts) usage(
 	if !found {
 		return 0, 0
 	}
-	stats := running.pool.Stats()
+	stats := running.Pool.Stats()
 	return stats.Instances, stats.Memory
 }
 
-func (h *hosts) FailCall(
+func (h *Table) FailCall(
 	ctx context.Context,
 	trace domain.TraceID,
 	reason string,
@@ -118,7 +118,7 @@ func (h *hosts) FailCall(
 	running := slices.Collect(maps.Values(h.held))
 	h.mu.Unlock()
 	for _, candidate := range running {
-		if err := candidate.pool.FailCall(ctx, trace, reason); err == nil {
+		if err := candidate.Pool.FailCall(ctx, trace, reason); err == nil {
 			return nil
 		}
 	}

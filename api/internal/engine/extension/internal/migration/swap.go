@@ -1,4 +1,4 @@
-package extension
+package migration
 
 import (
 	"context"
@@ -8,22 +8,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-type migrationSwap struct {
-	unpacker *bundle.Unpacker
-	registry *registry.Registry
+type MigrationSwap struct {
+	Unpacker *bundle.Unpacker
+	Registry *registry.Registry
 }
 
-func (s migrationSwap) Restore(
+func (s MigrationSwap) Restore(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
 	restored bool,
 	err error,
 ) {
-	if err = s.unpacker.Rollback(id); err != nil {
+	if err = s.Unpacker.Rollback(id); err != nil {
 		return false, err
 	}
-	if err = s.registry.Unstage(ctx, id); err != nil {
+	if err = s.Registry.Unstage(ctx, id); err != nil {
 		return false, err
 	}
 	return true, nil

@@ -347,11 +347,11 @@ func (f fakeWasm) CacheEntries() (
 	return f.entries, nil
 }
 
-type openSpaces struct {
+type Set struct {
 	spaces []space.Space
 }
 
-func (o openSpaces) Get(
+func (o Set) Get(
 	_ context.Context,
 	id string,
 ) (
@@ -366,7 +366,7 @@ func (o openSpaces) Get(
 	return space.Space{}, nil
 }
 
-func (o openSpaces) List(
+func (o Set) List(
 	_ context.Context,
 ) (
 	[]space.Space,
@@ -528,7 +528,7 @@ func newRig(
 	records := newMemory(func(item registry.Record) domain.ExtensionID { return item.ID })
 	rules := newMemory(func(item extension.ConstraintRecord) string { return item.Extension })
 	books := newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension })
-	spaces := openSpaces{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
+	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignore := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
 	taken := &guest{outcome: runtime.ToolOutcomeDone{Value: runtime.ToolResult{Text: "ok"}}}

@@ -59,7 +59,7 @@ func (e *Extension) apply(
 	ctx context.Context,
 	staged bundle.Unpacked,
 ) error {
-	resume, err := e.hosts.suspend(staged.ID)
+	resume, err := e.hosts.Suspend(staged.ID)
 	if err != nil {
 		return err
 	}

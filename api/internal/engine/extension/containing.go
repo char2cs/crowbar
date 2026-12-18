@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 )
 
 const inflightFailure = "extension: in-flight marker of %s: %w"
@@ -35,7 +36,7 @@ func (e *Extension) pulled(
 func (e *Extension) marked(
 	ctx context.Context,
 	id domain.ExtensionID,
-	run runner,
+	run host.Runner,
 	invoke func(ctx context.Context) ([]any, error),
 ) (
 	results []any,

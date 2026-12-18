@@ -1,12 +1,12 @@
-package extension
+package declaration
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 )
 
-type specDecoder func(manifest []byte) (bundle.UnpackSpec, error)
+type Decoder func(manifest []byte) (bundle.UnpackSpec, error)
 
-func (d specDecoder) Decode(
+func (d Decoder) Decode(
 	manifest []byte,
 ) (
 	spec bundle.UnpackSpec,

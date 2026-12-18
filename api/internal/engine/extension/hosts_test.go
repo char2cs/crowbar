@@ -8,34 +8,35 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
 func echoHost(
 	t *testing.T,
-) *host {
+) *host.Host {
 	t.Helper()
 	instances, _ := newEchoPool()
 	closeAfter(t, instances)
-	return &host{pool: instances}
+	return &host.Host{Pool: instances}
 }
 
 func TestHosts_Ensure(t *testing.T) {
 	failure := errors.New("cannot start")
 	tests := []struct {
 		name       string
-		build      func(t *testing.T, builds *int) func() (*host, error)
+		build      func(t *testing.T, builds *int) func() (*host.Host, error)
 		wantErr    error
 		wantBuilds int
 	}{
 		{"builds a missing host once", func(
 			t *testing.T,
 			builds *int,
-		) func() (*host, error) {
+		) func() (*host.Host, error) {
 			t.Helper()
 			return func() (
-				*host,
+				*host.Host,
 				error,
 			) {
 				*builds++
@@ -45,10 +46,10 @@ func TestHosts_Ensure(t *testing.T) {
 		{"reports a host that cannot start and keeps none", func(
 			t *testing.T,
 			builds *int,
-		) func() (*host, error) {
+		) func() (*host.Host, error) {
 			t.Helper()
 			return func() (
-				*host,
+				*host.Host,
 				error,
 			) {
 				*builds++
@@ -58,12 +59,12 @@ func TestHosts_Ensure(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			held := newHosts()
+			held := host.NewTable()
 			builds := 0
 			build := tt.build(t, &builds)
 
-			_, err := held.ensure("demo", build)
-			_, again := held.ensure("demo", build)
+			_, err := held.Ensure("demo", build)
+			_, again := held.Ensure("demo", build)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			require.ErrorIs(t, again, tt.wantErr)
@@ -73,27 +74,27 @@ func TestHosts_Ensure(t *testing.T) {
 }
 
 func TestHosts_Take(t *testing.T) {
-	held := newHosts()
-	_, err := held.ensure("demo", func() (
-		*host,
+	held := host.NewTable()
+	_, err := held.Ensure("demo", func() (
+		*host.Host,
 		error,
 	) {
 		return echoHost(t), nil
 	})
 	require.NoError(t, err)
 
-	_, found := held.take("demo")
-	_, foundAgain := held.take("demo")
+	_, found := held.Take("demo")
+	_, foundAgain := held.Take("demo")
 
 	require.True(t, found)
 	require.False(t, foundAgain)
 }
 
 func TestHosts_TakeAll(t *testing.T) {
-	held := newHosts()
+	held := host.NewTable()
 	for _, id := range []domain.ExtensionID{"one", "two"} {
-		_, err := held.ensure(id, func() (
-			*host,
+		_, err := held.Ensure(id, func() (
+			*host.Host,
 			error,
 		) {
 			return echoHost(t), nil
@@ -101,27 +102,27 @@ func TestHosts_TakeAll(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	taken := held.takeAll()
+	taken := held.TakeAll()
 
 	require.Len(t, taken, 2)
-	require.Empty(t, held.takeAll())
+	require.Empty(t, held.TakeAll())
 }
 
 func TestHosts_Usage(t *testing.T) {
-	held := newHosts()
+	held := host.NewTable()
 	running := echoHost(t)
-	_, err := held.ensure("demo", func() (
-		*host,
+	_, err := held.Ensure("demo", func() (
+		*host.Host,
 		error,
 	) {
 		return running, nil
 	})
 	require.NoError(t, err)
-	_, err = running.pool.Call(context.Background(), pool.User, "action")
+	_, err = running.Pool.Call(context.Background(), pool.User, "action")
 	require.NoError(t, err)
 
-	instances, memory := held.usage("demo")
-	absentInstances, absentMemory := held.usage("absent")
+	instances, memory := held.Usage("demo")
+	absentInstances, absentMemory := held.Usage("absent")
 
 	require.Equal(t, 1, instances)
 	require.Equal(t, uint64(512), memory)
@@ -130,9 +131,9 @@ func TestHosts_Usage(t *testing.T) {
 }
 
 func TestHosts_FailCall(t *testing.T) {
-	held := newHosts()
-	_, err := held.ensure("demo", func() (
-		*host,
+	held := host.NewTable()
+	_, err := held.Ensure("demo", func() (
+		*host.Host,
 		error,
 	) {
 		return echoHost(t), nil

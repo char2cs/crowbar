@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/local"
 )
 
 const oversizedPackage = 33 << 20
@@ -25,8 +26,8 @@ const (
 
 func newLocal(
 	home string,
-) *extension.Local {
-	return extension.NewLocal(home, filepath.Join(home, "extension.db"), slog.New(slog.NewTextHandler(io.Discard, nil)))
+) *local.Local {
+	return local.New(home, filepath.Join(home, "extension.db"), slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func queuedNames(
@@ -80,14 +81,14 @@ func writeFile(
 type queueCase struct {
 	name       string
 	kind       fileKind
-	want       extension.Queued
+	want       local.Queued
 	wantQueued []string
 	wantExit   int
 }
 
 func TestLocalQueue(t *testing.T) {
 	tests := []queueCase{
-		{name: "a good package is queued under its own name", kind: goodPackage, want: extension.Queued{ID: demoID, Version: "1.0.0"}, wantQueued: []string{queuedPackageName}},
+		{name: "a good package is queued under its own name", kind: goodPackage, want: local.Queued{ID: demoID, Version: "1.0.0"}, wantQueued: []string{queuedPackageName}},
 		{name: "a file that is not a package is refused", kind: notAPackage, wantExit: 10},
 		{name: "a package over the limit is refused before any copy", kind: overTheLimit, wantExit: 10},
 		{name: "a missing file fails", kind: missingFile, wantExit: 1},

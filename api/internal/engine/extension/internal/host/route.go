@@ -1,4 +1,4 @@
-package extension
+package host
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
-type route func(
+type Route func(
 	ctx context.Context,
 	instances *pool.Pool,
 	export string,
@@ -17,9 +17,9 @@ type route func(
 	err error,
 )
 
-func callRoute(
+func CallRoute(
 	lane pool.Lane,
-) route {
+) Route {
 	return func(
 		ctx context.Context,
 		instances *pool.Pool,
@@ -33,9 +33,9 @@ func callRoute(
 	}
 }
 
-func serveRoute(
+func ServeRoute(
 	lane pool.Lane,
-) route {
+) Route {
 	return func(
 		ctx context.Context,
 		instances *pool.Pool,
@@ -49,9 +49,9 @@ func serveRoute(
 	}
 }
 
-func coalesceRoute(
+func CoalesceRoute(
 	target string,
-) route {
+) Route {
 	return func(
 		ctx context.Context,
 		instances *pool.Pool,

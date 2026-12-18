@@ -1,4 +1,4 @@
-package extension
+package local
 
 import (
 	"context"

@@ -4,6 +4,9 @@ import (
 	"crypto/rand"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/cover"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
 )
 
 func (e *Extension) importPorts(
@@ -11,7 +14,7 @@ func (e *Extension) importPorts(
 ) (
 	wired contract.ImportPorts,
 ) {
-	declared := declarations{registry: ports.Registry}
+	declared := declaration.Declared{Registry: ports.Registry}
 	cover := contract.NewFolderCover(ports.Folders.Lister)
 	return contract.ImportPorts{
 		Folders:     folderImports(ports),
@@ -55,7 +58,7 @@ func folderImports(
 		Spaces:      ports.Spaces,
 		Paths:       contract.NewOSPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      fsCover{grants: ports.Registry.Grants(), spaces: ports.Spaces},
+		Grants:      cover.Cover{Grants: ports.Registry.Grants(), Spaces: ports.Spaces},
 	}
 }
 
@@ -72,7 +75,7 @@ func threadImports(
 
 func operationImports(
 	ports Ports,
-	ledger *operationLedger,
+	ledger *operation.Ledger,
 ) contract.OperationsPorts {
 	return contract.OperationsPorts{
 		Starter:  ledger,

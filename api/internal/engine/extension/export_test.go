@@ -9,7 +9,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/cover"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -26,7 +29,7 @@ func NewPathCover(
 	grants *registry.Grants,
 	spaces port.SpaceReader,
 ) PathCover {
-	return fsCover{grants: grants, spaces: spaces}
+	return cover.Cover{Grants: grants, Spaces: spaces}
 }
 
 type Declared interface {
@@ -46,7 +49,7 @@ type Declared interface {
 func NewDeclarations(
 	declared *registry.Registry,
 ) Declared {
-	return declarations{registry: declared}
+	return declaration.Declared{Registry: declared}
 }
 
 type SpecReader interface {
@@ -59,7 +62,7 @@ type SpecReader interface {
 }
 
 func NewSpecDecoder() SpecReader {
-	return specDecoder(registry.Decode)
+	return declaration.Decoder(registry.Decode)
 }
 
 type IgnoreClearer interface {
@@ -74,7 +77,7 @@ func NewIgnoreClearer(
 	lister port.FolderLister,
 	ignore port.IgnoreSetter,
 ) IgnoreClearer {
-	return ignoreClearer{spaces: spaces, lister: lister, ignore: ignore}
+	return space.Clearer{Spaces: spaces, Lister: lister, Ignore: ignore}
 }
 
 func UseContainmentClock(

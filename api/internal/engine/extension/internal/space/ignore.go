@@ -1,4 +1,4 @@
-package extension
+package space
 
 import (
 	"context"
@@ -12,17 +12,17 @@ import (
 
 const clearIgnoreFailure = "extension: clear ignore patterns of %s: %w"
 
-type ignoreClearer struct {
-	spaces port.SpaceReader
-	lister port.FolderLister
-	ignore port.IgnoreSetter
+type Clearer struct {
+	Spaces port.SpaceReader
+	Lister port.FolderLister
+	Ignore port.IgnoreSetter
 }
 
-func (c ignoreClearer) Clear(
+func (c Clearer) Clear(
 	ctx context.Context,
 	owner domain.ExtensionID,
 ) error {
-	spaces, err := c.spaces.List(ctx)
+	spaces, err := c.Spaces.List(ctx)
 	if err != nil {
 		return fmt.Errorf(clearIgnoreFailure, owner, err)
 	}
@@ -33,19 +33,19 @@ func (c ignoreClearer) Clear(
 	return errors.Join(failures...)
 }
 
-func (c ignoreClearer) clearSpace(
+func (c Clearer) clearSpace(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	spaceID string,
 ) error {
-	folders, err := c.lister.List(ctx, owner, spaceID)
+	folders, err := c.Lister.List(ctx, owner, spaceID)
 	if err != nil {
 		return fmt.Errorf(clearIgnoreFailure, owner, err)
 	}
 	var failures []error
 	for _, owned := range folders {
 		key := model.FolderKey(owned.OwnerKey)
-		failures = append(failures, c.ignore.SetIgnorePatterns(ctx, owner, spaceID, key, nil))
+		failures = append(failures, c.Ignore.SetIgnorePatterns(ctx, owner, spaceID, key, nil))
 	}
 	return errors.Join(failures...)
 }

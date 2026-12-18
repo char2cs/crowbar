@@ -26,7 +26,7 @@ func TestIgnoreClearer(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ignore := &recordingIgnore{}
-			spaces := openSpaces{spaces: []space.Space{{ID: spaceOne}, {ID: spaceTwo}}}
+			spaces := Set{spaces: []space.Space{{ID: spaceOne}, {ID: spaceTwo}}}
 			clearer := extension.NewIgnoreClearer(spaces, ownedFolders{folders: tt.folders}, ignore)
 
 			err := clearer.Clear(context.Background(), demoID)

@@ -40,6 +40,6 @@ func (e *Extension) Status(
 		LastLimit:    string(crash.LastLimit),
 	}
 	status.P50, status.P95 = e.containment.Latency(id)
-	status.Instances, status.Memory = e.hosts.usage(id)
+	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
 }

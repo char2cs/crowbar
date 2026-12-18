@@ -1,4 +1,4 @@
-package extension
+package local
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -24,12 +25,12 @@ type Local struct {
 	database string
 }
 
-func NewLocal(
+func New(
 	home string,
 	database string,
 	logger *slog.Logger,
 ) *Local {
-	specs := specDecoder(registry.Decode)
+	specs := declaration.Decoder(registry.Decode)
 	return &Local{
 		unpacker: bundle.NewUnpacker(home, specs, nil),
 		incoming: incoming.New(home, logger),
@@ -56,7 +57,7 @@ func (l *Local) Queue(
 }
 
 func (l *Local) RequestUninstall(
-	request UninstallRequest,
+	request incoming.UninstallRequest,
 ) error {
 	if err := l.incoming.Request(request); err != nil {
 		return fmt.Errorf(requestFailure, err)

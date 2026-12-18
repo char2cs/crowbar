@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -32,7 +33,7 @@ func (e *Extension) Action(
 	result runtime.ActionResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, callRoute(pool.User), e.standard)
+	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
 	if err != nil {
 		return result, err
 	}
@@ -50,7 +51,7 @@ func (e *Extension) Prepare(
 	result runtime.ActionResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, callRoute(pool.User), e.standard)
+	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
 	if err != nil {
 		return result, err
 	}
@@ -66,7 +67,7 @@ func (e *Extension) Slot(
 	items [][]runtime.SlotItem,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, callRoute(pool.Slot), e.pulled)
+	exports, err := e.exports(ctx, id, host.CallRoute(pool.Slot), e.pulled)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +93,7 @@ func (e *Extension) Tool(
 	result runtime.ToolResult,
 	err error,
 ) {
-	exports, err := e.exports(ctx, id, callRoute(pool.User), e.standard)
+	exports, err := e.exports(ctx, id, host.CallRoute(pool.User), e.standard)
 	if err != nil {
 		return result, err
 	}
@@ -115,7 +116,7 @@ func (e *Extension) Event(
 	payload string,
 	call CallContext,
 ) error {
-	return e.deliver(ctx, id, callRoute(pool.Background), eventID, name, payload, call)
+	return e.deliver(ctx, id, host.CallRoute(pool.Background), eventID, name, payload, call)
 }
 
 func (e *Extension) Signal(
@@ -126,13 +127,13 @@ func (e *Extension) Signal(
 	payload string,
 	call CallContext,
 ) error {
-	return e.deliver(ctx, id, coalesceRoute(target), "", name, payload, call)
+	return e.deliver(ctx, id, host.CoalesceRoute(target), "", name, payload, call)
 }
 
 func (e *Extension) deliver(
 	ctx context.Context,
 	id domain.ExtensionID,
-	delivery route,
+	delivery host.Route,
 	eventID string,
 	name string,
 	payload string,
@@ -185,8 +186,8 @@ func (e *Extension) awaitTool(
 func (e *Extension) exports(
 	ctx context.Context,
 	id domain.ExtensionID,
-	delivery route,
-	run runner,
+	delivery host.Route,
+	run host.Runner,
 ) (
 	exports *contract.Exports,
 	err error,
@@ -195,5 +196,5 @@ func (e *Extension) exports(
 	if err != nil {
 		return nil, err
 	}
-	return e.contract.Exports(poolInstance{id: id, instances: started.pool, route: delivery, run: run}), nil
+	return e.contract.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
 }

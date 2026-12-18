@@ -1,4 +1,4 @@
-package extension
+package host
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type runner func(
+type Runner func(
 	ctx context.Context,
 	id domain.ExtensionID,
 	invoke func(ctx context.Context) ([]any, error),
