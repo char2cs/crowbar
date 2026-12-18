@@ -26,7 +26,7 @@ const (
 
 type Discovery struct {
 	mu       sync.Mutex
-	entries  map[string]discoveryEntry
+	entries  map[string]entry
 	slots    chan struct{}
 	prober   *modelprobe.Prober
 	fetch    *manifestfetch.Fetch
@@ -40,7 +40,7 @@ func New(
 	fetch *manifestfetch.Fetch,
 ) *Discovery {
 	return &Discovery{
-		entries: map[string]discoveryEntry{},
+		entries: map[string]entry{},
 		slots:   make(chan struct{}, maxConcurrentProbes),
 		prober:  prober,
 		fetch:   fetch,

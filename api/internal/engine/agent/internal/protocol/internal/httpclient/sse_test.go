@@ -19,7 +19,7 @@ func newStreaming(
 	t *testing.T,
 	mutate func(*httpwire.Config),
 ) (
-	*httpclient.HTTPDriverClient,
+	*httpclient.Client,
 	*testutil.FakeHTTP,
 ) {
 	t.Helper()
@@ -35,7 +35,7 @@ func newStreaming(
 	if mutate != nil {
 		mutate(&cfg)
 	}
-	c := httpclient.NewHTTPDriverClient(cfg)
+	c := httpclient.New(cfg)
 	t.Cleanup(func() { _ = c.Close() })
 	_, err := c.Call(t.Context(), "start", nil)
 	require.NoError(t, err)
@@ -49,7 +49,7 @@ func newStreaming(
 
 func next(
 	t *testing.T,
-	c *httpclient.HTTPDriverClient,
+	c *httpclient.Client,
 ) httpwire.Frame {
 	t.Helper()
 	select {

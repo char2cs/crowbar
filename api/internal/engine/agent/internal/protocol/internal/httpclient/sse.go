@@ -59,7 +59,7 @@ func readEvents(
 	return sc.Err()
 }
 
-func (c *HTTPDriverClient) openStream(parent context.Context) {
+func (c *Client) openStream(parent context.Context) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	alreadyOpen := c.started || c.isClosed()
@@ -75,11 +75,11 @@ func (c *HTTPDriverClient) openStream(parent context.Context) {
 	go c.stream(parent, target)
 }
 
-func (c *HTTPDriverClient) streamResolvable() bool {
+func (c *Client) streamResolvable() bool {
 	return c.cfg.StreamPath != "" && missing(c.cfg.StreamPath, c.captured) == ""
 }
 
-func (c *HTTPDriverClient) stream(
+func (c *Client) stream(
 	parent context.Context,
 	target string,
 ) {
@@ -108,7 +108,7 @@ func (c *HTTPDriverClient) stream(
 	}
 }
 
-func (c *HTTPDriverClient) connect(
+func (c *Client) connect(
 	ctx context.Context,
 	target string,
 	lastID *string,
@@ -149,7 +149,7 @@ func toFrame(ev httpwire.SSEEvent) httpwire.Frame {
 	return httpwire.Frame{Method: ev.Name, Params: json.RawMessage(ev.Data)}
 }
 
-func (c *HTTPDriverClient) push(
+func (c *Client) push(
 	ctx context.Context,
 	f httpwire.Frame,
 ) bool {

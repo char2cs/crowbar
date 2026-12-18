@@ -2,7 +2,7 @@ package jsonrpcwire
 
 import "encoding/json"
 
-type WireFrame struct {
+type Envelope struct {
 	ID     json.RawMessage `json:"id,omitempty"`
 	Method string          `json:"method,omitempty"`
 	Params json.RawMessage `json:"params,omitempty"`

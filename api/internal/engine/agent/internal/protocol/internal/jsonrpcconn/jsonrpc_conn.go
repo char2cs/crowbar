@@ -27,7 +27,7 @@ type Conn struct {
 	writeMu   sync.Mutex
 	nextID    atomic.Int64
 	pendingMu sync.Mutex
-	pending   map[int64]chan jsonrpcwire.WireFrame
+	pending   map[int64]chan jsonrpcwire.Envelope
 	mailbox   *jsonrpcMailbox
 	closed    chan struct{}
 	closeOnce sync.Once
@@ -43,7 +43,7 @@ func New(stdio Stdio) *Conn {
 func NewTransport(transport jsonrpcwire.Transport) (conn *Conn) {
 	conn = &Conn{
 		transport: transport,
-		pending:   make(map[int64]chan jsonrpcwire.WireFrame),
+		pending:   make(map[int64]chan jsonrpcwire.Envelope),
 		mailbox:   newJSONRPCMailbox(),
 		closed:    make(chan struct{}),
 	}
@@ -67,7 +67,7 @@ func (c *Conn) readLoop() {
 }
 
 func (c *Conn) route(msg []byte) bool {
-	var wire jsonrpcwire.WireFrame
+	var wire jsonrpcwire.Envelope
 	if json.Unmarshal(msg, &wire) != nil {
 		return true
 	}
@@ -84,7 +84,7 @@ func (c *Conn) route(msg []byte) bool {
 	return false
 }
 
-func (c *Conn) dispatchResponse(wire jsonrpcwire.WireFrame) {
+func (c *Conn) dispatchResponse(wire jsonrpcwire.Envelope) {
 	var id int64
 	if err := json.Unmarshal(wire.ID, &id); err != nil {
 		return
@@ -129,7 +129,7 @@ func (c *Conn) Call(
 	if err != nil {
 		return nil, fmt.Errorf("jsonrpc: marshal params for %s: %w", method, err)
 	}
-	reply := make(chan jsonrpcwire.WireFrame, 1)
+	reply := make(chan jsonrpcwire.Envelope, 1)
 	if !c.register(id, reply) {
 		return nil, errJSONRPCClosed
 	}
@@ -142,7 +142,7 @@ func (c *Conn) Call(
 
 func (c *Conn) register(
 	id int64,
-	reply chan jsonrpcwire.WireFrame,
+	reply chan jsonrpcwire.Envelope,
 ) bool {
 	c.pendingMu.Lock()
 	defer c.pendingMu.Unlock()
@@ -165,7 +165,7 @@ func (c *Conn) await(
 	ctx context.Context,
 	method string,
 	id int64,
-	reply chan jsonrpcwire.WireFrame,
+	reply chan jsonrpcwire.Envelope,
 ) (
 	result json.RawMessage,
 	err error,
@@ -183,7 +183,7 @@ func (c *Conn) await(
 
 func jsonrpcSettled(
 	method string,
-	reply chan jsonrpcwire.WireFrame,
+	reply chan jsonrpcwire.Envelope,
 	fallback error,
 ) (
 	result json.RawMessage,
@@ -199,7 +199,7 @@ func jsonrpcSettled(
 
 func jsonrpcCallResult(
 	method string,
-	wire jsonrpcwire.WireFrame,
+	wire jsonrpcwire.Envelope,
 ) (
 	result json.RawMessage,
 	err error,

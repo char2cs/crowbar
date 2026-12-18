@@ -58,7 +58,7 @@ func isPlaceholderRune(r rune) bool {
 	return r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9'
 }
 
-func (c *HTTPDriverClient) expandPath(
+func (c *Client) expandPath(
 	tmpl string,
 	values map[string]string,
 ) (
@@ -102,7 +102,7 @@ func paramValues(raw json.RawMessage) (
 	return values, nil
 }
 
-func (c *HTTPDriverClient) do(
+func (c *Client) do(
 	ctx context.Context,
 	name string,
 	params map[string]string,
@@ -169,7 +169,7 @@ func requestBody(
 	return bytes.NewReader(raw), nil
 }
 
-func (c *HTTPDriverClient) abortOnClose(cancel context.CancelFunc) (release func()) {
+func (c *Client) abortOnClose(cancel context.CancelFunc) (release func()) {
 	released := make(chan struct{})
 	go func() {
 		select {
@@ -181,7 +181,7 @@ func (c *HTTPDriverClient) abortOnClose(cancel context.CancelFunc) (release func
 	return func() { close(released) }
 }
 
-func (c *HTTPDriverClient) capture(
+func (c *Client) capture(
 	name string,
 	req httpwire.Request,
 	raw []byte,

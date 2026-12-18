@@ -13,19 +13,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcwire"
 )
 
-var errApidriverHTTPNotification = errors.New("apidriver: http delivery has no notifications")
+var errHTTPNotification = errors.New("apidriver: http delivery has no notifications")
 
-var errApidriverHTTPServerRequest = errors.New("apidriver: http delivery has no server requests to refuse")
+var errHTTPServerRequest = errors.New("apidriver: http delivery has no server requests to refuse")
 
-type apidriverHTTPWire struct {
-	client *httpclient.HTTPDriverClient
+type httpWire struct {
+	client *httpclient.Client
 	frames chan jsonrpcwire.Frame
 	done   chan struct{}
 	halt   sync.Once
 }
 
-func newApidriverHTTPWire(client *httpclient.HTTPDriverClient) (wire *apidriverHTTPWire) {
-	wire = &apidriverHTTPWire{
+func newHTTPWire(client *httpclient.Client) (wire *httpWire) {
+	wire = &httpWire{
 		client: client,
 		frames: make(chan jsonrpcwire.Frame, apiclient.EventBuffer),
 		done:   make(chan struct{}),
@@ -34,7 +34,7 @@ func newApidriverHTTPWire(client *httpclient.HTTPDriverClient) (wire *apidriverH
 	return wire
 }
 
-func (w *apidriverHTTPWire) forward() {
+func (w *httpWire) forward() {
 	defer close(w.frames)
 	for frame := range w.client.Frames() {
 		if frame.Err != nil {
@@ -49,7 +49,7 @@ func (w *apidriverHTTPWire) forward() {
 	}
 }
 
-func (w *apidriverHTTPWire) Call(
+func (w *httpWire) Call(
 	ctx context.Context,
 	name string,
 	params any,
@@ -64,14 +64,14 @@ func (w *apidriverHTTPWire) Call(
 	return w.client.Call(ctx, name, raw)
 }
 
-func (*apidriverHTTPWire) Notify(
+func (*httpWire) Notify(
 	string,
 	any,
 ) error {
-	return errApidriverHTTPNotification
+	return errHTTPNotification
 }
 
-func (w *apidriverHTTPWire) Reply(
+func (w *httpWire) Reply(
 	id json.RawMessage,
 	result json.RawMessage,
 ) error {
@@ -84,24 +84,24 @@ func (w *apidriverHTTPWire) Reply(
 	return w.client.Reply(ctx, ask.Request, ask.ID, result)
 }
 
-func (*apidriverHTTPWire) ReplyError(
+func (*httpWire) ReplyError(
 	json.RawMessage,
 	int,
 	string,
 ) error {
-	return errApidriverHTTPServerRequest
+	return errHTTPServerRequest
 }
 
-func (w *apidriverHTTPWire) Frames() <-chan jsonrpcwire.Frame { return w.frames }
+func (w *httpWire) Frames() <-chan jsonrpcwire.Frame { return w.frames }
 
-func (*apidriverHTTPWire) Overflowed() bool { return false }
+func (*httpWire) Overflowed() bool { return false }
 
-func (w *apidriverHTTPWire) Close() error {
+func (w *httpWire) Close() error {
 	w.halt.Do(func() { close(w.done) })
 	return w.client.Close()
 }
 
-func (w *apidriverHTTPWire) bound() (
+func (w *httpWire) bound() (
 	context.Context,
 	context.CancelFunc,
 ) {

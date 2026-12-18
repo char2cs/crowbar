@@ -202,7 +202,7 @@ func (q *apidriverDialQueue) dial(context.Context) (
 
 func next(
 	t *testing.T,
-	c *httpclient.HTTPDriverClient,
+	c *httpclient.Client,
 ) httpwire.Frame {
 	t.Helper()
 	select {

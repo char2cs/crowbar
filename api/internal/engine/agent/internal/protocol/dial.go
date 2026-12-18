@@ -157,7 +157,7 @@ func startHTTP(
 	if err != nil {
 		return nil, err
 	}
-	return apihttp.StartApidriverHTTP(ctx, d, httpclient.NewHTTPDriverClient(httpDriverConfig(api, base, bearer)), origin)
+	return apihttp.Start(ctx, d, httpclient.New(httpDriverConfig(api, base, bearer)), origin)
 }
 
 func httpDriverConfig(

@@ -54,7 +54,7 @@ func parseSelector(
 	segment string,
 ) (
 	name string,
-	pick mappingSelector,
+	pick selector,
 	isSelector bool,
 ) {
 	open := strings.IndexByte(segment, openBracket)
@@ -79,7 +79,7 @@ func parseSelector(
 func fieldPick(
 	field string,
 	want string,
-) mappingSelector {
+) selector {
 	return func(
 		next any,
 		_ map[string]any,
@@ -91,7 +91,7 @@ func fieldPick(
 	}
 }
 
-func indexPick(indexText string) mappingSelector {
+func indexPick(indexText string) selector {
 	return func(
 		next any,
 		_ map[string]any,
@@ -103,7 +103,7 @@ func indexPick(indexText string) mappingSelector {
 	}
 }
 
-func keyPick(keyPath string) mappingSelector {
+func keyPick(keyPath string) selector {
 	return func(
 		next any,
 		sibling map[string]any,

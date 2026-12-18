@@ -16,7 +16,7 @@ import (
 func TestReply_SendsTheAskIDAndPayloadThroughTheNamedRequest(t *testing.T) {
 	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/runs/r1/approval", 200, `{}`)
-	c := httpclient.NewHTTPDriverClient(httpwire.Config{
+	c := httpclient.New(httpwire.Config{
 		BaseURL: srv.URL,
 		Requests: map[string]httpwire.Request{"approve": {
 			Method: "POST", Path: "/runs/r1/approval",
@@ -48,7 +48,7 @@ func TestClose_RacingACallThatOpensTheStreamNeverPanicsOrLeaks(t *testing.T) {
 		srv := testutil.NewFakeHTTP(t)
 		srv.Route("POST", "/start", 200, `{}`)
 		srv.StreamAt("/events")
-		c := httpclient.NewHTTPDriverClient(httpwire.Config{
+		c := httpclient.New(httpwire.Config{
 			BaseURL:    srv.URL,
 			Requests:   map[string]httpwire.Request{"start": {Method: "POST", Path: "/start"}},
 			StreamPath: "/events",
@@ -66,7 +66,7 @@ func TestClose_RacingACallThatOpensTheStreamNeverPanicsOrLeaks(t *testing.T) {
 
 func drainUntilClosed(
 	t *testing.T,
-	c *httpclient.HTTPDriverClient,
+	c *httpclient.Client,
 ) {
 	t.Helper()
 	closed := make(chan struct{})
@@ -83,7 +83,7 @@ func drainUntilClosed(
 }
 
 func TestClose_WithoutAStreamStillClosesFrames(t *testing.T) {
-	c := httpclient.NewHTTPDriverClient(httpwire.Config{BaseURL: "http://127.0.0.1:1"})
+	c := httpclient.New(httpwire.Config{BaseURL: "http://127.0.0.1:1"})
 	require.NoError(t, c.Close())
 	_, ok := <-c.Frames()
 	require.False(t, ok)

@@ -10,15 +10,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func StartApidriverHTTP(
+func Start(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	client *httpclient.HTTPDriverClient,
+	client *httpclient.Client,
 	origin apiwire.Origin,
 ) (
 	*apiclient.Driver,
 	error,
 ) {
-	wire := newApidriverHTTPWire(client)
+	wire := newHTTPWire(client)
 	return apiclient.New(ctx, d, apiwire.NewWire(wire, wire, wire, wire), nil, apiwire.Reconnect{}, origin)
 }

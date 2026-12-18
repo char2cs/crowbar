@@ -20,7 +20,7 @@ const (
 	backoffStep    = 500 * time.Millisecond
 )
 
-type HTTPDriverClient struct {
+type Client struct {
 	cfg    httpwire.Config
 	http   *http.Client
 	frames chan httpwire.Frame
@@ -34,7 +34,7 @@ type HTTPDriverClient struct {
 	started  bool
 }
 
-func NewHTTPDriverClient(cfg httpwire.Config) *HTTPDriverClient {
+func New(cfg httpwire.Config) *Client {
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = defaultTimeout
 	}
@@ -47,14 +47,14 @@ func NewHTTPDriverClient(cfg httpwire.Config) *HTTPDriverClient {
 	if cfg.HTTP == nil {
 		cfg.HTTP = &http.Client{}
 	}
-	return &HTTPDriverClient{
+	return &Client{
 		cfg: cfg, http: cfg.HTTP,
 		frames: make(chan httpwire.Frame, frameBuffer), done: make(chan struct{}),
 		captured: map[string]string{},
 	}
 }
 
-func (c *HTTPDriverClient) Call(
+func (c *Client) Call(
 	ctx context.Context,
 	name string,
 	params json.RawMessage,
@@ -69,7 +69,7 @@ func (c *HTTPDriverClient) Call(
 	return c.call(ctx, name, values)
 }
 
-func (c *HTTPDriverClient) Reply(
+func (c *Client) Reply(
 	ctx context.Context,
 	requestName string,
 	askID string,
@@ -84,7 +84,7 @@ func (c *HTTPDriverClient) Reply(
 	return err
 }
 
-func (c *HTTPDriverClient) call(
+func (c *Client) call(
 	ctx context.Context,
 	name string,
 	values map[string]string,
@@ -103,9 +103,9 @@ func (c *HTTPDriverClient) call(
 	return out, nil
 }
 
-func (c *HTTPDriverClient) Frames() <-chan httpwire.Frame { return c.frames }
+func (c *Client) Frames() <-chan httpwire.Frame { return c.frames }
 
-func (c *HTTPDriverClient) Close() error {
+func (c *Client) Close() error {
 	c.mu.Lock()
 	c.halt.Do(func() { close(c.done) })
 	c.mu.Unlock()
@@ -114,7 +114,7 @@ func (c *HTTPDriverClient) Close() error {
 	return nil
 }
 
-func (c *HTTPDriverClient) isClosed() bool {
+func (c *Client) isClosed() bool {
 	select {
 	case <-c.done:
 		return true
@@ -123,7 +123,7 @@ func (c *HTTPDriverClient) isClosed() bool {
 	}
 }
 
-func (c *HTTPDriverClient) snapshot(params map[string]string) (out map[string]string) {
+func (c *Client) snapshot(params map[string]string) (out map[string]string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	out = make(map[string]string, len(c.captured)+len(params))
@@ -136,7 +136,7 @@ func (c *HTTPDriverClient) snapshot(params map[string]string) (out map[string]st
 	return out
 }
 
-func (c *HTTPDriverClient) authorize(r *http.Request) {
+func (c *Client) authorize(r *http.Request) {
 	if c.cfg.Bearer != "" {
 		r.Header.Set("Authorization", "Bearer "+c.cfg.Bearer)
 	}

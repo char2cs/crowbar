@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelshape"
 )
 
-type discoveryEntry struct {
+type entry struct {
 	models         []string
 	efforts        map[string][]string
 	defaultModel   string
@@ -21,8 +21,8 @@ type discoveryEntry struct {
 func newDiscoveryEntry(
 	found []modelshape.Shape,
 	fingerprint string,
-) discoveryEntry {
-	return discoveryEntry{
+) entry {
+	return entry{
 		models:         idsOf(found),
 		efforts:        effortsOf(found),
 		defaultModel:   defaultOf(found),
