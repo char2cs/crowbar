@@ -1,0 +1,322 @@
+package native_test
+
+import (
+	"context"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/conn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/connfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/preparefix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/processfix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/resumefix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/surfacefix"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+)
+
+const (
+	nativeThread  = "t1"
+	nativeRunner  = "r1"
+	nativeSession = "S1"
+	nativeView    = "view-1"
+)
+
+type nativeTerminal struct {
+	mu        sync.Mutex
+	Created   [][]string
+	Terminate []string
+	Exits     []func(int, string)
+	CreateErr error
+}
+
+func (n *nativeTerminal) CreateCommand(
+	_ context.Context,
+	_ string,
+	_ string,
+	argv []string,
+	_ []string,
+	onExit func(int, string),
+) (
+	string,
+	error,
+) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.CreateErr != nil {
+		return "", n.CreateErr
+	}
+	n.Created = append(n.Created, argv)
+	n.Exits = append(n.Exits, onExit)
+	return nativeView, nil
+}
+
+func (n *nativeTerminal) TerminateGraceful(
+	_ context.Context,
+	sessionID string,
+) error {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.Terminate = append(n.Terminate, sessionID)
+	return nil
+}
+
+func (n *nativeTerminal) Write(
+	_ context.Context,
+	_ string,
+	_ []byte,
+) error {
+	return nil
+}
+
+func (n *nativeTerminal) exit() {
+	n.mu.Lock()
+	onExit := n.Exits[len(n.Exits)-1]
+	n.mu.Unlock()
+	onExit(0, "")
+}
+
+type identityBin struct{}
+
+func (identityBin) Resolve(
+	name string,
+) string {
+	return name
+}
+
+type nativeExits struct {
+	*processfix.FakeExits
+	done chan struct{}
+}
+
+func (e *nativeExits) Reconcile(
+	ctx context.Context,
+	runnerID string,
+) string {
+	reason := e.FakeExits.Reconcile(ctx, runnerID)
+	e.done <- struct{}{}
+	return reason
+}
+
+type nativeTransport struct {
+	mu          sync.Mutex
+	argv        []string
+	reconnected []string
+	done        chan struct{}
+}
+
+func (n *nativeTransport) AttachArgv(
+	_ *spawn.AliasDescriptor,
+	tctx model.TemplateCtx,
+) []string {
+	if n.argv == nil {
+		return nil
+	}
+	return append(append([]string{}, n.argv...), tctx.Session)
+}
+
+func (n *nativeTransport) ForSurface(
+	_ context.Context,
+	runnerID string,
+	_ *spawn.AliasDescriptor,
+	_ model.TemplateCtx,
+	_ string,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.reconnected = append(n.reconnected, runnerID)
+	n.done <- struct{}{}
+	return nil, nil
+}
+
+type nativeWorld struct {
+	Live       *live.RunnerLive
+	Conns      *live.RunnerConns
+	attached   *thread.LiveAttached[*spawn.AliasDescriptor]
+	surfaces   *thread.LiveSurfaces
+	running    *thread.LiveRunning
+	background *thread.LiveBackground
+	Terminal   *nativeTerminal
+	transport  *nativeTransport
+	Exits      *nativeExits
+	done       chan struct{}
+	ledger     *preparefix.FakeLedger
+	attach     *native.Attach
+	detach     *native.Detach
+	view       *native.View
+	conn       *live.RunnerConn
+}
+
+func newNativeWorld(
+	t *testing.T,
+	attachArgv []string,
+) (
+	w *nativeWorld,
+) {
+	t.Helper()
+	w = newUnturnedNativeWorld(t, attachArgv)
+	w.seedTurn(t)
+	return w
+}
+
+func newUnturnedNativeWorld(
+	t *testing.T,
+	attachArgv []string,
+) (
+	w *nativeWorld,
+) {
+	t.Helper()
+	done := make(chan struct{}, 4)
+	w = &nativeWorld{
+		done:       done,
+		Live:       thread.NewLiveTable[live.RunnerExit](),
+		Conns:      connfix.NewConns(),
+		attached:   thread.NewLiveAttached[*spawn.AliasDescriptor](),
+		surfaces:   thread.NewLiveSurfaces(),
+		running:    thread.NewLiveRunning(),
+		background: thread.NewLiveBackground(),
+		Terminal:   &nativeTerminal{},
+		transport:  &nativeTransport{argv: attachArgv, done: done},
+		Exits:      &nativeExits{FakeExits: &processfix.FakeExits{}, done: done},
+		ledger:     preparefix.NewFakeLedger(),
+	}
+	t.Cleanup(w.background.Stop)
+	w.seedSession(t)
+	w.conn = connfix.NewConn(t)
+	w.conn.Bind(surfacefix.ShippedDescriptor(t, "codex"), model.TemplateCtx{Cwd: "/w"})
+	require.NoError(t, w.Live.Add(model.Runner{ID: nativeRunner, ProviderID: "codex", CurrentChatID: nativeThread}))
+	w.Live.MarkStarted(nativeRunner)
+	w.Conns.Set(nativeRunner, w.conn)
+	w.compose()
+	return w
+}
+
+func (w *nativeWorld) seedSession(
+	t *testing.T,
+) {
+	t.Helper()
+	bound, err := ledger.NewRow(ledger.KindSessionBound, "", "", ledger.SessionBound{
+		Provider: "codex", SessionID: nativeSession, Cause: ledger.CauseAssigned,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), nativeThread, bound)
+	require.NoError(t, err)
+}
+
+func (w *nativeWorld) seedTurn(
+	t *testing.T,
+) {
+	t.Helper()
+	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{Provider: "codex", SessionID: nativeSession})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), nativeThread, started)
+	require.NoError(t, err)
+}
+
+func (w *nativeWorld) compose() {
+	holds := thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks())
+	handover := process.NewHandover(w.Conns, w.attached, w.Live, w.Exits)
+	records := &preparefix.FakeRecords{Records: map[string]thread.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
+	w.attach = native.NewAttach(
+		w.Conns, w.attached, w.surfaces, w.running, w.Terminal, identityBin{}, w.ledger, records, w.transport, handover,
+		resumefix.FakeSnapshots{},
+	)
+	w.detach = native.NewDetach(
+		w.Live, w.attached, w.surfaces, w.running, thread.NewLivePhases(resumefix.FakeSnapshots{}), w.Terminal, w.transport,
+		conn.NewApiserveWatch(w.Conns), handover, w.Exits,
+	)
+	w.view = native.NewView(holds, w.Live, w.attached, w.background, handover, w.attach, w.detach)
+}
+
+func TestNativeViewShowHandsTheAPIProcessOver(t *testing.T) {
+	w := newNativeWorld(t, []string{"codex", "resume"})
+
+	require.NoError(t, w.view.Show(t.Context(), nativeThread))
+
+	require.Len(t, w.Terminal.Created, 1)
+	require.Equal(t, []string{"codex", "resume", nativeSession}, w.Terminal.Created[0])
+	require.True(t, w.conn.Detached())
+	_, connected := w.Conns.Get(nativeRunner)
+	require.False(t, connected)
+	view, showing := w.attached.Get(nativeRunner)
+	require.True(t, showing)
+	require.Equal(t, nativeView, view.TerminalSessionID)
+	require.Equal(t, nativeSession, view.Template.Session)
+	require.Equal(t, model.SurfaceTerminal, w.surfaces.Get(nativeRunner))
+	require.Empty(t, w.Exits.Reconciled)
+}
+
+func TestNativeViewShowIsIdempotentWhileShowing(t *testing.T) {
+	w := newNativeWorld(t, []string{"codex"})
+	require.NoError(t, w.view.Show(t.Context(), nativeThread))
+
+	require.NoError(t, w.view.Show(t.Context(), nativeThread))
+
+	require.Len(t, w.Terminal.Created, 1)
+}
+
+func TestNativeViewShowWithoutASettledRunnerDoesNothing(t *testing.T) {
+	w := newNativeWorld(t, []string{"codex"})
+
+	require.NoError(t, w.view.Show(t.Context(), "other"))
+
+	require.Empty(t, w.Terminal.Created)
+}
+
+func TestNativeViewHideReturnsTheProcessToTheAPI(t *testing.T) {
+	w := newNativeWorld(t, []string{"codex"})
+	require.NoError(t, w.view.Show(t.Context(), nativeThread))
+
+	require.NoError(t, w.view.Hide(t.Context(), nativeThread))
+
+	require.Equal(t, []string{nativeView}, w.Terminal.Terminate)
+	require.Equal(t, []string{nativeRunner}, w.transport.reconnected)
+	_, showing := w.attached.Get(nativeRunner)
+	require.False(t, showing)
+	require.Equal(t, model.SurfaceChat, w.surfaces.Get(nativeRunner))
+}
+
+func TestNativeViewHideWithoutANativeViewDoesNothing(t *testing.T) {
+	w := newNativeWorld(t, []string{"codex"})
+
+	require.NoError(t, w.view.Hide(t.Context(), nativeThread))
+
+	require.Empty(t, w.Terminal.Terminate)
+	require.Empty(t, w.transport.reconnected)
+}
+
+func TestNativeViewReturnsToTheAPIWhenTheNativeViewExits(t *testing.T) {
+	w := newNativeWorld(t, []string{"codex"})
+	require.NoError(t, w.view.Show(t.Context(), nativeThread))
+
+	w.Terminal.exit()
+	<-w.done
+
+	require.Equal(t, []string{nativeRunner}, w.transport.reconnected)
+	_, showing := w.attached.Get(nativeRunner)
+	require.False(t, showing)
+}
+
+func TestNativeViewEndsAnEndingRunnerWhenItsNativeViewExits(t *testing.T) {
+	w := newNativeWorld(t, []string{"codex"})
+	require.NoError(t, w.view.Show(t.Context(), nativeThread))
+	w.attached.Drop(nativeRunner)
+	_, marked := w.Live.MarkExiting(nativeRunner, model.AgentExitDisplaced)
+	require.True(t, marked)
+
+	w.Terminal.exit()
+	<-w.done
+
+	require.Equal(t, []string{nativeRunner}, w.Exits.Reconciled)
+}

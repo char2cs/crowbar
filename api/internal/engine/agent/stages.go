@@ -5,7 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
@@ -18,7 +20,7 @@ type stages struct {
 	descriptors  *descriptor.Registry
 	lookup       descriptorLookup
 	agents       hookAgents
-	levels       *lifecycle.PermissionLevels
+	levels       *permission.Levels
 	live         liveStages
 	spawn        spawnStages
 	discovery    discoveryStages
@@ -36,10 +38,10 @@ type stages struct {
 	sessions     sessionStages
 	spawnRunner  spawnLifecycle
 	switching    switchStages
-	native       *lifecycle.NativeView
+	native       *native.View
 	compact      compactStages
 	moves        moveStages
-	unviewed     *lifecycle.UnviewedEnd
+	unviewed     *unviewed.End
 	prompt       promptStages
 	snapshot     *store.Threads
 }
@@ -55,7 +57,7 @@ func newStages(
 	root.descriptors = descriptor.New(ports.Home)
 	root.lookup = descriptorLookup{registry: root.descriptors}
 	root.agents = hookAgents{descriptors: root.lookup}
-	root.levels = lifecycle.NewPermissionLevels(domain.PermissionLevels())
+	root.levels = permission.NewLevels(domain.PermissionLevels())
 	root.live = newLiveStages(snapshotTouch{root: root})
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	root.spawn = newSpawnStages(ports, root.lookup, tools)

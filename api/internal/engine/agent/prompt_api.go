@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 )
 
 const promptEvent = "prompt"
@@ -13,7 +13,7 @@ const promptEvent = "prompt"
 var errNoAPIConnection = errors.New("agent: runner has no api connection")
 
 type promptAPI struct {
-	conns *lifecycle.RunnerConns
+	conns *live.RunnerConns
 }
 
 func (p promptAPI) Push(

@@ -3,7 +3,13 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compact"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
 )
@@ -12,13 +18,13 @@ type Runs struct {
 	prompt     *prompt.Prompt
 	answer     *prompt.AnswerChoice
 	waitAnswer *prompt.TermwaitAnswer
-	stop       *lifecycle.StopThread
-	kill       *lifecycle.KillThread
-	shellstop  *lifecycle.ShellstopStopper
-	resume     *lifecycle.ResumeChat
-	switching  *lifecycle.SwitchProvider
-	compact    *lifecycle.CompactThread
-	unviewed   *lifecycle.UnviewedEnd
+	stop       *halt.StopThread
+	kill       *interrupt.KillThread
+	shellstop  *shellstop.Stopper
+	resume     *resume.Chat
+	switching  *swaplaunch.SwitchProvider
+	compact    *compact.Thread
+	unviewed   *unviewed.End
 	ingest     *ingest.Ingest
 }
 

@@ -1,0 +1,115 @@
+package native
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+)
+
+type View struct {
+	holds      *thread.LiveHolds
+	Live       *live.RunnerLive
+	attached   *thread.LiveAttached[*spawn.AliasDescriptor]
+	background *thread.LiveBackground
+	handover   *process.Handover
+	attach     *Attach
+	detach     *Detach
+}
+
+func NewView(
+	holds *thread.LiveHolds,
+	live *live.RunnerLive,
+	attached *thread.LiveAttached[*spawn.AliasDescriptor],
+	background *thread.LiveBackground,
+	handover *process.Handover,
+	attach *Attach,
+	detach *Detach,
+) *View {
+	return &View{
+		holds: holds, Live: live, attached: attached, background: background, handover: handover,
+		attach: attach, detach: detach,
+	}
+}
+
+func (v *View) Show(
+	ctx context.Context,
+	threadID string,
+) error {
+	hold, _, err := v.holds.Acquire(ctx, threadID)
+	if err != nil {
+		return fmt.Errorf("lifecycle: show native view: %w", err)
+	}
+	defer hold.Release()
+	runner, settled := v.Live.Settled(threadID)
+	if !settled {
+		return nil
+	}
+	if _, showing := v.attached.Get(runner.ID); showing {
+		return nil
+	}
+	return v.attach.Attach(ctx, runner, v.OnExit(threadID, runner.ID))
+}
+
+func (v *View) Hide(
+	ctx context.Context,
+	threadID string,
+) error {
+	hold, _, err := v.holds.Acquire(ctx, threadID)
+	if err != nil {
+		return fmt.Errorf("lifecycle: hide native view: %w", err)
+	}
+	defer hold.Release()
+	runner, settled := v.Live.Settled(threadID)
+	if !settled {
+		return nil
+	}
+	view, showing := v.attached.Get(runner.ID)
+	if !showing {
+		return nil
+	}
+	return v.detach.Detach(ctx, hold, runner, view)
+}
+
+func (v *View) OnExit(
+	threadID string,
+	runnerID string,
+) (
+	hook func(int, string),
+) {
+	return func(
+		int,
+		string,
+	) {
+		v.background.Run(context.Background(), func(ctx context.Context) {
+			v.exited(ctx, threadID, runnerID)
+		})
+	}
+}
+
+func (v *View) exited(
+	ctx context.Context,
+	threadID string,
+	runnerID string,
+) {
+	if _, showing := v.attached.Get(runnerID); showing {
+		if err := v.Hide(ctx, threadID); err != nil {
+			slog.ErrorContext(ctx, "lifecycle: native view exited: switch back to api transport (best-effort)",
+				"thread_id", threadID, "runner_id", runnerID, "err", err)
+		}
+		return
+	}
+	hold, _, err := v.holds.Acquire(ctx, threadID)
+	if err != nil {
+		slog.ErrorContext(ctx, "lifecycle: native view exited: hold the thread", "thread_id", threadID, "err", err)
+		return
+	}
+	defer hold.Release()
+	if _, live := v.Live.Unending(runnerID); !live {
+		v.handover.ExitUnlessAnother(ctx, runnerID)
+	}
+}

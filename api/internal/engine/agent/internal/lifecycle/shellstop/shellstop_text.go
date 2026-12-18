@@ -1,0 +1,58 @@
+package shellstop
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/invoke"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
+
+const shellStopEvent = "shell_stop"
+
+type Text struct {
+	capabilities *capability.CapabilitiesContext
+	Calls        invoke.CapabilitiesCalls
+	Live         *live.RunnerLive
+}
+
+func NewText(
+	capabilities *capability.CapabilitiesContext,
+	calls invoke.CapabilitiesCalls,
+	live *live.RunnerLive,
+) *Text {
+	return &Text{capabilities: capabilities, Calls: calls, Live: live}
+}
+
+func (s *Text) Of(
+	ctx context.Context,
+	threadID string,
+	shellID string,
+) (
+	text string,
+	err error,
+) {
+	view, err := s.capabilities.Of(ctx, threadID)
+	if err != nil {
+		return "", fmt.Errorf("lifecycle: stop shell: %w", err)
+	}
+	if view.Record.Surface == model.SurfaceTerminal {
+		return "", invoke.ErrShellStopOffSurface
+	}
+	if _, running := s.Live.ByThread(threadID); !running {
+		return "", fmt.Errorf("lifecycle: stop shell: the thread has no live agent to ask: %w", model.ErrProblemConflict)
+	}
+	wire, payload, ok := s.Calls.OutboundCall(view.Descriptor, shellStopEvent, map[string]string{
+		invoke.SessionIDKey: threadID,
+		invoke.ShellIDKey:   shellID,
+	})
+	if !ok {
+		return "", fmt.Errorf("lifecycle: stop shell: the provider declares no way to end a shell: %w", model.ErrProblemNotFound)
+	}
+	if wire != invoke.PromptWire || payload[invoke.TextKey] == "" {
+		return "", fmt.Errorf("lifecycle: stop shell: shell_stop must be a prompt with text: %w", model.ErrProblemInvalidArgument)
+	}
+	return payload[invoke.TextKey], nil
+}

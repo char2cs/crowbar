@@ -7,11 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
-var _ lifecycle.CapabilitiesChannels = mapping.SurfaceTelemetry(mapping.TelemetryOnSurface)
+var _ capability.CapabilitiesChannels = mapping.SurfaceTelemetry(mapping.TelemetryOnSurface)
 
 func TestSurfaceTelemetry_TelemetryOnSurface(t *testing.T) {
 	tests := []struct {

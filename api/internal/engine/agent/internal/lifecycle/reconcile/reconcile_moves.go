@@ -1,0 +1,40 @@
+package reconcile
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+type Moves struct {
+	Store   port.Ledger
+	applier move.Applier
+}
+
+func NewMoves(
+	store port.Ledger,
+	applier move.Applier,
+) *Moves {
+	return &Moves{Store: store, applier: applier}
+}
+
+func (r *Moves) Repair(
+	ctx context.Context,
+	threadID string,
+) error {
+	st, err := r.Store.State(ctx, threadID)
+	if err != nil {
+		return fmt.Errorf("lifecycle: boot reconcile moves: thread %s: %w", threadID, err)
+	}
+	move, ok := st.PendingMove()
+	if !ok || move.Phase != ledger.MoveApplying {
+		return nil
+	}
+	if err = r.applier.ApplyMove(ctx, threadID, move.RequestID, move.Note); err != nil {
+		return fmt.Errorf("lifecycle: boot reconcile moves: thread %s: %w", threadID, err)
+	}
+	return nil
+}

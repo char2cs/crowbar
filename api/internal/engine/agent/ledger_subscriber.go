@@ -11,7 +11,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
@@ -22,8 +23,8 @@ import (
 type ledgerSubscriber struct {
 	threads  *store.Threads
 	feed     *feed.Feed
-	unviewed *lifecycle.UnviewedEnd
-	moves    *lifecycle.DueWatch
+	unviewed *unviewed.End
+	moves    *due.Watch
 	running  *thread.LiveRunning
 	emitter  port.Emitter
 	db       *sql.DB

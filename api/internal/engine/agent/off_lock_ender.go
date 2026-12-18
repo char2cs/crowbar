@@ -4,13 +4,13 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type offLockEnder struct {
-	ender      *lifecycle.ProcessEnder
+	ender      *process.Ender
 	background *thread.LiveBackground
 }
 

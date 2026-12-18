@@ -1,14 +1,17 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/wait"
 )
 
 type moveStages struct {
-	request   *lifecycle.MoveRequest
-	cancel    *lifecycle.MoveCancel
-	watch     *lifecycle.DueWatch
-	reconcile *lifecycle.ReconcileBoot
+	request   *move.Request
+	cancel    *move.Cancel
+	watch     *due.Watch
+	reconcile *reconcile.Boot
 }
 
 func newMoveStages(
@@ -17,27 +20,27 @@ func newMoveStages(
 ) moveStages {
 	live := root.live
 	touch := snapshotTouch{root: root}
-	due := lifecycle.NewDueEmit(root.records, lifecycle.NewDueFacts(ports.Emitter, ports.DB))
-	execute := lifecycle.NewMoveExecute(
+	dueValue := due.NewEmit(root.records, due.NewFacts(ports.Emitter, ports.DB))
+	execute := move.NewExecute(
 		live.holds,
 		ports.Ledger,
 		live.table,
 		root.runner.ender,
 		movePrepares(movePrepare),
-		due,
+		dueValue,
 		root.thread,
 		touch,
 	)
 	return moveStages{
-		request: lifecycle.NewMoveRequest(ports.Ledger, touch),
+		request: move.NewRequest(ports.Ledger, touch),
 		cancel:  root.stop.moves,
-		watch:   lifecycle.NewDueWatch(execute, lifecycle.NewMoveWaiting(ports.LedgerSweep, ports.Ledger), live.background),
-		reconcile: lifecycle.NewReconcileBoot(
+		watch:   due.NewWatch(execute, wait.NewMoveWaiting(ports.LedgerSweep, ports.Ledger), live.background),
+		reconcile: reconcile.NewBoot(
 			mcpLeftovers{registry: root.descriptors, accept: root.lookup.acceptsOverride, home: ports.Home},
 			ports.LedgerSweep,
-			lifecycle.NewReconcileRunner(ports.Ledger, root.stop.stale, root.runner.dirs, ports.Paths, ports.Home),
-			lifecycle.NewReconcileMoves(ports.Ledger, root.thread),
-			lifecycle.NewReconcileCompactions(ports.LedgerSweep, ports.Ledger),
+			reconcile.NewRunner(ports.Ledger, root.stop.stale, root.runner.dirs, ports.Paths, ports.Home),
+			reconcile.NewMoves(ports.Ledger, root.thread),
+			reconcile.NewCompactions(ports.LedgerSweep, ports.Ledger),
 		),
 	}
 }

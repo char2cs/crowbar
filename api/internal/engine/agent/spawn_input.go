@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
@@ -9,9 +9,9 @@ import (
 func spawnInput(
 	in prompt.SpawnInput,
 ) (
-	out lifecycle.SpawnInput,
+	out launch.SpawnInput,
 ) {
-	out = lifecycle.SpawnInput{
+	out = launch.SpawnInput{
 		RunnerID:      in.RunnerID,
 		FinalSteps:    in.FinalSteps,
 		Conversation:  in.Conversation,
@@ -20,7 +20,7 @@ func spawnInput(
 		MoveNote:      in.MoveNote,
 	}
 	if in.Launch != nil {
-		launch := lifecycle.SpawnLaunch(*in.Launch)
+		launch := launch.SpawnLaunch(*in.Launch)
 		out.Launch = &launch
 	}
 	if in.Selection != nil {

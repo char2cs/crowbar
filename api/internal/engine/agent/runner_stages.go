@@ -1,15 +1,18 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 )
 
 type runnerStages struct {
-	losses   *lifecycle.ResumeLosses
-	exits    *lifecycle.RunnerExitHandler
-	ender    *lifecycle.ProcessEnder
-	handover *lifecycle.ProcessHandover
-	dirs     *lifecycle.RunnerTmpDirs
+	losses   *resume.Losses
+	exits    *exit.RunnerExitHandler
+	ender    *process.Ender
+	handover *process.Handover
+	dirs     *workdir.RunnerTmpDirs
 	retirer  turnRetirer
 }
 
@@ -19,17 +22,17 @@ func newRunnerStages(
 ) runnerStages {
 	live := root.live
 	touch := snapshotTouch{root: root}
-	dirs := lifecycle.NewRunnerTmpDirs()
+	dirs := workdir.NewRunnerTmpDirs()
 	retirer := turnRetirer{ingest: root.ingest.ingest}
-	losses := lifecycle.NewResumeLosses(ports.Ledger, live.table, live.conns)
-	forget := lifecycle.NewExitForget(injectionRecords{injections: root.promptBasics.injections}, live.surfaces, root.promptBasics.desk)
-	reconcile := lifecycle.NewExitReconcile(forget, live.table, ports.Ledger, losses, retirer, touch)
-	exits := lifecycle.NewRunnerExitHandler(reconcile, live.table, live.locks, dirs, live.conns)
+	losses := resume.NewLosses(ports.Ledger, live.table, live.conns)
+	forget := exit.NewForget(injectionRecords{injections: root.promptBasics.injections}, live.surfaces, root.promptBasics.desk)
+	reconcile := exit.NewReconcile(forget, live.table, ports.Ledger, losses, retirer, touch)
+	exits := exit.NewRunnerExitHandler(reconcile, live.table, live.locks, dirs, live.conns)
 	return runnerStages{
 		losses:   losses,
 		exits:    exits,
-		ender:    lifecycle.NewProcessEnder(ports.Terminal, live.attached, live.conns, live.table, exits),
-		handover: lifecycle.NewProcessHandover(live.conns, live.attached, live.table, exits),
+		ender:    process.NewEnder(ports.Terminal, live.attached, live.conns, live.table, exits),
+		handover: process.NewHandover(live.conns, live.attached, live.table, exits),
 		dirs:     dirs,
 		retirer:  retirer,
 	}

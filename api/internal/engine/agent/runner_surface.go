@@ -3,13 +3,13 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type runnerSurface struct {
 	surfaces  *thread.LiveSurfaces
-	telemetry *lifecycle.CapabilitiesTelemetry
+	telemetry *capability.CapabilitiesTelemetry
 }
 
 func (r runnerSurface) ShowingNativeView(

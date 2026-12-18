@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
@@ -16,7 +16,7 @@ type Feed struct {
 	feed      *feed.Feed
 	telemetry *telemetry.Telemetry
 	handoff   *handoff.Handoff
-	surface   *lifecycle.CapabilitiesTelemetry
+	surface   *capability.CapabilitiesTelemetry
 }
 
 func newFeed(

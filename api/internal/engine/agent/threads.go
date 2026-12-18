@@ -7,7 +7,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -17,10 +19,10 @@ type Threads struct {
 	thread  *thread.Thread
 	prompt  *prompt.Prompt
 	records *thread.RecordStore
-	request *lifecycle.MoveRequest
-	cancel  *lifecycle.MoveCancel
-	stop    *lifecycle.StopThread
-	native  *lifecycle.NativeView
+	request *move.Request
+	cancel  *move.Cancel
+	stop    *halt.StopThread
+	native  *native.View
 	live    liveStages
 	offset  port.ThreadOffset
 }

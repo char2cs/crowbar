@@ -1,13 +1,14 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compact"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 type compactStages struct {
-	compact   *lifecycle.CompactThread
-	shellstop *lifecycle.ShellstopStopper
+	compact   *compact.Thread
+	shellstop *shellstop.Stopper
 }
 
 func newCompactStages(
@@ -17,9 +18,9 @@ func newCompactStages(
 	live := root.live
 	prompts := promptSubmitter{root: root}
 	context := root.capabilities.context
-	text := lifecycle.NewShellstopText(context, outboundCalls(mapping.NewOutbound), live.table)
+	text := shellstop.NewText(context, outboundCalls(mapping.NewOutbound), live.table)
 	return compactStages{
-		compact:   lifecycle.NewCompactThread(context, outboundCalls(mapping.NewOutbound), prompts, live.table, live.conns),
-		shellstop: lifecycle.NewShellstopStopper(ports.Ledger, text, prompts),
+		compact:   compact.NewThread(context, outboundCalls(mapping.NewOutbound), prompts, live.table, live.conns),
+		shellstop: shellstop.NewStopper(ports.Ledger, text, prompts),
 	}
 }

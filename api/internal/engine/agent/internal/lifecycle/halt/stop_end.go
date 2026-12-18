@@ -1,0 +1,108 @@
+package halt
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+)
+
+type StopEnd struct {
+	parks  *thread.LiveParks
+	locks  *thread.LiveLocks
+	phases *thread.LivePhases
+	Live   *live.RunnerLive
+	stale  *StopStale
+	Runner *StopRunner
+	ender  haltdep.StopEnder
+}
+
+func NewStopEnd(
+	parks *thread.LiveParks,
+	locks *thread.LiveLocks,
+	phases *thread.LivePhases,
+	live *live.RunnerLive,
+	stale *StopStale,
+	runner *StopRunner,
+	ender haltdep.StopEnder,
+) *StopEnd {
+	return &StopEnd{parks: parks, locks: locks, phases: phases, Live: live, stale: stale, Runner: runner, ender: ender}
+}
+
+func (e *StopEnd) End(
+	ctx context.Context,
+	threadID string,
+	interrupts haltdep.StopInterrupts,
+) error {
+	defer e.parks.Preempt(threadID)()
+	defer e.phases.Enter(ctx, threadID, thread.PhaseStopping)()
+	for {
+		done, err := e.step(ctx, threadID, interrupts)
+		if done || err != nil {
+			return err
+		}
+	}
+}
+
+func (e *StopEnd) step(
+	ctx context.Context,
+	threadID string,
+	interrupts haltdep.StopInterrupts,
+) (
+	done bool,
+	err error,
+) {
+	outcome, err := e.decide(ctx, threadID, interrupts)
+	if err != nil {
+		return true, err
+	}
+	if outcome.WaitFor != nil {
+		return false, waitExited(ctx, outcome.WaitFor)
+	}
+	if !outcome.Retire {
+		return true, nil
+	}
+	if _, err = e.ender.Retire(ctx, outcome.Runner, model.AgentExitStopped); err != nil {
+		return true, fmt.Errorf("lifecycle: stop thread: %w", err)
+	}
+	return true, nil
+}
+
+func (e *StopEnd) decide(
+	ctx context.Context,
+	threadID string,
+	interrupts haltdep.StopInterrupts,
+) (
+	outcome haltdep.StopOutcome,
+	err error,
+) {
+	unlock, err := e.locks.Lock(ctx, threadID)
+	if err != nil {
+		return haltdep.StopOutcome{}, fmt.Errorf("lifecycle: stop thread: %w", err)
+	}
+	defer unlock()
+	view, ok := e.Live.View(threadID)
+	if !ok {
+		return haltdep.StopOutcome{}, e.stale.Settle(ctx, threadID)
+	}
+	if view.Exiting {
+		return haltdep.StopOutcome{WaitFor: view.Exited}, nil
+	}
+	retire, err := e.Runner.Stop(ctx, threadID, view.Runner, interrupts)
+	return haltdep.StopOutcome{Runner: view.Runner, Retire: retire}, err
+}
+
+func waitExited(
+	ctx context.Context,
+	exited <-chan struct{},
+) error {
+	select {
+	case <-exited:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("lifecycle: stop thread: %w", ctx.Err())
+	}
+}

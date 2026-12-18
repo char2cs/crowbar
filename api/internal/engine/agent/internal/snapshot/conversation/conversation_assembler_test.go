@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
@@ -22,9 +22,9 @@ import (
 )
 
 var (
-	_ prompt.Handoffs               = (*conversation.Assembler)(nil)
-	_ handoff.Conversations         = (*conversation.Assembler)(nil)
-	_ lifecycle.SwitchConversations = (*conversation.Assembler)(nil)
+	_ prompt.Handoffs             = (*conversation.Assembler)(nil)
+	_ handoff.Conversations       = (*conversation.Assembler)(nil)
+	_ swapdep.SwitchConversations = (*conversation.Assembler)(nil)
 )
 
 func whole(

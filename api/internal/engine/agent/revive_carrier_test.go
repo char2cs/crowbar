@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
@@ -47,7 +47,7 @@ func TestReviveLauncher_LaunchingADormantThreadSpawnsItsProviderWithTheChosenSel
 	require.NoError(t, err)
 	defer hold.Release()
 
-	submission, err := stages.Revive.Launch(ctx, hold, record, claude, lifecycle.ReviveRequest{
+	submission, err := stages.Revive.Launch(ctx, hold, record, claude, revive.Request{
 		RequestID: promptRequestID, Text: "carry on", Selection: &model.Selection{Model: "sonnet", Effort: "high"},
 	})
 
