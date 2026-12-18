@@ -3,6 +3,7 @@ package extension
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"time"
@@ -12,6 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -197,4 +200,171 @@ func (e *Extension) exports(
 		return nil, err
 	}
 	return e.contract.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
+}
+
+func (e *Extension) Pending(
+	owner domain.ExtensionID,
+	timeout time.Duration,
+	onTimeout []byte,
+	topic string,
+) string {
+	return e.continuations.Pending(owner, timeout, onTimeout, topic)
+}
+
+func (e *Extension) Complete(
+	owner domain.ExtensionID,
+	waitID string,
+	value []byte,
+) error {
+	return e.continuations.Complete(owner, waitID, value)
+}
+
+func (e *Extension) Fail(
+	owner domain.ExtensionID,
+	waitID string,
+	reason string,
+) error {
+	return e.continuations.Fail(owner, waitID, reason)
+}
+
+const crashAction = "crash"
+
+var errCrashRequested = errors.New("crash requested")
+
+func (e *Extension) Crash(
+	ctx context.Context,
+	id domain.ExtensionID,
+) error {
+	_, err := e.standard(ctx, id, requestCrash)
+	if !errors.Is(err, model.ErrFailed) {
+		return err
+	}
+	e.containment.Restart(id)
+	return nil
+}
+
+func requestCrash(
+	_ context.Context,
+) (
+	results []any,
+	err error,
+) {
+	return nil, &runtime.CrashError{Action: crashAction, Cause: errCrashRequested}
+}
+
+func (e *Extension) RenameAction(
+	owner domain.ExtensionID,
+) (
+	action string,
+	declared bool,
+) {
+	return e.registry.RenameAction(owner)
+}
+
+func (e *Extension) IconAction(
+	owner domain.ExtensionID,
+) (
+	action string,
+	declared bool,
+) {
+	return e.registry.IconAction(owner)
+}
+
+func (e *Extension) RetryAction(
+	owner domain.ExtensionID,
+) (
+	action string,
+	declared bool,
+) {
+	return e.registry.RetryAction(owner)
+}
+
+func (e *Extension) HeldAction(
+	owner domain.ExtensionID,
+	action string,
+) bool {
+	return e.registry.HeldAction(owner, action)
+}
+
+func (e *Extension) SpaceOpened(
+	spaceID string,
+) {
+	e.opened.Add(spaceID)
+	e.timers.Open(spaceID)
+}
+
+func (e *Extension) SpaceClosed(
+	ctx context.Context,
+	spaceID string,
+) error {
+	e.opened.Remove(spaceID)
+	e.timers.Close(spaceID)
+	return e.decorations.CloseSpace(ctx, spaceID)
+}
+
+func (e *Extension) callIn(
+	ctx context.Context,
+	spaceID string,
+) (
+	call CallContext,
+	err error,
+) {
+	held, err := e.spaces.Get(ctx, spaceID)
+	if err != nil {
+		return call, fmt.Errorf("extension: read space %s: %w", spaceID, err)
+	}
+	call.SpaceID = held.ID
+	call.SpaceRoot = held.Root
+	return call, nil
+}
+
+func (e *Extension) CloseSpace(
+	ctx context.Context,
+	space string,
+) error {
+	return e.decorations.CloseSpace(ctx, space)
+}
+
+func (e *Extension) DeleteTarget(
+	ctx context.Context,
+	space string,
+	kind string,
+	id string,
+) error {
+	return e.decorations.DeleteTarget(ctx, space, decoration.Target{Kind: decoration.TargetKind(kind), ID: id})
+}
+
+func (e *Extension) Tools(
+	id domain.ExtensionID,
+) []registry.ToolDefinition {
+	return e.registry.Tools(id)
+}
+
+func (e *Extension) Catalogue() registry.Catalogue {
+	return e.registry.Catalogue()
+}
+
+func (e *Extension) Decorations(
+	ctx context.Context,
+	spaceID string,
+) (
+	snapshot DecorationSnapshot,
+	err error,
+) {
+	return e.decorations.Snapshot(ctx, spaceID)
+}
+
+func (e *Extension) Constraints(
+	ctx context.Context,
+	owner domain.ExtensionID,
+	folder string,
+) (
+	rules []ConstraintRule,
+	err error,
+) {
+	return e.constraints.Constraints(ctx, owner.String(), folder)
+}
+
+func (e *Extension) Contributions() registry.Snapshot {
+	return e.registry.Contributions()
 }

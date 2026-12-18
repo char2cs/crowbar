@@ -22,21 +22,25 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
-
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 const (
@@ -1096,4 +1100,496 @@ func rootImporters(
 	}
 	require.NoError(t, filepath.WalkDir(tree, walk))
 	return offenders
+}
+
+func TestEventAtomic_EmitReachesTheEmitterInsideAHostTransaction(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.within = func(ctx context.Context) {
+		if len(r.guest.hosts) == 0 {
+			return
+		}
+		r.guest.within = nil
+		_, err := r.guest.hosts[0].Events.Emit(ctx, "demo.changed", "{}")
+		require.NoError(t, err)
+	}
+
+	_, err := r.ext.Action(context.Background(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+
+	require.NoError(t, err)
+	txs := r.emits.transactions()
+	require.Len(t, txs, 1)
+	require.IsType(t, &gorm.DB{}, txs[0])
+}
+
+func TestProviderRouter(t *testing.T) {
+	tests := []struct {
+		name       string
+		lane       contract.InteropLane
+		prepare    func(t *testing.T, r *rig)
+		wantErr    error
+		wantResult string
+		wantServed int
+	}{
+		{"serves on the user lane", contract.InteropUserLane, func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, nil, "{}", 1},
+		{"serves on the background lane", contract.InteropBackgroundLane, func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, nil, "{}", 1},
+		{"refuses a provider that is off", contract.InteropUserLane, func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.install(t)
+		}, model.ErrUnavailable, "", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			tt.prepare(t, r)
+
+			result, err := extension.NewProviders(r.ext).Serve(
+				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: domain.UserOrigin()}, contract.ContextChain{},
+			)
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.wantResult, result)
+			require.Len(t, r.guest.called("serve"), tt.wantServed)
+		})
+	}
+}
+
+func TestSafemodeDisabler(t *testing.T) {
+	exits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3)
+	tests := []struct {
+		name        string
+		exits       string
+		wantBlamed  []domain.ExtensionID
+		wantCallErr error
+	}{
+		{"keeps extensions on after a clean history", "", nil, nil},
+		{"turns off every installed extension once three exits blame one", exits, []domain.ExtensionID{demoID}, model.ErrUnavailable},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.recordExits(t, tt.exits)
+
+			blamed, err := r.ext.Boot(t.Context())
+
+			require.NoError(t, err)
+			require.Equal(t, tt.wantBlamed, blamed)
+			_, callErr := r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			require.ErrorIs(t, callErr, tt.wantCallErr)
+		})
+	}
+}
+
+func TestScheduleDispatcher(t *testing.T) {
+	tests := []struct {
+		name    string
+		prepare func(t *testing.T, r *rig)
+		tick    schedule.Tick
+		want    []any
+	}{
+		{"delivers the timer to the extension", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, schedule.Tick{Extension: demoID, Event: "timer:poll", SpaceID: spaceOne}, []any{"timer:poll"}},
+		{"drops the tick of an extension that is off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.install(t)
+		}, schedule.Tick{Extension: demoID, Event: "timer:poll", SpaceID: spaceOne}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			tt.prepare(t, r)
+
+			extension.NewDispatcher(r.ext).Dispatch(context.Background(), tt.tick)
+
+			require.Equal(t, tt.want, eventNames(r.guest.called("on-event")))
+		})
+	}
+}
+
+func eventNames(
+	calls []guestCall,
+) (
+	names []any,
+) {
+	for _, call := range calls {
+		names = append(names, call.args[1])
+	}
+	return names
+}
+
+func TestStart(t *testing.T) {
+	compileFailure := errors.New("cannot compile")
+	tests := []struct {
+		name         string
+		compileErr   error
+		calls        int
+		wantCompiles int
+		wantOpened   int
+		wantErr      error
+	}{
+		{"compiles and opens once for a run of calls", nil, 3, 1, 1, nil},
+		{"reports a component that cannot compile", compileFailure, 1, 1, 0, compileFailure},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.compiles = 0
+			r.guest.compileErr = tt.compileErr
+
+			err := r.callTimes(t, tt.calls)
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.wantCompiles, r.guest.compiles)
+			require.Equal(t, tt.wantOpened, r.guest.instances())
+		})
+	}
+}
+
+func TestContaining(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		call func(r *rig) error
+	}{
+		{"an action marks the extension in flight", func(r *rig) error {
+			_, err := r.ext.Action(ctx, demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			return err
+		}},
+		{"a pulled slot marks the extension in flight", func(r *rig) error {
+			_, err := r.ext.Slot(ctx, demoID, "new-thread.footer", []extension.CallContext{inSpaceOne()})
+			return err
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			during := markerSeenDuringCalls(t, r)
+
+			require.NoError(t, tt.call(r))
+
+			require.Equal(t, []domain.ExtensionID{demoID}, during.IDs)
+			after, err := inflight.ReadMarker(r.state)
+			require.NoError(t, err)
+			require.Empty(t, after.IDs)
+		})
+	}
+}
+
+func markerSeenDuringCalls(
+	t *testing.T,
+	r *rig,
+) (
+	seen *inflight.Marker,
+) {
+	t.Helper()
+	seen = &inflight.Marker{}
+	r.guest.during = func() {
+		marker, err := inflight.ReadMarker(r.state)
+		require.NoError(t, err)
+		*seen = marker
+	}
+	return seen
+}
+
+func TestOn(t *testing.T) {
+	ctx := context.Background()
+	crash := func(
+		t *testing.T,
+		r *rig,
+	) {
+		t.Helper()
+		r.guest.failure = &runtime.CrashError{Action: "action", Cause: errors.New("trap")}
+		require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
+		r.guest.failure = nil
+		r.clock.advance(model.CrashBackoffThird)
+	}
+	tests := []struct {
+		name string
+		run  func(t *testing.T, r *rig)
+		want bool
+	}{
+		{"an extension that is not installed is off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+		}, false},
+		{"an enabled extension is on", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, true},
+		{"a disabled extension is off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			require.NoError(t, r.ext.Disable(ctx, demoID))
+		}, false},
+		{"one crash within backoff leaves it on", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			crash(t, r)
+		}, true},
+		{"crashes past the limit turn it off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			for range model.CrashLimit {
+				crash(t, r)
+			}
+		}, false},
+		{"a restart after the crashed state turns it on", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			for range model.CrashLimit {
+				crash(t, r)
+			}
+			r.ext.Restart(demoID)
+		}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			extension.UseContainmentClock(r.ext, r.clock.Now)
+			tt.run(t, r)
+
+			require.Equal(t, tt.want, r.ext.On(demoID))
+		})
+	}
+}
+
+var _ extui.Presence = (*extension.Extension)(nil)
+
+type displayCase struct {
+	name    string
+	off     bool
+	id      domain.ExtensionID
+	display string
+	enabled bool
+}
+
+func TestDisplay(t *testing.T) {
+	tests := []displayCase{
+		{name: "an enabled extension", id: demoID, display: "Demo", enabled: true},
+		{name: "an installed extension that is off", off: true, id: demoID, display: "Demo"},
+		{name: "an unknown extension", id: "ghost"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c displayCase) check(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	if !c.off {
+		require.NoError(t, r.ext.Enable(t.Context(), demoID))
+	}
+
+	name, enabled := r.ext.Display(c.id)
+
+	assert.Equal(t, c.display, name)
+	assert.Equal(t, c.enabled, enabled)
+}
+
+func TestPathCover(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name       string
+		capability registry.Capability
+		build      func(*testing.T, registry.Capability) *registry.Registry
+		path       string
+		want       bool
+	}{
+		{"read grant inside a space", registry.FSReadCapability, registryApproved, "/spaces/one/repo", true},
+		{"read-write grant inside a space", registry.FSReadWriteCapability, registryApproved, "/spaces/two", true},
+		{"grant outside every space", registry.FSReadCapability, registryApproved, "/elsewhere/repo", false},
+		{"sibling directory sharing a name prefix", registry.FSReadCapability, registryApproved, "/spaces/one-other", false},
+		{"grant not approved", registry.FSReadCapability, registryAsking, "/spaces/one/repo", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reg := tt.build(t, tt.capability)
+			spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
+
+			got := extension.NewPathCover(reg.Grants(), spaces).CoversPath(ctx, demoID, tt.path)
+
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func registryAsking(
+	t *testing.T,
+	capability registry.Capability,
+) (
+	reg *registry.Registry,
+) {
+	t.Helper()
+	reg = registry.New(
+		newMemory(func(item registry.Record) domain.ExtensionID { return item.ID }),
+		newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension }),
+		emitter{},
+	)
+	require.NoError(t, reg.Grants().Register(context.Background(), demoID, registry.Ask{Capabilities: []registry.Capability{capability}}))
+	return reg
+}
+
+func registryApproved(
+	t *testing.T,
+	capability registry.Capability,
+) (
+	reg *registry.Registry,
+) {
+	t.Helper()
+	reg = registryAsking(t, capability)
+	require.NoError(t, reg.Grants().Approve(context.Background(), string(demoID)+":"+string(capability), decision()))
+	return reg
+}
+
+func TestDeclarations(t *testing.T) {
+	tests := []struct {
+		name       string
+		owner      domain.ExtensionID
+		panel      string
+		event      string
+		wantPanel  bool
+		wantSchema bool
+	}{
+		{"what the package declares", demoID, "side", "demo.changed", true, true},
+		{"a panel and an event nobody declared", demoID, "other", "demo.other", false, false},
+		{"an extension that is not installed", "absent", "side", "absent.changed", false, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.install(t)
+			declared := extension.NewDeclarations(r.reg)
+
+			schema, hasSchema := declared.Schema(tt.owner, tt.event)
+
+			require.Equal(t, tt.wantPanel, declared.Owns(tt.owner, tt.panel))
+			require.Equal(t, tt.wantSchema, hasSchema)
+			require.Equal(t, tt.wantSchema, len(schema) > 0)
+		})
+	}
+}
+
+func TestSpecDecoder(t *testing.T) {
+	spec, err := extension.NewSpecDecoder().Decode(demoFiles()["crowbar.extension.yaml"])
+
+	require.NoError(t, err)
+	require.Equal(t, string(demoID), spec.ID)
+	require.Equal(t, demoVersion, spec.Version)
+	require.Equal(t, demoWasmName, spec.Wasm)
+	require.Len(t, spec.Files, 3)
+}
+
+func TestSpecDecoder_RejectsTextThatIsNotAManifest(t *testing.T) {
+	_, err := extension.NewSpecDecoder().Decode([]byte("not: [a manifest"))
+
+	require.Error(t, err)
+}
+
+func TestIgnoreClearer(t *testing.T) {
+	tests := []struct {
+		name    string
+		folders []folder.Folder
+		want    []ignoreCall
+	}{
+		{"clears every owned folder of every space", []folder.Folder{{OwnerKey: "a"}, {OwnerKey: "b"}}, []ignoreCall{
+			{space: spaceOne, key: "a"},
+			{space: spaceOne, key: "b"},
+		}},
+		{"leaves spaces without owned folders alone", nil, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ignore := &recordingIgnore{}
+			spaces := Set{spaces: []space.Space{{ID: spaceOne}, {ID: spaceTwo}}}
+			clearer := extension.NewIgnoreClearer(spaces, ownedFolders{folders: tt.folders}, ignore)
+
+			err := clearer.Clear(context.Background(), demoID)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, ignore.calls)
+		})
+	}
+}
+
+func TestOperationLedger(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(t *testing.T, r *rig)
+	}{
+		{"a started operation is failed as off when its owner goes off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			id, err := extension.StartOperation(t.Context(), r.ext, demoID)
+			require.NoError(t, err)
+
+			require.NoError(t, r.ext.Disable(t.Context(), demoID))
+
+			require.Equal(t, "Demo is off", r.finish.reasonOf(id))
+		}},
+		{"an operation of another extension keeps running", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			id, err := extension.StartOperation(t.Context(), r.ext, "other")
+			require.NoError(t, err)
+
+			require.NoError(t, r.ext.Disable(t.Context(), demoID))
+
+			require.Empty(t, r.finish.reasonOf(id))
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.run(t, newRig(t))
+		})
+	}
 }

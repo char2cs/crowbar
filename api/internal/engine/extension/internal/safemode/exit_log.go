@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	ExitsFile          = "exits"
+	ExitsFile  = "exits"
 	ExitWindow = 30 * time.Minute
 )
 

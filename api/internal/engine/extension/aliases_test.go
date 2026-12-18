@@ -2,10 +2,21 @@ package extension_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
 	"encoding/json"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -13,8 +24,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	glebarez "github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -541,4 +555,397 @@ func TestExitOf(t *testing.T) {
 		})
 	}
 	require.Equal(t, "git", extension.BundledID.String())
+}
+
+var _ migration.HandoffStore = (*extension.Handoff)(nil)
+
+func TestHandoff_PutKeepsEntriesPerOwner(t *testing.T) {
+	tests := []struct {
+		name string
+		puts map[string][]byte
+	}{
+		{"one key", map[string][]byte{"locks/": []byte("a")}},
+		{"several keys", map[string][]byte{"locks/": []byte("a"), "review/": []byte("b"), "move/t-1": []byte("c")}},
+		{"move key", map[string][]byte{"move/t-1": []byte("second")}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			records := newMemory(recordOwner)
+			handoff := extension.NewHandoff(extension.Stores{Migration: records}, domain.ExtensionID("git"))
+			putAll(t, handoff, tc.puts)
+
+			record, err := records.FindByKey(context.Background(), "git")
+			require.NoError(t, err)
+			require.NotNil(t, record)
+			var kept map[string][]byte
+			require.NoError(t, json.Unmarshal(record.Entries, &kept))
+			require.Equal(t, tc.puts, kept)
+		})
+	}
+}
+
+func TestHandoff_PutLatestValueWins(t *testing.T) {
+	records := newMemory(recordOwner)
+	handoff := extension.NewHandoff(extension.Stores{Migration: records}, domain.ExtensionID("git"))
+	require.NoError(t, handoff.Put(context.Background(), "k", []byte("one")))
+	require.NoError(t, handoff.Put(context.Background(), "k", []byte("two")))
+
+	record, err := records.FindByKey(context.Background(), "git")
+	require.NoError(t, err)
+	var kept map[string][]byte
+	require.NoError(t, json.Unmarshal(record.Entries, &kept))
+	require.Equal(t, map[string][]byte{"k": []byte("two")}, kept)
+}
+
+func putAll(
+	t *testing.T,
+	handoff *extension.Handoff,
+	puts map[string][]byte,
+) {
+	t.Helper()
+	for key, value := range puts {
+		require.NoError(t, handoff.Put(context.Background(), key, value))
+	}
+}
+
+func recordOwner(item extension.MigrationRecord) string {
+	return item.Extension
+}
+
+func TestMigrateDecorations(t *testing.T) {
+	db, err := sqlite.OpenDB(":memory:")
+	require.NoError(t, err)
+
+	require.NoError(t, extension.MigrateDecorations(db))
+	require.NoError(t, extension.MigrateDecorations(db))
+
+	require.True(t, db.Migrator().HasTable(&extension.RevisionRecord{}))
+	require.True(t, db.Migrator().HasTable("extension_decorations"))
+}
+
+var (
+	_ extensionlife.QueueFiles   = (*extension.Incoming)(nil)
+	_ extensionlife.QueueSettler = (*extension.Incoming)(nil)
+	_ extensionlife.QueueChanges = (*extension.Incoming)(nil)
+)
+
+const (
+	queuedPackageName = "demo-1.0.0.crowbar-ext"
+	queuedRequestName = "uninstall-demo.json"
+	changeDeadline    = 10 * time.Second
+)
+
+func (r *rig) queue(
+	t *testing.T,
+	name string,
+	content []byte,
+) (
+	path string,
+) {
+	t.Helper()
+	dir := filepath.Join(r.home, "incoming")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	path = filepath.Join(dir, name)
+	require.NoError(t, os.WriteFile(path, content, 0o600))
+	return path
+}
+
+func TestIncomingPendingDescribesEachQueuedFile(t *testing.T) {
+	r := newRig(t)
+	raw, err := os.ReadFile(packageOf(t))
+	require.NoError(t, err)
+	sum := sha256.Sum256(raw)
+	digest := hex.EncodeToString(sum[:])
+	r.queue(t, queuedPackageName, raw)
+	r.queue(t, queuedRequestName, []byte(`{"id":"demo","version":"1.0.0","digest":"abc"}`))
+	r.queue(t, "broken.crowbar-ext", []byte("nope"))
+	r.queue(t, "uninstall-bad.json", []byte("nope"))
+	r.queue(t, "uninstall-id.json", []byte(`{"id":"Bad_Id"}`))
+
+	entries, err := extension.NewIncoming(r.ext).Pending(t.Context())
+
+	require.NoError(t, err)
+	byName := map[string]local.Entry{}
+	for _, entry := range entries {
+		byName[filepath.Base(entry.Path)] = entry
+	}
+	require.Len(t, byName, 5)
+	pkg := byName[queuedPackageName]
+	assert.Equal(t, local.QueuedPackage, pkg.Kind)
+	assert.Equal(t, demoID, pkg.ID)
+	assert.Equal(t, "1.0.0", pkg.Release.Version.String())
+	assert.Equal(t, digest, pkg.Release.Digest)
+	require.NoError(t, pkg.Invalid)
+	request := byName[queuedRequestName]
+	assert.Equal(t, local.QueuedUninstall, request.Kind)
+	assert.Equal(t, demoID, request.ID)
+	assert.Equal(t, "abc", request.Release.Digest)
+	require.NoError(t, request.Invalid)
+	require.Error(t, byName["broken.crowbar-ext"].Invalid)
+	require.Error(t, byName["uninstall-bad.json"].Invalid)
+	require.Error(t, byName["uninstall-id.json"].Invalid)
+}
+
+func TestIncomingPendingOfAnEmptyQueue(t *testing.T) {
+	entries, err := extension.NewIncoming(newRig(t).ext).Pending(t.Context())
+
+	require.NoError(t, err)
+	assert.Empty(t, entries)
+}
+
+func TestIncomingSettlesQueuedFiles(t *testing.T) {
+	r := newRig(t)
+	incoming := extension.NewIncoming(r.ext)
+	discarded := r.queue(t, "a.crowbar-ext", []byte("x"))
+	quarantined := r.queue(t, "b.crowbar-ext", []byte("x"))
+
+	require.NoError(t, incoming.Discard(discarded))
+	require.NoError(t, incoming.Quarantine(quarantined))
+
+	assert.NoFileExists(t, discarded)
+	assert.NoFileExists(t, quarantined)
+	assert.FileExists(t, filepath.Join(r.home, "incoming", "failed", "b.crowbar-ext"))
+}
+
+func TestIncomingChangesSignalsAQueuedFile(t *testing.T) {
+	r := newRig(t)
+	ctx := t.Context()
+	changes := extension.NewIncoming(r.ext).Changes(ctx)
+
+	r.queue(t, queuedPackageName, []byte("x"))
+
+	select {
+	case _, open := <-changes:
+		assert.True(t, open)
+	case <-time.After(changeDeadline):
+		t.Fatal("no change signalled")
+	}
+}
+
+const oversizedPackage = 33 << 20
+
+type fileKind int
+
+const (
+	goodPackage fileKind = iota
+	notAPackage
+	overTheLimit
+	missingFile
+)
+
+func newLocal(
+	home string,
+) *local.Local {
+	return local.New(home, filepath.Join(home, "extension.db"), slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+func queuedNames(
+	t *testing.T,
+	home string,
+) (
+	names []string,
+) {
+	t.Helper()
+	entries, err := os.ReadDir(filepath.Join(home, "incoming"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	require.NoError(t, err)
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	return names
+}
+
+func (k fileKind) path(
+	t *testing.T,
+) string {
+	t.Helper()
+	dir := t.TempDir()
+	switch k {
+	case goodPackage:
+		return packageOf(t)
+	case notAPackage:
+		return writeFile(t, filepath.Join(dir, "broken.crowbar-ext"), []byte("nope"))
+	case overTheLimit:
+		path := writeFile(t, filepath.Join(dir, "big.crowbar-ext"), nil)
+		require.NoError(t, os.Truncate(path, oversizedPackage))
+		return path
+	case missingFile:
+		return filepath.Join(dir, "gone.crowbar-ext")
+	}
+	return ""
+}
+
+func writeFile(
+	t *testing.T,
+	path string,
+	content []byte,
+) string {
+	t.Helper()
+	require.NoError(t, os.WriteFile(path, content, 0o600))
+	return path
+}
+
+type queueCase struct {
+	name       string
+	kind       fileKind
+	want       local.Queued
+	wantQueued []string
+	wantExit   int
+}
+
+func TestLocalQueue(t *testing.T) {
+	tests := []queueCase{
+		{name: "a good package is queued under its own name", kind: goodPackage, want: local.Queued{ID: demoID, Version: "1.0.0"}, wantQueued: []string{queuedPackageName}},
+		{name: "a file that is not a package is refused", kind: notAPackage, wantExit: 10},
+		{name: "a package over the limit is refused before any copy", kind: overTheLimit, wantExit: 10},
+		{name: "a missing file fails", kind: missingFile, wantExit: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c queueCase) check(t *testing.T) {
+	home := t.TempDir()
+
+	got, err := newLocal(home).Queue(t.Context(), c.kind.path(t))
+
+	require.Equal(t, c.want, got)
+	require.Equal(t, c.wantQueued, queuedNames(t, home))
+	if c.wantExit == 0 {
+		require.NoError(t, err)
+		return
+	}
+	require.Error(t, err)
+	require.Equal(t, c.wantExit, extension.ExitOf(err.Error()))
+}
+
+func TestLocalRequestUninstall(t *testing.T) {
+	home := t.TempDir()
+
+	err := newLocal(home).RequestUninstall(extension.UninstallRequest{ID: "demo", Version: "1.0.0", Digest: "abc"})
+
+	require.NoError(t, err)
+	require.Equal(t, []string{queuedRequestName}, queuedNames(t, home))
+}
+
+type authorCase struct {
+	name      string
+	installed bool
+	want      string
+}
+
+func TestLocalAuthor(t *testing.T) {
+	tests := []authorCase{
+		{name: "the installed manifest names its author", installed: true, want: "Tester"},
+		{name: "nothing installed has no author"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c authorCase) check(t *testing.T) {
+	r := newRig(t)
+	if c.installed {
+		_, err := r.ext.Install(t.Context(), packageOf(t))
+		require.NoError(t, err)
+	}
+
+	got, err := newLocal(r.home).Author(demoID)
+
+	require.NoError(t, err)
+	require.Equal(t, c.want, got)
+}
+
+func seedDatabase(
+	t *testing.T,
+	path string,
+	table string,
+	records ...registry.Record,
+) {
+	t.Helper()
+	db, err := sql.Open(glebarez.DriverName, path)
+	require.NoError(t, err)
+	_, err = db.ExecContext(t.Context(), "CREATE TABLE "+table+" (key TEXT PRIMARY KEY, body BLOB)")
+	require.NoError(t, err)
+	for _, held := range records {
+		body, err := json.Marshal(held)
+		require.NoError(t, err)
+		_, err = db.ExecContext(t.Context(), "INSERT INTO "+table+" (key, body) VALUES (?, ?)", held.ID.String(), body)
+		require.NoError(t, err)
+	}
+	require.NoError(t, db.Close())
+}
+
+type recordsCase struct {
+	name    string
+	table   string
+	garbage bool
+	seeded  []registry.Record
+	want    []registry.Record
+	fails   bool
+}
+
+func TestLocalRecords(t *testing.T) {
+	enabled := registry.Record{ID: "quill", Desired: "enabled", State: "idle", Current: registry.Release{Version: "1.2.0", Digest: "d1"}}
+	disabled := registry.Record{ID: "demo", Desired: "disabled", State: "off", Current: registry.Release{Version: "1.0.0", Digest: "d2"}}
+	tests := []recordsCase{
+		{name: "no database yet"},
+		{name: "a database without the records table", table: "other"},
+		{name: "every record the engine keeps", table: "registry_records", seeded: []registry.Record{enabled, disabled}, want: []registry.Record{disabled, enabled}},
+		{name: "a file that is not a database", garbage: true, fails: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c recordsCase) check(t *testing.T) {
+	home := t.TempDir()
+	path := filepath.Join(home, "extension.db")
+	if c.table != "" {
+		seedDatabase(t, path, c.table, c.seeded...)
+	}
+	if c.garbage {
+		require.NoError(t, os.WriteFile(path, []byte("not sqlite at all, not even close"), 0o600))
+	}
+
+	got, err := newLocal(home).Records(t.Context())
+
+	require.Equal(t, c.fails, err != nil)
+	require.Equal(t, c.want, got)
+}
+
+func TestLocalRecordsLeavesTheDatabaseUntouched(t *testing.T) {
+	home := t.TempDir()
+	path := filepath.Join(home, "extension.db")
+	seedDatabase(t, path, "registry_records", registry.Record{ID: "demo"})
+	before, err := os.ReadFile(path)
+	require.NoError(t, err)
+
+	_, err = newLocal(home).Records(t.Context())
+
+	require.NoError(t, err)
+	after, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	require.Equal(t, []string{"extension.db"}, dirNames(t, home))
+}
+
+func dirNames(
+	t *testing.T,
+	dir string,
+) (
+	names []string,
+) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	return names
 }

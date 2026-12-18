@@ -1,0 +1,810 @@
+package extension_test
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/stretchr/testify/require"
+)
+
+var _ extensionlife.CommandPackages = (*extension.Extension)(nil)
+
+func TestInstall(t *testing.T) {
+	tests := []struct {
+		name string
+		path func(t *testing.T) string
+		run  func(t *testing.T, r *rig, path string)
+	}{
+		{"records the package as installed and off", packageOf, func(
+			t *testing.T,
+			r *rig,
+			path string,
+		) {
+			t.Helper()
+			installed, err := r.ext.Install(context.Background(), path)
+
+			require.NoError(t, err)
+			require.Equal(t, demoID, installed.ID)
+			require.Equal(t, demoVersion, installed.Current.Version.String())
+			require.Equal(t, "off", string(installed.State))
+		}},
+		{"registers the package's grants for approval", packageOf, func(
+			t *testing.T,
+			r *rig,
+			path string,
+		) {
+			t.Helper()
+			_, err := r.ext.Install(context.Background(), path)
+			require.NoError(t, err)
+
+			_, err = r.ext.Grants(context.Background(), demoID)
+
+			require.NoError(t, err)
+		}},
+		{"installing the same package again is a no-op", packageOf, func(
+			t *testing.T,
+			r *rig,
+			path string,
+		) {
+			t.Helper()
+			_, err := r.ext.Install(context.Background(), path)
+			require.NoError(t, err)
+
+			again, err := r.ext.Install(context.Background(), path)
+
+			require.NoError(t, err)
+			require.Equal(t, demoVersion, again.Current.Version.String())
+		}},
+		{"refuses a file that is not a package", func(t *testing.T) string {
+			t.Helper()
+			return t.TempDir()
+		}, func(
+			t *testing.T,
+			r *rig,
+			path string,
+		) {
+			t.Helper()
+			_, err := r.ext.Install(context.Background(), path)
+
+			require.Error(t, err)
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.run(t, newRig(t), tt.path(t))
+		})
+	}
+}
+
+func TestRemove(t *testing.T) {
+	tests := []struct {
+		name    string
+		prepare func(t *testing.T, r *rig)
+		wantErr error
+	}{
+		{"refuses while the extension is on", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, registry.ErrStillOn},
+		{"removes an installed extension that is off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.install(t)
+		}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			tt.prepare(t, r)
+
+			err := r.ext.Remove(context.Background(), demoID)
+
+			require.ErrorIs(t, err, tt.wantErr)
+		})
+	}
+}
+
+func TestBeginRemoval(t *testing.T) {
+	tests := []struct {
+		name    string
+		prepare func(t *testing.T, r *rig)
+		wantErr error
+	}{
+		{"refuses while the extension is on", turnOnRig, registry.ErrStillOn},
+		{"keeps an extension that is off recorded as uninstalling", installRig, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			tt.prepare(t, r)
+
+			err := r.ext.BeginRemoval(t.Context(), demoID)
+
+			require.ErrorIs(t, err, tt.wantErr)
+			requireRemovableUnless(t, r, tt.wantErr)
+		})
+	}
+}
+
+func turnOnRig(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+}
+
+func installRig(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.install(t)
+}
+
+func requireRemovableUnless(
+	t *testing.T,
+	r *rig,
+	refused error,
+) {
+	t.Helper()
+	if refused != nil {
+		return
+	}
+	require.NoError(t, r.ext.Remove(t.Context(), demoID))
+}
+
+func TestRemoveCleansUp(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+
+	require.NoError(t, r.ext.Remove(t.Context(), demoID))
+
+	require.NoDirExists(t, filepath.Join(r.home, string(demoID)))
+	listed, err := r.ext.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	require.Empty(t, listed)
+}
+
+func (r *rig) stageWidened(
+	t *testing.T,
+	edit func(manifest string) string,
+) {
+	t.Helper()
+	staged, err := r.installAt(t, nextVersion, func(manifest string) string {
+		return edit(widened(manifest))
+	})
+	require.NoError(t, err)
+	require.NotNil(t, staged.Staged)
+}
+
+func TestAccept_AppliesTheStagedUpdate(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+
+	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+
+	held := r.held(t)
+	require.Equal(t, nextVersion, held.Current.Version.String())
+	require.Nil(t, held.Staged)
+	require.Equal(t, "off", string(held.State))
+	granted, err := r.ext.Grants(context.Background(), demoID)
+	require.NoError(t, err)
+	require.Len(t, granted, 2)
+	approved := 0
+	for _, item := range granted {
+		if string(item.State) == "approved" {
+			approved++
+		}
+	}
+	require.Equal(t, 1, approved)
+}
+
+func TestAccept_SwapsTheLiveContributionsOfAnEnabledExtension(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.stageWidened(t, renamed)
+
+	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+
+	entries := r.reg.Contributions().Entries
+	require.Len(t, entries, 1)
+	require.Equal(t, "Demo Two", entries[0].Name)
+	require.NoError(t, r.callTimes(t, 1))
+}
+
+func TestAccept_DrainsTheRunningInstancesFirst(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	require.NoError(t, r.callTimes(t, 1))
+	r.stageWidened(t, identity)
+	opened := r.guest.instances()
+
+	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+	require.NoError(t, r.callTimes(t, 1))
+
+	require.Equal(t, opened+1, r.guest.instances())
+}
+
+func TestAccept_NothingStaged(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+
+	require.Error(t, r.ext.Accept(context.Background(), demoID, decision()))
+	require.Error(t, r.ext.Accept(context.Background(), "ghost", decision()))
+}
+
+const (
+	nextVersion = "2.0.0"
+	migrateExit = "migrate"
+)
+
+func grownStorage(
+	manifest string,
+) string {
+	return strings.Replace(manifest, "storage-version: 1", "storage-version: 2", 1)
+}
+
+func widened(
+	manifest string,
+) string {
+	return strings.Replace(manifest, "net: [example.org]", "net: [example.org, other.org]", 1)
+}
+
+func renamed(
+	manifest string,
+) string {
+	return strings.Replace(manifest, "name: Demo\n", "name: Demo Two\n", 1)
+}
+
+func (r *rig) installAt(
+	t *testing.T,
+	version string,
+	edit func(manifest string) string,
+) (
+	*registry.Record,
+	error,
+) {
+	t.Helper()
+	return r.ext.Install(context.Background(), packageAt(t, version, edit))
+}
+
+func (r *rig) held(
+	t *testing.T,
+) *registry.Record {
+	t.Helper()
+	held, err := r.reg.Find(context.Background(), demoID)
+	require.NoError(t, err)
+	return held
+}
+
+func TestUpdate_AppliesWhenGrantsAreNotWidened(t *testing.T) {
+	tests := []struct {
+		name     string
+		edit     func(manifest string) string
+		storage  int
+		migrates int
+	}{
+		{"same storage version", identity, 1, 0},
+		{"grown storage version migrates", grownStorage, 2, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.install(t)
+
+			updated, err := r.installAt(t, nextVersion, tt.edit)
+
+			require.NoError(t, err)
+			require.Equal(t, nextVersion, updated.Current.Version.String())
+			require.Nil(t, updated.Staged)
+			require.Equal(t, tt.storage, updated.StorageVersion)
+			require.Len(t, r.guest.called(migrateExit), tt.migrates)
+			require.FileExists(t, filepath.Join(r.home, string(demoID), nextVersion, demoWasmName))
+			require.NoDirExists(t, filepath.Join(r.home, string(demoID), demoVersion))
+		})
+	}
+}
+
+func TestUpdate_WidenedGrantsWaitInReview(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+
+	staged, err := r.installAt(t, nextVersion, widened)
+
+	require.NoError(t, err)
+	require.Equal(t, demoVersion, staged.Current.Version.String())
+	require.NotNil(t, staged.Staged)
+	require.Equal(t, nextVersion, staged.Staged.Version.String())
+	require.Empty(t, r.guest.called(migrateExit))
+}
+
+func TestUpdate_Refusals(t *testing.T) {
+	tests := []struct {
+		name    string
+		version string
+		edit    func(manifest string) string
+	}{
+		{"lower version", "0.9.0", identity},
+		{"same version with another package", demoVersion, renamed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.install(t)
+
+			_, err := r.installAt(t, tt.version, tt.edit)
+
+			require.Error(t, err)
+			held := r.held(t)
+			require.Equal(t, demoVersion, held.Current.Version.String())
+			require.Nil(t, held.Staged)
+		})
+	}
+}
+
+func TestUpdate_ReinstallingTheSamePackageKeepsApprovals(t *testing.T) {
+	r := newRig(t)
+	path := packageOf(t)
+	_, err := r.ext.Install(context.Background(), path)
+	require.NoError(t, err)
+	require.NoError(t, r.ext.Approve(context.Background(), firstGrant(t, r), decision()))
+	before, err := r.ext.Grants(context.Background(), demoID)
+	require.NoError(t, err)
+
+	_, err = r.ext.Install(context.Background(), path)
+
+	require.NoError(t, err)
+	after, err := r.ext.Grants(context.Background(), demoID)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+}
+
+func (r *rig) crashAfterPointerSwap(
+	t *testing.T,
+) {
+	t.Helper()
+	pointer := filepath.Join(r.home, string(demoID), ".current")
+	require.NoError(t, os.WriteFile(pointer, []byte(nextVersion+"\n"+demoVersion+"\n"), 0o600))
+}
+
+func TestRecover_FinishesAnUpdateWhoseSwapWasWritten(t *testing.T) {
+	tests := []struct {
+		name     string
+		edit     func(manifest string) string
+		migrates int
+		storage  int
+	}{
+		{"without a storage change", identity, 0, 1},
+		{"with a storage change", grownStorage, 1, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.install(t)
+			r.stageWidened(t, tt.edit)
+			r.crashAfterPointerSwap(t)
+
+			_, err := r.ext.Boot(context.Background())
+
+			require.NoError(t, err)
+			held := r.held(t)
+			require.Equal(t, nextVersion, held.Current.Version.String())
+			require.Nil(t, held.Staged)
+			require.Equal(t, tt.storage, held.StorageVersion)
+			require.Len(t, r.guest.called(migrateExit), tt.migrates)
+		})
+	}
+}
+
+func TestRecover_LeavesAStagedUpdateWhoseSwapWasNeverWritten(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+
+	_, err := r.ext.Boot(context.Background())
+
+	require.NoError(t, err)
+	held := r.held(t)
+	require.Equal(t, demoVersion, held.Current.Version.String())
+	require.NotNil(t, held.Staged)
+}
+
+func TestRecover_AFailedMigrateSwapsBack(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, grownStorage)
+	r.crashAfterPointerSwap(t)
+	r.guest.migrated.Failed = true
+	r.guest.migrated.Err = "bad schema"
+
+	_, err := r.ext.Boot(context.Background())
+
+	require.ErrorContains(t, err, "bad schema")
+	held := r.held(t)
+	require.Equal(t, demoVersion, held.Current.Version.String())
+	require.Nil(t, held.Staged)
+}
+
+func TestUpdate_MigratesFromTheStoredVersion(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+
+	_, err := r.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	calls := r.guest.called(migrateExit)
+	require.Len(t, calls, 1)
+	require.Equal(t, []any{uint32(1)}, calls[0].args)
+}
+
+func TestAccept_MigratesWhenStorageGrew(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, grownStorage)
+
+	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+
+	require.Len(t, r.guest.called(migrateExit), 1)
+	require.Equal(t, 2, r.held(t).StorageVersion)
+}
+
+const gitID = domain.ExtensionID("git")
+
+func TestBoot(t *testing.T) {
+	blamedExits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3)
+	tests := []struct {
+		name  string
+		exits string
+		want  []domain.ExtensionID
+	}{
+		{"blames nobody after a clean history", "", nil},
+		{"blames the extension three exits have in common", blamedExits, []domain.ExtensionID{demoID}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.recordExits(t, tt.exits)
+
+			blamed, err := r.ext.Boot(context.Background())
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, blamed)
+		})
+	}
+}
+
+func TestBoot_GivesLegacyRecordsAnInstallID(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	legacy := r.held(t)
+	legacy.InstallID = ""
+	r.records.items[demoID] = *legacy
+
+	_, err := r.ext.Boot(context.Background())
+
+	require.NoError(t, err)
+	require.NotEmpty(t, r.held(t).InstallID)
+}
+
+func gitPackage(
+	t *testing.T,
+	version string,
+	edit func(manifest string) string,
+) []byte {
+	t.Helper()
+	asGit := func(manifest string) string {
+		return edit(strings.NewReplacer("id: demo\n", "id: git\n", "demo.changed", "git.changed").Replace(manifest))
+	}
+	bytes, err := os.ReadFile(packageAt(t, version, asGit))
+	require.NoError(t, err)
+	return bytes
+}
+
+func (r *rig) bootGit(
+	t *testing.T,
+	version string,
+	edit func(manifest string) string,
+) {
+	t.Helper()
+	r.restart(t, gitPackage(t, version, edit))
+	_, err := r.ext.Boot(context.Background())
+	require.NoError(t, err)
+}
+
+func (r *rig) gitGrants(
+	t *testing.T,
+) []registry.Grant {
+	t.Helper()
+	grants, err := r.ext.Grants(context.Background(), gitID)
+	require.NoError(t, err)
+	return grants
+}
+
+func TestBoot_InstallsTheBundledGitOnAFreshHome(t *testing.T) {
+	r := newRig(t)
+
+	r.bootGit(t, "1.0.0", identity)
+
+	held, err := r.reg.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	require.Equal(t, "1.0.0", held.Current.Version.String())
+	require.Equal(t, "enabled", string(held.Desired))
+	require.NotEqual(t, "off", string(held.State))
+	grants := r.gitGrants(t)
+	require.NotEmpty(t, grants)
+	for _, item := range grants {
+		require.Equal(t, "approved", string(item.State))
+		require.Equal(t, "install", string(item.Basis))
+	}
+}
+
+func TestBoot_WithoutABundledPackageInstallsNothing(t *testing.T) {
+	r := newRig(t)
+
+	_, err := r.ext.Boot(context.Background())
+
+	require.NoError(t, err)
+	held, err := r.reg.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	require.Nil(t, held)
+}
+
+type restartCase struct {
+	name        string
+	first       string
+	firstEdit   func(manifest string) string
+	change      func(t *testing.T, r *rig)
+	second      string
+	wantVersion string
+	check       func(t *testing.T, r *rig)
+}
+
+func nothingChanged(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+}
+
+func revokeFirstGrant(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Revoke(context.Background(), r.gitGrants(t)[0].ID(), registry.Decision{Client: "user"}))
+}
+
+func turnGitOff(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.reg.Disable(context.Background(), gitID))
+}
+
+func requireGrantState(
+	want string,
+) func(t *testing.T, r *rig) {
+	return func(
+		t *testing.T,
+		r *rig,
+	) {
+		t.Helper()
+		require.Equal(t, want, string(r.gitGrants(t)[0].State))
+	}
+}
+
+func requireRecordState(
+	want string,
+) func(t *testing.T, r *rig) {
+	return func(
+		t *testing.T,
+		r *rig,
+	) {
+		t.Helper()
+		held, err := r.reg.Find(context.Background(), gitID)
+		require.NoError(t, err)
+		require.Equal(t, want, string(held.State))
+	}
+}
+
+func TestBoot_BundledGitAcrossRestarts(t *testing.T) {
+	tests := []restartCase{
+		{name: "the same version leaves the install untouched", first: "1.0.0", firstEdit: identity, change: revokeFirstGrant, second: "1.0.0", wantVersion: "1.0.0", check: requireGrantState("revoked")},
+		{name: "a higher version moves forward and stays approved", first: "1.0.0", firstEdit: identity, change: nothingChanged, second: "1.1.0", wantVersion: "1.1.0", check: requireGrantState("approved")},
+		{name: "a higher version keeps it off when it was turned off", first: "1.0.0", firstEdit: identity, change: turnGitOff, second: "1.1.0", wantVersion: "1.1.0", check: requireRecordState("off")},
+		{name: "a binary with older storage than the install needs a newer Crowbar", first: "1.1.0", firstEdit: grownStorage, change: nothingChanged, second: "1.0.0", wantVersion: "1.0.0", check: requireRecordState("needs-newer-crowbar")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.bootGit(t, tt.first, tt.firstEdit)
+			tt.change(t, r)
+
+			r.bootGit(t, tt.second, identity)
+
+			held, err := r.reg.Find(context.Background(), gitID)
+			require.NoError(t, err)
+			require.Equal(t, tt.wantVersion, held.Current.Version.String())
+			tt.check(t, r)
+		})
+	}
+}
+
+func TestBoot_ABundledPackageThatFailsDoesNotStopTheEngine(t *testing.T) {
+	r := newRig(t)
+	r.restart(t, []byte("not a package"))
+
+	_, err := r.ext.Boot(context.Background())
+
+	require.Error(t, err)
+	held, findErr := r.reg.Find(context.Background(), gitID)
+	require.NoError(t, findErr)
+	require.NotNil(t, held)
+	require.Equal(t, "queue-failed", string(held.State))
+	require.Equal(t, "disabled", string(held.Desired))
+	require.Contains(t, held.Reason, "bundled: install")
+}
+
+func TestBoot_AFailingSeedLeavesAnInstalledGitAlone(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	r.restart(t, []byte("not a package"))
+
+	_, err := r.ext.Boot(context.Background())
+
+	require.Error(t, err)
+	held, findErr := r.reg.Find(context.Background(), gitID)
+	require.NoError(t, findErr)
+	require.Equal(t, "1.0.0", held.Current.Version.String())
+	require.Equal(t, "enabled", string(held.Desired))
+	require.Empty(t, held.Reason)
+}
+
+func TestBoot_ReinstallsNothingForTheSameVersion(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	marker := filepath.Join(r.home, string(gitID), "1.0.0", "installed-once")
+	require.NoError(t, os.WriteFile(marker, []byte("x"), 0o600))
+
+	r.bootGit(t, "1.0.0", identity)
+
+	require.FileExists(t, marker)
+}
+
+func TestDrain(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(t *testing.T, r *rig)
+	}{
+		{"drops the instances and lets the next call start fresh ones", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			_, err := r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			require.NoError(t, err)
+			require.Equal(t, 1, r.guest.instances())
+
+			require.NoError(t, r.ext.Drain(t.Context(), demoID))
+			_, err = r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+
+			require.NoError(t, err)
+			require.Equal(t, 2, r.guest.instances())
+		}},
+		{"is a no-op for an extension that never ran", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+
+			require.NoError(t, r.ext.Drain(t.Context(), demoID))
+			require.Zero(t, r.guest.instances())
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.run(t, newRig(t))
+		})
+	}
+}
+
+func TestShutdown(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+
+	require.NoError(t, r.ext.Shutdown(t.Context()))
+
+	_, err := r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+	require.ErrorIs(t, err, model.ErrUnavailable)
+}
+
+func TestShutdown_WritesTheCleanMarkBeforeTheDrainStarts(t *testing.T) {
+	limits := broker.DefaultLimits()
+	r := newRig(t)
+	r.turnOn(t)
+	require.NoError(t, r.callTimes(t, 1))
+	proc, _ := r.hold(t)
+	stopped := startStop(t, r, shutdownStop)
+
+	r.clock.awaitArmed(t, limits.DrainWait)
+	marker, err := inflight.ReadMarker(r.state)
+	require.NoError(t, err)
+	require.True(t, marker.Clean)
+
+	r.clock.advance(limits.DrainWait)
+	r.clock.awaitArmed(t, limits.Grace)
+	r.clock.advance(limits.Grace)
+	_, err = proc.Wait(t.Context())
+	require.ErrorIs(t, err, model.ErrCancelled)
+	require.NoError(t, <-stopped)
+}
+
+func TestAccept_CallsWaitWhileTheUpdateIsBeingApplied(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.stageWidened(t, grownStorage)
+	var refused error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() { refused = r.callTimes(t, 1) })
+	}
+
+	require.NoError(t, r.ext.Accept(context.Background(), demoID, decision()))
+
+	require.ErrorContains(t, refused, "updating")
+}
+
+func TestUpdate_FailedMigrateSwapsBack(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.migrated = runtime.Result[runtime.Unit, string]{Err: "bad schema", Failed: true}
+
+	_, err := r.installAt(t, nextVersion, grownStorage)
+
+	require.ErrorContains(t, err, "bad schema")
+	held := r.held(t)
+	require.Equal(t, demoVersion, held.Current.Version.String())
+	require.Nil(t, held.Staged)
+	require.Equal(t, 1, held.StorageVersion)
+	require.NoDirExists(t, filepath.Join(r.home, string(demoID), nextVersion))
+	require.NoError(t, r.callTimes(t, 1))
+}
+
+func TestAccept_FailedMigrateSwapsBack(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, grownStorage)
+	r.guest.migrated = runtime.Result[runtime.Unit, string]{Err: "bad schema", Failed: true}
+
+	err := r.ext.Accept(context.Background(), demoID, decision())
+
+	require.ErrorContains(t, err, "bad schema")
+	held := r.held(t)
+	require.Equal(t, demoVersion, held.Current.Version.String())
+	require.Nil(t, held.Staged)
+	require.NoDirExists(t, filepath.Join(r.home, string(demoID), nextVersion))
+}

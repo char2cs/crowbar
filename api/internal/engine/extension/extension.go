@@ -2,9 +2,12 @@ package extension
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"sync/atomic"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
@@ -15,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
@@ -117,4 +121,230 @@ func (e *Extension) runTimers(
 ) {
 	defer close(e.stopped)
 	e.timers.Run(ctx)
+}
+
+type eventAtomic struct {
+	base port.StoreAtomic[RevisionRecord, string]
+}
+
+func (a eventAtomic) Atomically(
+	ctx context.Context,
+	fn func(native any) error,
+) error {
+	err := a.base.Atomically(ctx, func(tx port.StoreTx[RevisionRecord, string]) error {
+		return fn(tx.Native())
+	})
+	if err != nil {
+		return fmt.Errorf("extension: emit atomically: %w", err)
+	}
+	return nil
+}
+
+type providerRouter struct {
+	extension *Extension
+}
+
+func (r providerRouter) Serve(
+	ctx context.Context,
+	provider domain.ExtensionID,
+	lane contract.InteropLane,
+	iface string,
+	function string,
+	args string,
+	built model.Context,
+	chain contract.ContextChain,
+) (
+	result string,
+	err error,
+) {
+	exports, err := r.extension.exports(ctx, provider, host.ServeRoute(poolLane(lane)), r.extension.standard)
+	if err != nil {
+		return "", err
+	}
+	return exports.Serve(contract.BindChain(ctx, chain), iface, function, args, built)
+}
+
+func poolLane(
+	lane contract.InteropLane,
+) (
+	mapped pool.Lane,
+) {
+	if lane == contract.InteropBackgroundLane {
+		return pool.Background
+	}
+	return pool.User
+}
+
+const installedFailure = "extension: safe mode: list installed: %w"
+
+type safemodeDisabler struct {
+	extension *Extension
+}
+
+func (d safemodeDisabler) DisableAll(
+	ctx context.Context,
+) error {
+	ids, err := d.extension.unpacker.Installed()
+	if err != nil {
+		return fmt.Errorf(installedFailure, err)
+	}
+	var failures []error
+	for _, id := range ids {
+		failures = append(failures, d.extension.Disable(ctx, id))
+	}
+	return errors.Join(failures...)
+}
+
+const (
+	dispatchFailure = "extension: timer dispatch failed"
+	targetSeparator = "/"
+)
+
+type scheduleDispatcher struct {
+	extension *Extension
+}
+
+func (d scheduleDispatcher) Dispatch(
+	ctx context.Context,
+	tick schedule.Tick,
+) {
+	call, err := d.extension.scope(ctx, tick.SpaceID)
+	if err == nil {
+		target := tick.Extension.String() + targetSeparator + tick.Event + targetSeparator + tick.SpaceID
+		err = d.extension.Signal(ctx, tick.Extension, tick.Event, target, signalPayload, call)
+	}
+	if err != nil {
+		d.extension.logger.WarnContext(ctx, dispatchFailure, "extension", tick.Extension, "timer", tick.Event, "error", err)
+	}
+}
+
+const (
+	offReason    = "%s is off"
+	startFailure = "extension: start %s: %w"
+)
+
+func (e *Extension) host(
+	ctx context.Context,
+	id domain.ExtensionID,
+) (
+	running *host.Host,
+	err error,
+) {
+	if e.closed.Load() || !e.enabled(id) {
+		return nil, model.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+	}
+	return e.hosts.Ensure(id, func() (
+		*host.Host,
+		error,
+	) {
+		return e.start(ctx, id)
+	})
+}
+
+func (e *Extension) component(
+	id domain.ExtensionID,
+) (
+	wasm []byte,
+	err error,
+) {
+	manifest, err := e.unpacker.Manifest(id)
+	if err != nil {
+		return nil, err
+	}
+	spec, err := registry.Decode(manifest)
+	if err != nil {
+		return nil, err
+	}
+	return e.unpacker.File(id, spec.Wasm)
+}
+
+func (e *Extension) opener(
+	ctx context.Context,
+	id domain.ExtensionID,
+) (
+	opener *pool.RuntimeOpener,
+	err error,
+) {
+	component, err := e.component(id)
+	if err != nil {
+		return nil, fmt.Errorf(startFailure, id, err)
+	}
+	module, err := e.wasm.Compile(ctx, component)
+	if err != nil {
+		return nil, fmt.Errorf(startFailure, id, err)
+	}
+	return pool.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
+}
+
+func (e *Extension) start(
+	ctx context.Context,
+	id domain.ExtensionID,
+) (
+	started *host.Host,
+	err error,
+) {
+	opener, err := e.opener(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &host.Host{Pool: pool.New(opener, e.clock, e.reporter)}, nil
+}
+
+const inflightFailure = "extension: in-flight marker of %s: %w"
+
+func (e *Extension) standard(
+	ctx context.Context,
+	id domain.ExtensionID,
+	invoke func(ctx context.Context) ([]any, error),
+) (
+	results []any,
+	err error,
+) {
+	return e.marked(ctx, id, e.containment.Run, invoke)
+}
+
+func (e *Extension) pulled(
+	ctx context.Context,
+	id domain.ExtensionID,
+	invoke func(ctx context.Context) ([]any, error),
+) (
+	results []any,
+	err error,
+) {
+	return e.marked(ctx, id, e.containment.RunPulled, invoke)
+}
+
+func (e *Extension) marked(
+	ctx context.Context,
+	id domain.ExtensionID,
+	run host.Runner,
+	invoke func(ctx context.Context) ([]any, error),
+) (
+	results []any,
+	err error,
+) {
+	if err = e.inflight.Enter(id); err != nil {
+		return nil, fmt.Errorf(inflightFailure, id, err)
+	}
+	results, err = run(ctx, id, invoke)
+	leaveErr := e.inflight.Leave(id)
+	if leaveErr != nil {
+		leaveErr = fmt.Errorf(inflightFailure, id, leaveErr)
+	}
+	return results, errors.Join(err, leaveErr)
+}
+
+func (e *Extension) On(
+	id domain.ExtensionID,
+) bool {
+	return e.registry.On(id) && e.containment.Status(id).State != containment.CrashStateCrashed
+}
+
+func (e *Extension) Display(
+	id domain.ExtensionID,
+) (
+	name string,
+	enabled bool,
+) {
+	return e.registry.Display(id)
 }
