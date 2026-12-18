@@ -15,7 +15,7 @@ func (g Grant) ID() string {
 
 func ParseID(id string) (
 	extension domain.ExtensionID,
-	granted capability.Capability,
+	granted capability.Permission,
 	err error,
 ) {
 	owner, rest, found := strings.Cut(id, idSeparator)
@@ -26,5 +26,5 @@ func ParseID(id string) (
 	if err != nil {
 		return "", "", Unknown{ID: id}
 	}
-	return extension, capability.Capability(rest), nil
+	return extension, capability.Permission(rest), nil
 }

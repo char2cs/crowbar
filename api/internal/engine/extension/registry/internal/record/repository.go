@@ -15,15 +15,15 @@ import (
 const factSource = "extension.registry"
 
 type Repository struct {
-	reads   store.Store[Record, domain.ExtensionID]
-	writes  store.StoreAtomic[Record, domain.ExtensionID]
+	reads   store.Keyed[Record, domain.ExtensionID]
+	writes  store.Atomic[Record, domain.ExtensionID]
 	emitter signal.Emitter
 	ids     func() string
 }
 
 func NewRepository(
-	reads store.Store[Record, domain.ExtensionID],
-	writes store.StoreAtomic[Record, domain.ExtensionID],
+	reads store.Keyed[Record, domain.ExtensionID],
+	writes store.Atomic[Record, domain.ExtensionID],
 	emitter signal.Emitter,
 	ids func() string,
 ) *Repository {
@@ -63,7 +63,7 @@ func (r *Repository) Put(
 	next Record,
 ) error {
 	return r.atomically(ctx, next.ID, func(
-		tx store.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Record, domain.ExtensionID],
 	) error {
 		return r.write(ctx, tx, next)
 	})
@@ -75,7 +75,7 @@ func (r *Repository) Change(
 	mutate func(*Record) error,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx store.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Record, domain.ExtensionID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -96,7 +96,7 @@ func (r *Repository) Remove(
 	id domain.ExtensionID,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx store.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Record, domain.ExtensionID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -124,7 +124,7 @@ func beginUninstall(
 func (r *Repository) atomically(
 	ctx context.Context,
 	id domain.ExtensionID,
-	fn func(tx store.StoreTx[Record, domain.ExtensionID]) error,
+	fn func(tx store.Tx[Record, domain.ExtensionID]) error,
 ) error {
 	if err := r.writes.Atomically(ctx, fn); err != nil {
 		return fmt.Errorf("record: write %s: %w", id, err)
@@ -134,7 +134,7 @@ func (r *Repository) atomically(
 
 func (r *Repository) write(
 	ctx context.Context,
-	tx store.StoreTx[Record, domain.ExtensionID],
+	tx store.Tx[Record, domain.ExtensionID],
 	next Record,
 ) error {
 	next.Identify(r.ids)
@@ -146,7 +146,7 @@ func (r *Repository) write(
 
 func (r *Repository) announce(
 	ctx context.Context,
-	tx store.StoreTx[Record, domain.ExtensionID],
+	tx store.Tx[Record, domain.ExtensionID],
 	id domain.ExtensionID,
 	state State,
 	version Version,
@@ -167,7 +167,7 @@ func (r *Repository) IdentifyAll(
 	ctx context.Context,
 ) error {
 	err := r.writes.Atomically(ctx, func(
-		tx store.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Record, domain.ExtensionID],
 	) error {
 		return r.identifyEach(ctx, tx)
 	})
@@ -179,7 +179,7 @@ func (r *Repository) IdentifyAll(
 
 func (r *Repository) identifyEach(
 	ctx context.Context,
-	tx store.StoreTx[Record, domain.ExtensionID],
+	tx store.Tx[Record, domain.ExtensionID],
 ) error {
 	all, err := tx.FindAll(ctx)
 	if err != nil {
@@ -195,7 +195,7 @@ func (r *Repository) identifyEach(
 
 func (r *Repository) identify(
 	ctx context.Context,
-	tx store.StoreTx[Record, domain.ExtensionID],
+	tx store.Tx[Record, domain.ExtensionID],
 	held Record,
 ) error {
 	if held.InstallID != "" || !held.hasRelease() {
@@ -211,7 +211,7 @@ func (r *Repository) List(
 	err error,
 ) {
 	err = r.writes.Atomically(ctx, func(
-		tx store.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Record, domain.ExtensionID],
 	) error {
 		all, findErr := tx.FindAll(ctx)
 		if findErr != nil {
@@ -234,7 +234,7 @@ func (r *Repository) Fail(
 	reason string,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx store.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Record, domain.ExtensionID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -245,10 +245,4 @@ func (r *Repository) Fail(
 		}
 		return r.write(ctx, tx, Failed(id, reason))
 	})
-}
-
-type changePayload struct {
-	ID      string  `json:"id"`
-	State   State   `json:"state"`
-	Version Version `json:"version"`
 }

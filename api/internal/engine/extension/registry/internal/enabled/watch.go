@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-func (e *Enabled) WatchIgnore(
+func (e *Contributions) WatchIgnore(
 	owner string,
 ) (
 	globs []string,

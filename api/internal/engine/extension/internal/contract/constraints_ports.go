@@ -6,6 +6,6 @@ import (
 
 type ConstraintsPorts struct {
 	Store   ConstraintsStore
-	Folders folder.FolderLister
+	Folders folder.Lister
 	Cover   ConstraintsCover
 }

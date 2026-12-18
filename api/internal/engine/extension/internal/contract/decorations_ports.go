@@ -6,7 +6,7 @@ import (
 
 type DecorationsPorts struct {
 	Store   DecorationsStore
-	Folders folder.FolderLister
+	Folders folder.Lister
 	Cover   ConstraintsCover
 	Panels  DecorationsPanels
 }

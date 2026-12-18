@@ -22,11 +22,11 @@ const (
 )
 
 var (
-	_ thread.ThreadReader  = (*agent.ExtensionThreads)(nil)
-	_ thread.ThreadCreator = (*agent.ExtensionThreads)(nil)
-	_ thread.ThreadPoster  = (*agent.ExtensionThreads)(nil)
-	_ thread.ThreadMover   = (*agent.ExtensionThreads)(nil)
-	_ thread.ThreadDeleter = (*agent.ExtensionThreads)(nil)
+	_ thread.Reader  = (*agent.ExtensionThreads)(nil)
+	_ thread.Creator = (*agent.ExtensionThreads)(nil)
+	_ thread.Poster  = (*agent.ExtensionThreads)(nil)
+	_ thread.Mover   = (*agent.ExtensionThreads)(nil)
+	_ thread.Deleter = (*agent.ExtensionThreads)(nil)
 )
 
 func (w world) ownedFolders() {

@@ -5,8 +5,8 @@ import (
 )
 
 type OperationPorts struct {
-	Starter  operation.OperationStarter
-	Lease    operation.OperationLease
-	Cancel   operation.OperationCancel
-	Finisher operation.OperationFinisher
+	Starter  operation.Starter
+	Lease    operation.Lease
+	Cancel   operation.Canceller
+	Finisher operation.Finisher
 }

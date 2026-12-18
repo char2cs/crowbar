@@ -23,8 +23,8 @@ type Ports struct {
 	Operations OperationPorts
 	Storage    StoragePorts
 	Stores     Stores
-	Spaces     space.SpaceReader
+	Spaces     space.Reader
 	Settings   space.SettingReader
 	Emitter    signal.Emitter
-	Signals    signal.Signaler
+	Signals    signal.Sender
 }

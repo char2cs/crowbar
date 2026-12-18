@@ -40,6 +40,7 @@ const (
 	AgentsStart       = document.AgentsStart
 	SupportedManifest = world.SupportedManifest
 	WorldName         = world.WorldName
+	NeedsNewerReason  = world.NeedsNewerReason
 )
 
 var (

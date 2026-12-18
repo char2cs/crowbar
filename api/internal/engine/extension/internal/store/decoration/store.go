@@ -6,12 +6,12 @@ import (
 
 type Store struct {
 	atomic  Atomic
-	signals signal.Signaler
+	signals signal.Sender
 }
 
 func New(
 	atomic Atomic,
-	signals signal.Signaler,
+	signals signal.Sender,
 ) *Store {
 	return &Store{atomic: atomic, signals: signals}
 }

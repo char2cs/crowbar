@@ -17,7 +17,7 @@ const (
 	paramSpace  = "space"
 )
 
-func Check(modals []Modal) error {
+func Check(modals []Declaration) error {
 	key := check.Member(check.KeyContrib, "modals")
 	ids := make([]string, 0, len(modals))
 	for index, modal := range modals {
@@ -31,7 +31,7 @@ func Check(modals []Modal) error {
 
 func checkModal(
 	key string,
-	modal Modal,
+	modal Declaration,
 ) error {
 	err := check.Fields(
 		check.Field{Key: check.Member(key, "id"), Value: modal.ID},

@@ -6,8 +6,8 @@ import (
 )
 
 type FolderPorts struct {
-	Lister      folder.FolderLister
-	Writer      folder.FolderWriter
+	Lister      folder.Lister
+	Writer      folder.Writer
 	Ignore      folder.IgnoreSetter
 	Icons       folder.IconStore
 	Allocator   folder.PathAllocator

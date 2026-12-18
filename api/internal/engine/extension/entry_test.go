@@ -402,7 +402,7 @@ type storeAtomic struct{}
 
 func (storeAtomic) Atomically(
 	_ context.Context,
-	_ func(tx extensionstore.StoreTx[extension.Entry, string]) error,
+	_ func(tx extensionstore.Tx[extension.Entry, string]) error,
 ) error {
 	return nil
 }
@@ -481,28 +481,28 @@ var (
 	_ storage.BlobReader                                  = blobReader{}
 	_ storage.BlobWriter                                  = blobWriter{}
 	_ signal.Emitter                                      = emitter{}
-	_ signal.Signaler                                     = signaler{}
+	_ signal.Sender                                     = signaler{}
 	_ storage.EntryReader                                 = entryReader{}
 	_ storage.EntryWriter                                 = entryWriter{}
-	_ extensionfolder.FolderLister                        = folderLister{}
-	_ extensionfolder.FolderWriter                        = folderWriter{}
+	_ extensionfolder.Lister                        = folderLister{}
+	_ extensionfolder.Writer                        = folderWriter{}
 	_ extensionfolder.IconStore                           = iconStore{}
 	_ extensionfolder.IgnoreSetter                        = ignoreSetter{}
-	_ extensionoperation.OperationCancel                  = operationCancel{}
-	_ extensionoperation.OperationFinisher                = (*operationFinisher)(nil)
-	_ extensionoperation.OperationLease                   = operationLease{}
-	_ extensionoperation.OperationStarter                 = operationStarter{}
+	_ extensionoperation.Canceller                  = operationCancel{}
+	_ extensionoperation.Finisher                = (*operationFinisher)(nil)
+	_ extensionoperation.Lease                   = operationLease{}
+	_ extensionoperation.Starter                 = operationStarter{}
 	_ extensionfolder.PathAllocator                       = pathAllocator{}
 	_ extensionspace.SettingReader                        = settingReader{}
-	_ extensionspace.SpaceReader                          = spaceReader{}
-	_ extensionstore.Store[extension.Entry, string]       = store{}
-	_ extensionstore.StoreTx[extension.Entry, string]     = storeTx{}
-	_ extensionstore.StoreAtomic[extension.Entry, string] = storeAtomic{}
-	_ thread.ThreadCreator                                = threadCreator{}
-	_ thread.ThreadDeleter                                = threadDeleter{}
-	_ thread.ThreadMover                                  = threadMover{}
-	_ thread.ThreadPoster                                 = threadPoster{}
-	_ thread.ThreadReader                                 = threadReader{}
+	_ extensionspace.Reader                          = spaceReader{}
+	_ extensionstore.Keyed[extension.Entry, string]       = store{}
+	_ extensionstore.Tx[extension.Entry, string]     = storeTx{}
+	_ extensionstore.Atomic[extension.Entry, string] = storeAtomic{}
+	_ thread.Creator                                = threadCreator{}
+	_ thread.Deleter                                = threadDeleter{}
+	_ thread.Mover                                  = threadMover{}
+	_ thread.Poster                                 = threadPoster{}
+	_ thread.Reader                                 = threadReader{}
 )
 
 func TestRootAliasesAreIdenticalToModelTypes(t *testing.T) {

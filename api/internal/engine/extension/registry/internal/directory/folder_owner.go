@@ -15,7 +15,7 @@ type FolderOwner struct {
 	Remove  string
 }
 
-func (d *Directory) FolderOwners() (
+func (d *Declarations) FolderOwners() (
 	owners []FolderOwner,
 ) {
 	for _, id := range d.Installed() {

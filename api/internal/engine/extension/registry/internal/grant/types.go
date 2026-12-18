@@ -2,14 +2,15 @@ package grant
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/activation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/ask"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/entry"
 )
 
 type (
-	Capability = capability.Capability
-	Ask        = ask.Ask
+	Capability = capability.Permission
+	Ask        = ask.Request
 	Template   = ask.Template
 	Tool       = ask.Tool
 	Change     = ask.Change
@@ -19,6 +20,7 @@ type (
 	Basis      = entry.Basis
 	Decision   = entry.Decision
 	Unknown    = entry.Unknown
+	Turn       = activation.Turn
 )
 
 const (

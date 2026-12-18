@@ -5,31 +5,22 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing/internal/source"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
-type Installed interface {
-	Installed() []domain.ExtensionID
-}
-
-type Tools interface {
-	Tools(
-		id string,
-	) []tool.Definition
-}
-
 type ToolServers struct {
-	installed    Installed
-	declarations Declarations
-	grants       Grants
-	tools        Tools
+	installed    source.Installed
+	declarations source.Declarations
+	grants       source.Grants
+	tools        source.Tools
 }
 
 func NewToolServers(
-	installed Installed,
-	declarations Declarations,
-	grants Grants,
-	tools Tools,
+	installed source.Installed,
+	declarations source.Declarations,
+	grants source.Grants,
+	tools source.Tools,
 ) *ToolServers {
 	return &ToolServers{installed: installed, declarations: declarations, grants: grants, tools: tools}
 }

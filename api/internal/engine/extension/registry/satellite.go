@@ -30,5 +30,5 @@ func NewRecordList(
 func NewToolServers(
 	registry *Registry,
 ) *ToolServers {
-	return standing.NewToolServers(registry, registry, registry.grants, registry.tools)
+	return standing.NewToolServers(registry, registry.declarations, registry.grants, registry.tools)
 }

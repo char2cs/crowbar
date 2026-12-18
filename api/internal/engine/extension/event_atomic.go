@@ -8,14 +8,14 @@ import (
 )
 
 type eventAtomic struct {
-	base store.StoreAtomic[RevisionRecord, string]
+	base store.Atomic[RevisionRecord, string]
 }
 
 func (a eventAtomic) Atomically(
 	ctx context.Context,
 	fn func(native any) error,
 ) error {
-	err := a.base.Atomically(ctx, func(tx store.StoreTx[RevisionRecord, string]) error {
+	err := a.base.Atomically(ctx, func(tx store.Tx[RevisionRecord, string]) error {
 		return fn(tx.Native())
 	})
 	if err != nil {

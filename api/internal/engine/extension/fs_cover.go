@@ -16,7 +16,7 @@ const parentSegment = ".."
 
 type fsCover struct {
 	grants *registry.Grants
-	spaces extensionspace.SpaceReader
+	spaces extensionspace.Reader
 }
 
 func (c fsCover) CoversPath(

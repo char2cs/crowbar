@@ -1,0 +1,51 @@
+package standing_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
+)
+
+type fakeLister struct {
+	rows []*record.Record
+	err  error
+}
+
+func (f fakeLister) List(
+	_ context.Context,
+) (
+	[]*record.Record,
+	error,
+) {
+	return f.rows, f.err
+}
+
+func TestRecordListDereferencesTheStoredRecords(t *testing.T) {
+	tests := []struct {
+		name   string
+		lister fakeLister
+		want   []record.Record
+		err    error
+	}{
+		{"two records", fakeLister{rows: []*record.Record{{ID: "alpha"}, {ID: "beta"}}}, []record.Record{{ID: "alpha"}, {ID: "beta"}}, nil},
+		{"none", fakeLister{}, []record.Record{}, nil},
+		{"a failure", fakeLister{err: errRead}, nil, errRead},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := standing.NewRecordList(tt.lister).List(context.Background())
+
+			if tt.err != nil {
+				require.ErrorIs(t, err, tt.err)
+			} else {
+				require.NoError(t, err)
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

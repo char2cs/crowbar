@@ -11,11 +11,11 @@ import (
 )
 
 type FolderCover struct {
-	lister extensionfolder.FolderLister
+	lister extensionfolder.Lister
 }
 
 func NewFolderCover(
-	lister extensionfolder.FolderLister,
+	lister extensionfolder.Lister,
 ) *FolderCover {
 	return &FolderCover{lister: lister}
 }

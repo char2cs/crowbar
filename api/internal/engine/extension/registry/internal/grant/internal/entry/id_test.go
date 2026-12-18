@@ -20,7 +20,7 @@ func TestID(t *testing.T) {
 		name       string
 		item       entry.Grant
 		id         string
-		capability capability.Capability
+		capability capability.Permission
 	}{
 		{name: "flag", item: entry.Grant{Extension: gitID, Capability: capability.MCP}, id: "git:mcp", capability: capability.MCP},
 		{name: "process", item: entry.Grant{Extension: gitID, Capability: capability.Process("git")}, id: "git:process:git", capability: capability.Process("git")},

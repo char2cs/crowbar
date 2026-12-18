@@ -6,12 +6,12 @@ import (
 )
 
 type ThreadsPorts struct {
-	Lister    folder.FolderLister
-	Reader    thread.ThreadReader
-	Creator   thread.ThreadCreator
-	Poster    thread.ThreadPoster
-	Mover     thread.ThreadMover
-	Deleter   thread.ThreadDeleter
+	Lister    folder.Lister
+	Reader    thread.Reader
+	Creator   thread.Creator
+	Poster    thread.Poster
+	Mover     thread.Mover
+	Deleter   thread.Deleter
 	Call      WritesSource
 	Creations ThreadsCreations
 	Chain     ThreadsChain

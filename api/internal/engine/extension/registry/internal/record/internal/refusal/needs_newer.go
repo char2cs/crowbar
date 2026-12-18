@@ -2,15 +2,15 @@ package refusal
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
 const (
 	ExitNeedsNewer   = 13
-	NeedsNewerReason = "needs a newer Crowbar"
+	NeedsNewerReason = manifest.NeedsNewerReason
 )
 
-var ErrNeedsNewer = problem.New(problem.Unprocessable, NeedsNewerReason)
+var ErrNeedsNewer = manifest.ErrNeedsNewer
 
 type NeedsNewer struct {
 	ID domain.ExtensionID

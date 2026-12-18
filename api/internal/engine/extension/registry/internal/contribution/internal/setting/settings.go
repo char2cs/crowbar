@@ -6,8 +6,8 @@ import (
 
 func From(
 	declared manifest.Setting,
-) Setting {
-	return Setting{
+) Declaration {
+	return Declaration{
 		Key:         declared.Key,
 		Section:     declared.Section,
 		Title:       declared.Title,

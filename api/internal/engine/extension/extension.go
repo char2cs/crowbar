@@ -47,7 +47,7 @@ type Extension struct {
 	clock         wallClock
 	reporter      *pool.SlogReporter
 	logger        *slog.Logger
-	spaces        space.SpaceReader
+	spaces        space.Reader
 	ignores       ignoreClearer
 	stop          context.CancelFunc
 	stopped       chan struct{}

@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
-func (e *Enabled) DeclaresSubmit(
+func (e *Contributions) DeclaresSubmit(
 	_ context.Context,
 	extension domain.ExtensionID,
 	submit string,

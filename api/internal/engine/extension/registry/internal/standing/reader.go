@@ -5,59 +5,23 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing/internal/source"
 )
 
 const standingFailure = "registry: standing of %s: %w"
 
-type Held struct {
-	Name        string
-	Description string
-	On          bool
-	Approved    bool
-}
-
-type Records interface {
-	Find(
-		ctx context.Context,
-		id domain.ExtensionID,
-	) (
-		*record.Record,
-		error,
-	)
-}
-
-type Grants interface {
-	List(
-		ctx context.Context,
-		id domain.ExtensionID,
-	) (
-		[]grant.Grant,
-		error,
-	)
-}
-
-type Declarations interface {
-	Lookup(
-		id domain.ExtensionID,
-	) (
-		directory.Declaration,
-		bool,
-	)
-}
-
 type Reader struct {
-	records      Records
-	grants       Grants
-	declarations Declarations
+	records      source.Records
+	grants       source.Grants
+	declarations source.Declarations
 }
 
 func NewReader(
-	records Records,
-	grants Grants,
-	declarations Declarations,
+	records source.Records,
+	grants source.Grants,
+	declarations source.Declarations,
 ) *Reader {
 	return &Reader{records: records, grants: grants, declarations: declarations}
 }

@@ -14,8 +14,8 @@ import (
 const clearIgnoreFailure = "extension: clear ignore patterns of %s: %w"
 
 type ignoreClearer struct {
-	spaces space.SpaceReader
-	lister folder.FolderLister
+	spaces space.Reader
+	lister folder.Lister
 	ignore folder.IgnoreSetter
 }
 

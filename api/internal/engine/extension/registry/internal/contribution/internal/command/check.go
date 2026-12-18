@@ -13,7 +13,7 @@ const (
 )
 
 func Check(
-	commands []Command,
+	commands []Declaration,
 	targets open.Targets,
 ) error {
 	key := check.Member(check.KeyContrib, "commands")
@@ -28,7 +28,7 @@ func Check(
 func checkCommand(
 	targets open.Targets,
 	key string,
-	command Command,
+	command Declaration,
 ) error {
 	if err := check.Token(check.Member(key, "id"), command.ID); err != nil {
 		return err

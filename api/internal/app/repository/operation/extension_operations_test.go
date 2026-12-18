@@ -17,10 +17,10 @@ import (
 )
 
 var (
-	_ extensionoperation.OperationStarter  = (*operation.ExtensionOperations)(nil)
-	_ extensionoperation.OperationLease    = (*operation.ExtensionOperations)(nil)
-	_ extensionoperation.OperationCancel   = (*operation.ExtensionOperations)(nil)
-	_ extensionoperation.OperationFinisher = (*operation.ExtensionOperations)(nil)
+	_ extensionoperation.Starter  = (*operation.ExtensionOperations)(nil)
+	_ extensionoperation.Lease    = (*operation.ExtensionOperations)(nil)
+	_ extensionoperation.Canceller   = (*operation.ExtensionOperations)(nil)
+	_ extensionoperation.Finisher = (*operation.ExtensionOperations)(nil)
 )
 
 const gitExtension = domain.ExtensionID("git")

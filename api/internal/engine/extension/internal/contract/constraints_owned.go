@@ -14,7 +14,7 @@ const notOwned = "folder %s is not owned by %s"
 
 func ownedFolders(
 	ctx context.Context,
-	folders extensionfolder.FolderLister,
+	folders extensionfolder.Lister,
 	owner domain.ExtensionID,
 	spaceID string,
 ) (
@@ -30,7 +30,7 @@ func ownedFolders(
 
 func ownedFolder(
 	ctx context.Context,
-	folders extensionfolder.FolderLister,
+	folders extensionfolder.Lister,
 	owner domain.ExtensionID,
 	spaceID string,
 	id string,

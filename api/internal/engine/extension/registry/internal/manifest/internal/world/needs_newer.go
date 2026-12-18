@@ -4,7 +4,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-var ErrNeedsNewer = problem.New(problem.Unprocessable, "needs a newer Crowbar")
+const NeedsNewerReason = "needs a newer Crowbar"
+
+var ErrNeedsNewer = problem.New(problem.Unprocessable, NeedsNewerReason)
 
 type NeedsNewer struct {
 	Key    string

@@ -76,7 +76,7 @@ func (s *shelf) Delete(
 
 func (s *shelf) Atomically(
 	_ context.Context,
-	fn func(tx store.StoreTx[registry.Book, domain.ExtensionID]) error,
+	fn func(tx store.Tx[registry.Book, domain.ExtensionID]) error,
 ) error {
 	snapshot := maps.Clone(s.items)
 	if err := fn(shelfTx{shelf: s}); err != nil {

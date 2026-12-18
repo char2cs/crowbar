@@ -7,7 +7,7 @@ import (
 
 type Grant struct {
 	Extension  domain.ExtensionID
-	Capability capability.Capability
+	Capability capability.Permission
 	State      State
 	Basis      Basis
 	Decision   Decision

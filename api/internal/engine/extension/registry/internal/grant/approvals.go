@@ -10,12 +10,12 @@ import (
 
 type Approvals struct {
 	books  Books
-	atomic store.StoreAtomic[Book, domain.ExtensionID]
+	atomic store.Atomic[Book, domain.ExtensionID]
 }
 
 func New(
 	books Books,
-	atomic store.StoreAtomic[Book, domain.ExtensionID],
+	atomic store.Atomic[Book, domain.ExtensionID],
 ) *Approvals {
 	return &Approvals{books: books, atomic: atomic}
 }
@@ -25,7 +25,7 @@ func (a *Approvals) mutate(
 	extension domain.ExtensionID,
 	change func(book *Book) error,
 ) error {
-	return a.atomic.Atomically(ctx, func(tx store.StoreTx[Book, domain.ExtensionID]) error {
+	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domain.ExtensionID]) error {
 		book, err := tx.FindByKey(ctx, extension)
 		if err != nil {
 			return fmt.Errorf("grant: find %s: %w", extension, err)
@@ -68,7 +68,7 @@ func (a *Approvals) Remove(
 	ctx context.Context,
 	extension domain.ExtensionID,
 ) error {
-	return a.atomic.Atomically(ctx, func(tx store.StoreTx[Book, domain.ExtensionID]) error {
+	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domain.ExtensionID]) error {
 		if err := tx.Delete(ctx, extension); err != nil {
 			return fmt.Errorf("grant: remove %s: %w", extension, err)
 		}
@@ -80,7 +80,7 @@ func (a *Approvals) store(
 	ctx context.Context,
 	book Book,
 ) error {
-	return a.atomic.Atomically(ctx, func(tx store.StoreTx[Book, domain.ExtensionID]) error {
+	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domain.ExtensionID]) error {
 		if err := tx.Save(ctx, book); err != nil {
 			return fmt.Errorf("grant: register %s: %w", book.Extension, err)
 		}
@@ -113,14 +113,4 @@ func (a *Approvals) List(
 		return nil, nil
 	}
 	return book.Grants, nil
-}
-
-type Books interface {
-	FindByKey(
-		ctx context.Context,
-		id domain.ExtensionID,
-	) (
-		*Book,
-		error,
-	)
 }

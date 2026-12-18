@@ -10,8 +10,8 @@ import (
 )
 
 func TestDiff(t *testing.T) {
-	base := ask.Ask{
-		Capabilities: []capability.Capability{capability.MCP},
+	base := ask.Request{
+		Capabilities: []capability.Permission{capability.MCP},
 		Templates: map[string]ask.Template{
 			"git": {Program: "git", DenyArgs: []string{"-a", "-b"}, AllowConfig: []string{"x=1", "y=2"}, Env: []string{"A", "B"}},
 		},
@@ -19,14 +19,14 @@ func TestDiff(t *testing.T) {
 	}
 	tests := []struct {
 		name string
-		next ask.Ask
+		next ask.Request
 		want ask.Change
 	}{
 		{name: "identical", next: base, want: ask.Change{}},
 		{
 			name: "reordered lists are the same template",
-			next: ask.Ask{
-				Capabilities: []capability.Capability{capability.MCP},
+			next: ask.Request{
+				Capabilities: []capability.Permission{capability.MCP},
 				Templates: map[string]ask.Template{
 					"git": {Program: "git", DenyArgs: []string{"-b", "-a"}, AllowConfig: []string{"y=2", "x=1"}, Env: []string{"B", "A"}},
 				},
@@ -36,8 +36,8 @@ func TestDiff(t *testing.T) {
 		},
 		{
 			name: "everything new is reported sorted",
-			next: ask.Ask{
-				Capabilities: []capability.Capability{capability.Secret, capability.MCP, capability.Net("b.com"), capability.Net("a.com")},
+			next: ask.Request{
+				Capabilities: []capability.Permission{capability.Secret, capability.MCP, capability.Net("b.com"), capability.Net("a.com")},
 				Templates: map[string]ask.Template{
 					"git": base.Templates["git"],
 					"zed": {Program: "zed"},
@@ -46,14 +46,14 @@ func TestDiff(t *testing.T) {
 				Tools: append([]ask.Tool{{Name: "zz"}, {Name: "aa"}}, base.Tools...),
 			},
 			want: ask.Change{
-				Grants:    []capability.Capability{"net:a.com", "net:b.com", "secret"},
+				Grants:    []capability.Permission{"net:a.com", "net:b.com", "secret"},
 				Templates: []string{"gh", "zed"},
 				Tools:     []string{"aa", "zz"},
 			},
 		},
 		{
 			name: "removals are not changes",
-			next: ask.Ask{},
+			next: ask.Request{},
 			want: ask.Change{},
 		},
 	}

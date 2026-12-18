@@ -12,12 +12,6 @@ type Book struct {
 	Grants    []Grant
 }
 
-type Turn struct {
-	Extension domain.ExtensionID
-	Decision  Decision
-	Providers []string
-}
-
 func (b *Book) index(capability Capability) int {
 	return slices.IndexFunc(b.Grants, func(item Grant) bool {
 		return item.Capability == capability

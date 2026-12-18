@@ -72,7 +72,7 @@ type gormTransactions struct {
 
 func (g gormTransactions) Atomically(
 	ctx context.Context,
-	fn func(tx store.StoreTx[decoration.RevisionRecord, string]) error,
+	fn func(tx store.Tx[decoration.RevisionRecord, string]) error,
 ) error {
 	return g.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(g.tx(tx))
@@ -82,7 +82,7 @@ func (g gormTransactions) Atomically(
 func (g gormTransactions) tx(
 	db *gorm.DB,
 ) (
-	tx store.StoreTx[decoration.RevisionRecord, string],
+	tx store.Tx[decoration.RevisionRecord, string],
 ) {
 	if g.foreign {
 		return foreignTx{revisionTx{db: db}}

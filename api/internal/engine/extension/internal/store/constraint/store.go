@@ -8,11 +8,11 @@ import (
 
 type Store struct {
 	mu      sync.Mutex
-	records store.Store[Record, string]
+	records store.Keyed[Record, string]
 }
 
 func New(
-	records store.Store[Record, string],
+	records store.Keyed[Record, string],
 ) *Store {
 	return &Store{records: records}
 }

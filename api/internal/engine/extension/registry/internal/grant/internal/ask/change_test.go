@@ -16,7 +16,7 @@ func TestChangeEmpty(t *testing.T) {
 		empty  bool
 	}{
 		{name: "nothing", change: ask.Change{}, empty: true},
-		{name: "grant", change: ask.Change{Grants: []capability.Capability{capability.MCP}}},
+		{name: "grant", change: ask.Change{Grants: []capability.Permission{capability.MCP}}},
 		{name: "template", change: ask.Change{Templates: []string{"git"}}},
 		{name: "tool", change: ask.Change{Tools: []string{"status"}}},
 	}

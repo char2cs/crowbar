@@ -10,7 +10,7 @@ import (
 
 const slotNewThreadFooter = "new-thread.footer"
 
-func (e *Enabled) DeclaresFooter(
+func (e *Contributions) DeclaresFooter(
 	_ context.Context,
 	extension domain.ExtensionID,
 ) (
@@ -28,7 +28,7 @@ func declaresSlot(
 	return slices.Contains(entry.Contributions.Slots, slot)
 }
 
-func (e *Enabled) Footers(
+func (e *Contributions) Footers(
 	_ context.Context,
 ) (
 	footers []domain.ExtensionID,

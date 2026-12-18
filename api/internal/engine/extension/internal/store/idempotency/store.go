@@ -11,13 +11,13 @@ import (
 const Retention = 24 * time.Hour
 
 type Store struct {
-	records store.Store[Record, string]
+	records store.Keyed[Record, string]
 	clock   Clock
 	flights singleflight.Group
 }
 
 func New(
-	records store.Store[Record, string],
+	records store.Keyed[Record, string],
 	clock Clock,
 ) *Store {
 	return &Store{records: records, clock: clock}

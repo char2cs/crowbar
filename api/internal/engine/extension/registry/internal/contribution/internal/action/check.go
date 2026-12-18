@@ -34,7 +34,7 @@ func isCoreSpaceEntry(entry string) bool {
 }
 
 func Check(
-	actions []Action,
+	actions []Declaration,
 	declared []string,
 	targets open.Targets,
 ) error {
@@ -48,7 +48,7 @@ func Check(
 }
 
 func CheckClose(
-	actions []Action,
+	actions []Declaration,
 	declared []string,
 ) error {
 	key := check.Member(check.KeyContrib, "actions")
@@ -65,10 +65,10 @@ func CheckClose(
 }
 
 func checkAction(
-	actions []Action,
+	actions []Declaration,
 	targets open.Targets,
 	key string,
-	action Action,
+	action Declaration,
 ) error {
 	if err := check.Token(check.Member(key, "id"), action.ID); err != nil {
 		return err
@@ -90,7 +90,7 @@ func checkAction(
 
 func checkActionEnums(
 	key string,
-	action Action,
+	action Declaration,
 ) error {
 	if err := check.OneOf(check.Member(key, "surface"), action.Surface, surfaceRow, surfaceSpace, surfaceComposer); err != nil {
 		return err
@@ -103,7 +103,7 @@ func checkActionEnums(
 
 func checkActionParts(
 	key string,
-	action Action,
+	action Declaration,
 ) error {
 	if err := checkOrder(check.Member(key, "order"), action); err != nil {
 		return err
@@ -130,7 +130,7 @@ func checkActionParts(
 
 func checkOrder(
 	key string,
-	action Action,
+	action Declaration,
 ) error {
 	if action.Order == "" {
 		return nil
@@ -146,9 +146,9 @@ func checkOrder(
 }
 
 func checkParent(
-	actions []Action,
+	actions []Declaration,
 	key string,
-	action Action,
+	action Declaration,
 ) error {
 	if action.Parent == "" {
 		return nil
@@ -156,15 +156,15 @@ func checkParent(
 	if action.Placement != placementMenu {
 		return check.Reject(check.Member(key, "parent"), reasonHoverParent)
 	}
-	if slices.ContainsFunc(actions, func(candidate Action) bool { return isMenuRoot(candidate, action) }) {
+	if slices.ContainsFunc(actions, func(candidate Declaration) bool { return isMenuRoot(candidate, action) }) {
 		return nil
 	}
 	return check.Reject(check.Member(key, "parent"), reasonParentMenu)
 }
 
 func isMenuRoot(
-	candidate Action,
-	child Action,
+	candidate Declaration,
+	child Declaration,
 ) bool {
 	named := candidate.ID == child.Parent && candidate.Surface == child.Surface
 	return named && candidate.Placement == placementMenu && candidate.Parent == ""
@@ -173,7 +173,7 @@ func isMenuRoot(
 func checkOpens(
 	targets open.Targets,
 	key string,
-	action Action,
+	action Declaration,
 ) error {
 	if action.Opens == nil {
 		return nil

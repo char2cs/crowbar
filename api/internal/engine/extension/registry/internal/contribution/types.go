@@ -19,24 +19,24 @@ import (
 )
 
 type (
-	Action         = action.Action
+	Action         = action.Declaration
 	Confirm        = action.Confirm
 	DirectoryInput = action.DirectoryInput
 	AttachmentType = attachment.AttachmentType
 	BlockRenderer  = attachment.BlockRenderer
-	Command        = command.Command
+	Command        = command.Declaration
 	Folders        = folder.Folders
 	IconSource     = folder.IconSource
 	Event          = interop.Event
 	Function       = interop.Function
 	Interface      = interop.Interface
-	Modal          = modal.Modal
+	Modal          = modal.Declaration
 	Opens          = open.Opens
 	NewThreadOpen  = open.NewThreadOpen
 	IDETab         = page.IDETab
 	View           = page.View
 	Sidebar        = page.Sidebar
-	Setting        = setting.Setting
+	Setting        = setting.Declaration
 	Tool           = agent.Tool
 	Events         = trigger.Events
 	ScheduleEntry  = trigger.ScheduleEntry
@@ -45,7 +45,7 @@ type (
 	Offer          = read.Offer
 	Package        = read.Package
 	Reader         = read.Reader
-	Catalog        = catalog.Catalog
+	Catalog        = catalog.Collection
 	Snapshot       = catalog.Snapshot
 	Rejection      = check.Rejection
 )

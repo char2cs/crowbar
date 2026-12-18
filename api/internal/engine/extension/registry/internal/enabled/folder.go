@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
-func (e *Enabled) RenameAction(
+func (e *Contributions) RenameAction(
 	owner domain.ExtensionID,
 ) (
 	action string,
@@ -18,7 +18,7 @@ func (e *Enabled) RenameAction(
 	return action, found && action != ""
 }
 
-func (e *Enabled) IconAction(
+func (e *Contributions) IconAction(
 	owner domain.ExtensionID,
 ) (
 	action string,
@@ -29,7 +29,7 @@ func (e *Enabled) IconAction(
 	return action, found && action != ""
 }
 
-func (e *Enabled) RetryAction(
+func (e *Contributions) RetryAction(
 	owner domain.ExtensionID,
 ) (
 	action string,
@@ -46,7 +46,7 @@ func (e *Enabled) RetryAction(
 	return entry.Contributions.Actions[index].ID, true
 }
 
-func (e *Enabled) HeldAction(
+func (e *Contributions) HeldAction(
 	owner domain.ExtensionID,
 	action string,
 ) bool {

@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
-func (d *Directory) Template(
+func (d *Declarations) Template(
 	id domain.ExtensionID,
 	name string,
 ) (
@@ -29,7 +29,7 @@ func (d *Directory) Template(
 	}, true
 }
 
-func (d *Directory) OwnsPanel(
+func (d *Declarations) OwnsPanel(
 	id domain.ExtensionID,
 	panel string,
 ) bool {
@@ -54,7 +54,7 @@ func panelIDs(
 	return ids
 }
 
-func (d *Directory) EventSchema(
+func (d *Declarations) EventSchema(
 	id domain.ExtensionID,
 	name string,
 ) (
@@ -73,7 +73,7 @@ func (d *Directory) EventSchema(
 	return slices.Clone(events[index].Schema), true
 }
 
-func (d *Directory) Entry(
+func (d *Declarations) Entry(
 	id domain.ExtensionID,
 ) (
 	entry contribution.Entry,
@@ -86,21 +86,21 @@ func (d *Directory) Entry(
 	return held.Offer.Entry, true
 }
 
-func (d *Directory) Settings(
+func (d *Declarations) Settings(
 	id domain.ExtensionID,
 ) []contribution.Setting {
 	held, _ := d.Lookup(id)
 	return slices.Clone(held.Offer.Entry.Contributions.Settings)
 }
 
-func (d *Directory) Uses(
+func (d *Declarations) Uses(
 	id domain.ExtensionID,
 ) []string {
 	held, _ := d.Lookup(id)
 	return slices.Clone(held.Offer.Uses)
 }
 
-func (d *Directory) Display(
+func (d *Declarations) Display(
 	id domain.ExtensionID,
 ) (
 	name string,
@@ -110,7 +110,7 @@ func (d *Directory) Display(
 	return held.Offer.Entry.Name, held.Available
 }
 
-func (d *Directory) On(
+func (d *Declarations) On(
 	id domain.ExtensionID,
 ) bool {
 	held, declared := d.Lookup(id)

@@ -73,7 +73,7 @@ func declaredIDs(set Set) (ids []string) {
 
 func targets(set Set) open.Targets {
 	return open.Targets{
-		Modals:   idsOf(set.Modals, func(item modal.Modal) string { return item.ID }),
+		Modals:   idsOf(set.Modals, func(item modal.Declaration) string { return item.ID }),
 		IDETabs:  idsOf(set.IDETabs, func(item page.IDETab) string { return item.ID }),
 		Sidebars: idsOf(set.Sidebars, func(item page.Sidebar) string { return item.ID }),
 	}

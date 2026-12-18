@@ -5,8 +5,8 @@ import (
 )
 
 type Stores struct {
-	Idempotency store.Store[IdempotencyRecord, string]
-	Migration   store.Store[MigrationRecord, string]
-	Constraints store.Store[ConstraintRecord, string]
-	Revisions   store.StoreAtomic[RevisionRecord, string]
+	Idempotency store.Keyed[IdempotencyRecord, string]
+	Migration   store.Keyed[MigrationRecord, string]
+	Constraints store.Keyed[ConstraintRecord, string]
+	Revisions   store.Atomic[RevisionRecord, string]
 }

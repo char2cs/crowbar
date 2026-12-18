@@ -8,8 +8,8 @@ import (
 )
 
 func Diff(
-	previous Ask,
-	next Ask,
+	previous Request,
+	next Request,
 ) Change {
 	return Change{
 		Grants:    addedGrants(previous, next),
@@ -19,10 +19,10 @@ func Diff(
 }
 
 func addedGrants(
-	previous Ask,
-	next Ask,
+	previous Request,
+	next Request,
 ) (
-	added []capability.Capability,
+	added []capability.Permission,
 ) {
 	for _, wanted := range next.Wanted() {
 		if !slices.Contains(previous.Capabilities, wanted) {
@@ -33,8 +33,8 @@ func addedGrants(
 }
 
 func changedTemplates(
-	previous Ask,
-	next Ask,
+	previous Request,
+	next Request,
 ) (
 	changed []string,
 ) {
@@ -48,8 +48,8 @@ func changedTemplates(
 }
 
 func changedTools(
-	previous Ask,
-	next Ask,
+	previous Request,
+	next Request,
 ) (
 	changed []string,
 ) {

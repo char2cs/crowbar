@@ -131,7 +131,7 @@ func (m *memory[T, K]) Delete(
 
 func (m *memory[T, K]) Atomically(
 	_ context.Context,
-	fn func(tx extensionstore.StoreTx[T, K]) error,
+	fn func(tx extensionstore.Tx[T, K]) error,
 ) error {
 	return fn(memoryTx[T, K]{m})
 }
@@ -193,7 +193,7 @@ type gormTransactions struct {
 
 func (g gormTransactions) Atomically(
 	ctx context.Context,
-	fn func(tx extensionstore.StoreTx[extension.RevisionRecord, string]) error,
+	fn func(tx extensionstore.Tx[extension.RevisionRecord, string]) error,
 ) error {
 	return g.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(revisionTx{db: tx})

@@ -5,9 +5,9 @@ import (
 )
 
 type ThreadPorts struct {
-	Reader  thread.ThreadReader
-	Creator thread.ThreadCreator
-	Poster  thread.ThreadPoster
-	Mover   thread.ThreadMover
-	Deleter thread.ThreadDeleter
+	Reader  thread.Reader
+	Creator thread.Creator
+	Poster  thread.Poster
+	Mover   thread.Mover
+	Deleter thread.Deleter
 }

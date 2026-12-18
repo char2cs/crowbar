@@ -7,8 +7,8 @@ import (
 
 func From(
 	declared manifest.Action,
-) Action {
-	return Action{
+) Declaration {
+	return Declaration{
 		ID:        declared.ID,
 		Surface:   declared.Surface,
 		Placement: declared.Placement,

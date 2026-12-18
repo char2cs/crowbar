@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-func (e *Enabled) Subscribing() (
+func (e *Contributions) Subscribing() (
 	subscribing []domain.ExtensionID,
 ) {
 	for _, entry := range e.catalog.Snapshot().Entries {
@@ -17,7 +17,7 @@ func (e *Enabled) Subscribing() (
 	return subscribing
 }
 
-func (e *Enabled) Subscribes(
+func (e *Contributions) Subscribes(
 	_ context.Context,
 	id domain.ExtensionID,
 	name event.Name,

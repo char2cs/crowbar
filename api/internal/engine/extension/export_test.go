@@ -25,7 +25,7 @@ type PathCover interface {
 
 func NewPathCover(
 	grants *registry.Grants,
-	spaces space.SpaceReader,
+	spaces space.Reader,
 ) PathCover {
 	return fsCover{grants: grants, spaces: spaces}
 }
@@ -71,8 +71,8 @@ type IgnoreClearer interface {
 }
 
 func NewIgnoreClearer(
-	spaces space.SpaceReader,
-	lister folder.FolderLister,
+	spaces space.Reader,
+	lister folder.Lister,
 	ignore folder.IgnoreSetter,
 ) IgnoreClearer {
 	return ignoreClearer{spaces: spaces, lister: lister, ignore: ignore}

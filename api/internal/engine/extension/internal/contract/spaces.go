@@ -11,11 +11,11 @@ import (
 const spacesListFailure = "contract: list spaces: %w"
 
 type Spaces struct {
-	reader space.SpaceReader
+	reader space.Reader
 }
 
 func NewSpaces(
-	reader space.SpaceReader,
+	reader space.Reader,
 ) *Spaces {
 	return &Spaces{reader: reader}
 }

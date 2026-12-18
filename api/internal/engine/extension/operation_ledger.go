@@ -15,15 +15,15 @@ import (
 const operationFailed = "extension: end operation %s: %w"
 
 type operationLedger struct {
-	starter  extensionoperation.OperationStarter
-	finisher extensionoperation.OperationFinisher
+	starter  extensionoperation.Starter
+	finisher extensionoperation.Finisher
 	mu       sync.Mutex
 	active   map[string]domain.ExtensionID
 }
 
 func newOperationLedger(
-	starter extensionoperation.OperationStarter,
-	finisher extensionoperation.OperationFinisher,
+	starter extensionoperation.Starter,
+	finisher extensionoperation.Finisher,
 ) *operationLedger {
 	return &operationLedger{starter: starter, finisher: finisher, active: map[string]domain.ExtensionID{}}
 }

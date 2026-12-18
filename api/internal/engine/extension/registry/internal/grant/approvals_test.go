@@ -54,7 +54,7 @@ func (m *memory) FindByKey(
 
 func (m *memory) Atomically(
 	_ context.Context,
-	fn func(tx store.StoreTx[grant.Book, domain.ExtensionID]) error,
+	fn func(tx store.Tx[grant.Book, domain.ExtensionID]) error,
 ) error {
 	snapshot := maps.Clone(m.items)
 	if err := fn(memoryTx{memory: m}); err != nil {

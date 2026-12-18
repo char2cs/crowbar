@@ -6,8 +6,8 @@ import (
 
 func From(
 	declared manifest.Modal,
-) Modal {
-	return Modal{
+) Declaration {
+	return Declaration{
 		ID:     declared.ID,
 		Title:  declared.Title,
 		Entry:  declared.Entry,

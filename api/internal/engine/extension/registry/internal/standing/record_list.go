@@ -4,23 +4,15 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing/internal/source"
 )
 
-type Lister interface {
-	List(
-		ctx context.Context,
-	) (
-		[]*record.Record,
-		error,
-	)
-}
-
 type RecordList struct {
-	lister Lister
+	lister source.Lister
 }
 
 func NewRecordList(
-	lister Lister,
+	lister source.Lister,
 ) *RecordList {
 	return &RecordList{lister: lister}
 }

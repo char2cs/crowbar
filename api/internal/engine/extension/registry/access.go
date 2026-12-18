@@ -12,7 +12,7 @@ type Catalogue struct {
 }
 
 func (r *Registry) Catalogue() Catalogue {
-	return Catalogue{Revision: r.catalog.Snapshot().Revision, Interfaces: r.Provisions()}
+	return Catalogue{Revision: r.catalog.Snapshot().Revision, Interfaces: r.declarations.Provisions()}
 }
 
 func (r *Registry) Contributions() Snapshot {

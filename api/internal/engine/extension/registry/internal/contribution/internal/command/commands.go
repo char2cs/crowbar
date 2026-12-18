@@ -7,8 +7,8 @@ import (
 
 func From(
 	declared manifest.Command,
-) Command {
-	return Command{
+) Declaration {
+	return Declaration{
 		ID:         declared.ID,
 		Title:      declared.Title,
 		When:       declared.When,

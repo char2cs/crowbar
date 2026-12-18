@@ -297,10 +297,6 @@ func TestValidateInterop(t *testing.T) {
 	})
 }
 
-func TestInterfaceFile(t *testing.T) {
-	assert.Equal(t, "interfaces/hosting.json", manifest.InterfaceFile("crowbar:forge/hosting@1.0.0"))
-}
-
 func TestValidateLimits(t *testing.T) {
 	requireRejections(t, []rejection{
 		{name: "memory above maximum", old: `storage-version: 1

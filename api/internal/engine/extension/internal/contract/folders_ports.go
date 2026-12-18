@@ -7,14 +7,14 @@ import (
 )
 
 type FoldersPorts struct {
-	Lister      folder.FolderLister
-	Writer      folder.FolderWriter
+	Lister      folder.Lister
+	Writer      folder.Writer
 	Ignore      folder.IgnoreSetter
 	Icons       folder.IconStore
 	Allocator   folder.PathAllocator
-	Threads     thread.ThreadReader
-	Mover       thread.ThreadMover
-	Spaces      space.SpaceReader
+	Threads     thread.Reader
+	Mover       thread.Mover
+	Spaces      space.Reader
 	Paths       FoldersPaths
 	Allocations FoldersAllocations
 	Grants      FoldersGrants

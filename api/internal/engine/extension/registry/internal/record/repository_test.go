@@ -103,7 +103,7 @@ func (b *fakeBackend) Emit(
 
 func (b *fakeBackend) Atomically(
 	ctx context.Context,
-	fn func(tx store.StoreTx[record.Record, domain.ExtensionID]) error,
+	fn func(tx store.Tx[record.Record, domain.ExtensionID]) error,
 ) error {
 	rows := map[domain.ExtensionID]record.Record{}
 	for id, row := range b.rows {
@@ -423,7 +423,7 @@ type unreadableStore struct {
 
 func (s unreadableStore) Atomically(
 	_ context.Context,
-	fn func(tx store.StoreTx[record.Record, domain.ExtensionID]) error,
+	fn func(tx store.Tx[record.Record, domain.ExtensionID]) error,
 ) error {
 	return fn(unreadableTx(s))
 }

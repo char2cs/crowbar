@@ -17,19 +17,19 @@ import (
 type Set struct {
 	Folders         folder.Folders
 	Decorations     []string
-	Actions         []action.Action
+	Actions         []action.Declaration
 	Handlers        []string
 	Slots           []string
 	Constraints     []string
 	IDETabs         []page.IDETab
 	Views           []page.View
 	Sidebars        []page.Sidebar
-	Modals          []modal.Modal
+	Modals          []modal.Declaration
 	AttachmentTypes []attachment.AttachmentType
 	BlockRenderers  []attachment.BlockRenderer
-	Settings        []setting.Setting
+	Settings        []setting.Declaration
 	SettingsPage    string
-	Commands        []command.Command
+	Commands        []command.Declaration
 	Tools           []agent.Tool
 	Events          trigger.Events
 	Schedule        []trigger.ScheduleEntry

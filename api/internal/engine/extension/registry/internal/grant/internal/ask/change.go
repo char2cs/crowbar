@@ -3,7 +3,7 @@ package ask
 import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/capability"
 
 type Change struct {
-	Grants    []capability.Capability
+	Grants    []capability.Permission
 	Templates []string
 	Tools     []string
 }

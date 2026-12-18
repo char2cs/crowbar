@@ -12,11 +12,11 @@ import (
 
 type MigrationStore struct {
 	mu      sync.Mutex
-	records store.Store[MigrationRecord, string]
+	records store.Keyed[MigrationRecord, string]
 }
 
 func NewMigrationStore(
-	records store.Store[MigrationRecord, string],
+	records store.Keyed[MigrationRecord, string],
 ) *MigrationStore {
 	return &MigrationStore{records: records}
 }

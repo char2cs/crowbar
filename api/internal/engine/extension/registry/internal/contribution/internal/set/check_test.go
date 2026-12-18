@@ -1,0 +1,42 @@
+package set_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/modal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/set"
+)
+
+func TestCheck(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(*set.Set)
+		bad    bool
+	}{
+		{"valid", func(*set.Set) {}, false},
+		{"unknown folder reference", func(s *set.Set) { s.Folders = folder.Folders{Rename: "nothing"} }, true},
+		{"repeated modal", func(s *set.Set) {
+			item := modal.Declaration{ID: "m", Title: "M", Entry: "m.html", Size: "small"}
+			s.Modals = []modal.Declaration{item, item}
+		}, true},
+		{"unknown decoration", func(s *set.Set) { s.Decorations = []string{"row.nothing"} }, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			declared := set.From(gitManifest(t))
+			tt.change(&declared)
+
+			err := set.Check(declared)
+
+			if tt.bad {
+				require.ErrorIs(t, err, check.ErrRejected)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}

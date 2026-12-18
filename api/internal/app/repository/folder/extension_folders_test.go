@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	_ extensionfolder.FolderLister = (*folder.ExtensionFolders)(nil)
-	_ extensionfolder.FolderWriter = (*folder.ExtensionFolders)(nil)
+	_ extensionfolder.Lister = (*folder.ExtensionFolders)(nil)
+	_ extensionfolder.Writer = (*folder.ExtensionFolders)(nil)
 )
 
 const (
