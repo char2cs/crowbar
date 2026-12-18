@@ -7,12 +7,7 @@ import { gitRevision } from './git-revision'
 
 export default defineConfig({
   plugins: [
-    TanStackRouterVite({
-      target: 'react',
-      autoCodeSplitting: true,
-      routeTreeFileHeader: [],
-      disableLogging: true,
-    }),
+    TanStackRouterVite({ target: 'react', autoCodeSplitting: true }),
     react(),
     tailwindcss(),
   ],
