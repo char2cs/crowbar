@@ -17,25 +17,45 @@ beforeEach(() => {
   installHostHooks()
 })
 
+function hostsAddedThenRemoved(): number {
+  let calls = 0
+  const stop = hostSources().subscribeHosts(() => calls++)
+  useHostConfigStore.getState().addHost(host)
+  stop()
+  useHostConfigStore.getState().removeHost('h1')
+  return calls
+}
+
 describe('installHostHooks', () => {
-  it('lists the configured hosts and whether any remote was ever paired', () => {
-    expect([hostSources().hostIds(), hostSources().hasPairedRemote()]).toEqual([[], false])
-    useHostConfigStore.getState().addHost(host)
-    expect([hostSources().hostIds(), hostSources().hasPairedRemote()]).toEqual([['h1'], true])
-  })
-
-  it('reports the runtime status of a host once its runtime exists', () => {
-    expect(hostSources().statusOf('h1')).toBeUndefined()
-    getOrCreateHostRuntime('h1').getState().setStatus('down')
-    expect(hostSources().statusOf('h1')).toBe('down')
-  })
-
-  it('notifies subscribers when the configured hosts change, until they stop', () => {
-    let calls = 0
-    const stop = hostSources().subscribeHosts(() => calls++)
-    useHostConfigStore.getState().addHost(host)
-    stop()
-    useHostConfigStore.getState().removeHost('h1')
-    expect(calls).toBe(1)
+  it.each([
+    [
+      'lists no hosts and no paired remote before any is configured',
+      () => [hostSources().hostIds(), hostSources().hasPairedRemote()],
+      [[], false],
+    ],
+    [
+      'lists the configured hosts and that a remote was paired',
+      () => {
+        useHostConfigStore.getState().addHost(host)
+        return [hostSources().hostIds(), hostSources().hasPairedRemote()]
+      },
+      [['h1'], true],
+    ],
+    [
+      'reports no status before the host runtime exists',
+      () => hostSources().statusOf('h1'),
+      undefined,
+    ],
+    [
+      'reports the runtime status of a host once its runtime exists',
+      () => {
+        getOrCreateHostRuntime('h1').getState().setStatus('down')
+        return hostSources().statusOf('h1')
+      },
+      'down',
+    ],
+    ['notifies subscribers of host changes until they stop', hostsAddedThenRemoved, 1],
+  ])('%s', (_, observe, expected) => {
+    expect(observe()).toEqual(expected)
   })
 })
