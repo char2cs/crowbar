@@ -6,9 +6,9 @@ import (
 
 type HandlerHub interface {
 	Open(
-		c *conn.Connection,
+		c conn.Connection,
 	) (
-		DispatchSession,
+		Session,
 		error,
 	)
 }

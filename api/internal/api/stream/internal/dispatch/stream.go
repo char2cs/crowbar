@@ -12,14 +12,14 @@ import (
 
 func Serve(
 	ctx context.Context,
-	socket conn.ConnSocket,
+	socket conn.Socket,
 	hub HandlerHub,
 ) (
 	err error,
 ) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	c := conn.NewConnection(socket)
+	c := conn.New(socket)
 	defer c.Wait()
 	defer c.Close(conn.CloseGoingAway, "")
 	session, err := hub.Open(c)
@@ -35,9 +35,9 @@ func Serve(
 
 func readRequests(
 	ctx context.Context,
-	socket conn.ConnSocket,
-	c *conn.Connection,
-	session DispatchSession,
+	socket conn.Socket,
+	c conn.Connection,
+	session Session,
 ) (
 	err error,
 ) {
@@ -51,7 +51,7 @@ func readRequests(
 }
 
 func endRead(
-	c *conn.Connection,
+	c conn.Connection,
 	err error,
 ) (
 	ended error,

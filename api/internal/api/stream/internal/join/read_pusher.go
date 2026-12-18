@@ -2,7 +2,7 @@ package join
 
 import "github.com/char2cs/crowbar/api/internal/domain/event"
 
-type ReadPusher interface {
+type Pusher interface {
 	Push(
 		f event.Frame,
 	) (

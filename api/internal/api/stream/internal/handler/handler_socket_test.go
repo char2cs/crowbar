@@ -20,9 +20,9 @@ type closingHub struct {
 }
 
 func (h closingHub) Open(
-	c *conn.Connection,
+	c conn.Connection,
 ) (
-	dispatch.DispatchSession,
+	dispatch.Session,
 	error,
 ) {
 	c.Push(event.Ready("e1"))
@@ -56,7 +56,7 @@ func TestWsSocket_ClosesTheSocketWithTheCodeAndReason(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.DefaultKeepalive(), closingHub{tt.code, tt.reason}))
+			conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.Default(), closingHub{tt.code, tt.reason}))
 
 			err := readEnds(t, conn)
 

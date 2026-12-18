@@ -45,7 +45,7 @@ func sourceFromMultipart(
 ) {
 	id := c.Request.FormValue(formIDField)
 	if id == "" {
-		return attachmentSource{}, ErrAttachmentIDRequired
+		return attachmentSource{}, ErrIDRequired
 	}
 	file, header, err := c.Request.FormFile(formFileField)
 	if err != nil {
@@ -94,17 +94,17 @@ func openRegular(
 ) {
 	info, err := os.Stat(path)
 	if err != nil {
-		return nil, ErrAttachmentUnreadable
+		return nil, ErrUnreadable
 	}
 	if info.IsDir() {
-		return nil, ErrAttachmentIsDirectory
+		return nil, ErrIsDirectory
 	}
 	if info.Size() > maxAttachmentBytes {
-		return nil, ErrAttachmentTooLarge
+		return nil, ErrTooLarge
 	}
 	file, err = os.Open(filepath.Clean(path))
 	if err != nil {
-		return nil, ErrAttachmentUnreadable
+		return nil, ErrUnreadable
 	}
 	return file, nil
 }
@@ -120,7 +120,7 @@ func readBounded(
 		return nil, fmt.Errorf("thread attachments: read upload: %w", err)
 	}
 	if len(data) > maxAttachmentBytes {
-		return nil, ErrAttachmentTooLarge
+		return nil, ErrTooLarge
 	}
 	return data, nil
 }

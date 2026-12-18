@@ -12,7 +12,7 @@ import (
 
 func TestPresenceMember_JoiningTwiceCountsOnce(t *testing.T) {
 	rig := newPresenceRig()
-	member := presence.NewPresenceMember(rig.presence)
+	member := presence.NewMember(rig.presence)
 
 	require.NoError(t, member.Join(t.Context(), threadScope("th1")))
 	require.NoError(t, member.Join(t.Context(), threadScope("th1")))
@@ -22,8 +22,8 @@ func TestPresenceMember_JoiningTwiceCountsOnce(t *testing.T) {
 
 func TestPresenceMember_CloseReleasesEveryCountAfterAnAbnormalDisconnect(t *testing.T) {
 	rig := newPresenceRig()
-	member := presence.NewPresenceMember(rig.presence)
-	other := presence.NewPresenceMember(rig.presence)
+	member := presence.NewMember(rig.presence)
+	other := presence.NewMember(rig.presence)
 	require.NoError(t, member.Join(t.Context(), spaceOne()))
 	require.NoError(t, member.Join(t.Context(), threadScope("th1")))
 	require.NoError(t, member.Join(t.Context(), threadScope("th2")))
@@ -40,8 +40,8 @@ func TestPresenceMember_CloseReleasesEveryCountAfterAnAbnormalDisconnect(t *test
 
 func TestPresenceMember_LeaveIsOwnPerMember(t *testing.T) {
 	rig := newPresenceRig()
-	member := presence.NewPresenceMember(rig.presence)
-	stranger := presence.NewPresenceMember(rig.presence)
+	member := presence.NewMember(rig.presence)
+	stranger := presence.NewMember(rig.presence)
 	require.NoError(t, member.Join(t.Context(), spaceOne()))
 
 	stranger.Leave(t.Context(), spaceOne())
@@ -53,7 +53,7 @@ func TestPresenceMember_LeaveIsOwnPerMember(t *testing.T) {
 
 func TestPresenceMember_ClosedMemberRefusesToJoin(t *testing.T) {
 	rig := newPresenceRig()
-	member := presence.NewPresenceMember(rig.presence)
+	member := presence.NewMember(rig.presence)
 	member.Close(t.Context())
 
 	err := member.Join(t.Context(), spaceOne())
@@ -64,7 +64,7 @@ func TestPresenceMember_ClosedMemberRefusesToJoin(t *testing.T) {
 
 func TestPresenceMember_FailedJoinIsNotRemembered(t *testing.T) {
 	rig := newPresenceRig()
-	member := presence.NewPresenceMember(rig.presence)
+	member := presence.NewMember(rig.presence)
 	rig.emitter.err = assert.AnError
 	require.Error(t, member.Join(t.Context(), spaceOne()))
 	rig.emitter.err = nil

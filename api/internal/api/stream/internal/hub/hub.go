@@ -22,38 +22,62 @@ import (
 
 const hubSubscriber = "stream"
 
-var (
-	ErrHubClosed = problem.New(problem.Unavailable, "stream: shutting down")
-	ErrNoSource  = problem.New(problem.InvalidArgument, "stream: no source serves the scope")
+type failure string
+
+const (
+	ErrClosed   = failure("stream: shutting down")
+	ErrNoSource = failure("stream: no source serves the scope")
 )
 
-type Hub struct {
-	epoch     string
-	done      <-chan struct{}
-	admission *filter.ScopeAdmission
-	presence  *presence.Presence
-	sessions  *Sessions
-	read      *join.Read
-	reads     map[scope.ScopeKind]read.ReadReader
-	deltas    map[scope.ScopeKind]join.HubDeltas
-	chat      follow.FollowAttacher
+func (f failure) Error() (message string) {
+	return string(f)
 }
 
-func NewHub(
+func (f failure) Unwrap() (err error) {
+	return problem.New(f.code(), string(f))
+}
+
+func (f failure) code() (code problem.Code) {
+	switch f {
+	case ErrClosed:
+		return problem.Unavailable
+	case ErrNoSource:
+		return problem.InvalidArgument
+	}
+	return problem.Internal
+}
+
+type Hub interface {
+	Open(c conn.Connection) (session dispatch.Session, err error)
+}
+
+type streamHub struct {
+	epoch     string
+	done      <-chan struct{}
+	admission filter.Admission
+	presence  presence.Presence
+	sessions  Sessions
+	read      join.Read
+	reads     map[scope.Kind]read.Reader
+	deltas    map[scope.Kind]join.Deltas
+	chat      follow.Attacher
+}
+
+func New(
 	ctx context.Context,
-	bus join.HubBus,
-	head spaces.SourceSpacesHead,
-	admission *filter.ScopeAdmission,
-	members *presence.Presence,
-	sessions *Sessions,
-	reads map[scope.ScopeKind]read.ReadReader,
-	deltas map[scope.ScopeKind]join.HubDeltas,
-	chat follow.FollowAttacher,
+	bus join.Bus,
+	head spaces.Head,
+	admission filter.Admission,
+	members presence.Presence,
+	sessions Sessions,
+	reads map[scope.Kind]read.Reader,
+	deltas map[scope.Kind]join.Deltas,
+	chat follow.Attacher,
 ) (
-	hub *Hub,
+	opened Hub,
 	err error,
 ) {
-	hub = &Hub{
+	hub := &streamHub{
 		epoch:     uuid.NewString(),
 		done:      ctx.Done(),
 		admission: admission,
@@ -64,8 +88,8 @@ func NewHub(
 		deltas:    deltas,
 		chat:      chat,
 	}
-	if spaces, listed := hub.reads[scope.ScopeSpaces]; listed {
-		hub.reads[scope.ScopeSpaces] = presence.PresenceReader{Inner: spaces, Presence: members}
+	if spaces, listed := hub.reads[scope.Spaces]; listed {
+		hub.reads[scope.Spaces] = presence.NewReader(spaces, members)
 	}
 	if err := hub.subscribe(ctx, bus, head); err != nil {
 		return nil, err
@@ -73,15 +97,15 @@ func NewHub(
 	return hub, nil
 }
 
-func (h *Hub) Open(
-	c *conn.Connection,
+func (h *streamHub) Open(
+	c conn.Connection,
 ) (
-	session dispatch.DispatchSession,
+	session dispatch.Session,
 	err error,
 ) {
 	select {
 	case <-h.done:
-		return nil, ErrHubClosed
+		return nil, ErrClosed
 	default:
 	}
 	opened := newHubSession(h, c)
@@ -90,10 +114,10 @@ func (h *Hub) Open(
 	return opened, nil
 }
 
-func (h *Hub) subscribe(
+func (h *streamHub) subscribe(
 	ctx context.Context,
-	bus join.HubBus,
-	head spaces.SourceSpacesHead,
+	bus join.Bus,
+	head spaces.Head,
 ) (
 	err error,
 ) {
@@ -107,7 +131,7 @@ func (h *Hub) subscribe(
 	return nil
 }
 
-func (h *Hub) deliver(
+func (h *streamHub) deliver(
 	ctx context.Context,
 	fact event.Fact,
 ) (
@@ -119,12 +143,12 @@ func (h *Hub) deliver(
 	return nil
 }
 
-func (h *Hub) serves(
-	kind scope.ScopeKind,
+func (h *streamHub) serves(
+	kind scope.Kind,
 ) (
 	served bool,
 ) {
-	if kind == scope.ScopeChat {
+	if kind == scope.Chat {
 		return h.chat != nil
 	}
 	_, served = h.reads[kind]

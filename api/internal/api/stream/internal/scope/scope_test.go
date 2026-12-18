@@ -17,7 +17,7 @@ func TestParseScope_RefusesEveryOtherString(t *testing.T) {
 	}
 	for _, raw := range tests {
 		t.Run(raw, func(t *testing.T) {
-			_, err := scope.ParseScope(raw)
+			_, err := scope.Parse(raw)
 
 			require.Error(t, err)
 			assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))

@@ -7,25 +7,30 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 )
 
-type Refcount struct {
-	byKind map[scope.ScopeKind][]RefcountResource
+type Holder interface {
+	Hold(ctx context.Context, scope scope.Scope) (err error)
+	Release(ctx context.Context, scope scope.Scope)
+}
+
+type counter struct {
+	byKind map[scope.Kind][]Resource
 
 	mu       sync.Mutex
 	slots    map[refcountHeld]*refcountSlot
 	stopping map[refcountHeld]chan struct{}
 }
 
-func NewRefcount(
-	byKind map[scope.ScopeKind][]RefcountResource,
-) *Refcount {
-	return &Refcount{
+func New(
+	byKind map[scope.Kind][]Resource,
+) Holder {
+	return &counter{
 		byKind:   byKind,
 		slots:    map[refcountHeld]*refcountSlot{},
 		stopping: map[refcountHeld]chan struct{}{},
 	}
 }
 
-func (r *Refcount) Hold(
+func (r *counter) Hold(
 	ctx context.Context,
 	scope scope.Scope,
 ) (
@@ -41,16 +46,16 @@ func (r *Refcount) Hold(
 	return nil
 }
 
-func (r *Refcount) Release(
+func (r *counter) Release(
 	ctx context.Context,
 	scope scope.Scope,
 ) {
 	r.releaseEach(ctx, r.byKind[scope.Kind], scope.Key)
 }
 
-func (r *Refcount) releaseEach(
+func (r *counter) releaseEach(
 	ctx context.Context,
-	resources []RefcountResource,
+	resources []Resource,
 	key string,
 ) {
 	for _, res := range resources {
@@ -58,7 +63,7 @@ func (r *Refcount) releaseEach(
 	}
 }
 
-func (r *Refcount) holdOne(
+func (r *counter) holdOne(
 	ctx context.Context,
 	k refcountHeld,
 ) (
@@ -80,7 +85,7 @@ func (r *Refcount) holdOne(
 	return s.err
 }
 
-func (r *Refcount) join(
+func (r *counter) join(
 	k refcountHeld,
 ) (
 	s *refcountSlot,
@@ -98,7 +103,7 @@ func (r *Refcount) join(
 	return s, true, r.stopping[k]
 }
 
-func (r *Refcount) drop(
+func (r *counter) drop(
 	k refcountHeld,
 	s *refcountSlot,
 ) {
@@ -109,7 +114,7 @@ func (r *Refcount) drop(
 	}
 }
 
-func (r *Refcount) releaseOne(
+func (r *counter) releaseOne(
 	ctx context.Context,
 	k refcountHeld,
 ) {
@@ -121,7 +126,7 @@ func (r *Refcount) releaseOne(
 	r.settle(k, done)
 }
 
-func (r *Refcount) leave(
+func (r *counter) leave(
 	k refcountHeld,
 ) (
 	done chan struct{},
@@ -143,7 +148,7 @@ func (r *Refcount) leave(
 	return done, true
 }
 
-func (r *Refcount) settle(
+func (r *counter) settle(
 	k refcountHeld,
 	done chan struct{},
 ) {

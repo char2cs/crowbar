@@ -10,8 +10,8 @@ import (
 
 func dispatch(
 	ctx context.Context,
-	session DispatchSession,
-	c *conn.Connection,
+	session Session,
+	c conn.Connection,
 	req event.Request,
 ) {
 	switch req.Op {

@@ -7,17 +7,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/space"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-var _ join.HubDeltas = (*space.SpaceDeltas)(nil)
-
 func TestSpaceDeltas_FactsBecomeDeltas(t *testing.T) {
-	scope := scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}
+	scope := scope.Scope{Kind: scope.Space, Key: "s1"}
 	tests := []struct {
 		name string
 		fact event.Fact
@@ -35,7 +32,7 @@ func TestSpaceDeltas_FactsBecomeDeltas(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tree := &fakeSpaceTree{snapshot: spaceTree()}
-			got, err := space.NewSpaceDeltas(space.NewSourceSpace(tree, &fakeThreadInfos{}), tree).Deltas(t.Context(), scope, tt.fact)
+			got, err := space.NewDeltas(space.NewSource(tree, &fakeThreadInfos{}), tree).Deltas(t.Context(), scope, tt.fact)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, summaries(got))
@@ -50,7 +47,7 @@ type deltaSummary struct {
 }
 
 func summaries(
-	deltas []read.ReadDelta,
+	deltas []read.Delta,
 ) (
 	out []deltaSummary,
 ) {
@@ -63,8 +60,8 @@ func summaries(
 func TestSpaceDeltas_AnUnreadableTreeFails(t *testing.T) {
 	boom := errors.New("boom")
 	tree := &fakeSpaceTree{err: boom}
-	deltas := space.NewSpaceDeltas(space.NewSourceSpace(tree, &fakeThreadInfos{}), tree)
-	scope := scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}
+	deltas := space.NewDeltas(space.NewSource(tree, &fakeThreadInfos{}), tree)
+	scope := scope.Scope{Kind: scope.Space, Key: "s1"}
 	for _, name := range []event.Name{event.FolderChanged, event.ThreadCreated} {
 		t.Run(string(name), func(t *testing.T) {
 			_, err := deltas.Deltas(t.Context(), scope, event.Fact{Name: name, Target: "x"})

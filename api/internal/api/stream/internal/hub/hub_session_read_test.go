@@ -12,7 +12,7 @@ import (
 
 func TestHubSession_SubSendsTheSnapshotUnderTheScopeThenSyncs(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = read.ReadSnapshot{Frames: []event.Frame{entity("a"), entity("b")}, Unread: []string{"t1"}}
+	rig.reader.snap = read.Snapshot{Frames: []event.Frame{entity("a"), entity("b")}, Unread: []string{"t1"}}
 	client := rig.connect(t)
 
 	client.sub(t, "space:s1")

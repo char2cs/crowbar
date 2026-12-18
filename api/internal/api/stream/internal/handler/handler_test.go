@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,8 +12,6 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"context"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
@@ -30,7 +29,7 @@ func serveWire(
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.GET("/v1/stream", handler.NewHandler(hub, keep).Stream)
+	r.GET("/v1/stream", handler.New(hub, keep).Stream)
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 	return "ws" + strings.TrimPrefix(srv.URL, "http") + "/v1/stream"
@@ -75,14 +74,14 @@ const (
 type fakeHub struct {
 	err     error
 	opening []event.Frame
-	conn    chan *conn.Connection
+	conn    chan conn.Connection
 	session *fakeSession
 }
 
 func newFakeHub() *fakeHub {
 	return &fakeHub{
 		opening: []event.Frame{event.Ready("e1")},
-		conn:    make(chan *conn.Connection, 1),
+		conn:    make(chan conn.Connection, 1),
 		session: &fakeSession{
 			subs:  make(chan event.Request, 8),
 			unsub: make(chan string, 8),
@@ -92,9 +91,9 @@ func newFakeHub() *fakeHub {
 }
 
 func (h *fakeHub) Open(
-	c *conn.Connection,
+	c conn.Connection,
 ) (
-	dispatch.DispatchSession,
+	dispatch.Session,
 	error,
 ) {
 	if h.err != nil {
@@ -109,7 +108,7 @@ func (h *fakeHub) Open(
 }
 
 type fakeSession struct {
-	conn  *conn.Connection
+	conn  conn.Connection
 	subs  chan event.Request
 	unsub chan string
 	shut  chan struct{}
@@ -135,7 +134,7 @@ func (s *fakeSession) Close() {
 
 func TestHandler_ServesReadyThenASubscribedScope(t *testing.T) {
 	hub := newFakeHub()
-	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.DefaultKeepalive(), hub))
+	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.Default(), hub))
 
 	var ready event.Frame
 	require.NoError(t, conn.ReadJSON(&ready))
@@ -148,7 +147,7 @@ func TestHandler_ServesReadyThenASubscribedScope(t *testing.T) {
 }
 
 func TestHandler_NegotiatesPermessageDeflateWithAClientThatOffersIt(t *testing.T) {
-	conn, extensions := dial(t, websocket.Dialer{EnableCompression: true}, serveWire(t, keepalive.DefaultKeepalive(), newFakeHub()))
+	conn, extensions := dial(t, websocket.Dialer{EnableCompression: true}, serveWire(t, keepalive.Default(), newFakeHub()))
 
 	var ready event.Frame
 	require.NoError(t, conn.ReadJSON(&ready))
@@ -157,7 +156,7 @@ func TestHandler_NegotiatesPermessageDeflateWithAClientThatOffersIt(t *testing.T
 }
 
 func TestHandler_RefusesACrossOriginUpgrade(t *testing.T) {
-	url := serveWire(t, keepalive.DefaultKeepalive(), newFakeHub())
+	url := serveWire(t, keepalive.Default(), newFakeHub())
 
 	_, resp, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {"https://evil.example"}})
 
@@ -168,7 +167,7 @@ func TestHandler_RefusesACrossOriginUpgrade(t *testing.T) {
 }
 
 func TestHandler_AnOversizeMessageClosesTheSocket(t *testing.T) {
-	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.DefaultKeepalive(), newFakeHub()))
+	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.Default(), newFakeHub()))
 	require.NoError(t, conn.WriteJSON(event.Request{Op: event.OpSub, Scope: strings.Repeat("x", 2048)}))
 
 	err := readEnds(t, conn)
@@ -177,7 +176,7 @@ func TestHandler_AnOversizeMessageClosesTheSocket(t *testing.T) {
 }
 
 func TestHandler_ARequestThatIsNotJSONClosesWithUnsupportedData(t *testing.T) {
-	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.DefaultKeepalive(), newFakeHub()))
+	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.Default(), newFakeHub()))
 	require.NoError(t, conn.WriteMessage(websocket.TextMessage, []byte("not json")))
 
 	err := readEnds(t, conn)
@@ -186,7 +185,7 @@ func TestHandler_ARequestThatIsNotJSONClosesWithUnsupportedData(t *testing.T) {
 }
 
 func TestHandler_APeerThatNeverPongsIsClosed(t *testing.T) {
-	keep := keepalive.Keepalive{Ping: shortPing, Pong: shortPong, Write: controlWindow}
+	keep := keepalive.New(shortPing, shortPong, controlWindow)
 	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keep, newFakeHub()))
 	conn.SetPingHandler(func(string) error { return nil })
 
@@ -196,7 +195,7 @@ func TestHandler_APeerThatNeverPongsIsClosed(t *testing.T) {
 func TestHandler_ARefusedConnectionEndsTheSocket(t *testing.T) {
 	hub := newFakeHub()
 	hub.err = problem.ErrUnavailable
-	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.DefaultKeepalive(), hub))
+	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.Default(), hub))
 	require.NoError(t, conn.SetReadDeadline(time.Now().Add(controlWindow)))
 
 	require.Error(t, readEnds(t, conn))

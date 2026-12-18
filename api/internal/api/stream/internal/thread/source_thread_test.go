@@ -101,7 +101,7 @@ func attachThread(
 	err error,
 ) {
 	t.Helper()
-	err = thread.NewSourceThread(feeds, artifacts, fakeThreadReads{}).Attach(t.Context(), "t1", 0, func(f event.Frame) { got = append(got, f) })
+	err = thread.NewSource(feeds, artifacts, fakeThreadReads{}).Attach(t.Context(), "t1", 0, func(f event.Frame) { got = append(got, f) })
 	return got, err
 }
 
@@ -146,7 +146,7 @@ func TestSourceThread_AttachEmitsTheLiveStateBeforeTheRows(t *testing.T) {
 	feeds := &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "row", Row: &row}}}
 	var got []event.Frame
 
-	err := thread.NewSourceThread(feeds, fakeThreadArtifacts{}, fakeThreadReads{held: map[string]model.ThreadView{"t1": view}}).
+	err := thread.NewSource(feeds, fakeThreadArtifacts{}, fakeThreadReads{held: map[string]model.ThreadView{"t1": view}}).
 		Attach(t.Context(), "t1", 0, func(f event.Frame) { got = append(got, f) })
 
 	require.NoError(t, err)
@@ -159,7 +159,7 @@ func TestSourceThread_AttachOpensTheFeedFromTheCursorWithTheWindow(t *testing.T)
 	feeds := &fakeThreadFeeds{}
 	ctx := event.WithWindowBytes(t.Context(), 512)
 
-	err := thread.NewSourceThread(feeds, fakeThreadArtifacts{}, fakeThreadReads{}).Attach(ctx, "t1", 9, func(event.Frame) {})
+	err := thread.NewSource(feeds, fakeThreadArtifacts{}, fakeThreadReads{}).Attach(ctx, "t1", 9, func(event.Frame) {})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t1 since 9 bytes 512"}, feeds.opened)

@@ -14,17 +14,21 @@ import (
 
 const readLimit = 1024
 
-type Handler struct {
+type Handler interface {
+	Stream(c *gin.Context)
+}
+
+type socketHandler struct {
 	hub      dispatch.HandlerHub
 	keep     keepalive.Keepalive
 	upgrader websocket.Upgrader
 }
 
-func NewHandler(
+func New(
 	hub dispatch.HandlerHub,
 	keep keepalive.Keepalive,
-) *Handler {
-	return &Handler{
+) Handler {
+	return &socketHandler{
 		hub:  hub,
 		keep: keep,
 		upgrader: websocket.Upgrader{
@@ -47,7 +51,7 @@ func allowedOrigin(
 	return false
 }
 
-func (h *Handler) Stream(
+func (h *socketHandler) Stream(
 	c *gin.Context,
 ) {
 	socket, err := h.upgrader.Upgrade(c.Writer, c.Request, nil)
@@ -61,7 +65,7 @@ func (h *Handler) Stream(
 	}
 }
 
-func (h *Handler) serve(
+func (h *socketHandler) serve(
 	c *gin.Context,
 	socket *websocket.Conn,
 ) {
@@ -70,7 +74,7 @@ func (h *Handler) serve(
 	}
 	done := make(chan struct{})
 	stopped := h.keep.Pings(socket, done)
-	err := dispatch.Serve(c.Request.Context(), handlerSocket{Conn: socket, write: h.keep.Write}, h.hub)
+	err := dispatch.Serve(c.Request.Context(), handlerSocket{Conn: socket, write: h.keep.WriteTimeout()}, h.hub)
 	slog.DebugContext(c.Request.Context(), "stream: connection ended", "err", err)
 	close(done)
 	<-stopped

@@ -1,6 +1,7 @@
 package keepalive_test
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,8 +11,6 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/keepalive"
 )
@@ -42,16 +41,14 @@ func (f *fakePinger) WriteControl(
 
 var errPeerGone = errors.New("peer gone")
 
-func TestDefaultKeepAlive_IsThirtySecondPingsAndSixtySecondPongs(t *testing.T) {
-	keep := keepalive.DefaultKeepalive()
+func TestDefaultKeepAlive_WritesWithinTenSeconds(t *testing.T) {
+	keep := keepalive.Default()
 
-	assert.Equal(t, 30*time.Second, keep.Ping)
-	assert.Equal(t, 60*time.Second, keep.Pong)
-	assert.Equal(t, 10*time.Second, keep.Write)
+	assert.Equal(t, 10*time.Second, keep.WriteTimeout())
 }
 
 func TestKeepAlive_PingsUntilDone(t *testing.T) {
-	keep := keepalive.Keepalive{Ping: shortPing, Pong: shortPong, Write: controlWindow}
+	keep := keepalive.New(shortPing, shortPong, controlWindow)
 	pinger := &fakePinger{pings: make(chan struct{}, 1)}
 	done := make(chan struct{})
 
@@ -65,7 +62,7 @@ func TestKeepAlive_PingsUntilDone(t *testing.T) {
 }
 
 func TestKeepAlive_StopsWhenAPingCannotBeWritten(t *testing.T) {
-	keep := keepalive.Keepalive{Ping: shortPing, Pong: shortPong, Write: controlWindow}
+	keep := keepalive.New(shortPing, shortPong, controlWindow)
 	pinger := &fakePinger{err: errPeerGone}
 
 	stopped := keep.Pings(pinger, make(chan struct{}))
@@ -129,7 +126,7 @@ func keptAlive(
 }
 
 func TestKeepAlive_APeerThatPongsStaysAndIsPinged(t *testing.T) {
-	conn, readEnded := keptAlive(t, keepalive.Keepalive{Ping: shortPing, Pong: shortPong, Write: controlWindow})
+	conn, readEnded := keptAlive(t, keepalive.New(shortPing, shortPong, controlWindow))
 	pings := make(chan struct{}, 64)
 	conn.SetPingHandler(func(data string) error {
 		pings <- struct{}{}
@@ -147,7 +144,7 @@ func TestKeepAlive_APeerThatPongsStaysAndIsPinged(t *testing.T) {
 }
 
 func TestKeepAlive_APeerThatNeverPongsIsCut(t *testing.T) {
-	conn, readEnded := keptAlive(t, keepalive.Keepalive{Ping: shortPing, Pong: shortPong, Write: controlWindow})
+	conn, readEnded := keptAlive(t, keepalive.New(shortPing, shortPong, controlWindow))
 	conn.SetPingHandler(func(string) error { return nil })
 	go readUntilError(conn)
 

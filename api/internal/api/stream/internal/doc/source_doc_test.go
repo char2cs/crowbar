@@ -25,23 +25,23 @@ func (f fakeDocAdmitter) Admit(
 }
 
 func TestSourceDoc_AdmitsTheHostDocument(t *testing.T) {
-	src := doc.NewSourceDoc(fakeDocAdmitter{allowed: "/h/notes.md"})
+	src := doc.New(fakeDocAdmitter{allowed: "/h/notes.md"})
 
-	err := src.Admit(t.Context(), scope.Scope{Kind: scope.ScopeDoc, Key: "/h/notes.md"})
+	err := src.Admit(t.Context(), scope.Scope{Kind: scope.Doc, Key: "/h/notes.md"})
 
 	require.NoError(t, err)
 }
 
 func TestSourceDoc_RefusesAnyOtherPath(t *testing.T) {
-	src := doc.NewSourceDoc(fakeDocAdmitter{allowed: "/h/notes.md"})
+	src := doc.New(fakeDocAdmitter{allowed: "/h/notes.md"})
 
-	err := src.Admit(t.Context(), scope.Scope{Kind: scope.ScopeDoc, Key: "/h/other.md"})
+	err := src.Admit(t.Context(), scope.Scope{Kind: scope.Doc, Key: "/h/other.md"})
 
 	assert.Equal(t, problem.Forbidden, problem.CodeOf(err))
 }
 
 func TestSourceDoc_ReadSnapshotsNothing(t *testing.T) {
-	snap, err := doc.NewSourceDoc(fakeDocAdmitter{}).Read(t.Context(), "/h/notes.md")
+	snap, err := doc.New(fakeDocAdmitter{}).Read(t.Context(), "/h/notes.md")
 
 	require.NoError(t, err)
 	assert.Empty(t, snap.Frames)

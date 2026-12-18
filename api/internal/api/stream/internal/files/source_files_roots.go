@@ -2,7 +2,7 @@ package files
 
 import "context"
 
-type SourceFilesRoots interface {
+type Roots interface {
 	Root(
 		ctx context.Context,
 		key string,

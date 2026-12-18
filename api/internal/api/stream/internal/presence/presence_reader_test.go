@@ -14,7 +14,7 @@ import (
 )
 
 type fakeInner struct {
-	snap read.ReadSnapshot
+	snap read.Snapshot
 	err  error
 }
 
@@ -22,7 +22,7 @@ func (f fakeInner) Read(
 	_ context.Context,
 	_ string,
 ) (
-	read.ReadSnapshot,
+	read.Snapshot,
 	error,
 ) {
 	return f.snap, f.err
@@ -36,8 +36,8 @@ func TestPresenceReader_Read(t *testing.T) {
 		want    []string
 		wantErr error
 	}{
-		{"the snapshot carries the viewers of every chat", fakeInner{snap: read.ReadSnapshot{Frames: []event.Frame{{Kind: "entity", ID: "s1"}}}}, []string{"t1", "t2"}, []string{"entity", "presence", "presence"}, nil},
-		{"no viewers adds no rows", fakeInner{snap: read.ReadSnapshot{Frames: []event.Frame{{Kind: "entity", ID: "s1"}}}}, nil, []string{"entity"}, nil},
+		{"the snapshot carries the viewers of every chat", fakeInner{snap: read.Snapshot{Frames: []event.Frame{{Kind: "entity", ID: "s1"}}}}, []string{"t1", "t2"}, []string{"entity", "presence", "presence"}, nil},
+		{"no viewers adds no rows", fakeInner{snap: read.Snapshot{Frames: []event.Frame{{Kind: "entity", ID: "s1"}}}}, nil, []string{"entity"}, nil},
 		{"a failed read sends no rows", fakeInner{err: problem.ErrNotFound}, []string{"t1"}, nil, problem.ErrNotFound},
 	}
 	for _, tt := range tests {
@@ -46,7 +46,7 @@ func TestPresenceReader_Read(t *testing.T) {
 			for _, chat := range tt.chats {
 				require.NoError(t, rig.presence.Join(t.Context(), threadScope(chat)))
 			}
-			reader := presence.PresenceReader{Inner: tt.inner, Presence: rig.presence}
+			reader := presence.NewReader(tt.inner, rig.presence)
 
 			snap, err := reader.Read(t.Context(), "spaces")
 

@@ -11,39 +11,45 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-const SpaceEntityKind = "space"
+const EntityKind = "space"
 
-type SourceSpaces struct {
-	spaces SourceSpacesLister
-	head   SourceSpacesHead
+type Source interface {
+	read.Reader
+	Upserted(held space.Space) (delta read.Delta, err error)
+	Removed(id string) (delta read.Delta)
 }
 
-func NewSourceSpaces(
-	spaces SourceSpacesLister,
-	head SourceSpacesHead,
-) *SourceSpaces {
-	return &SourceSpaces{spaces: spaces, head: head}
+type source struct {
+	spaces Lister
+	head   Head
 }
 
-func (s *SourceSpaces) Read(
+func NewSource(
+	spaces Lister,
+	head Head,
+) Source {
+	return &source{spaces: spaces, head: head}
+}
+
+func (s *source) Read(
 	ctx context.Context,
 	_ string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
 	cursor, err := s.head.Head(ctx)
 	if err != nil {
-		return read.ReadSnapshot{}, fmt.Errorf("stream: spaces head: %w", err)
+		return read.Snapshot{}, fmt.Errorf("stream: spaces head: %w", err)
 	}
 	listed, err := s.spaces.List(ctx)
 	if err != nil {
-		return read.ReadSnapshot{}, fmt.Errorf("stream: list spaces: %w", err)
+		return read.Snapshot{}, fmt.Errorf("stream: list spaces: %w", err)
 	}
 	for _, view := range model.SpaceViewsOf(listed) {
 		frame, err := spaceFrame(view)
 		if err != nil {
-			return read.ReadSnapshot{}, err
+			return read.Snapshot{}, err
 		}
 		snap.Frames = append(snap.Frames, frame)
 	}
@@ -51,25 +57,25 @@ func (s *SourceSpaces) Read(
 	return snap, nil
 }
 
-func (s *SourceSpaces) Upserted(
+func (s *source) Upserted(
 	held space.Space,
 ) (
-	delta read.ReadDelta,
+	delta read.Delta,
 	err error,
 ) {
 	frame, err := spaceFrame(model.SpaceViewOf(held))
 	if err != nil {
-		return read.ReadDelta{}, err
+		return read.Delta{}, err
 	}
-	return read.ReadDelta{Frame: frame}, nil
+	return read.Delta{Frame: frame}, nil
 }
 
-func (s *SourceSpaces) Removed(
+func (s *source) Removed(
 	id string,
 ) (
-	delta read.ReadDelta,
+	delta read.Delta,
 ) {
-	return read.ReadDelta{Frame: event.Frame{T: event.FrameEntity, Kind: SpaceEntityKind, ID: id, Gone: true}}
+	return read.Delta{Frame: event.Frame{T: event.FrameEntity, Kind: EntityKind, ID: id, Gone: true}}
 }
 
 func spaceFrame(
@@ -82,5 +88,5 @@ func spaceFrame(
 	if err != nil {
 		return event.Frame{}, fmt.Errorf("stream: encode space %s: %w", view.ID, err)
 	}
-	return event.Frame{T: event.FrameEntity, Kind: SpaceEntityKind, ID: view.ID, Data: data}, nil
+	return event.Frame{T: event.FrameEntity, Kind: EntityKind, ID: view.ID, Data: data}, nil
 }

@@ -11,106 +11,115 @@ import (
 )
 
 const (
-	SpaceThreadKind = "thread"
+	ThreadKind = "thread"
 
 	folderSource = "folder"
 	threadSource = "agents"
 )
 
-type SourceSpace struct {
-	tree    SourceSpaceTree
-	threads SourceSpaceThreads
+type Source interface {
+	read.Reader
+	FolderUpserted(seq int64, view model.FolderView) (delta read.Delta, err error)
+	FolderRemoved(seq int64, id string) (delta read.Delta)
+	ThreadPlaced(ctx context.Context, seq int64, view model.TreeThreadView) (delta read.Delta, err error)
+	ThreadRemoved(seq int64, id string) (delta read.Delta)
+	Signalled(fact event.Fact) (delta read.Delta)
 }
 
-func NewSourceSpace(
-	tree SourceSpaceTree,
-	threads SourceSpaceThreads,
-) *SourceSpace {
-	return &SourceSpace{tree: tree, threads: threads}
+type source struct {
+	tree    Tree
+	threads Threads
 }
 
-func (s *SourceSpace) Read(
+func NewSource(
+	tree Tree,
+	threads Threads,
+) Source {
+	return &source{tree: tree, threads: threads}
+}
+
+func (s *source) Read(
 	ctx context.Context,
 	space string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
 	snapshot, err := s.tree.Tree(ctx, space)
 	if err != nil {
-		return read.ReadSnapshot{}, fmt.Errorf("stream: space %s tree: %w", space, err)
+		return read.Snapshot{}, fmt.Errorf("stream: space %s tree: %w", space, err)
 	}
 	for _, view := range snapshot.Tree.Folders {
 		frame, err := EntityFrame(string(event.KindFolder), view.ID, view)
 		if err != nil {
-			return read.ReadSnapshot{}, err
+			return read.Snapshot{}, err
 		}
 		snap.Frames = append(snap.Frames, frame)
 	}
 	for _, view := range snapshot.Tree.Threads {
 		frame, err := s.threadFrame(ctx, view)
 		if err != nil {
-			return read.ReadSnapshot{}, err
+			return read.Snapshot{}, err
 		}
 		snap.Frames = append(snap.Frames, frame)
 	}
-	snap.Cursor = read.ReadCursor{folderSource: snapshot.Offsets.Folders, threadSource: snapshot.Offsets.Threads}
+	snap.Cursor = read.Cursor{folderSource: snapshot.Offsets.Folders, threadSource: snapshot.Offsets.Threads}
 	return snap, nil
 }
 
-func (s *SourceSpace) FolderUpserted(
+func (s *source) FolderUpserted(
 	seq int64,
 	view model.FolderView,
 ) (
-	delta read.ReadDelta,
+	delta read.Delta,
 	err error,
 ) {
 	frame, err := EntityFrame(string(event.KindFolder), view.ID, view)
 	if err != nil {
-		return read.ReadDelta{}, err
+		return read.Delta{}, err
 	}
-	return read.ReadDelta{Source: folderSource, Seq: seq, Frame: frame}, nil
+	return read.Delta{Source: folderSource, Seq: seq, Frame: frame}, nil
 }
 
-func (s *SourceSpace) FolderRemoved(
+func (s *source) FolderRemoved(
 	seq int64,
 	id string,
 ) (
-	delta read.ReadDelta,
+	delta read.Delta,
 ) {
-	return read.ReadDelta{Source: folderSource, Seq: seq, Frame: goneFrame(string(event.KindFolder), id)}
+	return read.Delta{Source: folderSource, Seq: seq, Frame: goneFrame(string(event.KindFolder), id)}
 }
 
-func (s *SourceSpace) ThreadPlaced(
+func (s *source) ThreadPlaced(
 	ctx context.Context,
 	seq int64,
 	view model.TreeThreadView,
 ) (
-	delta read.ReadDelta,
+	delta read.Delta,
 	err error,
 ) {
 	frame, err := s.threadFrame(ctx, view)
 	if err != nil {
-		return read.ReadDelta{}, err
+		return read.Delta{}, err
 	}
-	return read.ReadDelta{Source: threadSource, Seq: seq, Frame: frame}, nil
+	return read.Delta{Source: threadSource, Seq: seq, Frame: frame}, nil
 }
 
-func (s *SourceSpace) ThreadRemoved(
+func (s *source) ThreadRemoved(
 	seq int64,
 	id string,
 ) (
-	delta read.ReadDelta,
+	delta read.Delta,
 ) {
-	return read.ReadDelta{Source: threadSource, Seq: seq, Frame: goneFrame(SpaceThreadKind, id)}
+	return read.Delta{Source: threadSource, Seq: seq, Frame: goneFrame(ThreadKind, id)}
 }
 
-func (s *SourceSpace) Signalled(
+func (s *source) Signalled(
 	fact event.Fact,
 ) (
-	delta read.ReadDelta,
+	delta read.Delta,
 ) {
-	return read.ReadDelta{Frame: event.Frame{
+	return read.Delta{Frame: event.Frame{
 		T:    event.FrameSignal,
 		Kind: string(fact.Name),
 		ID:   fact.Target,

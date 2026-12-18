@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 )
 
-type SourceSpaceTree interface {
+type Tree interface {
 	Tree(
 		ctx context.Context,
 		space string,

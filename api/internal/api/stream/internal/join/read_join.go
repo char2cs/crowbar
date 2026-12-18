@@ -8,26 +8,31 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type ReadJoin struct {
+type Join interface {
+	Offer(d read.Delta) (accepted bool)
+	Complete(snap read.Snapshot) (completed bool)
+}
+
+type joined struct {
 	scope string
-	out   ReadPusher
+	out   Pusher
 
 	mu     sync.Mutex
-	held   []read.ReadDelta
-	cursor read.ReadCursor
+	held   []read.Delta
+	cursor read.Cursor
 	open   bool
 	failed bool
 }
 
-func NewReadJoin(
+func NewJoin(
 	scope scope.Scope,
-	out ReadPusher,
-) *ReadJoin {
-	return &ReadJoin{scope: scope.String(), out: out}
+	out Pusher,
+) Join {
+	return &joined{scope: scope.String(), out: out}
 }
 
-func (j *ReadJoin) Offer(
-	d read.ReadDelta,
+func (j *joined) Offer(
+	d read.Delta,
 ) (
 	accepted bool,
 ) {
@@ -47,8 +52,8 @@ func (j *ReadJoin) Offer(
 	return true
 }
 
-func (j *ReadJoin) Complete(
-	snap read.ReadSnapshot,
+func (j *joined) Complete(
+	snap read.Snapshot,
 ) (
 	completed bool,
 ) {
@@ -73,8 +78,8 @@ func (j *ReadJoin) Complete(
 	return true
 }
 
-func (j *ReadJoin) send(
-	snap read.ReadSnapshot,
+func (j *joined) send(
+	snap read.Snapshot,
 ) (
 	sent bool,
 ) {
@@ -87,8 +92,8 @@ func (j *ReadJoin) send(
 	return j.out.Push(event.Synced(j.scope, snap.Unread...))
 }
 
-func (j *ReadJoin) forward(
-	d read.ReadDelta,
+func (j *joined) forward(
+	d read.Delta,
 ) (
 	accepted bool,
 ) {
@@ -100,7 +105,7 @@ func (j *ReadJoin) forward(
 	return j.out.PushLive(f)
 }
 
-func (j *ReadJoin) fail() {
+func (j *joined) fail() {
 	j.failed = true
 	j.held = nil
 }

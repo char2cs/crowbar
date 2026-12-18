@@ -7,22 +7,23 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/emitter"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type Viewers struct {
-	runs    ViewersRuns
-	emitter emitter.PresenceEmitter
+type viewers struct {
+	runs    Runs
+	emitter emitter.Presence
 }
 
-func NewViewers(
-	runs ViewersRuns,
-	emitter emitter.PresenceEmitter,
-) *Viewers {
-	return &Viewers{runs: runs, emitter: emitter}
+func New(
+	runs Runs,
+	emitter emitter.Presence,
+) refcount.Resource {
+	return &viewers{runs: runs, emitter: emitter}
 }
 
-func (v *Viewers) Start(
+func (v *viewers) Start(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -36,7 +37,7 @@ func (v *Viewers) Start(
 	return nil
 }
 
-func (v *Viewers) Stop(
+func (v *viewers) Stop(
 	ctx context.Context,
 	threadID string,
 ) {

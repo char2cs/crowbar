@@ -4,12 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
@@ -34,14 +33,14 @@ func (f fakeSpaces) List(
 }
 
 type fakeHead struct {
-	cursor read.ReadCursor
+	cursor read.Cursor
 	err    error
 }
 
 func (f fakeHead) Head(
 	context.Context,
 ) (
-	cursor read.ReadCursor,
+	cursor read.Cursor,
 	err error,
 ) {
 	return f.cursor, f.err
@@ -82,21 +81,6 @@ func (p *recordingPusher) PushLive(
 	return true
 }
 
-func (p *recordingPusher) ids() (ids []string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
-		ids = append(ids, f.T+":"+f.ID)
-	}
-	return ids
-}
-
-func entity(
-	id string,
-) event.Frame {
-	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
-}
-
 func wantedIDs(
 	frames []event.Frame,
 ) (
@@ -109,18 +93,18 @@ func wantedIDs(
 }
 
 func TestSourceSpaces_ReadSnapshotsEverySpaceWithTheCursor(t *testing.T) {
-	src := spaces.NewSourceSpaces(
+	src := spaces.NewSource(
 		fakeSpaces{listed: []space.Space{
 			{ID: "b", Name: "Beta", Root: "/r/b", Order: 2, Icon: space.Icon{Emoji: "x"}},
 			{ID: "a", Name: "Alpha", Root: "/r/a", Order: 1, Icon: space.Icon{HasImage: true, ImageVersion: 3}},
 		}},
-		fakeHead{cursor: read.ReadCursor{"outbox": 7}},
+		fakeHead{cursor: read.Cursor{"outbox": 7}},
 	)
 
 	snap, err := src.Read(t.Context(), "")
 
 	require.NoError(t, err)
-	assert.Equal(t, read.ReadCursor{"outbox": 7}, snap.Cursor)
+	assert.Equal(t, read.Cursor{"outbox": 7}, snap.Cursor)
 	require.Len(t, snap.Frames, 2)
 	assert.Equal(t, []string{"entity:a", "entity:b"}, wantedIDs(snap.Frames))
 	assert.JSONEq(
@@ -128,7 +112,7 @@ func TestSourceSpaces_ReadSnapshotsEverySpaceWithTheCursor(t *testing.T) {
 		`{"id":"a","name":"Alpha","root":"/r/a","order":1,"avatarUrl":"/v1/spaces/a/icon?v=3"}`,
 		string(snap.Frames[0].Data),
 	)
-	assert.Equal(t, spaces.SpaceEntityKind, snap.Frames[0].Kind)
+	assert.Equal(t, spaces.EntityKind, snap.Frames[0].Kind)
 }
 
 func TestSourceSpaces_ReadFailures(t *testing.T) {
@@ -143,7 +127,7 @@ func TestSourceSpaces_ReadFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := spaces.NewSourceSpaces(tt.spaces, tt.head).Read(t.Context(), "")
+			_, err := spaces.NewSource(tt.spaces, tt.head).Read(t.Context(), "")
 
 			require.ErrorIs(t, err, boom)
 		})
@@ -151,7 +135,7 @@ func TestSourceSpaces_ReadFailures(t *testing.T) {
 }
 
 func TestSourceSpaces_FramesCarryNoRepoVocabulary(t *testing.T) {
-	src := spaces.NewSourceSpaces(
+	src := spaces.NewSource(
 		fakeSpaces{listed: []space.Space{{ID: "a", Name: "Alpha", Root: "/r/a", Icon: space.Icon{Emoji: "x"}}}},
 		fakeHead{},
 	)
@@ -167,10 +151,10 @@ func TestSourceSpaces_FramesCarryNoRepoVocabulary(t *testing.T) {
 }
 
 func TestSourceSpaces_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
-	src := spaces.NewSourceSpaces(fakeSpaces{listed: []space.Space{{ID: "a", Name: "Alpha"}}}, fakeHead{})
+	src := spaces.NewSource(fakeSpaces{listed: []space.Space{{ID: "a", Name: "Alpha"}}}, fakeHead{})
 	out := &recordingPusher{}
-	scope := scope.Scope{Kind: scope.ScopeSpaces}
-	join := join.NewReadJoin(scope, out)
+	scope := scope.Scope{Kind: scope.Spaces}
+	join := join.NewJoin(scope, out)
 	snap, err := src.Read(t.Context(), "")
 	require.NoError(t, err)
 	require.True(t, join.Complete(snap))
@@ -181,12 +165,12 @@ func TestSourceSpaces_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	require.NoError(t, err)
 	iconed, err := src.Upserted(space.Space{ID: "a", Name: "Renamed", Icon: space.Icon{Emoji: "x"}})
 	require.NoError(t, err)
-	for _, d := range []read.ReadDelta{created, renamed, iconed, src.Removed("b")} {
+	for _, d := range []read.Delta{created, renamed, iconed, src.Removed("b")} {
 		require.True(t, join.Offer(d))
 	}
 
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(out.frames))
 	assert.Equal(t, []string{"entity:b", "entity:a", "entity:a", "entity:b"}, wantedIDs(out.live))
 	assert.JSONEq(t, `{"id":"a","name":"Renamed","root":"","order":0,"avatarEmoji":"x"}`, string(out.live[2].Data))
-	assert.Equal(t, event.Frame{T: event.FrameEntity, Scope: "spaces", Kind: spaces.SpaceEntityKind, ID: "b", Gone: true}, out.live[3])
+	assert.Equal(t, event.Frame{T: event.FrameEntity, Scope: "spaces", Kind: spaces.EntityKind, ID: "b", Gone: true}, out.live[3])
 }

@@ -15,7 +15,7 @@ func (s *hubSession) read(
 	ctx context.Context,
 	at scope.Scope,
 ) {
-	join := join.NewReadJoin(at, s.conn)
+	join := join.NewJoin(at, s.conn)
 	s.mu.Lock()
 	s.joins[at.String()] = join
 	s.mu.Unlock()

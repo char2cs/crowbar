@@ -2,7 +2,6 @@ package chunk_test
 
 import (
 	"context"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -24,25 +23,11 @@ const (
 	threadID        = "4f1c2c0e-6b1f-4a8e-9d5f-0c1f7a1b2c3d"
 )
 
-var errEngine = errors.New("engine failed")
-
 type fakeThreads struct {
 	created   map[string]model.ThreadView
-	creates   int
 	records   map[string]model.ThreadView
 	snapshots map[string]model.ThreadView
-	renamed   [3]string
-	level     [2]string
-	selected  [3]string
-	moved     usecase.MoveRequest
-	cancelled [2]string
-	deleted   string
-	retried   string
-	retryErr  error
-	taken     []string
-	surface   string
 	err       error
-	mutateErr error
 }
 
 func newFake() *fakeThreads {
@@ -94,21 +79,6 @@ func (f *fakeThreads) Snapshot(
 		return model.ThreadView{}, f.err
 	}
 	return f.snapshots[id], nil
-}
-
-func serve(
-	t *testing.T,
-	engine *gin.Engine,
-	method string,
-	path string,
-	body string,
-) *httptest.ResponseRecorder {
-	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), method, "/v1/spaces/"+spaceID+"/threads"+path, strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, req)
-	return rec
 }
 
 const uploadID = "up-1"

@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-type SourceSpacesLister interface {
+type Lister interface {
 	List(
 		ctx context.Context,
 	) (

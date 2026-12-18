@@ -35,9 +35,9 @@ func (f *fakeThreadInfos) Get(
 func TestSpaceDeltas_AThreadWhoseInfoCannotBeReadFails(t *testing.T) {
 	boom := errors.New("boom")
 	tree := &fakeSpaceTree{snapshot: spaceTree()}
-	deltas := space.NewSpaceDeltas(space.NewSourceSpace(tree, &fakeThreadInfos{err: boom}), tree)
+	deltas := space.NewDeltas(space.NewSource(tree, &fakeThreadInfos{err: boom}), tree)
 
-	_, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}, event.Fact{Name: event.ThreadChanged, Target: "t1"})
+	_, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.Space, Key: "s1"}, event.Fact{Name: event.ThreadChanged, Target: "t1"})
 
 	require.ErrorIs(t, err, boom)
 }
@@ -45,7 +45,7 @@ func TestSpaceDeltas_AThreadWhoseInfoCannotBeReadFails(t *testing.T) {
 func TestSourceSpace_ReadCarriesEachThreadsInfo(t *testing.T) {
 	infos := &fakeThreadInfos{info: folder.ThreadInfo{SpaceID: "s1", Title: "count to ten", State: folder.ThreadRunning}}
 
-	snap, err := space.NewSourceSpace(&fakeSpaceTree{snapshot: spaceTree()}, infos).Read(t.Context(), "s1")
+	snap, err := space.NewSource(&fakeSpaceTree{snapshot: spaceTree()}, infos).Read(t.Context(), "s1")
 
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running"}`, string(snap.Frames[2].Data))

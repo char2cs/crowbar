@@ -25,19 +25,12 @@ var errEngine = errors.New("engine failed")
 
 type fakeThreads struct {
 	created   map[string]model.ThreadView
-	creates   int
 	records   map[string]model.ThreadView
 	snapshots map[string]model.ThreadView
-	renamed   [3]string
-	level     [2]string
-	selected  [3]string
 	moved     usecase.MoveRequest
 	cancelled [2]string
 	deleted   string
-	retried   string
-	retryErr  error
 	taken     []string
-	surface   string
 	err       error
 	mutateErr error
 }

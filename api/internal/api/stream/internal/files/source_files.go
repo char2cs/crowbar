@@ -8,17 +8,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 )
 
-type SourceFiles struct {
-	roots SourceFilesRoots
+type Source interface {
+	scope.Gate
+	read.Reader
 }
 
-func NewSourceFiles(
-	roots SourceFilesRoots,
-) *SourceFiles {
-	return &SourceFiles{roots: roots}
+type source struct {
+	roots Roots
 }
 
-func (s *SourceFiles) Admit(
+func New(
+	roots Roots,
+) Source {
+	return &source{roots: roots}
+}
+
+func (s *source) Admit(
 	ctx context.Context,
 	scope scope.Scope,
 ) (
@@ -30,12 +35,12 @@ func (s *SourceFiles) Admit(
 	return nil
 }
 
-func (s *SourceFiles) Read(
+func (s *source) Read(
 	context.Context,
 	string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
-	return read.ReadSnapshot{}, nil
+	return read.Snapshot{}, nil
 }

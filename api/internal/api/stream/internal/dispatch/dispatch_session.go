@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type DispatchSession interface {
+type Session interface {
 	Sub(
 		ctx context.Context,
 		req event.Request,

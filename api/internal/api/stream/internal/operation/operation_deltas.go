@@ -4,29 +4,30 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type OperationDeltas struct {
-	source     *SourceOperations
-	operations SourceOperationsReader
+type deltas struct {
+	source     Source
+	operations Reader
 }
 
-func NewOperationDeltas(
-	source *SourceOperations,
-	operations SourceOperationsReader,
-) *OperationDeltas {
-	return &OperationDeltas{source: source, operations: operations}
+func NewDeltas(
+	source Source,
+	operations Reader,
+) join.Deltas {
+	return &deltas{source: source, operations: operations}
 }
 
-func (o *OperationDeltas) Deltas(
+func (o *deltas) Deltas(
 	ctx context.Context,
 	_ scope.Scope,
 	fact event.Fact,
 ) (
-	deltas []read.ReadDelta,
+	deltas []read.Delta,
 	err error,
 ) {
 	if fact.Name != event.OperationLapsed && fact.Name != event.OperationChanged {
@@ -40,5 +41,5 @@ func (o *OperationDeltas) Deltas(
 	if err != nil {
 		return nil, err
 	}
-	return []read.ReadDelta{delta}, nil
+	return []read.Delta{delta}, nil
 }

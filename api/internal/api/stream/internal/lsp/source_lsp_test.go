@@ -20,7 +20,7 @@ func (f fakeDiagnostics) DiagnosticsSnapshot(
 }
 
 func TestSourceLsp_ReadSnapshotsTheDiagnosticsOfTheCwd(t *testing.T) {
-	src := lsp.NewSourceLsp(fakeDiagnostics{
+	src := lsp.New(fakeDiagnostics{
 		"/w/a": {{Message: "unused"}},
 		"/w/b": {{Message: "other"}},
 	})
@@ -37,7 +37,7 @@ func TestSourceLsp_ReadSnapshotsTheDiagnosticsOfTheCwd(t *testing.T) {
 }
 
 func TestSourceLsp_ReadWithNoDiagnosticsSnapshotsNothing(t *testing.T) {
-	snap, err := lsp.NewSourceLsp(fakeDiagnostics{}).Read(t.Context(), "/w/none")
+	snap, err := lsp.New(fakeDiagnostics{}).Read(t.Context(), "/w/none")
 
 	require.NoError(t, err)
 	assert.Empty(t, snap.Frames)

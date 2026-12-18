@@ -10,30 +10,30 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
-type SourceLsp struct {
-	diagnostics SourceLspDiagnostics
+type source struct {
+	diagnostics Diagnostics
 }
 
-func NewSourceLsp(
-	diagnostics SourceLspDiagnostics,
-) *SourceLsp {
-	return &SourceLsp{diagnostics: diagnostics}
+func New(
+	diagnostics Diagnostics,
+) read.Reader {
+	return &source{diagnostics: diagnostics}
 }
 
-func (s *SourceLsp) Read(
+func (s *source) Read(
 	_ context.Context,
 	cwd string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
 	held := s.diagnostics.DiagnosticsSnapshot(cwd)
 	if len(held) == 0 {
-		return read.ReadSnapshot{}, nil
+		return read.Snapshot{}, nil
 	}
 	data, err := json.Marshal(lsp.DiagnosticsEvent{WsID: cwd, Diagnostics: held})
 	if err != nil {
-		return read.ReadSnapshot{}, fmt.Errorf("stream: lsp snapshot: %w", err)
+		return read.Snapshot{}, fmt.Errorf("stream: lsp snapshot: %w", err)
 	}
 	snap.Frames = []event.Frame{{T: event.FrameSignal, Kind: event.SignalDiagnostics, Data: data}}
 	return snap, nil

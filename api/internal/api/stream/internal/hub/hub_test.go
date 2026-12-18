@@ -2,57 +2,37 @@ package hub_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"encoding/json"
-
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/doc"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/emitter"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/files"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/filter"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/hub"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/lsp"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/space"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/spaces"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/viewer"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
-
-	"sync/atomic"
 )
 
 var (
-	_ dispatch.HandlerHub            = (*hub.Hub)(nil)
-	_ join.HubBus                    = (*bus.Bus)(nil)
-	_ emitter.PresenceEmitter        = (*bus.Bus)(nil)
-	_ presence.PresenceSink          = (*hub.Sessions)(nil)
-	_ presence.PresenceHolder        = (*refcount.Refcount)(nil)
-	_ refcount.RefcountResource      = (*viewer.Viewers)(nil)
-	_ read.ReadReader                = (*space.SourceSpace)(nil)
-	_ read.ReadReader                = (*spaces.SourceSpaces)(nil)
-	_ read.ReadReader                = (*operation.SourceOperations)(nil)
-	_ read.ReadReader                = (*files.SourceFiles)(nil)
-	_ read.ReadReader                = (*lsp.SourceLsp)(nil)
-	_ read.ReadReader                = (*doc.SourceDoc)(nil)
-	_ follow.FollowAttacher          = (*thread.SourceThread)(nil)
-	_ scope.ScopeGate                = (*files.SourceFiles)(nil)
-	_ scope.ScopeGate                = (*doc.SourceDoc)(nil)
-	_ spaces.SourceSpacesHead        = (*fakeHubHead)(nil)
-	_ operation.SourceOperationsHead = (*fakeHubHead)(nil)
+	_ join.Bus         = (*bus.Bus)(nil)
+	_ emitter.Presence = (*bus.Bus)(nil)
+	_ spaces.Head      = (*fakeHubHead)(nil)
+	_ operation.Head   = (*fakeHubHead)(nil)
 )
 
 var errBusDown = errors.New("bus down")
@@ -91,14 +71,14 @@ func (b *fakeHubBus) fire(
 }
 
 type fakeHubHead struct {
-	cursor read.ReadCursor
+	cursor read.Cursor
 	err    error
 }
 
 func (h *fakeHubHead) Head(
 	context.Context,
 ) (
-	cursor read.ReadCursor,
+	cursor read.Cursor,
 	err error,
 ) {
 	return h.cursor, h.err
@@ -108,7 +88,7 @@ type fakeHubDeltas struct {
 	mu     sync.Mutex
 	err    error
 	scopes []scope.Scope
-	out    []read.ReadDelta
+	out    []read.Delta
 }
 
 func (d *fakeHubDeltas) Deltas(
@@ -116,7 +96,7 @@ func (d *fakeHubDeltas) Deltas(
 	scope scope.Scope,
 	_ event.Fact,
 ) (
-	deltas []read.ReadDelta,
+	deltas []read.Delta,
 	err error,
 ) {
 	d.mu.Lock()
@@ -126,7 +106,7 @@ func (d *fakeHubDeltas) Deltas(
 }
 
 type hubRig struct {
-	hub     *hub.Hub
+	hub     hub.Hub
 	bus     *fakeHubBus
 	head    *fakeHubHead
 	emitter *fakeEmitter
@@ -144,7 +124,7 @@ type hubClient struct {
 
 func newHubRig(
 	t testing.TB,
-	chat follow.FollowAttacher,
+	chat follow.Attacher,
 ) (
 	rig *hubRig,
 ) {
@@ -153,7 +133,7 @@ func newHubRig(
 	t.Cleanup(cancel)
 	rig = &hubRig{
 		bus:     &fakeHubBus{},
-		head:    &fakeHubHead{cursor: read.ReadCursor{"outbox": 9}},
+		head:    &fakeHubHead{cursor: read.Cursor{"outbox": 9}},
 		emitter: &fakeEmitter{},
 		runs:    &fakeRuns{},
 		reader:  &fakeReader{},
@@ -162,19 +142,19 @@ func newHubRig(
 		cancel:  cancel,
 	}
 	sessions := hub.NewSessions()
-	holder := refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{
-		scope.ScopeChat: {viewer.NewViewers(rig.runs, rig.emitter)},
+	holder := refcount.New(map[scope.Kind][]refcount.Resource{
+		scope.Chat: {viewer.New(rig.runs, rig.emitter)},
 	})
-	presence := presence.NewPresence(holder, rig.emitter, sessions)
-	hub, err := hub.NewHub(
+	presence := presence.New(holder, rig.emitter, sessions)
+	hub, err := hub.New(
 		ctx,
 		rig.bus,
 		rig.head,
-		filter.NewScopeAdmission(nil),
+		filter.NewAdmission(nil),
 		presence,
 		sessions,
-		map[scope.ScopeKind]read.ReadReader{scope.ScopeSpace: rig.reader, scope.ScopeSpaces: rig.spaces},
-		map[scope.ScopeKind]join.HubDeltas{scope.ScopeSpace: rig.deltas},
+		map[scope.Kind]read.Reader{scope.Space: rig.reader, scope.Spaces: rig.spaces},
+		map[scope.Kind]join.Deltas{scope.Space: rig.deltas},
 		chat,
 	)
 	require.NoError(t, err)
@@ -324,16 +304,6 @@ func (f *fakeSocket) frame(
 	return frame
 }
 
-func (f *fakeSocket) discard() {
-	for {
-		select {
-		case <-f.out:
-		case <-f.closed:
-			return
-		}
-	}
-}
-
 type fakeEmitter struct {
 	mu    sync.Mutex
 	err   error
@@ -411,50 +381,6 @@ func (s *scriptedSource) Attach(
 	return s.err
 }
 
-type recordingPusher struct {
-	mu     sync.Mutex
-	limit  int
-	frames []event.Frame
-	live   []event.Frame
-}
-
-func (p *recordingPusher) Push(
-	f event.Frame,
-) (
-	accepted bool,
-) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
-		return false
-	}
-	p.frames = append(p.frames, f)
-	return true
-}
-
-func (p *recordingPusher) PushLive(
-	f event.Frame,
-) (
-	accepted bool,
-) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
-		return false
-	}
-	p.live = append(p.live, f)
-	return true
-}
-
-func (p *recordingPusher) ids() (ids []string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
-		ids = append(ids, f.T+":"+f.ID)
-	}
-	return ids
-}
-
 func entity(
 	id string,
 ) event.Frame {
@@ -475,7 +401,7 @@ func wantedIDs(
 type fakeReader struct {
 	calls   atomic.Int32
 	gate    chan struct{}
-	snap    read.ReadSnapshot
+	snap    read.Snapshot
 	err     error
 	panicky bool
 }
@@ -484,7 +410,7 @@ func (r *fakeReader) Read(
 	_ context.Context,
 	_ string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
 	r.calls.Add(1)
@@ -522,12 +448,12 @@ func TestNewHub_Failures(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			sessions := hub.NewSessions()
-			hub, err := hub.NewHub(
+			hub, err := hub.New(
 				t.Context(),
 				tt.bus,
 				tt.head,
-				filter.NewScopeAdmission(nil),
-				presence.NewPresence(refcount.NewRefcount(nil), &fakeEmitter{}, sessions),
+				filter.NewAdmission(nil),
+				presence.New(refcount.New(nil), &fakeEmitter{}, sessions),
 				sessions,
 				nil,
 				nil,
@@ -568,7 +494,7 @@ func TestHub_OpenRefusesAfterShutdown(t *testing.T) {
 
 	err := dispatch.Serve(t.Context(), newFakeSocket(), rig.hub)
 
-	require.ErrorIs(t, err, hub.ErrHubClosed)
+	require.ErrorIs(t, err, hub.ErrClosed)
 }
 
 func TestHub_DisconnectReleasesEveryScopeTheClientHeld(t *testing.T) {
@@ -590,7 +516,7 @@ func TestHub_AScopeWithoutASourceIsRefused(t *testing.T) {
 	tests := []struct {
 		name  string
 		scope string
-		chat  follow.FollowAttacher
+		chat  follow.Attacher
 	}{
 		{"no reader for files", "files:w1", &scriptedSource{}},
 		{"no chat source", "chat:t1", nil},

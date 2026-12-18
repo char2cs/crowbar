@@ -11,8 +11,8 @@ import (
 )
 
 func TestFilter_HoldReleaseAndLen(t *testing.T) {
-	f := filter.NewFilter()
-	space := scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}
+	f := filter.New()
+	space := scope.Scope{Kind: scope.Space, Key: "s1"}
 
 	assert.False(t, f.Holds("space:s1"))
 	f.Hold(space)
@@ -25,8 +25,8 @@ func TestFilter_HoldReleaseAndLen(t *testing.T) {
 }
 
 func TestFilter_WantsOnlyFramesOfHeldScopes(t *testing.T) {
-	f := filter.NewFilter()
-	f.Hold(scope.Scope{Kind: scope.ScopeSpace, Key: "s1"})
+	f := filter.New()
+	f.Hold(scope.Scope{Kind: scope.Space, Key: "s1"})
 	tests := []struct {
 		name  string
 		frame event.Frame

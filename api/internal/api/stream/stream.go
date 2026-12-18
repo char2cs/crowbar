@@ -27,34 +27,34 @@ import (
 )
 
 type (
-	Hub                  = hub.Hub
-	Handler              = handler.Handler
-	HandlerHub           = dispatch.HandlerHub
-	DispatchSession      = dispatch.DispatchSession
-	Connection           = conn.Connection
-	Keepalive            = keepalive.Keepalive
-	SourceDocAdmitter    = doc.SourceDocAdmitter
-	SourceLspDiagnostics = lsp.SourceLspDiagnostics
+	Hub             = hub.Hub
+	Handler         = handler.Handler
+	HandlerHub      = dispatch.HandlerHub
+	DispatchSession = dispatch.Session
+	Connection      = conn.Connection
+	Keepalive       = keepalive.Keepalive
+	DocAdmitter     = doc.Admitter
+	LspDiagnostics  = lsp.Diagnostics
 )
 
 type Bus interface {
-	emitter.PresenceEmitter
-	join.HubBus
-	spaces.SourceSpacesHead
-	operation.SourceOperationsHead
+	emitter.Presence
+	join.Bus
+	spaces.Head
+	operation.Head
 }
 
 type Config struct {
 	Bus              Bus
-	Runs             viewer.ViewersRuns
-	Tree             space.SourceSpaceTree
-	ExtensionThreads space.SourceSpaceThreads
-	OperationLister  operation.SourceOperationsLister
-	OperationReader  operation.SourceOperationsReader
-	SpaceLister      spaces.SourceSpacesLister
-	FileRoots        files.SourceFilesRoots
-	DocumentAdmitter doc.SourceDocAdmitter
-	Diagnostics      lsp.SourceLspDiagnostics
+	Runs             viewer.Runs
+	Tree             space.Tree
+	ExtensionThreads space.Threads
+	OperationLister  operation.Lister
+	OperationReader  operation.Reader
+	SpaceLister      spaces.Lister
+	FileRoots        files.Roots
+	DocumentAdmitter doc.Admitter
+	Diagnostics      lsp.Diagnostics
 	Threads          usecase.Usecase
 }
 
@@ -62,37 +62,37 @@ func NewHub(
 	ctx context.Context,
 	cfg Config,
 ) (
-	*Hub,
+	Hub,
 	error,
 ) {
 	sessions := hub.NewSessions()
-	holder := refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{
-		scope.ScopeChat: {viewer.NewViewers(cfg.Runs, cfg.Bus)},
+	holder := refcount.New(map[scope.Kind][]refcount.Resource{
+		scope.Chat: {viewer.New(cfg.Runs, cfg.Bus)},
 	})
-	members := presence.NewPresence(holder, cfg.Bus, sessions)
-	tree := space.NewSourceSpace(cfg.Tree, cfg.ExtensionThreads)
-	operations := operation.NewSourceOperations(cfg.OperationLister, cfg.Bus)
-	listed := spaces.NewSourceSpaces(cfg.SpaceLister, cfg.Bus)
-	gates := map[scope.ScopeKind]scope.ScopeGate{
-		scope.ScopeFiles: files.NewSourceFiles(cfg.FileRoots),
-		scope.ScopeDoc:   doc.NewSourceDoc(cfg.DocumentAdmitter),
+	members := presence.New(holder, cfg.Bus, sessions)
+	tree := space.NewSource(cfg.Tree, cfg.ExtensionThreads)
+	operations := operation.NewSource(cfg.OperationLister, cfg.Bus)
+	listed := spaces.NewSource(cfg.SpaceLister, cfg.Bus)
+	gates := map[scope.Kind]scope.Gate{
+		scope.Files: files.New(cfg.FileRoots),
+		scope.Doc:   doc.New(cfg.DocumentAdmitter),
 	}
-	reads := map[scope.ScopeKind]read.ReadReader{
-		scope.ScopeSpaces:     listed,
-		scope.ScopeSpace:      tree,
-		scope.ScopeOperations: operations,
-		scope.ScopeLsp:        lsp.NewSourceLsp(cfg.Diagnostics),
+	reads := map[scope.Kind]read.Reader{
+		scope.Spaces:     listed,
+		scope.Space:      tree,
+		scope.Operations: operations,
+		scope.Lsp:        lsp.New(cfg.Diagnostics),
 	}
-	deltas := map[scope.ScopeKind]join.HubDeltas{
-		scope.ScopeSpace:      space.NewSpaceDeltas(tree, cfg.Tree),
-		scope.ScopeOperations: operation.NewOperationDeltas(operations, cfg.OperationReader),
+	deltas := map[scope.Kind]join.Deltas{
+		scope.Space:      space.NewDeltas(tree, cfg.Tree),
+		scope.Operations: operation.NewDeltas(operations, cfg.OperationReader),
 	}
-	return hub.NewHub(ctx, cfg.Bus, cfg.Bus, filter.NewScopeAdmission(gates), members, sessions, reads, deltas,
-		streamthread.NewSourceThread(cfg.Threads.Feeds, cfg.Threads.Artifacts, cfg.Threads.Reads))
+	return hub.New(ctx, cfg.Bus, cfg.Bus, filter.NewAdmission(gates), members, sessions, reads, deltas,
+		streamthread.NewSource(cfg.Threads.Feeds, cfg.Threads.Artifacts, cfg.Threads.Reads))
 }
 
 func NewHandler(
 	hub HandlerHub,
-) *Handler {
-	return handler.NewHandler(hub, keepalive.DefaultKeepalive())
+) Handler {
+	return handler.New(hub, keepalive.Default())
 }

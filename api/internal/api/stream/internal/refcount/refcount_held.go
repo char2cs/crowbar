@@ -1,6 +1,6 @@
 package refcount
 
 type refcountHeld struct {
-	res RefcountResource
+	res Resource
 	key string
 }

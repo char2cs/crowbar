@@ -13,27 +13,27 @@ import (
 )
 
 type hubSession struct {
-	hub    *Hub
-	conn   *conn.Connection
-	filter *filter.Filter
-	member *presence.PresenceMember
+	hub    *streamHub
+	conn   conn.Connection
+	filter filter.Filter
+	member presence.Member
 	tasks  sync.WaitGroup
 
 	mu      sync.Mutex
-	joins   map[string]*join.ReadJoin
+	joins   map[string]join.Join
 	follows map[string]context.CancelFunc
 }
 
 func newHubSession(
-	hub *Hub,
-	conn *conn.Connection,
+	hub *streamHub,
+	conn conn.Connection,
 ) *hubSession {
 	return &hubSession{
 		hub:     hub,
 		conn:    conn,
-		filter:  filter.NewFilter(),
-		member:  presence.NewPresenceMember(hub.presence),
-		joins:   map[string]*join.ReadJoin{},
+		filter:  filter.New(),
+		member:  presence.NewMember(hub.presence),
+		joins:   map[string]join.Join{},
 		follows: map[string]context.CancelFunc{},
 	}
 }
@@ -61,7 +61,7 @@ func (s *hubSession) Sub(
 		return
 	}
 	ctx = event.WithWindowBytes(ctx, req.Bytes)
-	if at.Kind == scope.ScopeChat {
+	if at.Kind == scope.Chat {
 		s.follow(ctx, at, req.Since)
 		return
 	}
@@ -71,7 +71,7 @@ func (s *hubSession) Sub(
 func (s *hubSession) Unsub(
 	at string,
 ) {
-	parsed, err := scope.ParseScope(at)
+	parsed, err := scope.Parse(at)
 	if err != nil {
 		return
 	}
@@ -110,7 +110,7 @@ func (s *hubSession) release(
 func (s *hubSession) joinOf(
 	name string,
 ) (
-	join *join.ReadJoin,
+	join join.Join,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

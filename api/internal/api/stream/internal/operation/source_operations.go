@@ -11,37 +11,42 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
-type SourceOperations struct {
-	operations SourceOperationsLister
-	head       SourceOperationsHead
+type Source interface {
+	read.Reader
+	Upserted(held operation.Operation) (delta read.Delta, err error)
 }
 
-func NewSourceOperations(
-	operations SourceOperationsLister,
-	head SourceOperationsHead,
-) *SourceOperations {
-	return &SourceOperations{operations: operations, head: head}
+type source struct {
+	operations Lister
+	head       Head
 }
 
-func (s *SourceOperations) Read(
+func NewSource(
+	operations Lister,
+	head Head,
+) Source {
+	return &source{operations: operations, head: head}
+}
+
+func (s *source) Read(
 	ctx context.Context,
 	_ string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
 	cursor, err := s.head.Head(ctx)
 	if err != nil {
-		return read.ReadSnapshot{}, fmt.Errorf("stream: operations head: %w", err)
+		return read.Snapshot{}, fmt.Errorf("stream: operations head: %w", err)
 	}
 	listed, err := s.operations.List(ctx)
 	if err != nil {
-		return read.ReadSnapshot{}, fmt.Errorf("stream: list operations: %w", err)
+		return read.Snapshot{}, fmt.Errorf("stream: list operations: %w", err)
 	}
 	for _, view := range model.OperationViewsOf(listed) {
 		frame, err := space.EntityFrame(string(event.KindOperation), view.ID, view)
 		if err != nil {
-			return read.ReadSnapshot{}, err
+			return read.Snapshot{}, err
 		}
 		snap.Frames = append(snap.Frames, frame)
 	}
@@ -49,16 +54,16 @@ func (s *SourceOperations) Read(
 	return snap, nil
 }
 
-func (s *SourceOperations) Upserted(
+func (s *source) Upserted(
 	held operation.Operation,
 ) (
-	delta read.ReadDelta,
+	delta read.Delta,
 	err error,
 ) {
 	view := model.OperationViewOf(held)
 	frame, err := space.EntityFrame(string(event.KindOperation), view.ID, view)
 	if err != nil {
-		return read.ReadDelta{}, err
+		return read.Delta{}, err
 	}
-	return read.ReadDelta{Frame: frame}, nil
+	return read.Delta{Frame: frame}, nil
 }

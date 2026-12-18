@@ -12,14 +12,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-const FollowTask = "stream.follow"
+const Task = "stream.follow"
 
-var ErrFollowOverflow = problem.New(problem.Unavailable, "stream: client fell behind while following")
+type Follow interface {
+	Run(ctx context.Context, src Attacher, since int64) (err error)
+}
 
-type Follow struct {
+type follower struct {
 	scope scope.Scope
 	name  string
-	out   FollowSink
+	out   Sink
 
 	mu         sync.Mutex
 	synced     bool
@@ -27,16 +29,16 @@ type Follow struct {
 	overflowed bool
 }
 
-func NewFollow(
+func New(
 	scope scope.Scope,
-	out FollowSink,
-) *Follow {
-	return &Follow{scope: scope, name: scope.String(), out: out}
+	out Sink,
+) Follow {
+	return &follower{scope: scope, name: scope.String(), out: out}
 }
 
-func (f *Follow) Run(
+func (f *follower) Run(
 	ctx context.Context,
-	src FollowAttacher,
+	src Attacher,
 	since int64,
 ) (
 	err error,
@@ -52,20 +54,20 @@ func (f *Follow) Run(
 
 func attachSafely(
 	ctx context.Context,
-	src FollowAttacher,
+	src Attacher,
 	key string,
 	since int64,
 	emit func(f event.Frame),
 ) (
 	err error,
 ) {
-	defer safego.RecoverFn(FollowTask, func(recovered any) {
+	defer safego.RecoverFn(Task, func(recovered any) {
 		err = fmt.Errorf("stream: follow panicked: %v", recovered)
 	})
 	return src.Attach(ctx, key, since, emit)
 }
 
-func (f *Follow) emit(
+func (f *follower) emit(
 	ctx context.Context,
 	fr event.Frame,
 ) {
@@ -86,13 +88,13 @@ func (f *Follow) emit(
 	f.synced = f.synced || fr.T == event.FrameSynced
 }
 
-func (f *Follow) isSynced() (synced bool) {
+func (f *follower) isSynced() (synced bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.synced
 }
 
-func (f *Follow) push(
+func (f *follower) push(
 	fr event.Frame,
 ) (
 	accepted bool,
@@ -103,7 +105,7 @@ func (f *Follow) push(
 	return f.out.Push(fr)
 }
 
-func (f *Follow) finish(
+func (f *follower) finish(
 	ctx context.Context,
 	attachErr error,
 ) (
@@ -112,7 +114,7 @@ func (f *Follow) finish(
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.overflowed {
-		return fmt.Errorf("stream: follow %s: %w", f.name, ErrFollowOverflow)
+		return fmt.Errorf("stream: follow %s: %w", f.name, ErrOverflow)
 	}
 	if f.closed {
 		return nil

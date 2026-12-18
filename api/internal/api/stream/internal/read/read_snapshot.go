@@ -2,8 +2,8 @@ package read
 
 import "github.com/char2cs/crowbar/api/internal/domain/event"
 
-type ReadSnapshot struct {
+type Snapshot struct {
 	Frames []event.Frame
 	Unread []string
-	Cursor ReadCursor
+	Cursor Cursor
 }

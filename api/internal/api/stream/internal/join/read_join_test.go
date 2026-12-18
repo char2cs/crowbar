@@ -65,16 +65,16 @@ func entity(
 
 func delta(
 	seq int64,
-) read.ReadDelta {
-	return read.ReadDelta{Source: "outbox", Seq: seq, Frame: entity("e" + string(rune('0'+seq)))}
+) read.Delta {
+	return read.Delta{Source: "outbox", Seq: seq, Frame: entity("e" + string(rune('0'+seq)))}
 }
 
 func spaceScope() scope.Scope {
-	return scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}
+	return scope.Scope{Kind: scope.Space, Key: "s1"}
 }
 
 func offerHeld(
-	join *join.ReadJoin,
+	join join.Join,
 	n int,
 ) {
 	for i := range n {
@@ -84,17 +84,17 @@ func offerHeld(
 
 func TestJoin_SnapshotThenOnlyWhatTheCursorDoesNotCover(t *testing.T) {
 	out := &recordingPusher{}
-	join := join.NewReadJoin(spaceScope(), out)
+	join := join.NewJoin(spaceScope(), out)
 	require.True(t, join.Offer(delta(1)))
 	require.True(t, join.Offer(delta(2)))
 	require.True(t, join.Offer(delta(3)))
-	require.True(t, join.Offer(read.ReadDelta{Frame: event.Frame{T: event.FrameSignal, Kind: "fs"}}))
+	require.True(t, join.Offer(read.Delta{Frame: event.Frame{T: event.FrameSignal, Kind: "fs"}}))
 	assert.Empty(t, out.ids(), "nothing reaches the client before the snapshot")
 
-	completed := join.Complete(read.ReadSnapshot{
+	completed := join.Complete(read.Snapshot{
 		Frames: []event.Frame{entity("a")},
 		Unread: []string{"t1"},
-		Cursor: read.ReadCursor{"outbox": 2},
+		Cursor: read.Cursor{"outbox": 2},
 	})
 	require.True(t, join.Offer(delta(2)))
 	require.True(t, join.Offer(delta(4)))
@@ -123,17 +123,17 @@ func TestJoin_FailsWhenTheClientCannotTakeTheJoin(t *testing.T) {
 	tests := []struct {
 		name  string
 		limit int
-		snap  read.ReadSnapshot
+		snap  read.Snapshot
 		held  int
 	}{
-		{"snapshot frame refused", 1, read.ReadSnapshot{Frames: []event.Frame{entity("a"), entity("b")}}, 0},
-		{"synced refused", 1, read.ReadSnapshot{Frames: []event.Frame{entity("a")}}, 0},
-		{"held delta refused", 2, read.ReadSnapshot{Frames: []event.Frame{entity("a")}}, 1},
+		{"snapshot frame refused", 1, read.Snapshot{Frames: []event.Frame{entity("a"), entity("b")}}, 0},
+		{"synced refused", 1, read.Snapshot{Frames: []event.Frame{entity("a")}}, 0},
+		{"held delta refused", 2, read.Snapshot{Frames: []event.Frame{entity("a")}}, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			out := &recordingPusher{limit: tt.limit}
-			join := join.NewReadJoin(spaceScope(), out)
+			join := join.NewJoin(spaceScope(), out)
 			offerHeld(join, tt.held)
 
 			assert.False(t, join.Complete(tt.snap))
@@ -144,19 +144,19 @@ func TestJoin_FailsWhenTheClientCannotTakeTheJoin(t *testing.T) {
 }
 
 func TestJoin_OfferRefusesPastTheQueueWhileTheReadIsOutstanding(t *testing.T) {
-	join := join.NewReadJoin(spaceScope(), &recordingPusher{})
+	join := join.NewJoin(spaceScope(), &recordingPusher{})
 	for i := range event.QueueSize {
-		require.True(t, join.Offer(read.ReadDelta{Frame: entity("x"), Seq: int64(i + 1)}))
+		require.True(t, join.Offer(read.Delta{Frame: entity("x"), Seq: int64(i + 1)}))
 	}
 
 	assert.False(t, join.Offer(delta(1)))
-	assert.False(t, join.Complete(read.ReadSnapshot{}))
+	assert.False(t, join.Complete(read.Snapshot{}))
 }
 
 func TestJoin_OfferAfterOpenReportsAFullLiveQueue(t *testing.T) {
 	out := &recordingPusher{limit: 2}
-	join := join.NewReadJoin(spaceScope(), out)
-	require.True(t, join.Complete(read.ReadSnapshot{Frames: []event.Frame{}}))
+	join := join.NewJoin(spaceScope(), out)
+	require.True(t, join.Complete(read.Snapshot{Frames: []event.Frame{}}))
 	require.True(t, join.Offer(delta(1)))
 
 	assert.False(t, join.Offer(delta(2)))

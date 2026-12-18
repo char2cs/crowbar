@@ -39,6 +39,6 @@ type layers struct {
 	extension *extension.Extension
 	stores    extension.Stores
 	app       *app.Container
-	hub       *stream.Hub
+	hub       stream.Hub
 	api       *crowbarapi.Container
 }

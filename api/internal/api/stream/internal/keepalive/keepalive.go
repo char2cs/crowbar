@@ -15,29 +15,47 @@ const (
 	pingTask     = "stream.keepalive"
 )
 
-type Keepalive struct {
-	Ping  time.Duration
-	Pong  time.Duration
-	Write time.Duration
+type Keepalive interface {
+	Arm(conn *websocket.Conn) (err error)
+	Pings(conn Pinger, done <-chan struct{}) (stopped <-chan struct{})
+	WriteTimeout() (window time.Duration)
 }
 
-func DefaultKeepalive() Keepalive {
-	return Keepalive{Ping: defaultPing, Pong: defaultPong, Write: defaultWrite}
+type timing struct {
+	every time.Duration
+	pong  time.Duration
+	write time.Duration
 }
 
-func (k Keepalive) Arm(
+func New(
+	ping time.Duration,
+	pong time.Duration,
+	write time.Duration,
+) Keepalive {
+	return timing{every: ping, pong: pong, write: write}
+}
+
+func Default() Keepalive {
+	return New(defaultPing, defaultPong, defaultWrite)
+}
+
+func (k timing) Arm(
 	conn *websocket.Conn,
 ) (
 	err error,
 ) {
 	conn.SetPongHandler(func(string) error {
-		return conn.SetReadDeadline(time.Now().Add(k.Pong))
+		return conn.SetReadDeadline(time.Now().Add(k.pong))
 	})
-	return conn.SetReadDeadline(time.Now().Add(k.Pong))
+	return conn.SetReadDeadline(time.Now().Add(k.pong))
 }
 
-func (k Keepalive) Pings(
-	conn KeepalivePinger,
+func (k timing) WriteTimeout() (window time.Duration) {
+	return k.write
+}
+
+func (k timing) Pings(
+	conn Pinger,
 	done <-chan struct{},
 ) (
 	stopped <-chan struct{},
@@ -50,11 +68,11 @@ func (k Keepalive) Pings(
 	return finished
 }
 
-func (k Keepalive) pingUntil(
-	conn KeepalivePinger,
+func (k timing) pingUntil(
+	conn Pinger,
 	done <-chan struct{},
 ) {
-	ticker := time.NewTicker(k.Ping)
+	ticker := time.NewTicker(k.every)
 	defer ticker.Stop()
 	for tick(ticker.C, done) && k.ping(conn) {
 	}
@@ -74,10 +92,10 @@ func tick(
 	}
 }
 
-func (k Keepalive) ping(
-	conn KeepalivePinger,
+func (k timing) ping(
+	conn Pinger,
 ) (
 	sent bool,
 ) {
-	return conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(k.Write)) == nil
+	return conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(k.write)) == nil
 }

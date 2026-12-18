@@ -3,12 +3,11 @@ package follow_test
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
@@ -59,7 +58,7 @@ func (s *scriptedSource) Attach(
 }
 
 func chatScope() scope.Scope {
-	return scope.Scope{Kind: scope.ScopeChat, Key: "t1"}
+	return scope.Scope{Kind: scope.Chat, Key: "t1"}
 }
 
 func row() event.Frame {
@@ -101,21 +100,6 @@ func (p *recordingPusher) PushLive(
 	return true
 }
 
-func (p *recordingPusher) ids() (ids []string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
-		ids = append(ids, f.T+":"+f.ID)
-	}
-	return ids
-}
-
-func entity(
-	id string,
-) event.Frame {
-	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
-}
-
 func wantedIDs(
 	frames []event.Frame,
 ) (
@@ -131,7 +115,7 @@ func TestFollow_RunForwardsFramesUnderTheScopeAndGoesLiveAtSynced(t *testing.T) 
 	out := &awaitingPusher{}
 	src := &scriptedSource{frames: []event.Frame{row(), event.Synced("x"), row()}, err: problem.ErrNotFound}
 
-	err := follow.NewFollow(chatScope(), out).Run(t.Context(), src, 7)
+	err := follow.New(chatScope(), out).Run(t.Context(), src, 7)
 
 	require.NoError(t, err)
 	assert.Equal(t, "t1", src.key)
@@ -161,7 +145,7 @@ func TestFollow_RunEnds(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			out := &awaitingPusher{}
 
-			err := follow.NewFollow(chatScope(), out).Run(t.Context(), tt.src, 0)
+			err := follow.New(chatScope(), out).Run(t.Context(), tt.src, 0)
 
 			require.NoError(t, err)
 			require.Len(t, out.frames, 1)
@@ -188,7 +172,7 @@ func TestFollow_RunSaysNothingWhenTheSubscriptionWasCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	out := &awaitingPusher{}
 
-	err := follow.NewFollow(chatScope(), out).Run(ctx, &scriptedSource{cancel: cancel, err: problem.ErrNotFound}, 0)
+	err := follow.New(chatScope(), out).Run(ctx, &scriptedSource{cancel: cancel, err: problem.ErrNotFound}, 0)
 
 	require.NoError(t, err)
 	assert.Empty(t, out.frames)
@@ -198,9 +182,9 @@ func TestFollow_RunReportsAClientThatFellBehind(t *testing.T) {
 	out := &awaitingPusher{recordingPusher: recordingPusher{limit: 1}}
 	src := &scriptedSource{frames: []event.Frame{row(), row(), row()}}
 
-	err := follow.NewFollow(chatScope(), out).Run(t.Context(), src, 0)
+	err := follow.New(chatScope(), out).Run(t.Context(), src, 0)
 
-	require.ErrorIs(t, err, follow.ErrFollowOverflow)
+	require.ErrorIs(t, err, follow.ErrOverflow)
 	assert.Len(t, out.frames, 1)
 }
 
@@ -208,7 +192,7 @@ func TestFollow_RunDropsFramesWhileTheConnectionIsGone(t *testing.T) {
 	out := &awaitingPusher{notReady: true}
 	src := &scriptedSource{frames: []event.Frame{row()}}
 
-	err := follow.NewFollow(chatScope(), out).Run(t.Context(), src, 0)
+	err := follow.New(chatScope(), out).Run(t.Context(), src, 0)
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"closed:"}, wantedIDs(out.frames))

@@ -19,8 +19,21 @@ const (
 	CloseUnsupportedData = 1003
 )
 
-type Connection struct {
-	socket ConnSocket
+type Connection interface {
+	Push(f event.Frame) (accepted bool)
+	PushLive(f event.Frame) (accepted bool)
+	Purge(scope string)
+	Await(ctx context.Context) (ready bool)
+	BeginSnapshot(scope string)
+	ClaimSnapshot(scope string) (claimed bool)
+	EndSnapshot(scope string)
+	Run()
+	Close(code int, reason string)
+	Wait()
+}
+
+type connection struct {
+	socket Socket
 
 	mu           sync.Mutex
 	pending      []connOutgoing
@@ -35,10 +48,10 @@ type Connection struct {
 	tasks sync.WaitGroup
 }
 
-func NewConnection(
-	socket ConnSocket,
-) *Connection {
-	return &Connection{
+func New(
+	socket Socket,
+) Connection {
+	return &connection{
 		socket:       socket,
 		snapshotting: map[string]bool{},
 		wake:         make(chan struct{}, 1),
@@ -47,7 +60,7 @@ func NewConnection(
 	}
 }
 
-func (c *Connection) Push(
+func (c *connection) Push(
 	f event.Frame,
 ) (
 	accepted bool,
@@ -55,7 +68,7 @@ func (c *Connection) Push(
 	return c.enqueue(connOutgoing{frame: f})
 }
 
-func (c *Connection) PushLive(
+func (c *connection) PushLive(
 	f event.Frame,
 ) (
 	accepted bool,
@@ -63,7 +76,7 @@ func (c *Connection) PushLive(
 	return c.enqueue(connOutgoing{frame: f, live: true})
 }
 
-func (c *Connection) enqueue(
+func (c *connection) enqueue(
 	o connOutgoing,
 ) (
 	accepted bool,
@@ -86,7 +99,7 @@ func (c *Connection) enqueue(
 	return true
 }
 
-func (c *Connection) refuses(
+func (c *connection) refuses(
 	o connOutgoing,
 ) (
 	refused bool,
@@ -96,7 +109,7 @@ func (c *Connection) refuses(
 	return liveFull || hardFull
 }
 
-func (c *Connection) pop() (
+func (c *connection) pop() (
 	frame event.Frame,
 	ok bool,
 ) {
@@ -118,7 +131,7 @@ func (c *Connection) pop() (
 	return next.frame, true
 }
 
-func (c *Connection) Purge(
+func (c *connection) Purge(
 	scope string,
 ) {
 	c.mu.Lock()
@@ -139,7 +152,7 @@ func (c *Connection) Purge(
 	signal(c.room)
 }
 
-func (c *Connection) Await(
+func (c *connection) Await(
 	ctx context.Context,
 ) (
 	ready bool,
@@ -164,7 +177,7 @@ func (c *Connection) Await(
 	}
 }
 
-func (c *Connection) BeginSnapshot(
+func (c *connection) BeginSnapshot(
 	scope string,
 ) {
 	c.mu.Lock()
@@ -172,7 +185,7 @@ func (c *Connection) BeginSnapshot(
 	c.snapshotting[scope] = true
 }
 
-func (c *Connection) ClaimSnapshot(
+func (c *connection) ClaimSnapshot(
 	scope string,
 ) (
 	claimed bool,
@@ -186,7 +199,7 @@ func (c *Connection) ClaimSnapshot(
 	return true
 }
 
-func (c *Connection) EndSnapshot(
+func (c *connection) EndSnapshot(
 	scope string,
 ) {
 	c.mu.Lock()
@@ -194,7 +207,7 @@ func (c *Connection) EndSnapshot(
 	delete(c.snapshotting, scope)
 }
 
-func (c *Connection) Run() {
+func (c *connection) Run() {
 	c.tasks.Add(1)
 	go func() {
 		defer c.tasks.Done()
@@ -203,7 +216,7 @@ func (c *Connection) Run() {
 	}()
 }
 
-func (c *Connection) write() {
+func (c *connection) write() {
 	for {
 		select {
 		case <-c.done:
@@ -216,7 +229,7 @@ func (c *Connection) write() {
 	}
 }
 
-func (c *Connection) drain() (
+func (c *connection) drain() (
 	delivered bool,
 ) {
 	for f, ok := c.pop(); ok; f, ok = c.pop() {
@@ -228,14 +241,14 @@ func (c *Connection) drain() (
 	return true
 }
 
-func (c *Connection) Close(
+func (c *connection) Close(
 	code int,
 	reason string,
 ) {
 	c.once.Do(func() { c.end(code, reason) })
 }
 
-func (c *Connection) end(
+func (c *connection) end(
 	code int,
 	reason string,
 ) {
@@ -248,7 +261,7 @@ func (c *Connection) end(
 	go c.closeSocket(code, reason)
 }
 
-func (c *Connection) closeSocket(
+func (c *connection) closeSocket(
 	code int,
 	reason string,
 ) {
@@ -259,7 +272,7 @@ func (c *Connection) closeSocket(
 	}
 }
 
-func (c *Connection) Wait() {
+func (c *connection) Wait() {
 	c.tasks.Wait()
 }
 

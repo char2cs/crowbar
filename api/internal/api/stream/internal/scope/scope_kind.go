@@ -2,22 +2,22 @@ package scope
 
 import "slices"
 
-type ScopeKind string
+type Kind string
 
 const (
-	ScopeSpace      ScopeKind = "space"
-	ScopeSpaces     ScopeKind = "spaces"
-	ScopeChat       ScopeKind = "chat"
-	ScopeOperations ScopeKind = "operations"
-	ScopeFiles      ScopeKind = "files"
-	ScopeLsp        ScopeKind = "lsp"
-	ScopeDoc        ScopeKind = "doc"
+	Space      Kind = "space"
+	Spaces     Kind = "spaces"
+	Chat       Kind = "chat"
+	Operations Kind = "operations"
+	Files      Kind = "files"
+	Lsp        Kind = "lsp"
+	Doc        Kind = "doc"
 )
 
-func (k ScopeKind) keyed() (keyed bool) {
-	return slices.Contains([]ScopeKind{ScopeSpace, ScopeChat, ScopeFiles, ScopeLsp, ScopeDoc}, k)
+func (k Kind) keyed() (keyed bool) {
+	return slices.Contains([]Kind{Space, Chat, Files, Lsp, Doc}, k)
 }
 
-func (k ScopeKind) unkeyed() (unkeyed bool) {
-	return slices.Contains([]ScopeKind{ScopeSpaces, ScopeOperations}, k)
+func (k Kind) unkeyed() (unkeyed bool) {
+	return slices.Contains([]Kind{Spaces, Operations}, k)
 }

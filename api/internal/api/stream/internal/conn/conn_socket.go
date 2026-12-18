@@ -1,6 +1,6 @@
 package conn
 
-type ConnSocket interface {
+type Socket interface {
 	ReadJSON(
 		v any,
 	) error

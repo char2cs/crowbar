@@ -29,10 +29,10 @@ func (f fakeFilesRoots) Root(
 }
 
 func TestSourceFiles_AdmitsAThreadOrASpaceKey(t *testing.T) {
-	src := files.NewSourceFiles(fakeFilesRoots{"thread-1": "/w/a", "space-1": "/w"})
+	src := files.New(fakeFilesRoots{"thread-1": "/w/a", "space-1": "/w"})
 	for _, key := range []string{"thread-1", "space-1"} {
 		t.Run(key, func(t *testing.T) {
-			err := src.Admit(t.Context(), scope.Scope{Kind: scope.ScopeFiles, Key: key})
+			err := src.Admit(t.Context(), scope.Scope{Kind: scope.Files, Key: key})
 
 			require.NoError(t, err)
 		})
@@ -40,13 +40,13 @@ func TestSourceFiles_AdmitsAThreadOrASpaceKey(t *testing.T) {
 }
 
 func TestSourceFiles_RefusesAKeyWithNoRoot(t *testing.T) {
-	err := files.NewSourceFiles(fakeFilesRoots{}).Admit(t.Context(), scope.Scope{Kind: scope.ScopeFiles, Key: "nope"})
+	err := files.New(fakeFilesRoots{}).Admit(t.Context(), scope.Scope{Kind: scope.Files, Key: "nope"})
 
 	assert.Equal(t, problem.NotFound, problem.CodeOf(err))
 }
 
 func TestSourceFiles_ReadSnapshotsNothing(t *testing.T) {
-	snap, err := files.NewSourceFiles(fakeFilesRoots{}).Read(t.Context(), "thread-1")
+	snap, err := files.New(fakeFilesRoots{}).Read(t.Context(), "thread-1")
 
 	require.NoError(t, err)
 	assert.Empty(t, snap.Frames)

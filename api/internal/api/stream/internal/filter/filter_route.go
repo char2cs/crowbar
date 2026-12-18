@@ -9,7 +9,7 @@ import (
 
 const threadFactPrefix = "thread."
 
-func (f *Filter) Matching(
+func (f *scopes) Matching(
 	fact event.Fact,
 ) (
 	names []string,
@@ -28,16 +28,16 @@ func routes(
 	scopes []scope.Scope,
 ) {
 	if fact.Space != "" {
-		scopes = append(scopes, scope.Scope{Kind: scope.ScopeSpace, Key: fact.Space})
+		scopes = append(scopes, scope.Scope{Kind: scope.Space, Key: fact.Space})
 	}
 	if fact.Name == event.DecorationsChanged && fact.Space == "" {
-		scopes = append(scopes, scope.Scope{Kind: scope.ScopeSpace, Key: fact.Target})
+		scopes = append(scopes, scope.Scope{Kind: scope.Space, Key: fact.Target})
 	}
 	if strings.HasPrefix(string(fact.Name), threadFactPrefix) && fact.Target != "" {
-		scopes = append(scopes, scope.Scope{Kind: scope.ScopeChat, Key: fact.Target})
+		scopes = append(scopes, scope.Scope{Kind: scope.Chat, Key: fact.Target})
 	}
 	if fact.Name == event.OperationLapsed || fact.Name == event.OperationChanged {
-		scopes = append(scopes, scope.Scope{Kind: scope.ScopeOperations})
+		scopes = append(scopes, scope.Scope{Kind: scope.Operations})
 	}
 	return scopes
 }

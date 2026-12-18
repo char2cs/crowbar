@@ -9,15 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
-
-var _ join.HubDeltas = (*operation.OperationDeltas)(nil)
 
 type fakeOperationReader struct {
 	held domainoperation.Operation
@@ -35,14 +32,14 @@ func (f fakeOperationReader) Get(
 }
 
 type fakeHead struct {
-	cursor read.ReadCursor
+	cursor read.Cursor
 	err    error
 }
 
 func (f fakeHead) Head(
 	context.Context,
 ) (
-	cursor read.ReadCursor,
+	cursor read.Cursor,
 	err error,
 ) {
 	return f.cursor, f.err
@@ -50,9 +47,9 @@ func (f fakeHead) Head(
 
 func TestOperationDeltas_ALapsedOperationIsUpserted(t *testing.T) {
 	reader := fakeOperationReader{held: heldOperation("op1", time.Time{})}
-	deltas := operation.NewOperationDeltas(operation.NewSourceOperations(fakeOperations{}, fakeHead{}), reader)
+	deltas := operation.NewDeltas(operation.NewSource(fakeOperations{}, fakeHead{}), reader)
 
-	got, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.ScopeOperations}, event.Fact{Name: event.OperationLapsed, Target: "op1"})
+	got, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.Operations}, event.Fact{Name: event.OperationLapsed, Target: "op1"})
 
 	require.NoError(t, err)
 	require.Len(t, got, 1)
@@ -62,9 +59,9 @@ func TestOperationDeltas_ALapsedOperationIsUpserted(t *testing.T) {
 
 func TestOperationDeltas_AChangedOperationIsUpserted(t *testing.T) {
 	reader := fakeOperationReader{held: heldOperation("op1", time.Time{})}
-	deltas := operation.NewOperationDeltas(operation.NewSourceOperations(fakeOperations{}, fakeHead{}), reader)
+	deltas := operation.NewDeltas(operation.NewSource(fakeOperations{}, fakeHead{}), reader)
 
-	got, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.ScopeOperations}, event.Fact{Name: event.OperationChanged, Target: "op1"})
+	got, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.Operations}, event.Fact{Name: event.OperationChanged, Target: "op1"})
 
 	require.NoError(t, err)
 	require.Len(t, got, 1)
@@ -72,9 +69,9 @@ func TestOperationDeltas_AChangedOperationIsUpserted(t *testing.T) {
 }
 
 func TestOperationDeltas_OtherFactsYieldNothing(t *testing.T) {
-	deltas := operation.NewOperationDeltas(operation.NewSourceOperations(fakeOperations{}, fakeHead{}), fakeOperationReader{})
+	deltas := operation.NewDeltas(operation.NewSource(fakeOperations{}, fakeHead{}), fakeOperationReader{})
 
-	got, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.ScopeOperations}, event.Fact{Name: event.FolderChanged})
+	got, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.Operations}, event.Fact{Name: event.FolderChanged})
 
 	require.NoError(t, err)
 	assert.Empty(t, got)
@@ -82,9 +79,9 @@ func TestOperationDeltas_OtherFactsYieldNothing(t *testing.T) {
 
 func TestOperationDeltas_AnUnreadableOperationFails(t *testing.T) {
 	boom := errors.New("boom")
-	deltas := operation.NewOperationDeltas(operation.NewSourceOperations(fakeOperations{}, fakeHead{}), fakeOperationReader{err: boom})
+	deltas := operation.NewDeltas(operation.NewSource(fakeOperations{}, fakeHead{}), fakeOperationReader{err: boom})
 
-	_, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.ScopeOperations}, event.Fact{Name: event.OperationLapsed, Target: "op1"})
+	_, err := deltas.Deltas(t.Context(), scope.Scope{Kind: scope.Operations}, event.Fact{Name: event.OperationLapsed, Target: "op1"})
 
 	require.ErrorIs(t, err, boom)
 }

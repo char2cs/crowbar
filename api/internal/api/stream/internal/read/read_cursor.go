@@ -2,4 +2,4 @@ package read
 
 import "github.com/char2cs/crowbar/api/internal/domain"
 
-type ReadCursor = domain.ReadCursor
+type Cursor = domain.ReadCursor

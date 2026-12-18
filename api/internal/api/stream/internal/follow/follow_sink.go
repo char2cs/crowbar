@@ -6,8 +6,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 )
 
-type FollowSink interface {
-	join.ReadPusher
+type Sink interface {
+	join.Pusher
 	Await(
 		ctx context.Context,
 	) (

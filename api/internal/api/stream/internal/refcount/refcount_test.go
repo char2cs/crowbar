@@ -52,12 +52,12 @@ func (f *fakeResource) Stop(
 }
 
 func threadScope(key string) scope.Scope {
-	return scope.Scope{Kind: scope.ScopeChat, Key: key}
+	return scope.Scope{Kind: scope.Chat, Key: key}
 }
 
 func TestRefcount_StartsOnceAndStopsWithTheLastHolder(t *testing.T) {
 	res := &fakeResource{}
-	rc := refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{scope.ScopeChat: {res}})
+	rc := refcount.New(map[scope.Kind][]refcount.Resource{scope.Chat: {res}})
 
 	require.NoError(t, rc.Hold(t.Context(), threadScope("a")))
 	require.NoError(t, rc.Hold(t.Context(), threadScope("a")))
@@ -73,10 +73,10 @@ func TestRefcount_StartsOnceAndStopsWithTheLastHolder(t *testing.T) {
 
 func TestRefcount_UnmanagedKindsAndUnheldReleasesAreNoops(t *testing.T) {
 	res := &fakeResource{}
-	rc := refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{scope.ScopeChat: {res}})
+	rc := refcount.New(map[scope.Kind][]refcount.Resource{scope.Chat: {res}})
 
-	require.NoError(t, rc.Hold(t.Context(), scope.Scope{Kind: scope.ScopeLsp, Key: "x"}))
-	rc.Release(t.Context(), scope.Scope{Kind: scope.ScopeLsp, Key: "x"})
+	require.NoError(t, rc.Hold(t.Context(), scope.Scope{Kind: scope.Lsp, Key: "x"}))
+	rc.Release(t.Context(), scope.Scope{Kind: scope.Lsp, Key: "x"})
 	rc.Release(t.Context(), threadScope("never"))
 
 	assert.Empty(t, res.started)
@@ -87,8 +87,8 @@ func TestRefcount_FailedStartReleasesEarlierResourcesAndIsRetryable(t *testing.T
 	boom := errors.New("boom")
 	first := &fakeResource{}
 	second := &fakeResource{err: boom}
-	rc := refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{scope.ScopeFiles: {first, second}})
-	scope := scope.Scope{Kind: scope.ScopeFiles, Key: "w"}
+	rc := refcount.New(map[scope.Kind][]refcount.Resource{scope.Files: {first, second}})
+	scope := scope.Scope{Kind: scope.Files, Key: "w"}
 
 	require.ErrorIs(t, rc.Hold(t.Context(), scope), boom)
 	assert.Equal(t, []string{"w"}, first.stopped)
@@ -110,7 +110,7 @@ func TestRefcount_ConcurrentHoldsNeverOverlapAStartWithItsStop(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			res := &fakeResource{}
-			rc := refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{scope.ScopeChat: {res}})
+			rc := refcount.New(map[scope.Kind][]refcount.Resource{scope.Chat: {res}})
 			require.NoError(t, churn(t.Context(), rc, tt.workers))
 
 			assert.False(t, res.overlap)
@@ -121,7 +121,7 @@ func TestRefcount_ConcurrentHoldsNeverOverlapAStartWithItsStop(t *testing.T) {
 
 func churn(
 	ctx context.Context,
-	rc *refcount.Refcount,
+	rc refcount.Holder,
 	workers int,
 ) (
 	err error,
@@ -135,7 +135,7 @@ func churn(
 
 func holdAndRelease(
 	ctx context.Context,
-	rc *refcount.Refcount,
+	rc refcount.Holder,
 	rounds int,
 ) (
 	err error,

@@ -14,17 +14,17 @@ func TestScopeKind_EveryKindParsesAndPrintsAsSpelled(t *testing.T) {
 		raw  string
 		want scope.Scope
 	}{
-		{"space:s1", scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}},
-		{"spaces", scope.Scope{Kind: scope.ScopeSpaces}},
-		{"chat:t1", scope.Scope{Kind: scope.ScopeChat, Key: "t1"}},
-		{"operations", scope.Scope{Kind: scope.ScopeOperations}},
-		{"files:t1", scope.Scope{Kind: scope.ScopeFiles, Key: "t1"}},
-		{"lsp:t1", scope.Scope{Kind: scope.ScopeLsp, Key: "t1"}},
-		{"doc:/h/a:b.md", scope.Scope{Kind: scope.ScopeDoc, Key: "/h/a:b.md"}},
+		{"space:s1", scope.Scope{Kind: scope.Space, Key: "s1"}},
+		{"spaces", scope.Scope{Kind: scope.Spaces}},
+		{"chat:t1", scope.Scope{Kind: scope.Chat, Key: "t1"}},
+		{"operations", scope.Scope{Kind: scope.Operations}},
+		{"files:t1", scope.Scope{Kind: scope.Files, Key: "t1"}},
+		{"lsp:t1", scope.Scope{Kind: scope.Lsp, Key: "t1"}},
+		{"doc:/h/a:b.md", scope.Scope{Kind: scope.Doc, Key: "/h/a:b.md"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.raw, func(t *testing.T) {
-			got, err := scope.ParseScope(tt.raw)
+			got, err := scope.Parse(tt.raw)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -38,14 +38,14 @@ func TestScopeKind_RefusedSpellings(t *testing.T) {
 		raw     string
 		wantErr error
 	}{
-		{"projects", scope.ErrUnknownScope},
-		{"projects:p1", scope.ErrUnknownScope},
-		{"spaces:s1", scope.ErrUnknownScope},
-		{"space", scope.ErrScopeNoKey},
+		{"projects", scope.ErrUnknown},
+		{"projects:p1", scope.ErrUnknown},
+		{"spaces:s1", scope.ErrUnknown},
+		{"space", scope.ErrNoKey},
 	}
 	for _, tt := range tests {
 		t.Run(tt.raw, func(t *testing.T) {
-			_, err := scope.ParseScope(tt.raw)
+			_, err := scope.Parse(tt.raw)
 
 			require.ErrorIs(t, err, tt.wantErr)
 		})

@@ -6,36 +6,34 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-var (
-	ErrScopeTooLong  = problem.New(problem.InvalidArgument, "stream: scope too long")
-	ErrTooManyScopes = problem.New(problem.InvalidArgument, "stream: too many scopes")
-)
-
-type ScopeAdmission struct {
-	gates map[scope.ScopeKind]scope.ScopeGate
+type Admission interface {
+	Admit(ctx context.Context, raw string, held Filter) (at scope.Scope, err error)
 }
 
-func NewScopeAdmission(
-	gates map[scope.ScopeKind]scope.ScopeGate,
-) *ScopeAdmission {
-	return &ScopeAdmission{gates: gates}
+type admission struct {
+	gates map[scope.Kind]scope.Gate
 }
 
-func (a *ScopeAdmission) Admit(
+func NewAdmission(
+	gates map[scope.Kind]scope.Gate,
+) Admission {
+	return &admission{gates: gates}
+}
+
+func (a *admission) Admit(
 	ctx context.Context,
 	raw string,
-	held *Filter,
+	held Filter,
 ) (
 	at scope.Scope,
 	err error,
 ) {
 	if len(raw) > event.MaxScopeLen {
-		return scope.Scope{}, ErrScopeTooLong
+		return scope.Scope{}, ErrTooLong
 	}
-	at, err = scope.ParseScope(raw)
+	at, err = scope.Parse(raw)
 	if err != nil {
 		return scope.Scope{}, err
 	}

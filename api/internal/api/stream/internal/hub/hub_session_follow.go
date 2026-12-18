@@ -23,7 +23,7 @@ func (s *hubSession) follow(
 	s.trackFollow(name, cancel)
 	s.filter.Hold(scope)
 	s.tasks.Go(func() {
-		defer safego.Recover(follow.FollowTask)
+		defer safego.Recover(follow.Task)
 		s.runFollow(followCtx, scope, since)
 	})
 }
@@ -33,7 +33,7 @@ func (s *hubSession) runFollow(
 	scope scope.Scope,
 	since int64,
 ) {
-	err := follow.NewFollow(scope, s.conn).Run(ctx, s.hub.chat, since)
+	err := follow.New(scope, s.conn).Run(ctx, s.hub.chat, since)
 	if ctx.Err() != nil {
 		return
 	}

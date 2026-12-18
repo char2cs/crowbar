@@ -13,9 +13,9 @@ import (
 func clientHolding(
 	scopes ...scope.Scope,
 ) (
-	f *filter.Filter,
+	f filter.Filter,
 ) {
-	f = filter.NewFilter()
+	f = filter.New()
 	for _, s := range scopes {
 		f.Hold(s)
 	}
@@ -24,12 +24,12 @@ func clientHolding(
 
 func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 	first := clientHolding(
-		scope.Scope{Kind: scope.ScopeSpace, Key: "s1"},
-		scope.Scope{Kind: scope.ScopeChat, Key: "t1"},
+		scope.Scope{Kind: scope.Space, Key: "s1"},
+		scope.Scope{Kind: scope.Chat, Key: "t1"},
 	)
 	second := clientHolding(
-		scope.Scope{Kind: scope.ScopeSpace, Key: "s2"},
-		scope.Scope{Kind: scope.ScopeOperations},
+		scope.Scope{Kind: scope.Space, Key: "s2"},
+		scope.Scope{Kind: scope.Operations},
 	)
 	tests := []struct {
 		name   string

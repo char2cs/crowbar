@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-var _ stream.SourceDocAdmitter = (*access.Service)(nil)
+var _ stream.DocAdmitter = (*access.Service)(nil)
 
 func TestService_Admit(
 	t *testing.T,

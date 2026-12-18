@@ -271,7 +271,7 @@ func (fakeDeadLetters) DeadLetterCount(
 type fakeHub struct{}
 
 func (fakeHub) Open(
-	*stream.Connection,
+	stream.Connection,
 ) (
 	stream.DispatchSession,
 	error,

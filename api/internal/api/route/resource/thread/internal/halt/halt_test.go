@@ -2,7 +2,6 @@ package halt_test
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -24,25 +23,11 @@ const (
 	threadID        = "4f1c2c0e-6b1f-4a8e-9d5f-0c1f7a1b2c3d"
 )
 
-var errEngine = errors.New("engine failed")
-
 type fakeThreads struct {
 	created   map[string]model.ThreadView
-	creates   int
 	records   map[string]model.ThreadView
 	snapshots map[string]model.ThreadView
-	renamed   [3]string
-	level     [2]string
-	selected  [3]string
-	moved     usecase.MoveRequest
-	cancelled [2]string
-	deleted   string
-	retried   string
-	retryErr  error
-	taken     []string
-	surface   string
 	err       error
-	mutateErr error
 }
 
 func newFake() *fakeThreads {

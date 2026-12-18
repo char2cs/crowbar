@@ -2,7 +2,7 @@ package viewer
 
 import "context"
 
-type ViewersRuns interface {
+type Runs interface {
 	Viewed(
 		threadID string,
 	)

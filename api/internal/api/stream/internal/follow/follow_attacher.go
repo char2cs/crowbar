@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type FollowAttacher interface {
+type Attacher interface {
 	Attach(
 		ctx context.Context,
 		key string,

@@ -11,7 +11,7 @@ import (
 
 func BenchmarkHubFactPushLatency(b *testing.B) {
 	rig := newHubRig(b, nil)
-	rig.deltas.out = []read.ReadDelta{{Frame: entity("e1")}}
+	rig.deltas.out = []read.Delta{{Frame: entity("e1")}}
 	client := rig.connect(b)
 	client.sub(b, "space:s1")
 	client.synced(b, "space:s1")

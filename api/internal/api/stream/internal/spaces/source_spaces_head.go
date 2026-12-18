@@ -6,11 +6,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 )
 
-type SourceSpacesHead interface {
+type Head interface {
 	Head(
 		ctx context.Context,
 	) (
-		cursor read.ReadCursor,
+		cursor read.Cursor,
 		err error,
 	)
 }

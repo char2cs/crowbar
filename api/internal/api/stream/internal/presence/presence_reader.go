@@ -6,22 +6,29 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 )
 
-type PresenceReader struct {
-	Inner    read.ReadReader
-	Presence *Presence
+type reader struct {
+	inner    read.Reader
+	presence Presence
 }
 
-func (r PresenceReader) Read(
+func NewReader(
+	inner read.Reader,
+	presence Presence,
+) read.Reader {
+	return reader{inner: inner, presence: presence}
+}
+
+func (r reader) Read(
 	ctx context.Context,
 	key string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
-	snap, err = r.Inner.Read(ctx, key)
+	snap, err = r.inner.Read(ctx, key)
 	if err != nil {
-		return read.ReadSnapshot{}, err
+		return read.Snapshot{}, err
 	}
-	snap.Frames = append(snap.Frames, r.Presence.Rows()...)
+	snap.Frames = append(snap.Frames, r.presence.Rows()...)
 	return snap, nil
 }

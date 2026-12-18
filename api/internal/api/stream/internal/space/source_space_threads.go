@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
-type SourceSpaceThreads interface {
+type Threads interface {
 	Get(
 		ctx context.Context,
 		id domain.ThreadID,

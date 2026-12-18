@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
-type SourceOperationsReader interface {
+type Reader interface {
 	Get(
 		ctx context.Context,
 		id string,

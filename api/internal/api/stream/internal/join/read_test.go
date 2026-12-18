@@ -19,7 +19,7 @@ import (
 type fakeReader struct {
 	calls   atomic.Int32
 	gate    chan struct{}
-	snap    read.ReadSnapshot
+	snap    read.Snapshot
 	err     error
 	panicky bool
 }
@@ -28,7 +28,7 @@ func (r *fakeReader) Read(
 	_ context.Context,
 	_ string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
 	r.calls.Add(1)
@@ -45,9 +45,9 @@ func (r *fakeReader) Read(
 func TestReads_SubscribeSendsTheSnapshotThenSyncs(t *testing.T) {
 	reads := join.NewRead(t.Context().Done())
 	out := &recordingPusher{}
-	src := &fakeReader{snap: read.ReadSnapshot{Frames: []event.Frame{entity("a")}, Cursor: read.ReadCursor{"outbox": 1}}}
+	src := &fakeReader{snap: read.Snapshot{Frames: []event.Frame{entity("a")}, Cursor: read.Cursor{"outbox": 1}}}
 
-	err := reads.Subscribe(t.Context(), spaceScope(), src, join.NewReadJoin(spaceScope(), out))
+	err := reads.Subscribe(t.Context(), spaceScope(), src, join.NewJoin(spaceScope(), out))
 	reads.Wait()
 
 	require.NoError(t, err)
@@ -63,14 +63,14 @@ func TestReads_SubscribeFailures(t *testing.T) {
 	}{
 		{"reader error", &fakeReader{err: problem.ErrNotFound}, 0, problem.NotFound},
 		{"reader panic", &fakeReader{panicky: true}, 0, problem.Internal},
-		{"client queue full", &fakeReader{snap: read.ReadSnapshot{Frames: []event.Frame{entity("a")}}}, 1, problem.Unavailable},
+		{"client queue full", &fakeReader{snap: read.Snapshot{Frames: []event.Frame{entity("a")}}}, 1, problem.Unavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			reads := join.NewRead(t.Context().Done())
 			out := &recordingPusher{limit: tt.limit}
 
-			err := reads.Subscribe(t.Context(), spaceScope(), tt.reader, join.NewReadJoin(spaceScope(), out))
+			err := reads.Subscribe(t.Context(), spaceScope(), tt.reader, join.NewJoin(spaceScope(), out))
 			reads.Wait()
 
 			require.Error(t, err)
@@ -87,7 +87,7 @@ func TestReads_SubscribeStopsWaitingWhenTheCallerGoesAway(t *testing.T) {
 		var got error
 		var done sync.WaitGroup
 		done.Go(func() {
-			got = reads.Subscribe(ctx, spaceScope(), src, join.NewReadJoin(spaceScope(), &recordingPusher{}))
+			got = reads.Subscribe(ctx, spaceScope(), src, join.NewJoin(spaceScope(), &recordingPusher{}))
 		})
 		synctest.Wait()
 
@@ -107,7 +107,7 @@ func TestReads_ClosingTheLifetimeCancelsAHungRead(t *testing.T) {
 	var got error
 	var done sync.WaitGroup
 	done.Go(func() {
-		got = reads.Subscribe(t.Context(), spaceScope(), src, join.NewReadJoin(spaceScope(), &recordingPusher{}))
+		got = reads.Subscribe(t.Context(), spaceScope(), src, join.NewJoin(spaceScope(), &recordingPusher{}))
 	})
 
 	stop()
@@ -123,17 +123,17 @@ func (blockingReader) Read(
 	ctx context.Context,
 	_ string,
 ) (
-	snap read.ReadSnapshot,
+	snap read.Snapshot,
 	err error,
 ) {
 	<-ctx.Done()
-	return read.ReadSnapshot{}, ctx.Err()
+	return read.Snapshot{}, ctx.Err()
 }
 
 func TestReads_ConcurrentSubscribersShareOneReadPerBatch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		reads := join.NewRead(t.Context().Done())
-		src := &fakeReader{gate: make(chan struct{}), snap: read.ReadSnapshot{Frames: []event.Frame{entity("a")}}}
+		src := &fakeReader{gate: make(chan struct{}), snap: read.Snapshot{Frames: []event.Frame{entity("a")}}}
 		outs := []*recordingPusher{{}, {}, {}, {}}
 		var done sync.WaitGroup
 		subscribeAsync(t, &done, reads, src, outs[0])
@@ -159,12 +159,12 @@ func TestReads_ConcurrentSubscribersShareOneReadPerBatch(t *testing.T) {
 func subscribeAsync(
 	t *testing.T,
 	done *sync.WaitGroup,
-	reads *join.Read,
-	src read.ReadReader,
+	reads join.Read,
+	src read.Reader,
 	out *recordingPusher,
 ) {
 	t.Helper()
 	done.Go(func() {
-		assert.NoError(t, reads.Subscribe(t.Context(), spaceScope(), src, join.NewReadJoin(spaceScope(), out)))
+		assert.NoError(t, reads.Subscribe(t.Context(), spaceScope(), src, join.NewJoin(spaceScope(), out)))
 	})
 }

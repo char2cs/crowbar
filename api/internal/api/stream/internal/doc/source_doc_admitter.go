@@ -2,7 +2,7 @@ package doc
 
 import "context"
 
-type SourceDocAdmitter interface {
+type Admitter interface {
 	Admit(
 		ctx context.Context,
 		path string,

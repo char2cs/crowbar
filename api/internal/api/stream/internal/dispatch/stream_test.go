@@ -109,7 +109,7 @@ func (f *fakeSocket) frame(
 }
 
 type fakeSession struct {
-	conn  *conn.Connection
+	conn  conn.Connection
 	subs  chan event.Request
 	unsub chan string
 	shut  chan struct{}
@@ -136,14 +136,14 @@ func (s *fakeSession) Close() {
 type fakeHub struct {
 	err     error
 	opening []event.Frame
-	conn    chan *conn.Connection
+	conn    chan conn.Connection
 	session *fakeSession
 }
 
 func newFakeHub() *fakeHub {
 	return &fakeHub{
 		opening: []event.Frame{event.Ready("e1")},
-		conn:    make(chan *conn.Connection, 1),
+		conn:    make(chan conn.Connection, 1),
 		session: &fakeSession{
 			subs:  make(chan event.Request, 8),
 			unsub: make(chan string, 8),
@@ -153,9 +153,9 @@ func newFakeHub() *fakeHub {
 }
 
 func (h *fakeHub) Open(
-	c *conn.Connection,
+	c conn.Connection,
 ) (
-	dispatch.DispatchSession,
+	dispatch.Session,
 	error,
 ) {
 	if h.err != nil {

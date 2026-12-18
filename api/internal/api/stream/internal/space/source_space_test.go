@@ -4,12 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
@@ -87,21 +86,6 @@ func (p *recordingPusher) PushLive(
 	return true
 }
 
-func (p *recordingPusher) ids() (ids []string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
-		ids = append(ids, f.T+":"+f.ID)
-	}
-	return ids
-}
-
-func entity(
-	id string,
-) event.Frame {
-	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
-}
-
 func wantedIDs(
 	frames []event.Frame,
 ) (
@@ -116,11 +100,11 @@ func wantedIDs(
 func TestSourceSpace_ReadSnapshotsTheTreeWithItsCursor(t *testing.T) {
 	tree := &fakeSpaceTree{snapshot: spaceTree()}
 
-	snap, err := space.NewSourceSpace(tree, &fakeThreadInfos{}).Read(t.Context(), "s1")
+	snap, err := space.NewSource(tree, &fakeThreadInfos{}).Read(t.Context(), "s1")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"s1"}, tree.asked)
-	assert.Equal(t, read.ReadCursor{"folder": 5, "agents": 8}, snap.Cursor)
+	assert.Equal(t, read.Cursor{"folder": 5, "agents": 8}, snap.Cursor)
 	assert.Equal(t, []string{"entity:f1", "entity:f2", "entity:t1"}, wantedIDs(snap.Frames))
 	assert.Equal(t, []string{"folder", "folder", "thread"}, wantedKinds(snap.Frames))
 	assert.JSONEq(t, `{"thread":"t1","spaceId":"","folderId":"f1","order":0,"title":"","state":""}`, string(snap.Frames[2].Data))
@@ -129,13 +113,13 @@ func TestSourceSpace_ReadSnapshotsTheTreeWithItsCursor(t *testing.T) {
 func TestSourceSpace_ReadFailure(t *testing.T) {
 	boom := errors.New("boom")
 
-	_, err := space.NewSourceSpace(&fakeSpaceTree{err: boom}, &fakeThreadInfos{}).Read(t.Context(), "s1")
+	_, err := space.NewSource(&fakeSpaceTree{err: boom}, &fakeThreadInfos{}).Read(t.Context(), "s1")
 
 	require.ErrorIs(t, err, boom)
 }
 
 func TestSourceSpace_FramesCarryNoGitVocabulary(t *testing.T) {
-	snap, err := space.NewSourceSpace(&fakeSpaceTree{snapshot: spaceTree()}, &fakeThreadInfos{}).Read(t.Context(), "s1")
+	snap, err := space.NewSource(&fakeSpaceTree{snapshot: spaceTree()}, &fakeThreadInfos{}).Read(t.Context(), "s1")
 	require.NoError(t, err)
 
 	for _, frame := range snap.Frames {
@@ -149,9 +133,9 @@ func TestSourceSpace_FramesCarryNoGitVocabulary(t *testing.T) {
 }
 
 func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
-	src := space.NewSourceSpace(&fakeSpaceTree{snapshot: spaceTree()}, &fakeThreadInfos{})
+	src := space.NewSource(&fakeSpaceTree{snapshot: spaceTree()}, &fakeThreadInfos{})
 	out := &recordingPusher{}
-	join := join.NewReadJoin(scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}, out)
+	join := join.NewJoin(scope.Scope{Kind: scope.Space, Key: "s1"}, out)
 	snap, err := src.Read(t.Context(), "s1")
 	require.NoError(t, err)
 	require.True(t, join.Complete(snap))
@@ -165,7 +149,7 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	coveredThread, err := src.ThreadPlaced(t.Context(), 8, model.TreeThreadView{Thread: "t1"})
 	require.NoError(t, err)
 	decorated := src.Signalled(event.Fact{Name: event.DecorationsChanged, Target: "s1", Payload: json.RawMessage(`{"revision":3}`)})
-	for _, d := range []read.ReadDelta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(10, "t2"), decorated} {
+	for _, d := range []read.Delta{covered, changed, placed, coveredThread, src.FolderRemoved(7, "f2"), src.ThreadRemoved(10, "t2"), decorated} {
 		require.True(t, join.Offer(d))
 	}
 
@@ -184,7 +168,7 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 }
 
 func TestSourceSpace_SignalledNamesTheFact(t *testing.T) {
-	src := space.NewSourceSpace(&fakeSpaceTree{}, &fakeThreadInfos{})
+	src := space.NewSource(&fakeSpaceTree{}, &fakeThreadInfos{})
 	tests := []event.Name{event.DecorationsChanged, event.SlotChanged, event.ExtensionChanged}
 	for _, name := range tests {
 		t.Run(string(name), func(t *testing.T) {

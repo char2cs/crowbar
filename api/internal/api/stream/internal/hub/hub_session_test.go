@@ -39,7 +39,7 @@ func TestHubSession_SubRefusesWhatAdmissionRefuses(t *testing.T) {
 
 func TestHubSession_UnsubLeavesTheScopeAndStopsItsFacts(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.deltas.out = []read.ReadDelta{{Frame: entity("late")}}
+	rig.deltas.out = []read.Delta{{Frame: entity("late")}}
 	client := rig.connect(t)
 	client.sub(t, "space:s1")
 	client.synced(t, "space:s1")
@@ -69,7 +69,7 @@ func TestHubSession_UnsubOfAnUnknownScopeIsIgnored(t *testing.T) {
 
 func TestHubSession_ASubscribedScopeIsSnapshottedAgain(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = read.ReadSnapshot{Frames: []event.Frame{entity("a")}}
+	rig.reader.snap = read.Snapshot{Frames: []event.Frame{entity("a")}}
 	client := rig.connect(t)
 
 	client.sub(t, "space:s1")

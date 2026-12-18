@@ -5,7 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-func (f *Filter) Resync(
+func (f *scopes) Resync(
 	fact event.Fact,
 ) (
 	frames []event.Frame,
@@ -13,7 +13,7 @@ func (f *Filter) Resync(
 	if fact.Name != event.Resync {
 		return nil
 	}
-	name := scope.Scope{Kind: scope.ScopeSpace, Key: fact.Space}.String()
+	name := scope.Scope{Kind: scope.Space, Key: fact.Space}.String()
 	if !f.Holds(name) {
 		return nil
 	}

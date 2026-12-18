@@ -8,13 +8,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type HubDeltas interface {
+type Deltas interface {
 	Deltas(
 		ctx context.Context,
 		scope scope.Scope,
 		fact event.Fact,
 	) (
-		deltas []read.ReadDelta,
+		deltas []read.Delta,
 		err error,
 	)
 }

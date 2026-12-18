@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-func (s *SourceSpace) threadFrame(
+func (s *source) threadFrame(
 	ctx context.Context,
 	view model.TreeThreadView,
 ) (
@@ -21,5 +21,5 @@ func (s *SourceSpace) threadFrame(
 	if err != nil {
 		return event.Frame{}, fmt.Errorf("stream: thread %s info: %w", view.Thread, err)
 	}
-	return EntityFrame(SpaceThreadKind, view.Thread, thread.Of(view, info))
+	return EntityFrame(ThreadKind, view.Thread, thread.Of(view, info))
 }

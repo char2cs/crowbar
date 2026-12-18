@@ -2,13 +2,12 @@ package conn_test
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"encoding/json"
-	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
@@ -18,7 +17,7 @@ import (
 func blockedConnection(
 	t *testing.T,
 ) (
-	*conn.Connection,
+	conn.Connection,
 	*fakeSocket,
 ) {
 	t.Helper()
@@ -100,20 +99,6 @@ func (f *fakeSocket) CloseWith(
 	return nil
 }
 
-func (f *fakeSocket) request(
-	t testing.TB,
-	req event.Request,
-) {
-	t.Helper()
-	raw, err := json.Marshal(req)
-	require.NoError(t, err)
-	select {
-	case f.in <- raw:
-	case <-f.closed:
-		require.FailNow(t, "closed before the request")
-	}
-}
-
 func (f *fakeSocket) frame(
 	t testing.TB,
 ) (
@@ -127,7 +112,7 @@ func (f *fakeSocket) frame(
 func newFakeHub() *fakeHub {
 	return &fakeHub{
 		opening: []event.Frame{event.Ready("e1")},
-		conn:    make(chan *conn.Connection, 1),
+		conn:    make(chan conn.Connection, 1),
 		session: &fakeSession{
 			subs:  make(chan event.Request, 8),
 			unsub: make(chan string, 8),
@@ -148,20 +133,10 @@ func served(
 	return result
 }
 
-func (f *fakeSocket) discard() {
-	for {
-		select {
-		case <-f.out:
-		case <-f.closed:
-			return
-		}
-	}
-}
-
 var errPeerGone = errors.New("peer gone")
 
 type fakeSession struct {
-	conn  *conn.Connection
+	conn  conn.Connection
 	subs  chan event.Request
 	unsub chan string
 	shut  chan struct{}
@@ -170,7 +145,7 @@ type fakeSession struct {
 type fakeHub struct {
 	err     error
 	opening []event.Frame
-	conn    chan *conn.Connection
+	conn    chan conn.Connection
 	session *fakeSession
 }
 
@@ -193,9 +168,9 @@ func (s *fakeSession) Close() {
 }
 
 func (h *fakeHub) Open(
-	c *conn.Connection,
+	c conn.Connection,
 ) (
-	dispatch.DispatchSession,
+	dispatch.Session,
 	error,
 ) {
 	if h.err != nil {
@@ -286,17 +261,17 @@ func TestConnection_AwaitGivesUpOnceTheConnectionEnds(t *testing.T) {
 func TestConnection_ASyncedFrameEndsTheSnapshotClaim(t *testing.T) {
 	tests := []struct {
 		name  string
-		setup func(c *conn.Connection)
+		setup func(c conn.Connection)
 		want  bool
 	}{
-		{"unclaimed scope", func(*conn.Connection) {}, true},
-		{"begun snapshot", func(c *conn.Connection) { c.BeginSnapshot("projects") }, false},
-		{"claimed snapshot", func(c *conn.Connection) { c.ClaimSnapshot("projects") }, false},
-		{"ended snapshot", func(c *conn.Connection) {
+		{"unclaimed scope", func(conn.Connection) {}, true},
+		{"begun snapshot", func(c conn.Connection) { c.BeginSnapshot("projects") }, false},
+		{"claimed snapshot", func(c conn.Connection) { c.ClaimSnapshot("projects") }, false},
+		{"ended snapshot", func(c conn.Connection) {
 			c.BeginSnapshot("projects")
 			c.EndSnapshot("projects")
 		}, true},
-		{"purged snapshot", func(c *conn.Connection) {
+		{"purged snapshot", func(c conn.Connection) {
 			c.BeginSnapshot("projects")
 			c.Purge("projects")
 		}, true},

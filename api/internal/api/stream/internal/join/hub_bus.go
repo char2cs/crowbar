@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type HubBus interface {
+type Bus interface {
 	Subscribe(
 		ctx context.Context,
 		subscriber string,

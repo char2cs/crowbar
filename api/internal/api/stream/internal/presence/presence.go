@@ -11,28 +11,35 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/emitter"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type Presence struct {
-	holder  PresenceHolder
-	emitter emitter.PresenceEmitter
-	sink    PresenceSink
+type Presence interface {
+	Join(ctx context.Context, at scope.Scope) (err error)
+	Leave(ctx context.Context, at scope.Scope)
+	Rows() (rows []event.Frame)
+}
+
+type registry struct {
+	holder  refcount.Holder
+	emitter emitter.Presence
+	sink    Sink
 
 	mu     sync.Mutex
 	counts map[scope.Scope]int
 }
 
-func NewPresence(
-	holder PresenceHolder,
-	emitter emitter.PresenceEmitter,
-	sink PresenceSink,
-) *Presence {
-	return &Presence{holder: holder, emitter: emitter, sink: sink, counts: map[scope.Scope]int{}}
+func New(
+	holder refcount.Holder,
+	emitter emitter.Presence,
+	sink Sink,
+) Presence {
+	return &registry{holder: holder, emitter: emitter, sink: sink, counts: map[scope.Scope]int{}}
 }
 
-func (p *Presence) Join(
+func (p *registry) Join(
 	ctx context.Context,
 	at scope.Scope,
 ) (
@@ -48,7 +55,7 @@ func (p *Presence) Join(
 	return nil
 }
 
-func (p *Presence) Leave(
+func (p *registry) Leave(
 	ctx context.Context,
 	at scope.Scope,
 ) {
@@ -58,7 +65,7 @@ func (p *Presence) Leave(
 	p.holder.Release(context.WithoutCancel(ctx), at)
 }
 
-func (p *Presence) enter(
+func (p *registry) enter(
 	ctx context.Context,
 	at scope.Scope,
 ) (
@@ -77,7 +84,7 @@ func (p *Presence) enter(
 	return nil
 }
 
-func (p *Presence) exit(
+func (p *registry) exit(
 	ctx context.Context,
 	at scope.Scope,
 ) (
@@ -99,13 +106,13 @@ func (p *Presence) exit(
 	return true
 }
 
-func (p *Presence) Rows() (
+func (p *registry) Rows() (
 	rows []event.Frame,
 ) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for at, count := range p.counts {
-		if at.Kind == scope.ScopeChat {
+		if at.Kind == scope.Chat {
 			rows = append(rows, presenceFrame(at.Key, count))
 		}
 	}
@@ -113,13 +120,13 @@ func (p *Presence) Rows() (
 	return rows
 }
 
-func (p *Presence) opened(
+func (p *registry) opened(
 	ctx context.Context,
 	at scope.Scope,
 ) (
 	err error,
 ) {
-	if at.Kind != scope.ScopeSpace {
+	if at.Kind != scope.Space {
 		return nil
 	}
 	fact := event.Fact{ID: uuid.NewString(), Name: event.SpaceOpened, Target: at.Key, Space: at.Key}
@@ -129,11 +136,11 @@ func (p *Presence) opened(
 	return nil
 }
 
-func (p *Presence) closed(
+func (p *registry) closed(
 	ctx context.Context,
 	at scope.Scope,
 ) {
-	if at.Kind != scope.ScopeSpace {
+	if at.Kind != scope.Space {
 		return
 	}
 	fact := event.Fact{ID: uuid.NewString(), Name: event.SpaceClosed, Target: at.Key, Space: at.Key}
@@ -142,11 +149,11 @@ func (p *Presence) closed(
 	}
 }
 
-func (p *Presence) announce(
+func (p *registry) announce(
 	at scope.Scope,
 	count int,
 ) {
-	if at.Kind != scope.ScopeChat {
+	if at.Kind != scope.Chat {
 		return
 	}
 	p.sink.Publish(presenceFrame(at.Key, count))
@@ -160,7 +167,7 @@ func presenceFrame(
 ) {
 	frame = event.Frame{
 		T:     event.FrameEntity,
-		Scope: string(scope.ScopeSpaces),
+		Scope: string(scope.Spaces),
 		Kind:  string(event.KindPresence),
 		ID:    threadID,
 	}

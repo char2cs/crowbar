@@ -31,7 +31,7 @@ func (f *fakeSink) Publish(
 }
 
 type presenceRig struct {
-	presence *presence.Presence
+	presence presence.Presence
 	emitter  *fakeEmitter
 	runs     *fakeRuns
 	sink     *fakeSink
@@ -39,14 +39,14 @@ type presenceRig struct {
 
 func newPresenceRig() presenceRig {
 	emitter, runs, sink := &fakeEmitter{}, &fakeRuns{}, &fakeSink{}
-	holder := refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{
-		scope.ScopeChat: {viewer.NewViewers(runs, emitter)},
+	holder := refcount.New(map[scope.Kind][]refcount.Resource{
+		scope.Chat: {viewer.New(runs, emitter)},
 	})
-	return presenceRig{presence: presence.NewPresence(holder, emitter, sink), emitter: emitter, runs: runs, sink: sink}
+	return presenceRig{presence: presence.New(holder, emitter, sink), emitter: emitter, runs: runs, sink: sink}
 }
 
 func spaceOne() scope.Scope {
-	return scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}
+	return scope.Scope{Kind: scope.Space, Key: "s1"}
 }
 
 type fakeEmitter struct {
@@ -98,7 +98,7 @@ func (f *fakeRuns) Unviewed(
 }
 
 func threadScope(key string) scope.Scope {
-	return scope.Scope{Kind: scope.ScopeChat, Key: key}
+	return scope.Scope{Kind: scope.Chat, Key: key}
 }
 
 func TestPresence_SpaceOpensOnTheFirstSubscriberAndClosesOnTheLast(t *testing.T) {
@@ -106,10 +106,10 @@ func TestPresence_SpaceOpensOnTheFirstSubscriberAndClosesOnTheLast(t *testing.T)
 	for _, order := range orders {
 		rig := newPresenceRig()
 		scope := spaceOne()
-		members := []*presence.PresenceMember{
-			presence.NewPresenceMember(rig.presence),
-			presence.NewPresenceMember(rig.presence),
-			presence.NewPresenceMember(rig.presence),
+		members := []presence.Member{
+			presence.NewMember(rig.presence),
+			presence.NewMember(rig.presence),
+			presence.NewMember(rig.presence),
 		}
 		for _, i := range order {
 			require.NoError(t, members[i].Join(t.Context(), scope))
@@ -274,8 +274,8 @@ func (g *gatedResource) Stop(
 
 func TestPresence_LeaveRecordsTheCloseWhenTheClientContextIsGone(t *testing.T) {
 	emitter := &liveEmitter{}
-	presence := presence.NewPresence(
-		refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{}),
+	presence := presence.New(
+		refcount.New(map[scope.Kind][]refcount.Resource{}),
 		emitter,
 		&fakeSink{},
 	)
@@ -291,8 +291,8 @@ func TestPresence_LeaveRecordsTheCloseWhenTheClientContextIsGone(t *testing.T) {
 
 func TestPresence_ASlowStartDoesNotBlockOtherScopes(t *testing.T) {
 	gate := &gatedResource{gated: "slow", entered: make(chan struct{}), release: make(chan struct{})}
-	presence := presence.NewPresence(
-		refcount.NewRefcount(map[scope.ScopeKind][]refcount.RefcountResource{scope.ScopeChat: {gate}}),
+	presence := presence.New(
+		refcount.New(map[scope.Kind][]refcount.Resource{scope.Chat: {gate}}),
 		&fakeEmitter{},
 		&fakeSink{},
 	)

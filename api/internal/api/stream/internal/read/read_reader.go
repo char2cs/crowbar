@@ -2,12 +2,12 @@ package read
 
 import "context"
 
-type ReadReader interface {
+type Reader interface {
 	Read(
 		ctx context.Context,
 		key string,
 	) (
-		snap ReadSnapshot,
+		snap Snapshot,
 		err error,
 	)
 }

@@ -3,9 +3,9 @@ package thread
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -18,27 +18,21 @@ const (
 	threadFeedFailed  = "failed"
 )
 
-var (
-	errThreadFeedFailed = errors.New("its feed failed")
-	errThreadGone       = problem.New(problem.NotFound, "That chat no longer exists")
-	errThreadUnreadable = problem.New(problem.Unavailable, "This chat's history could not be read")
-)
-
-type SourceThread struct {
+type source struct {
 	feeds     thread.Feeds
 	artifacts thread.Artifacts
 	reads     thread.Reads
 }
 
-func NewSourceThread(
+func NewSource(
 	feeds thread.Feeds,
 	artifacts thread.Artifacts,
 	reads thread.Reads,
-) *SourceThread {
-	return &SourceThread{feeds: feeds, artifacts: artifacts, reads: reads}
+) follow.Attacher {
+	return &source{feeds: feeds, artifacts: artifacts, reads: reads}
 }
 
-func (s *SourceThread) Attach(
+func (s *source) Attach(
 	ctx context.Context,
 	id string,
 	since int64,
@@ -49,7 +43,7 @@ func (s *SourceThread) Attach(
 	frames, err := s.feeds.Subscribe(ctx, id, since, event.WindowBytes(ctx))
 	if problem.CodeOf(err) == problem.NotFound {
 		slog.DebugContext(ctx, "stream: thread refused", "thread_id", id, "err", err)
-		return errThreadGone
+		return errGone
 	}
 	if err != nil {
 		return unreadableThread(ctx, id, err)
@@ -59,7 +53,7 @@ func (s *SourceThread) Attach(
 	for f := range frames {
 		switch {
 		case f.Type == threadFeedFailed:
-			return unreadableThread(ctx, id, errThreadFeedFailed)
+			return unreadableThread(ctx, id, errFeedFailed)
 		case f.Live != nil:
 			emitLiveEntity(ctx, *f.Live, emit)
 		case f.Row != nil:
@@ -77,7 +71,7 @@ func (s *SourceThread) Attach(
 	return nil
 }
 
-func (s *SourceThread) emitTelemetry(
+func (s *source) emitTelemetry(
 	ctx context.Context,
 	id string,
 	emit func(f event.Frame),
@@ -94,7 +88,7 @@ func (s *SourceThread) emitTelemetry(
 	emit(event.Frame{T: event.FrameEntity, Kind: string(event.KindTelemetry), ID: id, Data: data})
 }
 
-func (s *SourceThread) emitLive(
+func (s *source) emitLive(
 	ctx context.Context,
 	id string,
 	emit func(f event.Frame),
@@ -128,5 +122,5 @@ func unreadableThread(
 	err error,
 ) {
 	slog.WarnContext(ctx, "stream: thread unreadable", "thread_id", id, "err", cause)
-	return errThreadUnreadable
+	return errUnreadable
 }

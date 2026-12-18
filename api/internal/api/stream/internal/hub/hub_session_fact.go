@@ -32,7 +32,7 @@ func (s *hubSession) publish(
 	if join == nil {
 		return
 	}
-	s.offer(join, read.ReadDelta{Frame: f})
+	s.offer(join, read.Delta{Frame: f})
 }
 
 func (s *hubSession) resync(
@@ -51,7 +51,7 @@ func (s *hubSession) offerFact(
 	fact event.Fact,
 ) {
 	join := s.joinOf(name)
-	scope, err := scope.ParseScope(name)
+	scope, err := scope.Parse(name)
 	deltas, listed := s.hub.deltas[scope.Kind]
 	unroutable := join == nil || err != nil
 	if unroutable || !listed {
@@ -69,8 +69,8 @@ func (s *hubSession) offerFact(
 }
 
 func (s *hubSession) offer(
-	join *join.ReadJoin,
-	d read.ReadDelta,
+	join join.Join,
+	d read.Delta,
 ) {
 	if !join.Offer(d) {
 		s.conn.Close(event.CloseResync, closeReasonResync)

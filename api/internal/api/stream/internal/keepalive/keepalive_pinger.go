@@ -2,7 +2,7 @@ package keepalive
 
 import "time"
 
-type KeepalivePinger interface {
+type Pinger interface {
 	WriteControl(
 		messageType int,
 		data []byte,

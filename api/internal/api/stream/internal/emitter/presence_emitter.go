@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type PresenceEmitter interface {
+type Presence interface {
 	Append(
 		ctx context.Context,
 		fact event.Fact,

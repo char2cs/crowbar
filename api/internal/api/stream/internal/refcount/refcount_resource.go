@@ -2,7 +2,7 @@ package refcount
 
 import "context"
 
-type RefcountResource interface {
+type Resource interface {
 	Start(
 		ctx context.Context,
 		key string,

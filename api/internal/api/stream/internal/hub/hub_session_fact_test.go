@@ -14,7 +14,7 @@ import (
 
 func TestHubSession_AFactReachesOnlyTheClientsHoldingItsScope(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.deltas.out = []read.ReadDelta{{Frame: entity("changed")}}
+	rig.deltas.out = []read.Delta{{Frame: entity("changed")}}
 	holder, other := rig.connect(t), rig.connect(t)
 	holder.sub(t, "space:s1")
 	holder.synced(t, "space:s1")
@@ -30,15 +30,15 @@ func TestHubSession_AFactReachesOnlyTheClientsHoldingItsScope(t *testing.T) {
 	assert.Equal(t, "space:s1", frame.Scope)
 	assert.Equal(t, "space:s2", otherFrame.Scope)
 	assert.Equal(t, []scope.Scope{
-		{Kind: scope.ScopeSpace, Key: "s1"},
-		{Kind: scope.ScopeSpace, Key: "s2"},
+		{Kind: scope.Space, Key: "s1"},
+		{Kind: scope.Space, Key: "s2"},
 	}, rig.deltas.scopes)
 }
 
 func TestHubSession_ADeltaTheSnapshotCoversIsDropped(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = read.ReadSnapshot{Cursor: read.ReadCursor{"folder": 5}}
-	rig.deltas.out = []read.ReadDelta{
+	rig.reader.snap = read.Snapshot{Cursor: read.Cursor{"folder": 5}}
+	rig.deltas.out = []read.Delta{
 		{Source: "folder", Seq: 5, Frame: entity("covered")},
 		{Source: "folder", Seq: 6, Frame: entity("fresh")},
 	}
@@ -54,7 +54,7 @@ func TestHubSession_ADeltaTheSnapshotCoversIsDropped(t *testing.T) {
 
 func TestHubSession_AResyncFactClosesTheSpaceScopeForTheClient(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.deltas.out = []read.ReadDelta{{Frame: entity("after")}}
+	rig.deltas.out = []read.Delta{{Frame: entity("after")}}
 	client := rig.connect(t)
 	client.sub(t, "space:s1")
 	client.synced(t, "space:s1")

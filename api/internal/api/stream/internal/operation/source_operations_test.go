@@ -9,8 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"sync"
-
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -38,56 +36,6 @@ func heldOperation(
 	return domainoperation.Operation{ID: id, Label: id, Space: "s1", CreatedAt: at}
 }
 
-type recordingPusher struct {
-	mu     sync.Mutex
-	limit  int
-	frames []event.Frame
-	live   []event.Frame
-}
-
-func (p *recordingPusher) Push(
-	f event.Frame,
-) (
-	accepted bool,
-) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
-		return false
-	}
-	p.frames = append(p.frames, f)
-	return true
-}
-
-func (p *recordingPusher) PushLive(
-	f event.Frame,
-) (
-	accepted bool,
-) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
-		return false
-	}
-	p.live = append(p.live, f)
-	return true
-}
-
-func (p *recordingPusher) ids() (ids []string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
-		ids = append(ids, f.T+":"+f.ID)
-	}
-	return ids
-}
-
-func entity(
-	id string,
-) event.Frame {
-	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
-}
-
 func wantedIDs(
 	frames []event.Frame,
 ) (
@@ -101,15 +49,15 @@ func wantedIDs(
 
 func TestSourceOperations_ReadSnapshotsEveryOperationWithTheCursor(t *testing.T) {
 	at := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	src := operation.NewSourceOperations(
+	src := operation.NewSource(
 		fakeOperations{listed: []domainoperation.Operation{heldOperation("b", at.Add(time.Hour)), heldOperation("a", at)}},
-		fakeHead{cursor: read.ReadCursor{"operation": 3}},
+		fakeHead{cursor: read.Cursor{"operation": 3}},
 	)
 
 	snap, err := src.Read(t.Context(), "")
 
 	require.NoError(t, err)
-	assert.Equal(t, read.ReadCursor{"operation": 3}, snap.Cursor)
+	assert.Equal(t, read.Cursor{"operation": 3}, snap.Cursor)
 	assert.Equal(t, []string{"entity:a", "entity:b"}, wantedIDs(snap.Frames))
 	assert.Equal(t, string(event.KindOperation), snap.Frames[0].Kind)
 	assert.Contains(t, string(snap.Frames[0].Data), `"spaceId":"s1"`)
@@ -127,7 +75,7 @@ func TestSourceOperations_ReadFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := operation.NewSourceOperations(tt.ops, tt.head).Read(t.Context(), "")
+			_, err := operation.NewSource(tt.ops, tt.head).Read(t.Context(), "")
 
 			require.ErrorIs(t, err, boom)
 		})
@@ -135,7 +83,7 @@ func TestSourceOperations_ReadFailures(t *testing.T) {
 }
 
 func TestSourceOperations_UpsertedFramesTheOperation(t *testing.T) {
-	src := operation.NewSourceOperations(fakeOperations{}, fakeHead{})
+	src := operation.NewSource(fakeOperations{}, fakeHead{})
 
 	delta, err := src.Upserted(heldOperation("a", time.Time{}))
 

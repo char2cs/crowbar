@@ -1,6 +1,6 @@
 package read
 
-type ReadOutcome struct {
-	Snap ReadSnapshot
+type Outcome struct {
+	Snap Snapshot
 	Err  error
 }

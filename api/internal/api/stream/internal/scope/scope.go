@@ -3,39 +3,32 @@ package scope
 import (
 	"fmt"
 	"strings"
-
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const kindSeparator = ":"
 
-var (
-	ErrUnknownScope = problem.New(problem.InvalidArgument, "stream: unknown scope")
-	ErrScopeNoKey   = problem.New(problem.InvalidArgument, "stream: scope names no key")
-)
-
 type Scope struct {
-	Kind ScopeKind
+	Kind Kind
 	Key  string
 }
 
-func ParseScope(
+func Parse(
 	raw string,
 ) (
 	scope Scope,
 	err error,
 ) {
-	if ScopeKind(raw).unkeyed() {
-		return Scope{Kind: ScopeKind(raw)}, nil
+	if Kind(raw).unkeyed() {
+		return Scope{Kind: Kind(raw)}, nil
 	}
 	kind, key, _ := strings.Cut(raw, kindSeparator)
-	if !ScopeKind(kind).keyed() {
-		return Scope{}, fmt.Errorf("%w kind %q", ErrUnknownScope, kind)
+	if !Kind(kind).keyed() {
+		return Scope{}, fmt.Errorf("%w kind %q", ErrUnknown, kind)
 	}
 	if key == "" {
-		return Scope{}, fmt.Errorf("%w: %q", ErrScopeNoKey, raw)
+		return Scope{}, fmt.Errorf("%w: %q", ErrNoKey, raw)
 	}
-	return Scope{Kind: ScopeKind(kind), Key: key}, nil
+	return Scope{Kind: Kind(kind), Key: key}, nil
 }
 
 func (s Scope) String() (name string) {

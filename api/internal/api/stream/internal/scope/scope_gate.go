@@ -2,7 +2,7 @@ package scope
 
 import "context"
 
-type ScopeGate interface {
+type Gate interface {
 	Admit(
 		ctx context.Context,
 		scope Scope,

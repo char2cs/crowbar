@@ -10,7 +10,7 @@ import (
 )
 
 func TestFilter_ResyncClosesTheHeldSpaceOnce(t *testing.T) {
-	f := clientHolding(scope.Scope{Kind: scope.ScopeSpace, Key: "s1"})
+	f := clientHolding(scope.Scope{Kind: scope.Space, Key: "s1"})
 	marker := event.Fact{Name: event.Resync, Space: "s1", Target: "s1"}
 
 	first := f.Resync(marker)
@@ -31,7 +31,7 @@ func TestFilter_ResyncIgnoresWhatIsNotItsToClose(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			f := clientHolding(scope.Scope{Kind: scope.ScopeSpace, Key: "s1"})
+			f := clientHolding(scope.Scope{Kind: scope.Space, Key: "s1"})
 
 			assert.Empty(t, f.Resync(tt.fact))
 			assert.True(t, f.Holds("space:s1"))
