@@ -9,22 +9,22 @@ import (
 )
 
 var (
-	ErrTelemetryUnsupported = errors.New("agents: provider declares no telemetry")
+	ErrUnsupported = errors.New("agents: provider declares no telemetry")
 
-	ErrUnsupportedTelemetryFormat = errors.New("agents: unsupported telemetry format")
+	ErrUnsupportedFormat = errors.New("agents: unsupported telemetry format")
 )
 
 const jsonTelemetryFormat = "json"
 
-type TelemetryParser struct {
+type Parser struct {
 	descriptor *descriptor.Descriptor
 }
 
-func NewTelemetryParser(d *descriptor.Descriptor) TelemetryParser {
-	return TelemetryParser{descriptor: d}
+func NewParser(d *descriptor.Descriptor) Parser {
+	return Parser{descriptor: d}
 }
 
-func (p TelemetryParser) ParseTelemetry(
+func (p Parser) ParseTelemetry(
 	raw []byte,
 	now time.Time,
 	channel model.Channel,
@@ -33,11 +33,11 @@ func (p TelemetryParser) ParseTelemetry(
 	error,
 ) {
 	if p.descriptor == nil {
-		return model.Telemetry{}, ErrTelemetryUnsupported
+		return model.Telemetry{}, ErrUnsupported
 	}
 	format, fields, windows, ok := p.callbackMapping(channel)
 	if !ok {
-		return model.Telemetry{}, ErrTelemetryUnsupported
+		return model.Telemetry{}, ErrUnsupported
 	}
 	decoded, err := decodeTelemetry(format, raw)
 	if err != nil {
@@ -50,7 +50,7 @@ func (p TelemetryParser) ParseTelemetry(
 	return out, nil
 }
 
-func (p TelemetryParser) ParseProbe(
+func (p Parser) ParseProbe(
 	raw []byte,
 	now time.Time,
 ) (
@@ -59,7 +59,7 @@ func (p TelemetryParser) ParseProbe(
 ) {
 	probe := p.probeSpec()
 	if probe == nil {
-		return model.Telemetry{}, ErrTelemetryUnsupported
+		return model.Telemetry{}, ErrUnsupported
 	}
 	decoded, err := decodeTelemetry(probe.Format, raw)
 	if err != nil {
@@ -71,14 +71,14 @@ func (p TelemetryParser) ParseProbe(
 	return out, nil
 }
 
-func (p TelemetryParser) probeSpec() *descriptor.TelemetryProbeSpec {
+func (p Parser) probeSpec() *descriptor.TelemetryProbeSpec {
 	if p.descriptor == nil || p.descriptor.Telemetry == nil {
 		return nil
 	}
 	return p.descriptor.Telemetry.Probe
 }
 
-func (p TelemetryParser) callbackMapping(channel model.Channel) (
+func (p Parser) callbackMapping(channel model.Channel) (
 	format string,
 	fields descriptor.FieldMap,
 	windows []descriptor.TelemetryRateLimitMap,
@@ -96,7 +96,7 @@ func (p TelemetryParser) callbackMapping(channel model.Channel) (
 	return jsonTelemetryFormat, fields, p.eventRateLimits(), true
 }
 
-func (p TelemetryParser) eventRateLimits() (windows []descriptor.TelemetryRateLimitMap) {
+func (p Parser) eventRateLimits() (windows []descriptor.TelemetryRateLimitMap) {
 	for _, window := range p.descriptor.Events[descriptor.HookTelemetry].RateLimits {
 		windows = append(windows, descriptor.TelemetryRateLimitMap(window))
 	}

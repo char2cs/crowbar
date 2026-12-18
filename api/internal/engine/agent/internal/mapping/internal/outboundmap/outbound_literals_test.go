@@ -9,7 +9,7 @@ import (
 )
 
 func TestOutboundLiterals_Captured(t *testing.T) {
-	literals := outboundmap.OutboundLiterals{"n": {}, "empty": {}}
+	literals := outboundmap.Literals{"n": {}, "empty": {}}
 	values := map[string]string{"n": "7", "empty": "", "other": "x"}
 	tests := []struct {
 		name string

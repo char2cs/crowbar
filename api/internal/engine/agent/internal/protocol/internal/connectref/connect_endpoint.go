@@ -2,7 +2,7 @@ package connectref
 
 import "net/http"
 
-type ConnectEndpoint struct {
+type Target struct {
 	URL       string
 	Protocols []string
 	Header    http.Header

@@ -193,7 +193,7 @@ func (c *Discovery) attemptRefresh(
 	probe := func(
 		probeCtx context.Context,
 	) (
-		[]modelshape.Model,
+		[]modelshape.Shape,
 		error,
 	) {
 		return c.prober.Probe(probeCtx, d, probecmd.ModelProbeOptions{Cwd: home, Env: os.Environ()})
@@ -221,7 +221,7 @@ func (c *Discovery) attemptManifestRefresh(
 	probe := func(
 		probeCtx context.Context,
 	) (
-		[]modelshape.Model,
+		[]modelshape.Shape,
 		error,
 	) {
 		return c.prober.ProbeManifest(probeCtx, d, embedded, home, policy)
@@ -235,9 +235,9 @@ func (c *Discovery) run(
 	fp string,
 	freshFor time.Duration,
 	timeout time.Duration,
-	probe func(ctx context.Context) ([]modelshape.Model, error),
+	probe func(ctx context.Context) ([]modelshape.Shape, error),
 ) (
-	found []modelshape.Model,
+	found []modelshape.Shape,
 	stored bool,
 ) {
 	if !c.beginRefresh(id, fp, freshFor) {
@@ -305,7 +305,7 @@ func (c *Discovery) markAttempted(
 
 func (c *Discovery) store(
 	id string,
-	found []modelshape.Model,
+	found []modelshape.Shape,
 	fp string,
 ) {
 	c.mu.Lock()
@@ -324,7 +324,7 @@ func readDiscoverCache(
 	home string,
 	id string,
 ) (
-	found []modelshape.Model,
+	found []modelshape.Shape,
 	ok bool,
 ) {
 	raw, err := os.ReadFile(filepath.Clean(discoverCachePath(home, id)))
@@ -340,7 +340,7 @@ func readDiscoverCache(
 func writeDiscoverCache(
 	home string,
 	id string,
-	found []modelshape.Model,
+	found []modelshape.Shape,
 ) error {
 	if home == "" {
 		return nil

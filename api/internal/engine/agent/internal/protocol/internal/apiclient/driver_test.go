@@ -88,9 +88,9 @@ func startHTTPApidriver(
 	srv.Route("POST", "/runs/r1/cancel", 200, `{}`)
 	srv.Route("POST", "/runs/r1/answers/a7", 200, `{}`)
 	srv.StreamAt("/runs/r1/events")
-	client := httpclient.NewHTTPDriverClient(httpwire.HTTPDriverConfig{
+	client := httpclient.NewHTTPDriverClient(httpwire.Config{
 		BaseURL: srv.URL, StreamPath: "/runs/{run_id}/events",
-		Requests: map[string]httpwire.HTTPDriverRequest{
+		Requests: map[string]httpwire.Request{
 			"create": {Method: "POST", Path: "/runs", Capture: map[string]string{"run_id": "id"}},
 			"say":    {Method: "POST", Path: "/runs/{run_id}/say", Body: map[string]any{"text": "{text}"}},
 			"cancel": {Method: "POST", Path: "/runs/{run_id}/cancel"},

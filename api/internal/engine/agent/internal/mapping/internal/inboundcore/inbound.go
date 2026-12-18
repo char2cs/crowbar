@@ -21,19 +21,19 @@ var (
 	ErrUndeclaredEvent = errors.New("agents: undeclared hook event")
 )
 
-type Inbound struct {
+type Core struct {
 	descriptor *descriptor.Descriptor
 	origin     PromptOrigin
 }
 
-func NewInbound(
+func NewCore(
 	d *descriptor.Descriptor,
 	origin PromptOrigin,
-) Inbound {
-	return Inbound{descriptor: d, origin: origin}
+) Core {
+	return Core{descriptor: d, origin: origin}
 }
 
-func (i Inbound) Parse(
+func (i Core) Parse(
 	canonical string,
 	raw []byte,
 	channel descriptor.Channel,
@@ -56,7 +56,7 @@ func (i Inbound) Parse(
 	return event, nil
 }
 
-func (i Inbound) admit(
+func (i Core) admit(
 	canonical string,
 	channel descriptor.Channel,
 	decoded map[string]any,
@@ -110,7 +110,7 @@ func buildEvent(
 	fields descriptor.FieldMap,
 	decoded map[string]any,
 ) (event model.CanonicalEvent) {
-	tool := toolmap.InboundToolSpecs{
+	tool := toolmap.Specs{
 		Status:     d.EventStatusMap(canonical),
 		Kinds:      d.EventKindMap(canonical),
 		ShellKinds: d.EventShellKindMap(canonical),

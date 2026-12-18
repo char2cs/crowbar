@@ -381,7 +381,7 @@ func TestApidriverUnmapped_AServerRequestIsRefusedAsMethodNotFound(t *testing.T)
 func next(
 	t *testing.T,
 	c *httpclient.HTTPDriverClient,
-) httpwire.HTTPDriverFrame {
+) httpwire.Frame {
 	t.Helper()
 	select {
 	case f, ok := <-c.Frames():
@@ -389,7 +389,7 @@ func next(
 		return f
 	case <-time.After(deadline):
 		t.Fatal("no frame")
-		return httpwire.HTTPDriverFrame{}
+		return httpwire.Frame{}
 	}
 }
 

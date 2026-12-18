@@ -13,10 +13,10 @@ func build(
 	canonical string,
 	fields descriptor.FieldMap,
 	steps *descriptor.StepsSpec,
-	tool toolmap.InboundToolSpecs,
+	tool toolmap.Specs,
 	decoded map[string]any,
 ) (event model.CanonicalEvent) {
-	payload := hookdoc.InboundHookPayload{Canonical: canonical, Fields: fields, Decoded: decoded}
+	payload := hookdoc.Payload{Canonical: canonical, Fields: fields, Decoded: decoded}
 	event = model.CanonicalEvent{
 		Kind:       canonical,
 		SessionID:  payload.Get("session_id"),
@@ -36,8 +36,8 @@ func build(
 
 func buildScoped(
 	event *model.CanonicalEvent,
-	payload hookdoc.InboundHookPayload,
-	tool toolmap.InboundToolSpecs,
+	payload hookdoc.Payload,
+	tool toolmap.Specs,
 ) {
 	switch payload.Canonical {
 	case descriptor.HookSessionStart:
@@ -57,7 +57,7 @@ func buildScoped(
 
 func buildInterrupt(
 	event *model.CanonicalEvent,
-	payload hookdoc.InboundHookPayload,
+	payload hookdoc.Payload,
 ) {
 	switch payload.Canonical {
 	case descriptor.HookNotification:
@@ -79,7 +79,7 @@ func buildInterrupt(
 
 func buildContent(
 	event *model.CanonicalEvent,
-	payload hookdoc.InboundHookPayload,
+	payload hookdoc.Payload,
 	steps *descriptor.StepsSpec,
 	statusMap map[string]string,
 ) {

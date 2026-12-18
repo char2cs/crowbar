@@ -18,7 +18,7 @@ type EffortInventory = offer.EffortInventory
 
 type Gate = registry.Gate
 
-type Level = level.Level
+type Level = level.Store
 
 type Listing = registry.Listing
 

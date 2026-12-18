@@ -53,7 +53,7 @@ func parseCallback(
 	error,
 ) {
 	t.Helper()
-	return telemetrymap.NewTelemetryParser(d).ParseTelemetry([]byte(raw), telemetryNow(), channel)
+	return telemetrymap.NewParser(d).ParseTelemetry([]byte(raw), telemetryNow(), channel)
 }
 
 const claudeStatusLine = `{
@@ -131,15 +131,15 @@ func TestTelemetryParser_ParseTelemetryRefusals(t *testing.T) {
 		raw  string
 		want error
 	}{
-		{name: "no telemetry declared", d: &descriptor.Descriptor{ID: "codex"}, raw: `{}`, want: telemetrymap.ErrTelemetryUnsupported},
-		{name: "nil descriptor", d: nil, raw: `{}`, want: telemetrymap.ErrTelemetryUnsupported},
-		{name: "unsupported format", d: toml, raw: `{}`, want: telemetrymap.ErrUnsupportedTelemetryFormat},
+		{name: "no telemetry declared", d: &descriptor.Descriptor{ID: "codex"}, raw: `{}`, want: telemetrymap.ErrUnsupported},
+		{name: "nil descriptor", d: nil, raw: `{}`, want: telemetrymap.ErrUnsupported},
+		{name: "unsupported format", d: toml, raw: `{}`, want: telemetrymap.ErrUnsupportedFormat},
 		{
 			name: "neither form declared",
 			d: &descriptor.Descriptor{ID: "bare", Events: map[string]descriptor.EventSpec{
 				"turn_stop": {In: descriptor.WireRef{"Stop"}, Map: descriptor.FieldMap{"message": descriptor.Paths("m")}},
 			}},
-			raw: `{}`, want: telemetrymap.ErrTelemetryUnsupported,
+			raw: `{}`, want: telemetrymap.ErrUnsupported,
 		},
 	}
 	for _, test := range tests {
@@ -228,7 +228,7 @@ func TestTelemetryParser_ParseTelemetryReadsTheChannelBlockOfTheTelemetryEvent(t
 	assert.Equal(t, "m-1", got.Model.ID)
 
 	_, err = parseCallback(t, d, raw, descriptor.ChannelHooks)
-	assert.ErrorIs(t, err, telemetrymap.ErrTelemetryUnsupported)
+	assert.ErrorIs(t, err, telemetrymap.ErrUnsupported)
 }
 
 func TestTelemetryParser_ParseTelemetryTheCallbackBlockTakesPrecedenceOverTheEvent(t *testing.T) {
@@ -247,7 +247,7 @@ func TestTelemetryParser_ParseTelemetryTheCallbackBlockTakesPrecedenceOverTheEve
 func TestTelemetryParser_ParseProbeMapsTheFactsOfTheProbeOutput(t *testing.T) {
 	d := withProbe("json", map[string]string{descriptor.FactContextCapacityTokens: "context_window"})
 
-	got, err := telemetrymap.NewTelemetryParser(d).ParseProbe([]byte(`{"context_window":400000}`), telemetryNow())
+	got, err := telemetrymap.NewParser(d).ParseProbe([]byte(`{"context_window":400000}`), telemetryNow())
 
 	require.NoError(t, err)
 	assert.Equal(t, model.TelemetrySourceProbe, got.Source)
@@ -261,7 +261,7 @@ func TestTelemetryParser_ParseProbeReadsTheRecordedFixture(t *testing.T) {
 	require.NoError(t, err)
 	d := withProbe("json", map[string]string{descriptor.FactContextCapacityTokens: "cap"})
 
-	got, err := telemetrymap.NewTelemetryParser(d).ParseProbe(raw, telemetryNow())
+	got, err := telemetrymap.NewParser(d).ParseProbe(raw, telemetryNow())
 
 	require.NoError(t, err)
 	assert.Equal(t, 4096, *got.Context.CapacityTokens)
@@ -273,14 +273,14 @@ func TestTelemetryParser_ParseProbeRefusals(t *testing.T) {
 		d    *descriptor.Descriptor
 		want error
 	}{
-		{name: "no probe declared", d: withCallback(map[string]string{descriptor.FactModelID: "m"}), want: telemetrymap.ErrTelemetryUnsupported},
-		{name: "no telemetry declared", d: &descriptor.Descriptor{}, want: telemetrymap.ErrTelemetryUnsupported},
-		{name: "nil descriptor", d: nil, want: telemetrymap.ErrTelemetryUnsupported},
-		{name: "unsupported format", d: withProbe("toml", map[string]string{descriptor.FactModelID: "m"}), want: telemetrymap.ErrUnsupportedTelemetryFormat},
+		{name: "no probe declared", d: withCallback(map[string]string{descriptor.FactModelID: "m"}), want: telemetrymap.ErrUnsupported},
+		{name: "no telemetry declared", d: &descriptor.Descriptor{}, want: telemetrymap.ErrUnsupported},
+		{name: "nil descriptor", d: nil, want: telemetrymap.ErrUnsupported},
+		{name: "unsupported format", d: withProbe("toml", map[string]string{descriptor.FactModelID: "m"}), want: telemetrymap.ErrUnsupportedFormat},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			_, err := telemetrymap.NewTelemetryParser(test.d).ParseProbe([]byte(`{}`), telemetryNow())
+			_, err := telemetrymap.NewParser(test.d).ParseProbe([]byte(`{}`), telemetryNow())
 
 			assert.ErrorIs(t, err, test.want)
 		})

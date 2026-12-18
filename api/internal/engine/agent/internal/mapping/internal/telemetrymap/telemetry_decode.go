@@ -15,7 +15,7 @@ func decodeTelemetry(
 	err error,
 ) {
 	if format != jsonTelemetryFormat {
-		return nil, fmt.Errorf("%w %q", ErrUnsupportedTelemetryFormat, format)
+		return nil, fmt.Errorf("%w %q", ErrUnsupportedFormat, format)
 	}
 	if len(raw) == 0 {
 		return map[string]any{}, nil

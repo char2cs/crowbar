@@ -18,9 +18,9 @@ func TestCall_CapturesRunIDThenOpensTheStreamOnItsPath(t *testing.T) {
 	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/runs", 200, `{"data":{"id":"r 1"}}`)
 	srv.StreamAt("/runs/r 1/events")
-	c := httpclient.NewHTTPDriverClient(httpwire.HTTPDriverConfig{
+	c := httpclient.NewHTTPDriverClient(httpwire.Config{
 		BaseURL: srv.URL,
-		Requests: map[string]httpwire.HTTPDriverRequest{"create": {
+		Requests: map[string]httpwire.Request{"create": {
 			Method: "POST", Path: "/runs",
 			Body:    map[string]any{"prompt": "{text}", "n": 1},
 			Capture: map[string]string{"run_id": "data.id"},
@@ -45,7 +45,7 @@ func TestCall_CapturesRunIDThenOpensTheStreamOnItsPath(t *testing.T) {
 
 func TestCall_UnresolvedPathVarIsAnError(t *testing.T) {
 	srv := testutil.NewFakeHTTP(t)
-	c := httpclient.NewHTTPDriverClient(httpwire.HTTPDriverConfig{BaseURL: srv.URL, Requests: map[string]httpwire.HTTPDriverRequest{
+	c := httpclient.NewHTTPDriverClient(httpwire.Config{BaseURL: srv.URL, Requests: map[string]httpwire.Request{
 		"stop": {Method: "POST", Path: "/runs/{run_id}/stop"},
 	}})
 	t.Cleanup(func() { _ = c.Close() })
@@ -57,7 +57,7 @@ func TestCall_UnresolvedPathVarIsAnError(t *testing.T) {
 func TestCall_ErrorNamesRequestAndStatusButNotBodyOrSecret(t *testing.T) {
 	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/x", 500, "leaky-body")
-	c := httpclient.NewHTTPDriverClient(httpwire.HTTPDriverConfig{BaseURL: srv.URL, Bearer: "s3cret", Requests: map[string]httpwire.HTTPDriverRequest{
+	c := httpclient.NewHTTPDriverClient(httpwire.Config{BaseURL: srv.URL, Bearer: "s3cret", Requests: map[string]httpwire.Request{
 		"x": {Method: "POST", Path: "/x"},
 	}})
 	t.Cleanup(func() { _ = c.Close() })
@@ -71,7 +71,7 @@ func TestCall_ErrorNamesRequestAndStatusButNotBodyOrSecret(t *testing.T) {
 func TestCall_OKStatusOverridesTheDefault(t *testing.T) {
 	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/x", 409, `{}`)
-	c := httpclient.NewHTTPDriverClient(httpwire.HTTPDriverConfig{BaseURL: srv.URL, Requests: map[string]httpwire.HTTPDriverRequest{
+	c := httpclient.NewHTTPDriverClient(httpwire.Config{BaseURL: srv.URL, Requests: map[string]httpwire.Request{
 		"x": {Method: "POST", Path: "/x", OKStatus: []int{409}},
 	}})
 	t.Cleanup(func() { _ = c.Close() })
@@ -82,7 +82,7 @@ func TestCall_OKStatusOverridesTheDefault(t *testing.T) {
 func TestCall_CancelledContextFailsTheCall(t *testing.T) {
 	srv := testutil.NewFakeHTTP(t)
 	srv.Route("POST", "/x", 200, `{}`)
-	c := httpclient.NewHTTPDriverClient(httpwire.HTTPDriverConfig{BaseURL: srv.URL, Requests: map[string]httpwire.HTTPDriverRequest{
+	c := httpclient.NewHTTPDriverClient(httpwire.Config{BaseURL: srv.URL, Requests: map[string]httpwire.Request{
 		"x": {Method: "POST", Path: "/x"},
 	}})
 	t.Cleanup(func() { _ = c.Close() })
@@ -93,7 +93,7 @@ func TestCall_CancelledContextFailsTheCall(t *testing.T) {
 }
 
 func TestCall_UnknownRequestIsAnError(t *testing.T) {
-	c := httpclient.NewHTTPDriverClient(httpwire.HTTPDriverConfig{BaseURL: "http://127.0.0.1:1"})
+	c := httpclient.NewHTTPDriverClient(httpwire.Config{BaseURL: "http://127.0.0.1:1"})
 	t.Cleanup(func() { _ = c.Close() })
 	_, err := c.Call(t.Context(), "nope", nil)
 	require.ErrorContains(t, err, "nope")

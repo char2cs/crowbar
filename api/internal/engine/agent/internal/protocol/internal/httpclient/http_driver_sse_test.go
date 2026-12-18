@@ -17,7 +17,7 @@ const deadline = 5 * time.Second
 
 func newStreaming(
 	t *testing.T,
-	mutate func(*httpwire.HTTPDriverConfig),
+	mutate func(*httpwire.Config),
 ) (
 	*httpclient.HTTPDriverClient,
 	*testutil.FakeHTTP,
@@ -26,9 +26,9 @@ func newStreaming(
 	srv := testutil.NewFakeHTTP(t)
 	srv.StreamAt("/events")
 	srv.Route("POST", "/start", 200, `{}`)
-	cfg := httpwire.HTTPDriverConfig{
+	cfg := httpwire.Config{
 		BaseURL:    srv.URL,
-		Requests:   map[string]httpwire.HTTPDriverRequest{"start": {Method: "POST", Path: "/start"}},
+		Requests:   map[string]httpwire.Request{"start": {Method: "POST", Path: "/start"}},
 		StreamPath: "/events",
 		Backoff:    func(int) time.Duration { return 0 },
 	}
@@ -50,7 +50,7 @@ func newStreaming(
 func next(
 	t *testing.T,
 	c *httpclient.HTTPDriverClient,
-) httpwire.HTTPDriverFrame {
+) httpwire.Frame {
 	t.Helper()
 	select {
 	case f, ok := <-c.Frames():
@@ -58,7 +58,7 @@ func next(
 		return f
 	case <-time.After(deadline):
 		t.Fatal("no frame")
-		return httpwire.HTTPDriverFrame{}
+		return httpwire.Frame{}
 	}
 }
 
@@ -108,7 +108,7 @@ func TestStream_ReconnectsWithLastEventID(t *testing.T) {
 }
 
 func TestStream_GivesUpAfterBoundedReconnects(t *testing.T) {
-	c, srv := newStreaming(t, func(cfg *httpwire.HTTPDriverConfig) { cfg.MaxReconnects = 2 })
+	c, srv := newStreaming(t, func(cfg *httpwire.Config) { cfg.MaxReconnects = 2 })
 	srv.StreamAt("/gone")
 
 	srv.DropStream()

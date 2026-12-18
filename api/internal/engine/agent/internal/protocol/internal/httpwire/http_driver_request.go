@@ -1,6 +1,6 @@
 package httpwire
 
-type HTTPDriverRequest struct {
+type Request struct {
 	Method   string
 	Path     string
 	Body     any

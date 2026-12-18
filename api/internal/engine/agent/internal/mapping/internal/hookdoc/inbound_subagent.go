@@ -6,7 +6,7 @@ import (
 )
 
 func BuildSubagent(
-	payload InboundHookPayload,
+	payload Payload,
 	statusMap map[string]string,
 ) (agent *model.SubagentEvent) {
 	agent = &model.SubagentEvent{

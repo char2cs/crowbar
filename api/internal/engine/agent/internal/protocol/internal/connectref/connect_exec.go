@@ -2,7 +2,7 @@ package connectref
 
 import "context"
 
-type ConnectExec func(
+type Exec func(
 	ctx context.Context,
 	argv []string,
 	env []string,

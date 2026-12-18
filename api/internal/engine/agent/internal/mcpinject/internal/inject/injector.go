@@ -22,7 +22,7 @@ const (
 	mcpRoute     = "/mcp/"
 )
 
-type Injector struct {
+type Service struct {
 	set          serverSet
 	listener     server.Listener
 	relays       relay.Servers
@@ -39,9 +39,9 @@ func New(
 	relays relay.Servers,
 	wires server.Wires,
 ) (
-	injector *Injector,
+	injector *Service,
 ) {
-	injector = &Injector{
+	injector = &Service{
 		set:          serverSet{servers: servers, tools: tools},
 		listener:     listener,
 		relays:       relays,
@@ -57,7 +57,7 @@ func New(
 	return injector
 }
 
-func (i *Injector) renderFor(
+func (i *Service) renderFor(
 	ctx context.Context,
 	providerID string,
 ) (
@@ -79,7 +79,7 @@ func (i *Injector) renderFor(
 	return render, found.MCPWire, nil
 }
 
-func (i *Injector) Inject(
+func (i *Service) Inject(
 	ctx context.Context,
 	req spec.Request,
 ) (
@@ -97,7 +97,7 @@ func (i *Injector) Inject(
 	return render(ctx, req, wire, names)
 }
 
-func (i *Injector) VerifyRunner(
+func (i *Service) VerifyRunner(
 	token string,
 	server string,
 ) (
@@ -107,14 +107,14 @@ func (i *Injector) VerifyRunner(
 	return i.runnerTokens.Verify(token, server)
 }
 
-func (i *Injector) VerifyHook(
+func (i *Service) VerifyHook(
 	token string,
 	runnerID string,
 ) error {
 	return i.runnerTokens.VerifyID(token, runnerID)
 }
 
-func (i *Injector) VerifyRelay(
+func (i *Service) VerifyRelay(
 	token string,
 	server string,
 ) (
@@ -124,7 +124,7 @@ func (i *Injector) VerifyRelay(
 	return i.relayTokens.Verify(token, server)
 }
 
-func (i *Injector) Release(
+func (i *Service) Release(
 	runnerID string,
 	tmpDir string,
 	configFile string,
@@ -138,7 +138,7 @@ func (i *Injector) Release(
 	return nil
 }
 
-func (i *Injector) runnerAccess(
+func (i *Service) runnerAccess(
 	req spec.Request,
 	names []string,
 ) (
@@ -157,7 +157,7 @@ func (i *Injector) runnerAccess(
 	return base, token, nil
 }
 
-func (i *Injector) MintRunnerToken(
+func (i *Service) MintRunnerToken(
 	runnerID string,
 ) (
 	token string,
@@ -166,7 +166,7 @@ func (i *Injector) MintRunnerToken(
 	return i.runnerTokens.Issue(runnerID, runnerID, nil)
 }
 
-func (i *Injector) MintRelayToken(
+func (i *Service) MintRelayToken(
 	relayID string,
 ) (
 	token string,

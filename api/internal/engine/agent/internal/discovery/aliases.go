@@ -21,7 +21,7 @@ type ManifestHTTPFetcher = manifestfetch.HTTPFetcher
 
 type ModelExecutor = probecmd.ModelExecutor
 
-type ModelPaths = modelshape.ModelPaths
+type ModelPaths = modelshape.Paths
 
 type ModelProbeOptions = probecmd.ModelProbeOptions
 

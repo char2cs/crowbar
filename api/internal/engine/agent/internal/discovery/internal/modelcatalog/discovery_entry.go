@@ -19,7 +19,7 @@ type discoveryEntry struct {
 }
 
 func newDiscoveryEntry(
-	found []modelshape.Model,
+	found []modelshape.Shape,
 	fingerprint string,
 ) discoveryEntry {
 	return discoveryEntry{
@@ -33,7 +33,7 @@ func newDiscoveryEntry(
 	}
 }
 
-func defaultOf(found []modelshape.Model) string {
+func defaultOf(found []modelshape.Shape) string {
 	for _, m := range found {
 		if m.Default {
 			return m.ID
@@ -42,7 +42,7 @@ func defaultOf(found []modelshape.Model) string {
 	return ""
 }
 
-func defaultEffortsOf(found []modelshape.Model) (
+func defaultEffortsOf(found []modelshape.Shape) (
 	out map[string]string,
 ) {
 	out = make(map[string]string, len(found))
@@ -54,7 +54,7 @@ func defaultEffortsOf(found []modelshape.Model) (
 	return out
 }
 
-func idsOf(found []modelshape.Model) (
+func idsOf(found []modelshape.Shape) (
 	out []string,
 ) {
 	out = make([]string, len(found))
@@ -64,7 +64,7 @@ func idsOf(found []modelshape.Model) (
 	return out
 }
 
-func effortsOf(found []modelshape.Model) (
+func effortsOf(found []modelshape.Shape) (
 	out map[string][]string,
 ) {
 	out = make(map[string][]string, len(found)+1)

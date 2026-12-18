@@ -28,13 +28,13 @@ const (
 
 type Prober struct {
 	exec    probecmd.ModelExecutor
-	paths   modelshape.ModelPaths
+	paths   modelshape.Paths
 	fetcher ManifestFetcher
 }
 
 func NewProber(
 	exec probecmd.ModelExecutor,
-	paths modelshape.ModelPaths,
+	paths modelshape.Paths,
 	fetcher ManifestFetcher,
 ) *Prober {
 	return &Prober{exec: exec, paths: paths, fetcher: fetcher}
@@ -45,7 +45,7 @@ func (p *Prober) Probe(
 	d *descriptor.Descriptor,
 	opts probecmd.ModelProbeOptions,
 ) (
-	found []modelshape.Model,
+	found []modelshape.Shape,
 	err error,
 ) {
 	if !DeclaresDiscovery(d) {
@@ -80,7 +80,7 @@ func DeclaresDiscovery(d *descriptor.Descriptor) bool {
 }
 
 func (p *Prober) flagCurrent(
-	found []modelshape.Model,
+	found []modelshape.Shape,
 	template string,
 	reply map[string]any,
 ) {
@@ -132,11 +132,11 @@ func ValidWorkdir(dir string) (
 	return clean, nil
 }
 
-func discoverMapping(d *descriptor.Descriptor) (mapping modelshape.ModelItemMapping) {
+func discoverMapping(d *descriptor.Descriptor) (mapping modelshape.ItemMapping) {
 	disc := d.Model.Discover
-	mapping = modelshape.ModelItemMapping{
+	mapping = modelshape.ItemMapping{
 		OrderBy: disc.OrderBy,
-		Item: modelshape.ModelItemShape{
+		Item: modelshape.ItemShape{
 			Each:          disc.Item.Each,
 			ID:            disc.Item.ID,
 			Label:         disc.Item.Label,
@@ -145,25 +145,25 @@ func discoverMapping(d *descriptor.Descriptor) (mapping modelshape.ModelItemMapp
 		},
 	}
 	if m := disc.KeepWhen; m != nil {
-		mapping.KeepWhen = &modelshape.ModelFieldMatch{Field: m.Field, Equals: m.Equals}
+		mapping.KeepWhen = &modelshape.FieldMatch{Field: m.Field, Equals: m.Equals}
 	}
 	if m := disc.DefaultWhen; m != nil {
-		mapping.DefaultWhen = &modelshape.ModelFieldMatch{Field: m.Field, Equals: m.Equals}
+		mapping.DefaultWhen = &modelshape.FieldMatch{Field: m.Field, Equals: m.Equals}
 	}
 	return mapping
 }
 
 func (p *Prober) mapModels(
 	rows []any,
-	m modelshape.ModelItemMapping,
+	m modelshape.ItemMapping,
 ) (
-	out []modelshape.Model,
+	out []modelshape.Shape,
 ) {
 	kept := p.keptCandidates(rows, m)
 	if m.OrderBy != "" {
 		slices.SortStableFunc(kept, compareOrder)
 	}
-	out = make([]modelshape.Model, 0, len(kept))
+	out = make([]modelshape.Shape, 0, len(kept))
 	for _, c := range kept {
 		out = append(out, p.renderRows(c.Row, m)...)
 	}
@@ -172,9 +172,9 @@ func (p *Prober) mapModels(
 
 func (p *Prober) renderRows(
 	parent map[string]any,
-	m modelshape.ModelItemMapping,
+	m modelshape.ItemMapping,
 ) (
-	out []modelshape.Model,
+	out []modelshape.Shape,
 ) {
 	for _, row := range p.subRows(parent, m.Item.Each) {
 		if rendered, ok := p.renderModel(row, m); ok {
@@ -186,9 +186,9 @@ func (p *Prober) renderRows(
 
 func (p *Prober) keptCandidates(
 	rows []any,
-	m modelshape.ModelItemMapping,
+	m modelshape.ItemMapping,
 ) (
-	kept []modelshape.ModelCandidate,
+	kept []modelshape.Candidate,
 ) {
 	for _, v := range rows {
 		row, ok := v.(map[string]any)
@@ -196,14 +196,14 @@ func (p *Prober) keptCandidates(
 			continue
 		}
 		order, _ := numericOf(p.paths.Field(row, m.OrderBy))
-		kept = append(kept, modelshape.ModelCandidate{Row: row, Order: order})
+		kept = append(kept, modelshape.Candidate{Row: row, Order: order})
 	}
 	return kept
 }
 
 func compareOrder(
-	left modelshape.ModelCandidate,
-	right modelshape.ModelCandidate,
+	left modelshape.Candidate,
+	right modelshape.Candidate,
 ) int {
 	switch {
 	case left.Order < right.Order:
@@ -248,7 +248,7 @@ func mergedRow(
 
 func (p *Prober) fieldMatches(
 	row map[string]any,
-	m *modelshape.ModelFieldMatch,
+	m *modelshape.FieldMatch,
 ) bool {
 	if m == nil {
 		return true
@@ -261,20 +261,20 @@ func (p *Prober) fieldMatches(
 
 func (p *Prober) renderModel(
 	row map[string]any,
-	m modelshape.ModelItemMapping,
+	m modelshape.ItemMapping,
 ) (
-	modelshape.Model,
+	modelshape.Shape,
 	bool,
 ) {
 	item := m.Item
 	id, _ := p.render(item.ID, row)
 	label, _ := p.render(item.Label, row)
 	if id == "" || label == "" {
-		return modelshape.Model{}, false
+		return modelshape.Shape{}, false
 	}
 	defaultEffort, _ := p.render(item.DefaultEffort, row)
 	statedDefault := m.DefaultWhen != nil && p.fieldMatches(row, m.DefaultWhen)
-	return modelshape.Model{
+	return modelshape.Shape{
 		ID:            id,
 		Label:         label,
 		DefaultEffort: defaultEffort,

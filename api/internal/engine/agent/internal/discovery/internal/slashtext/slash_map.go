@@ -18,7 +18,7 @@ const (
 )
 
 func MapItems(
-	candidates []slashrow.SlashCandidate,
+	candidates []slashrow.Candidate,
 	mapping descriptor.CatalogItemMapping,
 	maxItems int,
 ) (
@@ -57,7 +57,7 @@ func itemID(key string) string {
 }
 
 func renderItem(
-	c slashrow.SlashCandidate,
+	c slashrow.Candidate,
 	mapping descriptor.CatalogItemMapping,
 ) (
 	item model.SlashCatalogItem,

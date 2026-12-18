@@ -1,6 +1,6 @@
 package slashrow
 
-type SlashResult struct {
-	Candidates []SlashCandidate
+type Result struct {
+	Candidates []Candidate
 	Warnings   []string
 }

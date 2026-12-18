@@ -174,6 +174,6 @@ func slashProbeIn(
 	return prober.Probe(context.Background(), d, probecmd.ModelProbeOptions{Cwd: cwd})
 }
 
-func realPaths() modelshape.ModelPaths {
-	return modelshape.ModelPaths{Select: mapping.Select, Field: mapping.Field}
+func realPaths() modelshape.Paths {
+	return modelshape.Paths{Select: mapping.Select, Field: mapping.Field}
 }

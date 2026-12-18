@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-func (i Inbound) injected(
+func (i Core) injected(
 	kind string,
 	prompt string,
 ) (
@@ -23,7 +23,7 @@ func (i Inbound) injected(
 	return spec, true
 }
 
-func (i Inbound) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
+func (i Core) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
 	injected, matched := i.injected(
 		descriptor.InjectedPromptSubagentResult,
 		event.Message,
@@ -50,7 +50,7 @@ func (i Inbound) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
 	}
 }
 
-func (i Inbound) endedShell(event model.CanonicalEvent) model.CanonicalEvent {
+func (i Core) endedShell(event model.CanonicalEvent) model.CanonicalEvent {
 	if event.Kind != descriptor.HookUserPrompt {
 		return event
 	}

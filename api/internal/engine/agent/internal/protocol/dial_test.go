@@ -36,14 +36,14 @@ func websocketEndpointDescriptor(api descriptor.APISpec) *descriptor.Descriptor 
 	return &descriptor.Descriptor{ID: "p", Runtime: descriptor.RuntimeSpec{API: api}}
 }
 
-func printing(out string) connectref.ConnectExec {
+func printing(out string) connectref.Exec {
 	return failing(nil, out)
 }
 
 func failing(
 	err error,
 	out string,
-) connectref.ConnectExec {
+) connectref.Exec {
 	return func(
 		context.Context,
 		[]string,

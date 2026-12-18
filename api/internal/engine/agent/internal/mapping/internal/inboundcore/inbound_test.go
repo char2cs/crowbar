@@ -293,7 +293,7 @@ func parseOn(
 	model.CanonicalEvent,
 	error,
 ) {
-	return inboundcore.NewInbound(d, noOrigin{}).Parse(canonical, raw, channel)
+	return inboundcore.NewCore(d, noOrigin{}).Parse(canonical, raw, channel)
 }
 
 const fixtureRoot = "../../../protocol/testdata/fixtures"
@@ -410,7 +410,7 @@ func assertGolden(
 	t.Helper()
 	d, err := descriptor.New("").Get(context.Background(), provider, nil)
 	require.NoError(t, err)
-	inbound := inboundcore.NewInbound(d, declaredOrigin{prompts: d.InjectedPrompts})
+	inbound := inboundcore.NewCore(d, declaredOrigin{prompts: d.InjectedPrompts})
 	for key, want := range goldenCases(t, provider) {
 		t.Run(key, func(t *testing.T) {
 			parts := strings.SplitN(key, "/", 4)

@@ -9,7 +9,7 @@ import (
 
 type Injection = spec.Injection
 
-type Injector = inject.Injector
+type Injector = inject.Service
 
 type Listener = server.Listener
 

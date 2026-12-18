@@ -25,13 +25,13 @@ const (
 
 func ResolveConnect(
 	ctx context.Context,
-	run ConnectExec,
+	run Exec,
 	argv []string,
 	env []string,
-	fields ConnectFields,
+	fields Fields,
 	allowedHeaders []string,
 ) (
-	endpoint ConnectEndpoint,
+	endpoint Target,
 	err error,
 ) {
 	name := connectDefaultName
@@ -39,25 +39,25 @@ func ResolveConnect(
 		name = argv[0]
 	}
 	if header, denied := connectDeniedHeader(fields, allowedHeaders); denied {
-		return ConnectEndpoint{}, fmt.Errorf("connect: %s: header %q is not allowed", name, header)
+		return Target{}, fmt.Errorf("connect: %s: header %q is not allowed", name, header)
 	}
 	out, err := run(ctx, argv, env)
 	if err != nil {
-		return ConnectEndpoint{}, fmt.Errorf("connect: %s: run: %w", name, err)
+		return Target{}, fmt.Errorf("connect: %s: run: %w", name, err)
 	}
 	doc, err := connectDecodeOne(out)
 	if err != nil {
-		return ConnectEndpoint{}, fmt.Errorf("connect: %s: %w", name, err)
+		return Target{}, fmt.Errorf("connect: %s: %w", name, err)
 	}
 	endpoint, err = connectMapFields(doc, fields)
 	if err != nil {
-		return ConnectEndpoint{}, fmt.Errorf("connect: %s: %w", name, err)
+		return Target{}, fmt.Errorf("connect: %s: %w", name, err)
 	}
 	return endpoint, nil
 }
 
 func connectDeniedHeader(
-	fields ConnectFields,
+	fields Fields,
 	allowedHeaders []string,
 ) (
 	header string,
@@ -90,17 +90,17 @@ func connectDecodeOne(out []byte) (
 
 func connectMapFields(
 	doc map[string]any,
-	fields ConnectFields,
+	fields Fields,
 ) (
-	endpoint ConnectEndpoint,
+	endpoint Target,
 	err error,
 ) {
-	endpoint = ConnectEndpoint{Header: http.Header{}}
+	endpoint = Target{Header: http.Header{}}
 	if endpoint.URL, err = connectURL(doc, fields); err != nil {
-		return ConnectEndpoint{}, err
+		return Target{}, err
 	}
 	if endpoint.Protocols, err = connectProtocols(doc, fields); err != nil {
-		return ConnectEndpoint{}, err
+		return Target{}, err
 	}
 	for header, path := range fields.Headers {
 		if value, ok := mapping.Field(doc, path).(string); ok {
@@ -108,14 +108,14 @@ func connectMapFields(
 		}
 	}
 	if err = connectCredential(doc, fields, endpoint.Header); err != nil {
-		return ConnectEndpoint{}, err
+		return Target{}, err
 	}
 	return endpoint, nil
 }
 
 func connectURL(
 	doc map[string]any,
-	fields ConnectFields,
+	fields Fields,
 ) (
 	raw string,
 	err error,
@@ -135,7 +135,7 @@ func connectURL(
 
 func connectProtocols(
 	doc map[string]any,
-	fields ConnectFields,
+	fields Fields,
 ) (
 	protocols []string,
 	err error,
@@ -152,7 +152,7 @@ func connectProtocols(
 
 func connectCredential(
 	doc map[string]any,
-	fields ConnectFields,
+	fields Fields,
 	header http.Header,
 ) error {
 	if fields.Credential == "" {

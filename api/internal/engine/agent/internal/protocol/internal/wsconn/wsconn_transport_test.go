@@ -15,12 +15,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func freshTickets(fake *testutil.FakeWS) func(context.Context) (connectref.ConnectEndpoint, error) {
+func freshTickets(fake *testutil.FakeWS) func(context.Context) (connectref.Target, error) {
 	return func(context.Context) (
-		connectref.ConnectEndpoint,
+		connectref.Target,
 		error,
 	) {
-		return connectref.ConnectEndpoint{URL: fake.URL(fake.NewTicket())}, nil
+		return connectref.Target{URL: fake.URL(fake.NewTicket())}, nil
 	}
 }
 

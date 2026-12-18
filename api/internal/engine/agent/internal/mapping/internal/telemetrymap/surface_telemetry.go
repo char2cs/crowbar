@@ -18,5 +18,5 @@ func TelemetryOnSurface(
 	d *descriptor.Descriptor,
 	surface string,
 ) bool {
-	return NewTelemetryChannel(d).OnSurface(surface)
+	return NewChannel(d).OnSurface(surface)
 }

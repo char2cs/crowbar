@@ -62,7 +62,7 @@ func TestHermesInjection(t *testing.T) {
 
 func requireShimsVerify(
 	t *testing.T,
-	injector *Injector,
+	injector *Service,
 	shims []spec.Shim,
 	token string,
 ) {

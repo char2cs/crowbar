@@ -6,15 +6,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-type Outbound struct {
+type Map struct {
 	descriptor *descriptor.Descriptor
 }
 
-func NewOutbound(d *descriptor.Descriptor) Outbound {
-	return Outbound{descriptor: d}
+func NewMap(d *descriptor.Descriptor) Map {
+	return Map{descriptor: d}
 }
 
-func (o Outbound) Call(
+func (o Map) Call(
 	canonical string,
 	values map[string]string,
 ) (
@@ -37,10 +37,10 @@ func (o Outbound) Call(
 	return wireEvent, send, true
 }
 
-func (o Outbound) Typed(
+func (o Map) Typed(
 	canonical string,
 	values map[string]string,
-	literals OutboundLiterals,
+	literals Literals,
 ) (
 	wireEvent string,
 	send map[string]any,

@@ -1,8 +1,8 @@
 package modelshape
 
-type ModelItemMapping struct {
-	KeepWhen    *ModelFieldMatch
+type ItemMapping struct {
+	KeepWhen    *FieldMatch
 	OrderBy     string
-	DefaultWhen *ModelFieldMatch
-	Item        ModelItemShape
+	DefaultWhen *FieldMatch
+	Item        ItemShape
 }

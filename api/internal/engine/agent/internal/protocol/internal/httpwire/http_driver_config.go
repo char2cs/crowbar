@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-type HTTPDriverConfig struct {
+type Config struct {
 	BaseURL       string
-	Requests      map[string]HTTPDriverRequest
+	Requests      map[string]Request
 	StreamPath    string
 	Bearer        string
 	Timeout       time.Duration

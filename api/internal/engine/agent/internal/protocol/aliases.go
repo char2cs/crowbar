@@ -12,7 +12,7 @@ type ApidriverEvent = apiframe.Event
 
 type ApidriverOrigin = apiwire.Origin
 
-type ConnectExec = connectref.ConnectExec
+type ConnectExec = connectref.Exec
 
 type Endpoint = connectref.Endpoint
 

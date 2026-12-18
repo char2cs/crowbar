@@ -215,7 +215,7 @@ func parseOn(
 	model.CanonicalEvent,
 	error,
 ) {
-	return inboundcore.NewInbound(d, noOrigin{}).Parse(canonical, raw, channel)
+	return inboundcore.NewCore(d, noOrigin{}).Parse(canonical, raw, channel)
 }
 
 type noOrigin struct{}

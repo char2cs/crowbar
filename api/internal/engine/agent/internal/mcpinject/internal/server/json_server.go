@@ -1,6 +1,6 @@
 package server
 
-type JsonServer struct {
+type JSON struct {
 	Type       string            `json:"type"`
 	URL        string            `json:"url"`
 	Headers    map[string]string `json:"headers"`

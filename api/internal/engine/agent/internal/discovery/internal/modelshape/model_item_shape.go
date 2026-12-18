@@ -1,6 +1,6 @@
 package modelshape
 
-type ModelItemShape struct {
+type ItemShape struct {
 	Each          string
 	ID            string
 	Label         string

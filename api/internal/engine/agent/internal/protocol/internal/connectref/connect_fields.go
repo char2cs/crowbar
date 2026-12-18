@@ -1,6 +1,6 @@
 package connectref
 
-type ConnectFields struct {
+type Fields struct {
 	URL        string
 	Protocols  string
 	Headers    map[string]string

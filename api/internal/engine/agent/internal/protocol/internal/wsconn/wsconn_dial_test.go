@@ -21,10 +21,10 @@ func staleTicketFake(t *testing.T) (
 	fake = testutil.NewFakeWS(t)
 	stale = fake.NewTicket()
 	first, err := wsconn.Dial(t.Context(), func(context.Context) (
-		connectref.ConnectEndpoint,
+		connectref.Target,
 		error,
 	) {
-		return connectref.ConnectEndpoint{URL: fake.URL(stale)}, nil
+		return connectref.Target{URL: fake.URL(stale)}, nil
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = first.Close() })
@@ -36,14 +36,14 @@ func TestDialWsconn_AFreshTicketOnTheSecondAttemptConnects(t *testing.T) {
 	calls := 0
 
 	transport, err := wsconn.Dial(t.Context(), func(context.Context) (
-		connectref.ConnectEndpoint,
+		connectref.Target,
 		error,
 	) {
 		calls++
 		if calls == 1 {
-			return connectref.ConnectEndpoint{URL: fake.URL(stale)}, nil
+			return connectref.Target{URL: fake.URL(stale)}, nil
 		}
-		return connectref.ConnectEndpoint{URL: fake.URL(fake.NewTicket())}, nil
+		return connectref.Target{URL: fake.URL(fake.NewTicket())}, nil
 	})
 
 	require.NoError(t, err)
@@ -56,11 +56,11 @@ func TestDialWsconn_ATicketRejectedTwiceFailsAfterTwoAttempts(t *testing.T) {
 	calls := 0
 
 	_, err := wsconn.Dial(t.Context(), func(context.Context) (
-		connectref.ConnectEndpoint,
+		connectref.Target,
 		error,
 	) {
 		calls++
-		return connectref.ConnectEndpoint{URL: fake.URL(stale)}, nil
+		return connectref.Target{URL: fake.URL(stale)}, nil
 	})
 
 	require.Error(t, err)
@@ -71,10 +71,10 @@ func TestDialWsconn_SurfacesTheResolveError(t *testing.T) {
 	boom := errors.New("boom")
 
 	_, err := wsconn.Dial(t.Context(), func(context.Context) (
-		connectref.ConnectEndpoint,
+		connectref.Target,
 		error,
 	) {
-		return connectref.ConnectEndpoint{}, boom
+		return connectref.Target{}, boom
 	})
 
 	require.ErrorIs(t, err, boom)

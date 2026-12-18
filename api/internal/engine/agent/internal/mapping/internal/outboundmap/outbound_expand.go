@@ -8,7 +8,7 @@ import (
 func ExpandTree(
 	node any,
 	values map[string]string,
-	literals OutboundLiterals,
+	literals Literals,
 ) any {
 	switch typed := node.(type) {
 	case string:
@@ -25,7 +25,7 @@ func ExpandTree(
 func expandText(
 	text string,
 	values map[string]string,
-	literals OutboundLiterals,
+	literals Literals,
 ) any {
 	name, whole := wholePlaceholder(text)
 	if whole && literals.Captured(name, values) {
@@ -37,7 +37,7 @@ func expandText(
 func expandObject(
 	object map[string]any,
 	values map[string]string,
-	literals OutboundLiterals,
+	literals Literals,
 ) (
 	out map[string]any,
 ) {
@@ -51,7 +51,7 @@ func expandObject(
 func expandList(
 	list []any,
 	values map[string]string,
-	literals OutboundLiterals,
+	literals Literals,
 ) (
 	out []any,
 ) {

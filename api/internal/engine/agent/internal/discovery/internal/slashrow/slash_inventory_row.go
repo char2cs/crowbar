@@ -1,6 +1,6 @@
 package slashrow
 
-type SlashInventoryRow struct {
+type InventoryRow struct {
 	Id     string
 	Source string
 }

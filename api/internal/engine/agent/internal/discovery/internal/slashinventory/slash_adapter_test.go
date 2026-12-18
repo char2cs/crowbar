@@ -224,6 +224,6 @@ func (r scriptedRunner) Run(
 	return nil, errors.New("unscripted command: " + key)
 }
 
-func realPaths() modelshape.ModelPaths {
-	return modelshape.ModelPaths{Select: mapping.Select, Field: mapping.Field}
+func realPaths() modelshape.Paths {
+	return modelshape.Paths{Select: mapping.Select, Field: mapping.Field}
 }

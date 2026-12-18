@@ -1,6 +1,6 @@
 package slashrow
 
-type SlashCandidate struct {
+type Candidate struct {
 	Name        string
 	Description string
 	Source      string

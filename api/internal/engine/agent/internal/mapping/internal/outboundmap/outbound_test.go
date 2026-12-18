@@ -82,7 +82,7 @@ func TestOutbound_Call(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			wire, send, ok := outboundmap.NewOutbound(outboundDescriptor()).Call(test.event, test.values)
+			wire, send, ok := outboundmap.NewMap(outboundDescriptor()).Call(test.event, test.values)
 
 			assert.Equal(t, test.wantOK, ok)
 			assert.Equal(t, test.wantWire, wire)
@@ -100,7 +100,7 @@ func TestOutbound_TypedKeepsTheCapturedJSONTypeOfAnExactPlaceholder(t *testing.T
 	}}
 	values := map[string]string{"gen": "7", "on": "true", "session_id": "12345"}
 
-	wire, send, ok := outboundmap.NewOutbound(d).Typed("interrupt", values, outboundmap.OutboundLiterals{"gen": {}, "on": {}})
+	wire, send, ok := outboundmap.NewMap(d).Typed("interrupt", values, outboundmap.Literals{"gen": {}, "on": {}})
 
 	require.True(t, ok)
 	assert.Equal(t, "cancel", wire)
@@ -114,7 +114,7 @@ func TestOutbound_TypedAnEventWithoutASendBlockHasAnEmptyPayload(t *testing.T) {
 		"stop": {Out: descriptor.WireRef{"halt"}},
 	}}
 
-	wire, send, ok := outboundmap.NewOutbound(d).Typed("stop", nil, nil)
+	wire, send, ok := outboundmap.NewMap(d).Typed("stop", nil, nil)
 
 	require.True(t, ok)
 	assert.Equal(t, "halt", wire)

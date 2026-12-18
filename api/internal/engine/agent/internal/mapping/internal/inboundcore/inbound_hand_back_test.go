@@ -69,7 +69,7 @@ func handBackParse(
 	for _, p := range prompts {
 		origin.byPrefix[p.Needle] = p
 	}
-	event, err := inboundcore.NewInbound(d, origin).Parse(
+	event, err := inboundcore.NewCore(d, origin).Parse(
 		descriptor.HookUserPrompt,
 		[]byte(`{"prompt":`+quote(message)+`,"session_id":"s1","turn":"t1"}`),
 		descriptor.ChannelHooks,

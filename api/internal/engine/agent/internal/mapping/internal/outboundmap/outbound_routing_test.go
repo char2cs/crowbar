@@ -37,7 +37,7 @@ func TestOutboundRouting_TransportFor(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			routing := outboundmap.NewOutboundRouting(routingDescriptor())
+			routing := outboundmap.NewRouting(routingDescriptor())
 
 			assert.Equal(t, test.want, routing.TransportFor(test.event))
 		})
@@ -45,7 +45,7 @@ func TestOutboundRouting_TransportFor(t *testing.T) {
 }
 
 func TestOutboundRouting_OpensTurn(t *testing.T) {
-	routing := outboundmap.NewOutboundRouting(routingDescriptor())
+	routing := outboundmap.NewRouting(routingDescriptor())
 
 	assert.True(t, routing.OpensTurn("prompt"))
 	assert.False(t, routing.OpensTurn("turn_end"))
@@ -53,7 +53,7 @@ func TestOutboundRouting_OpensTurn(t *testing.T) {
 }
 
 func TestOutboundRouting_SurfaceChannel(t *testing.T) {
-	routing := outboundmap.NewOutboundRouting(routingDescriptor())
+	routing := outboundmap.NewRouting(routingDescriptor())
 
 	assert.Equal(t, "api", routing.SurfaceChannel("chat"))
 	assert.Empty(t, routing.SurfaceChannel("terminal"))
@@ -62,5 +62,5 @@ func TestOutboundRouting_SurfaceChannel(t *testing.T) {
 func TestOutboundRouting_EventSurfacesMatchesTheDescriptor(t *testing.T) {
 	d := routingDescriptor()
 
-	assert.Equal(t, d.EventSurfaces("prompt"), outboundmap.NewOutboundRouting(d).EventSurfaces("prompt"))
+	assert.Equal(t, d.EventSurfaces("prompt"), outboundmap.NewRouting(d).EventSurfaces("prompt"))
 }

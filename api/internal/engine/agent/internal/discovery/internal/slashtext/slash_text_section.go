@@ -16,7 +16,7 @@ import (
 )
 
 type Section struct {
-	Paths modelshape.ModelPaths
+	Paths modelshape.Paths
 }
 
 func (t Section) Probe(
@@ -24,28 +24,28 @@ func (t Section) Probe(
 	s *descriptor.SlashCatalogSpec,
 	runner probecmd.ModelRunner,
 ) (
-	slashrow.SlashResult,
+	slashrow.Result,
 	error,
 ) {
 	p := &s.Pipeline
 	raw, err := runner.Run(ctx, p.Command)
 	if err != nil {
-		return slashrow.SlashResult{}, err
+		return slashrow.Result{}, err
 	}
 	var document any
 	if err := json.Unmarshal(raw, &document); err != nil {
-		return slashrow.SlashResult{}, capture.ErrCatalogMalformedOutput
+		return slashrow.Result{}, capture.ErrCatalogMalformedOutput
 	}
 	pattern, err := regexp.Compile(p.ItemPattern)
 	if err != nil {
-		return slashrow.SlashResult{}, fmt.Errorf("catalog: item_pattern: %w", err)
+		return slashrow.Result{}, fmt.Errorf("catalog: item_pattern: %w", err)
 	}
 	sections := t.sections(document, p)
 	if len(sections) == 0 {
-		return slashrow.SlashResult{}, capture.ErrCatalogMalformedOutput
+		return slashrow.Result{}, capture.ErrCatalogMalformedOutput
 	}
 	candidates := matchSections(pattern, sections, s.EffectiveMaxItems()+1)
-	return slashrow.SlashResult{Candidates: candidates}, nil
+	return slashrow.Result{Candidates: candidates}, nil
 }
 
 func (t Section) sections(
@@ -69,9 +69,9 @@ func matchSections(
 	sections []string,
 	limit int,
 ) (
-	candidates []slashrow.SlashCandidate,
+	candidates []slashrow.Candidate,
 ) {
-	candidates = make([]slashrow.SlashCandidate, 0)
+	candidates = make([]slashrow.Candidate, 0)
 	for _, section := range sections {
 		remaining := limit - len(candidates)
 		if remaining <= 0 {
@@ -87,16 +87,16 @@ func matchSection(
 	section string,
 	limit int,
 ) (
-	out []slashrow.SlashCandidate,
+	out []slashrow.Candidate,
 ) {
-	out = make([]slashrow.SlashCandidate, 0, limit)
+	out = make([]slashrow.Candidate, 0, limit)
 	for _, match := range pattern.FindAllStringSubmatch(section, limit) {
 		captures := capture.NamedCaptures(pattern, match)
 		name := strings.TrimSpace(captures["name"])
 		if name == "" {
 			continue
 		}
-		out = append(out, slashrow.SlashCandidate{
+		out = append(out, slashrow.Candidate{
 			Name:        name,
 			Description: strings.TrimSpace(captures["description"]),
 			Source:      strings.TrimSpace(captures["source"]),

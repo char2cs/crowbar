@@ -20,12 +20,12 @@ const catalogUnavailablePrefix = "Plugin skills could not be listed: "
 
 type Prober struct {
 	exec  Executor
-	paths modelshape.ModelPaths
+	paths modelshape.Paths
 }
 
 func NewProber(
 	exec Executor,
-	paths modelshape.ModelPaths,
+	paths modelshape.Paths,
 ) *Prober {
 	return &Prober{exec: exec, paths: paths}
 }

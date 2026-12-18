@@ -3,7 +3,7 @@ package hookdoc
 import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
 func BuildStep(
-	payload InboundHookPayload,
+	payload Payload,
 	statusMap map[string]string,
 ) *model.PlanStepEvent {
 	return &model.PlanStepEvent{

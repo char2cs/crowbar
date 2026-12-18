@@ -29,7 +29,7 @@ func probe(
 	d *descriptor.Descriptor,
 	output string,
 ) (
-	[]modelshape.Model,
+	[]modelshape.Shape,
 	error,
 ) {
 	t.Helper()
@@ -38,10 +38,10 @@ func probe(
 	return prober.Probe(context.Background(), d, probecmd.ModelProbeOptions{Cwd: t.TempDir()})
 }
 
-func byID(found []modelshape.Model) (
-	out map[string]modelshape.Model,
+func byID(found []modelshape.Shape) (
+	out map[string]modelshape.Shape,
 ) {
-	out = map[string]modelshape.Model{}
+	out = map[string]modelshape.Shape{}
 	for _, m := range found {
 		out[m.ID] = m
 	}
@@ -197,7 +197,7 @@ func TestProber_Probe_CurrentIDFlagsTheRepliesOwnSelection(t *testing.T) {
 	}
 }
 
-func currentID(found []modelshape.Model) string {
+func currentID(found []modelshape.Shape) string {
 	for _, m := range found {
 		if m.Default {
 			return m.ID

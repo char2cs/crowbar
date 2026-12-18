@@ -93,13 +93,13 @@ func websocketDialer(
 	resolve := func(
 		ctx context.Context,
 	) (
-		connectref.ConnectEndpoint,
+		connectref.Target,
 		error,
 	) {
 		if len(api.Connect) == 0 {
-			return connectref.ConnectEndpoint{URL: api.StaticURL, Header: http.Header{}}, nil
+			return connectref.Target{URL: api.StaticURL, Header: http.Header{}}, nil
 		}
-		fields := connectref.ConnectFields{
+		fields := connectref.Fields{
 			URL: api.ConnectMap.URL, Protocols: api.ConnectMap.Protocols,
 			Headers: api.ConnectMap.Headers, Credential: api.ConnectMap.Credential,
 		}
@@ -165,9 +165,9 @@ func httpDriverConfig(
 	base string,
 	bearer string,
 ) (
-	cfg httpwire.HTTPDriverConfig,
+	cfg httpwire.Config,
 ) {
-	cfg = httpwire.HTTPDriverConfig{
+	cfg = httpwire.Config{
 		BaseURL: base, Requests: httpDriverRequests(api.Requests), StreamPath: api.Stream.Path, Bearer: bearer,
 		MaxReconnects: api.Reconnect.Max,
 	}
@@ -180,11 +180,11 @@ func httpDriverConfig(
 func httpDriverRequests(
 	declared map[string]descriptor.RequestSpec,
 ) (
-	requests map[string]httpwire.HTTPDriverRequest,
+	requests map[string]httpwire.Request,
 ) {
-	requests = make(map[string]httpwire.HTTPDriverRequest, len(declared))
+	requests = make(map[string]httpwire.Request, len(declared))
 	for name, r := range declared {
-		req := httpwire.HTTPDriverRequest{Method: r.Method, Path: r.Path, Capture: r.Capture, OKStatus: r.OKStatus}
+		req := httpwire.Request{Method: r.Method, Path: r.Path, Capture: r.Capture, OKStatus: r.OKStatus}
 		if len(r.Body) > 0 {
 			req.Body = r.Body
 		}
@@ -212,7 +212,7 @@ func httpTarget(
 	if len(api.Connect) == 0 {
 		return api.StaticURL, bearer, nil
 	}
-	fields := connectref.ConnectFields{
+	fields := connectref.Fields{
 		URL: api.ConnectMap.URL, Credential: cmp.Or(api.ConnectMap.Credential, api.Auth.BearerPath),
 		Schemes: []string{"http", "https"},
 	}

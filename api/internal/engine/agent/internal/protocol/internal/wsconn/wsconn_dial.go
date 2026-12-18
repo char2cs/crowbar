@@ -13,7 +13,7 @@ const wsconnDialAttempts = 2
 
 func Dial(
 	ctx context.Context,
-	resolve func(context.Context) (connectref.ConnectEndpoint, error),
+	resolve func(context.Context) (connectref.Target, error),
 ) (
 	transport *Transport,
 	err error,
@@ -34,7 +34,7 @@ func Dial(
 
 func dialWsconnOnce(
 	ctx context.Context,
-	endpoint connectref.ConnectEndpoint,
+	endpoint connectref.Target,
 ) (
 	socket *websocket.Conn,
 	err error,

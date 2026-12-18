@@ -5,13 +5,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
 )
 
-type InboundHookPayload struct {
+type Payload struct {
 	Canonical string
 	Fields    descriptor.FieldMap
 	Decoded   map[string]any
 }
 
-func (p InboundHookPayload) Get(name string) string {
+func (p Payload) Get(name string) string {
 	return mapfield.String(p.Decoded, p.Fields[name])
 }
 

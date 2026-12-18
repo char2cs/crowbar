@@ -1,6 +1,6 @@
 package modelshape
 
-type ModelCandidate struct {
+type Candidate struct {
 	Row   map[string]any
 	Order float64
 }

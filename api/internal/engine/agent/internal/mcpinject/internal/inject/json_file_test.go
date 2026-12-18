@@ -43,7 +43,7 @@ func TestJSONFileInjection(t *testing.T) {
 			raw, err := os.ReadFile(path)
 			require.NoError(t, err)
 			var config struct {
-				Servers map[string]server.JsonServer `json:"mcpServers"`
+				Servers map[string]server.JSON `json:"mcpServers"`
 			}
 			require.NoError(t, json.Unmarshal(raw, &config))
 			require.Len(t, config.Servers, len(tc.allow))
@@ -64,7 +64,7 @@ func TestJSONFileInjection(t *testing.T) {
 
 func requireExtensionEntries(
 	t *testing.T,
-	servers map[string]server.JsonServer,
+	servers map[string]server.JSON,
 	names []string,
 	headers map[string]string,
 ) {

@@ -18,7 +18,7 @@ func newLevelStore() *testutil.MemoryStore[domain.AgentPermissionDefault] {
 }
 
 func TestLevelGet_DefaultsToFullAuto(t *testing.T) {
-	got, err := level.NewLevel(newLevelStore()).Get(t.Context())
+	got, err := level.New(newLevelStore()).Get(t.Context())
 
 	require.NoError(t, err)
 	require.Equal(t, "full-auto", got)
@@ -39,7 +39,7 @@ func TestLevelSet(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			level := level.NewLevel(newLevelStore())
+			level := level.New(newLevelStore())
 
 			err := level.Set(t.Context(), tt.level)
 
@@ -55,7 +55,7 @@ func TestLevel_StoreFailuresAreWrapped(t *testing.T) {
 	boom := errors.New("boom")
 	store := newLevelStore()
 	store.Failing = boom
-	level := level.NewLevel(store)
+	level := level.New(store)
 
 	_, getErr := level.Get(t.Context())
 	setErr := level.Set(t.Context(), "guarded")

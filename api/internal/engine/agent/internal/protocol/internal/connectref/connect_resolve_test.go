@@ -13,7 +13,7 @@ import (
 func execReturning(
 	out string,
 	err error,
-) connectref.ConnectExec {
+) connectref.Exec {
 	return func(
 		_ context.Context,
 		_ []string,
@@ -27,7 +27,7 @@ func execReturning(
 }
 
 func TestResolveConnect_MapsTheEndpointFromTheCommandOutput(t *testing.T) {
-	fields := connectref.ConnectFields{
+	fields := connectref.Fields{
 		URL:        "endpoint.url",
 		Protocols:  "endpoint.protocols",
 		Headers:    map[string]string{"X-Org": "org", "X-Other": "missing"},
@@ -60,7 +60,7 @@ func TestResolveConnect_MapsTheEndpointFromTheCommandOutput(t *testing.T) {
 }
 
 func TestResolveConnect_HeaderMatchIsCaseInsensitive(t *testing.T) {
-	fields := connectref.ConnectFields{URL: "url", Headers: map[string]string{"x-org": "org"}}
+	fields := connectref.Fields{URL: "url", Headers: map[string]string{"x-org": "org"}}
 
 	endpoint, err := connectref.ResolveConnect(t.Context(), execReturning(`{"url":"ws://h","org":"o1"}`, nil), []string{"tool"}, nil, fields, []string{"X-Org"})
 
@@ -69,7 +69,7 @@ func TestResolveConnect_HeaderMatchIsCaseInsensitive(t *testing.T) {
 }
 
 func TestResolveConnect_RejectsAHeaderOutsideTheAllowlist(t *testing.T) {
-	fields := connectref.ConnectFields{URL: "url", Headers: map[string]string{"Cookie": "c"}}
+	fields := connectref.Fields{URL: "url", Headers: map[string]string{"Cookie": "c"}}
 
 	_, err := connectref.ResolveConnect(t.Context(), execReturning(`{"url":"wss://h","c":"v"}`, nil), []string{"tool"}, nil, fields, []string{"X-Org"})
 
@@ -103,7 +103,7 @@ func assertConnectURL(
 	wantURL string,
 ) {
 	t.Helper()
-	fields := connectref.ConnectFields{URL: "url", Schemes: schemes}
+	fields := connectref.Fields{URL: "url", Schemes: schemes}
 
 	endpoint, err := connectref.ResolveConnect(t.Context(), execReturning(`{"url":"`+url+`"}`, nil), []string{"tool"}, nil, fields, nil)
 
@@ -116,13 +116,13 @@ func assertConnectURL(
 }
 
 func TestResolveConnect_AnEmptyArgvNamesTheErrorsConnect(t *testing.T) {
-	_, err := connectref.ResolveConnect(t.Context(), execReturning(`{}`, nil), nil, nil, connectref.ConnectFields{URL: "url"}, nil)
+	_, err := connectref.ResolveConnect(t.Context(), execReturning(`{}`, nil), nil, nil, connectref.Fields{URL: "url"}, nil)
 
 	require.ErrorContains(t, err, "connect: connect:")
 }
 
 func TestResolveConnect_ErrorsNameTheCommandAndFieldNeverValues(t *testing.T) {
-	fields := connectref.ConnectFields{URL: "url", Credential: "tok", Protocols: "protos"}
+	fields := connectref.Fields{URL: "url", Credential: "tok", Protocols: "protos"}
 	tests := []struct {
 		name    string
 		out     string
@@ -150,7 +150,7 @@ func TestResolveConnect_ErrorsNameTheCommandAndFieldNeverValues(t *testing.T) {
 
 func assertConnectError(
 	t *testing.T,
-	fields connectref.ConnectFields,
+	fields connectref.Fields,
 	out string,
 	execErr error,
 	want string,

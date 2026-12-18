@@ -12,17 +12,17 @@ import (
 
 const unsetLevel = "full-auto"
 
-type Level struct {
+type Store struct {
 	store port.Store[domain.AgentPermissionDefault, string]
 }
 
-func NewLevel(
+func New(
 	store port.Store[domain.AgentPermissionDefault, string],
-) *Level {
-	return &Level{store: store}
+) *Store {
+	return &Store{store: store}
 }
 
-func (l *Level) Get(
+func (l *Store) Get(
 	ctx context.Context,
 ) (
 	level string,
@@ -38,7 +38,7 @@ func (l *Level) Get(
 	return row.Level, nil
 }
 
-func (l *Level) Set(
+func (l *Store) Set(
 	ctx context.Context,
 	level string,
 ) error {

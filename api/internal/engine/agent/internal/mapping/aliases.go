@@ -24,16 +24,16 @@ type AliasDescriptorPromptTypeSpec = aliasdesc.PromptTypeSpec
 
 type AnswerRenderer = answerrender.Renderer
 
-type Inbound = inboundcore.Inbound
+type Inbound = inboundcore.Core
 
-type Outbound = outboundmap.Outbound
+type Outbound = outboundmap.Map
 
-type OutboundLiterals = outboundmap.OutboundLiterals
+type OutboundLiterals = outboundmap.Literals
 
-type OutboundRouting = outboundmap.OutboundRouting
+type OutboundRouting = outboundmap.Routing
 
 type PromptOrigin = inboundcore.PromptOrigin
 
 type SurfaceTelemetry = telemetrymap.SurfaceTelemetry
 
-type TelemetryParser = telemetrymap.TelemetryParser
+type TelemetryParser = telemetrymap.Parser

@@ -1,8 +1,8 @@
 package outboundmap
 
-type OutboundLiterals map[string]struct{}
+type Literals map[string]struct{}
 
-func (l OutboundLiterals) Captured(
+func (l Literals) Captured(
 	name string,
 	values map[string]string,
 ) bool {

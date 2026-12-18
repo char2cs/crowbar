@@ -21,7 +21,7 @@ const (
 )
 
 type slashInventoryDetails struct {
-	paths modelshape.ModelPaths
+	paths modelshape.Paths
 }
 
 func (a slashInventoryDetails) Probe(
@@ -29,24 +29,24 @@ func (a slashInventoryDetails) Probe(
 	s *descriptor.SlashCatalogSpec,
 	runner probecmd.ModelRunner,
 ) (
-	slashrow.SlashResult,
+	slashrow.Result,
 	error,
 ) {
 	p := &s.Pipeline
 	raw, err := runner.Run(ctx, p.Command)
 	if err != nil {
-		return slashrow.SlashResult{}, err
+		return slashrow.Result{}, err
 	}
 	var document any
 	if err := json.Unmarshal(raw, &document); err != nil {
-		return slashrow.SlashResult{}, capture.ErrCatalogMalformedOutput
+		return slashrow.Result{}, capture.ErrCatalogMalformedOutput
 	}
 	rows, warnings, err := a.parseRows(a.paths.Select([]any{document}, p.RowsPath), p)
 	if err != nil {
-		return slashrow.SlashResult{}, err
+		return slashrow.Result{}, err
 	}
 	if len(rows) == 0 {
-		return slashrow.SlashResult{Candidates: []slashrow.SlashCandidate{}, Warnings: warnings}, nil
+		return slashrow.Result{Candidates: []slashrow.Candidate{}, Warnings: warnings}, nil
 	}
 	maxItems := s.EffectiveMaxItems()
 	if len(rows) > maxItems {
@@ -55,30 +55,30 @@ func (a slashInventoryDetails) Probe(
 	}
 	results := fanOut(ctx, p, rows, maxItems, runner)
 	if ctx.Err() != nil {
-		return slashrow.SlashResult{}, ctx.Err()
+		return slashrow.Result{}, ctx.Err()
 	}
-	candidates := make([]slashrow.SlashCandidate, 0, len(results))
+	candidates := make([]slashrow.Candidate, 0, len(results))
 	for _, result := range results {
 		if result.Err != nil {
-			return slashrow.SlashResult{}, result.Err
+			return slashrow.Result{}, result.Err
 		}
 		candidates = append(candidates, result.Candidates...)
 		if result.Warning != "" {
 			warnings = append(warnings, result.Warning)
 		}
 	}
-	return slashrow.SlashResult{Candidates: candidates, Warnings: warnings}, nil
+	return slashrow.Result{Candidates: candidates, Warnings: warnings}, nil
 }
 
 func (a slashInventoryDetails) parseRows(
 	values []any,
 	p *descriptor.CatalogPipelineSpec,
 ) (
-	rows []slashrow.SlashInventoryRow,
+	rows []slashrow.InventoryRow,
 	warnings []string,
 	err error,
 ) {
-	rows = make([]slashrow.SlashInventoryRow, 0, len(values))
+	rows = make([]slashrow.InventoryRow, 0, len(values))
 	objectRows, invalidRows := 0, 0
 	for _, value := range values {
 		object, ok := value.(map[string]any)
@@ -97,7 +97,7 @@ func (a slashInventoryDetails) parseRows(
 			continue
 		}
 		id = slashtext.TruncateBytes(slashtext.StripControls(id), slashtext.MaxIDBytes)
-		rows = append(rows, slashrow.SlashInventoryRow{Id: id, Source: sourceOf(id, p.SourcePattern)})
+		rows = append(rows, slashrow.InventoryRow{Id: id, Source: sourceOf(id, p.SourcePattern)})
 	}
 	if len(values) > 0 && objectRows == 0 {
 		return nil, nil, capture.ErrCatalogMalformedOutput
@@ -139,19 +139,19 @@ func sourceOf(
 func splitItems(
 	list string,
 	separator string,
-	r slashrow.SlashInventoryRow,
+	r slashrow.InventoryRow,
 	maxItems int,
 ) (
-	out []slashrow.SlashCandidate,
+	out []slashrow.Candidate,
 ) {
 	names := strings.SplitN(list, separator, maxItems+1)
-	out = make([]slashrow.SlashCandidate, 0, len(names))
+	out = make([]slashrow.Candidate, 0, len(names))
 	for _, name := range names {
 		name = strings.TrimSpace(name)
 		if name == "" {
 			continue
 		}
-		out = append(out, slashrow.SlashCandidate{Name: name, Source: r.Source, ID: r.Id})
+		out = append(out, slashrow.Candidate{Name: name, Source: r.Source, ID: r.Id})
 	}
 	return out
 }

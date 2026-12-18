@@ -8,8 +8,8 @@ import (
 )
 
 func BuildTool(
-	payload hookdoc.InboundHookPayload,
-	specs InboundToolSpecs,
+	payload hookdoc.Payload,
+	specs Specs,
 ) (tool *model.ToolEvent) {
 	tool = &model.ToolEvent{
 		ID:        payload.Get("tool_id"),
@@ -49,7 +49,7 @@ func BuildTool(
 }
 
 func toolKind(
-	payload hookdoc.InboundHookPayload,
+	payload hookdoc.Payload,
 	kinds map[string]string,
 ) string {
 	kind := payload.Get("tool_kind")
@@ -59,7 +59,7 @@ func toolKind(
 	return kind
 }
 
-func toolExitCode(payload hookdoc.InboundHookPayload) *int {
+func toolExitCode(payload hookdoc.Payload) *int {
 	code, ok := mapvalue.Int(payload.Decoded, payload.Fields["exit_code"])
 	if !ok {
 		return nil
@@ -67,7 +67,7 @@ func toolExitCode(payload hookdoc.InboundHookPayload) *int {
 	return &code
 }
 
-func toolInterrupted(payload hookdoc.InboundHookPayload) bool {
+func toolInterrupted(payload hookdoc.Payload) bool {
 	interrupted, _ := mapfield.Bool(payload.Decoded, payload.Fields["interrupted"])
 	return interrupted
 }

@@ -1,7 +1,7 @@
 package slashrow
 
-type SlashDetailResult struct {
-	Candidates []SlashCandidate
+type DetailResult struct {
+	Candidates []Candidate
 	Warning    string
 	Err        error
 }

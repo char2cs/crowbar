@@ -20,13 +20,13 @@ const detailIDPlaceholder = "{id}"
 func fanOut(
 	ctx context.Context,
 	p *descriptor.CatalogPipelineSpec,
-	rows []slashrow.SlashInventoryRow,
+	rows []slashrow.InventoryRow,
 	maxItems int,
 	runner probecmd.ModelRunner,
 ) (
-	results []slashrow.SlashDetailResult,
+	results []slashrow.DetailResult,
 ) {
-	results = make([]slashrow.SlashDetailResult, len(rows))
+	results = make([]slashrow.DetailResult, len(rows))
 	slots := make(chan struct{}, p.EffectiveDetailConcurrency())
 	var wg sync.WaitGroup
 	for i := range rows {
@@ -44,16 +44,16 @@ func detailWithSlot(
 	ctx context.Context,
 	slots chan struct{},
 	p *descriptor.CatalogPipelineSpec,
-	r slashrow.SlashInventoryRow,
+	r slashrow.InventoryRow,
 	maxItems int,
 	runner probecmd.ModelRunner,
 ) (
-	result slashrow.SlashDetailResult,
+	result slashrow.DetailResult,
 ) {
 	select {
 	case slots <- struct{}{}:
 	case <-ctx.Done():
-		return slashrow.SlashDetailResult{}
+		return slashrow.DetailResult{}
 	}
 	defer func() { <-slots }()
 	return detail(ctx, p, r, maxItems, runner)
@@ -62,11 +62,11 @@ func detailWithSlot(
 func detail(
 	ctx context.Context,
 	p *descriptor.CatalogPipelineSpec,
-	r slashrow.SlashInventoryRow,
+	r slashrow.InventoryRow,
 	maxItems int,
 	runner probecmd.ModelRunner,
 ) (
-	result slashrow.SlashDetailResult,
+	result slashrow.DetailResult,
 ) {
 	argv := make([]string, len(p.DetailCommand))
 	for i, arg := range p.DetailCommand {
@@ -78,35 +78,35 @@ func detail(
 	}
 	pattern, err := regexp.Compile(p.DetailPattern)
 	if err != nil {
-		return slashrow.SlashDetailResult{Err: fmt.Errorf("catalog: detail_pattern: %w", err)}
+		return slashrow.DetailResult{Err: fmt.Errorf("catalog: detail_pattern: %w", err)}
 	}
 	match := pattern.FindSubmatch(raw)
 	if match == nil {
 		return unmatchedDetail(p, r.Source, raw)
 	}
 	list := capture.NamedCapturesBytes(pattern, match)[p.DetailItemsGroup]
-	return slashrow.SlashDetailResult{Candidates: splitItems(list, p.DetailSeparator, r, maxItems)}
+	return slashrow.DetailResult{Candidates: splitItems(list, p.DetailSeparator, r, maxItems)}
 }
 
 func failedDetail(
 	source string,
 	err error,
-) slashrow.SlashDetailResult {
+) slashrow.DetailResult {
 	if fatalProbe(err) {
-		return slashrow.SlashDetailResult{Err: err}
+		return slashrow.DetailResult{Err: err}
 	}
-	return slashrow.SlashDetailResult{Warning: sourceWarning(source, "could not be inspected")}
+	return slashrow.DetailResult{Warning: sourceWarning(source, "could not be inspected")}
 }
 
 func unmatchedDetail(
 	p *descriptor.CatalogPipelineSpec,
 	source string,
 	raw []byte,
-) slashrow.SlashDetailResult {
+) slashrow.DetailResult {
 	if emptyInventory(p.DetailEmptyPattern, raw) {
-		return slashrow.SlashDetailResult{}
+		return slashrow.DetailResult{}
 	}
-	return slashrow.SlashDetailResult{Warning: sourceWarning(source, "returned an unrecognized component inventory")}
+	return slashrow.DetailResult{Warning: sourceWarning(source, "returned an unrecognized component inventory")}
 }
 
 func fatalProbe(err error) bool {

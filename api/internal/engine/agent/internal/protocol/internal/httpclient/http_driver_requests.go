@@ -153,7 +153,7 @@ func (c *HTTPDriverClient) do(
 }
 
 func requestBody(
-	req httpwire.HTTPDriverRequest,
+	req httpwire.Request,
 	values map[string]string,
 ) (
 	io.Reader,
@@ -183,7 +183,7 @@ func (c *HTTPDriverClient) abortOnClose(cancel context.CancelFunc) (release func
 
 func (c *HTTPDriverClient) capture(
 	name string,
-	req httpwire.HTTPDriverRequest,
+	req httpwire.Request,
 	raw []byte,
 ) error {
 	if len(req.Capture) == 0 {
@@ -211,7 +211,7 @@ func cmpMethod(m string) string {
 }
 
 func statusOK(
-	req httpwire.HTTPDriverRequest,
+	req httpwire.Request,
 	status int,
 ) bool {
 	if len(req.OKStatus) == 0 {

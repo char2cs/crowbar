@@ -18,7 +18,7 @@ const (
 	relayTokenSuffix = ".token"
 )
 
-func (i *Injector) relay(
+func (i *Service) relay(
 	ctx context.Context,
 	req spec.Request,
 	_ descriptor.MCPWireSpec,
@@ -46,7 +46,7 @@ func (i *Injector) relay(
 	return spec.Injection{Servers: shims}, nil
 }
 
-func (i *Injector) relayNames(
+func (i *Service) relayNames(
 	ctx context.Context,
 	relayID string,
 	computed []string,

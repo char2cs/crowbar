@@ -12,7 +12,7 @@ import (
 
 func TestExpandTree(t *testing.T) {
 	values := map[string]string{"n": "7", "empty": "", "s": "text"}
-	literals := outboundmap.OutboundLiterals{"n": {}, "empty": {}}
+	literals := outboundmap.Literals{"n": {}, "empty": {}}
 	tests := []struct {
 		name string
 		node any

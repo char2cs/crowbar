@@ -1,6 +1,6 @@
 package modelshape
 
-type Model struct {
+type Shape struct {
 	ID            string
 	Label         string
 	Efforts       []string

@@ -17,14 +17,14 @@ type slashAdapter interface {
 		s *descriptor.SlashCatalogSpec,
 		runner probecmd.ModelRunner,
 	) (
-		slashrow.SlashResult,
+		slashrow.Result,
 		error,
 	)
 }
 
 func SlashAdapterFor(
 	name string,
-	paths modelshape.ModelPaths,
+	paths modelshape.Paths,
 ) (
 	slashAdapter,
 	bool,

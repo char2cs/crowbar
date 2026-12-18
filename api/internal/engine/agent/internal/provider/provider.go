@@ -29,7 +29,7 @@ func NewDescriptors(
 func NewLevel(
 	store port.Store[domain.AgentPermissionDefault, string],
 ) *Level {
-	return level.NewLevel(store)
+	return level.New(store)
 }
 
 func NewOffers(

@@ -20,7 +20,7 @@ const (
 	millisPerSecond  = 1000
 )
 
-func (i *Injector) jsonFile(
+func (i *Service) jsonFile(
 	_ context.Context,
 	req spec.Request,
 	wire descriptor.MCPWireSpec,
@@ -33,7 +33,7 @@ func (i *Injector) jsonFile(
 	if err != nil {
 		return spec.Injection{}, err
 	}
-	servers := make(map[string]server.JsonServer, len(names))
+	servers := make(map[string]server.JSON, len(names))
 	allow := make([]string, 0, len(names))
 	for _, name := range names {
 		servers[name] = jsonEntry(wire, base, req.RunnerID, name, token)
@@ -57,9 +57,9 @@ func jsonEntry(
 	name string,
 	token string,
 ) (
-	entry server.JsonServer,
+	entry server.JSON,
 ) {
-	entry = server.JsonServer{
+	entry = server.JSON{
 		Type:    wire.Transport,
 		URL:     serverURL(base, runnerID, name),
 		Headers: map[string]string{authorizationKey: bearerPrefix + token},

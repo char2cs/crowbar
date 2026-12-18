@@ -116,7 +116,7 @@ func (f *fakeRelays) Bind(
 }
 
 type rig struct {
-	injector *Injector
+	injector *Service
 	relays   *fakeRelays
 	request  spec.Request
 }
@@ -157,7 +157,7 @@ func TestInjectorInject(t *testing.T) {
 	cases := []struct {
 		name     string
 		provider string
-		injector *Injector
+		injector *Service
 		err      error
 	}{
 		{

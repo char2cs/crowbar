@@ -42,7 +42,7 @@ func MarkReasons(
 	}
 }
 
-func PermissionChoice(payload hookdoc.InboundHookPayload) *model.ChoicePrompt {
+func PermissionChoice(payload hookdoc.Payload) *model.ChoicePrompt {
 	if !declaresChoice(payload.Fields) {
 		return nil
 	}
@@ -53,7 +53,7 @@ func PermissionChoice(payload hookdoc.InboundHookPayload) *model.ChoicePrompt {
 	return prompt
 }
 
-func toolChoice(payload hookdoc.InboundHookPayload) *model.ChoicePrompt {
+func toolChoice(payload hookdoc.Payload) *model.ChoicePrompt {
 	promptID := payload.Get("prompt_id")
 	toolName := payload.Get("tool_name")
 	questions := mapvalue.Objects(payload.Decoded, payload.Fields["questions"])
@@ -73,7 +73,7 @@ func toolChoice(payload hookdoc.InboundHookPayload) *model.ChoicePrompt {
 }
 
 func ElicitationChoice(
-	payload hookdoc.InboundHookPayload,
+	payload hookdoc.Payload,
 	message string,
 ) *model.ChoicePrompt {
 	return &model.ChoicePrompt{

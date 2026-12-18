@@ -53,25 +53,25 @@ func NewInbound(
 	d *descriptor.Descriptor,
 	origin PromptOrigin,
 ) Inbound {
-	return inboundcore.NewInbound(d, origin)
+	return inboundcore.NewCore(d, origin)
 }
 
 func NewOutbound(
 	d *descriptor.Descriptor,
 ) Outbound {
-	return outboundmap.NewOutbound(d)
+	return outboundmap.NewMap(d)
 }
 
 func NewOutboundRouting(
 	d *descriptor.Descriptor,
 ) OutboundRouting {
-	return outboundmap.NewOutboundRouting(d)
+	return outboundmap.NewRouting(d)
 }
 
 func NewTelemetryParser(
 	d *descriptor.Descriptor,
 ) TelemetryParser {
-	return telemetrymap.NewTelemetryParser(d)
+	return telemetrymap.NewParser(d)
 }
 
 func Scalar(

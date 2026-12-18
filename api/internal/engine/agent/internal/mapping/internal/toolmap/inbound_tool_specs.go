@@ -2,7 +2,7 @@ package toolmap
 
 import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 
-type InboundToolSpecs struct {
+type Specs struct {
 	Status     map[string]string
 	Kinds      map[string]string
 	ShellKinds map[string]string

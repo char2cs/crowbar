@@ -2,15 +2,15 @@ package telemetrymap
 
 import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 
-type TelemetryChannel struct {
+type Channel struct {
 	descriptor *descriptor.Descriptor
 }
 
-func NewTelemetryChannel(d *descriptor.Descriptor) TelemetryChannel {
-	return TelemetryChannel{descriptor: d}
+func NewChannel(d *descriptor.Descriptor) Channel {
+	return Channel{descriptor: d}
 }
 
-func (c TelemetryChannel) Carries() string {
+func (c Channel) Carries() string {
 	declared := c.descriptor.Telemetry
 	if declared != nil && declared.Callback != nil {
 		return string(descriptor.ChannelHooks)
@@ -25,7 +25,7 @@ func (c TelemetryChannel) Carries() string {
 	return c.descriptor.TransportFor(descriptor.HookTelemetry)
 }
 
-func (c TelemetryChannel) OnSurface(surface string) bool {
+func (c Channel) OnSurface(surface string) bool {
 	carries := c.Carries()
 	if carries == "" {
 		return true

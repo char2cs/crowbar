@@ -15,11 +15,11 @@ import (
 func shippedChannel(
 	t *testing.T,
 	id string,
-) telemetrymap.TelemetryChannel {
+) telemetrymap.Channel {
 	t.Helper()
 	d, err := descriptor.New("").Get(context.Background(), id, nil)
 	require.NoError(t, err)
-	return telemetrymap.NewTelemetryChannel(d)
+	return telemetrymap.NewChannel(d)
 }
 
 func TestTelemetryChannel_CodexReportsNoUsageOnItsHooksChannel(t *testing.T) {
@@ -62,7 +62,7 @@ func TestTelemetryChannel_Carries(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			assert.Equal(t, test.want, telemetrymap.NewTelemetryChannel(test.d).Carries())
+			assert.Equal(t, test.want, telemetrymap.NewChannel(test.d).Carries())
 		})
 	}
 }

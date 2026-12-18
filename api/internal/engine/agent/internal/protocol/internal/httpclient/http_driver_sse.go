@@ -16,11 +16,11 @@ const sseInitialBuffer = 64 << 10
 
 func readEvents(
 	r io.Reader,
-	emit func(httpwire.HttpDriverSSEEvent) bool,
+	emit func(httpwire.SSEEvent) bool,
 ) error {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 0, sseInitialBuffer), maxResponse)
-	var ev httpwire.HttpDriverSSEEvent
+	var ev httpwire.SSEEvent
 	var data []string
 	apply := func(line string) {
 		field, value, _ := strings.Cut(line, ":")
@@ -99,7 +99,7 @@ func (c *HTTPDriverClient) stream(
 		}
 		failures++
 		if failures > c.cfg.MaxReconnects {
-			c.push(ctx, httpwire.HTTPDriverFrame{Err: fmt.Errorf("httpdriver: stream: gave up after %d reconnects: %w", failures-1, err)})
+			c.push(ctx, httpwire.Frame{Err: fmt.Errorf("httpdriver: stream: gave up after %d reconnects: %w", failures-1, err)})
 			return
 		}
 		wait, stop := context.WithTimeout(ctx, c.cfg.Backoff(failures))
@@ -133,7 +133,7 @@ func (c *HTTPDriverClient) connect(
 	if resp.StatusCode != http.StatusOK {
 		return false, fmt.Errorf("status %d", resp.StatusCode)
 	}
-	err = readEvents(resp.Body, func(ev httpwire.HttpDriverSSEEvent) bool {
+	err = readEvents(resp.Body, func(ev httpwire.SSEEvent) bool {
 		if ev.Id != "" {
 			*lastID = ev.Id
 		}
@@ -142,16 +142,16 @@ func (c *HTTPDriverClient) connect(
 	return true, err
 }
 
-func toFrame(ev httpwire.HttpDriverSSEEvent) httpwire.HTTPDriverFrame {
+func toFrame(ev httpwire.SSEEvent) httpwire.Frame {
 	if !json.Valid([]byte(ev.Data)) {
-		return httpwire.HTTPDriverFrame{Method: ev.Name, Err: fmt.Errorf("httpdriver: stream: event %q has non-JSON data", ev.Name)}
+		return httpwire.Frame{Method: ev.Name, Err: fmt.Errorf("httpdriver: stream: event %q has non-JSON data", ev.Name)}
 	}
-	return httpwire.HTTPDriverFrame{Method: ev.Name, Params: json.RawMessage(ev.Data)}
+	return httpwire.Frame{Method: ev.Name, Params: json.RawMessage(ev.Data)}
 }
 
 func (c *HTTPDriverClient) push(
 	ctx context.Context,
-	f httpwire.HTTPDriverFrame,
+	f httpwire.Frame,
 ) bool {
 	select {
 	case c.frames <- f:

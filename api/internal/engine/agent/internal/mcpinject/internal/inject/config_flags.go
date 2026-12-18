@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func (i *Injector) configFlags(
+func (i *Service) configFlags(
 	_ context.Context,
 	req spec.Request,
 	wire descriptor.MCPWireSpec,

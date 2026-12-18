@@ -21,9 +21,9 @@ const (
 )
 
 type HTTPDriverClient struct {
-	cfg    httpwire.HTTPDriverConfig
+	cfg    httpwire.Config
 	http   *http.Client
-	frames chan httpwire.HTTPDriverFrame
+	frames chan httpwire.Frame
 	done   chan struct{}
 	halt   sync.Once
 	wg     sync.WaitGroup
@@ -34,7 +34,7 @@ type HTTPDriverClient struct {
 	started  bool
 }
 
-func NewHTTPDriverClient(cfg httpwire.HTTPDriverConfig) *HTTPDriverClient {
+func NewHTTPDriverClient(cfg httpwire.Config) *HTTPDriverClient {
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = defaultTimeout
 	}
@@ -49,7 +49,7 @@ func NewHTTPDriverClient(cfg httpwire.HTTPDriverConfig) *HTTPDriverClient {
 	}
 	return &HTTPDriverClient{
 		cfg: cfg, http: cfg.HTTP,
-		frames: make(chan httpwire.HTTPDriverFrame, frameBuffer), done: make(chan struct{}),
+		frames: make(chan httpwire.Frame, frameBuffer), done: make(chan struct{}),
 		captured: map[string]string{},
 	}
 }
@@ -103,7 +103,7 @@ func (c *HTTPDriverClient) call(
 	return out, nil
 }
 
-func (c *HTTPDriverClient) Frames() <-chan httpwire.HTTPDriverFrame { return c.frames }
+func (c *HTTPDriverClient) Frames() <-chan httpwire.Frame { return c.frames }
 
 func (c *HTTPDriverClient) Close() error {
 	c.mu.Lock()

@@ -29,7 +29,7 @@ func (p *Prober) ProbeManifest(
 	homeDir string,
 	policy ManifestPolicy,
 ) (
-	[]modelshape.Model,
+	[]modelshape.Shape,
 	error,
 ) {
 	if !DeclaresManifest(d) {
@@ -96,10 +96,10 @@ func worthCaching(
 func (p *Prober) MapManifestDoc(
 	doc manifestDoc,
 	d *descriptor.Descriptor,
-) []modelshape.Model {
+) []modelshape.Shape {
 	man := d.Model.Manifest
-	mapping := modelshape.ModelItemMapping{
-		Item: modelshape.ModelItemShape{
+	mapping := modelshape.ItemMapping{
+		Item: modelshape.ItemShape{
 			Each:          man.Item.Each,
 			ID:            man.Item.ID,
 			Label:         man.Item.Label,
@@ -108,7 +108,7 @@ func (p *Prober) MapManifestDoc(
 		},
 	}
 	if m := man.KeepWhen; m != nil {
-		mapping.KeepWhen = &modelshape.ModelFieldMatch{Field: m.Field, Equals: m.Equals}
+		mapping.KeepWhen = &modelshape.FieldMatch{Field: m.Field, Equals: m.Equals}
 	}
 	rows := p.paths.Select([]any{doc.root}, man.ItemsPath)
 	return p.mapModels(rows, mapping)

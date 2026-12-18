@@ -1,6 +1,6 @@
 package modelshape
 
-type ModelFieldMatch struct {
+type FieldMatch struct {
 	Field  string
 	Equals any
 }

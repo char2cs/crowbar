@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-func BuildDelta(payload InboundHookPayload) *model.MessageDelta {
+func BuildDelta(payload Payload) *model.MessageDelta {
 	index, _ := mapvalue.Int(payload.Decoded, payload.Fields["index"])
 	final, _ := mapfield.Bool(payload.Decoded, payload.Fields["final"])
 	return &model.MessageDelta{

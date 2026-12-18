@@ -68,8 +68,8 @@ func awaitModels(
 	require.Eventually(t, func() bool { return slices.Equal(d.Models(id), want) }, awaitFor, awaitTick)
 }
 
-func realPaths() modelshape.ModelPaths {
-	return modelshape.ModelPaths{Select: mapping.Select, Field: mapping.Field}
+func realPaths() modelshape.Paths {
+	return modelshape.Paths{Select: mapping.Select, Field: mapping.Field}
 }
 
 type fakeRunner struct {

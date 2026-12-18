@@ -1,5 +1,5 @@
 package httpwire
 
-type HttpDriverSSEEvent struct {
+type SSEEvent struct {
 	Id, Name, Data string
 }
