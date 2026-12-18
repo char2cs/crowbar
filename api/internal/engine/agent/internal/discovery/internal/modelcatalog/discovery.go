@@ -28,16 +28,16 @@ type Discovery struct {
 	mu       sync.Mutex
 	entries  map[string]discoveryEntry
 	slots    chan struct{}
-	prober   *modelprobe.ModelProber
-	fetch    *manifestfetch.ManifestFetch
+	prober   *modelprobe.Prober
+	fetch    *manifestfetch.Fetch
 	quit     chan struct{}
 	inflight sync.WaitGroup
 	closed   bool
 }
 
 func New(
-	prober *modelprobe.ModelProber,
-	fetch *manifestfetch.ManifestFetch,
+	prober *modelprobe.Prober,
+	fetch *manifestfetch.Fetch,
 ) *Discovery {
 	return &Discovery{
 		entries: map[string]discoveryEntry{},

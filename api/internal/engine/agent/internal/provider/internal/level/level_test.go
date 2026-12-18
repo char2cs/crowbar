@@ -1,11 +1,11 @@
 package level_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/level"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 
 	"github.com/stretchr/testify/require"
 
@@ -13,8 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func newLevelStore() *memoryStore[domain.AgentPermissionDefault] {
-	return newMemoryStore(func(p domain.AgentPermissionDefault) string { return p.ID })
+func newLevelStore() *testutil.MemoryStore[domain.AgentPermissionDefault] {
+	return testutil.NewMemoryStore(func(p domain.AgentPermissionDefault) string { return p.ID })
 }
 
 func TestLevelGet_DefaultsToFullAuto(t *testing.T) {
@@ -43,7 +43,7 @@ func TestLevelSet(t *testing.T) {
 
 			err := level.Set(t.Context(), tt.level)
 
-			require.Equal(t, tt.wantCode, codeOf(err))
+			require.Equal(t, tt.wantCode, testutil.CodeOf(err))
 			got, getErr := level.Get(t.Context())
 			require.NoError(t, getErr)
 			require.Equal(t, tt.want, got)
@@ -54,7 +54,7 @@ func TestLevelSet(t *testing.T) {
 func TestLevel_StoreFailuresAreWrapped(t *testing.T) {
 	boom := errors.New("boom")
 	store := newLevelStore()
-	store.failing = boom
+	store.Failing = boom
 	level := level.NewLevel(store)
 
 	_, getErr := level.Get(t.Context())
@@ -62,65 +62,4 @@ func TestLevel_StoreFailuresAreWrapped(t *testing.T) {
 
 	require.ErrorIs(t, getErr, boom)
 	require.ErrorIs(t, setErr, boom)
-}
-
-type memoryStore[T any] struct {
-	rows    map[string]T
-	keyOf   func(T) string
-	failing error
-}
-
-func (m *memoryStore[T]) FindByKey(
-	_ context.Context,
-	id string,
-) (
-	found *T,
-	err error,
-) {
-	row, ok := m.rows[id]
-	if ok {
-		found = &row
-	}
-	return found, m.failing
-}
-
-func (m *memoryStore[T]) Save(
-	_ context.Context,
-	item T,
-) error {
-	m.rows[m.keyOf(item)] = item
-	return m.failing
-}
-
-func (m *memoryStore[T]) Delete(
-	_ context.Context,
-	id string,
-) error {
-	delete(m.rows, id)
-	return m.failing
-}
-
-func (m *memoryStore[T]) FindAll(
-	_ context.Context,
-) (
-	all []T,
-	err error,
-) {
-	for _, row := range m.rows {
-		all = append(all, row)
-	}
-	return all, m.failing
-}
-
-func newMemoryStore[T any](
-	keyOf func(T) string,
-) *memoryStore[T] {
-	return &memoryStore[T]{rows: map[string]T{}, keyOf: keyOf}
-}
-
-func codeOf(err error) problem.Code {
-	if err == nil {
-		return ""
-	}
-	return problem.CodeOf(err)
 }

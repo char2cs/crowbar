@@ -29,14 +29,14 @@ func connScriptedServer(
 	t *testing.T,
 	script []connScriptedCall,
 ) (
-	stdio jsonrpcconn.JSONRPCStdio,
+	stdio jsonrpcconn.Stdio,
 	seenParams *[]string,
 ) {
 	t.Helper()
 	seen := make([]string, 0, len(script))
 	in, out, peer := testutil.StdioPipe(t)
 	go connServe(t, peer, script, &seen)
-	return jsonrpcconn.JSONRPCStdio{In: in, Out: out}, &seen
+	return jsonrpcconn.Stdio{In: in, Out: out}, &seen
 }
 
 func connServe(

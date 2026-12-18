@@ -54,7 +54,7 @@ func parseEmbedded(
 ) {
 	t.Helper()
 	d, _ := manifestDescriptor(t)
-	prober := modelprobe.NewModelProber(newExecutor(t), realPaths(), nil)
+	prober := modelprobe.NewProber(newExecutor(t), realPaths(), nil)
 	found, err := prober.ProbeManifest(context.Background(), d, []byte(embedded), "", modelprobe.ManifestFetchOff)
 	for _, m := range found {
 		ids = append(ids, m.ID)

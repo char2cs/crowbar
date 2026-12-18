@@ -35,7 +35,7 @@ func manifestHandler(
 func TestManifestHTTPFetcher_ReturnsTheBodyOfA200(t *testing.T) {
 	server := serveManifest(t)
 
-	got, err := manifestfetch.NewManifestHTTPFetcher(server.Client()).Fetch(context.Background(), server.URL+"/ok")
+	got, err := manifestfetch.NewHTTPFetcher(server.Client()).Fetch(context.Background(), server.URL+"/ok")
 
 	require.NoError(t, err)
 	assert.Equal(t, "body", string(got))
@@ -51,7 +51,7 @@ func TestManifestHTTPFetcher_FailuresAreErrors(t *testing.T) {
 	}
 	for name, url := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := manifestfetch.NewManifestHTTPFetcher(server.Client()).Fetch(context.Background(), url)
+			_, err := manifestfetch.NewHTTPFetcher(server.Client()).Fetch(context.Background(), url)
 
 			assert.Error(t, err)
 		})

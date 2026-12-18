@@ -90,7 +90,7 @@ func TestAnswerRenderer_AnswerCapabilityIsAbsentWhereNothingIsAnswerable(t *test
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			_, ok := answerrender.NewAnswerRenderer(test.d).AnswerCapability(test.event)
+			_, ok := answerrender.NewRenderer(test.d).AnswerCapability(test.event)
 
 			assert.False(t, ok)
 		})
@@ -98,7 +98,7 @@ func TestAnswerRenderer_AnswerCapabilityIsAbsentWhereNothingIsAnswerable(t *test
 }
 
 func TestAnswerRenderer_AnswerCapabilityReportsSortedKeysAndTheDeclaredBudget(t *testing.T) {
-	capability, ok := answerrender.NewAnswerRenderer(answering()).AnswerCapability("permission")
+	capability, ok := answerrender.NewRenderer(answering()).AnswerCapability("permission")
 
 	require.True(t, ok)
 	assert.Equal(t, []string{"allow", "answer", "deny"}, capability.Keys)
@@ -108,7 +108,7 @@ func TestAnswerRenderer_AnswerCapabilityReportsSortedKeysAndTheDeclaredBudget(t 
 }
 
 func TestAnswerRenderer_RenderAnswerAllowIsTheProvidersWrappedShape(t *testing.T) {
-	out, err := answerrender.NewAnswerRenderer(answering()).RenderAnswer(
+	out, err := answerrender.NewRenderer(answering()).RenderAnswer(
 		"permission", nil, model.AnswerDecision{Key: "allow"},
 	)
 
@@ -119,7 +119,7 @@ func TestAnswerRenderer_RenderAnswerAllowIsTheProvidersWrappedShape(t *testing.T
 }
 
 func TestAnswerRenderer_RenderAnswerDenyCarriesTheReasonAsAJSONString(t *testing.T) {
-	out, err := answerrender.NewAnswerRenderer(answering()).RenderAnswer(
+	out, err := answerrender.NewRenderer(answering()).RenderAnswer(
 		"permission", nil, model.AnswerDecision{Key: "deny", Reason: `no "rm -rf" here` + "\n"},
 	)
 
@@ -165,7 +165,7 @@ func TestAnswerRenderer_RenderAnswerRefusals(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			_, err := answerrender.NewAnswerRenderer(test.d).RenderAnswer(test.event, nil, test.decision)
+			_, err := answerrender.NewRenderer(test.d).RenderAnswer(test.event, nil, test.decision)
 
 			require.ErrorIs(t, err, test.want)
 		})
@@ -177,7 +177,7 @@ func TestAnswerRenderer_RenderAnswerRefusesAnOversizedAnswer(t *testing.T) {
 	payload, err := json.Marshal(map[string]any{"tool_input": huge})
 	require.NoError(t, err)
 
-	_, err = answerrender.NewAnswerRenderer(answering()).RenderAnswer(
+	_, err = answerrender.NewRenderer(answering()).RenderAnswer(
 		"permission", payload, model.AnswerDecision{Key: "answer", Answers: map[string]any{"q": "a"}},
 	)
 
@@ -189,8 +189,8 @@ func TestAnswerRenderer_EndsAtAction(t *testing.T) {
 		descriptor.HookMessageDelta: {EndsAtAction: true},
 	}}
 
-	assert.True(t, answerrender.NewAnswerRenderer(d).EndsAtAction())
-	assert.False(t, answerrender.NewAnswerRenderer(&descriptor.Descriptor{}).EndsAtAction())
+	assert.True(t, answerrender.NewRenderer(d).EndsAtAction())
+	assert.False(t, answerrender.NewRenderer(&descriptor.Descriptor{}).EndsAtAction())
 }
 
 var _ lifecycle.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)

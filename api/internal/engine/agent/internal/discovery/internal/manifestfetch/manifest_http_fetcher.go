@@ -12,15 +12,15 @@ const maxManifestBytes = 4 << 20
 
 var errEmptyManifestURL = errors.New("agents: model manifest url is empty")
 
-type ManifestHTTPFetcher struct {
+type HTTPFetcher struct {
 	client *http.Client
 }
 
-func NewManifestHTTPFetcher(client *http.Client) *ManifestHTTPFetcher {
-	return &ManifestHTTPFetcher{client: client}
+func NewHTTPFetcher(client *http.Client) *HTTPFetcher {
+	return &HTTPFetcher{client: client}
 }
 
-func (f *ManifestHTTPFetcher) Fetch(
+func (f *HTTPFetcher) Fetch(
 	ctx context.Context,
 	url string,
 ) (

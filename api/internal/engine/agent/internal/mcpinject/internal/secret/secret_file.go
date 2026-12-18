@@ -12,7 +12,7 @@ const (
 	tempSuffix                 = ".tmp"
 )
 
-func WriteSecret(
+func Write(
 	path string,
 	content []byte,
 ) error {

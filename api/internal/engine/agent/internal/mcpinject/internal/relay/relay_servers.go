@@ -2,7 +2,7 @@ package relay
 
 import "context"
 
-type RelayServers interface {
+type Servers interface {
 	Servers(
 		ctx context.Context,
 		relayID string,

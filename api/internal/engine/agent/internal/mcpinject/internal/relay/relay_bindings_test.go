@@ -9,14 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var _ relay.RelayServers = (*relay.RelayBindings)(nil)
+var _ relay.Servers = (*relay.Bindings)(nil)
 
 func bound(
 	t *testing.T,
 	names map[string][]string,
-) *relay.RelayBindings {
+) *relay.Bindings {
 	t.Helper()
-	bindings := relay.NewRelayBindings()
+	bindings := relay.NewBindings()
 	for relay, servers := range names {
 		require.NoError(t, bindings.Bind(t.Context(), relay, servers))
 	}
@@ -47,7 +47,7 @@ func TestRelayBindings(t *testing.T) {
 }
 
 func TestRelayBindings_KeepsACopy(t *testing.T) {
-	bindings := relay.NewRelayBindings()
+	bindings := relay.NewBindings()
 	names := []string{"crw", "crw_a"}
 	require.NoError(t, bindings.Bind(t.Context(), "r1", names))
 	names[0] = "changed"

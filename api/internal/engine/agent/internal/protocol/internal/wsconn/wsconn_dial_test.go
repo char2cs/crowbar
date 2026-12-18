@@ -20,7 +20,7 @@ func staleTicketFake(t *testing.T) (
 	t.Helper()
 	fake = testutil.NewFakeWS(t)
 	stale = fake.NewTicket()
-	first, err := wsconn.DialWsconn(t.Context(), func(context.Context) (
+	first, err := wsconn.Dial(t.Context(), func(context.Context) (
 		connectref.ConnectEndpoint,
 		error,
 	) {
@@ -35,7 +35,7 @@ func TestDialWsconn_AFreshTicketOnTheSecondAttemptConnects(t *testing.T) {
 	fake, stale := staleTicketFake(t)
 	calls := 0
 
-	transport, err := wsconn.DialWsconn(t.Context(), func(context.Context) (
+	transport, err := wsconn.Dial(t.Context(), func(context.Context) (
 		connectref.ConnectEndpoint,
 		error,
 	) {
@@ -55,7 +55,7 @@ func TestDialWsconn_ATicketRejectedTwiceFailsAfterTwoAttempts(t *testing.T) {
 	fake, stale := staleTicketFake(t)
 	calls := 0
 
-	_, err := wsconn.DialWsconn(t.Context(), func(context.Context) (
+	_, err := wsconn.Dial(t.Context(), func(context.Context) (
 		connectref.ConnectEndpoint,
 		error,
 	) {
@@ -70,7 +70,7 @@ func TestDialWsconn_ATicketRejectedTwiceFailsAfterTwoAttempts(t *testing.T) {
 func TestDialWsconn_SurfacesTheResolveError(t *testing.T) {
 	boom := errors.New("boom")
 
-	_, err := wsconn.DialWsconn(t.Context(), func(context.Context) (
+	_, err := wsconn.Dial(t.Context(), func(context.Context) (
 		connectref.ConnectEndpoint,
 		error,
 	) {

@@ -17,7 +17,7 @@ import (
 func serveReply(
 	t *testing.T,
 	errorBody map[string]any,
-) *jsonrpcconn.JSONRPCConn {
+) *jsonrpcconn.Conn {
 	t.Helper()
 	return serveStdio(t, func(peer *testutil.LinePeer) {
 		req, err := readJSONRPCRequest(peer)
@@ -31,17 +31,17 @@ func serveReply(
 func TestJSONRPCCallError_Error(t *testing.T) {
 	tests := []struct {
 		name string
-		err  jsonrpcwire.JSONRPCCallError
+		err  jsonrpcwire.CallError
 		want string
 	}{
 		{
 			name: "without detail",
-			err:  jsonrpcwire.JSONRPCCallError{Method: "thread/start", Code: -32600, Message: "invalid request"},
+			err:  jsonrpcwire.CallError{Method: "thread/start", Code: -32600, Message: "invalid request"},
 			want: "jsonrpc: thread/start: invalid request (code -32600)",
 		},
 		{
 			name: "with detail",
-			err:  jsonrpcwire.JSONRPCCallError{Method: "prompt.submit", Code: 4001, Message: "invalid_params", Detail: "missing"},
+			err:  jsonrpcwire.CallError{Method: "prompt.submit", Code: 4001, Message: "invalid_params", Detail: "missing"},
 			want: "jsonrpc: prompt.submit: invalid_params (code 4001): missing",
 		},
 	}
@@ -60,7 +60,7 @@ func TestJSONRPCCallError_DetailIsTruncatedToTwoHundredRunes(t *testing.T) {
 
 	_, err := conn.Call(t.Context(), "m", nil)
 
-	var callErr *jsonrpcwire.JSONRPCCallError
+	var callErr *jsonrpcwire.CallError
 	require.ErrorAs(t, err, &callErr)
 	require.Equal(t, strings.Repeat("é", 200)+"…", callErr.Detail)
 }
@@ -70,7 +70,7 @@ func TestJSONRPCCallError_UnreadableDataYieldsNoDetail(t *testing.T) {
 
 	_, err := conn.Call(t.Context(), "m", nil)
 
-	var callErr *jsonrpcwire.JSONRPCCallError
+	var callErr *jsonrpcwire.CallError
 	require.ErrorAs(t, err, &callErr)
 	require.Empty(t, callErr.Detail)
 }
@@ -78,7 +78,7 @@ func TestJSONRPCCallError_UnreadableDataYieldsNoDetail(t *testing.T) {
 func serveStdio(
 	t *testing.T,
 	script func(*testutil.LinePeer),
-) *jsonrpcconn.JSONRPCConn {
+) *jsonrpcconn.Conn {
 	t.Helper()
 	conn, peer := openStdioConn(t)
 	go script(peer)
@@ -97,12 +97,12 @@ func readJSONRPCRequest(peer *testutil.LinePeer) (
 }
 
 func openStdioConn(t *testing.T) (
-	conn *jsonrpcconn.JSONRPCConn,
+	conn *jsonrpcconn.Conn,
 	peer *testutil.LinePeer,
 ) {
 	t.Helper()
 	in, out, peer := testutil.StdioPipe(t)
-	conn = jsonrpcconn.NewJSONRPC(jsonrpcconn.JSONRPCStdio{In: in, Out: out})
+	conn = jsonrpcconn.New(jsonrpcconn.Stdio{In: in, Out: out})
 	t.Cleanup(func() { _ = conn.Close() })
 	return conn, peer
 }

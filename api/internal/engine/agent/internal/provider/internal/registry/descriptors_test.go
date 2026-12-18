@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/offer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 
 	"github.com/stretchr/testify/require"
 
@@ -80,7 +81,7 @@ func TestDescriptorsInstall_Rejects(t *testing.T) {
 
 			_, err := registry.NewDescriptors(descriptor.New(home)).Install(t.Context(), raw)
 
-			require.Equal(t, tt.wantCode, codeOf(err))
+			require.Equal(t, tt.wantCode, testutil.CodeOf(err))
 			require.NoFileExists(t, filepath.Join(home, "descriptors", tt.id+".yaml"))
 		})
 	}
@@ -112,7 +113,7 @@ func TestDescriptorsInstall_RejectsASecondInstallOfTheSameID(t *testing.T) {
 func TestDescriptorsInstall_NeedsAHome(t *testing.T) {
 	_, err := registry.NewDescriptors(descriptor.New("")).Install(t.Context(), renamedClaude(t, "mine"))
 
-	require.Equal(t, problem.Unprocessable, codeOf(err))
+	require.Equal(t, problem.Unprocessable, testutil.CodeOf(err))
 }
 
 func TestDescriptorsReports_IncludeInstalledDescriptors(t *testing.T) {
@@ -162,13 +163,6 @@ func TestDescriptorsBlocked_NamesTheFirstError(t *testing.T) {
 	require.NoError(t, err)
 	require.ErrorIs(t, blocked["custom"], registry.ErrBlocked)
 	require.ErrorContains(t, blocked["custom"], "line ")
-}
-
-func codeOf(err error) problem.Code {
-	if err == nil {
-		return ""
-	}
-	return problem.CodeOf(err)
 }
 
 var _ choice.Catalog = (*offer.Offers)(nil)

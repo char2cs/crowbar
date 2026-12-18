@@ -19,27 +19,27 @@ const (
 	probeWorkdirEnv   = "PWD"
 )
 
-type ProbeExecutor struct {
+type Executor struct {
 	bin     port.BinPath
 	acquire runproc.Acquire
 	call    ProbeCall
 }
 
-func NewProbeExecutor(
+func NewExecutor(
 	bin port.BinPath,
 	acquire runproc.Acquire,
 	call ProbeCall,
-) *ProbeExecutor {
-	return &ProbeExecutor{bin: bin, acquire: acquire, call: call}
+) *Executor {
+	return &Executor{bin: bin, acquire: acquire, call: call}
 }
 
-func (e *ProbeExecutor) Executable(
+func (e *Executor) Executable(
 	cmd string,
 ) string {
 	return e.bin.Resolve(cmd)
 }
 
-func (e *ProbeExecutor) Command(
+func (e *Executor) Command(
 	d *descriptor.Descriptor,
 	cwd string,
 	opts model.ProbeOptions,
@@ -55,7 +55,7 @@ func (e *ProbeExecutor) Command(
 	})
 }
 
-func (e *ProbeExecutor) Call(
+func (e *Executor) Call(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	cwd string,
@@ -77,7 +77,7 @@ func (e *ProbeExecutor) Call(
 	return raw, nil
 }
 
-func (e *ProbeExecutor) connect(
+func (e *Executor) connect(
 	cwd string,
 ) ProbeConnect {
 	return func(

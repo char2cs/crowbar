@@ -13,9 +13,9 @@ type Injector = inject.Injector
 
 type Listener = server.Listener
 
-type RelayBindings = relay.RelayBindings
+type RelayBindings = relay.Bindings
 
-type RelayServers = relay.RelayServers
+type RelayServers = relay.Servers
 
 type Request = spec.Request
 

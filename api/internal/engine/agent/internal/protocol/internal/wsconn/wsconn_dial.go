@@ -11,11 +11,11 @@ import (
 
 const wsconnDialAttempts = 2
 
-func DialWsconn(
+func Dial(
 	ctx context.Context,
 	resolve func(context.Context) (connectref.ConnectEndpoint, error),
 ) (
-	transport *WsconnTransport,
+	transport *Transport,
 	err error,
 ) {
 	for range wsconnDialAttempts {

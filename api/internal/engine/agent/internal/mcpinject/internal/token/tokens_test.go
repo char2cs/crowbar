@@ -105,4 +105,4 @@ func TestTokensVerifyID(t *testing.T) {
 	}
 }
 
-var _ relay.RelayServers = (*relay.RelayBindings)(nil)
+var _ relay.Servers = (*relay.Bindings)(nil)

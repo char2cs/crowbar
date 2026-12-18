@@ -63,7 +63,7 @@ func assertStdioClose(
 	in := &closeRecorder{err: inputErr}
 	out := &closeRecorder{err: outputErr}
 
-	err := jsonrpcconn.JSONRPCStdio{In: in, Out: out}.Close()
+	err := jsonrpcconn.Stdio{In: in, Out: out}.Close()
 
 	require.True(t, in.closed)
 	require.True(t, out.closed, "the output closes even when the input failed")

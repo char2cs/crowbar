@@ -19,7 +19,7 @@ func TestWriteSecret(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			require.NoError(t, WriteSecret(tc.path, []byte("value")))
+			require.NoError(t, Write(tc.path, []byte("value")))
 			info, err := os.Stat(tc.path)
 			require.NoError(t, err)
 			require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
@@ -32,5 +32,5 @@ func TestWriteSecretParentIsFile(t *testing.T) {
 	blocked := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(blocked, nil, 0o600))
 
-	require.Error(t, WriteSecret(filepath.Join(blocked, "secret"), []byte("value")))
+	require.Error(t, Write(filepath.Join(blocked, "secret"), []byte("value")))
 }

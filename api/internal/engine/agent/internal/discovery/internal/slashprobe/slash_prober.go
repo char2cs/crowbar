@@ -18,19 +18,19 @@ import (
 
 const catalogUnavailablePrefix = "Plugin skills could not be listed: "
 
-type SlashProber struct {
-	exec  SlashExecutor
+type Prober struct {
+	exec  Executor
 	paths modelshape.ModelPaths
 }
 
-func NewSlashProber(
-	exec SlashExecutor,
+func NewProber(
+	exec Executor,
 	paths modelshape.ModelPaths,
-) *SlashProber {
-	return &SlashProber{exec: exec, paths: paths}
+) *Prober {
+	return &Prober{exec: exec, paths: paths}
 }
 
-func (p *SlashProber) Probe(
+func (p *Prober) Probe(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	opts probecmd.ModelProbeOptions,
@@ -55,7 +55,7 @@ func (p *SlashProber) Probe(
 	return probed, nil
 }
 
-func (p *SlashProber) probeWith(
+func (p *Prober) probeWith(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	runner probecmd.ModelRunner,

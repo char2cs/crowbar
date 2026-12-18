@@ -19,7 +19,7 @@ const (
 	nullJSON        = "null"
 )
 
-func (r AnswerRenderer) replacer(
+func (r Renderer) replacer(
 	event descriptor.AnswerEventSpec,
 	canonical string,
 	raw []byte,
@@ -36,7 +36,7 @@ func (r AnswerRenderer) replacer(
 	)
 }
 
-func (r AnswerRenderer) pickedSuggestions(
+func (r Renderer) pickedSuggestions(
 	canonical string,
 	raw []byte,
 	picked []string,
@@ -60,7 +60,7 @@ func (r AnswerRenderer) pickedSuggestions(
 	return out
 }
 
-func (r AnswerRenderer) toolInput(
+func (r Renderer) toolInput(
 	event descriptor.AnswerEventSpec,
 	canonical string,
 	raw []byte,
@@ -73,7 +73,7 @@ func (r AnswerRenderer) toolInput(
 	return encode(merged, emptyObjectJSON)
 }
 
-func (r AnswerRenderer) declaredToolInput(
+func (r Renderer) declaredToolInput(
 	canonical string,
 	raw []byte,
 ) map[string]any {

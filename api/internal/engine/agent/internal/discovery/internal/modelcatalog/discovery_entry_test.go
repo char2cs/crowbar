@@ -11,8 +11,8 @@ import (
 )
 
 func TestDiscoveryEntry_AFreshDiscoveryKnowsNothing(t *testing.T) {
-	prober := modelprobe.NewModelProber(newExecutor(t), realPaths(), nil)
-	d := modelcatalog.New(prober, manifestfetch.NewManifestFetch(newMemoryStore()))
+	prober := modelprobe.NewProber(newExecutor(t), realPaths(), nil)
+	d := modelcatalog.New(prober, manifestfetch.NewFetch(newMemoryStore()))
 
 	assert.Empty(t, d.Models("codex"))
 	assert.Empty(t, d.Efforts("codex", ""))

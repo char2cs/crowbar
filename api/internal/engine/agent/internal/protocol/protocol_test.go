@@ -63,13 +63,13 @@ func TestAPIFailureReason(t *testing.T) {
 	}{
 		{
 			name:       "the provider's refusal through any wrapping",
-			err:        fmt.Errorf("turn: %w", &jsonrpcwire.JSONRPCCallError{Method: "turn/start", Message: "rate limited"}),
+			err:        fmt.Errorf("turn: %w", &jsonrpcwire.CallError{Method: "turn/start", Message: "rate limited"}),
 			wantReason: "rate limited",
 			wantOK:     true,
 		},
 		{
 			name:       "the detail follows the message",
-			err:        &jsonrpcwire.JSONRPCCallError{Method: "turn/start", Message: "invalid params", Detail: "field model"},
+			err:        &jsonrpcwire.CallError{Method: "turn/start", Message: "invalid params", Detail: "field model"},
 			wantReason: "invalid params: field model",
 			wantOK:     true,
 		},

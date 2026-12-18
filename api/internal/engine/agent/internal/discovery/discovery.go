@@ -50,13 +50,13 @@ func NewInventory(
 func NewManifestFetch(
 	prefs port.Store[model.ManifestSetting, string],
 ) *ManifestFetch {
-	return manifestfetch.NewManifestFetch(prefs)
+	return manifestfetch.NewFetch(prefs)
 }
 
 func NewManifestHTTPFetcher(
 	client *http.Client,
 ) *ManifestHTTPFetcher {
-	return manifestfetch.NewManifestHTTPFetcher(client)
+	return manifestfetch.NewHTTPFetcher(client)
 }
 
 func NewModelProber(
@@ -64,14 +64,14 @@ func NewModelProber(
 	paths ModelPaths,
 	fetcher ManifestFetcher,
 ) *ModelProber {
-	return modelprobe.NewModelProber(exec, paths, fetcher)
+	return modelprobe.NewProber(exec, paths, fetcher)
 }
 
 func NewSlashProber(
 	exec SlashExecutor,
 	paths ModelPaths,
 ) *SlashProber {
-	return slashprobe.NewSlashProber(exec, paths)
+	return slashprobe.NewProber(exec, paths)
 }
 
 func RestartRequired(

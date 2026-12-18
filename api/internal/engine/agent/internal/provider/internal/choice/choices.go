@@ -16,14 +16,14 @@ type Choices struct {
 	prefs   Preferences
 	catalog Catalog
 	gate    registry.Gate
-	tools   *toolswitch.ToolSwitch
+	tools   *toolswitch.Switch
 }
 
 func NewChoices(
 	prefs Preferences,
 	catalog Catalog,
 	gate registry.Gate,
-	tools *toolswitch.ToolSwitch,
+	tools *toolswitch.Switch,
 ) *Choices {
 	return &Choices{prefs: prefs, catalog: catalog, gate: gate, tools: tools}
 }

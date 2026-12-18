@@ -22,12 +22,12 @@ type jsonrpcRequest struct {
 }
 
 func openStdioConn(t *testing.T) (
-	conn *jsonrpcconn.JSONRPCConn,
+	conn *jsonrpcconn.Conn,
 	peer *testutil.LinePeer,
 ) {
 	t.Helper()
 	in, out, peer := testutil.StdioPipe(t)
-	conn = jsonrpcconn.NewJSONRPC(jsonrpcconn.JSONRPCStdio{In: in, Out: out})
+	conn = jsonrpcconn.New(jsonrpcconn.Stdio{In: in, Out: out})
 	t.Cleanup(func() { _ = conn.Close() })
 	return conn, peer
 }
@@ -35,7 +35,7 @@ func openStdioConn(t *testing.T) (
 func serveStdio(
 	t *testing.T,
 	script func(*testutil.LinePeer),
-) *jsonrpcconn.JSONRPCConn {
+) *jsonrpcconn.Conn {
 	t.Helper()
 	conn, peer := openStdioConn(t)
 	go script(peer)
@@ -116,9 +116,9 @@ func (f *fakeJSONRPCTransport) Close() error {
 func overFakeTransport(
 	t *testing.T,
 	fake *fakeJSONRPCTransport,
-) (conn *jsonrpcconn.JSONRPCConn) {
+) (conn *jsonrpcconn.Conn) {
 	t.Helper()
-	conn = jsonrpcconn.NewJSONRPCTransport(fake)
+	conn = jsonrpcconn.NewTransport(fake)
 	t.Cleanup(func() { _ = conn.Close() })
 	return conn
 }
@@ -212,7 +212,7 @@ func assertCallError(
 
 	_, err := conn.Call(t.Context(), "thread/start", map[string]any{})
 
-	var callErr *jsonrpcwire.JSONRPCCallError
+	var callErr *jsonrpcwire.CallError
 	require.ErrorAs(t, err, &callErr)
 	assert.Equal(t, wantCode, callErr.Code)
 	for _, want := range contains {
@@ -459,7 +459,7 @@ func TestJSONRPCConn_OverTransport_SendFailureFailsTheCall(t *testing.T) {
 func serveReply(
 	t *testing.T,
 	errorBody map[string]any,
-) *jsonrpcconn.JSONRPCConn {
+) *jsonrpcconn.Conn {
 	t.Helper()
 	return serveStdio(t, func(peer *testutil.LinePeer) {
 		req, err := readJSONRPCRequest(peer)

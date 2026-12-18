@@ -10,13 +10,13 @@ const jsonrpcMaxQueued = 8192
 
 type jsonrpcMailbox struct {
 	mu        sync.Mutex
-	queue     []jsonrpcwire.JSONRPCFrame
+	queue     []jsonrpcwire.Frame
 	finished  bool
 	abandoned bool
 	overflow  bool
 
 	wake chan struct{}
-	out  chan jsonrpcwire.JSONRPCFrame
+	out  chan jsonrpcwire.Frame
 	stop chan struct{}
 	once sync.Once
 }
@@ -24,12 +24,12 @@ type jsonrpcMailbox struct {
 func newJSONRPCMailbox() *jsonrpcMailbox {
 	return &jsonrpcMailbox{
 		wake: make(chan struct{}, 1),
-		out:  make(chan jsonrpcwire.JSONRPCFrame),
+		out:  make(chan jsonrpcwire.Frame),
 		stop: make(chan struct{}),
 	}
 }
 
-func (m *jsonrpcMailbox) push(frame jsonrpcwire.JSONRPCFrame) bool {
+func (m *jsonrpcMailbox) push(frame jsonrpcwire.Frame) bool {
 	m.mu.Lock()
 	if len(m.queue) >= jsonrpcMaxQueued {
 		m.overflow = true
@@ -95,7 +95,7 @@ func (m *jsonrpcMailbox) park() {
 	}
 }
 
-func (m *jsonrpcMailbox) emit(frame jsonrpcwire.JSONRPCFrame) bool {
+func (m *jsonrpcMailbox) emit(frame jsonrpcwire.Frame) bool {
 	select {
 	case m.out <- frame:
 		return true
@@ -105,20 +105,20 @@ func (m *jsonrpcMailbox) emit(frame jsonrpcwire.JSONRPCFrame) bool {
 }
 
 func (m *jsonrpcMailbox) next() (
-	frame jsonrpcwire.JSONRPCFrame,
+	frame jsonrpcwire.Frame,
 	ok bool,
 	done bool,
 ) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.abandoned {
-		return jsonrpcwire.JSONRPCFrame{}, false, true
+		return jsonrpcwire.Frame{}, false, true
 	}
 	if len(m.queue) == 0 {
-		return jsonrpcwire.JSONRPCFrame{}, false, m.finished
+		return jsonrpcwire.Frame{}, false, m.finished
 	}
 	frame = m.queue[0]
-	m.queue[0] = jsonrpcwire.JSONRPCFrame{}
+	m.queue[0] = jsonrpcwire.Frame{}
 	m.queue = m.queue[1:]
 	if len(m.queue) == 0 {
 		m.queue = nil

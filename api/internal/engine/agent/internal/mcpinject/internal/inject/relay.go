@@ -36,7 +36,7 @@ func (i *Injector) relay(
 		return spec.Injection{}, err
 	}
 	tokenFile := filepath.Join(req.RelayDir, req.RelayID+relayTokenSuffix)
-	if err = secret.WriteSecret(tokenFile, []byte(token)); err != nil {
+	if err = secret.Write(tokenFile, []byte(token)); err != nil {
 		return spec.Injection{}, err
 	}
 	shims := make([]spec.Shim, 0, len(names))

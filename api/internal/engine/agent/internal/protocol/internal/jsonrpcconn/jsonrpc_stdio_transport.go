@@ -10,7 +10,7 @@ import (
 const jsonrpcWriteTimeout = 10 * time.Second
 
 type jsonrpcStdioTransport struct {
-	JSONRPCStdio
+	Stdio
 	lines *bufio.Reader
 }
 

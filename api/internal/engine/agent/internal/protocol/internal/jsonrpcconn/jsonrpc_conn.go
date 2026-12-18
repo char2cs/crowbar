@@ -22,28 +22,28 @@ const (
 
 var errJSONRPCClosed = errors.New("jsonrpc: connection closed")
 
-type JSONRPCConn struct {
-	transport jsonrpcwire.JSONRPCTransport
+type Conn struct {
+	transport jsonrpcwire.Transport
 	writeMu   sync.Mutex
 	nextID    atomic.Int64
 	pendingMu sync.Mutex
-	pending   map[int64]chan jsonrpcwire.JsonrpcWireFrame
+	pending   map[int64]chan jsonrpcwire.WireFrame
 	mailbox   *jsonrpcMailbox
 	closed    chan struct{}
 	closeOnce sync.Once
 }
 
-func NewJSONRPC(stdio JSONRPCStdio) *JSONRPCConn {
-	return NewJSONRPCTransport(&jsonrpcStdioTransport{
-		JSONRPCStdio: stdio,
-		lines:        bufio.NewReader(stdio.Out),
+func New(stdio Stdio) *Conn {
+	return NewTransport(&jsonrpcStdioTransport{
+		Stdio: stdio,
+		lines: bufio.NewReader(stdio.Out),
 	})
 }
 
-func NewJSONRPCTransport(transport jsonrpcwire.JSONRPCTransport) (conn *JSONRPCConn) {
-	conn = &JSONRPCConn{
+func NewTransport(transport jsonrpcwire.Transport) (conn *Conn) {
+	conn = &Conn{
 		transport: transport,
-		pending:   make(map[int64]chan jsonrpcwire.JsonrpcWireFrame),
+		pending:   make(map[int64]chan jsonrpcwire.WireFrame),
 		mailbox:   newJSONRPCMailbox(),
 		closed:    make(chan struct{}),
 	}
@@ -52,7 +52,7 @@ func NewJSONRPCTransport(transport jsonrpcwire.JSONRPCTransport) (conn *JSONRPCC
 	return conn
 }
 
-func (c *JSONRPCConn) readLoop() {
+func (c *Conn) readLoop() {
 	defer c.teardown()
 	for {
 		msg, err := c.transport.Recv()
@@ -66,8 +66,8 @@ func (c *JSONRPCConn) readLoop() {
 	}
 }
 
-func (c *JSONRPCConn) route(msg []byte) bool {
-	var wire jsonrpcwire.JsonrpcWireFrame
+func (c *Conn) route(msg []byte) bool {
+	var wire jsonrpcwire.WireFrame
 	if json.Unmarshal(msg, &wire) != nil {
 		return true
 	}
@@ -75,7 +75,7 @@ func (c *JSONRPCConn) route(msg []byte) bool {
 		c.dispatchResponse(wire)
 		return true
 	}
-	if c.mailbox.push(jsonrpcwire.JSONRPCFrame{ID: wire.ID, Method: wire.Method, Params: wire.Params}) {
+	if c.mailbox.push(jsonrpcwire.Frame{ID: wire.ID, Method: wire.Method, Params: wire.Params}) {
 		return true
 	}
 	if err := c.transport.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
@@ -84,7 +84,7 @@ func (c *JSONRPCConn) route(msg []byte) bool {
 	return false
 }
 
-func (c *JSONRPCConn) dispatchResponse(wire jsonrpcwire.JsonrpcWireFrame) {
+func (c *Conn) dispatchResponse(wire jsonrpcwire.WireFrame) {
 	var id int64
 	if err := json.Unmarshal(wire.ID, &id); err != nil {
 		return
@@ -98,15 +98,15 @@ func (c *JSONRPCConn) dispatchResponse(wire jsonrpcwire.JsonrpcWireFrame) {
 	}
 }
 
-func (c *JSONRPCConn) teardown() {
+func (c *Conn) teardown() {
 	c.closeOnce.Do(func() { close(c.closed) })
 }
 
-func (c *JSONRPCConn) Frames() <-chan jsonrpcwire.JSONRPCFrame { return c.mailbox.out }
+func (c *Conn) Frames() <-chan jsonrpcwire.Frame { return c.mailbox.out }
 
-func (c *JSONRPCConn) Overflowed() bool { return c.mailbox.overflowed() }
+func (c *Conn) Overflowed() bool { return c.mailbox.overflowed() }
 
-func (c *JSONRPCConn) Call(
+func (c *Conn) Call(
 	ctx context.Context,
 	method string,
 	params any,
@@ -129,7 +129,7 @@ func (c *JSONRPCConn) Call(
 	if err != nil {
 		return nil, fmt.Errorf("jsonrpc: marshal params for %s: %w", method, err)
 	}
-	reply := make(chan jsonrpcwire.JsonrpcWireFrame, 1)
+	reply := make(chan jsonrpcwire.WireFrame, 1)
 	if !c.register(id, reply) {
 		return nil, errJSONRPCClosed
 	}
@@ -140,9 +140,9 @@ func (c *JSONRPCConn) Call(
 	return c.await(ctx, method, id, reply)
 }
 
-func (c *JSONRPCConn) register(
+func (c *Conn) register(
 	id int64,
-	reply chan jsonrpcwire.JsonrpcWireFrame,
+	reply chan jsonrpcwire.WireFrame,
 ) bool {
 	c.pendingMu.Lock()
 	defer c.pendingMu.Unlock()
@@ -155,17 +155,17 @@ func (c *JSONRPCConn) register(
 	return true
 }
 
-func (c *JSONRPCConn) unregister(id int64) {
+func (c *Conn) unregister(id int64) {
 	c.pendingMu.Lock()
 	defer c.pendingMu.Unlock()
 	delete(c.pending, id)
 }
 
-func (c *JSONRPCConn) await(
+func (c *Conn) await(
 	ctx context.Context,
 	method string,
 	id int64,
-	reply chan jsonrpcwire.JsonrpcWireFrame,
+	reply chan jsonrpcwire.WireFrame,
 ) (
 	result json.RawMessage,
 	err error,
@@ -183,7 +183,7 @@ func (c *JSONRPCConn) await(
 
 func jsonrpcSettled(
 	method string,
-	reply chan jsonrpcwire.JsonrpcWireFrame,
+	reply chan jsonrpcwire.WireFrame,
 	fallback error,
 ) (
 	result json.RawMessage,
@@ -199,23 +199,23 @@ func jsonrpcSettled(
 
 func jsonrpcCallResult(
 	method string,
-	wire jsonrpcwire.JsonrpcWireFrame,
+	wire jsonrpcwire.WireFrame,
 ) (
 	result json.RawMessage,
 	err error,
 ) {
 	if wire.Error != nil {
-		return nil, &jsonrpcwire.JSONRPCCallError{
+		return nil, &jsonrpcwire.CallError{
 			Method:  method,
 			Code:    wire.Error.Code,
 			Message: wire.Error.Message,
-			Detail:  jsonrpcwire.JsonrpcErrorDetail(wire.Error.Data),
+			Detail:  jsonrpcwire.ErrorDetail(wire.Error.Data),
 		}
 	}
 	return wire.Result, nil
 }
 
-func (c *JSONRPCConn) Notify(
+func (c *Conn) Notify(
 	method string,
 	params any,
 ) error {
@@ -230,7 +230,7 @@ func (c *JSONRPCConn) Notify(
 	return c.write(msg)
 }
 
-func (c *JSONRPCConn) Reply(
+func (c *Conn) Reply(
 	id json.RawMessage,
 	result json.RawMessage,
 ) error {
@@ -245,29 +245,29 @@ func (c *JSONRPCConn) Reply(
 	return c.write(msg)
 }
 
-func (c *JSONRPCConn) ReplyError(
+func (c *Conn) ReplyError(
 	id json.RawMessage,
 	code int,
 	message string,
 ) error {
 	msg, err := json.Marshal(struct {
-		JSONRPC string                       `json:"jsonrpc"`
-		ID      json.RawMessage              `json:"id"`
-		Error   jsonrpcwire.JsonrpcWireError `json:"error"`
-	}{jsonrpcVersion, id, jsonrpcwire.JsonrpcWireError{Code: code, Message: message}})
+		JSONRPC string                `json:"jsonrpc"`
+		ID      json.RawMessage       `json:"id"`
+		Error   jsonrpcwire.WireError `json:"error"`
+	}{jsonrpcVersion, id, jsonrpcwire.WireError{Code: code, Message: message}})
 	if err != nil {
 		return fmt.Errorf("jsonrpc: marshal error reply: %w", err)
 	}
 	return c.write(msg)
 }
 
-func (c *JSONRPCConn) write(msg []byte) error {
+func (c *Conn) write(msg []byte) error {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 	return c.transport.Send(msg)
 }
 
-func (c *JSONRPCConn) Close() error {
+func (c *Conn) Close() error {
 	c.mailbox.abandon()
 	err := c.transport.Close()
 	c.teardown()

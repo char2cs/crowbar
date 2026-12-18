@@ -21,7 +21,7 @@ func renderWith(
 	decision model.AnswerDecision,
 ) string {
 	t.Helper()
-	out, err := answerrender.NewAnswerRenderer(d).RenderAnswer(canonical, raw, decision)
+	out, err := answerrender.NewRenderer(d).RenderAnswer(canonical, raw, decision)
 	require.NoError(t, err)
 	return string(out)
 }

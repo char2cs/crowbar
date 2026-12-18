@@ -24,7 +24,7 @@ type ProbeCall = probeexec.ProbeCall
 
 type ProbeEndpoint = probeexec.ProbeEndpoint
 
-type ProbeExecutor = probeexec.ProbeExecutor
+type ProbeExecutor = probeexec.Executor
 
 type Runner = runproc.Runner
 

@@ -18,7 +18,7 @@ func New(
 }
 
 func NewRelayBindings() *RelayBindings {
-	return relay.NewRelayBindings()
+	return relay.NewBindings()
 }
 
 func SweepLeftovers(

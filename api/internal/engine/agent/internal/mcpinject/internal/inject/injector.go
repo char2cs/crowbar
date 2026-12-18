@@ -25,7 +25,7 @@ const (
 type Injector struct {
 	set          serverSet
 	listener     server.Listener
-	relays       relay.RelayServers
+	relays       relay.Servers
 	runnerTokens *token.Tokens
 	relayTokens  *token.Tokens
 	wires        server.Wires
@@ -36,7 +36,7 @@ func New(
 	servers port.Servers,
 	tools server.ToolSwitch,
 	listener server.Listener,
-	relays relay.RelayServers,
+	relays relay.Servers,
 	wires server.Wires,
 ) (
 	injector *Injector,

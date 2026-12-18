@@ -32,13 +32,13 @@ func StartAPIEndpoint(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	ep connectref.Endpoint,
-	origin apiwire.ApidriverOrigin,
+	origin apiwire.Origin,
 ) (
 	*APIConn,
 	error,
 ) {
 	var (
-		drv *apiclient.ApidriverDriver
+		drv *apiclient.Driver
 		err error
 	)
 	switch d.Runtime.API.Delivery {
@@ -75,20 +75,20 @@ func startWebsocket(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	ep connectref.Endpoint,
-	origin apiwire.ApidriverOrigin,
+	origin apiwire.Origin,
 ) (
-	*apiclient.ApidriverDriver,
+	*apiclient.Driver,
 	error,
 ) {
 	reconnect := d.Runtime.API.Reconnect
-	policy := apiwire.ApidriverReconnect{Max: reconnect.Max, Backoff: time.Duration(reconnect.BackoffMS) * time.Millisecond}
-	return apiclient.StartApidriverDial(ctx, d, websocketDialer(d, ep), policy, origin)
+	policy := apiwire.Reconnect{Max: reconnect.Max, Backoff: time.Duration(reconnect.BackoffMS) * time.Millisecond}
+	return apiclient.StartDial(ctx, d, websocketDialer(d, ep), policy, origin)
 }
 
 func websocketDialer(
 	d *descriptor.Descriptor,
 	ep connectref.Endpoint,
-) apiwire.ApidriverDial {
+) apiwire.Dial {
 	api := d.Runtime.API
 	resolve := func(
 		ctx context.Context,
@@ -108,10 +108,10 @@ func websocketDialer(
 	return func(
 		ctx context.Context,
 	) (
-		jsonrpcwire.JSONRPCTransport,
+		jsonrpcwire.Transport,
 		error,
 	) {
-		transport, err := wsconn.DialWsconn(ctx, resolve)
+		transport, err := wsconn.Dial(ctx, resolve)
 		if err != nil {
 			return nil, err
 		}
@@ -144,9 +144,9 @@ func startHTTP(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	ep connectref.Endpoint,
-	origin apiwire.ApidriverOrigin,
+	origin apiwire.Origin,
 ) (
-	*apiclient.ApidriverDriver,
+	*apiclient.Driver,
 	error,
 ) {
 	api := d.Runtime.API

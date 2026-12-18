@@ -36,4 +36,4 @@ func TestConfigFlagsInjection(t *testing.T) {
 	require.NoError(t, err)
 }
 
-var _ relay.RelayServers = (*relay.RelayBindings)(nil)
+var _ relay.Servers = (*relay.Bindings)(nil)

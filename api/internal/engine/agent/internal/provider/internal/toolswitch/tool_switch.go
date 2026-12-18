@@ -8,17 +8,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type ToolSwitch struct {
+type Switch struct {
 	prefs port.Store[domain.AgentProviderPreference, string]
 }
 
-func NewToolSwitch(
+func NewSwitch(
 	prefs port.Store[domain.AgentProviderPreference, string],
-) *ToolSwitch {
-	return &ToolSwitch{prefs: prefs}
+) *Switch {
+	return &Switch{prefs: prefs}
 }
 
-func (s *ToolSwitch) MCPEnabled(
+func (s *Switch) MCPEnabled(
 	ctx context.Context,
 	id string,
 ) (

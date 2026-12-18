@@ -8,9 +8,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiframe"
 )
 
-type APIConn struct{ drv *apiclient.ApidriverDriver }
+type APIConn struct{ drv *apiclient.Driver }
 
-func (c *APIConn) Events() <-chan apiframe.ApidriverEvent { return c.drv.Events() }
+func (c *APIConn) Events() <-chan apiframe.Event { return c.drv.Events() }
 
 func (c *APIConn) Reply(
 	askID json.RawMessage,

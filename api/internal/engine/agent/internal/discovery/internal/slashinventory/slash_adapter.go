@@ -31,7 +31,7 @@ func SlashAdapterFor(
 ) {
 	switch name {
 	case descriptor.CatalogAdapterJSONTextSection:
-		return slashtext.SlashTextSection{Paths: paths}, true
+		return slashtext.Section{Paths: paths}, true
 	case descriptor.CatalogAdapterJSONInventoryDetails:
 		return slashInventoryDetails{paths: paths}, true
 	default:

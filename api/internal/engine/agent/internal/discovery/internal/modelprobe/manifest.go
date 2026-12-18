@@ -22,7 +22,7 @@ const (
 	CacheFileMode       = 0o600
 )
 
-func (p *ModelProber) ProbeManifest(
+func (p *Prober) ProbeManifest(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	embedded []byte,
@@ -55,7 +55,7 @@ func DeclaresManifest(d *descriptor.Descriptor) bool {
 	return d != nil && d.Model != nil && d.Model.Manifest != nil
 }
 
-func (p *ModelProber) mergeFetchedManifest(
+func (p *Prober) mergeFetchedManifest(
 	ctx context.Context,
 	url string,
 	timeout time.Duration,
@@ -93,7 +93,7 @@ func worthCaching(
 	return disk == nil || !doc.updatedAt.Before(disk.updatedAt)
 }
 
-func (p *ModelProber) MapManifestDoc(
+func (p *Prober) MapManifestDoc(
 	doc manifestDoc,
 	d *descriptor.Descriptor,
 ) []modelshape.Model {

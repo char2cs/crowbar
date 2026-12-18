@@ -15,11 +15,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-type SlashTextSection struct {
+type Section struct {
 	Paths modelshape.ModelPaths
 }
 
-func (t SlashTextSection) Probe(
+func (t Section) Probe(
 	ctx context.Context,
 	s *descriptor.SlashCatalogSpec,
 	runner probecmd.ModelRunner,
@@ -48,7 +48,7 @@ func (t SlashTextSection) Probe(
 	return slashrow.SlashResult{Candidates: candidates}, nil
 }
 
-func (t SlashTextSection) sections(
+func (t Section) sections(
 	document any,
 	p *descriptor.CatalogPipelineSpec,
 ) (

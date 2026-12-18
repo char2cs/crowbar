@@ -7,13 +7,14 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnlaunch"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestLauncher_Launch_SpeaksOverTheChildsStdinAndStdout(t *testing.T) {
-	process, err := spawnlaunch.NewLauncher().Launch(context.Background(), []string{os.Args[0]}, helperEnv("cat", ""), t.TempDir())
+	process, err := spawnlaunch.NewLauncher().Launch(context.Background(), []string{os.Args[0]}, testutil.HelperEnv("cat", ""), t.TempDir())
 	require.NoError(t, err)
 
 	_, err = io.WriteString(process.Stdin(), "ping")

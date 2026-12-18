@@ -16,7 +16,7 @@ const (
 	wsconnPongWait     = 30 * time.Second
 )
 
-type WsconnTransport struct {
+type Transport struct {
 	socket    *websocket.Conn
 	writeMu   sync.Mutex
 	done      chan struct{}
@@ -24,8 +24,8 @@ type WsconnTransport struct {
 	closeErr  error
 }
 
-func newWsconnTransport(socket *websocket.Conn) (transport *WsconnTransport) {
-	transport = &WsconnTransport{socket: socket, done: make(chan struct{})}
+func newWsconnTransport(socket *websocket.Conn) (transport *Transport) {
+	transport = &Transport{socket: socket, done: make(chan struct{})}
 	socket.SetPongHandler(func(string) error {
 		return socket.SetReadDeadline(time.Now().Add(wsconnPongWait))
 	})
@@ -33,14 +33,14 @@ func newWsconnTransport(socket *websocket.Conn) (transport *WsconnTransport) {
 	return transport
 }
 
-func (c *WsconnTransport) ping() {
+func (c *Transport) ping() {
 	tick := time.NewTicker(wsconnPingEvery)
 	defer tick.Stop()
 	for c.awaitTick(tick.C) && c.pingPeer() {
 	}
 }
 
-func (c *WsconnTransport) awaitTick(ticks <-chan time.Time) bool {
+func (c *Transport) awaitTick(ticks <-chan time.Time) bool {
 	select {
 	case <-c.done:
 		return false
@@ -49,12 +49,12 @@ func (c *WsconnTransport) awaitTick(ticks <-chan time.Time) bool {
 	}
 }
 
-func (c *WsconnTransport) pingPeer() bool {
+func (c *Transport) pingPeer() bool {
 	deadline := time.Now().Add(wsconnWriteTimeout)
 	return c.socket.WriteControl(websocket.PingMessage, nil, deadline) == nil
 }
 
-func (c *WsconnTransport) Send(msg []byte) error {
+func (c *Transport) Send(msg []byte) error {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 	if err := c.socket.SetWriteDeadline(time.Now().Add(wsconnWriteTimeout)); err != nil {
@@ -66,7 +66,7 @@ func (c *WsconnTransport) Send(msg []byte) error {
 	return nil
 }
 
-func (c *WsconnTransport) Recv() (
+func (c *Transport) Recv() (
 	msg []byte,
 	err error,
 ) {
@@ -81,7 +81,7 @@ func (c *WsconnTransport) Recv() (
 	}
 }
 
-func (c *WsconnTransport) readMessage() (
+func (c *Transport) readMessage() (
 	kind int,
 	msg []byte,
 	err error,
@@ -99,12 +99,12 @@ func (c *WsconnTransport) readMessage() (
 	return kind, msg, nil
 }
 
-func (c *WsconnTransport) Close() error {
+func (c *Transport) Close() error {
 	c.closeOnce.Do(c.shutdown)
 	return c.closeErr
 }
 
-func (c *WsconnTransport) shutdown() {
+func (c *Transport) shutdown() {
 	close(c.done)
 	frame := websocket.FormatCloseMessage(websocket.CloseNormalClosure, "")
 	err := c.socket.WriteControl(websocket.CloseMessage, frame, time.Now().Add(wsconnWriteTimeout))

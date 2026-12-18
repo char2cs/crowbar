@@ -8,14 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcconn"
 )
 
-type ApidriverEvent = apiframe.ApidriverEvent
+type ApidriverEvent = apiframe.Event
 
-type ApidriverOrigin = apiwire.ApidriverOrigin
+type ApidriverOrigin = apiwire.Origin
 
 type ConnectExec = connectref.ConnectExec
 
 type Endpoint = connectref.Endpoint
 
-type JSONRPCStdio = jsonrpcconn.JSONRPCStdio
+type JSONRPCStdio = jsonrpcconn.Stdio
 
-var ErrApidriverSessionLost = apiclient.ErrApidriverSessionLost
+var ErrApidriverSessionLost = apiclient.ErrSessionLost

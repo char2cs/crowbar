@@ -16,7 +16,7 @@ import (
 
 func TestManifestFetch_DefaultsToEnabledAndPersistsTheSwitch(t *testing.T) {
 	ctx := context.Background()
-	fetch := manifestfetch.NewManifestFetch(newMemoryStore())
+	fetch := manifestfetch.NewFetch(newMemoryStore())
 
 	enabled, err := fetch.Enabled(ctx)
 	require.NoError(t, err)
@@ -34,7 +34,7 @@ func TestManifestFetch_StoreFailuresAreReported(t *testing.T) {
 	ctx := context.Background()
 	store := newMemoryStore()
 	store.err = errors.New("disk gone")
-	fetch := manifestfetch.NewManifestFetch(store)
+	fetch := manifestfetch.NewFetch(store)
 
 	_, err := fetch.Enabled(ctx)
 	require.ErrorIs(t, err, store.err)

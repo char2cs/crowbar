@@ -34,7 +34,7 @@ func probe(
 ) {
 	t.Helper()
 	exec := &fakeExecutor{output: output}
-	prober := modelprobe.NewModelProber(exec, realPaths(), nil)
+	prober := modelprobe.NewProber(exec, realPaths(), nil)
 	return prober.Probe(context.Background(), d, probecmd.ModelProbeOptions{Cwd: t.TempDir()})
 }
 
@@ -118,7 +118,7 @@ func TestProber_Probe_Errors(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			prober := modelprobe.NewModelProber(&fakeExecutor{output: tc.output}, realPaths(), nil)
+			prober := modelprobe.NewProber(&fakeExecutor{output: tc.output}, realPaths(), nil)
 
 			_, err := prober.Probe(context.Background(), tc.d, probecmd.ModelProbeOptions{Cwd: tc.cwd})
 
@@ -129,7 +129,7 @@ func TestProber_Probe_Errors(t *testing.T) {
 
 func TestProber_Probe_ACommandFailureIsReported(t *testing.T) {
 	exec := &fakeExecutor{err: errors.New("boom")}
-	prober := modelprobe.NewModelProber(exec, realPaths(), nil)
+	prober := modelprobe.NewProber(exec, realPaths(), nil)
 
 	_, err := prober.Probe(context.Background(), loadDescriptor(t, "codex"), probecmd.ModelProbeOptions{Cwd: t.TempDir()})
 
@@ -140,7 +140,7 @@ func TestProber_Probe_APICallMapsNestedRowsUnderTheirParent(t *testing.T) {
 	reply := `{"providers":[{"slug":"alpha","authenticated":true,"models":["m1","m2"]},` +
 		`{"slug":"beta","authenticated":false,"models":["m3"]}]}`
 	exec := &fakeExecutor{output: reply}
-	prober := modelprobe.NewModelProber(exec, realPaths(), nil)
+	prober := modelprobe.NewProber(exec, realPaths(), nil)
 
 	got, err := prober.Probe(context.Background(), loadDescriptor(t, "hermes"), probecmd.ModelProbeOptions{Cwd: t.TempDir()})
 
@@ -166,7 +166,7 @@ func TestProber_Probe_APIFailureAndOversizeAreReported(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			prober := modelprobe.NewModelProber(tc.exec, realPaths(), nil)
+			prober := modelprobe.NewProber(tc.exec, realPaths(), nil)
 
 			_, err := prober.Probe(context.Background(), hermes, probecmd.ModelProbeOptions{Cwd: t.TempDir()})
 

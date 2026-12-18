@@ -44,7 +44,7 @@ func (i *Injector) jsonFile(
 		return spec.Injection{}, fmt.Errorf("mcpinject: json config: %w", err)
 	}
 	path := filepath.Join(req.TmpDir, wire.File)
-	if err = secret.WriteSecret(path, content); err != nil {
+	if err = secret.Write(path, content); err != nil {
 		return spec.Injection{}, err
 	}
 	return spec.Injection{Args: []string{wire.Flag, path}, Allow: allow}, nil

@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-type JSONRPCInput interface {
+type Input interface {
 	io.WriteCloser
 	SetWriteDeadline(t time.Time) error
 }

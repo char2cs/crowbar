@@ -87,7 +87,7 @@ func NewProbeExecutor(
 	acquire Acquire,
 	call ProbeCall,
 ) *ProbeExecutor {
-	return probeexec.NewProbeExecutor(bin, acquire, call)
+	return probeexec.NewExecutor(bin, acquire, call)
 }
 
 func NewRunner(

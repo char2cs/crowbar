@@ -19,7 +19,7 @@ func TestAnswerRenderer_ToolDenialRefusesTheCallWithItsReasonAsJSON(t *testing.T
 			d, err := descriptor.New("").Get(context.Background(), id, nil)
 			require.NoError(t, err)
 
-			stdout, ok := answerrender.NewAnswerRenderer(d).ToolDenial(`write "elsewhere"`)
+			stdout, ok := answerrender.NewRenderer(d).ToolDenial(`write "elsewhere"`)
 
 			require.True(t, ok)
 			var reply map[string]map[string]string
@@ -48,7 +48,7 @@ func TestAnswerRenderer_ToolDenialIsAbsentWithoutADenyReply(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			_, ok := answerrender.NewAnswerRenderer(test.d).ToolDenial("why")
+			_, ok := answerrender.NewRenderer(test.d).ToolDenial("why")
 
 			assert.False(t, ok)
 		})

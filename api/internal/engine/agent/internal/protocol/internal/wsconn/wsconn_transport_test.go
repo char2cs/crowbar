@@ -27,9 +27,9 @@ func freshTickets(fake *testutil.FakeWS) func(context.Context) (connectref.Conne
 func dialFake(
 	t *testing.T,
 	fake *testutil.FakeWS,
-) (transport *wsconn.WsconnTransport) {
+) (transport *wsconn.Transport) {
 	t.Helper()
-	transport, err := wsconn.DialWsconn(t.Context(), freshTickets(fake))
+	transport, err := wsconn.Dial(t.Context(), freshTickets(fake))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = transport.Close() })
 	return transport
@@ -37,7 +37,7 @@ func dialFake(
 
 func TestWsconnTransport_RoundTripThroughJSONRPC(t *testing.T) {
 	fake := testutil.NewFakeWS(t, "proto")
-	rpc := jsonrpcconn.NewJSONRPCTransport(dialFake(t, fake))
+	rpc := jsonrpcconn.NewTransport(dialFake(t, fake))
 	t.Cleanup(func() { _ = rpc.Close() })
 	type outcome struct {
 		raw json.RawMessage

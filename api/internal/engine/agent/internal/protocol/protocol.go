@@ -36,7 +36,7 @@ func APIFailureReason(err error) (
 	reason string,
 	ok bool,
 ) {
-	var call *jsonrpcwire.JSONRPCCallError
+	var call *jsonrpcwire.CallError
 	if !errors.As(err, &call) {
 		return "", false
 	}

@@ -44,5 +44,5 @@ func NewOffers(
 func NewToolSwitch(
 	prefs port.Store[domain.AgentProviderPreference, string],
 ) *ToolSwitch {
-	return toolswitch.NewToolSwitch(prefs)
+	return toolswitch.NewSwitch(prefs)
 }

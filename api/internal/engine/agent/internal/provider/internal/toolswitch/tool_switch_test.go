@@ -1,11 +1,11 @@
 package toolswitch_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/toolswitch"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 
 	"github.com/stretchr/testify/require"
 
@@ -29,77 +29,13 @@ func TestToolSwitchMCPEnabled(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			prefs := newPreferences(tt.stored...)
-			prefs.failing = tt.failing
+			prefs := testutil.NewProviderPreferences(tt.stored...)
+			prefs.Failing = tt.failing
 
-			got, err := toolswitch.NewToolSwitch(prefs).MCPEnabled(t.Context(), "alpha")
+			got, err := toolswitch.NewSwitch(prefs).MCPEnabled(t.Context(), "alpha")
 
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Equal(t, tt.want, got)
 		})
 	}
-}
-
-func newPreferences(
-	stored ...domain.AgentProviderPreference,
-) *memoryStore[domain.AgentProviderPreference] {
-	store := newMemoryStore(func(p domain.AgentProviderPreference) string { return p.ProviderID })
-	for _, pref := range stored {
-		store.rows[pref.ProviderID] = pref
-	}
-	return store
-}
-
-type memoryStore[T any] struct {
-	rows    map[string]T
-	keyOf   func(T) string
-	failing error
-}
-
-func (m *memoryStore[T]) FindByKey(
-	_ context.Context,
-	id string,
-) (
-	found *T,
-	err error,
-) {
-	row, ok := m.rows[id]
-	if ok {
-		found = &row
-	}
-	return found, m.failing
-}
-
-func (m *memoryStore[T]) Save(
-	_ context.Context,
-	item T,
-) error {
-	m.rows[m.keyOf(item)] = item
-	return m.failing
-}
-
-func (m *memoryStore[T]) Delete(
-	_ context.Context,
-	id string,
-) error {
-	delete(m.rows, id)
-	return m.failing
-}
-
-func (m *memoryStore[T]) FindAll(
-	_ context.Context,
-) (
-	all []T,
-	err error,
-) {
-	for _, row := range m.rows {
-		all = append(all, row)
-	}
-	return all, m.failing
-}
-
-func newMemoryStore[T any](
-	keyOf func(T) string,
-) *memoryStore[T] {
-	return &memoryStore[T]{rows: map[string]T{}, keyOf: keyOf}
 }

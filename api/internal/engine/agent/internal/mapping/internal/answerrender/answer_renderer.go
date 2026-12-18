@@ -22,15 +22,15 @@ var (
 
 const maxAnswerBytes = 256 << 10
 
-type AnswerRenderer struct {
+type Renderer struct {
 	descriptor *descriptor.Descriptor
 }
 
-func NewAnswerRenderer(d *descriptor.Descriptor) AnswerRenderer {
-	return AnswerRenderer{descriptor: d}
+func NewRenderer(d *descriptor.Descriptor) Renderer {
+	return Renderer{descriptor: d}
 }
 
-func (r AnswerRenderer) AnswerCapability(canonical string) (
+func (r Renderer) AnswerCapability(canonical string) (
 	model.AnswerCapability,
 	bool,
 ) {
@@ -51,7 +51,7 @@ func (r AnswerRenderer) AnswerCapability(canonical string) (
 	}, true
 }
 
-func (r AnswerRenderer) RenderAnswer(
+func (r Renderer) RenderAnswer(
 	canonical string,
 	raw []byte,
 	decision model.AnswerDecision,
@@ -74,11 +74,11 @@ func (r AnswerRenderer) RenderAnswer(
 	return r.checked(rendered)
 }
 
-func (r AnswerRenderer) EndsAtAction() bool {
+func (r Renderer) EndsAtAction() bool {
 	return r.descriptor.Events[descriptor.HookMessageDelta].EndsAtAction
 }
 
-func (r AnswerRenderer) checked(rendered string) (
+func (r Renderer) checked(rendered string) (
 	[]byte,
 	error,
 ) {

@@ -28,4 +28,4 @@ type Offers = offer.Offers
 
 type Preferences = choice.Preferences
 
-type ToolSwitch = toolswitch.ToolSwitch
+type ToolSwitch = toolswitch.Switch

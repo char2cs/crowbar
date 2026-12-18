@@ -8,21 +8,21 @@ import (
 
 const jsonrpcMaxDetail = 200
 
-type JSONRPCCallError struct {
+type CallError struct {
 	Method  string
 	Code    int
 	Message string
 	Detail  string
 }
 
-func (e *JSONRPCCallError) Error() string {
+func (e *CallError) Error() string {
 	if e.Detail == "" {
 		return fmt.Sprintf("jsonrpc: %s: %s (code %d)", e.Method, e.Message, e.Code)
 	}
 	return fmt.Sprintf("jsonrpc: %s: %s (code %d): %s", e.Method, e.Message, e.Code, e.Detail)
 }
 
-func JsonrpcErrorDetail(raw json.RawMessage) string {
+func ErrorDetail(raw json.RawMessage) string {
 	var data struct {
 		Reason string   `json:"reason"`
 		Fields []string `json:"fields"`

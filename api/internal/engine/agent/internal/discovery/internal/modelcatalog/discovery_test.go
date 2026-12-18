@@ -221,8 +221,8 @@ func newDiscovery(
 	fetcher modelprobe.ManifestFetcher,
 	store *memoryStore,
 ) *modelcatalog.Discovery {
-	prober := modelprobe.NewModelProber(exec, realPaths(), fetcher)
-	return modelcatalog.New(prober, manifestfetch.NewManifestFetch(store))
+	prober := modelprobe.NewProber(exec, realPaths(), fetcher)
+	return modelcatalog.New(prober, manifestfetch.NewFetch(store))
 }
 
 func newExecutor(t *testing.T) *fakeExecutor {
@@ -363,7 +363,7 @@ func TestDiscovery_RefreshManifestSeedsTheEmbeddedCopyThenTakesTheNewerRemote(t 
 
 func TestDiscovery_RefreshManifestWithTheSwitchOffNeverFetches(t *testing.T) {
 	store := newMemoryStore()
-	require.NoError(t, manifestfetch.NewManifestFetch(store).Disable(context.Background()))
+	require.NoError(t, manifestfetch.NewFetch(store).Disable(context.Background()))
 	dis, fetcher, id := refreshManifest(t, store)
 
 	assert.Equal(t, []string{"bundled"}, dis.Models(id))

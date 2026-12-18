@@ -92,7 +92,7 @@ func promptJSON(
 func slashProbe(
 	t *testing.T,
 	d *descriptor.Descriptor,
-	exec slashprobe.SlashExecutor,
+	exec slashprobe.Executor,
 ) (
 	model.SlashCatalog,
 	error,
@@ -164,13 +164,13 @@ func slashProbeIn(
 	t *testing.T,
 	cwd string,
 	d *descriptor.Descriptor,
-	exec slashprobe.SlashExecutor,
+	exec slashprobe.Executor,
 ) (
 	model.SlashCatalog,
 	error,
 ) {
 	t.Helper()
-	prober := slashprobe.NewSlashProber(exec, realPaths())
+	prober := slashprobe.NewProber(exec, realPaths())
 	return prober.Probe(context.Background(), d, probecmd.ModelProbeOptions{Cwd: cwd})
 }
 

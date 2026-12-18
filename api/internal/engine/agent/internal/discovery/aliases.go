@@ -13,11 +13,11 @@ type Discovery = modelcatalog.Discovery
 
 type Inventory = modelcatalog.Inventory
 
-type ManifestFetch = manifestfetch.ManifestFetch
+type ManifestFetch = manifestfetch.Fetch
 
 type ManifestFetcher = modelprobe.ManifestFetcher
 
-type ManifestHTTPFetcher = manifestfetch.ManifestHTTPFetcher
+type ManifestHTTPFetcher = manifestfetch.HTTPFetcher
 
 type ModelExecutor = probecmd.ModelExecutor
 
@@ -25,10 +25,10 @@ type ModelPaths = modelshape.ModelPaths
 
 type ModelProbeOptions = probecmd.ModelProbeOptions
 
-type ModelProber = modelprobe.ModelProber
+type ModelProber = modelprobe.Prober
 
 type Selection = modelcatalog.Selection
 
-type SlashExecutor = slashprobe.SlashExecutor
+type SlashExecutor = slashprobe.Executor
 
-type SlashProber = slashprobe.SlashProber
+type SlashProber = slashprobe.Prober

@@ -3,13 +3,8 @@ package probeexec_test
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"io"
 	"os"
-	osexec "os/exec"
 	"path/filepath"
-	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
@@ -32,8 +27,8 @@ func (b binPathStub) Resolve(name string) string {
 }
 
 var (
-	_ discovery.ModelExecutor = (*probeexec.ProbeExecutor)(nil)
-	_ discovery.SlashExecutor = (*probeexec.ProbeExecutor)(nil)
+	_ discovery.ModelExecutor = (*probeexec.Executor)(nil)
+	_ discovery.SlashExecutor = (*probeexec.Executor)(nil)
 )
 
 func helperDescriptor(clear ...string) (d *descriptor.Descriptor) {
@@ -61,7 +56,7 @@ func protocolCall(
 }
 
 func TestProbeExecutor_Executable(t *testing.T) {
-	executor := probeexec.NewProbeExecutor(binPathStub{"claude": "/opt/bin/claude"}, nil, nil)
+	executor := probeexec.NewExecutor(binPathStub{"claude": "/opt/bin/claude"}, nil, nil)
 
 	assert.Equal(t, "/opt/bin/claude", executor.Executable("claude"))
 }
@@ -77,14 +72,14 @@ func TestProbeExecutor_Command(t *testing.T) {
 		want string
 	}{
 		{name: "runs in the working directory", mode: "pwd", d: helperDescriptor(), want: resolved},
-		{name: "clears the declared variables", mode: "env", d: helperDescriptor(helperPayload), want: ""},
+		{name: "clears the declared variables", mode: "env", d: helperDescriptor(testutil.HelperPayload), want: ""},
 		{name: "keeps the others", mode: "env", d: helperDescriptor(), want: "kept"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			opts := model.ProbeOptions{Env: append(helperEnv(tc.mode, "kept"), "PWD=/stale")}
+			opts := model.ProbeOptions{Env: append(testutil.HelperEnv(tc.mode, "kept"), "PWD=/stale")}
 
-			out, err := probeexec.NewProbeExecutor(nil, nil, nil).Command(tc.d, dir, opts, budgetLimit).Run(context.Background(), nil)
+			out, err := probeexec.NewExecutor(nil, nil, nil).Command(tc.d, dir, opts, budgetLimit).Run(context.Background(), nil)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, string(out))
@@ -93,9 +88,9 @@ func TestProbeExecutor_Command(t *testing.T) {
 }
 
 func TestProbeExecutor_Command_LimitsStdout(t *testing.T) {
-	opts := model.ProbeOptions{Env: helperEnv("stdout", "0123456789")}
+	opts := model.ProbeOptions{Env: testutil.HelperEnv("stdout", "0123456789")}
 
-	_, err := probeexec.NewProbeExecutor(nil, nil, nil).Command(helperDescriptor(), t.TempDir(), opts, 4).Run(context.Background(), nil)
+	_, err := probeexec.NewExecutor(nil, nil, nil).Command(helperDescriptor(), t.TempDir(), opts, 4).Run(context.Background(), nil)
 
 	require.ErrorIs(t, err, runproc.ErrOutputLimit)
 }
@@ -108,7 +103,7 @@ func TestProbeExecutor_Call(t *testing.T) {
 	d.Runtime.API.Handshake.Call = "hello"
 	go answerCalls(ws)
 
-	raw, err := probeexec.NewProbeExecutor(nil, nil, protocolCall).Call(t.Context(), d, t.TempDir(), model.ProbeOptions{}, "list", map[string]any{})
+	raw, err := probeexec.NewExecutor(nil, nil, protocolCall).Call(t.Context(), d, t.TempDir(), model.ProbeOptions{}, "list", map[string]any{})
 
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"n":2}`, string(raw))
@@ -117,13 +112,13 @@ func TestProbeExecutor_Call(t *testing.T) {
 func TestProbeExecutor_Call_RefusesANonWebsocketDelivery(t *testing.T) {
 	d := &descriptor.Descriptor{ID: "p"}
 
-	_, err := probeexec.NewProbeExecutor(nil, nil, protocolCall).Call(t.Context(), d, t.TempDir(), model.ProbeOptions{}, "list", nil)
+	_, err := probeexec.NewExecutor(nil, nil, protocolCall).Call(t.Context(), d, t.TempDir(), model.ProbeOptions{}, "list", nil)
 
 	require.ErrorContains(t, err, "cannot make a one-off call")
 }
 
 func TestProbeExecutor_Call_HandsTheConnectCommandAProbeEnvironment(t *testing.T) {
-	d := helperDescriptor(helperPayload)
+	d := helperDescriptor(testutil.HelperPayload)
 	d.Runtime.API.Connect = []string{os.Args[0]}
 	var got probeexec.ProbeEndpoint
 	call := func(
@@ -137,17 +132,17 @@ func TestProbeExecutor_Call_HandsTheConnectCommandAProbeEnvironment(t *testing.T
 		error,
 	) {
 		got = endpoint
-		return endpoint.Run(ctx, endpoint.Argv, helperEnv("stdout", "connected"))
+		return endpoint.Run(ctx, endpoint.Argv, testutil.HelperEnv("stdout", "connected"))
 	}
-	opts := model.ProbeOptions{Env: []string{"KEPT=1", helperPayload + "=x"}}
+	opts := model.ProbeOptions{Env: []string{"KEPT=1", testutil.HelperPayload + "=x"}}
 
-	raw, err := probeexec.NewProbeExecutor(nil, nil, call).Call(t.Context(), d, t.TempDir(), opts, "list", nil)
+	raw, err := probeexec.NewExecutor(nil, nil, call).Call(t.Context(), d, t.TempDir(), opts, "list", nil)
 
 	require.NoError(t, err)
 	assert.Equal(t, "connected", string(raw))
 	assert.Equal(t, d.Runtime.API.Connect, got.Argv)
 	assert.Contains(t, got.Env, "KEPT=1")
-	assert.NotContains(t, got.Env, helperPayload+"=x")
+	assert.NotContains(t, got.Env, testutil.HelperPayload+"=x")
 }
 
 func answerCalls(ws *testutil.FakeWS) {
@@ -164,70 +159,8 @@ func answerCalls(ws *testutil.FakeWS) {
 	}
 }
 
-const (
-	helperMode    = "CROWBAR_SPAWN_HELPER"
-	helperPayload = "HELPER_PAYLOAD"
-	floodChunk    = 1024
-	budgetLimit   = 1 << 20
-)
-
-func helperEnv(
-	mode string,
-	payload string,
-) []string {
-	return append(os.Environ(), helperMode+"="+mode, helperPayload+"="+payload)
-}
+const budgetLimit = 1 << 20
 
 func TestMain(m *testing.M) {
-	mode := os.Getenv(helperMode)
-	if mode == "" {
-		os.Exit(m.Run())
-	}
-	os.Exit(runHelper(mode, os.Getenv(helperPayload)))
-}
-
-func runHelper(
-	mode string,
-	payload string,
-) int {
-	switch mode {
-	case "stdout":
-		_, _ = fmt.Fprint(os.Stdout, payload)
-	case "stderr":
-		_, _ = fmt.Fprint(os.Stderr, payload)
-	case "flood":
-		count, _ := strconv.Atoi(payload)
-		for range count {
-			_, _ = fmt.Fprint(os.Stdout, strings.Repeat("x", floodChunk))
-		}
-	case "exit":
-		code, _ := strconv.Atoi(payload)
-		return code
-	case "block":
-		select {}
-	case "fork":
-		return forkGrandchild()
-	case "cat":
-		_, _ = io.Copy(os.Stdout, os.Stdin)
-	case "env":
-		_, _ = fmt.Fprint(os.Stdout, os.Getenv(helperPayload))
-	case "pwd":
-		wd, _ := os.Getwd()
-		resolved, err := filepath.EvalSymlinks(wd)
-		if err == nil {
-			wd = resolved
-		}
-		_, _ = fmt.Fprint(os.Stdout, wd)
-	}
-	return 0
-}
-
-func forkGrandchild() int {
-	grandchild := osexec.CommandContext(context.Background(), os.Args[0])
-	grandchild.Env = helperEnv("block", "")
-	if err := grandchild.Start(); err != nil {
-		return 1
-	}
-	_, _ = fmt.Fprintln(os.Stdout, os.Getpid(), grandchild.Process.Pid)
-	select {}
+	os.Exit(testutil.HelperMain(m))
 }

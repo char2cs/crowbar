@@ -46,7 +46,7 @@ func Match(
 func NewAnswerRenderer(
 	d *descriptor.Descriptor,
 ) AnswerRenderer {
-	return answerrender.NewAnswerRenderer(d)
+	return answerrender.NewRenderer(d)
 }
 
 func NewInbound(

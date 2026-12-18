@@ -5,7 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/probecmd"
 )
 
-type SlashExecutor interface {
+type Executor interface {
 	Command(
 		d *descriptor.Descriptor,
 		cwd string,

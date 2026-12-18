@@ -1,6 +1,6 @@
 package jsonrpcwire
 
-type JSONRPCTransport interface {
+type Transport interface {
 	Send([]byte) error
 	Recv() ([]byte, error)
 	Close() error

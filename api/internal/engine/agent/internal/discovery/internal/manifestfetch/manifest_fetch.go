@@ -12,15 +12,15 @@ import (
 
 const manifestSettingKey = "default"
 
-type ManifestFetch struct {
+type Fetch struct {
 	prefs port.Store[model.ManifestSetting, string]
 }
 
-func NewManifestFetch(prefs port.Store[model.ManifestSetting, string]) *ManifestFetch {
-	return &ManifestFetch{prefs: prefs}
+func NewFetch(prefs port.Store[model.ManifestSetting, string]) *Fetch {
+	return &Fetch{prefs: prefs}
 }
 
-func (m *ManifestFetch) Enabled(ctx context.Context) (
+func (m *Fetch) Enabled(ctx context.Context) (
 	enabled bool,
 	err error,
 ) {
@@ -34,15 +34,15 @@ func (m *ManifestFetch) Enabled(ctx context.Context) (
 	return row.Enabled, nil
 }
 
-func (m *ManifestFetch) Enable(ctx context.Context) error {
+func (m *Fetch) Enable(ctx context.Context) error {
 	return m.save(ctx, model.ManifestSetting{ID: manifestSettingKey, Enabled: true})
 }
 
-func (m *ManifestFetch) Disable(ctx context.Context) error {
+func (m *Fetch) Disable(ctx context.Context) error {
 	return m.save(ctx, model.ManifestSetting{ID: manifestSettingKey, Enabled: false})
 }
 
-func (m *ManifestFetch) save(
+func (m *Fetch) save(
 	ctx context.Context,
 	row model.ManifestSetting,
 ) error {
@@ -52,7 +52,7 @@ func (m *ManifestFetch) save(
 	return nil
 }
 
-func (m *ManifestFetch) Policy(ctx context.Context) modelprobe.ManifestPolicy {
+func (m *Fetch) Policy(ctx context.Context) modelprobe.ManifestPolicy {
 	enabled, err := m.Enabled(ctx)
 	if err != nil || enabled {
 		return modelprobe.ManifestFetchOn

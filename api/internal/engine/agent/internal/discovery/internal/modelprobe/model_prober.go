@@ -26,21 +26,21 @@ const (
 	notPlaceholder   = -1
 )
 
-type ModelProber struct {
+type Prober struct {
 	exec    probecmd.ModelExecutor
 	paths   modelshape.ModelPaths
 	fetcher ManifestFetcher
 }
 
-func NewModelProber(
+func NewProber(
 	exec probecmd.ModelExecutor,
 	paths modelshape.ModelPaths,
 	fetcher ManifestFetcher,
-) *ModelProber {
-	return &ModelProber{exec: exec, paths: paths, fetcher: fetcher}
+) *Prober {
+	return &Prober{exec: exec, paths: paths, fetcher: fetcher}
 }
 
-func (p *ModelProber) Probe(
+func (p *Prober) Probe(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	opts probecmd.ModelProbeOptions,
@@ -79,7 +79,7 @@ func DeclaresDiscovery(d *descriptor.Descriptor) bool {
 	return d != nil && d.Model != nil && d.Model.Discover != nil
 }
 
-func (p *ModelProber) flagCurrent(
+func (p *Prober) flagCurrent(
 	found []modelshape.Model,
 	template string,
 	reply map[string]any,
@@ -93,7 +93,7 @@ func (p *ModelProber) flagCurrent(
 	}
 }
 
-func (p *ModelProber) fetch(
+func (p *Prober) fetch(
 	ctx context.Context,
 	d *descriptor.Descriptor,
 	cwd string,
@@ -153,7 +153,7 @@ func discoverMapping(d *descriptor.Descriptor) (mapping modelshape.ModelItemMapp
 	return mapping
 }
 
-func (p *ModelProber) mapModels(
+func (p *Prober) mapModels(
 	rows []any,
 	m modelshape.ModelItemMapping,
 ) (
@@ -170,7 +170,7 @@ func (p *ModelProber) mapModels(
 	return out
 }
 
-func (p *ModelProber) renderRows(
+func (p *Prober) renderRows(
 	parent map[string]any,
 	m modelshape.ModelItemMapping,
 ) (
@@ -184,7 +184,7 @@ func (p *ModelProber) renderRows(
 	return out
 }
 
-func (p *ModelProber) keptCandidates(
+func (p *Prober) keptCandidates(
 	rows []any,
 	m modelshape.ModelItemMapping,
 ) (
@@ -215,7 +215,7 @@ func compareOrder(
 	}
 }
 
-func (p *ModelProber) subRows(
+func (p *Prober) subRows(
 	row map[string]any,
 	each string,
 ) (
@@ -246,7 +246,7 @@ func mergedRow(
 	return merged
 }
 
-func (p *ModelProber) fieldMatches(
+func (p *Prober) fieldMatches(
 	row map[string]any,
 	m *modelshape.ModelFieldMatch,
 ) bool {
@@ -259,7 +259,7 @@ func (p *ModelProber) fieldMatches(
 	return bothScalar && got == want
 }
 
-func (p *ModelProber) renderModel(
+func (p *Prober) renderModel(
 	row map[string]any,
 	m modelshape.ModelItemMapping,
 ) (
@@ -283,7 +283,7 @@ func (p *ModelProber) renderModel(
 	}, true
 }
 
-func (p *ModelProber) render(
+func (p *Prober) render(
 	template string,
 	row map[string]any,
 ) (
@@ -377,7 +377,7 @@ func stringsOf(vals []any) (
 	return out
 }
 
-func (p *ModelProber) Fingerprint(cmd string) string {
+func (p *Prober) Fingerprint(cmd string) string {
 	path := p.exec.Executable(cmd)
 	info, err := os.Stat(path)
 	if err != nil {
