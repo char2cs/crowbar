@@ -8,7 +8,7 @@ import (
 	"github.com/partite-ai/wacogo/host"
 )
 
-type Loader interface {
+type Compiler interface {
 	Compile(
 		ctx context.Context,
 		wasm []byte,
@@ -16,6 +16,10 @@ type Loader interface {
 		module Module,
 		err error,
 	)
+	Close(ctx context.Context) (err error)
+}
+
+type Linker interface {
 	Caller(ctx context.Context) (
 		caller *host.ComponentInstance,
 		err error,
@@ -24,7 +28,11 @@ type Loader interface {
 		hosts Hosts,
 		err error,
 	)
-	Close(ctx context.Context) (err error)
+}
+
+type Loader interface {
+	Compiler
+	Linker
 }
 
 func New(

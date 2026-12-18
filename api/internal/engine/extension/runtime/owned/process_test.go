@@ -79,7 +79,7 @@ func TestOwnedProcessRun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			set := New()
+			set := newSet()
 			_, err := set.Wrap(wit.Imports{Process: tt.process}).Process.Run(context.Background(), wit.ProcessCommand{})
 			require.NoError(t, err)
 			require.Len(t, set.live, tt.wantLive)

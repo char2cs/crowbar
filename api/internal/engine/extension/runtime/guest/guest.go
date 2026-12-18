@@ -10,14 +10,14 @@ import (
 
 type guest struct {
 	inner   instance.Instance
-	budget  budget.Budget
+	budget  budget.Runner
 	limits  budget.Limits
 	account memory.Account
 }
 
 func New(
 	inner instance.Instance,
-	meter budget.Budget,
+	meter budget.Runner,
 	limits budget.Limits,
 	account memory.Account,
 ) (

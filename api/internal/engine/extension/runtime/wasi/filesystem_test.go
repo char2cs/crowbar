@@ -10,19 +10,19 @@ import (
 func TestWasiFilesystemPreopensNothing(t *testing.T) {
 	ctx := context.Background()
 	engine := newTestEngine(ctx, t)
-	wasiIo, err := newWasiIo(ctx, engine)
+	ioLink, err := newIoProvider(ctx, engine)
 	if err != nil {
-		t.Fatalf("newWasiIo: %v", err)
+		t.Fatalf("newIoProvider: %v", err)
 	}
-	clock, err := newWasiClock(ctx, engine, wasiIo)
+	clock, err := newClockProvider(ctx, engine, ioLink)
 	if err != nil {
-		t.Fatalf("newWasiClock: %v", err)
+		t.Fatalf("newClockProvider: %v", err)
 	}
-	filesystem, err := newWasiFilesystem(ctx, engine, wasiIo, clock)
+	filesystem, err := newFilesystemProvider(ctx, engine, ioLink, clock)
 	if err != nil {
-		t.Fatalf("newWasiFilesystem: %v", err)
+		t.Fatalf("newFilesystemProvider: %v", err)
 	}
-	defer closeAll(ctx, t, filesystem, clock, wasiIo)
+	defer closeAll(ctx, t, filesystem, clock, ioLink)
 	results, err := filesystem.preopens.Core().ExportedFunc("get-directories").Call(ctx)
 	if err != nil {
 		t.Fatalf("get-directories: %v", err)

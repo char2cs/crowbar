@@ -43,7 +43,7 @@ func (fake *innerFake) Close(context.Context) (err error) {
 }
 
 type budgetFake struct {
-	budget.Budget
+	budget.Runner
 	err error
 }
 

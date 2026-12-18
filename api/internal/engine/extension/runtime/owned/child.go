@@ -9,7 +9,7 @@ import (
 
 type ownedChild struct {
 	wit.ProcessChild
-	owner *handleSet
+	owner *set
 }
 
 func (child *ownedChild) Drop(ctx context.Context) (err error) {

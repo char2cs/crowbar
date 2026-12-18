@@ -59,24 +59,24 @@ func newTestStub(
 	imports []wacogo.InstantiateOption,
 ) {
 	t.Helper()
-	wasiIo, err := newWasiIo(ctx, engine)
+	ioLink, err := newIoProvider(ctx, engine)
 	if err != nil {
-		t.Fatalf("newWasiIo: %v", err)
+		t.Fatalf("newIoProvider: %v", err)
 	}
-	clock, err := newWasiClock(ctx, engine, wasiIo)
+	clock, err := newClockProvider(ctx, engine, ioLink)
 	if err != nil {
-		t.Fatalf("newWasiClock: %v", err)
+		t.Fatalf("newClockProvider: %v", err)
 	}
-	filesystem, err := newWasiFilesystem(ctx, engine, wasiIo, clock)
+	filesystem, err := newFilesystemProvider(ctx, engine, ioLink, clock)
 	if err != nil {
-		t.Fatalf("newWasiFilesystem: %v", err)
+		t.Fatalf("newFilesystemProvider: %v", err)
 	}
-	cli, err := newWasiCli(ctx, engine, wasiIo, &bytes.Buffer{}, &bytes.Buffer{})
+	cli, err := newCliProvider(ctx, engine, ioLink, &bytes.Buffer{}, &bytes.Buffer{})
 	if err != nil {
-		t.Fatalf("newWasiCli: %v", err)
+		t.Fatalf("newCliProvider: %v", err)
 	}
-	t.Cleanup(func() { closeAll(ctx, t, cli, filesystem, clock, wasiIo) })
-	imports = append(imports, wasiIo.Imports()...)
+	t.Cleanup(func() { closeAll(ctx, t, cli, filesystem, clock, ioLink) })
+	imports = append(imports, ioLink.Imports()...)
 	imports = append(imports, clock.Imports()...)
 	imports = append(imports, filesystem.Imports()...)
 	return append(imports, cli.Imports()...)
@@ -85,13 +85,13 @@ func newTestStub(
 func TestWasiIoImports(t *testing.T) {
 	ctx := context.Background()
 	engine := newTestEngine(ctx, t)
-	wasiIo, err := newWasiIo(ctx, engine)
+	ioLink, err := newIoProvider(ctx, engine)
 	if err != nil {
-		t.Fatalf("newWasiIo: %v", err)
+		t.Fatalf("newIoProvider: %v", err)
 	}
 	const wantImports = 3
-	if got := len(wasiIo.Imports()); got != wantImports {
+	if got := len(ioLink.Imports()); got != wantImports {
 		t.Fatalf("len(Imports) = %d, want %d", got, wantImports)
 	}
-	closeAll(ctx, t, wasiIo)
+	closeAll(ctx, t, ioLink)
 }

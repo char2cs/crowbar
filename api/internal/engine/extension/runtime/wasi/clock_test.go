@@ -28,21 +28,21 @@ func newTestClock(
 	ctx context.Context,
 	t *testing.T,
 ) (
-	wasiIo *wasiIo,
-	clock *wasiClock,
+	ioLink *ioProvider,
+	clock *clockProvider,
 ) {
 	t.Helper()
 	engine := newTestEngine(ctx, t)
-	wasiIo, err := newWasiIo(ctx, engine)
+	ioLink, err := newIoProvider(ctx, engine)
 	if err != nil {
-		t.Fatalf("newWasiIo: %v", err)
+		t.Fatalf("newIoProvider: %v", err)
 	}
-	clock, err = newWasiClock(ctx, engine, wasiIo)
+	clock, err = newClockProvider(ctx, engine, ioLink)
 	if err != nil {
-		t.Fatalf("newWasiClock: %v", err)
+		t.Fatalf("newClockProvider: %v", err)
 	}
-	t.Cleanup(func() { closeAll(ctx, t, clock, wasiIo) })
-	return wasiIo, clock
+	t.Cleanup(func() { closeAll(ctx, t, clock, ioLink) })
+	return ioLink, clock
 }
 
 func verifySubscribe(
@@ -51,7 +51,7 @@ func verifySubscribe(
 ) {
 	t.Helper()
 	ctx := context.Background()
-	wasiIo, clock := newTestClock(ctx, t)
+	ioLink, clock := newTestClock(ctx, t)
 	subscribe := clock.monotonic.Core().ExportedFunc(subscribeDuration)
 	results, err := subscribe.Call(ctx, wacogo.ValU64(tt.wait.Nanoseconds()))
 	if err != nil {
@@ -60,7 +60,7 @@ func verifySubscribe(
 	callCtx, cancel := context.WithTimeout(ctx, tt.deadline)
 	defer cancel()
 	start := time.Now()
-	block := wasiIo.poll.Core().ExportedFunc(pollableBlock)
+	block := ioLink.poll.Core().ExportedFunc(pollableBlock)
 	_, err = block.Call(callCtx, results[0])
 	if !errors.Is(err, tt.wantErr) {
 		t.Fatalf("block error = %v, want %v", err, tt.wantErr)

@@ -26,9 +26,9 @@ func trackedSet(
 	fakes []*releasableFake,
 	forgotten int,
 ) (
-	set *handleSet,
+	set *set,
 ) {
-	set = New()
+	set = newSet()
 	for _, fake := range fakes {
 		set.track(fake)
 	}
@@ -70,7 +70,7 @@ func TestHandleSetReleaseAll(t *testing.T) {
 }
 
 func TestHandleSetWrapKeepsMissingImportsNil(t *testing.T) {
-	wrapped := New().Wrap(wit.Imports{})
+	wrapped := newSet().Wrap(wit.Imports{})
 	require.Nil(t, wrapped.Process)
 	require.Nil(t, wrapped.Operations)
 }
@@ -91,4 +91,10 @@ func TestHandleSetHeld(t *testing.T) {
 			require.Equal(t, tt.want, trackedSet(tt.fakes, tt.forgotten).Held())
 		})
 	}
+}
+
+func TestNewHoldsNothing(t *testing.T) {
+	owner := New()
+	require.False(t, owner.Held())
+	require.NoError(t, owner.ReleaseAll(context.Background()))
 }

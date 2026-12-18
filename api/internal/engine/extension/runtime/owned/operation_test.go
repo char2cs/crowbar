@@ -11,7 +11,7 @@ import (
 
 func dropOperation(
 	ctx context.Context,
-	_ *handleSet,
+	_ *set,
 	operation wit.OperationsOperation,
 ) (
 	err error,
@@ -21,7 +21,7 @@ func dropOperation(
 
 func releaseOperations(
 	ctx context.Context,
-	set *handleSet,
+	set *set,
 	_ wit.OperationsOperation,
 ) (
 	err error,
@@ -32,7 +32,7 @@ func releaseOperations(
 func TestOwnedOperation(t *testing.T) {
 	tests := []struct {
 		name string
-		act  func(context.Context, *handleSet, wit.OperationsOperation) error
+		act  func(context.Context, *set, wit.OperationsOperation) error
 	}{
 		{name: "drop forgets the operation", act: dropOperation},
 		{name: "release drops the operation", act: releaseOperations},
@@ -40,7 +40,7 @@ func TestOwnedOperation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			set := New()
+			set := newSet()
 			fake := &operationFake{}
 			result, err := set.Wrap(wit.Imports{Operations: operationsFake{operation: fake}}).Operations.Start(ctx, "kind", "label", nil, nil)
 			require.NoError(t, err)

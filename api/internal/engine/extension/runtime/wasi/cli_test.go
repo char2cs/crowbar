@@ -24,8 +24,8 @@ const (
 )
 
 type cliHarness struct {
-	cli    *wasiCli
-	wasiIo *wasiIo
+	cli    *cliProvider
+	ioLink *ioProvider
 	stdout *bytes.Buffer
 	stderr *bytes.Buffer
 }
@@ -57,16 +57,16 @@ func newCliHarness(
 ) {
 	t.Helper()
 	engine := newTestEngine(ctx, t)
-	wasiIo, err := newWasiIo(ctx, engine)
+	ioLink, err := newIoProvider(ctx, engine)
 	if err != nil {
-		t.Fatalf("newWasiIo: %v", err)
+		t.Fatalf("newIoProvider: %v", err)
 	}
-	harness = cliHarness{wasiIo: wasiIo, stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
-	harness.cli, err = newWasiCli(ctx, engine, wasiIo, harness.stdout, harness.stderr)
+	harness = cliHarness{ioLink: ioLink, stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
+	harness.cli, err = newCliProvider(ctx, engine, ioLink, harness.stdout, harness.stderr)
 	if err != nil {
-		t.Fatalf("newWasiCli: %v", err)
+		t.Fatalf("newCliProvider: %v", err)
 	}
-	t.Cleanup(func() { closeAll(ctx, t, harness.cli, wasiIo) })
+	t.Cleanup(func() { closeAll(ctx, t, harness.cli, ioLink) })
 	return harness
 }
 
@@ -152,7 +152,7 @@ func checkOutput(
 	t.Helper()
 	harness := newCliHarness(ctx, t)
 	handle := harness.stream(ctx, t, tt.interfaceName, tt.getter)
-	write := harness.wasiIo.streams.Core().ExportedFunc(writeAndFlush)
+	write := harness.ioLink.streams.Core().ExportedFunc(writeAndFlush)
 	if _, err := write.Call(ctx, handle, bytesList(tt.payload)); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -226,7 +226,7 @@ func TestWasiCliStdinIsEmpty(t *testing.T) {
 	ctx := context.Background()
 	harness := newCliHarness(ctx, t)
 	handle := harness.stream(ctx, t, stdin.InterfaceName, "get-stdin")
-	read := harness.wasiIo.streams.Core().ExportedFunc(readStream)
+	read := harness.ioLink.streams.Core().ExportedFunc(readStream)
 	results, err := read.Call(ctx, handle, wacogo.ValU64(readLimit))
 	if err != nil {
 		t.Fatalf("read: %v", err)

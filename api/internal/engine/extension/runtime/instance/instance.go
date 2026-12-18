@@ -30,7 +30,7 @@ type Instance interface {
 
 func New(
 	ctx context.Context,
-	linker loader.Loader,
+	linker loader.Linker,
 	module loader.Module,
 	imports wit.Imports,
 	account memory.Account,

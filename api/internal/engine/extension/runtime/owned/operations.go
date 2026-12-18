@@ -8,7 +8,7 @@ import (
 
 type ownedOperations struct {
 	wit.Operations
-	owner *handleSet
+	owner *set
 }
 
 func (operations ownedOperations) Start(

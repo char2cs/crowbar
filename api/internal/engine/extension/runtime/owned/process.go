@@ -8,7 +8,7 @@ import (
 
 type ownedProcess struct {
 	wit.Process
-	owner *handleSet
+	owner *set
 }
 
 func (process ownedProcess) Run(

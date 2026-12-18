@@ -11,7 +11,7 @@ import (
 
 func dropChild(
 	ctx context.Context,
-	_ *handleSet,
+	_ *set,
 	child wit.ProcessChild,
 ) (
 	err error,
@@ -21,7 +21,7 @@ func dropChild(
 
 func releaseChildren(
 	ctx context.Context,
-	set *handleSet,
+	set *set,
 	_ wit.ProcessChild,
 ) (
 	err error,
@@ -32,7 +32,7 @@ func releaseChildren(
 func TestOwnedChild(t *testing.T) {
 	tests := []struct {
 		name      string
-		act       func(context.Context, *handleSet, wit.ProcessChild) error
+		act       func(context.Context, *set, wit.ProcessChild) error
 		wantKills int
 		wantDrops int
 	}{
@@ -42,7 +42,7 @@ func TestOwnedChild(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			set := New()
+			set := newSet()
 			fake := &childFake{}
 			result, err := set.Wrap(wit.Imports{Process: processFake{child: fake}}).Process.Run(ctx, wit.ProcessCommand{})
 			require.NoError(t, err)

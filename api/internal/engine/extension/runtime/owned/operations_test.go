@@ -52,7 +52,7 @@ func TestOwnedOperationsStart(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			set := New()
+			set := newSet()
 			operations := operationsFake{operation: &operationFake{}, failed: tt.failed}
 			_, err := set.Wrap(wit.Imports{Operations: operations}).Operations.Start(context.Background(), "kind", "label", nil, nil)
 			require.NoError(t, err)

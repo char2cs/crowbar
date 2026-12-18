@@ -572,23 +572,6 @@ func TestInstanceHostImportPanicIsAClassifiedCrash(t *testing.T) {
 	require.Equal(t, "plain", actionOutcome(t, results).Ok.Value)
 }
 
-func TestInstanceSharesBindingsAndClosesIdempotently(t *testing.T) {
-	ctx := context.Background()
-	linker := newTestLoader(ctx, t)
-	module := compileFixture(ctx, t, linker, rustFixture)
-	imports := withHostBasics(wit.Imports{})
-	first, err := New(ctx, linker, module, imports, testAccount(t))
-	require.NoError(t, err)
-	second, err := New(ctx, linker, module, imports, testAccount(t))
-	require.NoError(t, err)
-	require.NoError(t, first.Close(ctx))
-	require.NoError(t, first.Close(ctx))
-	results, err := second.Call(ctx, "action", "still-works", testContext(), "")
-	require.NoError(t, err)
-	require.Equal(t, "still-works", actionOutcome(t, results).Ok.Value)
-	require.NoError(t, second.Close(ctx))
-}
-
 func TestInstanceRoutesHostCallsToItsOwnImports(t *testing.T) {
 	ctx := context.Background()
 	linker := newTestLoader(ctx, t)

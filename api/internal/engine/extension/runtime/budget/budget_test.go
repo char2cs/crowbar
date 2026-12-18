@@ -120,7 +120,7 @@ type budgetStep struct {
 func playBudget(
 	ctx context.Context,
 	clock *manualClock,
-	budget Budget,
+	budget Runner,
 	steps []budgetStep,
 ) (
 	err error,

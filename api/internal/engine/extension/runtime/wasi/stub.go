@@ -8,11 +8,16 @@ import (
 	"github.com/partite-ai/wacogo"
 )
 
+type Stub interface {
+	Imports() (imports []wacogo.InstantiateOption)
+	Close(ctx context.Context) (err error)
+}
+
 type stack struct {
-	io         *wasiIo
-	clock      *wasiClock
-	filesystem *wasiFilesystem
-	cli        *wasiCli
+	io         *ioProvider
+	clock      *clockProvider
+	filesystem *filesystemProvider
+	cli        *cliProvider
 }
 
 func New(
@@ -20,14 +25,14 @@ func New(
 	engine *wacogo.Engine,
 	log io.Writer,
 ) (
-	stub *stack,
+	stub Stub,
 	err error,
 ) {
-	stub = &stack{}
-	if err = stub.open(ctx, engine, log); err != nil {
-		return nil, errors.Join(err, stub.Close(ctx))
+	built := &stack{}
+	if err = built.open(ctx, engine, log); err != nil {
+		return nil, errors.Join(err, built.Close(ctx))
 	}
-	return stub, nil
+	return built, nil
 }
 
 func (stub *stack) open(
@@ -37,16 +42,16 @@ func (stub *stack) open(
 ) (
 	err error,
 ) {
-	if stub.io, err = newWasiIo(ctx, engine); err != nil {
+	if stub.io, err = newIoProvider(ctx, engine); err != nil {
 		return err
 	}
-	if stub.clock, err = newWasiClock(ctx, engine, stub.io); err != nil {
+	if stub.clock, err = newClockProvider(ctx, engine, stub.io); err != nil {
 		return err
 	}
-	if stub.filesystem, err = newWasiFilesystem(ctx, engine, stub.io, stub.clock); err != nil {
+	if stub.filesystem, err = newFilesystemProvider(ctx, engine, stub.io, stub.clock); err != nil {
 		return err
 	}
-	stub.cli, err = newWasiCli(ctx, engine, stub.io, log, log)
+	stub.cli, err = newCliProvider(ctx, engine, stub.io, log, log)
 	return err
 }
 

@@ -12,13 +12,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
-const budgetCauseFailure = "%w: %w"
+const (
+	budgetCauseFailure = "%w: %w"
+	threadCPUFailure   = "budget: %w: %w"
+)
 
 var ErrWallClock = errors.New("wall clock limit exceeded")
 
 var ErrThreadCPU = errors.New("thread cpu clock unavailable")
 
-type Budget interface {
+type Runner interface {
 	Run(
 		ctx context.Context,
 		limits Limits,
@@ -30,17 +33,17 @@ type Budget interface {
 	Wrap(imports wit.Imports) (wrapped wit.Imports)
 }
 
-type clocked struct {
+type clockRunner struct {
 	clock   Clock
 	mu      sync.Mutex
 	current *budgetMeter
 }
 
-func New(clock Clock) (budget Budget) {
-	return &clocked{clock: clock}
+func New(clock Clock) (runner Runner) {
+	return &clockRunner{clock: clock}
 }
 
-func (budget *clocked) Run(
+func (budget *clockRunner) Run(
 	ctx context.Context,
 	limits Limits,
 	call func(ctx context.Context) error,
@@ -53,11 +56,11 @@ func (budget *clocked) Run(
 	defer cancel(nil)
 	cpu, err := budget.clock.ThreadCPU()
 	if err != nil {
-		return fmt.Errorf("budget: %w: %w", ErrThreadCPU, err)
+		return fmt.Errorf(threadCPUFailure, ErrThreadCPU, err)
 	}
 	meter, err := newBudgetMeter(budget.clock, cpu, limits.CPU, cancel)
 	if err != nil {
-		return fmt.Errorf("budget: %w: %w", ErrThreadCPU, err)
+		return fmt.Errorf(threadCPUFailure, ErrThreadCPU, err)
 	}
 	defer meter.stop()
 	budget.attach(meter)
@@ -69,7 +72,7 @@ func (budget *clocked) Run(
 	return budgetFailure(callCtx, call(callCtx))
 }
 
-func (budget *clocked) Suspend(name string) (resume func()) {
+func (budget *clockRunner) Suspend(name string) (resume func()) {
 	if !block.Is(name) {
 		return func() {}
 	}
@@ -81,17 +84,17 @@ func (budget *clocked) Suspend(name string) (resume func()) {
 	return meter.resume
 }
 
-func (budget *clocked) Wrap(imports wit.Imports) (wrapped wit.Imports) {
+func (budget *clockRunner) Wrap(imports wit.Imports) (wrapped wit.Imports) {
 	return wrap.Imports(imports, budget)
 }
 
-func (budget *clocked) attach(meter *budgetMeter) {
+func (budget *clockRunner) attach(meter *budgetMeter) {
 	budget.mu.Lock()
 	defer budget.mu.Unlock()
 	budget.current = meter
 }
 
-func (budget *clocked) attached() (meter *budgetMeter) {
+func (budget *clockRunner) attached() (meter *budgetMeter) {
 	budget.mu.Lock()
 	defer budget.mu.Unlock()
 	return budget.current

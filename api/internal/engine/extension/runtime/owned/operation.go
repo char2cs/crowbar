@@ -8,7 +8,7 @@ import (
 
 type ownedOperation struct {
 	wit.OperationsOperation
-	owner *handleSet
+	owner *set
 }
 
 func (operation *ownedOperation) Drop(ctx context.Context) (err error) {

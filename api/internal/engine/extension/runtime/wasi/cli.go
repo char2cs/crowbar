@@ -21,46 +21,46 @@ import (
 	"github.com/partite-ai/wacogo/wasi/cli/terminalstdout"
 )
 
-type wasiCli struct {
+type cliProvider struct {
 	order     []string
 	instances map[string]*host.ComponentInstance
 }
 
-func newWasiCli(
+func newCliProvider(
 	ctx context.Context,
 	engine *wacogo.Engine,
-	wasiIo *wasiIo,
+	ioLink *ioProvider,
 	logOut io.Writer,
 	logErr io.Writer,
 ) (
-	cli *wasiCli,
+	cli *cliProvider,
 	err error,
 ) {
-	cli = &wasiCli{instances: make(map[string]*host.ComponentInstance)}
-	if err = cli.openAll(ctx, engine, wasiIo, logOut, logErr); err != nil {
+	cli = &cliProvider{instances: make(map[string]*host.ComponentInstance)}
+	if err = cli.openAll(ctx, engine, ioLink, logOut, logErr); err != nil {
 		return nil, errors.Join(err, cli.Close(ctx))
 	}
 	return cli, nil
 }
 
-func (cli *wasiCli) Imports() (imports []wacogo.InstantiateOption) {
+func (cli *cliProvider) Imports() (imports []wacogo.InstantiateOption) {
 	for _, name := range cli.order {
 		imports = append(imports, wacogo.WithInstanceImport(name, cli.instances[name].Core()))
 	}
 	return imports
 }
 
-func (cli *wasiCli) Close(ctx context.Context) (err error) {
+func (cli *cliProvider) Close(ctx context.Context) (err error) {
 	for index := len(cli.order) - 1; index >= 0; index-- {
 		err = errors.Join(err, cli.instances[cli.order[index]].Close(ctx))
 	}
 	return err
 }
 
-func (cli *wasiCli) openAll(
+func (cli *cliProvider) openAll(
 	ctx context.Context,
 	engine *wacogo.Engine,
-	wasiIo *wasiIo,
+	ioLink *ioProvider,
 	logOut io.Writer,
 	logErr io.Writer,
 ) (
@@ -77,10 +77,10 @@ func (cli *wasiCli) openAll(
 	if err = cli.openTerminals(ctx, engine); err != nil {
 		return err
 	}
-	return cli.openStandardStreams(ctx, engine, wasiIo, logOut, logErr)
+	return cli.openStandardStreams(ctx, engine, ioLink, logOut, logErr)
 }
 
-func (cli *wasiCli) openTerminals(
+func (cli *cliProvider) openTerminals(
 	ctx context.Context,
 	engine *wacogo.Engine,
 ) (
@@ -106,10 +106,10 @@ func (cli *wasiCli) openTerminals(
 	return cli.add(terminalstderr.InterfaceName, terminalErr, createErr)
 }
 
-func (cli *wasiCli) openStandardStreams(
+func (cli *cliProvider) openStandardStreams(
 	ctx context.Context,
 	engine *wacogo.Engine,
-	wasiIo *wasiIo,
+	ioLink *ioProvider,
 	logOut io.Writer,
 	logErr io.Writer,
 ) (
@@ -118,9 +118,9 @@ func (cli *wasiCli) openStandardStreams(
 	in, createErr := stdin.NewInstance(
 		ctx,
 		engine,
-		wasiIo.streams,
-		wasiIo.failure,
-		wasiIo.poll,
+		ioLink.streams,
+		ioLink.failure,
+		ioLink.poll,
 		bytes.NewReader(nil),
 	)
 	if err = cli.add(stdin.InterfaceName, in, createErr); err != nil {
@@ -129,9 +129,9 @@ func (cli *wasiCli) openStandardStreams(
 	out, createErr := stdout.NewInstance(
 		ctx,
 		engine,
-		wasiIo.streams,
-		wasiIo.failure,
-		wasiIo.poll,
+		ioLink.streams,
+		ioLink.failure,
+		ioLink.poll,
 		logOut,
 	)
 	if err = cli.add(stdout.InterfaceName, out, createErr); err != nil {
@@ -140,15 +140,15 @@ func (cli *wasiCli) openStandardStreams(
 	failure, createErr := stderr.NewInstance(
 		ctx,
 		engine,
-		wasiIo.streams,
-		wasiIo.failure,
-		wasiIo.poll,
+		ioLink.streams,
+		ioLink.failure,
+		ioLink.poll,
 		logErr,
 	)
 	return cli.add(stderr.InterfaceName, failure, createErr)
 }
 
-func (cli *wasiCli) add(
+func (cli *cliProvider) add(
 	name string,
 	instance *host.ComponentInstance,
 	createErr error,
