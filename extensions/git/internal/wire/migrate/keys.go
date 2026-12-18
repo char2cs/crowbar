@@ -1,6 +1,8 @@
 package migrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/folder"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+)
 
 type keys struct {
 	root     func(key string) (root string, found bool)
@@ -8,7 +10,7 @@ type keys struct {
 }
 
 func ownerKeys() keys {
-	return keys{root: rootOf, worktree: folder.WorktreeKey}
+	return keys{root: rootOf, worktree: owner.WorktreeKey}
 }
 
 func (k keys) Root(key string) (
@@ -29,6 +31,6 @@ func rootOf(key string) (
 	root string,
 	found bool,
 ) {
-	owner, found := folder.ParseKey(key)
+	owner, found := owner.ParseKey(key)
 	return owner.Root, found
 }

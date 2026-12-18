@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
@@ -341,7 +341,7 @@ func newRig(t *testing.T) (r *rig) {
 	repo.Git("init", "--bare", "--quiet", "--initial-branch="+mainBranch, origin)
 	repo.Git("remote", "add", "origin", origin)
 	repo.Git("push", "--quiet", "origin", mainBranch)
-	r.seed(folder.RepoKey(repo.Dir()), "", repo.Dir(), "repo")
+	r.seed(owner.RepoKey(repo.Dir()), "", repo.Dir(), "repo")
 	return r
 }
 
@@ -359,7 +359,7 @@ func (r *rig) service() *schedule.Service {
 }
 
 func (r *rig) repoKey() string {
-	return folder.RepoKey(r.repo.Dir())
+	return owner.RepoKey(r.repo.Dir())
 }
 
 func (r *rig) seed(
@@ -396,7 +396,7 @@ func (r *rig) branch(
 	r.repo.Git("worktree", "add", "--quiet", path, "-b", name)
 	r.repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", name)
 	r.repo.Git("-C", path, "push", "--quiet", "-u", "origin", name)
-	key = folder.WorktreeKey(r.repo.Dir(), path)
+	key = owner.WorktreeKey(r.repo.Dir(), path)
 	r.seed(key, parent, path, name)
 	return key, path
 }

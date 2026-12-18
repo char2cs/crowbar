@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
@@ -40,7 +40,7 @@ func TestPathsExistsClassifiesTheStat(t *testing.T) {
 	cases := []existsCase{
 		{"present", nil, true, nil},
 		{"missing", denied(guest.KindNotFound), false, nil},
-		{"denied", denied(guest.KindNeedsApproval), false, folder.DeniedError{Op: "fs"}},
+		{"denied", denied(guest.KindNeedsApproval), false, failure.DeniedError{Op: "fs"}},
 		{"other", boom, false, boom},
 	}
 	for _, tc := range cases {

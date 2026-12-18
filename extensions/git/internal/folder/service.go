@@ -3,6 +3,11 @@ package folder
 import (
 	"errors"
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"reflect"
 )
 
@@ -15,7 +20,7 @@ func New(deps Deps) *Service {
 }
 
 func (s *Service) members(space string) (
-	members []member,
+	members []folderowner.Member,
 	err error,
 ) {
 	listed, err := s.deps.Listing.List(space)
@@ -23,9 +28,9 @@ func (s *Service) members(space string) (
 		return nil, fmt.Errorf("folder: list: %w", err)
 	}
 	for _, folder := range listed {
-		owner, found := ParseKey(folder.Spec.Key)
+		owner, found := folderowner.ParseKey(folder.Spec.Key)
 		if found {
-			members = append(members, member{Stored: folder, owner: owner})
+			members = append(members, folderowner.Member{Stored: folder, Owner: owner})
 		}
 	}
 	return members, nil
@@ -33,8 +38,8 @@ func (s *Service) members(space string) (
 
 func (s *Service) apply(
 	space string,
-	current Stored,
-	next Spec,
+	current store.Stored,
+	next record.Spec,
 ) error {
 	if reflect.DeepEqual(current.Spec, next) {
 		return nil
@@ -47,10 +52,10 @@ func (s *Service) apply(
 
 func (s *Service) pushIgnores(
 	space string,
-	m member,
+	m folderowner.Member,
 ) error {
 	root, found := pathOf(m)
-	if !found || m.owner.Kind == KindPlaceholder {
+	if !found || m.Owner.Kind == folderowner.KindPlaceholder {
 		return nil
 	}
 	patterns, err := s.patternsOf(m, root)
@@ -58,7 +63,7 @@ func (s *Service) pushIgnores(
 		return fmt.Errorf("folder: ignore files %s: %w", root, err)
 	}
 	err = s.deps.Patterns.SetIgnorePatterns(space, m.Spec.Key, patterns)
-	var refused RefusedError
+	var refused failure.RefusedError
 	if errors.As(err, &refused) {
 		return nil
 	}
@@ -69,14 +74,14 @@ func (s *Service) pushIgnores(
 }
 
 func (s *Service) patternsOf(
-	m member,
+	m folderowner.Member,
 	root string,
 ) (
 	patterns []string,
 	err error,
 ) {
-	if m.owner.Kind == KindRepo {
-		return collectRepo(s.deps.Files, root)
+	if m.Owner.Kind == folderowner.KindRepo {
+		return repo.CollectRepo(s.deps.Files, root)
 	}
-	return collectCheckout(s.deps.Files, root)
+	return repo.CollectCheckout(s.deps.Files, root)
 }

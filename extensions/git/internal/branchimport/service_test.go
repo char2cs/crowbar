@@ -10,7 +10,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
@@ -42,7 +44,7 @@ type created struct {
 }
 
 type world struct {
-	folders         map[string]folder.Stored
+	folders         map[string]store.Stored
 	issued          int
 	order           []string
 	threads         []string
@@ -79,7 +81,7 @@ type world struct {
 
 func newWorld() *world {
 	return &world{
-		folders:     map[string]folder.Stored{repoKey: {ID: "id-repo", Rev: 1, Spec: folder.Spec{Key: repoKey}}},
+		folders:     map[string]store.Stored{repoKey: {ID: "id-repo", Rev: 1, Spec: record.Spec{Key: repoKey}}},
 		createErr:   map[string]error{},
 		holders:     map[string]worktree.Holder{},
 		tips:        map[string]string{},
@@ -109,7 +111,7 @@ func (w *world) service() *branchimport.Service {
 }
 
 func (w *world) List(_ string) (
-	listed []folder.Stored,
+	listed []store.Stored,
 	err error,
 ) {
 	if w.listErr != nil {
@@ -123,18 +125,18 @@ func (w *world) List(_ string) (
 
 func (w *world) Upsert(
 	_ string,
-	spec folder.Spec,
+	spec record.Spec,
 	rev uint64,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
 	current, found := w.folders[spec.Key]
 	if rev != 0 && rev != current.Rev {
-		return folder.Stored{}, fmt.Errorf("stale revision %d for %s", rev, spec.Key)
+		return store.Stored{}, fmt.Errorf("stale revision %d for %s", rev, spec.Key)
 	}
 	if w.upsertFailAt[string(spec.State.Phase)] {
-		return folder.Stored{}, errBoom
+		return store.Stored{}, errBoom
 	}
 	if !found {
 		w.issued++
@@ -342,14 +344,14 @@ func (w *world) place(
 	key string,
 ) {
 	w.issued++
-	w.folders[key] = folder.Stored{
+	w.folders[key] = store.Stored{
 		ID:   fmt.Sprintf("id-seed-%d", w.issued),
 		Rev:  1,
-		Spec: folder.Spec{Key: key, Style: folder.Style{Label: branch}},
+		Spec: record.Spec{Key: key, Style: record.Style{Label: branch}},
 	}
 }
 
-func (w *world) get(key string) folder.Stored {
+func (w *world) get(key string) store.Stored {
 	return w.folders[key]
 }
 
@@ -369,7 +371,7 @@ func pathOf(branch string) string {
 }
 
 func worktreeKey(branch string) string {
-	return folder.WorktreeKey(repoPath, pathOf(branch))
+	return owner.WorktreeKey(repoPath, pathOf(branch))
 }
 
 func TestNewReturnsAServiceOverItsDeps(t *testing.T) {

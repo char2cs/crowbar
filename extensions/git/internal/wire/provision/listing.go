@@ -1,12 +1,13 @@
 package provision
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type listing struct {
-	listing folder.Listing
+	listing store.Listing
 }
 
 func (l listing) List(space string) (
@@ -24,7 +25,7 @@ func (l listing) List(space string) (
 	return specs, nil
 }
 
-func specOf(spec folder.Spec) provision.Spec {
+func specOf(spec record.Spec) provision.Spec {
 	return provision.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,

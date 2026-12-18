@@ -3,7 +3,8 @@ package folder
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderfailure "github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
+	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -30,22 +31,22 @@ func (g Git) Verify(dir string) error {
 		return denial(err, opProcess)
 	}
 	if result.ExitCode != 0 {
-		return folder.NotRepositoryError{Dir: dir}
+		return folderfailure.NotRepositoryError{Dir: dir}
 	}
 	return nil
 }
 
 func (g Git) Worktrees(repo string) (
-	worktrees []folder.Worktree,
+	worktrees []folderrepo.Worktree,
 	err error,
 ) {
 	entries, err := g.lister.List(repo)
 	if err != nil {
 		return nil, denial(err, opProcess)
 	}
-	worktrees = make([]folder.Worktree, 0, len(entries))
+	worktrees = make([]folderrepo.Worktree, 0, len(entries))
 	for _, entry := range entries {
-		worktrees = append(worktrees, folder.Worktree{Path: entry.Path, Branch: entry.Branch})
+		worktrees = append(worktrees, folderrepo.Worktree{Path: entry.Path, Branch: entry.Branch})
 	}
 	return worktrees, nil
 }
@@ -56,7 +57,7 @@ func denial(
 ) error {
 	var failure guest.Error
 	if errors.As(err, &failure) && failure.Kind == guest.KindNeedsApproval {
-		return folder.DeniedError{Op: op}
+		return folderfailure.DeniedError{Op: op}
 	}
 	return err
 }

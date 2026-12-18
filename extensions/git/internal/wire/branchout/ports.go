@@ -2,7 +2,7 @@ package branchout
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type Ports struct {
@@ -15,7 +15,7 @@ type Ports struct {
 	Operations Operations
 	Names      branchout.Names
 	Locks      Checker
-	Listing    folder.Listing
-	Refresher  folder.Refresher
+	Listing    store.Listing
+	Refresher  store.Refresher
 	Logger     branchout.Logger
 }

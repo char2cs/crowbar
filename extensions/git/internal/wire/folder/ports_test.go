@@ -15,6 +15,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
@@ -110,12 +112,12 @@ func pointerTo[T any](value T) *T {
 }
 
 type refreshed struct {
-	stored []folder.Stored
+	stored []store.Stored
 }
 
 func (r *refreshed) Refresh(
 	space string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	r.stored = append(r.stored, stored)
 	return nil
@@ -271,7 +273,7 @@ func noSettings() setting.Imports {
 }
 
 func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *testing.T) {
-	placeholderKey := folder.BranchKey(repoRoot, "dev")
+	placeholderKey := owner.BranchKey(repoRoot, "dev")
 	placeholder := hostFolder("f3", placeholderKey, "", "dev")
 	placeholder.Spec.Parent = pointerTo(repoKey)
 	tree := hostFolder("f2", treeKey, treePath, "feat")

@@ -3,7 +3,7 @@ package branchimport_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -26,7 +26,7 @@ func (c failureCase) run(t *testing.T) {
 	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
 	requireKind(t, err, c.wantKind)
 	stored := w.get(key)
-	expect(t, "phase", stored.Spec.State.Phase, folder.PhaseFailed)
+	expect(t, "phase", stored.Spec.State.Phase, record.PhaseFailed)
 	expect(t, "reason", stored.Spec.State.Detail, c.wantReason)
 	expectDeep(t, "pushed actions", w.pushed(key), c.wantActions)
 	expectDeep(t, "operation failures", w.failed, []string{c.wantReason})
@@ -104,7 +104,7 @@ func TestImportRetryClearsTheRepairActions(t *testing.T) {
 		t.Fatalf("retry: %v", err)
 	}
 	expect(t, "pushed actions", len(w.pushed(key)), 0)
-	expect(t, "phase", w.get(key).Spec.State.Phase, folder.PhaseReady)
+	expect(t, "phase", w.get(key).Spec.State.Phase, record.PhaseReady)
 }
 
 func TestImportLocksAFailedHeldBranch(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -97,14 +97,14 @@ func (c chips) checkoutOf(
 }
 
 func (c chips) placeOf(
-	owner folder.Owner,
+	owner folderowner.Owner,
 	target hostfolder.Folder,
 	listed tree,
 ) (
 	place decoratecheckout.Place,
 	err error,
 ) {
-	if repo, found := listed.byKey(folder.RepoKey(owner.Root)); found {
+	if repo, found := listed.byKey(folderowner.RepoKey(owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
@@ -122,7 +122,7 @@ func (c chips) parentBranch(
 	err error,
 ) {
 	parent, found := listed.byKey(key)
-	owner, owned := folder.ParseKey(key)
+	owner, owned := folderowner.ParseKey(key)
 	if !found || !owned {
 		return "", nil
 	}

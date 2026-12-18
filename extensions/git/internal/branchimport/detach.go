@@ -3,7 +3,9 @@ package branchimport
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -21,8 +23,8 @@ func (s *Service) Detach(
 	result guest.ActionResult,
 	err error,
 ) {
-	owner, owned := folder.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == folder.KindRepo {
+	owner, owned := folderowner.ParseKey(call.FolderKey)
+	if !owned || owner.Kind == folderowner.KindRepo {
 		return guest.ActionResult{}, guest.Invalid(reasonNotHeld)
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
@@ -54,7 +56,7 @@ func (s *Service) release(
 		return nil
 	case holder.Kind == worktree.HeldByManaged:
 		return guest.Failed(reasonHeldManaged)
-	case !folder.Inside(call.SpaceRoot, holder.Path):
+	case !folderowner.Inside(call.SpaceRoot, holder.Path):
 		return guest.Failed(reasonHeldOutside)
 	}
 	if err = s.deps.Detacher.Detach(holder.Path); err != nil {
@@ -67,7 +69,7 @@ func (s *Service) rehome(
 	call guest.Call,
 	repo string,
 	branch string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &call.FolderKey, nil)
 	if err != nil {
@@ -85,7 +87,7 @@ func (s *Service) readd(
 	call guest.Call,
 	repo string,
 	branch string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	path, err := s.allocate(call.SpaceID, branch)
 	if err != nil {
@@ -96,7 +98,7 @@ func (s *Service) readd(
 	}
 	spec := stored.Spec
 	spec.Path = &path
-	spec.State = folder.State{Phase: folder.PhaseReady}
+	spec.State = record.State{Phase: record.PhaseReady}
 	ready, err := s.upsert(call.SpaceID, spec, stored.Rev)
 	if err != nil {
 		return err

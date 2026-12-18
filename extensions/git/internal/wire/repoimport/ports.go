@@ -1,15 +1,15 @@
 package repoimport
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
 
 type Ports struct {
 	Spaces     Spaces
-	Listing    folder.Listing
-	Upserts    folder.Upserts
+	Listing    store.Listing
+	Upserts    store.Upserts
 	Allocator  repoimport.Allocator
 	Icons      repoimport.Icons
 	Threads    Threads

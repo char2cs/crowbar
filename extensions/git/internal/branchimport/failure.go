@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -30,14 +32,14 @@ type failure struct {
 func (s *Service) abandon(
 	operation Operation,
 	a attempt,
-	stored folder.Stored,
+	stored store.Stored,
 	cause error,
 ) (
-	failed folder.Stored,
+	failed store.Stored,
 	err error,
 ) {
 	found := s.failureOf(a, cause)
-	state := folder.State{Phase: folder.PhaseFailed, Detail: found.reason}
+	state := record.State{Phase: record.PhaseFailed, Detail: found.reason}
 	failed, upsertErr := s.upsert(a.space, a.spec(state), stored.Rev)
 	if upsertErr != nil {
 		s.warn(upsertErr)
@@ -79,7 +81,7 @@ func (s *Service) heldFailure(a attempt) (
 		return failure{}, false
 	case holder.Kind == worktree.HeldByManaged:
 		return refusal(reasonHeldManaged, retryAction), true
-	case !folder.Inside(a.spaceRoot, holder.Path):
+	case !owner.Inside(a.spaceRoot, holder.Path):
 		return refusal(reasonHeldOutside), true
 	}
 	return refusal(fmt.Sprintf(reasonHeldAt, a.branch, holder.Path), detachAction), true

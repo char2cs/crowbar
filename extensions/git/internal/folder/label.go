@@ -2,15 +2,18 @@ package folder
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"path/filepath"
 )
 
 func (s *Service) restyle(
 	space string,
-	m member,
-	worktrees []Worktree,
+	m owner.Member,
+	worktrees []repo.Worktree,
 ) error {
-	if m.Spec.State.Phase != PhaseReady {
+	if m.Spec.State.Phase != record.PhaseReady {
 		return nil
 	}
 	locked, err := s.deps.Locks.Locked(m.Spec.Key)
@@ -26,33 +29,33 @@ func (s *Service) restyle(
 }
 
 func labelled(
-	current Style,
+	current record.Style,
 	branch string,
-) Style {
+) record.Style {
 	if branch != "" {
 		current.Label = branch
 	}
 	return current
 }
 
-func lockedStyle(current Style) Style {
-	current.Font = FontMono
-	current.TitleFrom = TitleFromLabel
+func lockedStyle(current record.Style) record.Style {
+	current.Font = record.FontMono
+	current.TitleFrom = record.TitleFromLabel
 	return current
 }
 
-func unlockedStyle(current Style) Style {
-	current.Font = FontText
-	current.TitleFrom = TitleFromThread
+func unlockedStyle(current record.Style) record.Style {
+	current.Font = record.FontText
+	current.TitleFrom = record.TitleFromThread
 	return current
 }
 
 func branchOf(
-	m member,
-	worktrees []Worktree,
+	m owner.Member,
+	worktrees []repo.Worktree,
 ) string {
-	if m.owner.Kind == KindPlaceholder {
-		return m.owner.Branch
+	if m.Owner.Kind == owner.KindPlaceholder {
+		return m.Owner.Branch
 	}
 	path, found := pathOf(m)
 	if !found {
@@ -66,7 +69,7 @@ func branchOf(
 	return ""
 }
 
-func pathOf(m member) (
+func pathOf(m owner.Member) (
 	path string,
 	found bool,
 ) {

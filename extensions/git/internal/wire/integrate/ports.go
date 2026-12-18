@@ -1,7 +1,7 @@
 package integrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 )
 
@@ -15,7 +15,7 @@ type Ports struct {
 	Git        integrate.Git
 	Files      Files
 	Strategies integrate.Strategies
-	Listing    folder.Listing
-	Refresher  folder.Refresher
+	Listing    store.Listing
+	Refresher  store.Refresher
 	Logger     integrate.Logger
 }

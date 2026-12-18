@@ -1,13 +1,14 @@
 package provision
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type upserts struct {
-	listing folder.Listing
-	upserts folder.Upserts
+	listing store.Listing
+	upserts store.Upserts
 }
 
 func (u upserts) Upsert(
@@ -41,20 +42,20 @@ func (u upserts) revisionOf(
 	return 0, nil
 }
 
-func folderSpecOf(spec provision.Spec) folder.Spec {
-	return folder.Spec{
+func folderSpecOf(spec provision.Spec) record.Spec {
+	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
 		Path:   spec.Path,
-		Style: folder.Style{
+		Style: record.Style{
 			Icon:      spec.Style.Icon,
-			Font:      folder.Font(spec.Style.Font),
+			Font:      record.Font(spec.Style.Font),
 			Label:     spec.Style.Label,
 			Subtext:   spec.Style.Subtext,
-			TitleFrom: folder.TitleFrom(spec.Style.TitleFrom),
+			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     folder.State{Phase: folder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

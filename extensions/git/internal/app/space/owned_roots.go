@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
@@ -37,13 +37,13 @@ func withWorktreeDir(
 	spaceRoot string,
 	spec hostfolder.Spec,
 ) []string {
-	owner, owned := folder.ParseKey(spec.Key)
-	notWorktree := !owned || owner.Kind != folder.KindWorktree
+	owner, owned := folderowner.ParseKey(spec.Key)
+	notWorktree := !owned || owner.Kind != folderowner.KindWorktree
 	if notWorktree || spec.Path == nil {
 		return roots
 	}
 	dir := filepath.Dir(*spec.Path)
-	if folder.Inside(spaceRoot, dir) || slices.Contains(roots, dir) {
+	if folderowner.Inside(spaceRoot, dir) || slices.Contains(roots, dir) {
 		return roots
 	}
 	return append(roots, dir)

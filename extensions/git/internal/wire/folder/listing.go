@@ -1,7 +1,8 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
@@ -14,22 +15,22 @@ func NewListing(index Index) Listing {
 }
 
 func (l Listing) List(space string) (
-	stored []folder.Stored,
+	stored []store.Stored,
 	err error,
 ) {
 	listed, err := l.index.List(space)
 	if err != nil {
 		return nil, err
 	}
-	stored = make([]folder.Stored, 0, len(listed))
+	stored = make([]store.Stored, 0, len(listed))
 	for _, entry := range listed {
 		stored = append(stored, storedOf(entry))
 	}
 	return stored, nil
 }
 
-func storedOf(listed hostfolder.Folder) folder.Stored {
-	return folder.Stored{
+func storedOf(listed hostfolder.Folder) store.Stored {
+	return store.Stored{
 		ID:       listed.ID,
 		Rev:      listed.Rev,
 		Detached: listed.Detached,
@@ -37,20 +38,20 @@ func storedOf(listed hostfolder.Folder) folder.Stored {
 	}
 }
 
-func specOf(spec hostfolder.Spec) folder.Spec {
-	return folder.Spec{
+func specOf(spec hostfolder.Spec) record.Spec {
+	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
 		Path:   spec.Path,
-		Style: folder.Style{
+		Style: record.Style{
 			Icon:      spec.Style.Icon,
-			Font:      folder.Font(spec.Style.Font),
+			Font:      record.Font(spec.Style.Font),
 			Label:     spec.Style.Label,
 			Subtext:   spec.Style.Subtext,
-			TitleFrom: folder.TitleFrom(spec.Style.TitleFrom),
+			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     folder.State{Phase: folder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

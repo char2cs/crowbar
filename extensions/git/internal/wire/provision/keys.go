@@ -1,7 +1,7 @@
 package provision
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
@@ -11,7 +11,7 @@ type keys struct {
 }
 
 func ownerKeys() keys {
-	return keys{parse: ownerOf, worktree: folder.WorktreeKey}
+	return keys{parse: ownerOf, worktree: folderowner.WorktreeKey}
 }
 
 func (k keys) Parse(key string) (
@@ -32,7 +32,7 @@ func ownerOf(key string) (
 	owner provision.Owner,
 	found bool,
 ) {
-	parsed, found := folder.ParseKey(key)
+	parsed, found := folderowner.ParseKey(key)
 	if !found {
 		return provision.Owner{}, false
 	}

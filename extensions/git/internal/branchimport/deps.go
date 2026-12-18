@@ -1,10 +1,12 @@
 package branchimport
 
-import "github.com/char2cs/crowbar/extensions/git/internal/folder"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+)
 
 type Deps struct {
-	Listing    folder.Listing
-	Upserts    folder.Upserts
+	Listing    store.Listing
+	Upserts    store.Upserts
 	Allocator  Allocator
 	Threads    Threads
 	Operations Operations

@@ -3,6 +3,7 @@ package folder
 import (
 	"errors"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -48,7 +49,7 @@ func (s *Service) refreshRepos(space string) error {
 		return err
 	}
 	var failures []error
-	for _, repo := range membersOf(members, KindRepo) {
+	for _, repo := range membersOf(members, owner.KindRepo) {
 		failures = append(failures, s.Refresh(space, repo.Spec.Key))
 	}
 	return errors.Join(failures...)

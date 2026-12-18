@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -27,7 +27,7 @@ func TestOpeningEventsReconcileThenRefreshEveryRepoTree(t *testing.T) {
 		gone := w.addWorktree("/gone", "gone")
 		w.present["/gone"] = false
 		live := w.addWorktree(wtPath, "feat")
-		w.worktrees = []folder.Worktree{{Path: wtPath, Branch: "feat"}}
+		w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
 		err := w.service().Events()[name](guest.Call{SpaceID: space}, guest.Event{Name: name})
 		requireNoError(t, err)
 		if !slices.Equal(w.removed, []string{gone.Spec.Key}) {
@@ -47,7 +47,7 @@ func TestFsChangedRefreshesOnlyTheSignalledFolder(t *testing.T) {
 	w := newWorld()
 	w.addRepo()
 	live := w.addWorktree(wtPath, "feat")
-	w.worktrees = []folder.Worktree{{Path: wtPath, Branch: "feat"}}
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
 	call := guest.Call{SpaceID: space, FolderKey: live.Spec.Key}
 	requireNoError(t, w.service().Events()["fs.changed"](call, guest.Event{Name: "fs.changed"}))
 	if !slices.Equal(w.refreshed, []string{live.Spec.Key}) {

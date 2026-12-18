@@ -3,7 +3,7 @@ package branchimport_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 )
 
 func TestTheRosterCountsWorktreesAndHeldBranchesButNotTheRepoOrOtherRepos(t *testing.T) {
@@ -12,7 +12,7 @@ func TestTheRosterCountsWorktreesAndHeldBranchesButNotTheRepoOrOtherRepos(t *tes
 	w.place("feat/wt", "repo:/work/app/wt:/elsewhere/wt")
 	w.place("ignored label", "repo:/work/app/branch:feat/held")
 	w.place("feat/other", "repo:/work/lib/wt:/elsewhere/other")
-	w.place("feat/free", folder.RepoKey(repoPath))
+	w.place("feat/free", owner.RepoKey(repoPath))
 	choices := choicesOf(t, w, repoKey)
 	enabled := map[string]bool{}
 	for _, entry := range choices {

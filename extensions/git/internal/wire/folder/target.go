@@ -1,10 +1,13 @@
 package folder
 
-import "github.com/char2cs/crowbar/extensions/git/internal/folder"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+)
 
 type target struct {
 	space  string
-	stored folder.Stored
-	owner  folder.Owner
+	stored store.Stored
+	owner  owner.Owner
 	path   string
 }

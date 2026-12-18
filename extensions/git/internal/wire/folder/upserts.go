@@ -1,7 +1,8 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
@@ -15,15 +16,15 @@ func NewUpserts(upserter Upserter) Upserts {
 
 func (u Upserts) Upsert(
 	space string,
-	spec folder.Spec,
+	spec record.Spec,
 	rev uint64,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
 	upserted, err := u.upserter.Upsert(hostSpecOf(space, spec), expectedRev(rev))
 	if err != nil {
-		return folder.Stored{}, err
+		return store.Stored{}, err
 	}
 	return storedOf(upserted), nil
 }
@@ -37,7 +38,7 @@ func expectedRev(rev uint64) *uint64 {
 
 func hostSpecOf(
 	space string,
-	spec folder.Spec,
+	spec record.Spec,
 ) hostfolder.Spec {
 	return hostfolder.Spec{
 		SpaceID: space,

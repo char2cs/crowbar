@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -20,7 +20,7 @@ func TestActionsAreRouted(t *testing.T) {
 
 func TestRoutedDetachRunsTheDetach(t *testing.T) {
 	w := newWorld()
-	w.hold(heldKey, folder.State{Phase: folder.PhaseFailed, Detail: "held"})
+	w.hold(heldKey, record.State{Phase: record.PhaseFailed, Detail: "held"})
 	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: heldInOne}
 	if _, err := w.service().Actions()["git.detach"](call(heldKey), ""); err != nil {
 		t.Fatalf("detach: %v", err)

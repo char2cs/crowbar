@@ -7,7 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -24,7 +25,7 @@ var errBoom = errors.New("boom")
 
 type world struct {
 	spaces         []repoimport.Space
-	folders        map[string]map[string]folder.Stored
+	folders        map[string]map[string]store.Stored
 	issued         int
 	threads        []string
 	tops           map[string]string
@@ -56,7 +57,7 @@ type world struct {
 func newWorld() *world {
 	return &world{
 		spaces:   []repoimport.Space{{ID: space, Name: "Main", Root: spaceRoot}},
-		folders:  map[string]map[string]folder.Stored{},
+		folders:  map[string]map[string]store.Stored{},
 		tops:     map[string]string{repoPath: repoPath},
 		verified: map[string]bool{},
 		local:    map[string]bool{},
@@ -107,7 +108,7 @@ func (v spaceView) Get(id string) (
 }
 
 func (w *world) List(spaceID string) (
-	listed []folder.Stored,
+	listed []store.Stored,
 	err error,
 ) {
 	if w.listErr != nil {
@@ -121,18 +122,18 @@ func (w *world) List(spaceID string) (
 
 func (w *world) Upsert(
 	spaceID string,
-	spec folder.Spec,
+	spec record.Spec,
 	rev uint64,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
 	if w.folders[spaceID] == nil {
-		w.folders[spaceID] = map[string]folder.Stored{}
+		w.folders[spaceID] = map[string]store.Stored{}
 	}
 	current, found := w.folders[spaceID][spec.Key]
 	if rev != 0 && rev != current.Rev {
-		return folder.Stored{}, errBoom
+		return store.Stored{}, errBoom
 	}
 	if !found {
 		w.issued++
@@ -323,7 +324,7 @@ func (w *world) Warn(message string) {
 	w.warnings = append(w.warnings, message)
 }
 
-func (w *world) get(key string) (stored folder.Stored) {
+func (w *world) get(key string) (stored store.Stored) {
 	return w.folders[space][key]
 }
 

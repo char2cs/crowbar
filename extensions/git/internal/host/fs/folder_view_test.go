@@ -4,14 +4,14 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
 func TestFolderViewListsAndReads(t *testing.T) {
 	view := fs.Folder(seeded(t))
 	got, err := view.ReadDir("/repo")
-	want := []folder.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
+	want := []repo.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("got %+v, %v; want %+v", got, err, want)
 	}

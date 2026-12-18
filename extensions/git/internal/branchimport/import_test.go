@@ -3,7 +3,7 @@ package branchimport_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
@@ -18,7 +18,7 @@ func TestImportCreatesTheWorktreeForThePendingThread(t *testing.T) {
 	}
 	expect(t, "key", key, worktreeKey(feature))
 	stored := w.get(key)
-	expect(t, "phase", stored.Spec.State.Phase, folder.PhaseReady)
+	expect(t, "phase", stored.Spec.State.Phase, record.PhaseReady)
 	expect(t, "for-thread", deref(stored.Spec.ForThread), pending)
 	expect(t, "parent", deref(stored.Spec.Parent), repoKey)
 	expect(t, "path", deref(stored.Spec.Path), pathOf(feature))

@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type refresher struct {
-	listing   folder.Listing
-	refresher folder.Refresher
+	listing   store.Listing
+	refresher store.Refresher
 }
 
 func (r refresher) Refresh(
@@ -20,7 +20,7 @@ func (r refresher) Refresh(
 	if err != nil {
 		return fmt.Errorf("integrate: list %s: %w", space, err)
 	}
-	at := slices.IndexFunc(listed, func(stored folder.Stored) bool { return stored.Spec.Key == key })
+	at := slices.IndexFunc(listed, func(stored store.Stored) bool { return stored.Spec.Key == key })
 	if at < 0 {
 		return nil
 	}

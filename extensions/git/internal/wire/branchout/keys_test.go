@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 )
 
 func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
@@ -15,9 +15,9 @@ func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
 		want  branchout.Owner
 		found bool
 	}{
-		{"repo", folder.RepoKey("/r"), branchout.Owner{Kind: branchout.KindRepo, Root: "/r"}, true},
-		{"worktree", folder.WorktreeKey("/r", "/w"), branchout.Owner{Kind: branchout.KindWorktree, Root: "/r", Path: "/w"}, true},
-		{"placeholder", folder.BranchKey("/r", "main"), branchout.Owner{Kind: branchout.KindPlaceholder, Root: "/r"}, true},
+		{"repo", owner.RepoKey("/r"), branchout.Owner{Kind: branchout.KindRepo, Root: "/r"}, true},
+		{"worktree", owner.WorktreeKey("/r", "/w"), branchout.Owner{Kind: branchout.KindWorktree, Root: "/r", Path: "/w"}, true},
+		{"placeholder", owner.BranchKey("/r", "main"), branchout.Owner{Kind: branchout.KindPlaceholder, Root: "/r"}, true},
 		{"user folder", "user:1", branchout.Owner{}, false},
 	}
 	for _, tc := range cases {
@@ -27,5 +27,5 @@ func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
 			requireEqual(t, found, tc.found)
 		})
 	}
-	requireEqual(t, keys.Worktree("/r", "/w"), folder.WorktreeKey("/r", "/w"))
+	requireEqual(t, keys.Worktree("/r", "/w"), owner.WorktreeKey("/r", "/w"))
 }

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 )
 
@@ -13,7 +13,7 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	r := newRig(t)
 	r.setup()
 	key, path := r.branch("feat", r.repoKey())
-	placeholder := folder.BranchKey(r.repo.Dir(), "held")
+	placeholder := owner.BranchKey(r.repo.Dir(), "held")
 	r.seed(placeholder, r.repoKey(), "")
 	r.seed("user:1", key, "/somewhere")
 	busy, _ := r.host.Folders.Find(spaceID, key)
@@ -66,7 +66,7 @@ func TestFolderViewListReportsFailures(t *testing.T) {
 			r.locks.failure = errors.New("boom")
 		}},
 		{"worktrees that cannot be listed", func(r *rig) {
-			r.seed(folder.RepoKey("/missing"), "", "/missing")
+			r.seed(owner.RepoKey("/missing"), "", "/missing")
 		}},
 	}
 	for _, tc := range cases {

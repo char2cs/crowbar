@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -26,8 +26,8 @@ func (s *Service) RemoteBranches(
 	result guest.ActionResult,
 	err error,
 ) {
-	owner, owned := folder.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == folder.KindPlaceholder {
+	owner, owned := folderowner.ParseKey(call.FolderKey)
+	if !owned || owner.Kind == folderowner.KindPlaceholder {
 		return guest.ActionResult{}, guest.Invalid(reasonNoRepository)
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)

@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
@@ -47,8 +49,8 @@ func (s *Service) targetOf(
 	t target,
 	err error,
 ) {
-	owner, owned := folder.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == folder.KindPlaceholder {
+	owner, owned := folderowner.ParseKey(call.FolderKey)
+	if !owned || owner.Kind == folderowner.KindPlaceholder {
 		return target{}, guest.Invalid(reasonNoRepository)
 	}
 	if call.PendingThreadID == "" {
@@ -71,7 +73,7 @@ func (s *Service) targetOf(
 		repo:          owner.Root,
 		branch:        branch,
 		path:          path,
-		key:           folder.WorktreeKey(owner.Root, path),
+		key:           folderowner.WorktreeKey(owner.Root, path),
 		defaultBranch: defaultBranch,
 		roster:        known,
 	}
@@ -82,11 +84,11 @@ func (s *Service) targetOf(
 }
 
 func (s *Service) settle(t target) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
 	prior := t.roster.byKey[t.key]
-	if prior.Spec.State.Phase == folder.PhaseReady {
+	if prior.Spec.State.Phase == record.PhaseReady {
 		return prior, nil
 	}
 	nested := s.nest(t)
@@ -96,7 +98,7 @@ func (s *Service) settle(t target) (
 
 func (s *Service) lockRequested(
 	request provision.ImportRequest,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	if !request.Lock || stored.ID == "" {
 		return nil

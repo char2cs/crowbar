@@ -1,7 +1,7 @@
 package fs
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 )
 
 type folderView struct {
@@ -16,16 +16,16 @@ func (v folderView) ReadFile(path string) (
 }
 
 func (v folderView) ReadDir(path string) (
-	entries []folder.Entry,
+	entries []repo.Entry,
 	err error,
 ) {
 	listed, err := v.files.ReadDir(path)
 	for _, entry := range listed {
-		entries = append(entries, folder.Entry{Name: entry.Name, Dir: entry.Dir})
+		entries = append(entries, repo.Entry{Name: entry.Name, Dir: entry.Dir})
 	}
 	return entries, err
 }
 
-func Folder(files Files) folder.Files {
+func Folder(files Files) repo.Files {
 	return folderView{files: files}
 }

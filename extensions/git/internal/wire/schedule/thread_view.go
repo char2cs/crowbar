@@ -3,7 +3,7 @@ package schedule
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
@@ -53,7 +53,7 @@ func nearestOwned(
 ) string {
 	visited := map[string]bool{}
 	for current, found := listed.byID(id); found && !visited[current.Spec.Key]; {
-		if _, owned := folder.ParseKey(current.Spec.Key); owned {
+		if _, owned := owner.ParseKey(current.Spec.Key); owned {
 			return current.Spec.Key
 		}
 		visited[current.Spec.Key] = true

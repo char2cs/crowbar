@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -89,16 +89,16 @@ func (f folderView) viewOf(
 	if spec.Path != nil {
 		view.Path = *spec.Path
 	}
-	owner, found := folder.ParseKey(spec.Key)
+	owner, found := folderowner.ParseKey(spec.Key)
 	if !found {
 		return view, nil
 	}
 	view.Kind, view.Root = discard.Kind(owner.Kind), owner.Root
-	if owner.Kind == folder.KindRepo {
+	if owner.Kind == folderowner.KindRepo {
 		return view, nil
 	}
 	view.Branch = owner.Branch
-	if owner.Kind == folder.KindWorktree {
+	if owner.Kind == folderowner.KindWorktree {
 		view.Branch = f.branchAt(owner, branches)
 	}
 	view.Locked, err = f.locks.Locked(spec.Key)
@@ -106,7 +106,7 @@ func (f folderView) viewOf(
 }
 
 func (f folderView) branchAt(
-	owner folder.Owner,
+	owner folderowner.Owner,
 	cache map[string][]worktree.Entry,
 ) string {
 	entries, cached := cache[owner.Root]

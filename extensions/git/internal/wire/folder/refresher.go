@@ -7,7 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
@@ -24,9 +25,9 @@ func NewRefresher(refreshing Refreshing) Refresher {
 
 func (r Refresher) Refresh(
 	space string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
-	owner, owned := folder.ParseKey(stored.Spec.Key)
+	owner, owned := folderowner.ParseKey(stored.Spec.Key)
 	placed := stored.Spec.Path != nil && *stored.Spec.Path != ""
 	if !owned || !placed {
 		return nil
@@ -67,16 +68,16 @@ func (r Refresher) decorate(at target) error {
 }
 
 func (r Refresher) sync(at target) error {
-	if at.owner.Kind == folder.KindPlaceholder {
+	if at.owner.Kind == folderowner.KindPlaceholder {
 		return nil
 	}
 	checkout := ignore.Checkout{
 		Key:      at.stored.Spec.Key,
 		Root:     at.path,
 		Kind:     ignore.KindWorktree,
-		BadgeKey: folder.RepoKey(at.owner.Root),
+		BadgeKey: folderowner.RepoKey(at.owner.Root),
 	}
-	if at.owner.Kind == folder.KindRepo {
+	if at.owner.Kind == folderowner.KindRepo {
 		checkout.Kind = ignore.KindRepo
 	}
 	if err := r.refreshing.Ignores.Sync(at.space, checkout); err != nil {
@@ -159,7 +160,7 @@ func userChildren(
 	parent string,
 ) (keys []string) {
 	for _, candidate := range listed {
-		_, isOwned := folder.ParseKey(candidate.Spec.Key)
+		_, isOwned := folderowner.ParseKey(candidate.Spec.Key)
 		child := candidate.Spec.Parent != nil && *candidate.Spec.Parent == parent
 		if child && !isOwned {
 			keys = append(keys, candidate.Spec.Key)
@@ -172,7 +173,7 @@ func (r Refresher) placeOf(
 	at target,
 	listed []hostfolder.Folder,
 ) (place checkout.Place) {
-	if repo, found := find(listed, folder.RepoKey(at.owner.Root)); found {
+	if repo, found := find(listed, folderowner.RepoKey(at.owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
@@ -187,11 +188,11 @@ func (r Refresher) branchOf(
 	key string,
 ) string {
 	parent, found := find(listed, key)
-	owner, owned := folder.ParseKey(key)
+	owner, owned := folderowner.ParseKey(key)
 	if !found || !owned {
 		return ""
 	}
-	if owner.Kind == folder.KindPlaceholder {
+	if owner.Kind == folderowner.KindPlaceholder {
 		return owner.Branch
 	}
 	if parent.Spec.Path == nil {

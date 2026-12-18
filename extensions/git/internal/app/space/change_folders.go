@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -45,7 +45,7 @@ func (f ChangeFolders) OwnedParent(
 		return changefolder.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
 	}
 	for _, ancestor := range ancestorsOf(listed, key) {
-		if _, owned := folder.ParseKey(ancestor); owned {
+		if _, owned := folderowner.ParseKey(ancestor); owned {
 			return f.viewOf(listed, ancestor)
 		}
 	}
@@ -63,7 +63,7 @@ func (f ChangeFolders) viewOf(
 	index := slices.IndexFunc(listed, func(candidate hostfolder.Folder) bool {
 		return candidate.Spec.Key == key
 	})
-	owner, owned := folder.ParseKey(key)
+	owner, owned := folderowner.ParseKey(key)
 	if index < 0 || !owned {
 		return changefolder.Folder{}, false, nil
 	}
@@ -86,13 +86,13 @@ func (f ChangeFolders) viewOf(
 }
 
 func (f ChangeFolders) branchOf(
-	owner folder.Owner,
+	owner folderowner.Owner,
 	path string,
 ) (
 	branch string,
 	err error,
 ) {
-	if owner.Kind == folder.KindPlaceholder {
+	if owner.Kind == folderowner.KindPlaceholder {
 		return owner.Branch, nil
 	}
 	entries, err := f.Worktrees.List(owner.Root)

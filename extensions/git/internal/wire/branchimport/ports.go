@@ -2,12 +2,12 @@ package branchimport
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type Ports struct {
-	Listing    folder.Listing
-	Upserts    folder.Upserts
+	Listing    store.Listing
+	Upserts    store.Upserts
 	Allocator  branchimport.Allocator
 	Threads    Threads
 	Operations Starter

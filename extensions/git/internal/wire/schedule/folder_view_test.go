@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
@@ -51,7 +51,7 @@ func TestFolderViewListCarriesTheHostID(t *testing.T) {
 
 func TestFolderViewListGivesAPlaceholderItsBranchButNoKind(t *testing.T) {
 	r := newRig(t)
-	key := folder.BranchKey(r.repo.Dir(), "held")
+	key := owner.BranchKey(r.repo.Dir(), "held")
 	r.seed(key, r.repoKey(), "", "")
 	listed, err := r.deps().Folders.List(spaceID)
 	if err != nil {

@@ -3,7 +3,7 @@ package schedule
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
@@ -42,7 +42,7 @@ func (t tree) under(key string) (keys []string) {
 
 func (t tree) userChildren(parent string) (keys []string) {
 	for _, candidate := range t {
-		_, owned := folder.ParseKey(candidate.Spec.Key)
+		_, owned := owner.ParseKey(candidate.Spec.Key)
 		child := candidate.Spec.Parent != nil && *candidate.Spec.Parent == parent
 		if child && !owned {
 			keys = append(keys, candidate.Spec.Key)

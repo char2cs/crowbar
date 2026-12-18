@@ -3,7 +3,7 @@ package schedule_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 )
 
 type placementCase struct {
@@ -31,7 +31,7 @@ func TestPlacementShowsChipsOnlyForOwnedFoldersWithAPath(t *testing.T) {
 			return "user:1"
 		}, 0},
 		{"owned without a path", func(r *rig) string {
-			key := folder.WorktreeKey(r.repo.Dir(), "/unplaced")
+			key := owner.WorktreeKey(r.repo.Dir(), "/unplaced")
 			r.seed(key, "", "", "")
 			return key
 		}, 0},

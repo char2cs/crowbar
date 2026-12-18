@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
@@ -297,12 +298,12 @@ func (c lockChecker) Check(
 }
 
 type storedFolders struct {
-	stored  []folder.Stored
+	stored  []store.Stored
 	failure error
 }
 
 func (s storedFolders) List(string) (
-	folders []folder.Stored,
+	folders []store.Stored,
 	err error,
 ) {
 	return s.stored, s.failure
@@ -315,7 +316,7 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	r.keys = append(r.keys, stored.Spec.Key)
 	return r.failure
@@ -373,7 +374,7 @@ func (r *rig) deps() branchout.Deps {
 }
 
 func (r *rig) repoKey() string {
-	return folder.RepoKey(r.repo.Dir())
+	return owner.RepoKey(r.repo.Dir())
 }
 
 func (r *rig) call() guest.Call {
@@ -386,7 +387,7 @@ func (r *rig) queue() (
 ) {
 	r.t.Helper()
 	path = filepath.Join(r.t.TempDir(), "feat")
-	key = folder.WorktreeKey(r.repo.Dir(), path)
+	key = owner.WorktreeKey(r.repo.Dir(), path)
 	turn := fake.TurnInfo{ID: turnID}
 	r.host.Threads.Seed(fake.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn, PendingMove: &key}, "")
 	return key, path

@@ -3,7 +3,7 @@ package repoimport_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
 
@@ -25,7 +25,7 @@ func (c createCase) run(t *testing.T) {
 	if spec.Style.Label != c.label || *spec.Path != repoPath {
 		t.Fatalf("spec = %+v", spec)
 	}
-	if spec.Style.Font != folder.FontMono {
+	if spec.Style.Font != record.FontMono {
 		t.Fatalf("font = %q", spec.Style.Font)
 	}
 	if spec.ForThread == nil || *spec.ForThread != "thread-1" {
@@ -54,7 +54,7 @@ func TestAddCreatesTheRepoFolder(t *testing.T) {
 func TestAddRefusesARepoOfAnotherSpace(t *testing.T) {
 	w := newWorld()
 	w.spaces = append(w.spaces, repoimport.Space{ID: "space-2", Name: "Other", Root: "/work"})
-	_, _ = w.Upsert("space-2", folder.Spec{Key: repoKey}, 0)
+	_, _ = w.Upsert("space-2", record.Spec{Key: repoKey}, 0)
 	_, err := w.add(repoPath)
 	requireRefusal(t, err, "this repository is already added in the Space “Other”")
 	if len(w.keys()) != 0 || len(w.threads) != 0 {

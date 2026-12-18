@@ -3,12 +3,14 @@ package branchimport
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type roster struct {
 	byBranch map[string]string
-	byKey    map[string]folder.Stored
+	byKey    map[string]store.Stored
 }
 
 func (s *Service) rosterOf(
@@ -22,9 +24,9 @@ func (s *Service) rosterOf(
 	if err != nil {
 		return roster{}, fmt.Errorf("branchimport: list %s: %w", space, err)
 	}
-	found = roster{byBranch: map[string]string{}, byKey: map[string]folder.Stored{}}
+	found = roster{byBranch: map[string]string{}, byKey: map[string]store.Stored{}}
 	for _, stored := range listed {
-		owner, owned := folder.ParseKey(stored.Spec.Key)
+		owner, owned := folderowner.ParseKey(stored.Spec.Key)
 		if owned && owner.Root == repo {
 			found.add(owner, stored)
 		}
@@ -33,8 +35,8 @@ func (s *Service) rosterOf(
 }
 
 func (r roster) add(
-	owner folder.Owner,
-	stored folder.Stored,
+	owner folderowner.Owner,
+	stored store.Stored,
 ) {
 	r.byKey[stored.Spec.Key] = stored
 	if branch := branchOf(owner, stored.Spec); branch != "" {
@@ -50,15 +52,15 @@ func (r roster) branches() (names []string) {
 }
 
 func branchOf(
-	owner folder.Owner,
-	spec folder.Spec,
+	owner folderowner.Owner,
+	spec record.Spec,
 ) string {
 	switch owner.Kind {
-	case folder.KindPlaceholder:
+	case folderowner.KindPlaceholder:
 		return owner.Branch
-	case folder.KindWorktree:
+	case folderowner.KindWorktree:
 		return spec.Style.Label
-	case folder.KindRepo:
+	case folderowner.KindRepo:
 		return ""
 	}
 	return ""

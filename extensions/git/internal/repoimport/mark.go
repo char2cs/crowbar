@@ -3,12 +3,12 @@ package repoimport
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 func (s *Service) mark(
 	space string,
-	stored folder.Stored,
+	stored store.Stored,
 	top string,
 ) error {
 	if stored.Spec.Style.Icon != "" {

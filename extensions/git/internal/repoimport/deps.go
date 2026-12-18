@@ -1,11 +1,13 @@
 package repoimport
 
-import "github.com/char2cs/crowbar/extensions/git/internal/folder"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+)
 
 type Deps struct {
 	Spaces     Spaces
-	Listing    folder.Listing
-	Upserts    folder.Upserts
+	Listing    store.Listing
+	Upserts    store.Upserts
 	Allocator  Allocator
 	Icons      Icons
 	Threads    Threads

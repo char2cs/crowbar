@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
 type Files struct {
-	files folder.Files
+	files repo.Files
 }
 
 func NewFiles(files hostfs.Files) Files {
@@ -27,7 +27,7 @@ func (f Files) ReadFile(path string) (
 }
 
 func (f Files) ReadDir(path string) (
-	entries []folder.Entry,
+	entries []repo.Entry,
 	err error,
 ) {
 	entries, err = f.files.ReadDir(path)

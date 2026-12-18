@@ -14,7 +14,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
@@ -259,12 +260,12 @@ func (fixedStrategy) SetStrategy(
 }
 
 type storedFolders struct {
-	stored  []folder.Stored
+	stored  []store.Stored
 	failure error
 }
 
 func (s storedFolders) List(string) (
-	folders []folder.Stored,
+	folders []store.Stored,
 	err error,
 ) {
 	return s.stored, s.failure
@@ -277,7 +278,7 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	r.keys = append(r.keys, stored.Spec.Key)
 	return r.failure
@@ -334,7 +335,7 @@ func (r *rig) deps() integrate.Deps {
 }
 
 func (r *rig) repoKey() string {
-	return folder.RepoKey(r.repo.Dir())
+	return owner.RepoKey(r.repo.Dir())
 }
 
 func (r *rig) seed(
@@ -363,7 +364,7 @@ func (r *rig) branch(
 	path = filepath.Join(r.t.TempDir(), name)
 	r.repo.Git("worktree", "add", path, "-b", name)
 	r.repo.Git("-C", path, "commit", "--allow-empty", "-m", name)
-	key = folder.WorktreeKey(r.repo.Dir(), path)
+	key = owner.WorktreeKey(r.repo.Dir(), path)
 	r.seed(key, parent, path)
 	return key, path
 }
