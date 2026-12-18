@@ -1,10 +1,11 @@
-package testkit_test
+package exitcheck_test
 
 import (
 	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit/exitcheck"
 )
 
 func TestRequireOutcome(t *testing.T) {
@@ -16,11 +17,11 @@ func TestRequireOutcome(t *testing.T) {
 	}{
 		{name: "no error wanted", err: nil, want: nil},
 		{name: "matching sentinel", err: wrapped, want: testkit.ErrBoom},
-		{name: "matching exit error", err: testkit.PlainExit(t), want: testkit.SigkillExit(t)},
+		{name: "matching exit error", err: exitcheck.PlainExit(t), want: exitcheck.SigkillExit(t)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			testkit.RequireOutcome(t, tc.err, tc.want)
+			exitcheck.RequireOutcome(t, tc.err, tc.want)
 		})
 	}
 }

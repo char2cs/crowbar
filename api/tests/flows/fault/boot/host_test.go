@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit/exitcheck"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 
@@ -36,7 +37,7 @@ func TestHostBoot(t *testing.T) {
 
 			err := host.Boot(context.Background())
 
-			testkit.RequireOutcome(t, err, tc.wantErr)
+			exitcheck.RequireOutcome(t, err, tc.wantErr)
 			require.Equal(t, tc.journal, journal)
 			require.Equal(t, tc.wantPID, testkit.CurrentPID(host))
 		})
@@ -59,9 +60,9 @@ func TestHostReboot(t *testing.T) {
 		journal []string
 		wantPID int
 	}{
-		{name: "clean stop", stopErr: testkit.NoError, journal: []string{"healthy", "stop", "healthy"}, wantPID: 2},
-		{name: "already killed", stopErr: testkit.SigkillExit, journal: []string{"healthy", "stop", "healthy"}, wantPID: 2},
-		{name: "other exit refuses", stopErr: testkit.PlainExit, wantErr: &exec.ExitError{}, journal: []string{"healthy", "stop"}, wantPID: 1},
+		{name: "clean stop", stopErr: exitcheck.NoError, journal: []string{"healthy", "stop", "healthy"}, wantPID: 2},
+		{name: "already killed", stopErr: exitcheck.SigkillExit, journal: []string{"healthy", "stop", "healthy"}, wantPID: 2},
+		{name: "other exit refuses", stopErr: exitcheck.PlainExit, wantErr: &exec.ExitError{}, journal: []string{"healthy", "stop"}, wantPID: 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -74,7 +75,7 @@ func TestHostReboot(t *testing.T) {
 
 			err := host.Reboot(context.Background())
 
-			testkit.RequireOutcome(t, err, tc.wantErr)
+			exitcheck.RequireOutcome(t, err, tc.wantErr)
 			require.Equal(t, tc.journal, journal)
 			require.Equal(t, tc.wantPID, testkit.CurrentPID(host))
 		})
@@ -97,9 +98,9 @@ func TestHostStop(t *testing.T) {
 		stopErr func(t *testing.T) error
 		wantErr error
 	}{
-		{name: "clean stop", stopErr: testkit.NoError},
-		{name: "already killed by a fault", stopErr: testkit.SigkillExit},
-		{name: "other exit refuses", stopErr: testkit.PlainExit, wantErr: &exec.ExitError{}},
+		{name: "clean stop", stopErr: exitcheck.NoError},
+		{name: "already killed by a fault", stopErr: exitcheck.SigkillExit},
+		{name: "other exit refuses", stopErr: exitcheck.PlainExit, wantErr: &exec.ExitError{}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -109,7 +110,7 @@ func TestHostStop(t *testing.T) {
 			host := boot.NewHost(engine.Spec{}, start.Start)
 			require.NoError(t, host.Boot(context.Background()))
 
-			testkit.RequireOutcome(t, host.Stop(context.Background()), tc.wantErr)
+			exitcheck.RequireOutcome(t, host.Stop(context.Background()), tc.wantErr)
 		})
 	}
 }

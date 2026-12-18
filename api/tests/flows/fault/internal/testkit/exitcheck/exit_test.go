@@ -1,11 +1,12 @@
-package testkit_test
+package exitcheck_test
 
 import (
 	"os/exec"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit/exitcheck"
 )
 
 func TestExitHelpers(t *testing.T) {
@@ -14,9 +15,9 @@ func TestExitHelpers(t *testing.T) {
 		exit     func(t *testing.T) error
 		wantCode int
 	}{
-		{name: "plain exit", exit: testkit.PlainExit, wantCode: 3},
-		{name: "sigkill exit", exit: testkit.SigkillExit, wantCode: -1},
-		{name: "scripted exit", exit: func(t *testing.T) error { return testkit.ExitOf(t, "exit 5") }, wantCode: 5},
+		{name: "plain exit", exit: exitcheck.PlainExit, wantCode: 3},
+		{name: "sigkill exit", exit: exitcheck.SigkillExit, wantCode: -1},
+		{name: "scripted exit", exit: func(t *testing.T) error { return exitcheck.ExitOf(t, "exit 5") }, wantCode: 5},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -28,5 +29,5 @@ func TestExitHelpers(t *testing.T) {
 }
 
 func TestNoError(t *testing.T) {
-	require.NoError(t, testkit.NoError(t))
+	require.NoError(t, exitcheck.NoError(t))
 }

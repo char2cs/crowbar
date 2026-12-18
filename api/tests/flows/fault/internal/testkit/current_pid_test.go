@@ -3,10 +3,11 @@ package testkit_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCurrentPID(t *testing.T) {

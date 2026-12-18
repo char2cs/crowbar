@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit/exitcheck"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
@@ -16,7 +17,7 @@ import (
 
 func TestRestartInject(t *testing.T) {
 	journal := []string{}
-	first := &testkit.FakeEngine{Pid: 1, StopErr: testkit.SigkillExit(t), Journal: &journal}
+	first := &testkit.FakeEngine{Pid: 1, StopErr: exitcheck.SigkillExit(t), Journal: &journal}
 	second := &testkit.FakeEngine{Pid: 2, Journal: &journal}
 	start := &testkit.QueuedStart{Engines: []*testkit.FakeEngine{first, second}}
 	host := boot.NewHost(engine.Spec{}, start.Start)

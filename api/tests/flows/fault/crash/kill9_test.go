@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit/exitcheck"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
@@ -77,10 +78,10 @@ func TestKill9InjectOnABootedEngine(t *testing.T) {
 		wantErr error
 		journal []string
 	}{
-		{name: "kills when the event arrives", stopErr: testkit.SigkillExit, journal: []string{"healthy", "read tool.started", "kill 41", "stop"}},
-		{name: "event never arrives", readErr: testkit.ErrBoom, wantErr: testkit.ErrBoom, stopErr: testkit.NoError, journal: []string{"healthy", "read tool.started"}},
-		{name: "kill fails", killErr: testkit.ErrBoom, wantErr: testkit.ErrBoom, stopErr: testkit.NoError, journal: []string{"healthy", "read tool.started", "kill 41"}},
-		{name: "engine exits another way", wantErr: &exec.ExitError{}, stopErr: testkit.PlainExit, journal: []string{"healthy", "read tool.started", "kill 41", "stop"}},
+		{name: "kills when the event arrives", stopErr: exitcheck.SigkillExit, journal: []string{"healthy", "read tool.started", "kill 41", "stop"}},
+		{name: "event never arrives", readErr: testkit.ErrBoom, wantErr: testkit.ErrBoom, stopErr: exitcheck.NoError, journal: []string{"healthy", "read tool.started"}},
+		{name: "kill fails", killErr: testkit.ErrBoom, wantErr: testkit.ErrBoom, stopErr: exitcheck.NoError, journal: []string{"healthy", "read tool.started", "kill 41"}},
+		{name: "engine exits another way", wantErr: &exec.ExitError{}, stopErr: exitcheck.PlainExit, journal: []string{"healthy", "read tool.started", "kill 41", "stop"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -90,7 +91,7 @@ func TestKill9InjectOnABootedEngine(t *testing.T) {
 
 			err := crash.NewKill9(rig.host, rig.source, rig.kill, killWait).Inject(context.Background(), "tool.started")
 
-			testkit.RequireOutcome(t, err, tc.wantErr)
+			exitcheck.RequireOutcome(t, err, tc.wantErr)
 			require.Equal(t, tc.journal, rig.journal)
 			require.False(t, rig.source.deadline.Before(before.Add(killWait)))
 		})
@@ -98,7 +99,7 @@ func TestKill9InjectOnABootedEngine(t *testing.T) {
 }
 
 func TestKill9InjectWithoutAnEventKillsAtOnce(t *testing.T) {
-	rig := newKillRig(nil, nil, testkit.SigkillExit(t))
+	rig := newKillRig(nil, nil, exitcheck.SigkillExit(t))
 	require.NoError(t, rig.host.Boot(context.Background()))
 
 	err := crash.NewKill9(rig.host, rig.source, rig.kill, killWait).Inject(context.Background(), "")

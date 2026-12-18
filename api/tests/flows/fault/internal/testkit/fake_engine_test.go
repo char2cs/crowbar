@@ -4,8 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
 )
 
 func TestFakeEngine(t *testing.T) {
