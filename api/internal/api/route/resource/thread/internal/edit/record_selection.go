@@ -1,0 +1,37 @@
+package edit
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+)
+
+func selection(
+	reads usecase.Reads,
+	edits usecase.Edits,
+) (
+	handler gin.HandlerFunc,
+) {
+	return func(c *gin.Context) {
+		if !scope.InSpace(c, reads) {
+			return
+		}
+		var in struct {
+			Model  string `json:"model"`
+			Effort string `json:"effort"`
+		}
+		if err := c.ShouldBindJSON(&in); err != nil {
+			response.WriteErr(c, http.StatusBadRequest, err.Error())
+			return
+		}
+		if err := edits.SetSelection(c.Request.Context(), c.Param(scope.ThreadParam), in.Model, in.Effort); err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteNoContent(c)
+	}
+}

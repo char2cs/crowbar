@@ -3,24 +3,19 @@ package thread
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/attachment"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/chunk"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/edit"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/feed"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/halt"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/placement"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/read"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/run"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/signal"
 	provider "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-)
-
-const (
-	spaceParam  = "id"
-	threadParam = "threadId"
-
-	pathThreads        = "/spaces/:id/threads"
-	pathThread         = pathThreads + "/:threadId"
-	pathRetry          = pathThread + "/retry"
-	pathRename         = pathThread + "/rename"
-	pathSelection      = pathThread + "/selection"
-	pathPermission     = pathThread + "/permission-level"
-	pathPlacement      = pathThread + "/placement"
-	pathCancelMove     = pathThread + "/move/cancel"
-	pathSwitchTerminal = pathThread + "/switch-to-terminal"
-	pathSwitchNative   = pathThread + "/switch-to-native"
 )
 
 func Register(
@@ -28,19 +23,15 @@ func Register(
 	threads usecase.Usecase,
 	slash provider.Slash,
 ) {
-	registerAttachments(guarded, threads)
-	registerFeed(guarded, threads, slash)
-	guarded.POST(pathThreads, create(threads.Creation))
-	guarded.GET(pathThreads, list(threads.Reads))
-	guarded.GET(pathThread, get(threads.Reads))
-	guarded.DELETE(pathThread, remove(threads.Reads, threads.Structure))
-	guarded.POST(pathRetry, retry(threads.Reads, threads.Retries))
-	guarded.POST(pathRename, rename(threads.Reads, threads.Edits))
-	guarded.PATCH(pathSelection, selection(threads.Reads, threads.Edits))
-	guarded.PUT(pathPermission, permission(threads.Reads, threads.Edits))
-	guarded.PATCH(pathPlacement, place(threads.Reads, threads.Structure))
-	guarded.POST(pathCancelMove, cancelMove(threads.Reads, threads.Structure))
-	guarded.POST(pathSwitchTerminal, switchTerminal(threads.Reads, threads.Surface))
-	guarded.POST(pathSwitchNative, switchNative(threads.Reads, threads.Surface))
-	registerRuns(guarded, threads)
+	attachment.Register(guarded, threads)
+	chunk.Register(guarded, threads)
+	feed.Register(guarded, threads)
+	signal.Register(guarded, threads, slash)
+	lifecycle.Register(guarded, threads)
+	read.Register(guarded, threads)
+	edit.Register(guarded, threads)
+	placement.Register(guarded, threads)
+	prompt.Register(guarded, threads)
+	halt.Register(guarded, threads)
+	run.Register(guarded, threads)
 }
