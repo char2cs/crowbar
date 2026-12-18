@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
@@ -13,7 +13,8 @@ import (
 
 type Feed struct {
 	threads   store.Threads
-	feed      feed.Feed
+	streaming feedrole.Streaming
+	reading   feedrole.Reading
 	telemetry telemetry.Telemetry
 	handoff   handoff.Handoff
 	surface   capability.CapabilitiesTelemetry
@@ -23,8 +24,9 @@ func newFeed(
 	stage *stages,
 ) *Feed {
 	return &Feed{
-		threads:   stage.snapshot,
-		feed:      stage.feeds.feed,
+		threads:   stage.snapshot.threads,
+		streaming: stage.feeds.streaming,
+		reading:   stage.feeds.reading,
 		telemetry: stage.feeds.telemetry,
 		handoff:   stage.feeds.handoff,
 		surface:   stage.capabilities.telemetry,
@@ -50,7 +52,7 @@ func (f *Feed) Subscribe(
 	<-chan Frame,
 	error,
 ) {
-	return f.feed.Subscribe(ctx, threadID, since, windowBytes)
+	return f.streaming.Subscribe(ctx, threadID, since, windowBytes)
 }
 
 func (f *Feed) Telemetry(
@@ -81,7 +83,7 @@ func (f *Feed) Rows(
 	RowsPage,
 	error,
 ) {
-	return f.feed.Rows(ctx, threadID, before, bytes)
+	return f.reading.Rows(ctx, threadID, before, bytes)
 }
 
 func (f *Feed) Row(
@@ -92,7 +94,7 @@ func (f *Feed) Row(
 	ledger.Row,
 	error,
 ) {
-	return f.feed.Row(ctx, threadID, seq)
+	return f.reading.Row(ctx, threadID, seq)
 }
 
 func (f *Feed) Blob(
@@ -103,5 +105,5 @@ func (f *Feed) Blob(
 	[]byte,
 	error,
 ) {
-	return f.feed.Blob(ctx, threadID, ref)
+	return f.reading.Blob(ctx, threadID, ref)
 }

@@ -9,50 +9,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 )
 
-type RowDrafts interface {
-	Observe(
-		chatID string,
-		runnerID string,
-		deltaValue delta.RowDraftDelta,
-	) *ledger.FeedDelta
-
-	Snapshot(
-		chatID string,
-		st ledger.State,
-	) (
-		frames []ledger.FeedDelta,
-	)
-	DropRecorded(
-		chatID string,
-		runnerID string,
-		st ledger.State,
-	)
-	Unrecorded(
-		chatID string,
-		runnerID string,
-		turnID string,
-		kind string,
-	) (
-		texts []delta.RowDraftText,
-	)
-	Forget(
-		chatID string,
-		runnerID string,
-		turnID string,
-	)
-	ForgetChat(
-		chatID string,
-	)
-}
-
 type rowDrafts struct {
 	mu     sync.Mutex
 	byChat map[string]map[rowDraftKey]*rowDraft
 	began  int
 }
 
-func NewRowDrafts() RowDrafts {
-	return &rowDrafts{byChat: map[string]map[rowDraftKey]*rowDraft{}}
+func NewRowDrafts() (
+	Observing,
+	Retiring,
+) {
+	impl := &rowDrafts{byChat: map[string]map[rowDraftKey]*rowDraft{}}
+	return impl, impl
 }
 
 func (r *rowDrafts) Observe(

@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
@@ -31,6 +30,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
@@ -39,7 +39,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -71,15 +70,14 @@ type Stages struct {
 	Capabilities   capability.CapabilitiesContext
 	Telemetry      telemetry.Telemetry
 	Fanout         telemetry.Fanout
-	Feed           feed.Feed
+	Feed           feedrole.Streaming
 	Frames         feed.Frames
-	Conversations  conversation.Assembler
+	Briefing       conversation.Briefing
+	Windowing      conversation.Windowing
 	Handoff        handoff.Handoff
-	Ingest         ingest.Ingest
 	Hook           deadletter.IngestHook
 	Termwait       *prompt.Termwait
 	Exits          exit.RunnerExitHandler
-	Ender          process.Ender
 	Stop           halt.StopThread
 	Kill           interrupt.KillThread
 	Sessions       session.ResumeSessions
@@ -131,14 +129,14 @@ func StagesOf(
 		},
 		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,
 		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.telemetry,
-		Fanout: s.feeds.fanout, Feed: s.feeds.feed, Frames: s.feeds.frames, Conversations: s.feeds.conversations,
-		Handoff: s.feeds.handoff, Ingest: s.ingest.ingest, Hook: s.ingest.hook, Termwait: s.termwait,
-		Exits: s.runner.exits, Ender: s.runner.ender, Stop: s.stop.thread, Kill: s.stop.kill,
+		Fanout: s.feeds.fanout, Feed: s.feeds.streaming, Frames: s.feeds.frames, Briefing: s.feeds.briefing, Windowing: s.feeds.windowing,
+		Handoff: s.feeds.handoff, Hook: s.ingest.hook, Termwait: s.termwait,
+		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
 		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.runner, Switching: s.switching.provider,
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
 		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
 		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
-		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot, Records: s.records,
+		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot.threads, Records: s.records,
 	}
 }
 
@@ -166,11 +164,11 @@ func SpawnInput(
 }
 
 func NewNoticeFailer(a *Agent) noticeFailer {
-	return noticeFailer{locks: a.stages.live.locks, ingest: a.stages.ingest.ingest}
+	return noticeFailer{locks: a.stages.live.locks, ingest: a.stages.ingest.watching}
 }
 
 func NewOffLockEnder(a *Agent) offLockEnder {
-	return offLockEnder{ender: a.stages.runner.ender, background: a.stages.live.background}
+	return offLockEnder{ender: a.stages.runner.ending, background: a.stages.live.background}
 }
 
 func NewRunnerLookup(
@@ -240,11 +238,11 @@ func NewPromptAttached(a *Agent) promptAttached {
 }
 
 func NewPromptDisplacer(a *Agent) promptDisplacer {
-	return promptDisplacer{ender: a.stages.runner.ender}
+	return promptDisplacer{ender: a.stages.runner.displacing}
 }
 
 func NewPromptEndings(a *Agent) promptEndings {
-	return promptEndings{ender: a.stages.runner.ender}
+	return promptEndings{ender: a.stages.runner.ending}
 }
 
 func NewPromptHomes(home string) promptHomes {
@@ -324,7 +322,7 @@ func NewThreadTitles(a *Agent) threadTitles {
 }
 
 func NewTurnRetirer(a *Agent) turnRetirer {
-	return turnRetirer{ingest: a.stages.ingest.ingest}
+	return turnRetirer{ingest: a.stages.ingest.exiting}
 }
 
 func NewTurnTraits(d *descriptor.Descriptor) turnTraits {

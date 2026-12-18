@@ -8,12 +8,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/draft"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 )
 
 func TestRowDraftsDropRecordedLetsGoOfWhatTheStateHolds(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: "hel"})
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m2", Text: "going"})
 	state := ledger.State{}
@@ -34,7 +33,7 @@ func TestRowDraftsDropRecordedLetsGoOfWhatTheStateHolds(t *testing.T) {
 }
 
 func TestRowDraftsFinishedToolOutputLeavesTheSnapshot(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "tool-1", Kind: delta.KindToolOutput, Text: "$ ls"})
 	state := ledger.State{}
 	require.Len(t, drafts.Snapshot(draftfix.TestChat, state), 1)

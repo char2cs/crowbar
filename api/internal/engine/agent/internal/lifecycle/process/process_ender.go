@@ -13,56 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Ender interface {
-	EndProcesses(
-		ctx context.Context,
-		runner model.Runner,
-	) (
-		ptyExits bool,
-		err error,
-	)
-	Quit(
-		ctx context.Context,
-		runner model.Runner,
-		cause string,
-	) error
-
-	Retire(
-		ctx context.Context,
-		runner model.Runner,
-		cause string,
-	) (
-		exited <-chan struct{},
-		err error,
-	)
-	EndMarked(
-		ctx context.Context,
-		runner model.Runner,
-	) error
-
-	MarkOutgoingEnding(
-		threadID string,
-	)
-	QuitOutgoingCLI(
-		ctx context.Context,
-		threadID string,
-	) error
-
-	MarkEnding(
-		runner model.Runner,
-		cause string,
-	) (
-		exited <-chan struct{},
-		ok bool,
-	)
-	ClaimEnd(
-		runnerID string,
-	) (
-		claim thread.LiveClaim[live.RunnerExit],
-		ok bool,
-	)
-}
-
 type ender struct {
 	terminal port.Terminal
 	attached *thread.LiveAttached[*spawn.AliasDescriptor]
@@ -77,8 +27,13 @@ func NewEnder(
 	conns *live.RunnerConns,
 	live *live.RunnerLive,
 	exits live.RunnerExits,
-) Ender {
-	return &ender{terminal: terminal, attached: attached, conns: conns, live: live, exits: exits}
+) (
+	Ending,
+	Displacing,
+	Closing,
+) {
+	impl := &ender{terminal: terminal, attached: attached, conns: conns, live: live, exits: exits}
+	return impl, impl, impl
 }
 
 func (e *ender) EndProcesses(

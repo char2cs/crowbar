@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/hub"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
@@ -19,63 +20,13 @@ const (
 	replayPage       = 512
 )
 
-type Feed interface {
-	Subscribe(
-		ctx context.Context,
-		threadID string,
-		since int64,
-		windowBytes int64,
-	) (
-		<-chan frame.Frame,
-		error,
-	)
-	Appended(
-		threadID string,
-		rows []ledger.Row,
-	)
-	Delta(
-		threadID string,
-		delta ledger.FeedDelta,
-	)
-	Announce(
-		announcement state.Announcement,
-	)
-	Gone(
-		threadID string,
-	)
-	Blob(
-		ctx context.Context,
-		threadID string,
-		ref string,
-	) (
-		[]byte,
-		error,
-	)
-	Rows(
-		ctx context.Context,
-		threadID string,
-		before int64,
-		bytes int64,
-	) (
-		page frame.RowsPage,
-		err error,
-	)
-	Row(
-		ctx context.Context,
-		threadID string,
-		seq int64,
-	) (
-		ledger.Row,
-		error,
-	)
-}
-
 type feed struct {
 	threads port.ThreadPresence
 	ledger  frame.FeedLedger
 	blobs   Blobs
 	drafts  Drafts
-	hub     hub.FeedHub
+	opening hub.Opening
+	pushing hub.Pushing
 }
 
 func NewFeed(
@@ -83,14 +34,21 @@ func NewFeed(
 	ledger frame.FeedLedger,
 	blobs Blobs,
 	drafts Drafts,
-) Feed {
-	return &feed{
+) (
+	feedrole.Streaming,
+	feedrole.Reading,
+	feedrole.Publishing,
+) {
+	opening, pushing := hub.NewFeedHub(feedCapacity)
+	impl := &feed{
 		threads: threads,
 		ledger:  ledger,
 		blobs:   blobs,
 		drafts:  drafts,
-		hub:     hub.NewFeedHub(feedCapacity),
+		opening: opening,
+		pushing: pushing,
 	}
+	return impl, impl, impl
 }
 
 func (f *feed) Subscribe(
@@ -105,7 +63,7 @@ func (f *feed) Subscribe(
 	if err := f.known(ctx, "feed", threadID); err != nil {
 		return nil, err
 	}
-	return f.hub.Open(ctx, threadID, since, func(emit func(frame.Frame) bool) error {
+	return f.opening.Open(ctx, threadID, since, func(emit func(frame.Frame) bool) error {
 		return f.attach(ctx, threadID, since, windowBytes, emit)
 	}), nil
 }
@@ -114,14 +72,14 @@ func (f *feed) Appended(
 	threadID string,
 	rows []ledger.Row,
 ) {
-	f.hub.Rows(threadID, rows)
+	f.pushing.Rows(threadID, rows)
 }
 
 func (f *feed) Delta(
 	threadID string,
 	delta ledger.FeedDelta,
 ) {
-	f.hub.Delta(threadID, delta)
+	f.pushing.Delta(threadID, delta)
 }
 
 func (f *feed) Announce(
@@ -130,13 +88,13 @@ func (f *feed) Announce(
 	if announcement.Deleted {
 		return
 	}
-	f.hub.Live(announcement.Thread.Record.ID, announcement.Thread)
+	f.pushing.Live(announcement.Thread.Record.ID, announcement.Thread)
 }
 
 func (f *feed) Gone(
 	threadID string,
 ) {
-	f.hub.Deleted(threadID)
+	f.opening.Deleted(threadID)
 }
 
 func (f *feed) known(

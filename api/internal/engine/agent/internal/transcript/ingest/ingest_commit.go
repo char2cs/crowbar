@@ -104,19 +104,19 @@ func (r *ingest) settle(
 		r.publishLive(chatID, runnerID, *fx.Live)
 	}
 	if len(done.Rows) > 0 {
-		r.drafts.DropRecorded(chatID, runnerID, done.After)
+		r.retiring.DropRecorded(chatID, runnerID, done.After)
 	}
 	if fx.Title != "" {
 		r.rename(ctx, chatID, fx.Title)
 	}
 	if fx.Ended != "" {
-		r.drafts.Forget(chatID, runnerID, fx.Ended)
+		r.retiring.Forget(chatID, runnerID, fx.Ended)
 	}
 	if fx.Bound != "" {
 		r.drain(ctx, chatID, fx.Bound)
 	}
 	if !conversation.StartingSubagent(done.After) {
-		r.settleUnclaimed(ctx, chatID, r.unbound.Release(chatID))
+		r.settleUnclaimed(ctx, chatID, r.releasing.Release(chatID))
 	}
 	if fx.Unbound != "" {
 		slog.WarnContext(ctx, "transcript: ingest hook: an ask's input names none of its tool's open calls",
@@ -153,7 +153,7 @@ func (r *ingest) prepare(
 	src.EndsAtAction = agent.Turns.AnswerEndsAtAction()
 	src.OpensTurn = agent.Turns.OpensTurn(ev.Kind)
 	if stop.EndsText(ev.Kind) && src.EndsAtAction {
-		src.Live.Answers = r.drafts.Unrecorded(chatID, runner.ID, "", delta.KindAnswer)
+		src.Live.Answers = r.observing.Unrecorded(chatID, runner.ID, "", delta.KindAnswer)
 	}
 	switch ev.Kind {
 	case model.HookUserPrompt:

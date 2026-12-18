@@ -4,11 +4,11 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
 )
 
 type turnRetirer struct {
-	ingest ingest.Ingest
+	ingest ingestrole.Exiting
 }
 
 func (t turnRetirer) Retire(

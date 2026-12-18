@@ -12,5 +12,5 @@ func (f feedDrafts) Snapshot(
 	threadID string,
 	st ledger.State,
 ) []ledger.FeedDelta {
-	return f.root.ingest.ingest.Snapshot(threadID, st)
+	return f.root.ingest.watching.Snapshot(threadID, st)
 }

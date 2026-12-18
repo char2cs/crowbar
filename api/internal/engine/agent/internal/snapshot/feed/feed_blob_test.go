@@ -60,7 +60,7 @@ func TestFeedBlobReadsARefOfAKnownThread(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			feed := feed.NewFeed(
+			_, feed, _ := feed.NewFeed(
 				&feedfix.FakeThreads{StubbedPresent: map[string]bool{"t1": true}},
 				&feedfix.FakeLedger{},
 				feedfix.FakeBlobs{Data: map[string][]byte{ref: []byte(`{"command":"ls"}`)}},
@@ -77,7 +77,7 @@ func TestFeedBlobReadsARefOfAKnownThread(t *testing.T) {
 
 func TestFeedBlobStoreFailureIsWrapped(t *testing.T) {
 	boom := errors.New("disk gone")
-	feed := feed.NewFeed(
+	_, feed, _ := feed.NewFeed(
 		&feedfix.FakeThreads{StubbedPresent: map[string]bool{"t1": true}},
 		&feedfix.FakeLedger{},
 		failingBlobs{Err: boom},

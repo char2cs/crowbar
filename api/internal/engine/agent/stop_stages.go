@@ -30,8 +30,8 @@ func newStopStages(
 		ports.Terminal,
 		root.terminal.bracketedPaste,
 	)
-	runner := halt.NewStopRunner(ports.Ledger, root.ingest.ingest, moves, root.runner.ender, live.background)
-	end := halt.NewStopEnd(live.parks, live.locks, live.phases, live.table, stale, runner, root.runner.ender)
+	runner := halt.NewStopRunner(ports.Ledger, root.ingest.watching, moves, root.runner.ending, live.background)
+	end := halt.NewStopEnd(live.parks, live.locks, live.phases, live.table, stale, runner, root.runner.ending)
 	return stopStages{
 		interrupter: interrupter,
 		moves:       moves,

@@ -261,7 +261,7 @@ func (r *ingest) FailTurnOnNotice(
 	if len(rows) == 0 {
 		return
 	}
-	r.drafts.Forget(chatID, runner.ID, "")
+	r.retiring.Forget(chatID, runner.ID, "")
 	slog.InfoContext(ctx, "transcript: a terminal notice ended the turn",
 		"chat_id", chatID, "runner_id", runner.ID, "notice", notice.Kind)
 }

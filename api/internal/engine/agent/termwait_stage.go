@@ -14,6 +14,6 @@ func newTermwait(
 		Screens:   ports.TerminalScreen,
 		Providers: providerScreens{descriptors: root.lookup},
 		Publish:   snapshotTouch{root: root}.Publish,
-		OnNotice:  noticeFailer{locks: root.live.locks, ingest: root.ingest.ingest}.FailTurn,
+		OnNotice:  noticeFailer{locks: root.live.locks, ingest: root.ingest.watching}.FailTurn,
 	})
 }

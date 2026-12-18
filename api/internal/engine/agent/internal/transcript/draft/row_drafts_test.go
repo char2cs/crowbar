@@ -8,12 +8,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/draft"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 )
 
 func wholeOf(
-	drafts draft.RowDrafts,
+	drafts draftfix.Drafts,
 	delta delta.RowDraftDelta,
 ) string {
 	for _, text := range drafts.Unrecorded(draftfix.TestChat, draftfix.TestRunner, delta.TurnID, delta.Kind) {
@@ -25,7 +24,7 @@ func wholeOf(
 }
 
 func observed(
-	drafts draft.RowDrafts,
+	drafts draftfix.Drafts,
 	delta delta.RowDraftDelta,
 ) string {
 	drafts.Observe(draftfix.TestChat, draftfix.TestRunner, delta)
@@ -33,7 +32,7 @@ func observed(
 }
 
 func framed(
-	drafts draft.RowDrafts,
+	drafts draftfix.Drafts,
 	runnerID string,
 	delta delta.RowDraftDelta,
 ) *ledger.FeedDelta {
@@ -76,13 +75,13 @@ func TestRowDraftsAnswerStreams(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, lastWhole(draft.NewRowDrafts(), tc.steps))
+			assert.Equal(t, tc.want, lastWhole(draftfix.NewDrafts(), tc.steps))
 		})
 	}
 }
 
 func TestRowDraftsOtherStreamsAppendAndReplace(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	assert.Equal(t, "hm", observed(drafts, thought(0, "hm")))
 	assert.Equal(t, "hmm", observed(drafts, thought(0, "m")))
 	assert.Equal(t, "hmm\n\nso", observed(drafts, thought(1, "so")), "its blocks are paragraphs")
@@ -94,7 +93,7 @@ func TestRowDraftsOtherStreamsAppendAndReplace(t *testing.T) {
 }
 
 func TestRowDraftsUnrecordedIsWhatNoRowHolds(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "b", Text: "second"})
 	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "a", Text: "first"})
 	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "n", Numbered: true, Text: "a row"})
@@ -115,7 +114,7 @@ func TestRowDraftsUnrecordedIsWhatNoRowHolds(t *testing.T) {
 }
 
 func TestRowDraftsForgetDropsWhatEnded(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "a", Text: "one"})
 	drafts.Observe(draftfix.TestChat, "run-1", delta.RowDraftDelta{TurnID: "T2", ID: "b", Text: "two"})
 	drafts.Observe("chat-2", "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "c", Text: "elsewhere"})
@@ -134,7 +133,7 @@ func TestRowDraftsForgetDropsWhatEnded(t *testing.T) {
 }
 
 func TestRowDraftsEachDeltaCarriesOnlyTheNewSuffix(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	var got []ledger.FeedDelta
 	for _, text := range []string{"a", "b", "c"} {
 		frame := framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: text})
@@ -162,7 +161,7 @@ func TestRowDraftsEachDeltaCarriesOnlyTheNewSuffix(t *testing.T) {
 }
 
 func TestRowDraftsRewriteThatDoesNotExtendIsAReplace(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	diff := func(text string) *ledger.FeedDelta {
 		return framed(drafts, "run-1", delta.RowDraftDelta{
 			TurnID: "T1", ID: "T1", Kind: delta.KindDiff, Replace: true, Text: text,
@@ -180,7 +179,7 @@ func TestRowDraftsRewriteThatDoesNotExtendIsAReplace(t *testing.T) {
 }
 
 func TestRowDraftsSnapshotHasOneReplacePerLiveStream(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: "one"})
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "m1", Text: " more"})
 	framed(drafts, "run-1", delta.RowDraftDelta{TurnID: "T1", ID: "tool-1", Kind: delta.KindToolOutput, Text: "$ ls"})
@@ -197,7 +196,7 @@ func TestRowDraftsSnapshotHasOneReplacePerLiveStream(t *testing.T) {
 }
 
 func lastWhole(
-	drafts draft.RowDrafts,
+	drafts draftfix.Drafts,
 	steps []delta.RowDraftDelta,
 ) (
 	whole string,

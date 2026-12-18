@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 )
 
@@ -184,12 +185,18 @@ func NewFeed(
 	rows []ledger.Row,
 	drafts ...ledger.FeedDelta,
 ) (
-	feedValue feed.Feed,
+	feedValue Fed,
 	led *FakeLedger,
 	threads *FakeThreads,
 ) {
 	led = &FakeLedger{Rows: rows}
 	threads = &FakeThreads{StubbedPresent: map[string]bool{"t1": true}}
-	feedValue = feed.NewFeed(threads, led, FakeBlobs{}, FakeDrafts{deltas: drafts})
-	return feedValue, led, threads
+	streaming, reading, publishing := feed.NewFeed(threads, led, FakeBlobs{}, FakeDrafts{deltas: drafts})
+	return Fed{Streaming: streaming, Reading: reading, Publishing: publishing}, led, threads
+}
+
+type Fed struct {
+	feedrole.Streaming
+	feedrole.Reading
+	feedrole.Publishing
 }

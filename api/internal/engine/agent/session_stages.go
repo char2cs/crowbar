@@ -15,7 +15,7 @@ func newSessionStages(
 ) sessionStages {
 	live := root.live
 	touch := snapshotTouch{root: root}
-	ender := offLockEnder{ender: root.runner.ender, background: live.background}
+	ender := offLockEnder{ender: root.runner.ending, background: live.background}
 	giveUp := sessionmove.NewGiveUp(ports.Ledger, live.table, ender, touch)
 	claim := sessionmove.NewClaim(ports.Ledger, ports.LedgerOwners, giveUp)
 	return sessionStages{

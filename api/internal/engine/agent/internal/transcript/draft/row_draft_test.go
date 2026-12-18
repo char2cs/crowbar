@@ -11,14 +11,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/draft"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 )
 
 const toolOutputWindow = 64 << 10
 
 func TestRowDraftALongToolOutputKeepsATailWindow(t *testing.T) {
-	drafts := draft.NewRowDrafts()
+	drafts := draftfix.NewDrafts()
 	line := strings.Repeat("é", 511) + "\n"
 	got := ""
 	for i := range 3 * toolOutputWindow / len(line) {
@@ -53,13 +52,13 @@ func benchmarkToolOutput(
 ) {
 	b.Helper()
 	for range b.N {
-		observeToolOutput(draft.NewRowDrafts(), line, deltas)
+		observeToolOutput(draftfix.NewDrafts(), line, deltas)
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N*deltas), "ns/delta")
 }
 
 func observeToolOutput(
-	drafts draft.RowDrafts,
+	drafts draftfix.Drafts,
 	line string,
 	deltas int,
 ) {

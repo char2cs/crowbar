@@ -173,6 +173,7 @@ func (r *recordingAnnouncer) count() int {
 
 type owner struct {
 	threads store.Threads
+	changes store.Changes
 	records *fakeRecords
 	views   *fakeViews
 	runtime *fakeRuntime
@@ -193,7 +194,7 @@ func newOwner(
 	for _, record := range records {
 		o.records.records[record.ID] = record
 	}
-	o.threads = store.NewThreads(1000, o.records, o.views, runstate.Runtime{
+	o.threads, o.changes = store.NewThreads(1000, o.records, o.views, runstate.Runtime{
 		Phases: o.runtime, Waits: o.runtime, Runners: o.runtime, Terminals: o.runtime,
 	}, o.rec)
 	return o
@@ -299,7 +300,7 @@ func TestThreadsGetManyFailsOnAStoreError(t *testing.T) {
 
 func TestThreadsGetDeletedThreadIsNotFound(t *testing.T) {
 	o := newOwner(thread.Record{ID: "t1"})
-	o.threads.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Forgotten: true})
+	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Forgotten: true})
 
 	_, err := o.threads.Get(t.Context(), "t1")
 

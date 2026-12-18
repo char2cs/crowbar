@@ -10,32 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 )
 
-type FeedHub interface {
-	Open(
-		ctx context.Context,
-		threadID string,
-		since int64,
-		attach func(emit func(frame.Frame) bool) error,
-	) (
-		out <-chan frame.Frame,
-	)
-	Rows(
-		threadID string,
-		rows []ledger.Row,
-	)
-	Delta(
-		threadID string,
-		delta ledger.FeedDelta,
-	)
-	Live(
-		threadID string,
-		live state.Thread,
-	)
-	Deleted(
-		threadID string,
-	)
-}
-
 type feedHub struct {
 	capacity int
 	mu       sync.Mutex
@@ -44,8 +18,12 @@ type feedHub struct {
 
 func NewFeedHub(
 	capacity int,
-) FeedHub {
-	return &feedHub{capacity: capacity, byThread: map[string]map[*feedSub]struct{}{}}
+) (
+	Opening,
+	Pushing,
+) {
+	impl := &feedHub{capacity: capacity, byThread: map[string]map[*feedSub]struct{}{}}
+	return impl, impl
 }
 
 func RowFrame(

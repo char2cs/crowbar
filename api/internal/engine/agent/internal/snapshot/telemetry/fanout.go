@@ -13,15 +13,6 @@ type Fanout interface {
 	Unsubscribe(
 		events <-chan FanoutEvent,
 	)
-	Publish(
-		threadID string,
-		report thread.AliasModelTelemetry,
-		revision int64,
-	)
-	Retract(
-		threadID string,
-		revision int64,
-	)
 }
 
 type fanout struct {
@@ -32,8 +23,12 @@ type fanout struct {
 
 func NewFanout(
 	capacity int,
-) Fanout {
-	return &fanout{capacity: capacity, subs: map[<-chan FanoutEvent]chan FanoutEvent{}}
+) (
+	Fanout,
+	Publisher,
+) {
+	impl := &fanout{capacity: capacity, subs: map[<-chan FanoutEvent]chan FanoutEvent{}}
+	return impl, impl
 }
 
 func (f *fanout) Subscribe() (

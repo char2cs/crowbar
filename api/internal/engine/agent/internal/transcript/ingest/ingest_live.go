@@ -19,9 +19,9 @@ func (r *ingest) unrecorded(
 	runnerID string,
 ) row.Unrecorded {
 	return row.Unrecorded{
-		Answers:   r.drafts.Unrecorded(chatID, runnerID, "", delta.KindAnswer),
-		Reasoning: r.drafts.Unrecorded(chatID, runnerID, "", delta.KindReasoning),
-		Diff:      r.drafts.Unrecorded(chatID, runnerID, "", delta.KindDiff),
+		Answers:   r.observing.Unrecorded(chatID, runnerID, "", delta.KindAnswer),
+		Reasoning: r.observing.Unrecorded(chatID, runnerID, "", delta.KindReasoning),
+		Diff:      r.observing.Unrecorded(chatID, runnerID, "", delta.KindDiff),
 	}
 }
 
@@ -30,7 +30,7 @@ func (r *ingest) publishLive(
 	runnerID string,
 	delta delta.RowDraftDelta,
 ) {
-	if frame := r.drafts.Observe(chatID, runnerID, delta); frame != nil {
+	if frame := r.observing.Observe(chatID, runnerID, delta); frame != nil {
 		r.deps.Frames.FeedDelta(chatID, *frame)
 	}
 }
@@ -39,7 +39,7 @@ func (r *ingest) Snapshot(
 	chatID string,
 	st ledger.State,
 ) []ledger.FeedDelta {
-	return r.drafts.Snapshot(chatID, st)
+	return r.observing.Snapshot(chatID, st)
 }
 
 func (r *ingest) ExitRows(
@@ -50,14 +50,14 @@ func (r *ingest) ExitRows(
 	[]ledger.Row,
 	error,
 ) {
-	return stop.Salvage(st, r.drafts.Unrecorded(chatID, runnerID, "", delta.KindAnswer))
+	return stop.Salvage(st, r.observing.Unrecorded(chatID, runnerID, "", delta.KindAnswer))
 }
 
 func (r *ingest) LiveDiff(
 	chatID string,
 	runnerID string,
 ) string {
-	return stop.LastText(r.drafts.Unrecorded(chatID, runnerID, "", delta.KindDiff), "")
+	return stop.LastText(r.observing.Unrecorded(chatID, runnerID, "", delta.KindDiff), "")
 }
 
 func (r *ingest) Retire(
@@ -65,8 +65,8 @@ func (r *ingest) Retire(
 	chatID string,
 	runnerID string,
 ) {
-	r.drafts.Forget(chatID, runnerID, "")
-	r.settleUnclaimed(ctx, chatID, r.unbound.ReleaseRunner(chatID, runnerID))
+	r.retiring.Forget(chatID, runnerID, "")
+	r.settleUnclaimed(ctx, chatID, r.releasing.ReleaseRunner(chatID, runnerID))
 }
 
 func (r *ingest) RecordTelemetry(

@@ -14,46 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Assembler interface {
-	AssembleFresh(
-		ctx context.Context,
-		threadID string,
-	) (
-		string,
-		error,
-	)
-	AssembleResumed(
-		ctx context.Context,
-		threadID string,
-		leftAt time.Time,
-	) (
-		string,
-		error,
-	)
-	Whole(
-		ctx context.Context,
-		threadID string,
-	) (
-		string,
-		error,
-	)
-	Since(
-		ctx context.Context,
-		threadID string,
-		leftAt time.Time,
-	) (
-		string,
-		error,
-	)
-	Turns(
-		ctx context.Context,
-		threadID string,
-	) (
-		[]model.LedgerTurn,
-		error,
-	)
-}
-
 type assembler struct {
 	threads       port.ThreadPresence
 	turnSource    TurnReader
@@ -68,14 +28,18 @@ func NewAssembler(
 	states LedgerStates,
 	freshWrapper string,
 	resumeWrapper string,
-) Assembler {
-	return &assembler{
+) (
+	Briefing,
+	Windowing,
+) {
+	impl := &assembler{
 		threads:       threads,
 		turnSource:    turns,
 		states:        states,
 		freshWrapper:  freshWrapper,
 		resumeWrapper: resumeWrapper,
 	}
+	return impl, impl
 }
 
 func (a *assembler) AssembleFresh(

@@ -48,7 +48,7 @@ func (r *ingest) holdFrame(
 	chatID string,
 	frame held.Frame,
 ) {
-	if evicted, full := r.unbound.Hold(chatID, frame); full {
+	if evicted, full := r.holding.Hold(chatID, frame); full {
 		r.unclaimed(ctx, chatID, []held.Frame{evicted})
 	}
 }
@@ -58,7 +58,7 @@ func (r *ingest) drain(
 	chatID string,
 	scope string,
 ) {
-	for _, frame := range r.unbound.Claim(chatID, scope) {
+	for _, frame := range r.holding.Claim(chatID, scope) {
 		_, _, err := r.Dispatch(ctx, frame.Runner, frame.Agent, frame.Ev, frame.Raw, frame.Channel)
 		if err != nil {
 			slog.WarnContext(ctx, "transcript: a held frame of a bound subagent",

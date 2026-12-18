@@ -14,7 +14,7 @@ func (s snapshotTouch) Touch(
 	ctx context.Context,
 	threadID string,
 ) {
-	s.root.snapshot.Touch(ctx, threadID)
+	s.root.snapshot.changes.Touch(ctx, threadID)
 }
 
 func (s snapshotTouch) Publish(

@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 )
@@ -12,12 +13,15 @@ import (
 const feedCapacity = 1024
 
 type feedStages struct {
-	telemetry     telemetry.Telemetry
-	fanout        telemetry.Fanout
-	feed          feed.Feed
-	frames        feed.Frames
-	conversations conversation.Assembler
-	handoff       handoff.Handoff
+	telemetry  telemetry.Telemetry
+	fanout     telemetry.Fanout
+	streaming  feedrole.Streaming
+	reading    feedrole.Reading
+	publishing feedrole.Publishing
+	frames     feed.Frames
+	briefing   conversation.Briefing
+	windowing  conversation.Windowing
+	handoff    handoff.Handoff
 }
 
 func newFeedStages(
@@ -26,14 +30,14 @@ func newFeedStages(
 	root *stages,
 	presence threadLookup,
 ) feedStages {
-	fanout := telemetry.NewFanout(feedCapacity)
-	feedValue := feed.NewFeed(
+	fanout, publisher := telemetry.NewFanout(feedCapacity)
+	streaming, reading, publishing := feed.NewFeed(
 		presence,
 		feedLedger{ledger: ports.Ledger, reader: ports.LedgerReader, window: ports.LedgerWindow},
 		ports.Blobs,
 		feedDrafts{root: root},
 	)
-	conversations := conversation.NewAssembler(
+	briefing, windowing := conversation.NewAssembler(
 		presence,
 		root.transcript.turns,
 		ports.Ledger,
@@ -41,11 +45,14 @@ func newFeedStages(
 		ports.HandoffTexts.ResumeWrapper(),
 	)
 	return feedStages{
-		telemetry:     telemetry.NewTelemetry(ctx, ports.ChatTelemetry),
-		fanout:        fanout,
-		feed:          feedValue,
-		frames:        feed.NewFrames(feedValue, fanout, ports.Now),
-		conversations: conversations,
-		handoff:       handoff.NewHandoff(conversations, ports.PlacementTree, ports.HandoffTexts.Lineage()),
+		telemetry:  telemetry.NewTelemetry(ctx, ports.ChatTelemetry),
+		fanout:     fanout,
+		streaming:  streaming,
+		reading:    reading,
+		publishing: publishing,
+		frames:     feed.NewFrames(publishing, publisher, ports.Now),
+		briefing:   briefing,
+		windowing:  windowing,
+		handoff:    handoff.NewHandoff(briefing, ports.PlacementTree, ports.HandoffTexts.Lineage()),
 	}
 }

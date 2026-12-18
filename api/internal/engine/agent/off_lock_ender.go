@@ -10,7 +10,7 @@ import (
 )
 
 type offLockEnder struct {
-	ender      process.Ender
+	ender      process.Ending
 	background *thread.LiveBackground
 }
 

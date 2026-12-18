@@ -10,14 +10,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 )
 
-var _ telemetry.Publisher = (telemetry.Fanout)(nil)
-
 func TestFanoutDeliversInOrderToEverySubscriber(t *testing.T) {
-	fan := telemetry.NewFanout(8)
+	fan, publisher := telemetry.NewFanout(8)
 	first, second := fan.Subscribe(), fan.Subscribe()
 
-	fan.Publish("t1", telemetryfix.Report(), 7)
-	fan.Retract("t1", 9)
+	publisher.Publish("t1", telemetryfix.Report(), 7)
+	publisher.Retract("t1", 9)
 
 	for _, events := range []<-chan telemetry.FanoutEvent{first, second} {
 		published := <-events
@@ -34,12 +32,12 @@ func TestFanoutDeliversInOrderToEverySubscriber(t *testing.T) {
 }
 
 func TestFanoutUnsubscribeClosesAndStopsDelivery(t *testing.T) {
-	fan := telemetry.NewFanout(8)
+	fan, publisher := telemetry.NewFanout(8)
 	gone, kept := fan.Subscribe(), fan.Subscribe()
 
 	fan.Unsubscribe(gone)
 	fan.Unsubscribe(gone)
-	fan.Retract("t1", 1)
+	publisher.Retract("t1", 1)
 
 	_, open := <-gone
 	assert.False(t, open)
@@ -47,14 +45,14 @@ func TestFanoutUnsubscribeClosesAndStopsDelivery(t *testing.T) {
 }
 
 func TestFanoutDropsASubscriberThatFallsBehindTheCapacity(t *testing.T) {
-	fan := telemetry.NewFanout(2)
+	fan, publisher := telemetry.NewFanout(2)
 	slow, fast := fan.Subscribe(), fan.Subscribe()
 
-	fan.Retract("t1", 1)
-	fan.Retract("t1", 1)
+	publisher.Retract("t1", 1)
+	publisher.Retract("t1", 1)
 	<-fast
 	<-fast
-	fan.Retract("t1", 1)
+	publisher.Retract("t1", 1)
 
 	_, open := <-slow
 	assert.True(t, open)

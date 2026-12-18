@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
 )
 
 type Runs struct {
@@ -25,7 +25,7 @@ type Runs struct {
 	switching  swaplaunch.SwitchProvider
 	compact    compact.Thread
 	unviewed   unviewed.End
-	ingest     ingest.Ingest
+	ingest     ingestrole.Committing
 }
 
 func newRuns(
@@ -42,7 +42,7 @@ func newRuns(
 		switching:  stage.switching.provider,
 		compact:    stage.compact.compact,
 		unviewed:   stage.unviewed,
-		ingest:     stage.ingest.ingest,
+		ingest:     stage.ingest.committing,
 	}
 }
 

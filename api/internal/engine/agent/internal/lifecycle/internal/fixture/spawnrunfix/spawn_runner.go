@@ -151,7 +151,7 @@ func (h *spawnHarness) Wire(
 		apiserve.NewSession(h.Conns, losses), pump, apiservefix.FakePlan{}, divider,
 	)
 	teardown := abandon.NewSpawnTeardown(h.Terminal, h.Conns)
-	ender := process.NewEnder(h.Terminal, thread.NewLiveAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
+	_, _, ender := process.NewEnder(h.Terminal, thread.NewLiveAttached[*spawn.AliasDescriptor](), h.Conns, h.Live, h.Exits)
 	h.Prepare = prepare.NewSpawnPrepare(
 		prepare.NewSpawnChecks(h.Providers, preparefix.FakeThreadContexts{}, h.Records, h.Store),
 		render.NewSpawnSite(h.home, h.Dirs, renderfix.FakePaths{}), descriptors, h.Store, fakeSigils{}, fakeAttachments{}, abandonValue,

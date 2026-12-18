@@ -21,8 +21,15 @@ func newEnder(
 	term *processfix.FakeTerminal,
 	live *live.RunnerLive,
 	exits *processfix.FakeExits,
-) process.Ender {
-	return process.NewEnder(term, thread.NewLiveAttached[*spawn.AliasDescriptor](), connfix.NewConns(), live, exits)
+) enderRoles {
+	ending, displacing, closing := process.NewEnder(term, thread.NewLiveAttached[*spawn.AliasDescriptor](), connfix.NewConns(), live, exits)
+	return enderRoles{Ending: ending, Displacing: displacing, Closing: closing}
+}
+
+type enderRoles struct {
+	process.Ending
+	process.Displacing
+	process.Closing
 }
 
 func TestProcessEnderEndProcesses(t *testing.T) {

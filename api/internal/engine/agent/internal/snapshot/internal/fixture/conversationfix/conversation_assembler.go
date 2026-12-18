@@ -86,8 +86,35 @@ func Assembler(
 	threads *feedfix.FakeThreads,
 	turns FakeTurns,
 	states FakeStates,
-) conversation.Assembler {
-	return conversation.NewAssembler(threads, turns, states, freshWrapper, resumeWrapper)
+) Assembled {
+	briefing, windowing := conversation.NewAssembler(threads, turns, states, freshWrapper, resumeWrapper)
+	return Assembled{Briefing: briefing, windowing: windowing}
+}
+
+type Assembled struct {
+	conversation.Briefing
+	windowing conversation.Windowing
+}
+
+func (a Assembled) Whole(
+	ctx context.Context,
+	threadID string,
+) (
+	string,
+	error,
+) {
+	return a.windowing.Whole(ctx, threadID)
+}
+
+func (a Assembled) Since(
+	ctx context.Context,
+	threadID string,
+	leftAt time.Time,
+) (
+	string,
+	error,
+) {
+	return a.windowing.Since(ctx, threadID, leftAt)
 }
 
 func KnownThread() *feedfix.FakeThreads {
@@ -96,7 +123,7 @@ func KnownThread() *feedfix.FakeThreads {
 
 type AssembleFunc func(
 	context.Context,
-	conversation.Assembler,
+	Assembled,
 	time.Time,
 ) (
 	string,
@@ -105,7 +132,7 @@ type AssembleFunc func(
 
 func Fresh(
 	ctx context.Context,
-	a conversation.Assembler,
+	a Assembled,
 	_ time.Time,
 ) (
 	string,
@@ -116,7 +143,7 @@ func Fresh(
 
 func Resumed(
 	ctx context.Context,
-	a conversation.Assembler,
+	a Assembled,
 	leftAt time.Time,
 ) (
 	string,

@@ -25,7 +25,7 @@ func newMoveStages(
 		live.holds,
 		ports.Ledger,
 		live.table,
-		root.runner.ender,
+		root.runner.closing,
 		movePrepares(movePrepare),
 		dueValue,
 		root.thread,

@@ -1,142 +1,50 @@
 package ingest
 
 import (
-	"context"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/commit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/draft"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/held"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
 )
 
-type Ingest interface {
-	ForgetChat(
-		chatID string,
-	)
-	ArmManualCompaction(
-		chatID string,
-	)
-	Commit(
-		ctx context.Context,
-		chatID string,
-		runnerID string,
-		ev model.CanonicalEvent,
-		src row.Source,
-		refs payload.Refs,
-	) (
-		row.Effects,
-		error,
-	)
-	Dispatch(
-		ctx context.Context,
-		runner model.Runner,
-		agent port.HookAgent,
-		ev model.CanonicalEvent,
-		raw []byte,
-		channel model.Channel,
-	) (
-		reply []byte,
-		ask string,
-		err error,
-	)
-	Mark(
-		ctx context.Context,
-		runner model.Runner,
-		row ledger.Row,
-	) error
-
-	MatchTerminalNotice(
-		ctx context.Context,
-		providerID string,
-		screen string,
-	) (
-		model.TerminalNotice,
-		bool,
-	)
-	MatchTerminalPrompt(
-		ctx context.Context,
-		providerID string,
-		screen string,
-	) (
-		model.TerminalPrompt,
-		bool,
-	)
-	FailTurnOnNotice(
-		ctx context.Context,
-		runner model.Runner,
-		notice model.TerminalNotice,
-	)
-	Snapshot(
-		chatID string,
-		st ledger.State,
-	) []ledger.FeedDelta
-
-	ExitRows(
-		st ledger.State,
-		chatID string,
-		runnerID string,
-	) (
-		[]ledger.Row,
-		error,
-	)
-	LiveDiff(
-		chatID string,
-		runnerID string,
-	) string
-
-	Retire(
-		ctx context.Context,
-		chatID string,
-		runnerID string,
-	)
-	RecordTelemetry(
-		ctx context.Context,
-		runner model.Runner,
-		agent port.HookAgent,
-		raw []byte,
-		channel model.Channel,
-	) error
-
-	ForgetTelemetry(
-		ctx context.Context,
-		chatID string,
-	)
-	Telemetry(
-		chatID string,
-	) (
-		model.Telemetry,
-		bool,
-	)
-}
-
 type ingest struct {
-	deps    Deps
-	drafts  draft.RowDrafts
-	manual  commit.IngestManual
-	unbound held.Held
+	deps      Deps
+	observing draft.Observing
+	retiring  draft.Retiring
+	manual    commit.IngestManual
+	holding   held.Holding
+	releasing held.Releasing
 }
 
 func NewIngest(
 	deps Deps,
-) Ingest {
-	return &ingest{
-		deps:    deps,
-		drafts:  draft.NewRowDrafts(),
-		manual:  commit.NewIngestManual(),
-		unbound: held.NewHeld(),
+) (
+	hookdep.IngestTurns,
+	ingestrole.Exiting,
+	ingestrole.Watching,
+	ingestrole.Committing,
+	ingestrole.Probing,
+) {
+	observing, retiring := draft.NewRowDrafts()
+	holding, releasing := held.NewHeld()
+	impl := &ingest{
+		deps:      deps,
+		observing: observing,
+		retiring:  retiring,
+		manual:    commit.NewIngestManual(),
+		holding:   holding,
+		releasing: releasing,
 	}
+	return impl, impl, impl, impl, impl
 }
 
 func (r *ingest) ForgetChat(
 	chatID string,
 ) {
-	r.drafts.ForgetChat(chatID)
+	r.retiring.ForgetChat(chatID)
 	r.manual.Consume(chatID)
-	r.unbound.Release(chatID)
+	r.releasing.Release(chatID)
 }
 
 func (r *ingest) ArmManualCompaction(

@@ -8,36 +8,17 @@ import (
 
 const heldPerChat = 256
 
-type Held interface {
-	Hold(
-		chatID string,
-		frame Frame,
-	) (
-		evicted Frame,
-		full bool,
-	)
-	Claim(
-		chatID string,
-		scope string,
-	) []Frame
-
-	ReleaseRunner(
-		chatID string,
-		runnerID string,
-	) []Frame
-
-	Release(
-		chatID string,
-	) []Frame
-}
-
 type held struct {
 	mu     sync.Mutex
 	byChat map[string][]Frame
 }
 
-func NewHeld() Held {
-	return &held{byChat: map[string][]Frame{}}
+func NewHeld() (
+	Holding,
+	Releasing,
+) {
+	impl := &held{byChat: map[string][]Frame{}}
+	return impl, impl
 }
 
 func (h *held) Hold(

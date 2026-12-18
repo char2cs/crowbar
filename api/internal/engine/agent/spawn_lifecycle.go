@@ -104,6 +104,6 @@ func newSpawnLifecycle(
 		prepare,
 		assemble,
 		spawnrun.NewSpawnLauncher(ports.Ledger, plan, fork, recorder, abandonValue, injections),
-		spawnrun.NewSpawnFailure(ports.Ledger, live.table, root.runner.ender, root.runner.losses, touch),
+		spawnrun.NewSpawnFailure(ports.Ledger, live.table, root.runner.closing, root.runner.losses, touch),
 	)}
 }

@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -21,8 +21,8 @@ import (
 )
 
 type ledgerSubscriber struct {
-	threads  store.Threads
-	feed     feed.Feed
+	threads  store.Changes
+	feed     feedrole.Publishing
 	unviewed unviewed.End
 	moves    due.Watch
 	running  *thread.LiveRunning
@@ -36,8 +36,8 @@ func newLedgerSubscriber(
 	db *sql.DB,
 ) ledgerSubscriber {
 	return ledgerSubscriber{
-		threads:  stage.snapshot,
-		feed:     stage.feeds.feed,
+		threads:  stage.snapshot.changes,
+		feed:     stage.feeds.publishing,
 		unviewed: stage.unviewed,
 		moves:    stage.moves.watch,
 		running:  stage.live.running,

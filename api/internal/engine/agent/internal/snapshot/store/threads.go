@@ -29,21 +29,6 @@ type Threads interface {
 		threads []state.Thread,
 		err error,
 	)
-	Changed(
-		ctx context.Context,
-		change state.ThreadChange,
-	)
-	Touch(
-		ctx context.Context,
-		threadID string,
-	)
-	ApplyLedger(
-		ctx context.Context,
-		threadID string,
-		change state.LedgerChange,
-	) (
-		flipped BusyFlip,
-	)
 }
 
 type threads struct {
@@ -64,8 +49,11 @@ func NewThreads(
 	views runstate.Views,
 	runtime runstate.Runtime,
 	announcer Announcer,
-) Threads {
-	return &threads{
+) (
+	Threads,
+	Changes,
+) {
+	impl := &threads{
 		base:      base,
 		states:    map[string]*state.ThreadState{},
 		deleted:   map[string]struct{}{},
@@ -74,6 +62,7 @@ func NewThreads(
 		runtime:   runtime,
 		announcer: announcer,
 	}
+	return impl, impl
 }
 
 func (t *threads) Get(

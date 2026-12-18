@@ -12,7 +12,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/deadletterfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/draftfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
@@ -541,7 +543,7 @@ func (f FakeScreens) MatchTerminalNotice(
 }
 
 type IngestFixture struct {
-	Ingest            ingest.Ingest
+	Ingest            Ingested
 	Ledger            *chatLedger
 	Agent             *scriptedAgent
 	Runner            model.Runner
@@ -589,12 +591,21 @@ func NewIngestFixture(
 }
 
 func (f *IngestFixture) Build() {
-	f.Ingest = ingest.NewIngest(ingest.Deps{
+	turns, exiting, watching, committing, probing := ingest.NewIngest(ingest.Deps{
 		Threads: f.Threads, Dirs: f.Dirs, Ledger: f.Ledger, DeadLetters: f.Ledger,
 		Payloads: payload.NewPayloads(f.Blobs), Naming: f.Naming, Telemetry: f.RecordedTelemetry,
 		Answers: f.Answers, Titles: f.Titles, Frames: f.Frames, Sigils: plainSigils{}, Refs: f.Refs,
 		Prefixes: f.Prefixes, Turns: f.Turns, Surface: f.Surface, Screens: f.Screens,
 	})
+	f.Ingest = Ingested{IngestTurns: turns, Exiting: exiting, Watching: watching, Committing: committing, Probing: probing}
+}
+
+type Ingested struct {
+	hookdep.IngestTurns
+	ingestrole.Exiting
+	ingestrole.Watching
+	ingestrole.Committing
+	ingestrole.Probing
 }
 
 func (f *IngestFixture) Dispatch(

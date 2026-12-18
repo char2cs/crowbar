@@ -8,8 +8,8 @@ import (
 func newSnapshot(
 	ports Ports,
 	root *stages,
-) store.Threads {
-	return store.NewThreads(
+) snapshotStages {
+	threads, changes := store.NewThreads(
 		ports.Now().UnixMicro(),
 		root.records,
 		ports.LedgerReader,
@@ -19,6 +19,12 @@ func newSnapshot(
 			Runners:   root.live.table,
 			Terminals: root.live.attached,
 		},
-		root.feeds.feed,
+		root.feeds.publishing,
 	)
+	return snapshotStages{threads: threads, changes: changes}
+}
+
+type snapshotStages struct {
+	threads store.Threads
+	changes store.Changes
 }

@@ -24,8 +24,8 @@ func newSwitchStages(
 		root.lookup,
 		ports.Ledger,
 		gate,
-		swaplaunch.NewSwitchHandoff(root.feeds.conversations),
-		swap.NewSwitchDisplace(live.table, orphans, root.runner.ender),
+		swaplaunch.NewSwitchHandoff(root.feeds.windowing),
+		swap.NewSwitchDisplace(live.table, orphans, root.runner.displacing),
 		root.spawnRunner.runner,
 	)
 	return switchStages{

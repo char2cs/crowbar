@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -43,7 +42,7 @@ type stages struct {
 	moves        moveStages
 	unviewed     unviewed.End
 	prompt       promptStages
-	snapshot     store.Threads
+	snapshot     snapshotStages
 }
 
 func newStages(
