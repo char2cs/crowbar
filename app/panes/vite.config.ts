@@ -33,7 +33,7 @@ export default defineConfig({
     },
     globals: true,
     setupFiles: ['./src/__tests__/setup.ts'],
-    css: { include: [/\/styles\/selection\.css$/] },
+    css: { include: [/\/styles\/text\/selection\.css$/] },
     env: { VITE_API_URL: '' },
     alias: [
       {

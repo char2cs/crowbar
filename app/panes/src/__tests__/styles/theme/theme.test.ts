@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { cssColorToHex } from '@/lib/ui/css-color'
 import { SYNTAX_TOKEN_KEYS } from '@/features/editor/theme/syntax-token-key'
 
-const themeCss = await readFile(join(import.meta.dirname, '../../styles/theme.css'), 'utf8')
+const themeCss = await readFile(join(import.meta.dirname, '../../../styles/theme/theme.css'), 'utf8')
 
 const AA = 4.5
 const LIGHT_BACKGROUND = '#ffffff'

@@ -1,4 +1,4 @@
-import '@/styles/selection.css'
+import '@/styles/text/selection.css'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'

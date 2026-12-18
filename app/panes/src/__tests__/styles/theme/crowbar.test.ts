@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const readStyle = (name: string) =>
-  readFile(join(import.meta.dirname, '../../styles', name), 'utf8')
+  readFile(join(import.meta.dirname, '../../../styles/theme', name), 'utf8')
 
 const crowbarCss = await readStyle('crowbar.css')
 const themeCss = await readStyle('theme.css')

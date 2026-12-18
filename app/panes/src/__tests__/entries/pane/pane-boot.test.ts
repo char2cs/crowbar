@@ -1,4 +1,4 @@
-import '@/styles/selection.css'
+import '@/styles/text/selection.css'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaneChannel } from '@/sdk/pane/pane-channel'
 import { getOwningChatId } from '@/lib/workspace/scope/workspace-scope'
