@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const config = JSON.parse(readFileSync(join(here, 'icons.json'), 'utf8'))
 const defs = join(here, '../../../panes/node_modules/@phosphor-icons/react/dist/defs')
-const sources = join(here, '../../ios/Sources')
+const sources = join(here, '../../ios/Sources/Icon')
 const swiftNames = { At: 'atSign', X: 'xMark' }
 const groups = [['First', 0, 20], ['Second', 20, 28], ['Third', 28, Infinity]]
 const wrapWidth = 93

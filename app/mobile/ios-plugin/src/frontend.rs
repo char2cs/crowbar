@@ -1,4 +1,6 @@
-use crate::frontend_asset::FrontendAsset;
+mod asset;
+
+pub(crate) use asset::FrontendAsset;
 use std::ffi::{CStr, CString};
 use tauri::Url;
 

@@ -3,11 +3,14 @@
     reason = "the C ABI Swift calls into is the plugin's one unsafe boundary"
 )]
 
-use crate::asset_reply::AssetReply;
-use crate::font::font;
 use crate::frontend::Frontend;
+use asset_reply::AssetReply;
+use font::font;
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::ptr::{null, null_mut};
+
+mod asset_reply;
+mod font;
 
 #[no_mangle]
 pub(crate) unsafe extern "C" fn crowbar_chrome_dev_url(frontend: *const c_void) -> *const c_char {
@@ -76,7 +79,7 @@ pub(crate) unsafe extern "C" fn crowbar_chrome_font(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::frontend_asset::FrontendAsset;
+    use crate::frontend::FrontendAsset;
     use tauri::Url;
 
     fn fixture_asset(path: &str) -> Option<FrontendAsset> {

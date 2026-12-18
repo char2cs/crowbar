@@ -3,10 +3,13 @@ use std::sync::Arc;
 use tauri::webview::{PageLoadEvent, PageLoadPayload};
 use tauri::{Builder, Manager, Runtime, Webview};
 
-use crate::host_tokens::{KeyringTokenStore, TokenStore};
-use crate::hosts::HostRegistry;
-use crate::ws_bridge::WsBridgeManager;
-use crate::{api_proxy, host_commands, host_tokens, plugins, ws_bridge};
+use crate::host::registry::HostRegistry;
+use crate::host::token::{KeyringTokenStore, TokenStore};
+use crate::host::{command, token};
+use crate::net::api_proxy;
+use crate::net::ws_bridge::{self, WsBridgeManager};
+
+mod plugins;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -29,11 +32,11 @@ fn assemble<R: Runtime>() -> Builder<R> {
             ws_bridge::ws_open,
             ws_bridge::ws_send,
             ws_bridge::ws_close,
-            host_tokens::forget_host_token,
+            token::forget_host_token,
             api_proxy::pairing::pair_remote_host,
             api_proxy::probe::probe_remote_fingerprint,
-            host_commands::register_remote_host,
-            host_commands::unregister_remote_host,
+            command::register_remote_host,
+            command::unregister_remote_host,
         ])
 }
 
