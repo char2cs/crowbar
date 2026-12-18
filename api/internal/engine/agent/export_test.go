@@ -13,7 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/running"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -41,7 +48,7 @@ type Stages struct {
 	Desk           *prompt.AnswerDesk
 	Sigils         *prompt.SigilMarks
 	Injections     *prompt.Injections
-	Thread         *thread.Thread
+	Thread         *threadthread.Thread
 	Capabilities   *lifecycle.CapabilitiesContext
 	Telemetry      *snapshot.Telemetry
 	Fanout         *snapshot.Fanout
@@ -73,19 +80,19 @@ type Stages struct {
 	WaitAnswer     *prompt.TermwaitAnswer
 	WaitCommands   *prompt.TermwaitCommands
 	Snapshot       *snapshot.Threads
-	Records        *thread.RecordStore
+	Records        *store.Store
 }
 
 type Live struct {
 	Table      *lifecycle.RunnerLive
 	Conns      *lifecycle.RunnerConns
-	Surfaces   *thread.LiveSurfaces
-	Attached   *thread.LiveAttached[*spawn.AliasDescriptor]
-	Locks      *thread.LiveLocks
-	Holds      *thread.LiveHolds
-	Phases     *thread.LivePhases
-	Background *thread.LiveBackground
-	Running    *thread.LiveRunning
+	Surfaces   *surface.Surfaces
+	Attached   *threadattached.Attached[*spawn.AliasDescriptor]
+	Locks      *hold.Locks
+	Holds      *hold.Holds
+	Phases     *phase.Phases
+	Background *threadbackground.Background
+	Running    *running.Running
 }
 
 func StagesOf(

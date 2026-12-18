@@ -10,13 +10,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 var _ prompt.Agents = (*prompt.Targets)(nil)
 
 type recordsStub struct {
-	record thread.Record
+	record threadrecord.Record
 	err    error
 }
 
@@ -24,7 +24,7 @@ func (r recordsStub) Get(
 	context.Context,
 	string,
 ) (
-	thread.Record,
+	threadrecord.Record,
 	error,
 ) {
 	return r.record, r.err
@@ -58,7 +58,7 @@ func TestTargets_Resolve(t *testing.T) {
 	}{
 		{
 			name:     "the thread's directory and the provider's descriptor",
-			records:  recordsStub{record: thread.Record{Cwd: "/work/a"}},
+			records:  recordsStub{record: threadrecord.Record{Cwd: "/work/a"}},
 			provider: "claude",
 			want:     prompt.Target{Descriptor: claude, Cwd: "/work/a"},
 		},

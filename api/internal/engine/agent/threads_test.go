@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
 )
 
 var (
@@ -442,7 +442,7 @@ func (w world) liveTerminalRunner(
 	if attached == "" {
 		return
 	}
-	live.Attached.Set("r1", thread.LiveAttachedView[*spawn.AliasDescriptor]{TerminalSessionID: attached})
+	live.Attached.Set("r1", threadattached.AttachedView[*spawn.AliasDescriptor]{TerminalSessionID: attached})
 }
 
 func TestThreadsSetSurface_WithoutALiveRunnerAnswersNoSession(t *testing.T) {

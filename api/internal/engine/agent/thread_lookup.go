@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type threadLookup struct {
-	records *thread.RecordStore
+	records *store.Store
 }
 
 func (t threadLookup) Present(

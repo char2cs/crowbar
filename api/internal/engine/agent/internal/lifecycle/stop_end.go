@@ -5,13 +5,14 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 )
 
 type StopEnd struct {
-	parks  *thread.LiveParks
-	locks  *thread.LiveLocks
-	phases *thread.LivePhases
+	parks  *hold.Parks
+	locks  *hold.Locks
+	phases *phase.Phases
 	live   *RunnerLive
 	stale  *StopStale
 	runner *StopRunner
@@ -19,9 +20,9 @@ type StopEnd struct {
 }
 
 func NewStopEnd(
-	parks *thread.LiveParks,
-	locks *thread.LiveLocks,
-	phases *thread.LivePhases,
+	parks *hold.Parks,
+	locks *hold.Locks,
+	phases *phase.Phases,
 	live *RunnerLive,
 	stale *StopStale,
 	runner *StopRunner,
@@ -36,7 +37,7 @@ func (e *StopEnd) End(
 	interrupts StopInterrupts,
 ) error {
 	defer e.parks.Preempt(threadID)()
-	defer e.phases.Enter(ctx, threadID, thread.PhaseStopping)()
+	defer e.phases.Enter(ctx, threadID, phase.PhaseStopping)()
 	for {
 		done, err := e.step(ctx, threadID, interrupts)
 		if done || err != nil {

@@ -1,12 +1,14 @@
 package snapshot
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+)
 
 type Runners interface {
 	ByThread(
 		threadID string,
 	) (
-		thread.AliasModelRunner,
+		session.Runner,
 		bool,
 	)
 }

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type fakeHookURL struct{}
@@ -67,7 +67,7 @@ func TestSpawnRenderRender(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			tc.in.Record = thread.Record{ID: "t1", SpaceID: "sp"}
+			tc.in.Record = record.Record{ID: "t1", SpaceID: "sp"}
 			tc.in.WorkDir = t.TempDir()
 			tctx, inject := lifecycle.NewSpawnRender(cfg, fakeTokens{}, fakePaths{}, fakeHookURL{}, fakePromptTexts{}).Render(tc.in)
 			require.Equal(t, tc.wantInject, inject)

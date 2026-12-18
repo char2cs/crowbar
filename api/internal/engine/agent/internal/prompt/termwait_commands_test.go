@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -58,7 +58,7 @@ func (tc settleCase) check(
 		RequestID: requestA, Text: tc.text, Origin: ledger.OriginCrowbar,
 		Delivery: ledger.DeliveryRestart, RunnerID: tc.runnerID,
 	})
-	live := thread.NewLiveTable[struct{}]()
+	live := table.NewTable[struct{}]()
 	if !tc.noRunner {
 		require.NoError(t, live.Add(w.runner(termSession)))
 	}

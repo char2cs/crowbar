@@ -5,9 +5,8 @@ import (
 	"errors"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func (p *Prompt) fail(
@@ -46,7 +45,7 @@ func failureReason(
 	switch {
 	case errors.Is(cause, ErrSessionLost):
 		return transcript.LedgerReasonSessionLost
-	case errors.Is(cause, thread.ErrStopped):
+	case errors.Is(cause, fault.ErrStopped):
 		return transcript.LedgerReasonStopped
 	}
 	return transcript.LedgerReasonDeliveryFailed

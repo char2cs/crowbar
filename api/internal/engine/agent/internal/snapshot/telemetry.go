@@ -6,13 +6,13 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Telemetry struct {
 	mu      sync.RWMutex
-	reports map[string]thread.AliasModelTelemetry
+	reports map[string]telemetry.Telemetry
 	persist Persistence
 }
 
@@ -22,14 +22,14 @@ func NewTelemetry(
 ) (
 	t *Telemetry,
 ) {
-	t = &Telemetry{reports: map[string]thread.AliasModelTelemetry{}, persist: persist}
+	t = &Telemetry{reports: map[string]telemetry.Telemetry{}, persist: persist}
 	rows, err := persist.FindAll(ctx)
 	if err != nil {
 		slog.ErrorContext(ctx, "snapshot: telemetry hydrate", "err", err)
 		return t
 	}
 	for _, row := range rows {
-		var report thread.AliasModelTelemetry
+		var report telemetry.Telemetry
 		if err := json.Unmarshal([]byte(row.ReportJSON), &report); err != nil {
 			slog.ErrorContext(ctx, "snapshot: telemetry decode", "thread_id", row.ChatID, "err", err)
 			continue
@@ -42,7 +42,7 @@ func NewTelemetry(
 func (t *Telemetry) Set(
 	ctx context.Context,
 	threadID string,
-	report thread.AliasModelTelemetry,
+	report telemetry.Telemetry,
 ) {
 	t.mu.Lock()
 	t.reports[threadID] = report
@@ -61,7 +61,7 @@ func (t *Telemetry) Set(
 func (t *Telemetry) Get(
 	threadID string,
 ) (
-	thread.AliasModelTelemetry,
+	telemetry.Telemetry,
 	bool,
 ) {
 	t.mu.RLock()

@@ -4,20 +4,21 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 )
 
 type SwitchProvider struct {
-	holds    *thread.LiveHolds
-	phases   *thread.LivePhases
+	holds    *threadhold.Holds
+	phases   *phase.Phases
 	live     *RunnerLive
 	surfaces SwitchSurface
 	locked   ResumeProviderSwitcher
 }
 
 func NewSwitchProvider(
-	holds *thread.LiveHolds,
-	phases *thread.LivePhases,
+	holds *threadhold.Holds,
+	phases *phase.Phases,
 	live *RunnerLive,
 	surfaces SwitchSurface,
 	locked ResumeProviderSwitcher,

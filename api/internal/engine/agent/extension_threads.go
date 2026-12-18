@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -177,7 +177,7 @@ func (e *ExtensionThreads) Delete(
 
 func (e *ExtensionThreads) info(
 	ctx context.Context,
-	record thread.Record,
+	record threadrecord.Record,
 ) (
 	folder.ThreadInfo,
 	error,

@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 )
 
 func TestSendReplaysAPriorPromptWithTheSameRequestIDAndSendsNothing(t *testing.T) {
@@ -74,5 +74,5 @@ func TestSendReplayOfALaunchingCarrierNeedsItsLiveRunner(t *testing.T) {
 
 	_, err := w.prompt.Send(t.Context(), threadID, "hello", requestA)
 
-	require.ErrorIs(t, err, thread.ErrNoLiveRunner)
+	require.ErrorIs(t, err, fault.ErrNoLiveRunner)
 }

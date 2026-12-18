@@ -19,7 +19,11 @@ import (
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 const (
@@ -96,21 +100,21 @@ func (l *memLedger) appendLocked(
 
 type records struct {
 	mu   sync.Mutex
-	rows map[string]thread.Record
+	rows map[string]threadrecord.Record
 }
 
 func (r *records) Get(
 	_ context.Context,
 	id string,
 ) (
-	thread.Record,
+	threadrecord.Record,
 	error,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	record, ok := r.rows[id]
 	if !ok {
-		return thread.Record{}, thread.ErrDeleted
+		return threadrecord.Record{}, fault.ErrDeleted
 	}
 	return record, nil
 }
@@ -415,7 +419,7 @@ func (s sweep) Forget(
 }
 
 type spawner struct {
-	live    *thread.LiveTable[struct{}]
+	live    *table.Table[struct{}]
 	api     *api
 	viaAPI  bool
 	inputs  []prompt.SpawnInput
@@ -448,7 +452,7 @@ func (s *spawner) Spawn(
 }
 
 type displacer struct {
-	live    *thread.LiveTable[struct{}]
+	live    *table.Table[struct{}]
 	keep    bool
 	marked  []string
 	quitted []string
@@ -517,7 +521,7 @@ type world struct {
 	prompt     *prompt.Prompt
 	ledger     *memLedger
 	records    *records
-	live       *thread.LiveTable[struct{}]
+	live       *table.Table[struct{}]
 	api        *api
 	term       *terminalFake
 	screens    *screens
@@ -552,11 +556,11 @@ func newWorld(
 	w *world,
 ) {
 	t.Helper()
-	live := thread.NewLiveTable[struct{}]()
-	parks := thread.NewLiveParks()
+	live := table.NewTable[struct{}]()
+	parks := hold.NewParks()
 	w = &world{
 		ledger:     &memLedger{states: map[string]ledger.State{}},
-		records:    &records{rows: map[string]thread.Record{threadID: {ID: threadID, ProviderID: provider}}},
+		records:    &records{rows: map[string]threadrecord.Record{threadID: {ID: threadID, ProviderID: provider}}},
 		live:       live,
 		api:        &api{connected: map[string]bool{}},
 		term:       &terminalFake{},
@@ -584,7 +588,7 @@ func newWorld(
 	}))
 	live.MarkStarted(runnerOne)
 	w.prompt = prompt.New(prompt.Deps{
-		Holds:        thread.NewLiveHolds(thread.NewLiveLocks(), parks),
+		Holds:        hold.NewHolds(hold.NewLocks(), parks),
 		Parks:        parks,
 		Ledger:       w.ledger,
 		Sweep:        sweep{threads: []string{threadID}},
@@ -611,7 +615,7 @@ func newWorld(
 		Handoffs:     w.handoffs,
 		Selections:   w.records,
 		Providers:    w.providers,
-		Phases:       thread.NewLivePhases(snapshots{}),
+		Phases:       phase.NewPhases(snapshots{}),
 		Replacements: live,
 		Interrupts:   w.interrupts,
 		Endings:      w.endings,

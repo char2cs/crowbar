@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -66,7 +66,7 @@ func (c *SpawnChecks) Run(
 }
 
 func movedPick(
-	record thread.Record,
+	record threadrecord.Record,
 	providerID string,
 	staged *modelselection.Selection,
 	st transcript.AliasLedgerState,

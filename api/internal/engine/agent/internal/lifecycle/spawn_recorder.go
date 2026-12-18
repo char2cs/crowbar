@@ -12,7 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/edit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -25,7 +26,7 @@ type SpawnRecorder struct {
 	divider   *RunnerDivider
 	wake      SpawnTerminalWake
 	selection SpawnCarriedSelection
-	touch     thread.LiveSnapshots
+	touch     phase.Snapshots
 	teardown  *SpawnTeardown
 	exits     RunnerExits
 }
@@ -38,7 +39,7 @@ func NewSpawnRecorder(
 	divider *RunnerDivider,
 	wake SpawnTerminalWake,
 	selection SpawnCarriedSelection,
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 	teardown *SpawnTeardown,
 	exits RunnerExits,
 ) *SpawnRecorder {
@@ -111,7 +112,7 @@ func (r *SpawnRecorder) recordProvider(
 	if providerID == "" {
 		return
 	}
-	_, err := r.records.Apply(ctx, thread.RecordSetProvider{ThreadID: threadID, ProviderID: providerID})
+	_, err := r.records.Apply(ctx, edit.SetProvider{ThreadID: threadID, ProviderID: providerID})
 	if errors.Is(err, asynxModels.ErrValidation) {
 		return
 	}

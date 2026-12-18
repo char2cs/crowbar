@@ -8,10 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func (p *Prompt) sendTyped(
@@ -136,7 +135,7 @@ func (p *Prompt) typeFailure(
 	ctx context.Context,
 	err error,
 ) error {
-	if stopped := p.deps.Parks.Err(ctx, err); errors.Is(stopped, thread.ErrStopped) {
+	if stopped := p.deps.Parks.Err(ctx, err); errors.Is(stopped, fault.ErrStopped) {
 		return stopped
 	}
 	if errors.Is(err, port.ErrTerminalSessionNotFound) {

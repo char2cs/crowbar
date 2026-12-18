@@ -12,7 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -315,10 +316,10 @@ func TestFeedAnnounceDeliversTheThreadsLiveStateToItsSubscribers(t *testing.T) {
 	other, err := feed.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
 	<-other
-	live := snapshot.Thread{Record: thread.Record{ID: "t1"}, Phase: thread.PhaseLive, Version: 3}
+	live := snapshot.Thread{Record: record.Record{ID: "t1"}, Phase: phase.PhaseLive, Version: 3}
 
 	feed.Announce(snapshot.Announcement{Thread: live})
-	feed.Announce(snapshot.Announcement{Thread: snapshot.Thread{Record: thread.Record{ID: "t1"}}, Deleted: true})
+	feed.Announce(snapshot.Announcement{Thread: snapshot.Thread{Record: record.Record{ID: "t1"}}, Deleted: true})
 
 	assert.Equal(t, snapshot.Frame{Type: snapshot.FrameLive, Live: &live}, <-out)
 	assert.Equal(t, snapshot.Frame{Type: snapshot.FrameLive, Live: &live}, <-other)

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -13,12 +13,12 @@ const replacedMoveReason = "replaced by a newer move"
 
 type MoveRequest struct {
 	store port.Ledger
-	touch thread.LiveSnapshots
+	touch phase.Snapshots
 }
 
 func NewMoveRequest(
 	store port.Ledger,
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 ) *MoveRequest {
 	return &MoveRequest{store: store, touch: touch}
 }

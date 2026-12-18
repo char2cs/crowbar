@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -26,7 +27,7 @@ func NewSwitchGate(
 
 func (g *SwitchGate) Clear(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold *threadhold.Hold,
 	threadID string,
 ) (
 	retry bool,
@@ -43,7 +44,7 @@ func (g *SwitchGate) Clear(
 		return false, fmt.Errorf("lifecycle: switch provider: %w", err)
 	}
 	if st.Busy() {
-		return false, thread.ErrBusy
+		return false, fault.ErrBusy
 	}
 	return g.pending.WaitOut(ctx, hold, threadID)
 }

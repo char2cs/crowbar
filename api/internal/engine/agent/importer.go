@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/create"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/importer"
 )
 
 type Importer struct {
-	thread *thread.Thread
+	thread *threadthread.Thread
 }
 
 func newImporter(
@@ -21,7 +23,7 @@ func (i *Importer) Put(
 	ctx context.Context,
 	imported ImportedThread,
 ) error {
-	spec := thread.ImportSpec{
+	spec := importer.Spec{
 		ID:                      imported.ID.String(),
 		SpaceID:                 imported.Space,
 		Folder:                  imported.Placement.Folder,
@@ -48,7 +50,7 @@ func (i *Importer) MintOwner(
 	ctx context.Context,
 	owner ImportedOwner,
 ) error {
-	spec := thread.CreateSpec{ID: owner.ID.String(), SpaceID: owner.Space, Folder: owner.Folder}
+	spec := create.Spec{ID: owner.ID.String(), SpaceID: owner.Space, Folder: owner.Folder}
 	if _, err := i.thread.Mint(ctx, spec); err != nil {
 		return fmt.Errorf("agent: import: mint owner %s: %w", owner.ID, err)
 	}

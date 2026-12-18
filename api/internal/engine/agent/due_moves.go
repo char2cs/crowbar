@@ -6,13 +6,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type DueMoves struct {
 	ledger  port.Ledger
-	records *thread.RecordStore
+	records *store.Store
 }
 
 func newDueMoves(

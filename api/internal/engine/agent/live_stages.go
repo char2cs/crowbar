@@ -4,37 +4,44 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/conn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	threadrunning "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/running"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
+	threadtable "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 type liveStages struct {
 	table      *lifecycle.RunnerLive
 	conns      *lifecycle.RunnerConns
-	attached   *thread.LiveAttached[*spawn.AliasDescriptor]
-	surfaces   *thread.LiveSurfaces
-	locks      *thread.LiveLocks
-	parks      *thread.LiveParks
-	holds      *thread.LiveHolds
-	phases     *thread.LivePhases
-	background *thread.LiveBackground
-	running    *thread.LiveRunning
+	attached   *threadattached.Attached[*spawn.AliasDescriptor]
+	surfaces   *surface.Surfaces
+	locks      *hold.Locks
+	parks      *hold.Parks
+	holds      *hold.Holds
+	phases     *phase.Phases
+	background *threadbackground.Background
+	running    *threadrunning.Running
 }
 
 func newLiveStages(
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 ) liveStages {
-	locks := thread.NewLiveLocks()
-	parks := thread.NewLiveParks()
+	locks := hold.NewLocks()
+	parks := hold.NewParks()
 	return liveStages{
-		table:      thread.NewLiveTable[lifecycle.RunnerExit](),
-		conns:      thread.NewLiveConns[*protocol.APIConn, *spawn.AliasDescriptor](),
-		attached:   thread.NewLiveAttached[*spawn.AliasDescriptor](),
-		surfaces:   thread.NewLiveSurfaces(),
+		table:      threadtable.NewTable[lifecycle.RunnerExit](),
+		conns:      conn.NewConns[*protocol.APIConn, *spawn.AliasDescriptor](),
+		attached:   threadattached.NewAttached[*spawn.AliasDescriptor](),
+		surfaces:   surface.NewSurfaces(),
 		locks:      locks,
 		parks:      parks,
-		holds:      thread.NewLiveHolds(locks, parks),
-		phases:     thread.NewLivePhases(touch),
-		background: thread.NewLiveBackground(),
-		running:    thread.NewLiveRunning(),
+		holds:      hold.NewHolds(locks, parks),
+		phases:     phase.NewPhases(touch),
+		background: threadbackground.NewBackground(),
+		running:    threadrunning.NewRunning(),
 	}
 }

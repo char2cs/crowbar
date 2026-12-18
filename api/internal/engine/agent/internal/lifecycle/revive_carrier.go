@@ -4,13 +4,14 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type ReviveCarrier[D any] interface {
 	Plan(
 		ctx context.Context,
-		record thread.Record,
+		record threadrecord.Record,
 		providerID string,
 	) (
 		D,
@@ -18,8 +19,8 @@ type ReviveCarrier[D any] interface {
 	)
 	Launch(
 		ctx context.Context,
-		hold *thread.LiveHold,
-		record thread.Record,
+		hold *threadhold.Hold,
+		record threadrecord.Record,
 		delivery D,
 		request ReviveRequest,
 	) (

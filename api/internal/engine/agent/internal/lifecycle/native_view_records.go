@@ -3,7 +3,7 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type NativeViewRecords interface {
@@ -11,7 +11,7 @@ type NativeViewRecords interface {
 		ctx context.Context,
 		id string,
 	) (
-		thread.Record,
+		record.Record,
 		error,
 	)
 }

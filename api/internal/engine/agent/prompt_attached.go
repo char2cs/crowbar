@@ -2,11 +2,11 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
 )
 
 type promptAttached struct {
-	attached *thread.LiveAttached[*spawn.AliasDescriptor]
+	attached *threadattached.Attached[*spawn.AliasDescriptor]
 }
 
 func (p promptAttached) Attached(

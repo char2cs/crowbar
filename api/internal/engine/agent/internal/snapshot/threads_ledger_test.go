@@ -8,12 +8,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func TestThreadsApplyLedgerBumpsTheVersionOnlyWhenFactsChange(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", ProviderID: "p1"})
+	o := newOwner(record.Record{ID: "t1", ProviderID: "p1"})
 	before, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	facts := snapshot.FactsOf(boundTo(t, [2]string{"p1", "S1"}))
@@ -30,7 +30,7 @@ func TestThreadsApplyLedgerBumpsTheVersionOnlyWhenFactsChange(t *testing.T) {
 }
 
 func TestThreadsApplyLedgerAnnouncesBusyFlipsAndMovedTurns(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", SpaceID: "s1"})
+	o := newOwner(record.Record{ID: "t1", SpaceID: "s1"})
 	_, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
 	tests := []struct {
@@ -53,7 +53,7 @@ func TestThreadsApplyLedgerAnnouncesBusyFlipsAndMovedTurns(t *testing.T) {
 }
 
 func TestThreadsApplyLedgerAnnouncesTheDifferenceFactsOfAThreadMakesVisible(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(record.Record{ID: "t1"})
 	st := transcript.AliasLedgerState{ChatID: "t1"}
 
 	appended(t, &st, ledger.KindRunnerStarted, ledger.RunnerStarted{RunnerID: "r1", Provider: "claude"})
@@ -67,7 +67,7 @@ func TestThreadsApplyLedgerAnnouncesTheDifferenceFactsOfAThreadMakesVisible(t *t
 }
 
 func TestThreadsApplyLedgerOnADeletedThreadIsIgnored(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(record.Record{ID: "t1"})
 	o.threads.Changed(t.Context(), snapshot.ThreadChange{ThreadID: "t1", Forgotten: true})
 	announced := o.rec.count()
 
@@ -77,7 +77,7 @@ func TestThreadsApplyLedgerOnADeletedThreadIsIgnored(t *testing.T) {
 }
 
 func TestThreadsGetNeverReplacesPublishedFactsWithAnOlderRead(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", ProviderID: "p1"})
+	o := newOwner(record.Record{ID: "t1", ProviderID: "p1"})
 	stale := boundTo(t, [2]string{"p1", "S1"})
 	published := snapshot.FactsOf(boundTo(t, [2]string{"p1", "S1"}, [2]string{"p1", "S2"}))
 	o.views.states["t1"] = stale

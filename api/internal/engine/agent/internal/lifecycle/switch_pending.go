@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -23,7 +23,7 @@ func NewSwitchPending(
 
 func (p *SwitchPending) WaitOut(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold *threadhold.Hold,
 	threadID string,
 ) (
 	waited bool,

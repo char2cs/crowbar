@@ -14,8 +14,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	threadsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -25,7 +28,7 @@ func testTime() time.Time { return time.Unix(testEpoch, 0).UTC() }
 
 type fakeRecords struct {
 	mu      sync.Mutex
-	records map[string]thread.Record
+	records map[string]threadrecord.Record
 	gets    int
 	err     error
 }
@@ -34,18 +37,18 @@ func (f *fakeRecords) Get(
 	_ context.Context,
 	threadID string,
 ) (
-	thread.Record,
+	threadrecord.Record,
 	error,
 ) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.gets++
 	if f.err != nil {
-		return thread.Record{}, f.err
+		return threadrecord.Record{}, f.err
 	}
 	record, ok := f.records[threadID]
 	if !ok {
-		return thread.Record{}, thread.ErrNotFound
+		return threadrecord.Record{}, fault.ErrNotFound
 	}
 	return record, nil
 }
@@ -81,23 +84,23 @@ func (f *fakeViews) View(
 
 type fakeRuntime struct {
 	mu       sync.Mutex
-	phases   map[string]thread.LivePhase
-	live     map[string]thread.AliasModelRunner
+	phases   map[string]phase.Phase
+	live     map[string]threadsession.Runner
 	sessions map[string]string
 	waits    map[string]transcript.AliasAgentTerminalWait
 }
 
 func newFakeRuntime() *fakeRuntime {
 	return &fakeRuntime{
-		phases:   map[string]thread.LivePhase{},
-		live:     map[string]thread.AliasModelRunner{},
+		phases:   map[string]phase.Phase{},
+		live:     map[string]threadsession.Runner{},
 		sessions: map[string]string{},
 		waits:    map[string]transcript.AliasAgentTerminalWait{},
 	}
 }
 
 func (r *fakeRuntime) place(
-	runner thread.AliasModelRunner,
+	runner threadsession.Runner,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -106,7 +109,7 @@ func (r *fakeRuntime) place(
 
 func (r *fakeRuntime) Of(
 	threadID string,
-) thread.LivePhase {
+) phase.Phase {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.phases[threadID]
@@ -123,7 +126,7 @@ func (r *fakeRuntime) TerminalWait(
 func (r *fakeRuntime) ByThread(
 	threadID string,
 ) (
-	thread.AliasModelRunner,
+	threadsession.Runner,
 	bool,
 ) {
 	r.mu.Lock()
@@ -182,12 +185,12 @@ type owner struct {
 }
 
 func newOwner(
-	records ...thread.Record,
+	records ...threadrecord.Record,
 ) (
 	o owner,
 ) {
 	o = owner{
-		records: &fakeRecords{records: map[string]thread.Record{}},
+		records: &fakeRecords{records: map[string]threadrecord.Record{}},
 		views:   &fakeViews{states: map[string]transcript.AliasLedgerState{}, errs: map[string]error{}},
 		runtime: newFakeRuntime(),
 		rec:     &recordingAnnouncer{},
@@ -218,16 +221,16 @@ func boundTo(
 	return st
 }
 
-func liveRunnerOf() thread.AliasModelRunner {
-	return thread.AliasModelRunner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude", StartedAt: testTime()}
+func liveRunnerOf() threadsession.Runner {
+	return threadsession.Runner{ID: "r1", CurrentChatID: "t1", ProviderID: "claude", StartedAt: testTime()}
 }
 
 func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", SpaceID: "s1", ProviderID: "claude"})
+	o := newOwner(threadrecord.Record{ID: "t1", SpaceID: "s1", ProviderID: "claude"})
 	o.views.states["t1"] = boundTo(t, [2]string{"claude", "S1"})
 	o.runtime.place(liveRunnerOf())
 	o.runtime.sessions["r1"] = "term-1"
-	o.runtime.phases["t1"] = thread.PhaseSwitching
+	o.runtime.phases["t1"] = phase.PhaseSwitching
 	o.runtime.waits["t1"] = transcript.AliasAgentTerminalWait{Waiting: true, Kind: domain.AgentTerminalWaitTrust}
 
 	got, err := o.threads.Get(t.Context(), "t1")
@@ -235,7 +238,7 @@ func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "s1", got.Record.SpaceID)
 	assert.Equal(t, liveRunnerOf(), *got.Live)
-	assert.Equal(t, thread.PhaseSwitching, got.Phase)
+	assert.Equal(t, phase.PhaseSwitching, got.Phase)
 	assert.Equal(t, "term-1", got.AttachedSessionID)
 	assert.True(t, got.TerminalWait.Waiting)
 	session, ok := got.Conversation()
@@ -244,23 +247,23 @@ func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
 }
 
 func TestThreadsGetPhaseWithoutARunnerIsDormant(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(threadrecord.Record{ID: "t1"})
 
 	got, err := o.threads.Get(t.Context(), "t1")
 
 	require.NoError(t, err)
-	assert.Equal(t, thread.PhaseDormant, got.Phase)
+	assert.Equal(t, phase.PhaseDormant, got.Phase)
 	assert.Nil(t, got.Live)
 }
 
 func TestThreadsGetPhaseWithARunnerIsLive(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(threadrecord.Record{ID: "t1"})
 	o.runtime.place(liveRunnerOf())
 
 	got, err := o.threads.Get(t.Context(), "t1")
 
 	require.NoError(t, err)
-	assert.Equal(t, thread.PhaseLive, got.Phase)
+	assert.Equal(t, phase.PhaseLive, got.Phase)
 }
 
 func TestThreadsGetUnknownThreadIsNotFoundAndLeavesNoState(t *testing.T) {
@@ -275,7 +278,7 @@ func TestThreadsGetUnknownThreadIsNotFoundAndLeavesNoState(t *testing.T) {
 }
 
 func TestThreadsGetRecordStoreFailureIsReturned(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(threadrecord.Record{ID: "t1"})
 	o.records.err = errors.New("disk gone")
 
 	_, err := o.threads.Get(t.Context(), "t1")
@@ -284,7 +287,7 @@ func TestThreadsGetRecordStoreFailureIsReturned(t *testing.T) {
 }
 
 func TestThreadsGetReadsEachSourceOnce(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(threadrecord.Record{ID: "t1"})
 
 	first, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
@@ -298,7 +301,7 @@ func TestThreadsGetReadsEachSourceOnce(t *testing.T) {
 }
 
 func TestThreadsGetManySkipsUnknownThreadsAndKeepsOrder(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"}, thread.Record{ID: "t2"})
+	o := newOwner(threadrecord.Record{ID: "t1"}, threadrecord.Record{ID: "t2"})
 
 	got, err := o.threads.GetMany(t.Context(), []string{"t2", "nope", "t1"})
 
@@ -308,7 +311,7 @@ func TestThreadsGetManySkipsUnknownThreadsAndKeepsOrder(t *testing.T) {
 }
 
 func TestThreadsGetManyFailsOnAStoreError(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(threadrecord.Record{ID: "t1"})
 	o.records.err = errors.New("disk gone")
 
 	_, err := o.threads.GetMany(t.Context(), []string{"t1"})
@@ -317,7 +320,7 @@ func TestThreadsGetManyFailsOnAStoreError(t *testing.T) {
 }
 
 func TestThreadsGetDeletedThreadIsNotFound(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
+	o := newOwner(threadrecord.Record{ID: "t1"})
 	o.threads.Changed(t.Context(), snapshot.ThreadChange{ThreadID: "t1", Forgotten: true})
 
 	_, err := o.threads.Get(t.Context(), "t1")
@@ -327,7 +330,7 @@ func TestThreadsGetDeletedThreadIsNotFound(t *testing.T) {
 }
 
 func TestThreadsGetUnreadableLedgerLeavesOnlyItsThreadWithoutFacts(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1", ProviderID: "p1"}, thread.Record{ID: "t2"}, thread.Record{ID: "t3"})
+	o := newOwner(threadrecord.Record{ID: "t1", ProviderID: "p1"}, threadrecord.Record{ID: "t2"}, threadrecord.Record{ID: "t3"})
 	o.views.errs["t2"] = fmt.Errorf("scan: %w", transcript.ErrLedgerUnreadableRow)
 	o.views.errs["t3"] = errors.New("disk gone")
 	o.views.states["t1"] = boundTo(t, [2]string{"p1", "S1"})

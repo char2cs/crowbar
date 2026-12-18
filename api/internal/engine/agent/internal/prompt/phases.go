@@ -3,14 +3,14 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadphase "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 )
 
 type Phases interface {
 	Enter(
 		ctx context.Context,
 		threadID string,
-		phase thread.LivePhase,
+		phase threadphase.Phase,
 	) (
 		leave func(),
 	)

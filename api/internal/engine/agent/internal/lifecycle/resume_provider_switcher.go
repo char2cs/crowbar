@@ -3,13 +3,13 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 )
 
 type ResumeProviderSwitcher interface {
 	SwitchLocked(
 		ctx context.Context,
-		hold *thread.LiveHold,
+		hold *threadhold.Hold,
 		threadID string,
 		providerID string,
 	) (

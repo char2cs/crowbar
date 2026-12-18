@@ -1,5 +1,7 @@
 package snapshot
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+)
 
-type ThreadChange = thread.Change
+type ThreadChange = record.Change

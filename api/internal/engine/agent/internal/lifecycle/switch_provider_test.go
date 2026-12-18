@@ -9,7 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 )
 
 type fakeSwitchSurface struct {
@@ -43,8 +44,8 @@ func (c switchProviderCase) run(
 	surfaces := &fakeSwitchSurface{err: c.moveErr}
 	locked := &fakeSwitcher{runnerID: "r9"}
 	switcher := lifecycle.NewSwitchProvider(
-		thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks()),
-		thread.NewLivePhases(fakeSnapshots{}), liveWith(t, []session.Runner{}), surfaces, locked,
+		hold.NewHolds(hold.NewLocks(), hold.NewParks()),
+		phase.NewPhases(fakeSnapshots{}), liveWith(t, []session.Runner{}), surfaces, locked,
 	)
 	got, err := switcher.Switch(context.Background(), "t1", "codex", c.surface)
 	requireFailure(t, err, c.wantErr)

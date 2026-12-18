@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type dueRecorder struct {
@@ -34,7 +34,7 @@ func (r *dueRecorder) MoveDue(
 
 type dueEmitCase struct {
 	name       string
-	records    map[string]thread.Record
+	records    map[string]record.Record
 	announceOn error
 	wantErr    string
 	wantSent   bool
@@ -58,7 +58,7 @@ func (c dueEmitCase) run(
 }
 
 func TestDueEmitEmit(t *testing.T) {
-	known := map[string]thread.Record{"t1": {ID: "t1", SpaceID: "s1"}}
+	known := map[string]record.Record{"t1": {ID: "t1", SpaceID: "s1"}}
 	tests := []dueEmitCase{
 		{name: "the due move is announced to the thread's Space", records: known, wantSent: true},
 		{name: "an unknown thread announces nothing", wantErr: "no such thread"},

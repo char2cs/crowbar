@@ -1,9 +1,11 @@
 package snapshot
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+)
 
 type TelemetryUpdate struct {
 	ThreadID string
-	Report   *thread.AliasModelTelemetry
+	Report   *telemetry.Telemetry
 	Revision int64
 }

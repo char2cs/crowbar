@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -17,7 +17,7 @@ type SpawnFailure struct {
 	live   *RunnerLive
 	ender  *ProcessEnder
 	losses *ResumeLosses
-	touch  thread.LiveSnapshots
+	touch  phase.Snapshots
 }
 
 func NewSpawnFailure(
@@ -25,7 +25,7 @@ func NewSpawnFailure(
 	live *RunnerLive,
 	ender *ProcessEnder,
 	losses *ResumeLosses,
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 ) *SpawnFailure {
 	return &SpawnFailure{store: store, live: live, ender: ender, losses: losses, touch: touch}
 }

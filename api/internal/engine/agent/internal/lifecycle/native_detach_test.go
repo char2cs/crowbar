@@ -7,13 +7,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 )
 
 func TestNativeDetachDetach(t *testing.T) {
 	tests := []detachCase{
 		{name: "returns to the api", wantReconnect: true, wantSurface: session.SurfaceChat},
-		{name: "a turn runs", busy: true, wantErr: thread.ErrBusy, wantSurface: session.SurfaceTerminal},
+		{name: "a turn runs", busy: true, wantErr: fault.ErrBusy, wantSurface: session.SurfaceTerminal},
 		{name: "runner is ending", ending: true, wantSurface: session.SurfaceTerminal},
 	}
 	for _, tc := range tests {

@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrunning "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/running"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -22,7 +22,7 @@ type ledgerSubscriber struct {
 	feed     *snapshot.Feed
 	unviewed *lifecycle.UnviewedEnd
 	moves    *lifecycle.DueWatch
-	running  *thread.LiveRunning
+	running  *threadrunning.Running
 	emitter  port.Emitter
 	db       *sql.DB
 }

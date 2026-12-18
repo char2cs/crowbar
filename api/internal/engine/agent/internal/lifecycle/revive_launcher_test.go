@@ -9,7 +9,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 type fakeCarrier struct {
@@ -19,7 +22,7 @@ type fakeCarrier struct {
 
 func (c *fakeCarrier) Plan(
 	_ context.Context,
-	_ thread.Record,
+	_ threadrecord.Record,
 	providerID string,
 ) (
 	string,
@@ -31,8 +34,8 @@ func (c *fakeCarrier) Plan(
 
 func (c *fakeCarrier) Launch(
 	_ context.Context,
-	_ *thread.LiveHold,
-	_ thread.Record,
+	_ *hold.Hold,
+	_ threadrecord.Record,
 	_ string,
 	request lifecycle.ReviveRequest,
 ) (
@@ -44,7 +47,7 @@ func (c *fakeCarrier) Launch(
 }
 
 func TestReviveLauncherTarget(t *testing.T) {
-	record := thread.Record{ID: "t1", ProviderID: "claude"}
+	record := threadrecord.Record{ID: "t1", ProviderID: "claude"}
 	liveClaude := []session.Runner{{ID: "r1", ProviderID: "claude", CurrentChatID: "t1"}}
 	tests := []struct {
 		name       string
@@ -62,9 +65,9 @@ func TestReviveLauncherTarget(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			records := &fakeRecords{records: map[string]thread.Record{"t1": {ID: "t1", ProviderID: tc.stored}}}
+			records := &fakeRecords{records: map[string]threadrecord.Record{"t1": {ID: "t1", ProviderID: tc.stored}}}
 			launcher := lifecycle.NewReviveLauncher[string](
-				liveWith(t, tc.live), thread.NewLivePhases(fakeSnapshots{}),
+				liveWith(t, tc.live), phase.NewPhases(fakeSnapshots{}),
 				lifecycle.NewResumeProvider(records), &fakeCarrier{},
 			)
 			target, launch, err := launcher.Target(context.Background(), record, tc.staged)
@@ -78,11 +81,11 @@ func TestReviveLauncherTarget(t *testing.T) {
 func TestReviveLauncherLaunch(t *testing.T) {
 	carrier := &fakeCarrier{}
 	launcher := lifecycle.NewReviveLauncher[string](
-		thread.NewLiveTable[lifecycle.RunnerExit](), thread.NewLivePhases(fakeSnapshots{}),
+		table.NewTable[lifecycle.RunnerExit](), phase.NewPhases(fakeSnapshots{}),
 		lifecycle.NewResumeProvider(&fakeRecords{}), carrier,
 	)
 	_, err := launcher.Launch(
-		context.Background(), nil, thread.Record{ID: "t1"}, "codex", lifecycle.ReviveRequest{RequestID: "q", Text: "hi"},
+		context.Background(), nil, threadrecord.Record{ID: "t1"}, "codex", lifecycle.ReviveRequest{RequestID: "q", Text: "hi"},
 	)
 	require.NoError(t, err)
 	require.Equal(t, []string{"codex"}, carrier.planned)

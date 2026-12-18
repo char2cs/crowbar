@@ -10,7 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -19,9 +21,9 @@ func newStopEnd(
 	live *lifecycle.RunnerLive,
 	ender *fakeStopEnder,
 ) *lifecycle.StopEnd {
-	runner := lifecycle.NewStopRunner(store, fakeStopTurns{}, &fakeStopMoves{}, ender, thread.NewLiveBackground())
+	runner := lifecycle.NewStopRunner(store, fakeStopTurns{}, &fakeStopMoves{}, ender, background.NewBackground())
 	return lifecycle.NewStopEnd(
-		thread.NewLiveParks(), thread.NewLiveLocks(), thread.NewLivePhases(fakeSnapshots{}), live,
+		hold.NewParks(), hold.NewLocks(), phase.NewPhases(fakeSnapshots{}), live,
 		lifecycle.NewStopStale(store, live), runner, ender,
 	)
 }

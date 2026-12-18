@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
 )
 
 type fakeReleases struct {
@@ -21,11 +22,11 @@ func (a *fakeReleases) ReleaseRunner(
 
 func TestExitForgetForget(t *testing.T) {
 	injections := &fakeInjections{}
-	surfaces := thread.NewLiveSurfaces()
+	surfaces := surface.NewSurfaces()
 	surfaces.Set("r1", "terminal")
 	answers := &fakeReleases{}
 	lifecycle.NewExitForget(injections, surfaces, answers).Forget("r1")
 	require.Equal(t, []string{"r1"}, injections.forgot)
 	require.Equal(t, []string{"r1"}, answers.released)
-	require.Equal(t, thread.SurfaceChat, surfaces.Get("r1"))
+	require.Equal(t, record.SurfaceChat, surfaces.Get("r1"))
 }

@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -32,7 +32,7 @@ func TestSwitchGateClear(t *testing.T) {
 		wantErr   error
 	}{
 		{name: "idle thread is clear"},
-		{name: "work in progress refuses", runners: runner, rows: runningTurnRows(t, "r1"), wantErr: thread.ErrBusy},
+		{name: "work in progress refuses", runners: runner, rows: runningTurnRows(t, "r1"), wantErr: fault.ErrBusy},
 		{name: "stale work of a gone runner is settled first", rows: runningTurnRows(t, "ghost")},
 		{name: "a pending prompt is waited out and the caller retries", runners: runner, rows: pendingPromptRows(t, "r1"), wantRetry: true},
 	}

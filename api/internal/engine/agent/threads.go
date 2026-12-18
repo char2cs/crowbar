@@ -9,14 +9,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Threads struct {
-	thread  *thread.Thread
+	thread  *threadthread.Thread
 	prompt  *prompt.Prompt
-	records *thread.RecordStore
+	records *store.Store
 	request *lifecycle.MoveRequest
 	cancel  *lifecycle.MoveCancel
 	stop    *lifecycle.StopThread

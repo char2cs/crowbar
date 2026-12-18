@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadconn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/conn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -22,7 +23,7 @@ const codex = "codex"
 func (w world) liveAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[*protocol.APIConn, *spawn.AliasDescriptor] {
+) *threadconn.Conn[*protocol.APIConn, *spawn.AliasDescriptor] {
 	t.Helper()
 	w.seedTurnedSession(t, threadID)
 	return w.bindAPIRunner(t, threadID)
@@ -31,7 +32,7 @@ func (w world) liveAPIRunner(
 func (w world) liveUnturnedAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[*protocol.APIConn, *spawn.AliasDescriptor] {
+) *threadconn.Conn[*protocol.APIConn, *spawn.AliasDescriptor] {
 	t.Helper()
 	w.seedSession(t, threadID)
 	return w.bindAPIRunner(t, threadID)
@@ -71,7 +72,7 @@ func (w world) seedTurnedSession(
 func (w world) bindAPIRunner(
 	t *testing.T,
 	threadID string,
-) *thread.LiveConn[*protocol.APIConn, *spawn.AliasDescriptor] {
+) *threadconn.Conn[*protocol.APIConn, *spawn.AliasDescriptor] {
 	t.Helper()
 	stages := agent.StagesOf(w.agent)
 	d, err := stages.Descriptors.Get(t.Context(), codex, nil)
@@ -80,7 +81,7 @@ func (w world) bindAPIRunner(
 	go serveHandshake(peer)
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	conn := thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
+	conn := threadconn.NewConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
 	conn.Bind(d, template.Ctx{Cwd: folderDir, ChatID: threadID, Tmp: t.TempDir()})
 	require.NoError(t, stages.Live.Table.Add(session.Runner{ID: "r1", ProviderID: codex, CurrentChatID: threadID}))
 	stages.Live.Table.MarkStarted("r1")
@@ -146,6 +147,6 @@ func TestThreadsSetSurface_RefusesTheNativeViewWhileATurnRuns(t *testing.T) {
 
 	_, err := w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
 
-	require.ErrorIs(t, err, thread.ErrBusy)
+	require.ErrorIs(t, err, fault.ErrBusy)
 	assert.False(t, conn.Detached())
 }

@@ -6,12 +6,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type noticeFailer struct {
-	locks  *thread.LiveLocks
+	locks  *hold.Locks
 	ingest *transcript.Ingest
 }
 

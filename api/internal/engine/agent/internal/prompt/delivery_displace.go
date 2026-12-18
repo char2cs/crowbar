@@ -4,14 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func (p *Prompt) displaceForDelivery(
 	ctx context.Context,
-	held *thread.LiveHold,
+	held *hold.Hold,
 	sending request,
 	planned Delivery,
 ) (
@@ -31,7 +30,7 @@ func (p *Prompt) displaceForDelivery(
 
 func (p *Prompt) displaceOutgoing(
 	ctx context.Context,
-	held *thread.LiveHold,
+	held *hold.Hold,
 	threadID string,
 	requestID string,
 	liveRunnerID string,

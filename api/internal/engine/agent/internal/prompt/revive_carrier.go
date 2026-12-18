@@ -5,7 +5,8 @@ import (
 
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 func (p *Prompt) PlanDelivery(
@@ -21,8 +22,8 @@ func (p *Prompt) PlanDelivery(
 
 func (p *Prompt) LaunchDelivery(
 	ctx context.Context,
-	held *thread.LiveHold,
-	record thread.Record,
+	held *hold.Hold,
+	record threadrecord.Record,
 	requestID string,
 	text string,
 	selection *modelselection.Chat,

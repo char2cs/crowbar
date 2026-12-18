@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -105,7 +105,7 @@ func (c stopRunnerCase) run(
 	t.Helper()
 	store := storeWith(t, c.rows)
 	ender := &fakeStopEnder{markOK: c.markOK}
-	background := thread.NewLiveBackground()
+	background := threadbackground.NewBackground()
 	called := make(chan struct{}, 1)
 	interrupts := fakeStopInterrupts{}
 	if c.interrupting {

@@ -1,14 +1,16 @@
 package snapshot
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Thread struct {
-	Record  thread.Record
-	Live    *thread.AliasModelRunner
-	Phase   thread.LivePhase
+	Record  record.Record
+	Live    *session.Runner
+	Phase   phase.Phase
 	Version int64
 
 	TerminalWait      transcript.AliasAgentTerminalWait

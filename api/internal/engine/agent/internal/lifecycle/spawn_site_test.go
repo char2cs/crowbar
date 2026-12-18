@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type fakePaths struct{}
@@ -65,14 +65,14 @@ func TestSpawnSiteResolve(t *testing.T) {
 	require.NoError(t, evalErr)
 	tests := []struct {
 		name    string
-		record  thread.Record
+		record  threadrecord.Record
 		dirsErr error
 		want    string
 		wantErr bool
 	}{
-		{name: "resolves the workdir", record: thread.Record{ID: "t1", Cwd: work}, want: resolved},
-		{name: "no working directory", record: thread.Record{ID: "t1"}, wantErr: true},
-		{name: "cannot create the runner dir", record: thread.Record{ID: "t1", Cwd: work}, dirsErr: errors.New("x"), wantErr: true},
+		{name: "resolves the workdir", record: threadrecord.Record{ID: "t1", Cwd: work}, want: resolved},
+		{name: "no working directory", record: threadrecord.Record{ID: "t1"}, wantErr: true},
+		{name: "cannot create the runner dir", record: threadrecord.Record{ID: "t1", Cwd: work}, dirsErr: errors.New("x"), wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

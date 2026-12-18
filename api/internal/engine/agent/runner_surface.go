@@ -4,18 +4,19 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
 )
 
 type runnerSurface struct {
-	surfaces  *thread.LiveSurfaces
+	surfaces  *surface.Surfaces
 	telemetry *lifecycle.CapabilitiesTelemetry
 }
 
 func (r runnerSurface) ShowingNativeView(
 	runnerID string,
 ) bool {
-	return r.surfaces.Get(runnerID) == thread.SurfaceTerminal
+	return r.surfaces.Get(runnerID) == record.SurfaceTerminal
 }
 
 func (r runnerSurface) TelemetryOnChatSurface(

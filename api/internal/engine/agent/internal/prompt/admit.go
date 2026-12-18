@@ -2,11 +2,11 @@ package prompt
 
 import (
 	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type Admit func(
-	record thread.Record,
+	record threadrecord.Record,
 	requestID string,
 ) (
 	submission modelsubmission.Submission,

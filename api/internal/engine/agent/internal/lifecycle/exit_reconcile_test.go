@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	modelexit "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -43,7 +43,7 @@ func newExitRig(
 	retirer := &fakeRetirer{}
 	answers := &fakeReleases{}
 	injections := &fakeInjections{}
-	forget := lifecycle.NewExitForget(injections, thread.NewLiveSurfaces(), answers)
+	forget := lifecycle.NewExitForget(injections, surface.NewSurfaces(), answers)
 	losses := lifecycle.NewResumeLosses(store, live, newConns())
 	reconcile := lifecycle.NewExitReconcile(forget, live, store, losses, retirer, fakeSnapshots{})
 	return exitRig{

@@ -3,7 +3,7 @@ package snapshot
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 )
 
 type Fanout struct {
@@ -39,7 +39,7 @@ func (f *Fanout) Unsubscribe(
 
 func (f *Fanout) Publish(
 	threadID string,
-	report thread.AliasModelTelemetry,
+	report telemetry.Telemetry,
 	revision int64,
 ) {
 	f.deliver(FanoutEvent{Telemetry: &TelemetryUpdate{ThreadID: threadID, Report: &report, Revision: revision}})

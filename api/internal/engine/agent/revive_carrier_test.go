@@ -11,13 +11,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 func TestReviveLauncher_ADormantThreadRevivesItsLastProvider(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
-	record := thread.Record{ID: "t1", ProviderID: claude}
+	record := threadrecord.Record{ID: "t1", ProviderID: claude}
 
 	providerID, launch, err := agent.StagesOf(w.agent).Revive.Target(t.Context(), record, "")
 
@@ -32,7 +32,7 @@ func TestReviveLauncher_ALiveThreadWithNoStagedProviderLaunchesNothing(t *testin
 	stages := agent.StagesOf(w.agent)
 	require.NoError(t, stages.Live.Table.Add(session.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
 
-	_, launch, err := stages.Revive.Target(t.Context(), thread.Record{ID: "t1", ProviderID: claude}, "")
+	_, launch, err := stages.Revive.Target(t.Context(), threadrecord.Record{ID: "t1", ProviderID: claude}, "")
 
 	require.NoError(t, err)
 	assert.False(t, launch)

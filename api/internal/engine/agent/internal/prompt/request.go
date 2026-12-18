@@ -8,13 +8,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 const maxPromptBytes = 64 * 1024
 
 type request struct {
-	record thread.Record
+	record threadrecord.Record
 	id     string
 	text   string
 	live   session.Runner

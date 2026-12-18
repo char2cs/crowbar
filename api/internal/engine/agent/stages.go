@@ -9,11 +9,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 )
 
 type stages struct {
-	records      *thread.RecordStore
+	records      *store.Store
 	following    followingRecords
 	descriptors  *descriptor.Registry
 	lookup       descriptorLookup
@@ -26,7 +27,7 @@ type stages struct {
 	transcript   transcriptStages
 	terminal     terminalStages
 	promptBasics promptBasics
-	thread       *thread.Thread
+	thread       *threadthread.Thread
 	capabilities capabilityStages
 	feeds        feedStages
 	ingest       ingestStages
@@ -47,7 +48,7 @@ type stages struct {
 func newStages(
 	ctx context.Context,
 	ports Ports,
-	records *thread.RecordStore,
+	records *store.Store,
 ) (
 	root *stages,
 ) {

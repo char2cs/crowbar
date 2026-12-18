@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type fakeCapabilityProvider struct {
@@ -45,7 +45,7 @@ func (d fakeCapabilityDescriptors) Get(
 func capabilityRecords(
 	surface string,
 ) *fakeRecords {
-	return &fakeRecords{records: map[string]thread.Record{
+	return &fakeRecords{records: map[string]record.Record{
 		"t1": {ID: "t1", ProviderID: "codex", Surface: surface},
 	}}
 }

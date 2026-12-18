@@ -3,7 +3,7 @@ package snapshot
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 func (t *Threads) Changed(
@@ -50,7 +50,7 @@ func (t *Threads) forgetLocked(
 	t.announcer.Announce(Announcement{
 		Deleted: true,
 		Thread: Thread{
-			Record:  thread.Record{ID: change.ThreadID, SpaceID: change.Record.SpaceID},
+			Record:  threadrecord.Record{ID: change.ThreadID, SpaceID: change.Record.SpaceID},
 			Version: st.version,
 		},
 	})

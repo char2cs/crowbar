@@ -8,36 +8,39 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	threadrunning "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/running"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type NativeAttach struct {
 	conns     *RunnerConns
-	attached  *thread.LiveAttached[*spawn.AliasDescriptor]
-	surfaces  *thread.LiveSurfaces
-	running   *thread.LiveRunning
+	attached  *threadattached.Attached[*spawn.AliasDescriptor]
+	surfaces  *surface.Surfaces
+	running   *threadrunning.Running
 	terminal  port.Terminal
 	bin       port.BinPath
 	ledger    port.Ledger
 	records   NativeViewRecords
 	transport NativeViewTransport
 	handover  *ProcessHandover
-	touch     thread.LiveSnapshots
+	touch     phase.Snapshots
 }
 
 func NewNativeAttach(
 	conns *RunnerConns,
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
-	surfaces *thread.LiveSurfaces,
-	running *thread.LiveRunning,
+	attached *threadattached.Attached[*spawn.AliasDescriptor],
+	surfaces *surface.Surfaces,
+	running *threadrunning.Running,
 	terminal port.Terminal,
 	bin port.BinPath,
 	ledger port.Ledger,
 	records NativeViewRecords,
 	transport NativeViewTransport,
 	handover *ProcessHandover,
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 ) *NativeAttach {
 	return &NativeAttach{
 		conns: conns, attached: attached, surfaces: surfaces, running: running, terminal: terminal, bin: bin,
@@ -108,7 +111,7 @@ func (a *NativeAttach) fork(
 		a.handover.ExitUnlessAnother(ctx, runner.ID)
 		return fmt.Errorf("lifecycle: show native view: fork native view: %w", err)
 	}
-	a.attached.Set(runner.ID, thread.LiveAttachedView[*spawn.AliasDescriptor]{
+	a.attached.Set(runner.ID, threadattached.AttachedView[*spawn.AliasDescriptor]{
 		TerminalSessionID: sessionID, Agent: conn.Agent, Template: tctx,
 	})
 	a.surfaces.Set(runner.ID, session.SurfaceTerminal)

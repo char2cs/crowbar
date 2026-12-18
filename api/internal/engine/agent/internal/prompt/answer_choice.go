@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/activity"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -84,7 +84,7 @@ func (a *AnswerChoice) render(
 ) {
 	runner, ok := a.deps.Runners.ByThread(threadID)
 	if !ok {
-		return nil, fmt.Errorf("prompt: answer choice: runner: %w", thread.ErrNoLiveRunner)
+		return nil, fmt.Errorf("prompt: answer choice: runner: %w", fault.ErrNoLiveRunner)
 	}
 	agent, err := a.deps.Agents.HookAgent(ctx, runner)
 	if err != nil {

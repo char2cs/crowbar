@@ -6,11 +6,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeExits struct {
@@ -56,11 +57,11 @@ func (e *fakeExits) OnExit(
 func attachedViews(
 	ids []string,
 ) (
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
+	attached *threadattached.Attached[*spawn.AliasDescriptor],
 ) {
-	attached = thread.NewLiveAttached[*spawn.AliasDescriptor]()
+	attached = threadattached.NewAttached[*spawn.AliasDescriptor]()
 	for _, id := range ids {
-		attached.Set(id, thread.LiveAttachedView[*spawn.AliasDescriptor]{TerminalSessionID: "v1"})
+		attached.Set(id, threadattached.AttachedView[*spawn.AliasDescriptor]{TerminalSessionID: "v1"})
 	}
 	return attached
 }
@@ -78,7 +79,7 @@ func TestProcessHandoverExitUnlessAnother(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			live := thread.NewLiveTable[lifecycle.RunnerExit]()
+			live := table.NewTable[lifecycle.RunnerExit]()
 			require.NoError(t, live.Add(session.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: tc.terminal}))
 			exits := &fakeExits{}
 			handover := lifecycle.NewProcessHandover(newConns(), attachedViews(tc.views), live, exits)
@@ -91,8 +92,8 @@ func TestProcessHandoverExitUnlessAnother(t *testing.T) {
 func TestProcessHandoverHandOverWithoutConnection(t *testing.T) {
 	handover := lifecycle.NewProcessHandover(
 		newConns(),
-		thread.NewLiveAttached[*spawn.AliasDescriptor](),
-		thread.NewLiveTable[lifecycle.RunnerExit](),
+		threadattached.NewAttached[*spawn.AliasDescriptor](),
+		table.NewTable[lifecycle.RunnerExit](),
 		&fakeExits{},
 	)
 	handover.HandOver("missing")

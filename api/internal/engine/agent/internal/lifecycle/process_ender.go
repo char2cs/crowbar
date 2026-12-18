@@ -9,13 +9,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type ProcessEnder struct {
 	terminal port.Terminal
-	attached *thread.LiveAttached[*spawn.AliasDescriptor]
+	attached *threadattached.Attached[*spawn.AliasDescriptor]
 	conns    *RunnerConns
 	live     *RunnerLive
 	exits    RunnerExits
@@ -23,7 +24,7 @@ type ProcessEnder struct {
 
 func NewProcessEnder(
 	terminal port.Terminal,
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
+	attached *threadattached.Attached[*spawn.AliasDescriptor],
 	conns *RunnerConns,
 	live *RunnerLive,
 	exits RunnerExits,
@@ -154,12 +155,12 @@ func (e *ProcessEnder) MarkEnding(
 func (e *ProcessEnder) ClaimEnd(
 	runnerID string,
 ) (
-	claim thread.LiveClaim[RunnerExit],
+	claim table.Claim[RunnerExit],
 	ok bool,
 ) {
 	runner, ok := e.live.ByRunner(runnerID)
 	if !ok {
-		return thread.LiveClaim[RunnerExit]{}, false
+		return table.Claim[RunnerExit]{}, false
 	}
 	e.live.InTurnOrder(runner.CurrentChatID, func() {
 		claim, ok = e.live.ClaimExit(runnerID)

@@ -6,12 +6,12 @@ import (
 
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 func (p *Prompt) deliveryLaunch(
-	record thread.Record,
+	record threadrecord.Record,
 	staged string,
 ) (
 	providerID string,
@@ -37,7 +37,7 @@ func (p *Prompt) deliveryLaunch(
 
 func (p *Prompt) launchForDelivery(
 	ctx context.Context,
-	held *thread.LiveHold,
+	held *hold.Hold,
 	sending request,
 	providerID string,
 	selection *modelselection.Chat,

@@ -7,26 +7,27 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type UnviewedEnd struct {
 	store      port.Ledger
-	locks      *thread.LiveLocks
+	locks      *hold.Locks
 	live       *RunnerLive
 	ender      UnviewedEnder
-	background *thread.LiveBackground
+	background *threadbackground.Background
 	unviewed   *UnviewedSet
 }
 
 func NewUnviewedEnd(
 	store port.Ledger,
-	locks *thread.LiveLocks,
+	locks *hold.Locks,
 	live *RunnerLive,
 	ender UnviewedEnder,
-	background *thread.LiveBackground,
+	background *threadbackground.Background,
 	unviewed *UnviewedSet,
 ) *UnviewedEnd {
 	return &UnviewedEnd{

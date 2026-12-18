@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -14,14 +14,14 @@ type SessionmoveGiveUp struct {
 	store port.Ledger
 	live  *RunnerLive
 	ender RunnerEnder
-	touch thread.LiveSnapshots
+	touch phase.Snapshots
 }
 
 func NewSessionmoveGiveUp(
 	store port.Ledger,
 	live *RunnerLive,
 	ender RunnerEnder,
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 ) *SessionmoveGiveUp {
 	return &SessionmoveGiveUp{store: store, live: live, ender: ender, touch: touch}
 }

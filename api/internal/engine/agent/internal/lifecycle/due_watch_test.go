@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
 )
 
 type fakeDueExecutor struct {
@@ -56,7 +56,7 @@ func (c dueChangedCase) run(
 	st, err := storeWith(t, c.rows).State(context.Background(), "t1")
 	require.NoError(t, err)
 	executor := fakeDueExecutor{executed: make(chan string, 2), err: c.err}
-	background := thread.NewLiveBackground()
+	background := threadbackground.NewBackground()
 	lifecycle.NewDueWatch(executor, fakeDueWaiting{}, background).Changed("t1", st)
 	if c.want {
 		require.Equal(t, "t1", <-executor.executed)
@@ -91,7 +91,7 @@ func (c dueResumeCase) run(
 ) {
 	t.Helper()
 	executor := fakeDueExecutor{executed: make(chan string, 4)}
-	background := thread.NewLiveBackground()
+	background := threadbackground.NewBackground()
 	err := lifecycle.NewDueWatch(executor, c.waiting, background).Resume(context.Background())
 	requireFailure(t, err, c.wantErr)
 	var got []string

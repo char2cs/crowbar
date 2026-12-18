@@ -4,19 +4,19 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadphase "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type MoveCancel struct {
 	store port.Ledger
-	touch thread.LiveSnapshots
+	touch threadphase.Snapshots
 }
 
 func NewMoveCancel(
 	store port.Ledger,
-	touch thread.LiveSnapshots,
+	touch threadphase.Snapshots,
 ) *MoveCancel {
 	return &MoveCancel{store: store, touch: touch}
 }

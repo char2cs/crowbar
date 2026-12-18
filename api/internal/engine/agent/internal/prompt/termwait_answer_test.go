@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 var errTyping = errors.New("pty closed")
@@ -29,7 +29,7 @@ func (tc typedCase) check(
 	w := newTermWorld(t)
 	w.showTrust()
 	w.sweep()
-	live := thread.NewLiveTable[struct{}]()
+	live := table.NewTable[struct{}]()
 	require.NoError(t, live.Add(w.runner(termSession)))
 	term := &terminalFake{}
 	answers := prompt.NewTermwaitAnswer(w.wait, live, term)
@@ -43,7 +43,7 @@ func (tc typedCase) check(
 
 func (tc typedCase) arrange(
 	w *termWorld,
-	live *thread.LiveTable[struct{}],
+	live *table.Table[struct{}],
 	term *terminalFake,
 ) {
 	if tc.cleared {

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -24,7 +24,7 @@ func NewSpawnSite(
 }
 
 func (s *SpawnSite) Resolve(
-	record thread.Record,
+	record threadrecord.Record,
 	runnerID string,
 	providerID string,
 ) (

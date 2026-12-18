@@ -2,11 +2,11 @@ package lifecycle
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type SpawnContext struct {
-	Record          thread.Record
+	Record          record.Record
 	ProviderID      string
 	RunnerID        string
 	TmpDir          string

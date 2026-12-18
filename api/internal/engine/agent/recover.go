@@ -7,15 +7,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 )
 
 type Recover struct {
-	thread    *thread.Thread
+	thread    *threadthread.Thread
 	reconcile *lifecycle.ReconcileBoot
 	moves     *lifecycle.DueWatch
 	prompt    *prompt.Prompt
-	records   *thread.RecordStore
+	records   *store.Store
 	parked    *ParkedReports
 }
 

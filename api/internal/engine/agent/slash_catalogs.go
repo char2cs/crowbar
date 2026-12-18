@@ -10,11 +10,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 )
 
 type slashCatalogs struct {
-	records *thread.RecordStore
+	records *store.Store
 	lookup  descriptorLookup
 	prober  *discovery.SlashProber
 }

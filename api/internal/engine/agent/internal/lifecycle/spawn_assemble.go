@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -26,7 +26,7 @@ type SpawnAssemble struct {
 	transport  *ApiserveTransport
 	injections SpawnInjections
 	live       *RunnerLive
-	surfaces   *thread.LiveSurfaces
+	surfaces   *surface.Surfaces
 	divider    *RunnerDivider
 	abandon    *SpawnAbandon
 }
@@ -38,7 +38,7 @@ func NewSpawnAssemble(
 	transport *ApiserveTransport,
 	injections SpawnInjections,
 	live *RunnerLive,
-	surfaces *thread.LiveSurfaces,
+	surfaces *surface.Surfaces,
 	divider *RunnerDivider,
 	abandon *SpawnAbandon,
 ) *SpawnAssemble {

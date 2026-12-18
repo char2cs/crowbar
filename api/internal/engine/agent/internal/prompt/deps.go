@@ -1,13 +1,13 @@
 package prompt
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Deps struct {
-	Holds        *thread.LiveHolds
-	Parks        *thread.LiveParks
+	Holds        *hold.Holds
+	Parks        *hold.Parks
 	Ledger       port.Ledger
 	Sweep        port.LedgerSweep
 	Terminal     port.Terminal

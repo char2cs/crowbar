@@ -6,12 +6,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 func (p *Prompt) sendHeld(
 	ctx context.Context,
-	held *thread.LiveHold,
+	held *hold.Hold,
 	threadID string,
 	text string,
 	clientRequestID string,
@@ -44,8 +45,8 @@ func (p *Prompt) sendHeld(
 
 func (p *Prompt) deliver(
 	ctx context.Context,
-	held *thread.LiveHold,
-	record thread.Record,
+	held *hold.Hold,
+	record threadrecord.Record,
 	requestID string,
 	text string,
 ) (
@@ -82,7 +83,7 @@ func (p *Prompt) deliver(
 
 func (p *Prompt) settledRunner(
 	ctx context.Context,
-	held *thread.LiveHold,
+	held *hold.Hold,
 	threadID string,
 ) (
 	runner session.Runner,

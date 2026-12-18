@@ -1,9 +1,11 @@
 package prompt
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+)
 
 type Replacements interface {
 	ReplacementPhase(
 		threadID string,
-	) thread.LivePhase
+	) phase.Phase
 }

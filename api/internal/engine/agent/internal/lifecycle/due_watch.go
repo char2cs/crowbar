@@ -5,20 +5,20 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type DueWatch struct {
 	executor   DueExecutor
 	waiting    DueWaiting
-	background *thread.LiveBackground
+	background *threadbackground.Background
 }
 
 func NewDueWatch(
 	executor DueExecutor,
 	waiting DueWaiting,
-	background *thread.LiveBackground,
+	background *threadbackground.Background,
 ) *DueWatch {
 	return &DueWatch{executor: executor, waiting: waiting, background: background}
 }

@@ -6,8 +6,7 @@ import (
 
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 func (p *Prompt) SendWithSwitch(
@@ -30,7 +29,7 @@ func (p *Prompt) SendWithSwitch(
 		return modelsubmission.Submission{}, err
 	}
 	admit := func(
-		record thread.Record,
+		record threadrecord.Record,
 		requestID string,
 	) (
 		modelsubmission.Submission,

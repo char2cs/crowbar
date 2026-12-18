@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -24,7 +24,7 @@ type ResumeSessions struct {
 	ender     RunnerEnder
 	agents    port.HookAgents
 	live      *RunnerLive
-	touch     thread.LiveSnapshots
+	touch     phase.Snapshots
 }
 
 func NewResumeSessions(
@@ -34,7 +34,7 @@ func NewResumeSessions(
 	ender RunnerEnder,
 	agents port.HookAgents,
 	live *RunnerLive,
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 ) *ResumeSessions {
 	return &ResumeSessions{
 		announcer: announcer, settler: settler, retirer: retirer, ender: ender, agents: agents, live: live, touch: touch,

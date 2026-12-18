@@ -5,9 +5,8 @@ import (
 	"fmt"
 
 	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func (p *Prompt) replayPrior(
@@ -33,7 +32,7 @@ func (p *Prompt) replayPrior(
 	}
 	carrier, ok := p.deps.Runners.ByRunner(prior.RunnerID)
 	if !ok {
-		return modelsubmission.Submission{}, true, fmt.Errorf("prompt: send: resend: carrier: %w", thread.ErrNoLiveRunner)
+		return modelsubmission.Submission{}, true, fmt.Errorf("prompt: send: resend: carrier: %w", fault.ErrNoLiveRunner)
 	}
 	return modelsubmission.Submission{RunnerID: prior.RunnerID, TerminalSessionID: carrier.TerminalSession}, true, nil
 }

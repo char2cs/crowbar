@@ -1,9 +1,11 @@
 package snapshot
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+import (
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+)
 
 type threadState struct {
-	record        thread.Record
+	record        threadrecord.Record
 	recordVersion int64
 	loaded        bool
 	version       int64

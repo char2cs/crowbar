@@ -9,17 +9,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 )
 
 func newHold(
 	t *testing.T,
 ) (
-	*thread.LiveHold,
+	*threadhold.Hold,
 	context.Context,
 ) {
 	t.Helper()
-	holds := thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks())
+	holds := threadhold.NewHolds(threadhold.NewLocks(), threadhold.NewParks())
 	hold, park, err := holds.Acquire(context.Background(), "t1")
 	require.NoError(t, err)
 	t.Cleanup(hold.Release)

@@ -12,7 +12,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type fakeMoveApplier struct {
@@ -110,8 +112,8 @@ func (c moveExecuteCase) run(
 	ender := &fakeMoveEnder{live: live, err: c.quitErr}
 	applier := &fakeMoveApplier{applyErr: c.applyErr}
 	emitter := &dueRecorder{}
-	records := &fakeRecords{records: map[string]thread.Record{"t1": {ID: "t1", SpaceID: "s1"}}}
-	holds := thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks())
+	records := &fakeRecords{records: map[string]record.Record{"t1": {ID: "t1", SpaceID: "s1"}}}
+	holds := hold.NewHolds(hold.NewLocks(), hold.NewParks())
 	execute := lifecycle.NewMoveExecute(
 		holds, store, live, ender, fakeMovePrepares{prepare: c.prepare},
 		lifecycle.NewDueEmit(records, emitter), applier, fakeSnapshots{},
@@ -156,7 +158,7 @@ func TestMoveExecuteExecute(t *testing.T) {
 		},
 		{
 			name: "a busy target is left queued", phase: ledger.MoveRequested,
-			applyErr: thread.ErrMoveTargetBusy, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
+			applyErr: fault.ErrMoveTargetBusy, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
 			name: "a refused move ends failed", phase: ledger.MoveRequested, applyErr: errors.New("target gone"),

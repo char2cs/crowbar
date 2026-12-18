@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -15,7 +15,7 @@ type StopRunner struct {
 	turns      StopTurns
 	moves      StopMoves
 	ender      StopEnder
-	background *thread.LiveBackground
+	background *threadbackground.Background
 }
 
 func NewStopRunner(
@@ -23,7 +23,7 @@ func NewStopRunner(
 	turns StopTurns,
 	moves StopMoves,
 	ender StopEnder,
-	background *thread.LiveBackground,
+	background *threadbackground.Background,
 ) *StopRunner {
 	return &StopRunner{store: store, turns: turns, moves: moves, ender: ender, background: background}
 }

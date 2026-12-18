@@ -8,31 +8,33 @@ import (
 	asynxmodels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type MoveExecute struct {
-	holds    *thread.LiveHolds
+	holds    *threadhold.Holds
 	store    port.Ledger
 	live     *RunnerLive
 	ender    MoveEnder
 	prepares MovePrepares
 	due      *DueEmit
 	applier  MoveApplier
-	touch    thread.LiveSnapshots
+	touch    phase.Snapshots
 }
 
 func NewMoveExecute(
-	holds *thread.LiveHolds,
+	holds *threadhold.Holds,
 	store port.Ledger,
 	live *RunnerLive,
 	ender MoveEnder,
 	prepares MovePrepares,
 	due *DueEmit,
 	applier MoveApplier,
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 ) *MoveExecute {
 	return &MoveExecute{
 		holds: holds, store: store, live: live, ender: ender, prepares: prepares, due: due, applier: applier, touch: touch,
@@ -119,7 +121,7 @@ func (e *MoveExecute) settle(
 		return true, e.due.Emit(ctx, threadID, move, prepare)
 	}
 	err = e.applier.ApplyMove(ctx, threadID, move.RequestID, move.Note)
-	if errors.Is(err, transcript.ErrMoveWaits) || errors.Is(err, thread.ErrMoveTargetBusy) {
+	if errors.Is(err, transcript.ErrMoveWaits) || errors.Is(err, fault.ErrMoveTargetBusy) {
 		return false, nil
 	}
 	if err == nil {

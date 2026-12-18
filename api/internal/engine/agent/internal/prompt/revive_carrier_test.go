@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 )
 
 func TestPlanThenLaunchDeliveryStartsAProviderForAThreadWithNoLiveRunner(t *testing.T) {
 	w := newWorld(t, "claude")
 	w.live.Remove(runnerOne)
-	holds := thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks())
+	holds := threadhold.NewHolds(threadhold.NewLocks(), threadhold.NewParks())
 	hold, _, err := holds.Acquire(t.Context(), threadID)
 	require.NoError(t, err)
 	defer hold.Release()

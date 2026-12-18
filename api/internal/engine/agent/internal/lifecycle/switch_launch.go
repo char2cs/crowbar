@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -35,7 +35,7 @@ func NewSwitchLaunch(
 
 func (l *SwitchLaunch) SwitchLocked(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold *threadhold.Hold,
 	threadID string,
 	providerID string,
 ) (
@@ -56,7 +56,7 @@ func (l *SwitchLaunch) SwitchLocked(
 
 func (l *SwitchLaunch) attempt(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold *threadhold.Hold,
 	threadID string,
 	providerID string,
 ) (

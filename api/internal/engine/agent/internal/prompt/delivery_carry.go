@@ -6,17 +6,17 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/google/uuid"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func (p *Prompt) launchCarrying(
 	ctx context.Context,
-	held *thread.LiveHold,
+	held *hold.Hold,
 	sending request,
 	planned Delivery,
 ) (
@@ -77,7 +77,7 @@ func (p *Prompt) commitSpawn(
 ) {
 	spawned, ok := p.deps.Runners.ByRunner(runnerID)
 	if !ok {
-		return result, uncertainOutcome(ctx, "read replacement runner", thread.ErrNoLiveRunner)
+		return result, uncertainOutcome(ctx, "read replacement runner", fault.ErrNoLiveRunner)
 	}
 	result = submission.Submission{RunnerID: runnerID, TerminalSessionID: spawned.TerminalSession}
 	if result.TerminalSessionID == "" && !p.deps.API.Connected(runnerID) {

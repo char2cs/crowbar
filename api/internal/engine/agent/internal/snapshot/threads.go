@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -175,7 +176,7 @@ func (t *Threads) needsRecord(
 
 func (t *Threads) installRecord(
 	threadID string,
-	record thread.Record,
+	record threadrecord.Record,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -201,9 +202,9 @@ func (t *Threads) buildLocked(
 		view.AttachedSessionID, _ = t.runtime.Terminals.TerminalSession(live.ID)
 	}
 	if view.Phase == "" {
-		view.Phase = thread.PhaseDormant
+		view.Phase = phase.PhaseDormant
 		if view.Live != nil {
-			view.Phase = thread.PhaseLive
+			view.Phase = phase.PhaseLive
 		}
 	}
 	return view

@@ -7,12 +7,14 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type SpawnRunner struct {
-	holds       *thread.LiveHolds
-	phases      *thread.LivePhases
+	holds       *threadhold.Holds
+	phases      *phase.Phases
 	records     SpawnRecords
 	providers   SpawnProviders
 	descriptors SpawnDescriptors
@@ -23,8 +25,8 @@ type SpawnRunner struct {
 }
 
 func NewSpawnRunner(
-	holds *thread.LiveHolds,
-	phases *thread.LivePhases,
+	holds *threadhold.Holds,
+	phases *phase.Phases,
 	records SpawnRecords,
 	providers SpawnProviders,
 	descriptors SpawnDescriptors,
@@ -48,7 +50,7 @@ func (s *SpawnRunner) Start(
 	error,
 ) {
 	return s.underHold(ctx, threadID, "start runner", func(
-		record thread.Record,
+		record threadrecord.Record,
 	) (
 		string,
 		error,
@@ -66,7 +68,7 @@ func (s *SpawnRunner) Open(
 	error,
 ) {
 	return s.underHold(ctx, threadID, "open thread", func(
-		record thread.Record,
+		record threadrecord.Record,
 	) (
 		string,
 		error,
@@ -116,7 +118,7 @@ func (s *SpawnRunner) underHold(
 	ctx context.Context,
 	threadID string,
 	operation string,
-	launch func(thread.Record) (string, error),
+	launch func(threadrecord.Record) (string, error),
 ) (
 	string,
 	error,
@@ -135,7 +137,7 @@ func (s *SpawnRunner) underHold(
 
 func (s *SpawnRunner) openLocked(
 	ctx context.Context,
-	record thread.Record,
+	record threadrecord.Record,
 	providerID string,
 ) (
 	string,
@@ -156,13 +158,13 @@ func (s *SpawnRunner) openLocked(
 
 func (s *SpawnRunner) startLocked(
 	ctx context.Context,
-	record thread.Record,
+	record threadrecord.Record,
 	providerID string,
 ) (
 	string,
 	error,
 ) {
-	defer s.phases.Enter(ctx, record.ID, thread.PhaseStarting)()
+	defer s.phases.Enter(ctx, record.ID, phase.PhaseStarting)()
 	return s.Spawn(ctx, record.ID, providerID, SpawnInput{})
 }
 

@@ -6,24 +6,26 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 )
 
 type NativeView struct {
-	holds      *thread.LiveHolds
+	holds      *threadhold.Holds
 	live       *RunnerLive
-	attached   *thread.LiveAttached[*spawn.AliasDescriptor]
-	background *thread.LiveBackground
+	attached   *threadattached.Attached[*spawn.AliasDescriptor]
+	background *threadbackground.Background
 	handover   *ProcessHandover
 	attach     *NativeAttach
 	detach     *NativeDetach
 }
 
 func NewNativeView(
-	holds *thread.LiveHolds,
+	holds *threadhold.Holds,
 	live *RunnerLive,
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
-	background *thread.LiveBackground,
+	attached *threadattached.Attached[*spawn.AliasDescriptor],
+	background *threadbackground.Background,
 	handover *ProcessHandover,
 	attach *NativeAttach,
 	detach *NativeDetach,

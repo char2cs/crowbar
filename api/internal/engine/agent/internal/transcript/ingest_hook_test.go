@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelhook "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -214,7 +214,7 @@ type hookFixture struct {
 	agents  *fakeHookAgents
 	turns   *fakeTurns
 	letters *recordingLetters
-	locks   *thread.LiveLocks
+	locks   *threadhold.Locks
 	hook    *transcript.IngestHook
 }
 
@@ -228,7 +228,7 @@ func newHookFixture() (
 		agents:  &fakeHookAgents{},
 		turns:   &fakeTurns{},
 		letters: &recordingLetters{},
-		locks:   thread.NewLiveLocks(),
+		locks:   threadhold.NewLocks(),
 	}
 	f.hook = transcript.NewIngestHook(transcript.IngestHookDeps{
 		Runners: f.runners, Agents: f.agents, Turns: f.turns, DeadLetters: f.letters, Locks: f.locks,

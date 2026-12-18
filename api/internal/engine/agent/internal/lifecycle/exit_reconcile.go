@@ -6,7 +6,8 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -17,7 +18,7 @@ type ExitReconcile struct {
 	store   port.Ledger
 	losses  *ResumeLosses
 	retirer RunnerTurnRetirer
-	touch   thread.LiveSnapshots
+	touch   phase.Snapshots
 }
 
 func NewExitReconcile(
@@ -26,7 +27,7 @@ func NewExitReconcile(
 	store port.Ledger,
 	losses *ResumeLosses,
 	retirer RunnerTurnRetirer,
-	touch thread.LiveSnapshots,
+	touch phase.Snapshots,
 ) *ExitReconcile {
 	return &ExitReconcile{forget: forget, live: live, store: store, losses: losses, retirer: retirer, touch: touch}
 }
@@ -60,12 +61,12 @@ func (r *ExitReconcile) Reconcile(
 func (r *ExitReconcile) claim(
 	runnerID string,
 ) (
-	claim thread.LiveClaim[RunnerExit],
+	claim table.Claim[RunnerExit],
 	ok bool,
 ) {
 	runner, ok := r.live.ByRunner(runnerID)
 	if !ok {
-		return thread.LiveClaim[RunnerExit]{}, false
+		return table.Claim[RunnerExit]{}, false
 	}
 	r.live.InTurnOrder(runner.CurrentChatID, func() {
 		claim, ok = r.live.ClaimExit(runnerID)

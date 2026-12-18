@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -70,7 +70,7 @@ func TestSwitchDisplaceDisplace(t *testing.T) {
 		{name: "nothing running"},
 		{name: "idle runner is displaced", runners: runner, wantRetry: true, wantMark: []string{"t1"}, wantQuit: []string{"t1"}},
 		{name: "a pending prompt sends the caller around again", runners: runner, rows: pendingPromptRows(t, "r1"), wantRetry: true},
-		{name: "a working turn refuses the switch", runners: runner, rows: runningTurnRows(t, "r1"), wantErr: thread.ErrBusy.Error()},
+		{name: "a working turn refuses the switch", runners: runner, rows: runningTurnRows(t, "r1"), wantErr: fault.ErrBusy.Error()},
 		{
 			name: "the old CLI will not quit", runners: runner, quitErr: errors.New("stuck"),
 			wantErr: "stuck", wantMark: []string{"t1"}, wantQuit: []string{"t1"},

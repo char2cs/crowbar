@@ -4,20 +4,21 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 )
 
 type ResumeChat struct {
-	holds    *thread.LiveHolds
-	phases   *thread.LivePhases
+	holds    *threadhold.Holds
+	phases   *phase.Phases
 	live     *RunnerLive
 	provider *ResumeProvider
 	switcher ResumeProviderSwitcher
 }
 
 func NewResumeChat(
-	holds *thread.LiveHolds,
-	phases *thread.LivePhases,
+	holds *threadhold.Holds,
+	phases *phase.Phases,
 	live *RunnerLive,
 	provider *ResumeProvider,
 	switcher ResumeProviderSwitcher,
@@ -48,13 +49,13 @@ func (r *ResumeChat) Resume(
 	if err != nil {
 		return "", fmt.Errorf("lifecycle: resume thread: %w", err)
 	}
-	defer r.phases.Enter(ctx, threadID, thread.PhaseStarting)()
+	defer r.phases.Enter(ctx, threadID, phase.PhaseStarting)()
 	return r.switcher.SwitchLocked(ctx, hold, threadID, providerID)
 }
 
 func (r *ResumeChat) settledRunner(
 	park context.Context,
-	hold *thread.LiveHold,
+	hold *threadhold.Hold,
 	threadID string,
 ) (
 	runnerID string,

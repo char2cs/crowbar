@@ -9,7 +9,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 )
 
 type retireRecorder struct {
@@ -82,8 +83,8 @@ func (c unviewedCase) run(
 	recorder := retireRecorder{
 		live: live, retired: make(chan string, 4), marked: make(chan string, 4), exiting: make(chan bool, 4),
 	}
-	background := thread.NewLiveBackground()
-	end := lifecycle.NewUnviewedEnd(store, thread.NewLiveLocks(), live, recorder, background, lifecycle.NewUnviewedSet())
+	background := threadbackground.NewBackground()
+	end := lifecycle.NewUnviewedEnd(store, hold.NewLocks(), live, recorder, background, lifecycle.NewUnviewedSet())
 	end.Unviewed(ctx, "t1")
 	if c.viewed {
 		end.Viewed("t1")

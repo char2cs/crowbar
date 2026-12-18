@@ -13,7 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+	threadrunning "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/running"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 const (
@@ -137,10 +144,10 @@ func (n *nativeTransport) ForSurface(
 type nativeWorld struct {
 	live       *lifecycle.RunnerLive
 	conns      *lifecycle.RunnerConns
-	attached   *thread.LiveAttached[*spawn.AliasDescriptor]
-	surfaces   *thread.LiveSurfaces
-	running    *thread.LiveRunning
-	background *thread.LiveBackground
+	attached   *threadattached.Attached[*spawn.AliasDescriptor]
+	surfaces   *surface.Surfaces
+	running    *threadrunning.Running
+	background *threadbackground.Background
 	terminal   *nativeTerminal
 	transport  *nativeTransport
 	exits      *nativeExits
@@ -174,12 +181,12 @@ func newUnturnedNativeWorld(
 	done := make(chan struct{}, 4)
 	w = &nativeWorld{
 		done:       done,
-		live:       thread.NewLiveTable[lifecycle.RunnerExit](),
+		live:       table.NewTable[lifecycle.RunnerExit](),
 		conns:      newConns(),
-		attached:   thread.NewLiveAttached[*spawn.AliasDescriptor](),
-		surfaces:   thread.NewLiveSurfaces(),
-		running:    thread.NewLiveRunning(),
-		background: thread.NewLiveBackground(),
+		attached:   threadattached.NewAttached[*spawn.AliasDescriptor](),
+		surfaces:   surface.NewSurfaces(),
+		running:    threadrunning.NewRunning(),
+		background: threadbackground.NewBackground(),
 		terminal:   &nativeTerminal{},
 		transport:  &nativeTransport{argv: attachArgv, done: done},
 		exits:      &nativeExits{fakeExits: &fakeExits{}, done: done},
@@ -219,15 +226,15 @@ func (w *nativeWorld) seedTurn(
 }
 
 func (w *nativeWorld) compose() {
-	holds := thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks())
+	holds := hold.NewHolds(hold.NewLocks(), hold.NewParks())
 	handover := lifecycle.NewProcessHandover(w.conns, w.attached, w.live, w.exits)
-	records := &fakeRecords{records: map[string]thread.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
+	records := &fakeRecords{records: map[string]record.Record{nativeThread: {ID: nativeThread, SpaceID: "s1"}}}
 	w.attach = lifecycle.NewNativeAttach(
 		w.conns, w.attached, w.surfaces, w.running, w.terminal, identityBin{}, w.ledger, records, w.transport, handover,
 		fakeSnapshots{},
 	)
 	w.detach = lifecycle.NewNativeDetach(
-		w.live, w.attached, w.surfaces, w.running, thread.NewLivePhases(fakeSnapshots{}), w.terminal, w.transport,
+		w.live, w.attached, w.surfaces, w.running, phase.NewPhases(fakeSnapshots{}), w.terminal, w.transport,
 		lifecycle.NewApiserveWatch(w.conns), handover, w.exits,
 	)
 	w.view = lifecycle.NewNativeView(holds, w.live, w.attached, w.background, handover, w.attach, w.detach)

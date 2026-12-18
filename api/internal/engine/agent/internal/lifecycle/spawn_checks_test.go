@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -98,8 +98,8 @@ func (l *fakeLedger) kinds() (
 
 type fakeRecords struct {
 	mu      sync.Mutex
-	records map[string]thread.Record
-	applied []asynxModels.Command[thread.Record]
+	records map[string]threadrecord.Record
+	applied []asynxModels.Command[threadrecord.Record]
 	err     error
 }
 
@@ -107,29 +107,29 @@ func (r *fakeRecords) Get(
 	_ context.Context,
 	id string,
 ) (
-	thread.Record,
+	threadrecord.Record,
 	error,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	record, ok := r.records[id]
 	if !ok {
-		return thread.Record{}, errors.New("no such thread")
+		return threadrecord.Record{}, errors.New("no such thread")
 	}
 	return record, nil
 }
 
 func (r *fakeRecords) Apply(
 	_ context.Context,
-	command asynxModels.Command[thread.Record],
+	command asynxModels.Command[threadrecord.Record],
 ) (
-	thread.Record,
+	threadrecord.Record,
 	error,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.applied = append(r.applied, command)
-	return thread.Record{}, r.err
+	return threadrecord.Record{}, r.err
 }
 
 type fakeProviders struct {
@@ -171,7 +171,7 @@ func (c fakeThreadContexts) Context(
 }
 
 func TestSpawnChecksRun(t *testing.T) {
-	record := thread.Record{
+	record := threadrecord.Record{
 		ID: "t1", ProviderID: "claude", Model: "m", Effort: "e", PermissionLevel: "ask",
 	}
 	tests := []struct {
@@ -191,7 +191,7 @@ func TestSpawnChecksRun(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			records := &fakeRecords{records: map[string]thread.Record{"t1": record}}
+			records := &fakeRecords{records: map[string]threadrecord.Record{"t1": record}}
 			checks := lifecycle.NewSpawnChecks(tc.providers, tc.contexts, records, newFakeLedger())
 			pre, err := checks.Run(context.Background(), "t1", "claude", tc.staged)
 			require.Equal(t, tc.wantErr, err != nil)
@@ -202,7 +202,7 @@ func TestSpawnChecksRun(t *testing.T) {
 }
 
 func TestSpawnChecksRunUnknownThread(t *testing.T) {
-	records := &fakeRecords{records: map[string]thread.Record{}}
+	records := &fakeRecords{records: map[string]threadrecord.Record{}}
 	checks := lifecycle.NewSpawnChecks(fakeProviders{}, fakeThreadContexts{}, records, newFakeLedger())
 	_, err := checks.Run(context.Background(), "gone", "claude", nil)
 	require.Error(t, err)

@@ -9,12 +9,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -144,7 +144,7 @@ func newSessionHarness(
 	}
 	h.announcer.rows = markerRows(t, kind)
 	h.sessions = lifecycle.NewResumeSessions(
-		h.announcer, h.settler, h.retirer, h.ender, failingAgents{}, h.live, thread.LiveSnapshots(fakeSnapshots{}),
+		h.announcer, h.settler, h.retirer, h.ender, failingAgents{}, h.live, phase.Snapshots(fakeSnapshots{}),
 	)
 	return h
 }

@@ -3,7 +3,7 @@ package snapshot
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -30,7 +30,7 @@ func (f *Frames) FeedDelta(
 
 func (f *Frames) Telemetry(
 	threadID string,
-	report thread.AliasModelTelemetry,
+	report telemetry.Telemetry,
 ) {
 	f.publisher.Publish(threadID, report, report.ObservedAt.UnixMicro())
 }

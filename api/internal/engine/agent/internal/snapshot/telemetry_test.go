@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
+	threadtelemetry "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -64,8 +64,8 @@ func (m *memoryPersistence) FindAll(
 	return rows, nil
 }
 
-func report() thread.AliasModelTelemetry {
-	return thread.AliasModelTelemetry{
+func report() threadtelemetry.Telemetry {
+	return threadtelemetry.Telemetry{
 		ObservedAt: time.Unix(2_000, 0).UTC(),
 		Source:     telemetry.SourceCallback,
 		Model:      &telemetry.Identity{ID: "opus"},

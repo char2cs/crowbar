@@ -16,7 +16,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/hook"
 	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -62,7 +64,7 @@ type choiceWorld struct {
 	*deskWorld
 	answers  *prompt.AnswerChoice
 	renderer *renderer
-	live     *thread.LiveTable[struct{}]
+	live     *table.Table[struct{}]
 	agents   *hookAgents
 }
 
@@ -72,12 +74,12 @@ func newChoiceWorld(
 	w *choiceWorld,
 ) {
 	t.Helper()
-	w = &choiceWorld{deskWorld: newDeskWorld(t), renderer: &renderer{}, live: thread.NewLiveTable[struct{}]()}
+	w = &choiceWorld{deskWorld: newDeskWorld(t), renderer: &renderer{}, live: table.NewTable[struct{}]()}
 	w.agents = &hookAgents{renderer: w.renderer}
 	require.NoError(t, w.live.Add(modelsession.Runner{ID: runnerOne, ProviderID: "claude", CurrentChatID: threadID}))
 	w.answers = prompt.NewAnswerChoice(prompt.AnswerDeps{
 		Desk:    w.desk,
-		Records: &records{rows: map[string]thread.Record{threadID: {ID: threadID}}},
+		Records: &records{rows: map[string]record.Record{threadID: {ID: threadID}}},
 		Runners: w.live,
 		Ledger:  w.ledger,
 		Agents:  w.agents,
@@ -168,7 +170,7 @@ func TestAnswerChoice(t *testing.T) {
 		{name: "a prompt the transcript no longer lists", setup: "closed", thread: threadID, choice: choiceOne, options: allow, wantErr: prompt.ErrNotPending},
 		{name: "a deny the provider cannot express", thread: threadID, choice: choiceOne, options: []string{denyOption}, wantErr: prompt.ErrUnexpressible},
 		{name: "an option not offered", thread: threadID, choice: choiceOne, options: []string{"opt-nonsense"}, wantCode: problem.InvalidArgument},
-		{name: "a runner that is gone", setup: "runner gone", thread: threadID, choice: choiceOne, options: allow, wantErr: thread.ErrNoLiveRunner},
+		{name: "a runner that is gone", setup: "runner gone", thread: threadID, choice: choiceOne, options: allow, wantErr: fault.ErrNoLiveRunner},
 		{name: "a provider with no descriptor", setup: "no descriptor", thread: threadID, choice: choiceOne, options: allow, wantErr: errRender},
 		{name: "an answer that cannot be rendered", setup: "render fails", thread: threadID, choice: choiceOne, options: allow, wantErr: errRender},
 	}

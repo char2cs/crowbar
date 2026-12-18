@@ -5,12 +5,13 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/conn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/surface"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type fakeInjections struct {
@@ -37,9 +38,9 @@ func (i *fakeInjections) Forget(
 func TestSpawnAbandonAbandon(t *testing.T) {
 	dirs := &fakeDirs{}
 	injections := &fakeInjections{}
-	surfaces := thread.NewLiveSurfaces()
+	surfaces := surface.NewSurfaces()
 	surfaces.Set("r1", "chat")
-	abandon := lifecycle.NewSpawnAbandon(thread.NewLiveConns[*protocol.APIConn, *spawn.AliasDescriptor](), injections, surfaces, dirs)
+	abandon := lifecycle.NewSpawnAbandon(conn.NewConns[*protocol.APIConn, *spawn.AliasDescriptor](), injections, surfaces, dirs)
 	abandon.Abandon(context.Background(), "r1", lifecycle.SpawnPaths{Home: "h", TmpDir: "tmp"})
 	require.Equal(t, []string{"r1"}, injections.forgot)
 	require.Equal(t, []string{"tmp"}, dirs.reaped)

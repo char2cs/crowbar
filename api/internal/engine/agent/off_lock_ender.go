@@ -6,12 +6,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadbackground "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/background"
 )
 
 type offLockEnder struct {
 	ender      *lifecycle.ProcessEnder
-	background *thread.LiveBackground
+	background *threadbackground.Background
 }
 
 func (o offLockEnder) EndOffLock(

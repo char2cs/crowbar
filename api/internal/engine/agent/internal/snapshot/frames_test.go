@@ -7,14 +7,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type publishedTelemetry struct {
 	threadID string
-	report   *thread.AliasModelTelemetry
+	report   *telemetry.Telemetry
 	revision int64
 }
 
@@ -24,7 +24,7 @@ type recordingPublisher struct {
 
 func (r *recordingPublisher) Publish(
 	threadID string,
-	report thread.AliasModelTelemetry,
+	report telemetry.Telemetry,
 	revision int64,
 ) {
 	r.published = append(r.published, publishedTelemetry{threadID: threadID, report: &report, revision: revision})

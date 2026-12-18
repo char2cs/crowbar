@@ -9,7 +9,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 )
 
 type fakeSwitcher struct {
@@ -20,7 +23,7 @@ type fakeSwitcher struct {
 
 func (s *fakeSwitcher) SwitchLocked(
 	_ context.Context,
-	_ *thread.LiveHold,
+	_ *hold.Hold,
 	threadID string,
 	providerID string,
 ) (
@@ -44,7 +47,7 @@ func liveWith(
 	runners []session.Runner,
 ) *lifecycle.RunnerLive {
 	t.Helper()
-	live := thread.NewLiveTable[lifecycle.RunnerExit]()
+	live := table.NewTable[lifecycle.RunnerExit]()
 	for _, runner := range runners {
 		require.NoError(t, live.Add(runner))
 	}
@@ -74,10 +77,10 @@ func TestResumeChatResume(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			records := &fakeRecords{records: map[string]thread.Record{"t1": {ID: "t1", ProviderID: tc.providerID}}}
+			records := &fakeRecords{records: map[string]record.Record{"t1": {ID: "t1", ProviderID: tc.providerID}}}
 			chat := lifecycle.NewResumeChat(
-				thread.NewLiveHolds(thread.NewLiveLocks(), thread.NewLiveParks()),
-				thread.NewLivePhases(fakeSnapshots{}),
+				hold.NewHolds(hold.NewLocks(), hold.NewParks()),
+				phase.NewPhases(fakeSnapshots{}),
 				liveWith(t, tc.live),
 				lifecycle.NewResumeProvider(records),
 				tc.switcher,

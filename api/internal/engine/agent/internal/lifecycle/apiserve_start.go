@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadconn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/conn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -128,7 +128,7 @@ func (s *ApiserveStart) register(
 	connCtx context.Context,
 ) {
 	connCtx, cancel := context.WithCancel(context.Background())
-	conn = thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, cancel, kill)
+	conn = threadconn.NewConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, cancel, kill)
 	s.conns.Set(runnerID, conn)
 	return conn, connCtx
 }

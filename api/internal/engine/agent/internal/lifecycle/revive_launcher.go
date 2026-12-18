@@ -5,19 +5,21 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/phase"
+	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
 
 type ReviveLauncher[D any] struct {
 	live     *RunnerLive
-	phases   *thread.LivePhases
+	phases   *phase.Phases
 	provider *ResumeProvider
 	carrier  ReviveCarrier[D]
 }
 
 func NewReviveLauncher[D any](
 	live *RunnerLive,
-	phases *thread.LivePhases,
+	phases *phase.Phases,
 	provider *ResumeProvider,
 	carrier ReviveCarrier[D],
 ) *ReviveLauncher[D] {
@@ -26,7 +28,7 @@ func NewReviveLauncher[D any](
 
 func (r *ReviveLauncher[D]) Target(
 	ctx context.Context,
-	record thread.Record,
+	record threadrecord.Record,
 	staged string,
 ) (
 	providerID string,
@@ -53,8 +55,8 @@ func (r *ReviveLauncher[D]) Target(
 
 func (r *ReviveLauncher[D]) Launch(
 	ctx context.Context,
-	hold *thread.LiveHold,
-	record thread.Record,
+	hold *threadhold.Hold,
+	record threadrecord.Record,
 	providerID string,
 	request ReviveRequest,
 ) (

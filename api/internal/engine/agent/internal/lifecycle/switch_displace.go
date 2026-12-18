@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
+	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 )
 
 type SwitchDisplace struct {
@@ -23,7 +24,7 @@ func NewSwitchDisplace(
 
 func (d *SwitchDisplace) Displace(
 	ctx context.Context,
-	hold *thread.LiveHold,
+	hold *threadhold.Hold,
 	threadID string,
 ) (
 	retry bool,
@@ -70,7 +71,7 @@ func (d *SwitchDisplace) busy(
 		return true, nil
 	}
 	if st.Busy() {
-		return false, thread.ErrBusy
+		return false, fault.ErrBusy
 	}
 	return false, nil
 }

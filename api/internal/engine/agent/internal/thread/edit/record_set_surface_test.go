@@ -1,0 +1,35 @@
+package edit_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/internal/fixture"
+
+	asynxModels "github.com/char2cs/asynx/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/edit"
+)
+
+func TestRecordSetSurface(t *testing.T) {
+	h := fixture.Open(t)
+	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+	for _, surface := range []string{"terminal", "chat", ""} {
+		t.Run(surface, func(t *testing.T) {
+			got, err := h.Records.Apply(t.Context(), edit.SetSurface{ThreadID: fixture.ThreadID, Surface: surface})
+
+			require.NoError(t, err)
+			assert.Equal(t, surface, got.Surface)
+		})
+	}
+}
+
+func TestRecordSetSurface_RejectsAnUnknownSurface(t *testing.T) {
+	h := fixture.Open(t)
+	h.Create(t, fixture.ThreadID, fixture.SpaceID)
+
+	_, err := h.Records.Apply(t.Context(), edit.SetSurface{ThreadID: fixture.ThreadID, Surface: "voice"})
+
+	require.ErrorIs(t, err, asynxModels.ErrValidation)
+}

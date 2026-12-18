@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/exit"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 )
 
 type Agent struct {
@@ -36,7 +36,7 @@ func New(
 	err error,
 ) {
 	parked := NewParkedReports(ports.ParkedOperations)
-	records, err := thread.NewRecordStore(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
+	records, err := store.New(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}

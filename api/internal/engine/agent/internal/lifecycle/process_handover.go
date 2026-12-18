@@ -4,19 +4,19 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	threadattached "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/attached"
 )
 
 type ProcessHandover struct {
 	conns    *RunnerConns
-	attached *thread.LiveAttached[*spawn.AliasDescriptor]
+	attached *threadattached.Attached[*spawn.AliasDescriptor]
 	live     *RunnerLive
 	exits    RunnerExits
 }
 
 func NewProcessHandover(
 	conns *RunnerConns,
-	attached *thread.LiveAttached[*spawn.AliasDescriptor],
+	attached *threadattached.Attached[*spawn.AliasDescriptor],
 	live *RunnerLive,
 	exits RunnerExits,
 ) *ProcessHandover {

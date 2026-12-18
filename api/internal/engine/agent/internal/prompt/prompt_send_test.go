@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/fault"
 )
 
 func TestSendOfAnUnknownThreadFails(t *testing.T) {
@@ -15,7 +15,7 @@ func TestSendOfAnUnknownThreadFails(t *testing.T) {
 
 	_, err := w.prompt.Send(t.Context(), "gone", "hello", requestA)
 
-	require.ErrorIs(t, err, thread.ErrDeleted)
+	require.ErrorIs(t, err, fault.ErrDeleted)
 }
 
 func TestSendWithAnUnresolvableProviderFails(t *testing.T) {
