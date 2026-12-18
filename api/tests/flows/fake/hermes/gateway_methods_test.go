@@ -20,11 +20,11 @@ func TestResumeAcceptsTheBlockTheSessionWasCreatedWith(t *testing.T) {
 func TestResumeRefusesWhatTheGatewayPinnedDifferently(t *testing.T) {
 	tests := []struct {
 		name    string
-		session func(p *peer) string
+		session func(p *wirePeer) string
 		editor  map[string]any
 	}{
-		{name: "changed block", session: func(p *peer) string { return p.create("crw") }, editor: editor("crw", "crw_git")},
-		{name: "unknown session", session: func(*peer) string { return "gone" }, editor: editor("crw")},
+		{name: "changed block", session: func(p *wirePeer) string { return p.create("crw") }, editor: editor("crw", "crw_git")},
+		{name: "unknown session", session: func(*wirePeer) string { return "gone" }, editor: editor("crw")},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

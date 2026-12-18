@@ -4,47 +4,52 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/peer"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/session"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/turn"
 )
 
 func (g *Gateway) methods() map[string]method {
 	return map[string]method{
-		methodCapabilities:  g.capabilities,
-		methodModelOptions:  g.modelOptions,
-		methodSessionCreate: g.create,
-		methodSessionResume: g.resume,
-		methodPromptSubmit:  g.submit,
-		methodInterrupt:     g.interrupt,
+		rpc.MethodCapabilities:  g.capabilities,
+		rpc.MethodModelOptions:  g.modelOptions,
+		rpc.MethodSessionCreate: g.create,
+		rpc.MethodSessionResume: g.resume,
+		rpc.MethodPromptSubmit:  g.submit,
+		rpc.MethodInterrupt:     g.Interrupt,
 	}
 }
 
 func (g *Gateway) capabilities(
-	_ *conn,
+	_ *rpc.Conn,
 	_ json.RawMessage,
-) reply {
-	return reply{result: map[string]any{}}
+) rpc.Reply {
+	return rpc.Reply{Result: map[string]any{}}
 }
 
 func (g *Gateway) modelOptions(
-	_ *conn,
+	_ *rpc.Conn,
 	_ json.RawMessage,
-) reply {
-	return reply{result: map[string]any{
-		"provider": fakeProvider,
-		"model":    fakeModel,
+) rpc.Reply {
+	return rpc.Reply{Result: map[string]any{
+		"provider": rpc.FakeProvider,
+		"model":    rpc.FakeModel,
 		"providers": []map[string]any{{
-			"slug":          fakeProvider,
-			"name":          fakeProvider,
+			"slug":          rpc.FakeProvider,
+			"name":          rpc.FakeProvider,
 			"authenticated": true,
-			"models":        []string{fakeModel},
+			"models":        []string{rpc.FakeModel},
 		}},
 	}}
 }
 
 func (g *Gateway) create(
-	_ *conn,
+	_ *rpc.Conn,
 	params json.RawMessage,
-) reply {
-	var request sessionParams
+) rpc.Reply {
+	var request session.SessionParams
 	if err := json.Unmarshal(params, &request); err != nil {
 		return invalid(err)
 	}
@@ -56,15 +61,15 @@ func (g *Gateway) create(
 	defer g.mu.Unlock()
 	g.created++
 	id := fmt.Sprintf("hermes-session-%d", g.created)
-	g.sessions[id] = newSession(id, canonical, servers)
-	return reply{result: map[string]any{"session_id": id}}
+	g.sessions[id] = session.NewSession(id, canonical, servers)
+	return rpc.Reply{Result: map[string]any{"session_id": id}}
 }
 
 func (g *Gateway) resume(
-	_ *conn,
+	_ *rpc.Conn,
 	params json.RawMessage,
-) reply {
-	var request sessionParams
+) rpc.Reply {
+	var request session.SessionParams
 	if err := json.Unmarshal(params, &request); err != nil {
 		return invalid(err)
 	}
@@ -73,16 +78,16 @@ func (g *Gateway) resume(
 		return invalid(err)
 	}
 	found := g.session(request.SessionID)
-	if found == nil || found.editor != canonical {
+	if found == nil || found.Editor != canonical {
 		return refused()
 	}
-	return reply{result: map[string]any{"session_id": found.id}}
+	return rpc.Reply{Result: map[string]any{"session_id": found.ID}}
 }
 
 func (g *Gateway) submit(
-	c *conn,
+	c *rpc.Conn,
 	params json.RawMessage,
-) reply {
+) rpc.Reply {
 	var request struct {
 		SessionID string `json:"session_id"`
 		Text      string `json:"text"`
@@ -95,34 +100,35 @@ func (g *Gateway) submit(
 		return refused()
 	}
 	turnCtx, cancel := context.WithCancel(context.Background())
-	generation, admission, started := found.begin(cancel)
+	generation, admission, started := found.Begin(cancel)
 	if !started {
 		cancel()
-		return reply{fail: &failure{Code: codeBusy, Message: reasonBusy}}
+		return rpc.Reply{Fail: &rpc.Failure{Code: rpc.CodeBusy, Message: rpc.ReasonBusy}}
 	}
-	run := &turn{
-		gateway:    g,
-		conn:       c,
-		session:    found,
-		generation: generation,
-		admission:  admission,
-		prompt:     request.Text,
+	run := &turn.Turn{
+		Gateway:    g,
+		Deps:       g.deps,
+		Conn:       c,
+		Session:    found,
+		Generation: generation,
+		Admission:  admission,
+		Prompt:     request.Text,
 	}
-	return reply{
-		result: map[string]any{"admission_id": admission, "execution_generation": generation},
-		after: func() {
+	return rpc.Reply{
+		Result: map[string]any{"admission_id": admission, "execution_generation": generation},
+		After: func() {
 			g.workers.Go(func() {
 				defer cancel()
-				run.run(turnCtx, g.script.Steps)
+				run.Run(turnCtx, g.script.Steps)
 			})
 		},
 	}
 }
 
-func (g *Gateway) interrupt(
-	_ *conn,
+func (g *Gateway) Interrupt(
+	_ *rpc.Conn,
 	params json.RawMessage,
-) reply {
+) rpc.Reply {
 	var request struct {
 		SessionID  string `json:"session_id"`
 		Generation string `json:"execution_generation"`
@@ -134,15 +140,15 @@ func (g *Gateway) interrupt(
 	if found == nil {
 		return refused()
 	}
-	if !found.interrupt(request.Generation) {
-		return reply{fail: &failure{Code: codeInvalidParams, Message: reasonStale}}
+	if !found.Interrupt(request.Generation) {
+		return rpc.Reply{Fail: &rpc.Failure{Code: rpc.CodeInvalidParams, Message: rpc.ReasonStale}}
 	}
-	return reply{result: map[string]any{}}
+	return rpc.Reply{Result: map[string]any{}}
 }
 
 func pinEditor(raw json.RawMessage) (
 	canonical string,
-	servers []Server,
+	servers []peer.Server,
 	err error,
 ) {
 	if len(raw) == 0 {
@@ -157,7 +163,7 @@ func pinEditor(raw json.RawMessage) (
 		return "", nil, fmt.Errorf("encode editor: %w", err)
 	}
 	var block struct {
-		MCPServers []Server `json:"mcp_servers"`
+		MCPServers []peer.Server `json:"mcp_servers"`
 	}
 	if err = json.Unmarshal(raw, &block); err != nil {
 		return "", nil, fmt.Errorf("decode editor servers: %w", err)
@@ -165,10 +171,10 @@ func pinEditor(raw json.RawMessage) (
 	return string(pinned), block.MCPServers, nil
 }
 
-func invalid(err error) reply {
-	return reply{fail: &failure{Code: codeInvalidParams, Message: err.Error()}}
+func invalid(err error) rpc.Reply {
+	return rpc.Reply{Fail: &rpc.Failure{Code: rpc.CodeInvalidParams, Message: err.Error()}}
 }
 
-func refused() reply {
-	return reply{fail: &failure{Code: codeSessionRefused, Message: reasonPolicyConflict}}
+func refused() rpc.Reply {
+	return rpc.Reply{Fail: &rpc.Failure{Code: rpc.CodeSessionRefused, Message: rpc.ReasonPolicyConflict}}
 }
