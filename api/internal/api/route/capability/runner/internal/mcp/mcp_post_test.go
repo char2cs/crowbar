@@ -1,4 +1,4 @@
-package runner_test
+package mcp_test
 
 import (
 	"context"
@@ -46,7 +46,7 @@ func TestPostMCP_AnswersPerResponse(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			router := newRouter(tc.access, &fakeHooks{}, &fakeAnswers{})
+			router := newRouter(tc.access)
 
 			rec := send(t, router, http.MethodPost, mcpURL, tc.body, map[string]string{"Authorization": bearer})
 
@@ -59,7 +59,7 @@ func TestPostMCP_AnswersPerResponse(t *testing.T) {
 
 func TestPostMCP_ForwardsTheRawBody(t *testing.T) {
 	access := &fakeMCP{}
-	router := newRouter(access, &fakeHooks{}, &fakeAnswers{})
+	router := newRouter(access)
 
 	send(t, router, http.MethodPost, mcpURL, `{"jsonrpc":"2.0","id":7}`, map[string]string{"Authorization": bearer})
 
@@ -69,7 +69,7 @@ func TestPostMCP_ForwardsTheRawBody(t *testing.T) {
 
 func TestPostMCP_ParkedCallEndsWithTheClient(t *testing.T) {
 	access := &fakeMCP{park: true, entered: make(chan struct{})}
-	router := newRouter(access, &fakeHooks{}, &fakeAnswers{})
+	router := newRouter(access)
 	ctx, cancel := context.WithCancel(t.Context())
 	req := httptest.NewRequestWithContext(ctx, http.MethodPost, mcpURL, strings.NewReader(`{}`))
 	req.Header.Set("Authorization", bearer)
@@ -88,7 +88,7 @@ func TestPostMCP_ParkedCallEndsWithTheClient(t *testing.T) {
 }
 
 func TestPostMCP_ReadFailureIsABadRequest(t *testing.T) {
-	router := newRouter(&fakeMCP{}, &fakeHooks{}, &fakeAnswers{})
+	router := newRouter(&fakeMCP{})
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, mcpURL, failingReader{})
 	req.Header.Set("Authorization", bearer)
 	rec := httptest.NewRecorder()

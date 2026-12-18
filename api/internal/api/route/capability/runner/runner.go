@@ -1,9 +1,12 @@
 package runner
 
-import "github.com/gin-gonic/gin"
+import (
+	"github.com/gin-gonic/gin"
+
+	mcproute "github.com/char2cs/crowbar/api/internal/api/route/capability/runner/internal/mcp"
+)
 
 const (
-	mcpPath  = "/runners/:segid/mcp/:server"
 	hookPath = "/spaces/:id/runners/:segid/hooks/:provider/:event"
 )
 
@@ -13,7 +16,6 @@ func Register(
 	hooks Hooks,
 	answers Answers,
 ) {
-	rg.POST(mcpPath, postMCP(mcp))
-	rg.GET(mcpPath, streamMCP(mcp))
+	mcproute.Register(rg, mcp)
 	rg.POST(hookPath, serveHook(hooks, answers))
 }

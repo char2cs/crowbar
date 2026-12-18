@@ -1,4 +1,4 @@
-package runner_test
+package mcp_test
 
 import (
 	"context"
@@ -18,7 +18,7 @@ func TestStreamMCP_WritesNoticesUntilTheyEnd(t *testing.T) {
 	notices <- []byte(listChanged)
 	notices <- []byte(listChanged)
 	close(notices)
-	router := newRouter(&fakeMCP{notices: notices}, &fakeHooks{}, &fakeAnswers{})
+	router := newRouter(&fakeMCP{notices: notices})
 
 	rec := send(t, router, http.MethodGet, mcpURL, "", map[string]string{"Authorization": bearer})
 
@@ -39,7 +39,7 @@ func TestStreamMCP_RefusedStreamIsAnError(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			router := newRouter(&fakeMCP{err: tc.err}, &fakeHooks{}, &fakeAnswers{})
+			router := newRouter(&fakeMCP{err: tc.err})
 
 			rec := send(t, router, http.MethodGet, mcpURL, "", map[string]string{"Authorization": bearer})
 
@@ -50,7 +50,7 @@ func TestStreamMCP_RefusedStreamIsAnError(t *testing.T) {
 
 func TestStreamMCP_EndsWhenTheClientLeaves(t *testing.T) {
 	notices := make(chan []byte)
-	router := newRouter(&fakeMCP{notices: notices}, &fakeHooks{}, &fakeAnswers{})
+	router := newRouter(&fakeMCP{notices: notices})
 	ctx, cancel := context.WithCancel(t.Context())
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, mcpURL, nil)
 	req.Header.Set("Authorization", bearer)

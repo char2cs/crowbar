@@ -1,24 +1,5 @@
 package runner
 
-import (
-	"context"
+import mcproute "github.com/char2cs/crowbar/api/internal/api/route/capability/runner/internal/mcp"
 
-	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
-)
-
-type MCP interface {
-	Runner(
-		ctx context.Context,
-		req mcpaccess.DispatchRequest,
-	) (
-		mcpaccess.DispatchResponse,
-		error,
-	)
-	Stream(
-		ctx context.Context,
-		req mcpaccess.DispatchRequest,
-	) (
-		<-chan []byte,
-		error,
-	)
-}
+type MCP = mcproute.MCP

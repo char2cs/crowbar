@@ -1,4 +1,4 @@
-package runner_test
+package mcp_test
 
 import (
 	"net/http"
@@ -22,7 +22,7 @@ func TestNewRequest_CarriesTokenRunnerServerAndSession(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			access := &fakeMCP{resp: mcpaccess.DispatchResponse{Send: true}, notices: make(chan []byte)}
 			close(access.notices)
-			router := newRouter(access, &fakeHooks{}, &fakeAnswers{})
+			router := newRouter(access)
 
 			send(t, router, tc.method, mcpURL, "{}", map[string]string{"Authorization": bearer, "Mcp-Session-Id": "sess-1"})
 
@@ -50,7 +50,7 @@ func TestNewRequest_RefusesAMissingOrMalformedBearer(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			access := &fakeMCP{}
-			router := newRouter(access, &fakeHooks{}, &fakeAnswers{})
+			router := newRouter(access)
 
 			rec := send(t, router, tc.method, mcpURL, "{}", tc.header)
 

@@ -1,9 +1,10 @@
-package runner
+package mcp
 
 import (
 	"context"
 	"net/http"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/gin-gonic/gin"
 )
 
@@ -20,7 +21,7 @@ func streamMCP(access MCP) gin.HandlerFunc {
 		}
 		notices, err := access.Stream(c.Request.Context(), req)
 		if err != nil {
-			fail(c, err)
+			response.FailLive(c, err)
 			return
 		}
 		c.Header("Content-Type", eventStreamType)

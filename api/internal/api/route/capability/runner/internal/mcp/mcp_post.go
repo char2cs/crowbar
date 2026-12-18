@@ -1,4 +1,4 @@
-package runner
+package mcp
 
 import (
 	"io"
@@ -32,7 +32,7 @@ func postMCP(access MCP) gin.HandlerFunc {
 		req.Body = body
 		resp, err := access.Runner(c.Request.Context(), req)
 		if err != nil {
-			fail(c, err)
+			response.FailLive(c, err)
 			return
 		}
 		if !resp.Send {
