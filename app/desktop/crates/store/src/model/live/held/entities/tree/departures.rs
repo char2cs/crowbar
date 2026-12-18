@@ -15,7 +15,7 @@ impl Entities {
         (self.take_departed(), self.take_departed_projects())
     }
 
-    pub(in super::super) fn forget_project(
+    pub(crate) fn forget_project(
         &mut self,
         id: &str,
     ) {
@@ -25,7 +25,7 @@ impl Entities {
         self.projects.remove(id);
     }
 
-    pub(in super::super) fn prune_projects(
+    pub(crate) fn prune_projects(
         &mut self,
         kept: impl Fn(&str) -> bool,
     ) {
@@ -37,7 +37,7 @@ impl Entities {
         });
     }
 
-    pub(in super::super) fn forget_chat(
+    pub(crate) fn forget_chat(
         &mut self,
         id: &str,
     ) {
@@ -47,7 +47,7 @@ impl Entities {
         self.chats.remove(id);
     }
 
-    pub(in super::super) fn prune_chats(
+    pub(crate) fn prune_chats(
         &mut self,
         kept: impl Fn(&str, &ChatRecord) -> bool,
     ) {

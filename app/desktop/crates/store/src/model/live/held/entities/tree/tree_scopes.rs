@@ -2,21 +2,21 @@ use std::collections::{HashMap, HashSet};
 
 const TREE_SCOPE_PREFIX: &str = "space:";
 
-pub(in super::super) type RowKey = (String, String);
+pub(crate) type RowKey = (String, String);
 
-pub(in super::super) fn is_tree_scope(scope: &str) -> bool {
+pub(crate) fn is_tree_scope(scope: &str) -> bool {
     scope.starts_with(TREE_SCOPE_PREFIX)
 }
 
 #[derive(Debug, Clone, Default)]
-pub(in super::super) struct TreeScopes {
+pub(crate) struct TreeScopes {
     synced: HashSet<String>,
     landing: HashMap<String, HashSet<RowKey>>,
     held: HashMap<String, HashSet<RowKey>>,
 }
 
 impl TreeScopes {
-    pub(in super::super) fn hold(
+    pub(crate) fn hold(
         &mut self,
         scope: &str,
         key: RowKey,
@@ -30,7 +30,7 @@ impl TreeScopes {
         self.held.entry(scope.to_owned()).or_default().insert(key);
     }
 
-    pub(in super::super) fn release(
+    pub(crate) fn release(
         &mut self,
         scope: &str,
         key: &RowKey,
@@ -40,7 +40,7 @@ impl TreeScopes {
         }
     }
 
-    pub(in super::super) fn land(
+    pub(crate) fn land(
         &mut self,
         scope: &str,
     ) -> Vec<RowKey> {
@@ -52,7 +52,7 @@ impl TreeScopes {
         stale
     }
 
-    pub(in super::super) fn reopen(
+    pub(crate) fn reopen(
         &mut self,
         scope: &str,
     ) {

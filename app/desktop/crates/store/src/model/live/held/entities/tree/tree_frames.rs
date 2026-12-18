@@ -4,7 +4,7 @@ use serde_json::Value;
 use crate::model::live::held::entities::{CHAT, Entities, FOLDER, THREAD, ThreadRecord, put};
 
 impl Entities {
-    pub(in super::super) fn tree_entity(
+    pub(crate) fn tree_entity(
         &mut self,
         frame: Frame,
     ) {
@@ -52,7 +52,7 @@ impl Entities {
         self.threads.put(id, version, thread);
     }
 
-    pub(in super::super) fn mark_fresh(
+    pub(crate) fn mark_fresh(
         &mut self,
         kind: &str,
         id: &str,
@@ -72,7 +72,7 @@ impl Entities {
         self.chats.put(id, version, thread.chat());
     }
 
-    pub(in super::super) fn tree_synced(
+    pub(crate) fn tree_synced(
         &mut self,
         scope: &str,
     ) {
@@ -81,7 +81,7 @@ impl Entities {
         }
     }
 
-    pub(in super::super) fn tree_closed(
+    pub(crate) fn tree_closed(
         &mut self,
         scope: &str,
     ) {
