@@ -63,6 +63,18 @@ func retainAll(
 			return err
 		}
 	}
+	return pruneCursors(tx)
+}
+
+func pruneCursors(
+	tx *gorm.DB,
+) error {
+	err := tx.Where(
+		"seq < (SELECT seq FROM log_floors WHERE log_floors.source = log_cursors.source)",
+	).Delete(&logCursor{}).Error
+	if err != nil {
+		return fmt.Errorf("prune cursors: %w", err)
+	}
 	return nil
 }
 

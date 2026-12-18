@@ -150,7 +150,7 @@ func (b *Bus) Subscribe(
 	from map[string]int64,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
-	return b.subscribe(ctx, subscriber, from, false, handler)
+	return b.subscribe(ctx, subscriber, from, noTracker{}, handler)
 }
 
 func (b *Bus) Follow(
@@ -169,14 +169,14 @@ func (b *Bus) Follow(
 		}
 		from[source] = seq
 	}
-	return b.subscribe(ctx, subscriber, from, true, handler)
+	return b.subscribe(ctx, subscriber, from, newCursorTracker(subscriber, from, b.cursors), handler)
 }
 
 func (b *Bus) subscribe(
 	ctx context.Context,
 	subscriber string,
 	from map[string]int64,
-	durable bool,
+	track tracker,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
 	if subscriber == "" {
@@ -186,7 +186,7 @@ func (b *Bus) subscribe(
 	if err != nil {
 		return fmt.Errorf("bus: subscribe %s: %w", subscriber, err)
 	}
-	sub := newSubscription(subscriber, from, durable, feed, b, handler)
+	sub := newSubscription(subscriber, from, track, feed, b, handler)
 	run := func(subCtx context.Context) error {
 		defer feed.Close()
 		return sub.run(subCtx)

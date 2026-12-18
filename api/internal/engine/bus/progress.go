@@ -48,11 +48,14 @@ func (p *progress) settle(
 ) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	queued := p.pending[source]
+	if !slices.Contains(queued, seq) {
+		return 0, false
+	}
 	if p.settled[source] == nil {
 		p.settled[source] = map[int64]bool{}
 	}
 	p.settled[source][seq] = true
-	queued := p.pending[source]
 	done := 0
 	for done < len(queued) && p.settled[source][queued[done]] {
 		delete(p.settled[source], queued[done])

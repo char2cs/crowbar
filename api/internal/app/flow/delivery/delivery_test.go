@@ -304,3 +304,12 @@ func TestDeliveryStart_OneBootWatchFails(t *testing.T) {
 		})
 	}
 }
+
+func TestDeliveryStart_RebuildsWatchesWhenFollowReplaysNothing(t *testing.T) {
+	r := newRig(t, fakeOwners{gitOwner: {"*.lock"}}, owned(t, "repo", gitOwner, "/work/repo"))
+
+	require.NoError(t, r.flow.Start(t.Context()))
+
+	assert.Equal(t, []string{"/work/repo"}, r.files.watchedPaths())
+	assert.Empty(t, r.files.unwatches)
+}
