@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { discardTitle, dropBranchLabel, riskSummary } from '@/discard/discard-copy'
-import type { DiscardRisk } from '@/discard/discard-risk'
+import type { DiscardRisk } from '@/discard/risk/discard-risk'
 
 function risk(uncommittedFiles: number, unmergedCommits: number): DiscardRisk {
   return { label: 'l', branch: 'b', defaultBranch: false, uncommittedFiles, unmergedCommits }

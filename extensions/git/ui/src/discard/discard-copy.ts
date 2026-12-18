@@ -1,4 +1,4 @@
-import type { DiscardRisk } from '@/discard/discard-risk'
+import type { DiscardRisk } from '@/discard/risk/discard-risk'
 
 export const DISCARD_LEAD = [
   'This work exists nowhere else — not on another branch, a remote or a tag.',

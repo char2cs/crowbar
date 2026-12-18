@@ -2,7 +2,7 @@ import { modal, request } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DiscardModal } from '@/discard/discard-modal'
-import type { DiscardRisk } from '@/discard/discard-risk'
+import type { DiscardRisk } from '@/discard/risk/discard-risk'
 
 vi.mock('@crowbar/pane-sdk', () => ({
   request: vi.fn(),

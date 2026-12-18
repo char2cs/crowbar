@@ -6,7 +6,7 @@ import { ReviewEntry } from '@/review/entry/review-entry'
 import type { ReviewClient } from '@/review/entry/review-client'
 
 vi.mock('@crowbar/pane-sdk', () => ({ followTheme: vi.fn() }))
-vi.mock('@/review/components/branch-review-pane', () => ({
+vi.mock('@/review/pane/branch-review-pane', () => ({
   BranchReviewPane: (props: {
     wsId: string
     view: string

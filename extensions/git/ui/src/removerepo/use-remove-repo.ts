@@ -1,8 +1,8 @@
 import { modal, request } from '@crowbar/pane-sdk'
 import { useEffect, useState } from 'react'
-import { DISCARD_CONSENT, FOLDER_LABEL_ACTION, WORK_AT_RISK_ACTION } from '@/discard/work-at-risk'
-import type { RemoveRepoStep } from '@/removerepo/remove-repo-step'
-import { isRepoRisk, type RepoRisk } from '@/removerepo/repo-risk'
+import { DISCARD_CONSENT, FOLDER_LABEL_ACTION, WORK_AT_RISK_ACTION } from '@/discard/risk/work-at-risk'
+import type { RemoveRepoStep } from './remove-repo-step'
+import { isRepoRisk, type RepoRisk } from './repo-risk'
 
 const KEEP_CONSENT = 'keep-work-at-risk'
 

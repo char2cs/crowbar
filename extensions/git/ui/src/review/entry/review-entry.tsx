@@ -1,7 +1,7 @@
 import { followTheme } from '@crowbar/pane-sdk'
 import { useEffect } from 'react'
-import { BranchReviewPane } from '../components/branch-review-pane'
-import '../components/review.css'
+import { BranchReviewPane } from '@/review/pane/branch-review-pane'
+import '@/review/style/review.css'
 import type { ReviewClient } from './review-client'
 import { useReviewSession } from './use-review-session'
 

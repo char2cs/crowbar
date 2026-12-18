@@ -1,4 +1,4 @@
-import type { IdentityDto } from '../types/identity-dto'
+import type { IdentityDto } from '@/review/identity/identity-dto'
 import { callGit, GIT_ACTION } from './git-call'
 
 export async function getIdentity(wsId: string): Promise<IdentityDto> {
