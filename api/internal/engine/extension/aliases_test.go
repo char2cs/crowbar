@@ -6,10 +6,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -17,7 +13,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type batchWriter struct{}
@@ -524,4 +523,22 @@ func TestRootAliasesAreIdenticalToModelTypes(t *testing.T) {
 			assert.IsType(t, tt.want, tt.got)
 		})
 	}
+}
+
+func TestExitOf(t *testing.T) {
+	tests := []struct {
+		name    string
+		message string
+		want    int
+	}{
+		{name: "still on", message: extension.ErrStillOn.Error() + ": demo", want: 15},
+		{name: "bundled", message: extension.ErrBundled.Error() + ": git", want: 16},
+		{name: "unknown", message: "boom", want: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, extension.ExitOf(tc.message))
+		})
+	}
+	require.Equal(t, "git", extension.BundledID.String())
 }
