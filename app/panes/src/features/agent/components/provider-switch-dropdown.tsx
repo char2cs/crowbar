@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { CaretUpDown } from '@phosphor-icons/react'
-import { Dropdown } from '@/components/ui/dropdown'
-import { dropdownTriggerClassName } from '@/components/ui/dropdown-styles'
-import { WithTooltip } from '@/components/ui/with-tooltip'
-import { ProviderIcon } from '@/components/ui/provider-icon'
+import { Dropdown } from '@/components/ui/dropdown/dropdown'
+import { dropdownTriggerClassName } from '@/components/ui/dropdown/dropdown-styles'
+import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
+import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
 
 const SWITCHER_WIDTH_PX = 180

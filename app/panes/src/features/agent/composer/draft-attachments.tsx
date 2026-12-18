@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import type { DraftFile } from '@/features/agent/composer/lib/draft-file'
 import { CloseIcon } from '@/features/agent/shared/agent-icons'
 

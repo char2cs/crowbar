@@ -1,9 +1,9 @@
 import { PERMISSION_LEVEL_OPTIONS } from '@/features/agent/api/agent-providers-api'
 import type { PermissionLevel } from '@/features/agent/api/permission-level'
-import { Select, SelectContent } from '@/components/ui/select'
-import { SelectItem } from '@/components/ui/select-item'
-import { SelectTrigger } from '@/components/ui/select-trigger'
-import { SelectValue } from '@/components/ui/select-value'
+import { Select, SelectContent } from '@/components/ui/select/select'
+import { SelectItem } from '@/components/ui/select/select-item'
+import { SelectTrigger } from '@/components/ui/select/select-trigger'
+import { SelectValue } from '@/components/ui/select/select-value'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings-control-widths'
 

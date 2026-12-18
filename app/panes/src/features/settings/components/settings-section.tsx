@@ -1,7 +1,7 @@
 import React from 'react'
 import { SettingsCard } from '@/features/settings/components/settings-card'
 import { useSettingsStore } from '@/features/settings/store'
-import { Label } from '@/components/ui/label'
+import { Label } from '@/components/ui/input/label'
 import { cn } from '@/lib/class-names'
 import { IS_MOBILE } from '@/lib/platform'
 

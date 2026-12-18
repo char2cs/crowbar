@@ -1,5 +1,5 @@
 import { TrashIcon } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { AgentReturnToChatNotice } from '@/features/agent/components/agent-return-to-chat-notice'
 import type { PaneActions } from '@/features/agent/components/pane-actions'
 import type { PaneState } from '@/features/agent/components/pane-state'

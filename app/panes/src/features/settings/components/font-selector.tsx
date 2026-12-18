@@ -1,7 +1,7 @@
-import { Select, SelectContent } from '@/components/ui/select'
-import { SelectTrigger } from '@/components/ui/select-trigger'
-import { SelectValue } from '@/components/ui/select-value'
-import { SelectItem } from '@/components/ui/select-item'
+import { Select, SelectContent } from '@/components/ui/select/select'
+import { SelectTrigger } from '@/components/ui/select/select-trigger'
+import { SelectValue } from '@/components/ui/select/select-value'
+import { SelectItem } from '@/components/ui/select/select-item'
 import type { useFontSelection } from '@/features/settings/hooks/use-font-selection'
 
 interface FontSelectorProps {

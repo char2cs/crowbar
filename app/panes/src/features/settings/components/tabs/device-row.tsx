@@ -1,5 +1,5 @@
 import { DeviceMobile, Trash } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import type { PairedDevice } from '@/features/hosts/types/paired-device'
 
 const SECONDARY = 'ui-font ui-text-sm truncate text-muted-foreground'

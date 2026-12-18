@@ -8,7 +8,7 @@ import type { FileFeedbackKind } from '@/features/file-explorer/lib/file-feedbac
 import { fileProperties, type FileProperties } from '@/features/file-explorer/lib/file-properties'
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
 import type { ContextMenuState } from '@/features/file-system/types/context-menu-state'
-import { ContextMenu } from '@/components/ui/context-menu'
+import { ContextMenu } from '@/components/ui/context-menu/context-menu'
 
 const MENU_WIDTH = 250
 const MENU_HEIGHT = 400

@@ -1,6 +1,6 @@
 import { PushPin as Pin, X } from '@phosphor-icons/react'
 import type { MouseEvent } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { cn } from '@/lib/class-names'
 
 interface TabCloseButtonProps {

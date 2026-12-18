@@ -1,5 +1,5 @@
 import { CodeIcon } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 
 export function OpenEditorButton({ wsId, onOpen }: { wsId: string | null; onOpen: () => void }) {
   if (!wsId) return null

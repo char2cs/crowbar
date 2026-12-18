@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { WithTooltip } from '@/components/ui/with-tooltip'
+import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { visibleParts } from '@/features/agent/composer/lib/ask-request'
 import { positioned } from '@/features/agent/composer/lib/positioned'
 

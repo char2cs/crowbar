@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Dialog, DialogPortal, DialogPrimitive } from '@/components/ui/dialog'
-import { DialogBackdrop } from '@/components/ui/dialog-backdrop'
-import { DialogViewport } from '@/components/ui/dialog-viewport'
+import { Dialog, DialogPortal, DialogPrimitive } from '@/components/ui/dialog/dialog'
+import { DialogBackdrop } from '@/components/ui/primitive-dialog/dialog-backdrop'
+import { DialogViewport } from '@/components/ui/primitive-dialog/dialog-viewport'
 import { CloseIcon } from '@/features/agent/shared/agent-icons'
 
 const CLOSE_ICON_SIZE = 14

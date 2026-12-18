@@ -6,7 +6,7 @@ import {
   WarningIcon,
   type Icon,
 } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import type { SlotChip } from '@/sdk/slot-chip'
 import type { SlotSegment } from '@/sdk/slot-segment'
 import type { SlotTone } from '@/sdk/slot-tone'

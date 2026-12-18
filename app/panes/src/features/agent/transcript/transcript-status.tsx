@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button'
-import { FlickerSpinner } from '@/components/ui/flicker-spinner'
+import { Button } from '@/components/ui/button/button'
+import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { TerminalIcon } from '@/features/agent/shared/agent-icons'
 import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 

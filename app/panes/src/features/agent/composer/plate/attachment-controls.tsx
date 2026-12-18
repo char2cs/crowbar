@@ -1,5 +1,5 @@
 import { DotsSixVerticalIcon, TrashIcon } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import type { AttachmentHandleProps } from '@/features/agent/composer/plate/attachment-handle-props'
 import { cn } from '@/lib/class-names'
 

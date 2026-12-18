@@ -1,4 +1,4 @@
-import { TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
+import { TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileFilesPage } from '@/features/window/components/mobile-files-page'

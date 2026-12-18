@@ -2,7 +2,7 @@
 
 import type { TLinkElement } from 'platejs'
 import type { PlateElementProps } from 'platejs/react'
-import { LinkElement } from '@/components/ui/link-element'
+import { LinkElement } from '@/components/ui/link/link-element'
 import { cardTarget, fileLinkFor, useChatWorkspace } from './chat-link-target'
 import { FileCardAnchor } from './file-card-anchor'
 

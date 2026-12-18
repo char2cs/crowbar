@@ -13,11 +13,11 @@ import { isEditorContent, isVirtualContent } from '@/features/panes/types/pane-c
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { stripControlChars } from '@/features/terminal/lib/control-chars'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { ContextMenu } from '@/components/ui/context-menu'
+import { ContextMenu } from '@/components/ui/context-menu/context-menu'
 import { type ContextMenuItem } from '@/lib/context-menu-item'
-import { primitivePrompt } from '@/components/ui/primitive-dialog'
+import { primitivePrompt } from '@/components/ui/primitive-dialog/primitive-dialog'
 import { getBaseName, getDirName } from '@/lib/file-paths'
-import Keybinding from '@/components/ui/keybinding'
+import Keybinding from '@/components/ui/decoration/keybinding'
 import { IS_MAC } from '@/lib/platform'
 
 const closeKeys = [IS_MAC ? 'Cmd' : 'Ctrl', 'W']

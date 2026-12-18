@@ -1,6 +1,6 @@
 import { Warning as AlertTriangle } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { AppDialog as Dialog } from '@/components/ui/app-dialog'
+import { Button } from '@/components/ui/button/button'
+import { AppDialog as Dialog } from '@/components/ui/dialog-host/app-dialog'
 
 interface AlertDialogState {
   title: string

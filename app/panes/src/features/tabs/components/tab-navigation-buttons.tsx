@@ -1,6 +1,6 @@
-import { SidebarToggleIcon } from '@/components/ui/sidebar-toggle-icon'
+import { SidebarToggleIcon } from '@/components/ui/sidebar/sidebar-toggle-icon'
 import React from 'react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { cn } from '@/lib/class-names'
 
 interface TabNavigationButtonsProps {

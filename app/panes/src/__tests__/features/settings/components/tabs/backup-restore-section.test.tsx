@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/features/window/stores/toast-store', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
-vi.mock('@/components/ui/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
+vi.mock('@/components/ui/primitive-dialog/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
 vi.mock('@/features/settings/lib/settings-download', () => ({ downloadSettingsFile: vi.fn() }))
 
-import { primitiveConfirm } from '@/components/ui/primitive-dialog'
+import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
 import { BackupRestoreSection } from '@/features/settings/components/tabs/backup-restore-section'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 import { downloadSettingsFile } from '@/features/settings/lib/settings-download'

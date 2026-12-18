@@ -1,7 +1,7 @@
 import type { PointerEvent, RefObject } from 'react'
-import type { GhostRows } from '@/components/layout/ghost-rows'
-import type { RowDragExtra } from '@/components/sidebar/lib/row-drag-extra'
-import type { SidebarPaneHit } from '@/components/sidebar/lib/sidebar-pane-hit'
+import type { GhostRows } from '@/components/layout/drag-ghost/ghost-rows'
+import type { RowDragExtra } from '@/components/sidebar/row/drag/row-drag-extra'
+import type { SidebarPaneHit } from '@/components/sidebar/drop/sidebar-pane-hit'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 
 export interface SidebarDrag {

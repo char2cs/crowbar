@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
-import { FlickerSpinner } from '@/components/ui/flicker-spinner'
+import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import type { PlanItem } from '@/features/agent/api/plan-item'
 
 const MAX_PIPS = 8

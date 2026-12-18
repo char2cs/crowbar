@@ -20,7 +20,7 @@ import { buildPaneContentStyle } from '@/features/panes/lib/pane-border'
 import { useSettingsStore } from '@/features/settings/store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 
-import * as sidebar from '@/components/ui/sidebar-context'
+import * as sidebar from '@/components/ui/sidebar/sidebar-context'
 import * as terminalPane from '@/features/panes/components/terminal-pane'
 import * as chatPaneGate from '@/features/agent/components/agent-chat-pane-gate'
 import * as editorPane from '@/features/panes/components/editor-pane'

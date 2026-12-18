@@ -1,4 +1,4 @@
-import NumberInput from '@/components/ui/number-input'
+import NumberInput from '@/components/ui/input/number-input'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings-control-widths'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'

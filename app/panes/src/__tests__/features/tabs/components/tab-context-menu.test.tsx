@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { useState, type MouseEvent } from 'react'
 import { render, fireEvent, screen, waitFor } from '@testing-library/react'
 import TabContextMenu from '@/features/tabs/components/tab-context-menu'
-import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-provider'
+import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog/primitive-dialog-provider'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 

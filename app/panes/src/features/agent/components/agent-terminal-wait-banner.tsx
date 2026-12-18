@@ -1,5 +1,5 @@
 import { TerminalIcon } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { TERMINAL_WAIT_TRUST } from '@/features/agent/api/agent-chat-reads'
 import type { AgentTerminalAnswer } from '@/features/agent/api/agent-terminal-answer'
 

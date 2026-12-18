@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { ErrorBoundary } from '@/components/error-boundary'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import { report } from '@/lib/errors/report'
 import { useBufferById } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { useEditorHost } from '@/features/editor/host/use-editor-host'

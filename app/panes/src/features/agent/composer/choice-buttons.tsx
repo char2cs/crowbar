@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import type { AgentChoiceOption } from '@/features/agent/api/agent-choice-option'
 import { ChoiceOptionKey } from '@/features/agent/composer/choice-option-key'
 import { optionLabel } from '@/features/agent/composer/lib/ask-labels'

@@ -9,7 +9,7 @@ vi.mock('@/lib/platform', async (importOriginal) => ({
   },
 }))
 
-import NumberInput from '@/components/ui/number-input'
+import NumberInput from '@/components/ui/input/number-input'
 import SettingsSection from '@/features/settings/components/settings-section'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { useSettingsStore } from '@/features/settings/store'

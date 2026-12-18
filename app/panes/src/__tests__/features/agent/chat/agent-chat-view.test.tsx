@@ -4,7 +4,7 @@ import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledg
 import * as commands from '@/features/agent/api/agent-chat-commands'
 import * as uploadApi from '@/features/agent/api/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
-import { useDraftSendingStore } from '@/components/layout/draft-thread'
+import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import { writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as reads from '@/features/agent/api/agent-chat-reads'
 import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'

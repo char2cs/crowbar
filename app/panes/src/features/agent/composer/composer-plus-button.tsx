@@ -15,14 +15,14 @@ import {
   PaperclipIcon,
   TerminalWindowIcon,
 } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from '@/components/ui/dropdown/dropdown-menu'
 import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import {
   ATTACH_SHORTCUT_LABEL,

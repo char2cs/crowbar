@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { FileText } from '@phosphor-icons/react'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { AppDialog } from '@/components/ui/dialog-host/app-dialog'
 import { ATTACHMENT_BOX_CLASS } from './attachment-box'
 
 const PILL_ICON_SIZE = 28

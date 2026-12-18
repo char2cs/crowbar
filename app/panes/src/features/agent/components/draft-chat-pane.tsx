@@ -10,9 +10,9 @@ import {
   type SetStateAction,
 } from 'react'
 import type { PermissionLevel } from '@/features/agent/api/permission-level'
-import { promoteDraftThread } from '@/components/layout/draft-promote'
-import { useDraftSendingStore } from '@/components/layout/draft-thread'
-import { Button } from '@/components/ui/button'
+import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
+import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
+import { Button } from '@/components/ui/button/button'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
 import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'

@@ -1,6 +1,6 @@
-import type { ReadoutLines } from '@/components/layout/readout-lines'
-import type { HostNetState } from '@/components/layout/host-net-state'
-import type { NetState } from '@/components/layout/net-state'
+import type { ReadoutLines } from '@/components/layout/readout/readout-lines'
+import type { HostNetState } from '@/components/layout/connection/host-net-state'
+import type { NetState } from '@/components/layout/connection/net-state'
 
 export type NativeReadout = {
   lines: ReadoutLines

@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button/button'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { MarkerItem } from '@/features/agent/stores/lib/marker-item'
 import type { NoticeActions } from '@/features/agent/transcript/lib/notice-actions'

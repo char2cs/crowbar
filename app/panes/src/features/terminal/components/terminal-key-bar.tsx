@@ -6,8 +6,8 @@ import {
   ArrowUpIcon,
   PaperPlaneRightIcon,
 } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button/button'
+import { Input } from '@/components/ui/input/input'
 
 const KEYS = [
   { label: 'Esc', name: 'Escape', bytes: '\x1b' },

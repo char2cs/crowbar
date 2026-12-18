@@ -1,6 +1,6 @@
 import { Warning } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { Button } from '@/components/ui/button/button'
+import { AppDialog } from '@/components/ui/dialog-host/app-dialog'
 
 interface UnsavedChangesDialogProps {
   fileName?: string

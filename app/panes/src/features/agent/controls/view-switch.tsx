@@ -1,9 +1,9 @@
 import { ChatCircleIcon, ColumnsIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { SegmentedControlItem } from '@/components/ui/segmented-control-item'
-import { Tabs } from '@/components/ui/tabs'
+import { SegmentedControl } from '@/components/ui/segmented-control/segmented-control'
+import { SegmentedControlItem } from '@/components/ui/segmented-control/segmented-control-item'
+import { Tabs } from '@/components/ui/tabs/tabs'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 interface ViewSwitchProps {

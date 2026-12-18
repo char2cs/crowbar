@@ -5,7 +5,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from '@/components/ui/dropdown/dropdown-menu'
 import type { SettingsTabsProps } from '@/features/settings/components/settings-tabs-props'
 import { useVisibleSettingsTabs } from '@/features/settings/hooks/use-visible-settings-tabs'
 

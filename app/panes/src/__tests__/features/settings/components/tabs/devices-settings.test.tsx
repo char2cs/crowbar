@@ -10,7 +10,7 @@ vi.mock('@/lib/api/fetch', async (importOriginal) => ({
 
 import { apiFetch } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/api-error'
-import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-provider'
+import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog/primitive-dialog-provider'
 import { DevicesSettings } from '@/features/settings/components/tabs/devices-settings'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 

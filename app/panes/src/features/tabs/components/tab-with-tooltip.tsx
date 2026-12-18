@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { WithTooltip } from '@/components/ui/with-tooltip'
+import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { useReadOnlyReason } from '@/features/editor/hooks/use-read-only-reason'
 import { TabTooltipContent } from './tab-tooltip-content'
 import { TabTrigger } from './tab-trigger'
