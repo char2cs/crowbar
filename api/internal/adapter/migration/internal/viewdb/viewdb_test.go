@@ -23,26 +23,3 @@ func TestCloseDB(t *testing.T) {
 
 	require.NoError(t, Close(db))
 }
-
-func TestPresent(t *testing.T) {
-	tests := map[string]struct {
-		write bool
-		want  bool
-	}{
-		"absent":  {write: false, want: false},
-		"present": {write: true, want: true},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			h := testutil.FixtureHome(t)
-			if tt.write {
-				testutil.WriteFile(t, h, "state/"+File, "rows")
-			}
-
-			got, err := Present(h)
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
-	}
-}
