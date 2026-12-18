@@ -1,4 +1,4 @@
-package space
+package write
 
 import (
 	"github.com/gin-gonic/gin"

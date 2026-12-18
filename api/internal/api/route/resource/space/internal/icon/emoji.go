@@ -1,10 +1,11 @@
-package space
+package icon
 
 import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/picture"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -13,13 +14,13 @@ import (
 func putEmoji(
 	reader usecase.Reader,
 	icons usecase.Icons,
-	pictures Pictures,
+	pictures picture.Pictures,
 ) (
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
-		id := c.Param(idParam)
+		id := c.Param(spaceParam)
 		if _, err := reader.Get(ctx, id); err != nil {
 			response.Fail(c, err)
 			return
@@ -29,7 +30,7 @@ func putEmoji(
 			response.Fail(c, err)
 			return
 		}
-		pictures.Files.Remove(ctx, pictures.pathOf(id))
+		pictures.Files.Remove(ctx, pictures.PathOf(id))
 		if _, err := icons.SetEmoji(ctx, id, emoji); err != nil {
 			response.Fail(c, err)
 			return
@@ -40,7 +41,7 @@ func putEmoji(
 
 func emojiOf(
 	c *gin.Context,
-	emojis Emojis,
+	emojis picture.Emojis,
 ) (
 	emoji string,
 	err error,

@@ -1,4 +1,4 @@
-package space
+package picture
 
 import "github.com/gin-gonic/gin"
 

@@ -1,4 +1,4 @@
-package space_test
+package icon_test
 
 import (
 	"errors"

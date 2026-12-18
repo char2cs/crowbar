@@ -1,28 +1,36 @@
-package space
+package icon
 
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/picture"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
 )
 
-func deleteIcon(
+func putIcon(
 	reader usecase.Reader,
 	icons usecase.Icons,
-	pictures Pictures,
+	pictures picture.Pictures,
 ) (
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
-		id := c.Param(idParam)
+		id := c.Param(spaceParam)
 		if _, err := reader.Get(ctx, id); err != nil {
 			response.Fail(c, err)
 			return
 		}
-		pictures.Files.Remove(ctx, pictures.pathOf(id))
-		if _, err := icons.ClearIcon(ctx, id); err != nil {
+		data, ok := pictures.Uploads.ReadUpload(c)
+		if !ok || !pictures.Uploads.Validate(c, data) {
+			return
+		}
+		if err := pictures.Uploads.Store(pictures.PathOf(id), data); err != nil {
+			response.Fail(c, err)
+			return
+		}
+		if _, err := icons.SetImage(ctx, id); err != nil {
 			response.Fail(c, err)
 			return
 		}

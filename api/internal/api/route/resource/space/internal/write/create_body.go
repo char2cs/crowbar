@@ -1,4 +1,4 @@
-package space
+package write
 
 type createBody struct {
 	Name string `json:"name"`

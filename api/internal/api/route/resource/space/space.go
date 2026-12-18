@@ -3,14 +3,14 @@ package space
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/icon"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/write"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
 )
 
 const (
 	pathSpaces = "/spaces"
 	pathSpace  = "/spaces/:id"
-	pathIcon   = "/spaces/:id/icon"
-	pathEmoji  = "/spaces/:id/icon/emoji"
 	idParam    = "id"
 )
 
@@ -25,12 +25,8 @@ func Register(
 	pictures Pictures,
 ) {
 	guarded.GET(pathSpaces, list(reader))
-	guarded.POST(pathSpaces, create(creator))
 	guarded.GET(pathSpace, get(reader))
-	guarded.PATCH(pathSpace, patch(editor))
+	write.Register(guarded, creator, editor)
 	guarded.DELETE(pathSpace, remove(remover, deletions))
-	guarded.GET(pathIcon, serveIcon(reader, pictures))
-	guarded.PUT(pathIcon, putIcon(reader, icons, pictures))
-	guarded.DELETE(pathIcon, deleteIcon(reader, icons, pictures))
-	guarded.PUT(pathEmoji, putEmoji(reader, icons, pictures))
+	icon.Register(guarded, reader, icons, pictures)
 }

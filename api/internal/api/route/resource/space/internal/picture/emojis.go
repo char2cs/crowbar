@@ -1,4 +1,4 @@
-package space
+package picture
 
 type Emojis interface {
 	IsSingleEmoji(

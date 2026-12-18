@@ -1,4 +1,4 @@
-package space_test
+package write_test
 
 import (
 	"net/http"

@@ -1,21 +1,5 @@
 package space
 
-import "path/filepath"
+import "github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/picture"
 
-const (
-	projectsDirName = "projects"
-	iconFileName    = "icon"
-)
-
-type Pictures struct {
-	Files   Files
-	Uploads Uploads
-	Emojis  Emojis
-	Home    string
-}
-
-func (p Pictures) pathOf(
-	id string,
-) string {
-	return filepath.Join(p.Home, projectsDirName, id, iconFileName)
-}
+type Pictures = picture.Pictures
