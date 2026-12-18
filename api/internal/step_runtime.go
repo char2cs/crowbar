@@ -31,7 +31,7 @@ func openWasm(
 		MemoryBudget:   runtime.GlobalMemoryBudget,
 		InstanceMemory: runtime.DefaultInstanceMemory,
 		Limits:         runtime.Limits{CPU: exportCPUBudget, Wall: exportWallBudget},
-		Clock:          e.clock,
+		Clock:          e.budget,
 		Log:            io.Discard,
 	})
 	if err != nil {

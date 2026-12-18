@@ -11,5 +11,5 @@ func newHookClock() hookClock {
 func clockOptions(
 	clock hookClock,
 ) []internal.Option {
-	return []internal.Option{internal.WithClock(clock)}
+	return []internal.Option{internal.WithClock(clock, clock)}
 }

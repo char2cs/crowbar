@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/core/logring"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type rootOpts struct {
@@ -12,6 +13,7 @@ type rootOpts struct {
 	logs       logring.Ring
 	migrateLog *slog.Logger
 	clock      Clock
+	budget     runtime.Clock
 	commitHook func(fact string)
 	crashBind  func(run func(ctx context.Context, id string) error)
 	bindLeases func(count ExpiredLeases)

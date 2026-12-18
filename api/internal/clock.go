@@ -15,8 +15,4 @@ type Clock interface {
 		delay time.Duration,
 		fire func(),
 	) runtime.Timer
-	ThreadCPU() (
-		cpu runtime.ThreadCPU,
-		err error,
-	)
 }

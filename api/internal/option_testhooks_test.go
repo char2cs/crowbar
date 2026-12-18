@@ -45,7 +45,7 @@ func TestNew_ReadsTimeFromTheInjectedClock(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	clock := &tickingClock{}
 	c, err := internal.New(t.Context(), "unix://"+testutil.ShortSocket(t), nil,
-		internal.WithHomeDir(h.Root()), internal.WithClock(clock))
+		internal.WithHomeDir(h.Root()), internal.WithClock(clock, clock))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 

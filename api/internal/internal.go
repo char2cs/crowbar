@@ -49,7 +49,7 @@ func New(
 	c *Container,
 	err error,
 ) {
-	cfg := rootOpts{clock: newWallClock()}
+	cfg := rootOpts{clock: newWallClock(), budget: newWallClock()}
 	for _, o := range options {
 		o(&cfg)
 	}
@@ -155,7 +155,7 @@ func (c *Container) boot(
 	}
 	s, err := openStack(ctx, env{
 		cfg: cfg, home: c.home, address: c.Address(), version: c.version, exposure: c.exposure, crowbarBin: crowbarBin,
-		clock: cfg.clock, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS, migration: c.session,
+		clock: cfg.clock, budget: cfg.budget, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS, migration: c.session,
 	}, buildSteps())
 	if err != nil {
 		return err

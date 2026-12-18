@@ -101,8 +101,8 @@ func testEnv(
 	h, err := home.At(t.TempDir())
 	require.NoError(t, err)
 	return env{
-		cfg: rootOpts{clock: newWallClock()}, home: h, address: "unix://" + h.Socket(), crowbarBin: "/bin/crowbar",
-		clock: newWallClock(), logger: slog.Default(), perf: perf.New(), gate: http.NotFoundHandler(), migration: migratetest.NoPostOpen(),
+		cfg: rootOpts{clock: newWallClock(), budget: newWallClock()}, home: h, address: "unix://" + h.Socket(), crowbarBin: "/bin/crowbar",
+		clock: newWallClock(), budget: newWallClock(), logger: slog.Default(), perf: perf.New(), gate: http.NotFoundHandler(), migration: migratetest.NoPostOpen(),
 	}
 }
 

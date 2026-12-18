@@ -2,13 +2,19 @@
 
 package internal
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
 
 func WithClock(
 	clock Clock,
+	budget runtime.Clock,
 ) Option {
 	return func(o *rootOpts) {
 		o.clock = clock
+		o.budget = budget
 	}
 }
 
