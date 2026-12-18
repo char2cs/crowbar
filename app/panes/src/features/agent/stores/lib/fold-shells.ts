@@ -1,56 +1,72 @@
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import type { FeedFold } from '@/features/agent/stores/lib/fold-rows'
-import {
-  shellItemId,
-  type ChatFeed,
-  type ShellItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import type { FeedFold } from '@/features/agent/stores/lib/feed-fold'
+import { shellItemId } from '@/features/agent/stores/lib/transcript-items'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
+import type { ShellItem } from '@/features/agent/stores/lib/shell-item'
 
-export function applyShell(fold: FeedFold, row: LedgerRow<'shell'>) {
-  const { phase, shellId } = row.body
-  const id = shellItemId(shellId)
-  const known = fold.item<ShellItem>(id)
-  if (phase === 'start' && !known) {
-    const { kind, command, label, cwd, ref, persistent, timeoutMs } = row.body
-    fold.put({
-      kind: 'shell',
-      shellKind: kind ?? 'shell',
-      shellId,
-      id,
-      seq: row.seq,
-      turnId: row.turnId,
-      at: row.at,
-      command: command ?? '',
-      label: label ?? '',
-      cwd,
-      ref,
-      persistent,
-      timeoutMs,
-      status: 'running',
-      startedAt: row.at,
-    })
-    fold.set('shells', [...fold.facts.shells, id])
-  } else if (known?.status === 'running' && phase === 'note') {
+type ShellRow = LedgerRow<'shell'>
+
+const SHELL = 'shell'
+const RUNNING = 'running'
+
+function startShell(fold: FeedFold, row: ShellRow, id: string) {
+  const { kind, command, label, cwd, ref, persistent, timeoutMs, shellId } = row.body
+  fold.put({
+    kind: SHELL,
+    shellKind: kind ?? SHELL,
+    shellId,
+    id,
+    seq: row.seq,
+    turnId: row.turnId,
+    at: row.at,
+    command: command ?? '',
+    label: label ?? '',
+    cwd,
+    ref,
+    persistent,
+    timeoutMs,
+    status: RUNNING,
+    startedAt: row.at,
+  })
+  fold.set('shells', [...fold.facts.shells, id])
+}
+
+function updateRunningShell(fold: FeedFold, row: ShellRow, known: ShellItem) {
+  const { phase } = row.body
+  if (phase === 'note') {
     fold.put({ ...known, tail: row.body.tail ?? known.tail })
-  } else if (known?.status === 'running' && phase === 'stopping') {
-    fold.put({ ...known, stopping: true })
-  } else if (known?.status === 'running' && phase === 'end' && row.body.status) {
-    const { status, exitCode, tail, summary } = row.body
-    fold.put({
-      ...known,
-      status,
-      exitCode,
-      tail: tail ?? known.tail,
-      summary,
-      endedAt: row.at,
-    })
+    return
   }
+  if (phase === 'stopping') {
+    fold.put({ ...known, stopping: true })
+    return
+  }
+  if (phase !== 'end' || !row.body.status) return
+  const { status, exitCode, tail, summary } = row.body
+  fold.put({
+    ...known,
+    status,
+    exitCode,
+    tail: tail ?? known.tail,
+    summary,
+    endedAt: row.at,
+  })
+}
+
+export function applyShell(fold: FeedFold, row: ShellRow) {
+  const id = shellItemId(row.body.shellId)
+  const known = fold.item<ShellItem>(id)
+  if (row.body.phase === 'start' && !known) {
+    startShell(fold, row, id)
+    return
+  }
+  if (known?.status === RUNNING) updateRunningShell(fold, row, known)
 }
 
 export function stopShells(fold: FeedFold, row: LedgerRow) {
   for (const id of fold.facts.shells) {
     const shell = fold.item<ShellItem>(id)
-    if (shell?.status === 'running') fold.put({ ...shell, status: 'stopped', endedAt: row.at })
+    if (shell?.status === RUNNING) fold.put({ ...shell, status: 'stopped', endedAt: row.at })
   }
 }
 

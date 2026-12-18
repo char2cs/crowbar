@@ -28,22 +28,28 @@ describe('MessageBoundary', () => {
     expect(screen.getByText('BOOM raw')).toBeInTheDocument()
   })
 
-  it('draws the body again once the message text changes', () => {
-    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { rerender } = render(
-      <MessageBoundary text="BOOM">
-        <Body text="BOOM" />
-      </MessageBoundary>,
-    )
-    quiet.mockRestore()
-    rerender(
-      <MessageBoundary text="fixed">
-        <Body text="fixed" />
-      </MessageBoundary>,
-    )
-    expect(screen.queryByText('This message could not be displayed.')).toBeNull()
-    expect(screen.getByText('fixed')).toBeInTheDocument()
-  })
+  it.each([
+    ['fixed', false],
+    ['BOOM again', true],
+  ])(
+    'tries the body again once the message text changes to %j (failed again: %s)',
+    (next, failed) => {
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { rerender } = render(
+        <MessageBoundary text="BOOM">
+          <Body text="BOOM" />
+        </MessageBoundary>,
+      )
+      rerender(
+        <MessageBoundary text={next}>
+          <Body text={next} />
+        </MessageBoundary>,
+      )
+      quiet.mockRestore()
+      expect(screen.queryByText('This message could not be displayed.') !== null).toBe(failed)
+      expect(screen.queryByText(next) !== null).toBe(!failed)
+    },
+  )
 
   it('keeps its child mounted while the text grows', () => {
     const onMount = vi.fn()

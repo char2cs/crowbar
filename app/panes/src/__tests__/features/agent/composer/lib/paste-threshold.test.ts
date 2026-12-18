@@ -9,18 +9,14 @@ describe('shouldWrapAsTextAttachment', () => {
     expect(shouldWrapAsTextAttachment('a short line')).toBe(false)
   })
 
-  it('wraps once the char threshold is exceeded', () => {
-    expect(shouldWrapAsTextAttachment('a'.repeat(PASTE_CHAR_THRESHOLD))).toBe(false)
-    expect(shouldWrapAsTextAttachment('a'.repeat(PASTE_CHAR_THRESHOLD + 1))).toBe(true)
-  })
+  const lines = (count: number) => Array.from({ length: count }, () => 'x').join('\n')
 
-  it('wraps once the line threshold is exceeded, even if short', () => {
-    const text = Array.from({ length: PASTE_LINE_THRESHOLD + 1 }, () => 'x').join('\n')
-    expect(shouldWrapAsTextAttachment(text)).toBe(true)
-  })
-
-  it('does not wrap at exactly the line threshold', () => {
-    const text = Array.from({ length: PASTE_LINE_THRESHOLD }, () => 'x').join('\n')
-    expect(shouldWrapAsTextAttachment(text)).toBe(false)
+  it.each([
+    ['at exactly the char threshold', 'a'.repeat(PASTE_CHAR_THRESHOLD), false],
+    ['past the char threshold', 'a'.repeat(PASTE_CHAR_THRESHOLD + 1), true],
+    ['at exactly the line threshold', lines(PASTE_LINE_THRESHOLD), false],
+    ['past the line threshold, even if short', lines(PASTE_LINE_THRESHOLD + 1), true],
+  ])('%s', (_, text, wraps) => {
+    expect(shouldWrapAsTextAttachment(text)).toBe(wraps)
   })
 })

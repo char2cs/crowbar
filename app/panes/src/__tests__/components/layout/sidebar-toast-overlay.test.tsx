@@ -53,13 +53,14 @@ describe('SidebarToastOverlay with the sidebar open', () => {
     expect(screen.getByText(OUTAGE)).toBeInTheDocument()
   })
 
-  it('still caps how many toasts are on screen at once', () => {
+  it.each([
+    { name: 'still caps how many toasts are on screen at once', pinned: [OUTAGE] },
+    { name: 'shows three transient toasts when nothing is pinned', pinned: [] },
+  ])('$name', ({ pinned }) => {
     render(<SidebarToastOverlay sidebarOpen sidebarSide="left" />)
 
-    track(addPinned(OUTAGE))
-    track(addTransient('one'))
-    track(addTransient('two'))
-    track(addTransient('three'))
+    for (const title of pinned) track(addPinned(title))
+    for (const title of ['one', 'two', 'three']) track(addTransient(title))
 
     expect(document.querySelectorAll('[data-slot="toast-title"]')).toHaveLength(3)
   })
@@ -76,16 +77,6 @@ describe('SidebarToastOverlay with the sidebar open', () => {
     expect(screen.getByText('newest')).toBeInTheDocument()
     expect(screen.getByText('middle')).toBeInTheDocument()
     expect(screen.queryByText('oldest')).toBeNull()
-  })
-
-  it('shows three transient toasts when nothing is pinned', () => {
-    render(<SidebarToastOverlay sidebarOpen sidebarSide="left" />)
-
-    track(addTransient('one'))
-    track(addTransient('two'))
-    track(addTransient('three'))
-
-    expect(document.querySelectorAll('[data-slot="toast-title"]')).toHaveLength(3)
   })
 })
 

@@ -34,13 +34,16 @@ describe('ResolvedTray', () => {
     ])
   })
 
-  it('says one request in the singular', () => {
-    render(<ResolvedTray choices={[decided('a1', 'choice', 'Blue')]} />)
-    expect(screen.getByRole('button', { name: /1 request answered/ })).toBeInTheDocument()
-  })
-
-  it('renders nothing without a decision', () => {
-    const { container } = render(<ResolvedTray choices={[]} />)
-    expect(container).toBeEmptyDOMElement()
+  it.each([
+    {
+      name: 'says one request in the singular',
+      choices: [decided('a1', 'choice', 'Blue')],
+      said: /1 request answered/,
+    },
+    { name: 'renders nothing without a decision', choices: [], said: null },
+  ])('$name', ({ choices, said }) => {
+    const { container } = render(<ResolvedTray choices={choices} />)
+    expect(screen.queryByRole('button', { name: said ?? /./ }) !== null).toBe(said !== null)
+    expect(container.childElementCount === 0).toBe(said === null)
   })
 })

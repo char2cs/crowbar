@@ -5,6 +5,20 @@ import {
   resolveCssVar,
 } from '@/features/editor/theme/resolve-css-color'
 
+const rootStyle = {
+  getPropertyValue: (name: string) =>
+    name === '--syntax-comment' ? 'var(--muted-foreground)' : '',
+} as unknown as CSSStyleDeclaration
+
+const probeStyle = {
+  color: 'rgb(105, 105, 105)',
+  getPropertyValue: () => '',
+} as unknown as CSSStyleDeclaration
+
+function styleForVarChain(el: Element) {
+  return el === document.documentElement ? rootStyle : probeStyle
+}
+
 describe('DOM resolver', () => {
   beforeEach(() => {
     vi.spyOn(window, 'getComputedStyle').mockReturnValue({
@@ -25,18 +39,7 @@ describe('DOM resolver', () => {
   })
 
   it('resolveCssVar resolves var() chains via a temporary element', () => {
-    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
-      if (el === document.documentElement) {
-        return {
-          getPropertyValue: (name: string) =>
-            name === '--syntax-comment' ? 'var(--muted-foreground)' : '',
-        } as unknown as CSSStyleDeclaration
-      }
-      return {
-        color: 'rgb(105, 105, 105)',
-        getPropertyValue: () => '',
-      } as unknown as CSSStyleDeclaration
-    })
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(styleForVarChain)
     const appendSpy = vi.spyOn(document.body, 'appendChild').mockImplementation((n) => n as never)
     const removeSpy = vi.spyOn(document.body, 'removeChild').mockImplementation((n) => n as never)
     expect(resolveCssVar('--syntax-comment')).toBe('#696969')
@@ -44,17 +47,13 @@ describe('DOM resolver', () => {
     expect(removeSpy).toHaveBeenCalledOnce()
   })
 
-  it('readSyntaxPalette returns a hex for every syntax key', () => {
-    const palette = readSyntaxPalette()
-    expect(palette.keyword).toBe('#ffffff')
+  it.each([
+    ['syntax', readSyntaxPalette, 'keyword', 'markdown-quote'],
+    ['terminal', readTerminalPalette, 'red', 'bright-white'],
+  ])('the %s palette returns a hex for every key', (_name, read, sampleKey, lastKey) => {
+    const palette: Record<string, string> = read()
+    expect(palette[sampleKey]).toBe('#ffffff')
     expect(Object.values(palette).every((hex) => hex === '#ffffff')).toBe(true)
-    expect(Object.keys(palette)).toContain('markdown-quote')
-  })
-
-  it('readTerminalPalette returns a hex for every ANSI key', () => {
-    const palette = readTerminalPalette()
-    expect(palette.red).toBe('#ffffff')
-    expect(Object.values(palette).every((hex) => hex === '#ffffff')).toBe(true)
-    expect(Object.keys(palette)).toContain('bright-white')
+    expect(Object.keys(palette)).toContain(lastKey)
   })
 })

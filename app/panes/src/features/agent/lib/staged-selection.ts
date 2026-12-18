@@ -1,8 +1,4 @@
-export interface Selection {
-  providerId: string
-  model: string
-  effort: string
-}
+import type { Selection } from '@/features/agent/lib/selection'
 
 export interface StagedSelection {
   pick: Selection

@@ -1,4 +1,5 @@
-import { SidebarFileRow, TreeGuides } from '@/components/sidebar/sidebar-file-row'
+import { SidebarFileRow } from '@/components/sidebar/sidebar-file-row'
+import { TreeGuides } from '@/components/sidebar/tree-guides'
 import { TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { DirectoryChevron } from '@/features/file-explorer/components/directory-chevron'

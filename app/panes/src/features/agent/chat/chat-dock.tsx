@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode, Ref } from 'react'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { PlanItem } from '@/features/agent/api/chat-rows'
-import type { FailureActions } from '@/features/agent/transcript/lib/marker-failure'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { PlanItem } from '@/features/agent/api/plan-item'
+import type { FailureActions } from '@/features/agent/transcript/lib/failure-actions'
 import { BottomTray } from '@/features/agent/trays/bottom-tray'
 import { TopTray } from '@/features/agent/trays/top-tray'
 import { useModelHot } from '@/features/agent/trays/use-model-hot'
@@ -24,6 +24,24 @@ interface ChatDockProps {
   error: string
   composer: Omit<ComponentProps<typeof AgentComposer>, 'wsId' | 'chatId' | 'placement'>
   footer: ComponentProps<typeof ProviderBar>
+}
+
+function SessionNote({ note }: { note: string | undefined }) {
+  if (!note) return null
+  return (
+    <p className="meta composer-note" data-testid="agent-session-note">
+      {note}
+    </p>
+  )
+}
+
+function DockAlert({ error }: { error: string }) {
+  if (!error) return null
+  return (
+    <p className="meta composer-note" role="alert">
+      {error}
+    </p>
+  )
 }
 
 export function ChatDock({
@@ -60,13 +78,7 @@ export function ChatDock({
         )
       }
       pickers={!blank && pickers}
-      notes={
-        note && (
-          <p className="meta composer-note" data-testid="agent-session-note">
-            {note}
-          </p>
-        )
-      }
+      notes={<SessionNote note={note} />}
       pill={
         <AgentComposer
           wsId={wsId}
@@ -77,13 +89,7 @@ export function ChatDock({
       }
       bottomTray={!blank && <BottomTray chatId={chatId} onStopShell={onStopShell} />}
       footer={!blank && <ProviderBar {...footer} modelHot={modelHot} />}
-      alert={
-        error && (
-          <p className="meta composer-note" role="alert">
-            {error}
-          </p>
-        )
-      }
+      alert={<DockAlert error={error} />}
     />
   )
 }

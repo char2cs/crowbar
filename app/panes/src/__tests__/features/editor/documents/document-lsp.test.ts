@@ -9,7 +9,7 @@ import { restoreDocuments, retryDocument } from '@/features/editor/documents/res
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import { loadEditorHost, reopenDocument, type EditorHost } from '@/features/editor/host/editor-host'
-import { activeEditors } from '@/features/editor/lib/active-editor-context'
+import { activeEditors } from '@/features/editor/lib/active-editor-registry'
 import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
 import type { LspDiagnostic } from '@/features/editor/lsp/lsp-diagnostic'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -23,19 +23,24 @@ type DiagnosticsHandler = (path: string, diagnostics: LspDiagnostic[]) => void
 const { client, handlers, sent } = vi.hoisted(() => {
   const handlers = new Map<string, Set<DiagnosticsHandler>>()
   const sent: (string | null)[] = []
+  const recordOpen = async (
+    _ws: string,
+    _path: string,
+    read: () => string | null,
+    _language: string,
+  ) => {
+    sent.push(read())
+  }
+  const subscribe = (ws: string, handler: DiagnosticsHandler) => {
+    const set = handlers.get(ws) ?? new Set()
+    handlers.set(ws, set.add(handler))
+    return () => set.delete(handler)
+  }
   const client = {
-    documentOpen: vi.fn(
-      async (_ws: string, _path: string, read: () => string | null, _language: string) => {
-        sent.push(read())
-      },
-    ),
+    documentOpen: vi.fn(recordOpen),
     documentClose: vi.fn(async (..._args: unknown[]) => {}),
     scheduleChange: vi.fn((_ws: string, _path: string, _read: () => string | null) => {}),
-    onDiagnosticsUpdate: vi.fn((ws: string, handler: DiagnosticsHandler) => {
-      const set = handlers.get(ws) ?? new Set()
-      handlers.set(ws, set.add(handler))
-      return () => set.delete(handler)
-    }),
+    onDiagnosticsUpdate: vi.fn(subscribe),
   }
   return { client, handlers, sent }
 })
@@ -159,29 +164,22 @@ describe('document language-server sync', () => {
     expect([opens(), closes()]).toEqual([[], []])
   })
 
-  it('reopens with the language the user picks for the document', async () => {
-    const id = await openTestDocument(A, 'x = 1')
-    await idle()
-
-    pickLanguage(id, 'python')
-    await idle()
-
-    expect(closes()).toEqual([['w1', 'src/a.ts']])
-    expect(client.documentOpen.mock.calls.map((c) => c[3])).toEqual(['typescript', 'python'])
-  })
-
-  it('reopens when TSX is picked for a .ts file, though Monaco calls both typescript', async () => {
-    const id = await openTestDocument(A, 'let a = <b />')
-    await idle()
-
-    pickLanguage(id, 'typescriptreact')
-    await idle()
-
-    expect(closes()).toEqual([['w1', 'src/a.ts']])
-    expect(client.documentOpen.mock.calls.map((c) => c[3])).toEqual([
-      'typescript',
+  it.each([
+    ['the language the user picks for the document', 'x = 1', 'python'],
+    [
+      'TSX picked for a .ts file, though Monaco calls both typescript',
+      'let a = <b />',
       'typescriptreact',
-    ])
+    ],
+  ])('reopens with %s', async (_label, text, picked) => {
+    const id = await openTestDocument(A, text)
+    await idle()
+
+    pickLanguage(id, picked)
+    await idle()
+
+    expect(closes()).toEqual([['w1', 'src/a.ts']])
+    expect(client.documentOpen.mock.calls.map((c) => c[3])).toEqual(['typescript', picked])
   })
 
   it('a restored tab with a picked language opens with it once, and a pane showing it changes nothing', async () => {

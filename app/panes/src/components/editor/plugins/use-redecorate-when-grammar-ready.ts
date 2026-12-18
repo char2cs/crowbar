@@ -12,6 +12,17 @@ function decoratedPlain(element: TCodeBlockElement): boolean {
   )
 }
 
+function redecorateBlock(
+  editor: PlateEditor,
+  element: TCodeBlockElement,
+  plateStore: ReturnType<typeof usePlateStore>,
+): void {
+  const path = editor.api.findPath(element)
+  if (!path) return
+  setCodeBlockToDecorations(editor, [element, path])
+  plateStore.set('versionDecorate', (plateStore.get('versionDecorate') ?? 0) + 1)
+}
+
 export function useRedecorateWhenGrammarReady(
   editor: PlateEditor,
   element: TCodeBlockElement,
@@ -20,15 +31,8 @@ export function useRedecorateWhenGrammarReady(
   useEffect(() => {
     const lang = element.lang
     if (!lang) return
-    const redecorate = () => {
-      const path = editor.api.findPath(element)
-      if (!path) return
-      setCodeBlockToDecorations(editor, [element, path])
-      plateStore.set('versionDecorate', (plateStore.get('versionDecorate') ?? 0) + 1)
-    }
-    const off = onGrammarReady((ready) => {
-      if (ready === lang) redecorate()
-    })
+    const redecorate = () => redecorateBlock(editor, element, plateStore)
+    const off = onGrammarReady((ready) => (ready === lang ? redecorate() : undefined))
     if (readyLanguageIds().includes(lang) && decoratedPlain(element)) redecorate()
     return off
   }, [editor, element, plateStore])

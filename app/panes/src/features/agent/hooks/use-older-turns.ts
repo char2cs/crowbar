@@ -3,6 +3,15 @@ import { nearsLoadedTop } from '@/features/agent/lib/feed-window'
 import { loadOlder } from '@/features/agent/stores/chat-feed'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 
+function followTop(el: HTMLElement, chatId: string) {
+  const load = () => {
+    if (nearsLoadedTop(el.scrollTop, el.clientHeight)) void loadOlder(chatId)
+  }
+  if (el.scrollHeight <= el.clientHeight) load()
+  el.addEventListener('scrollend', load)
+  return () => el.removeEventListener('scrollend', load)
+}
+
 export function useOlderTurns(
   chatId: string,
   scrollRef: RefObject<HTMLElement | null>,
@@ -13,11 +22,6 @@ export function useOlderTurns(
   useEffect(() => {
     const el = scrollRef.current
     if (from === 0 || !el) return
-    const load = () => {
-      if (nearsLoadedTop(el.scrollTop, el.clientHeight)) void loadOlder(chatId)
-    }
-    if (el.scrollHeight <= el.clientHeight) load()
-    el.addEventListener('scrollend', load)
-    return () => el.removeEventListener('scrollend', load)
+    return followTop(el, chatId)
   }, [chatId, from, scrollRef])
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SidebarFileRow, TreeGuides } from '@/components/sidebar/sidebar-file-row'
+import { SidebarFileRow } from '@/components/sidebar/sidebar-file-row'
+import { TreeGuides } from '@/components/sidebar/tree-guides'
 import { SIDEBAR_FILE_ROW_HEIGHT } from '@/components/sidebar/lib/sidebar-file-row-height'
 
 describe('SidebarFileRow', () => {
@@ -22,14 +23,22 @@ describe('SidebarFileRow', () => {
     expect(row).toHaveTextContent('client.tsMsrc/apitrailing')
   })
 
-  it('takes a caller height so a density setting can drive the pitch', () => {
-    render(<SidebarFileRow label="a" height={20} />)
-    expect(screen.getByRole('button').style.height).toBe('20px')
-  })
-
-  it('indents by depth from the base inset', () => {
-    render(<SidebarFileRow label="deep" depth={3} indentSize={10} baseIndent={6} />)
-    expect(screen.getByRole('button').style.paddingLeft).toBe('36px')
+  it.each([
+    {
+      name: 'takes a caller height so a density setting can drive the pitch',
+      row: <SidebarFileRow label="a" height={20} />,
+      style: 'height',
+      value: '20px',
+    },
+    {
+      name: 'indents by depth from the base inset',
+      row: <SidebarFileRow label="deep" depth={3} indentSize={10} baseIndent={6} />,
+      style: 'paddingLeft',
+      value: '36px',
+    },
+  ] as const)('$name', ({ row, style, value }) => {
+    render(row)
+    expect(screen.getByRole('button').style[style]).toBe(value)
   })
 
   it('opens on click and on Enter', async () => {

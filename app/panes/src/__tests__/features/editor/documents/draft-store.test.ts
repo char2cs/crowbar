@@ -61,10 +61,13 @@ describe('draft store', () => {
     puts.mockRestore()
   })
 
-  it('pagehide flushes pending drafts', async () => {
+  it.each([
+    ['the quiet period passing', () => vi.advanceTimersByTime(QUIET_PERIOD_MS)],
+    ['pagehide', () => window.dispatchEvent(new Event('pagehide'))],
+  ])('a dirty document is flushed on %s', async (_trigger, fire) => {
     host.documents.replace(URI, 'typed before leaving')
 
-    window.dispatchEvent(new Event('pagehide'))
+    fire()
 
     expect((await loadDrafts()).get(URI)?.text).toBe('typed before leaving')
   })

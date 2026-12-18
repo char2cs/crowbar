@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import type { Value } from 'platejs'
-import { Plate, PlateContent, usePlateEditor } from 'platejs/react'
+import { Plate, PlateContent, usePlateEditor, type PlateEditor } from 'platejs/react'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import { chatMarkdownToValue } from '@/features/agent/composer/plate/chat-composer-serialization'
 import {
@@ -21,7 +21,7 @@ interface MarkdownMessageProps {
   className?: string
 }
 
-export function MarkdownMessage({ children, settled = false, className }: MarkdownMessageProps) {
+function useStreamedEditor(children: string) {
   const initialValueRef = useRef<Value | undefined>(undefined)
   const appliedChildrenRef = useRef(children)
   const cursorRef = useRef<StreamCursor>(FRESH_CURSOR)
@@ -34,25 +34,32 @@ export function MarkdownMessage({ children, settled = false, className }: Markdo
 
   useEffect(() => {
     markStart('chat.stream.token')
-    if (children !== appliedChildrenRef.current) {
-      const step = parseStreamingMarkdown(
-        children,
-        cursorRef.current,
-        editor.children as Value,
-        chatMarkdownToValue,
-      )
-      cursorRef.current = step.cursor
-      applyStreamedValue(editor, step.value)
-      appliedChildrenRef.current = children
-    }
+    if (children !== appliedChildrenRef.current) applyStep(editor, children, cursorRef)
+    appliedChildrenRef.current = children
     const raf = requestAnimationFrame(() => markEnd('chat.stream.token'))
     return () => cancelAnimationFrame(raf)
   }, [children, editor])
 
+  return { editor, cursorRef }
+}
+
+function applyStep(editor: PlateEditor, children: string, cursorRef: RefObject<StreamCursor>) {
+  const step = parseStreamingMarkdown(
+    children,
+    cursorRef.current,
+    editor.children as Value,
+    chatMarkdownToValue,
+  )
+  cursorRef.current = step.cursor
+  applyStreamedValue(editor, step.value)
+}
+
+export function MarkdownMessage({ children, settled = false, className }: MarkdownMessageProps) {
+  const { editor, cursorRef } = useStreamedEditor(children)
   const openFence = useMemo(() => {
     const cursor = cursorRef.current
     return openDiagramFence(children, children.startsWith(cursor.prefix) ? cursor.offset : 0)
-  }, [children])
+  }, [children, cursorRef])
   const live = !settled
   const fence = useMemo(() => ({ live, openFence }), [live, openFence])
 

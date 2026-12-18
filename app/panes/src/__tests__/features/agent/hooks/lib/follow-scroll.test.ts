@@ -15,16 +15,16 @@ describe('createFollowScroll', () => {
     vi.useRealTimers()
   })
 
-  it('converges scrollTop toward the target and settles exactly on it', () => {
+  it.each([1000, 2000])('converges scrollTop toward %i and settles exactly on it', (target) => {
     el.scrollTop = 0
-    createFollowScroll(el).setTarget(1000)
+    createFollowScroll(el).setTarget(target)
 
     vi.advanceTimersByTime(50)
     expect(el.scrollTop).toBeGreaterThan(0)
-    expect(el.scrollTop).toBeLessThan(1000)
+    expect(el.scrollTop).toBeLessThan(target)
 
-    vi.advanceTimersByTime(1000)
-    expect(el.scrollTop).toBe(1000)
+    vi.advanceTimersByTime(2000)
+    expect(el.scrollTop).toBe(target)
   })
 
   it('does nothing before setTarget is called', () => {
@@ -186,13 +186,10 @@ describe('createFollowScroll against a clamping container', () => {
 
   function clamped(max: () => number) {
     let top = 0
-    Object.defineProperty(el, 'scrollTop', {
-      configurable: true,
-      get: () => top,
-      set: (v: number) => {
-        top = Math.max(0, Math.min(v, max()))
-      },
-    })
+    const take = (v: number) => {
+      top = Math.max(0, Math.min(v, max()))
+    }
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: take })
   }
 
   it('reports the position the container actually took, not the one it was asked for', () => {
@@ -234,12 +231,10 @@ describe('createFollowScroll on an engine that keeps whole pixels', () => {
   it('reaches the target instead of stalling a few pixels short', () => {
     const el = document.createElement('div')
     let top = 0
-    Object.defineProperty(el, 'scrollTop', {
-      get: () => top,
-      set: (v: number) => {
-        top = Math.round(v)
-      },
-    })
+    const take = (v: number) => {
+      top = Math.round(v)
+    }
+    Object.defineProperty(el, 'scrollTop', { get: () => top, set: take })
     createFollowScroll(el).setTarget(300)
 
     vi.advanceTimersByTime(2000)

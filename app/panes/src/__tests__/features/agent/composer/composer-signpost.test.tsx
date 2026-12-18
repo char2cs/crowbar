@@ -18,29 +18,12 @@ describe('ComposerSignpost', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('offers the terminal for a provider that cannot take a typed prompt', () => {
+  it.each([
+    ['a provider that cannot take a typed prompt', 'unsupported', 'Cannot accept a prompt here.'],
+    ['a CLI blocked where only its terminal can reach', 'terminal_wait', 'Waiting for trust'],
+  ] as const)('offers the terminal for %s', (_, reason, message) => {
     const onOpenTerminal = vi.fn()
-    render(
-      <ComposerSignpost
-        reason="unsupported"
-        message="This provider cannot accept a prompt typed here."
-        onOpenTerminal={onOpenTerminal}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: /Terminal/ }))
-    expect(onOpenTerminal).toHaveBeenCalled()
-  })
-
-  it('offers the terminal for a CLI blocked where only its terminal can reach', () => {
-    const onOpenTerminal = vi.fn()
-    render(
-      <ComposerSignpost
-        reason="terminal_wait"
-        message="This provider is waiting for you to trust the workspace"
-        onOpenTerminal={onOpenTerminal}
-      />,
-    )
+    render(<ComposerSignpost reason={reason} message={message} onOpenTerminal={onOpenTerminal} />)
 
     fireEvent.click(screen.getByRole('button', { name: /Terminal/ }))
     expect(onOpenTerminal).toHaveBeenCalled()

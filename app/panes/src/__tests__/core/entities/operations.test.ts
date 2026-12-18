@@ -1,12 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/operations'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
-import {
-  putLocalOperation,
-  selectEntityBusy,
-  operationsState,
-  type Operation,
-} from '@/core/entities/operations'
+import { putLocalOperation, selectEntityBusy, operationsState } from '@/core/entities/operations'
+import { type Operation } from '@/core/entities/operation'
 
 function op(over: Partial<Operation>): Operation {
   return {
@@ -72,17 +68,19 @@ describe('operations store', () => {
     expect(state().ops.mine.local).toBe(true)
   })
 
-  it('selectEntityBusy is true only while an operation naming the entity is accepted or running', () => {
-    streamOperation(op({ state: 'accepted' }))
-    expect(selectEntityBusy(state(), 'ws1')).toBe(true)
-    expect(selectEntityBusy(state(), 'ws2')).toBe(false)
-
-    streamOperation(op({ state: 'running', version: 2 }))
-    expect(selectEntityBusy(state(), 'ws1')).toBe(true)
-
-    streamOperation(op({ state: 'succeeded', version: 3 }))
-    expect(selectEntityBusy(state(), 'ws1')).toBe(false)
-  })
+  it.each([
+    ['accepted', 1, true],
+    ['running', 2, true],
+    ['succeeded', 3, false],
+    ['failed', 4, false],
+  ] as const)(
+    'selectEntityBusy for an operation %s at version %i is %s',
+    (opState, version, busy) => {
+      streamOperation(op({ state: opState, version }))
+      expect(selectEntityBusy(state(), 'ws1')).toBe(busy)
+      expect(selectEntityBusy(state(), 'ws2')).toBe(false)
+    },
+  )
 
   it('the newest operation is by time, whatever the offset or precision its timestamp is written in', () => {
     streamOperation(op({ id: 'later', state: 'failed', createdAt: '2026-10-28T12:30:00Z' }))

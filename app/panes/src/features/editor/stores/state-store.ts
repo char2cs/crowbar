@@ -3,7 +3,7 @@ import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
 import type { Position, Range } from '@/features/editor/types/editor'
 import { createSelectors } from '@/utils/zustand-selectors'
 
-export interface EditorViewState {
+interface EditorViewState {
   cursor: Position
   selection?: Range
   scrollTop: number
@@ -45,13 +45,61 @@ interface EditorState {
   cursorPosition: Position
   selection?: Range
   activeEditorViewKey: string | null
-  actions: {
-    setCursorAndSelection: (position: Position, selection?: Range) => void
-    setActiveEditorViewKey: (viewKey: string | null) => void
-    getCachedPosition: (viewKey: string) => Position | null
-    getCachedViewState: (viewKey: string) => EditorViewState | null
-    cacheViewStateForBuffer: (viewKey: string, state: EditorViewState) => void
-    clearPositionCache: (viewKey?: string) => void
+  actions: EditorStateActions
+}
+
+type SetState = (partial: Partial<EditorState>) => void
+
+class EditorStateActions {
+  constructor(
+    private readonly set: SetState,
+    private readonly get: () => EditorState,
+  ) {}
+
+  readonly setCursorAndSelection = (position: Position, selection?: Range): void => {
+    const current = this.get()
+    if (current.activeEditorViewKey) {
+      cacheViewState(
+        current.activeEditorViewKey,
+        withCursor(current.activeEditorViewKey, position, selection),
+      )
+    }
+    const cursorChanged = !positionsEqual(current.cursorPosition, position)
+    const selectionChanged = !rangesEqual(current.selection, selection)
+    if (cursorChanged || selectionChanged) this.set({ cursorPosition: position, selection })
+  }
+
+  readonly setActiveEditorViewKey = (activeEditorViewKey: string | null): void => {
+    if (this.get().activeEditorViewKey !== activeEditorViewKey) this.set({ activeEditorViewKey })
+  }
+
+  readonly getCachedPosition = (viewKey: string): Position | null => {
+    const cached = cachedViewState(viewKey)
+    return cached ? { ...cached.cursor } : null
+  }
+
+  readonly getCachedViewState = (viewKey: string): EditorViewState | null =>
+    cachedViewState(viewKey)
+
+  readonly cacheViewStateForBuffer = (viewKey: string, state: EditorViewState): void =>
+    cacheViewState(viewKey, state)
+
+  readonly clearPositionCache = (viewKey?: string): void => {
+    if (!viewKey) {
+      viewStateCache.clear()
+      return
+    }
+    viewStateCache.delete(viewKey)
+  }
+}
+
+function withCursor(viewKey: string, cursor: Position, selection?: Range): EditorViewState {
+  const cached = viewStateCache.get(viewKey)
+  return {
+    cursor,
+    selection,
+    scrollTop: cached?.scrollTop ?? 0,
+    scrollLeft: cached?.scrollLeft ?? 0,
   }
 }
 
@@ -60,35 +108,6 @@ export const useEditorStateStore = createSelectors(
     cursorPosition: { line: 0, column: 0, offset: 0 },
     selection: undefined,
     activeEditorViewKey: null,
-    actions: {
-      setCursorAndSelection: (position, selection) => {
-        const current = get()
-        if (current.activeEditorViewKey) {
-          const cached = viewStateCache.get(current.activeEditorViewKey)
-          cacheViewState(current.activeEditorViewKey, {
-            cursor: position,
-            selection,
-            scrollTop: cached?.scrollTop ?? 0,
-            scrollLeft: cached?.scrollLeft ?? 0,
-          })
-        }
-        const cursorChanged = !positionsEqual(current.cursorPosition, position)
-        const selectionChanged = !rangesEqual(current.selection, selection)
-        if (cursorChanged || selectionChanged) set({ cursorPosition: position, selection })
-      },
-      setActiveEditorViewKey: (activeEditorViewKey) => {
-        if (get().activeEditorViewKey !== activeEditorViewKey) set({ activeEditorViewKey })
-      },
-      getCachedPosition: (viewKey) => {
-        const cached = cachedViewState(viewKey)
-        return cached ? { ...cached.cursor } : null
-      },
-      getCachedViewState: (viewKey) => cachedViewState(viewKey),
-      cacheViewStateForBuffer: (viewKey, state) => cacheViewState(viewKey, state),
-      clearPositionCache: (viewKey) => {
-        if (viewKey) viewStateCache.delete(viewKey)
-        else viewStateCache.clear()
-      },
-    },
+    actions: new EditorStateActions(set, get),
   })),
 )

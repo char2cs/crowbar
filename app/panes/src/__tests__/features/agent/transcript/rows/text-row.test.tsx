@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
@@ -11,18 +11,18 @@ import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
 
 const actions = noRowActions
 
-vi.mock('@/features/agent/transcript/plate/markdown-message-static', async (importOriginal) => {
-  const real =
-    await importOriginal<
-      typeof import('@/features/agent/transcript/plate/markdown-message-static')
-    >()
-  return {
-    ...real,
-    MarkdownMessageStatic: (props: Parameters<typeof real.MarkdownMessageStatic>[0]) => {
-      if (String(props.children).includes('BOOM')) throw new Error('cannot render')
-      return real.MarkdownMessageStatic(props)
-    },
+type StaticModule = typeof import('@/features/agent/transcript/plate/markdown-message-static')
+
+function failingOnBoom(real: StaticModule): StaticModule['MarkdownMessageStatic'] {
+  return (props) => {
+    if (String(props.children).includes('BOOM')) throw new Error('cannot render')
+    return real.MarkdownMessageStatic(props)
   }
+}
+
+vi.mock('@/features/agent/transcript/plate/markdown-message-static', async (importOriginal) => {
+  const real = await importOriginal<StaticModule>()
+  return { ...real, MarkdownMessageStatic: failingOnBoom(real) }
 })
 
 const providers = [{ id: 'fake', displayName: 'Fake', icon: '<svg/>' }] as AgentProvider[]

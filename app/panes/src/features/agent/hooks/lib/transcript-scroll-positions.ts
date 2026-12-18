@@ -1,4 +1,4 @@
-import type { TranscriptScrollPosition } from '@/features/agent/hooks/use-transcript-anchor'
+import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript-scroll-position'
 
 const positions = new Map<string, TranscriptScrollPosition>()
 

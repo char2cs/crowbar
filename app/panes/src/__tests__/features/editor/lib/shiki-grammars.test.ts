@@ -2,49 +2,50 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createHighlighterCore, type HighlighterCore } from 'shiki/core'
 import {
   createJavaScriptRegexEngine,
-  defaultJavaScriptRegexConstructor,
+  type JavaScriptRegexEngineOptions,
 } from 'shiki/engine/javascript'
 import { createOnigurumaEngine } from 'shiki/engine/oniguruma'
 import { bundledLanguages, type BundledLanguage } from 'shiki/langs'
 import type { StateStack } from 'shiki/textmate'
-import {
-  grammarFor,
-  grammarStateOf,
-  onGrammarReady,
-  regexEngineOptions,
-  type ShikiGrammar,
-} from '@/features/editor/lib/shiki-grammars'
+import { grammarFor, onGrammarReady, readyLanguageIds } from '@/features/editor/lib/shiki-grammars'
+import type { ShikiGrammar } from '@/features/editor/lib/shiki-grammar'
 
 const engine = vi.hoisted(() => ({
   failNextBuild: false,
   builtWith: [] as unknown[],
 }))
 
+type JsEngineFactory = typeof import('shiki/engine/javascript').createJavaScriptRegexEngine
+
+function trackedEngineFactory(actual: JsEngineFactory): JsEngineFactory {
+  return (...args) => {
+    engine.builtWith.push(args[0])
+    if (engine.failNextBuild) throwChunkFailure()
+    return actual(...args)
+  }
+}
+
+function throwChunkFailure(): never {
+  engine.failNextBuild = false
+  throw new Error('chunk failed to load')
+}
+
 vi.mock('shiki/engine/javascript', async (importOriginal) => {
   const actual = await importOriginal<typeof import('shiki/engine/javascript')>()
   return {
     ...actual,
-    createJavaScriptRegexEngine: (
-      ...args: Parameters<typeof actual.createJavaScriptRegexEngine>
-    ) => {
-      engine.builtWith.push(args[0])
-      if (engine.failNextBuild) {
-        engine.failNextBuild = false
-        throw new Error('chunk failed to load')
-      }
-      return actual.createJavaScriptRegexEngine(...args)
-    },
+    createJavaScriptRegexEngine: trackedEngineFactory(actual.createJavaScriptRegexEngine),
   }
 })
 
 const LOAD = { timeout: 10_000 }
 
 async function readyGrammar(languageId: string): Promise<ShikiGrammar> {
-  grammarFor(languageId)
-  await vi.waitFor(() => expect(grammarStateOf(languageId)).not.toBe('loading'), LOAD)
-  const grammar = grammarFor(languageId)
-  if (!grammar) throw new Error(`${languageId} is ${grammarStateOf(languageId)}`)
-  return grammar
+  return vi.waitFor(() => {
+    const grammar = grammarFor(languageId)
+    if (!grammar) throw new Error(`${languageId} is not ready`)
+    return grammar
+  }, LOAD)
 }
 
 const rootScope = (grammar: ShikiGrammar) => grammar.tokenizeLine('x', null).tokens[0]?.scopes[0]
@@ -58,16 +59,18 @@ function tokenize(grammar: ShikiGrammar, lines: readonly string[]) {
   })
 }
 
-it('loads a grammar on first ask and announces it', async () => {
-  const announced = new Promise<string>((resolve) => {
-    const off = onGrammarReady((languageId) => {
-      off()
-      resolve(languageId)
-    })
+function firstAnnouncement() {
+  let off = () => {}
+  const first = new Promise<string>((resolve) => {
+    off = onGrammarReady(resolve)
   })
+  return first.finally(() => off())
+}
+
+it('loads a grammar on first ask and announces it', async () => {
+  const announced = firstAnnouncement()
 
   expect(grammarFor('typescript')).toBeNull()
-  expect(grammarStateOf('typescript')).toBe('loading')
   expect(await announced).toBe('typescript')
 
   const line = 'function probe() {}'
@@ -83,10 +86,10 @@ it('maps crowbar ids and shiki aliases', async () => {
 
 it('stays failed for a language shiki has no grammar for', async () => {
   expect(grammarFor('gitignore')).toBeNull()
-  await vi.waitFor(() => expect(grammarStateOf('gitignore')).toBe('failed'), LOAD)
+  await readyGrammar('typescript')
 
   expect(grammarFor('gitignore')).toBeNull()
-  expect(grammarStateOf('gitignore')).toBe('failed')
+  expect(readyLanguageIds()).not.toContain('gitignore')
 }, 30_000)
 
 it('announces a language once, however often it is asked', async () => {
@@ -95,7 +98,7 @@ it('announces a language once, however often it is asked', async () => {
 
   grammarFor('rust')
   grammarFor('rust')
-  await vi.waitFor(() => expect(grammarStateOf('rust')).toBe('ready'), LOAD)
+  await readyGrammar('rust')
   grammarFor('rust')
   off()
 
@@ -108,13 +111,15 @@ it('builds the highlighter again after a failed build, but never retries a faile
 
   engine.failNextBuild = true
   fresh.grammarFor('python')
-  await vi.waitFor(() => expect(fresh.grammarStateOf('python')).toBe('failed'), LOAD)
+  await vi.waitFor(() => expect(engine.failNextBuild).toBe(false), LOAD)
+  vi.useFakeTimers()
+  await vi.advanceTimersByTimeAsync(0)
+  vi.useRealTimers()
 
   fresh.grammarFor('go')
-  await vi.waitFor(() => expect(fresh.grammarStateOf('go')).not.toBe('loading'), LOAD)
-  expect(fresh.grammarStateOf('go')).toBe('ready')
+  await vi.waitFor(() => expect(fresh.readyLanguageIds()).toContain('go'), LOAD)
   expect(fresh.grammarFor('python')).toBeNull()
-  expect(fresh.grammarStateOf('python')).toBe('failed')
+  expect(fresh.readyLanguageIds()).not.toContain('python')
 }, 30_000)
 
 it('builds the highlighter with the pinned regex options', async () => {
@@ -123,33 +128,50 @@ it('builds the highlighter with the pinned regex options', async () => {
   engine.builtWith.length = 0
 
   fresh.grammarFor('lua')
-  await vi.waitFor(() => expect(fresh.grammarStateOf('lua')).toBe('ready'), LOAD)
+  await vi.waitFor(() => expect(fresh.readyLanguageIds()).toContain('lua'), LOAD)
 
   expect(engine.builtWith).toEqual([expect.objectContaining({ forgiving: true, target: 'ES2024' })])
 }, 30_000)
 
-it('targets ES2024 regexes where the v flag compiles, else ES2018, never auto', () => {
-  expect(regexEngineOptions(defaultJavaScriptRegexConstructor)).toMatchObject({
-    forgiving: true,
-    target: 'ES2024',
-  })
+const noVFlagRegExp = new Proxy(RegExp, {
+  construct: rejectVFlag,
+})
 
-  const noVFlag = new Proxy(RegExp, {
-    construct(target, args: [string, string?]) {
-      if (args[1]?.includes('v')) throw new SyntaxError('Invalid flags')
-      return Reflect.construct(target, args)
-    },
-  })
-  vi.stubGlobal('RegExp', noVFlag)
+function rejectVFlag(target: RegExpConstructor, args: [string, string?]) {
+  if (args[1]?.includes('v')) throw new SyntaxError('Invalid flags')
+  return Reflect.construct(target, args)
+}
+
+async function pinnedRegexOptions(
+  regExp: RegExpConstructor,
+): Promise<JavaScriptRegexEngineOptions> {
+  vi.resetModules()
+  const fresh = await import('@/features/editor/lib/shiki-grammars')
+  engine.builtWith.length = 0
+  vi.stubGlobal('RegExp', regExp)
   try {
-    expect(regexEngineOptions(defaultJavaScriptRegexConstructor)).toMatchObject({
-      forgiving: true,
-      target: 'ES2018',
-    })
+    fresh.grammarFor('lua')
+    await vi.waitFor(() => expect(engine.builtWith).toHaveLength(1), LOAD)
   } finally {
     vi.unstubAllGlobals()
   }
-})
+  return engine.builtWith[0] as JavaScriptRegexEngineOptions
+}
+
+it.each([
+  ['where the v flag compiles', RegExp, 'ES2024'],
+  ['where it does not', noVFlagRegExp, 'ES2018'],
+])(
+  'targets the right regex level %s, never auto',
+  async (_label, regExp, target) => {
+    expect(await pinnedRegexOptions(regExp)).toMatchObject({ forgiving: true, target })
+  },
+  30_000,
+)
+
+function highlighterFor(engineToUse: Parameters<typeof createHighlighterCore>[0]['engine']) {
+  return createHighlighterCore({ engine: engineToUse, langs: [] })
+}
 
 const FIXTURES: Record<string, string[]> = {
   typescript: [
@@ -322,24 +344,19 @@ const FIXTURES: Record<string, string[]> = {
   ],
 }
 
-describe.each(['ES2024', 'ES2018'] as const)(
+describe.each([
+  ['ES2024', RegExp],
+  ['ES2018', noVFlagRegExp],
+] as const)(
   'tokenizes the editor languages like the oniguruma engine, targeting %s',
   { timeout: 30_000 },
-  (target) => {
+  (_, regExp) => {
     let ours: HighlighterCore
     let reference: HighlighterCore
 
     beforeAll(async () => {
-      ours = await createHighlighterCore({
-        engine: createJavaScriptRegexEngine(
-          regexEngineOptions(defaultJavaScriptRegexConstructor, target),
-        ),
-        langs: [],
-      })
-      reference = await createHighlighterCore({
-        engine: createOnigurumaEngine(import('shiki/wasm')),
-        langs: [],
-      })
+      ours = await highlighterFor(createJavaScriptRegexEngine(await pinnedRegexOptions(regExp)))
+      reference = await highlighterFor(createOnigurumaEngine(import('shiki/wasm')))
     }, 30_000)
 
     it.each(Object.entries(FIXTURES))('%s', async (languageId, lines) => {

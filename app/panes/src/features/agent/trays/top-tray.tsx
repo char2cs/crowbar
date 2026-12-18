@@ -1,5 +1,5 @@
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import type { PlanItem } from '@/features/agent/api/chat-rows'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { PlanItem } from '@/features/agent/api/plan-item'
 import { PlanTray } from '@/features/agent/trays/plan-tray'
 import { QueuedTray } from '@/features/agent/trays/queued-tray'
 import { SendFailureTray } from '@/features/agent/trays/send-failure-tray'
@@ -7,7 +7,7 @@ import { ResolvedTray } from '@/features/agent/trays/resolved-tray'
 import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'
 import { TurnFailureTray, useNewestStop } from '@/features/agent/trays/turn-failure-tray'
 import { useTopTray } from '@/features/agent/trays/use-top-tray'
-import type { FailureActions } from '@/features/agent/transcript/lib/marker-failure'
+import type { FailureActions } from '@/features/agent/transcript/lib/failure-actions'
 
 interface TopTrayProps {
   chatId: string
@@ -21,8 +21,9 @@ interface TopTrayProps {
 export function TopTray({ chatId, plan, providers, actions, onEdit, offline }: TopTrayProps) {
   const { steps, queued, failed, resolved } = useTopTray(chatId, plan)
   const stop = useNewestStop(chatId)
-  if (!offline && !failed && !stop && !steps && queued.length === 0 && resolved.length === 0)
-    return null
+  const idle =
+    !offline && !failed && !stop && !steps && queued.length === 0 && resolved.length === 0
+  if (idle) return null
   return (
     <div className="tray-top" data-testid="agent-top-tray">
       {offline && (

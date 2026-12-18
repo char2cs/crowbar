@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import type { NativeModelPicker } from '@/features/window/native-chrome/types/native-model-picker'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
@@ -81,6 +81,22 @@ const draw = (props: Partial<PickerProps> = {}) =>
 
 function openMenu() {
   fireEvent.click(screen.getByRole('button', { name: /Agent:/ }))
+}
+
+const SHEET_PERMISSION = {
+  levels: [
+    {
+      value: 'guarded',
+      label: 'Guarded',
+      description: 'Asks before edits, commands and tools.',
+    },
+    {
+      value: 'trusted',
+      label: 'Trusted',
+      description: 'Edits files freely. Asks before commands.',
+    },
+  ],
+  level: 'trusted',
 }
 
 describe('AgentSelectionPicker', () => {
@@ -206,7 +222,7 @@ describe('AgentSelectionPicker', () => {
     openMenu()
     const slider = screen.getByRole('slider', { name: /Reasoning effort/ })
     expect(slider).not.toHaveAttribute('aria-valuenow')
-    expect(slider.querySelector('.bg-primary')).not.toBeInTheDocument()
+    expect(slider.querySelector('[data-slot="effort-thumb"]')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Low' })).toBeInTheDocument()
   })
 
@@ -437,21 +453,7 @@ describe('AgentSelectionPicker', () => {
       draw({ permission })
       openMenu()
       await waitFor(() => expect(chrome.pushed.at(-1)?.open).toBe(true))
-      expect(chrome.pushed.at(-1)?.permission).toEqual({
-        levels: [
-          {
-            value: 'guarded',
-            label: 'Guarded',
-            description: 'Asks before edits, commands and tools.',
-          },
-          {
-            value: 'trusted',
-            label: 'Trusted',
-            description: 'Edits files freely. Asks before commands.',
-          },
-        ],
-        level: 'trusted',
-      })
+      expect(chrome.pushed.at(-1)?.permission).toEqual(SHEET_PERMISSION)
     })
 
     it('stages a draft pick instead of writing it', async () => {

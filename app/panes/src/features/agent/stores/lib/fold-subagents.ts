@@ -1,31 +1,42 @@
-import type { LedgerRow, RowKind } from '@/features/agent/api/chat-rows'
-import type { FeedFold } from '@/features/agent/stores/lib/fold-rows'
-import {
-  planItemId,
-  subagentItemId,
-  type PlanSnapshotItem,
-  type ReasoningItem,
-  type SubagentItem,
-  type SubagentStatus,
-} from '@/features/agent/stores/lib/transcript-items'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import type { RowKind } from '@/features/agent/api/row-kind'
+import type { FeedFold } from '@/features/agent/stores/lib/feed-fold'
+import { planItemId, subagentItemId } from '@/features/agent/stores/lib/transcript-items'
+import type { PlanSnapshotItem } from '@/features/agent/stores/lib/plan-snapshot-item'
+import type { ReasoningItem } from '@/features/agent/stores/lib/reasoning-item'
+import type { SubagentItem } from '@/features/agent/stores/lib/subagent-item'
+import type { SubagentStatus } from '@/features/agent/stores/lib/subagent-status'
+
+const STARTING = 'starting'
+const RUNNING = 'running'
+const FAILED = 'failed'
+const INTERRUPTED = 'interrupted'
+const SUBAGENT = 'subagent'
+const PLAN = 'plan'
+const PENDING_SCOPES = 'pendingScopes'
 
 const EDGES: Partial<Record<SubagentStatus, SubagentStatus[]>> = {
-  starting: ['running', 'failed', 'abandoned', 'interrupted'],
-  running: ['done', 'failed', 'interrupted'],
-  done: ['running'],
-  failed: ['running'],
-  interrupted: ['running'],
+  [STARTING]: [RUNNING, FAILED, 'abandoned', INTERRUPTED],
+  [RUNNING]: ['done', FAILED, INTERRUPTED],
+  done: [RUNNING],
+  [FAILED]: [RUNNING],
+  [INTERRUPTED]: [RUNNING],
 }
 
-const live = (status: SubagentStatus) => status === 'starting' || status === 'running'
+const live = (status: SubagentStatus) => status === STARTING || status === RUNNING
 
 type Apply<K extends RowKind> = (fold: FeedFold, row: LedgerRow<K>) => void
+type SubagentRow = LedgerRow<'subagent'>
+type PlanRow = LedgerRow<'plan'>
 
 function putCard(fold: FeedFold, card: SubagentItem) {
   fold.put(card)
   const ids = fold.facts.liveSubagents
-  if (!live(card.status)) dropLive(fold, card.id)
-  else if (!ids.includes(card.id)) fold.set('liveSubagents', [...ids, card.id])
+  if (!live(card.status)) {
+    dropLive(fold, card.id)
+    return
+  }
+  if (!ids.includes(card.id)) fold.set('liveSubagents', [...ids, card.id])
 }
 
 function dropLive(fold: FeedFold, id: string) {
@@ -45,7 +56,7 @@ function newCard(
   fields: Partial<SubagentItem>,
 ): SubagentItem {
   return {
-    kind: 'subagent',
+    kind: SUBAGENT,
     id: subagentItemId(key),
     seq: row.seq,
     turnId: row.turnId,
@@ -70,7 +81,7 @@ export function openSpawn(fold: FeedFold, row: LedgerRow, toolId: string, title?
     if (!known.title && title) fold.put({ ...known, title })
     return
   }
-  putCard(fold, newCard(row, toolId, 'starting', { spawnToolId: toolId, title: title ?? '' }))
+  putCard(fold, newCard(row, toolId, STARTING, { spawnToolId: toolId, title: title ?? '' }))
   fold.place(subagentItemId(toolId), row.scope ?? '')
 }
 
@@ -80,21 +91,29 @@ export function addressSubagent(fold: FeedFold, row: LedgerRow<'tool_call'>) {
   if (card && card.parentWaiting !== waiting) fold.put({ ...card, parentWaiting: waiting })
 }
 
-function bind(fold: FeedFold, row: LedgerRow<'subagent'>, scope: string, spawnToolId: string) {
+function rebind(
+  fold: FeedFold,
+  announced: SubagentItem,
+  spawned: SubagentItem | undefined,
+  spawnToolId: string,
+) {
+  fold.put({ ...announced, spawnToolId, title: announced.title || spawned?.title || '' })
+  if (!spawned) return
+  fold.unplace(spawned.id)
+  dropLive(fold, spawned.id)
+}
+
+function bind(fold: FeedFold, row: SubagentRow, scope: string, spawnToolId: string) {
   const spawned = fold.item<SubagentItem>(subagentItemId(spawnToolId))
   const announced = cardOf(fold, scope)
   if (announced && announced.id !== subagentItemId(spawnToolId)) {
-    fold.put({ ...announced, spawnToolId, title: announced.title || spawned?.title || '' })
-    if (spawned) {
-      fold.unplace(spawned.id)
-      dropLive(fold, spawned.id)
-    }
+    rebind(fold, announced, spawned, spawnToolId)
     return
   }
   const pending = fold.facts.pendingScopes[scope]
-  if (pending) delete fold.record('pendingScopes')[scope]
+  if (pending) delete fold.record(PENDING_SCOPES)[scope]
   const base =
-    spawned ?? newCard(row, spawnToolId, 'running', { spawnToolId, title: row.body.title ?? '' })
+    spawned ?? newCard(row, spawnToolId, RUNNING, { spawnToolId, title: row.body.title ?? '' })
   const card: SubagentItem = {
     ...base,
     scope,
@@ -102,11 +121,11 @@ function bind(fold: FeedFold, row: LedgerRow<'subagent'>, scope: string, spawnTo
     title: base.title || pending?.title || '',
   }
   fold.record('subagentScopes')[scope] = card.id
-  putCard(fold, card.status === 'starting' ? { ...card, status: 'running' } : card)
+  putCard(fold, card.status === STARTING ? { ...card, status: RUNNING } : card)
   if (!spawned) fold.place(card.id, '')
 }
 
-function announce(fold: FeedFold, row: LedgerRow<'subagent'>, scope: string) {
+function announce(fold: FeedFold, row: SubagentRow, scope: string) {
   const { type, title } = row.body
   const known = cardOf(fold, scope)
   if (known) {
@@ -116,10 +135,10 @@ function announce(fold: FeedFold, row: LedgerRow<'subagent'>, scope: string) {
     return
   }
   const unbound = fold.facts.liveSubagents.some(
-    (id) => fold.item<SubagentItem>(id)?.status === 'starting',
+    (id) => fold.item<SubagentItem>(id)?.status === STARTING,
   )
   if (unbound) {
-    fold.record('pendingScopes')[scope] = { type, title }
+    fold.record(PENDING_SCOPES)[scope] = { type, title }
     return
   }
   claim(fold, row, scope, { type, title })
@@ -131,7 +150,7 @@ function claim(
   scope: string,
   fields: { type?: string; title?: string },
 ) {
-  const card = newCard(row, scope, 'running', {
+  const card = newCard(row, scope, RUNNING, {
     scope,
     type: fields.type ?? '',
     title: fields.title ?? '',
@@ -143,23 +162,23 @@ function claim(
 
 function resume(fold: FeedFold, scope: string) {
   const card = cardOf(fold, scope)
-  if (!card || !EDGES[card.status]?.includes('running')) return
+  if (!card || !EDGES[card.status]?.includes(RUNNING)) return
   putCard(fold, {
     ...card,
-    status: 'running',
+    status: RUNNING,
     endedAt: undefined,
     result: undefined,
     fullSeq: undefined,
   })
 }
 
-function finish(fold: FeedFold, row: LedgerRow<'subagent'>) {
+function finish(fold: FeedFold, row: SubagentRow) {
   const { status, result, usage, spawnToolId } = row.body
   const card = row.scope
     ? cardOf(fold, row.scope)
     : fold.item<SubagentItem>(subagentItemId(spawnToolId ?? ''))
   if (!card) return
-  const to: SubagentStatus = status === 'failed' || status === 'interrupted' ? status : 'done'
+  const to: SubagentStatus = status === FAILED || status === INTERRUPTED ? status : 'done'
   const moved = EDGES[card.status]?.includes(to)
   putCard(fold, {
     ...card,
@@ -171,21 +190,29 @@ function finish(fold: FeedFold, row: LedgerRow<'subagent'>) {
   })
 }
 
-export const applySubagent: Apply<'subagent'> = (fold, row) => {
+function bindSpawned(fold: FeedFold, row: SubagentRow, scope: string, spawnToolId?: string) {
+  if (spawnToolId) bind(fold, row, scope, spawnToolId)
+}
+
+function applyStart(fold: FeedFold, row: SubagentRow, scope: string, spawnToolId?: string) {
+  if (!scope) {
+    if (spawnToolId) openSpawn(fold, row, spawnToolId, row.body.title)
+    return
+  }
+  if (spawnToolId) {
+    bind(fold, row, scope, spawnToolId)
+    return
+  }
+  announce(fold, row, scope)
+}
+
+export const applySubagent = (fold: FeedFold, row: SubagentRow) => {
   const { phase, spawnToolId } = row.body
   const scope = row.scope ?? ''
-  if (phase === 'start' && !scope && spawnToolId) {
-    openSpawn(fold, row, spawnToolId, row.body.title)
-  } else if (phase === 'start' && scope) {
-    if (spawnToolId) bind(fold, row, scope, spawnToolId)
-    else announce(fold, row, scope)
-  } else if (phase === 'bound' && scope && spawnToolId) {
-    bind(fold, row, scope, spawnToolId)
-  } else if (phase === 'resume' && scope) {
-    resume(fold, scope)
-  } else if (phase === 'stop' || phase === 'result') {
-    finish(fold, row)
-  }
+  if (phase === 'start') applyStart(fold, row, scope, spawnToolId)
+  if (phase === 'bound' && scope) bindSpawned(fold, row, scope, spawnToolId)
+  if (phase === 'resume' && scope) resume(fold, scope)
+  if (phase === 'stop' || phase === 'result') finish(fold, row)
 }
 
 export function endSubagents(fold: FeedFold, row: LedgerRow) {
@@ -194,7 +221,7 @@ export function endSubagents(fold: FeedFold, row: LedgerRow) {
     if (card) moveTo(fold, card, 'abandoned', row.at)
   }
   for (const [scope, pending] of Object.entries(fold.facts.pendingScopes)) {
-    delete fold.record('pendingScopes')[scope]
+    delete fold.record(PENDING_SCOPES)[scope]
     claim(fold, row, scope, pending)
   }
 }
@@ -202,7 +229,7 @@ export function endSubagents(fold: FeedFold, row: LedgerRow) {
 export function interruptSubagents(fold: FeedFold, row: LedgerRow) {
   for (const id of fold.facts.liveSubagents) {
     const card = fold.item<SubagentItem>(id)
-    if (card) moveTo(fold, card, 'interrupted', row.at)
+    if (card) moveTo(fold, card, INTERRUPTED, row.at)
   }
 }
 
@@ -226,11 +253,11 @@ export const applyReasoning: Apply<'reasoning'> = (fold, row) => {
   if (!fold.placed(id)) fold.placeAbove(id, row.turnId ?? '')
 }
 
-export function notePlan(fold: FeedFold, row: LedgerRow<'plan'>) {
+export function notePlan(fold: FeedFold, row: PlanRow) {
   if (row.scope || !row.turnId) return
   const id = planItemId(row.turnId)
   const snapshot: PlanSnapshotItem = {
-    kind: 'plan',
+    kind: PLAN,
     id,
     seq: fold.item(id)?.seq ?? row.seq,
     turnId: row.turnId,
@@ -245,5 +272,5 @@ export function endPlan(fold: FeedFold, turnId: string) {
   if (fold.item(id) && !fold.placed(id)) fold.place(id, '')
   if (!fold.facts.plan['']) return
   const { '': _ended, ...rest } = fold.facts.plan
-  fold.set('plan', rest)
+  fold.set(PLAN, rest)
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { decodeFrame, FrameError } from '@/core/stream/frames'
+import { decodeFrame } from '@/core/stream/frames'
+import { FrameError } from '@/core/stream/frame-error'
 
 const golden = [
   { t: 'ready', epoch: 'e1' },
@@ -40,33 +41,27 @@ const golden = [
   { t: 'entity', scope: 'projects', kind: 'presence', id: 'c1', v: 11, gone: true },
 ]
 
+const rejected: [string, unknown][] = [
+  ['an unknown t', { t: 'gossip', scope: 'projects' }],
+  ['a non-object', 'not a frame'],
+  ['an unknown field', { t: 'synced', scope: 'projects', extra: 1 }],
+  [
+    'a non-numeric version',
+    { t: 'entity', scope: 'projects', kind: 'operation', id: 'op1', v: 'one' },
+  ],
+  ['an unknown entity kind', { t: 'entity', scope: 'projects', kind: 'stranger', id: 'x', v: 1 }],
+  ['a row frame without its row', { t: 'row', scope: 'chat:c1' }],
+  ['a delta frame with a malformed delta', { t: 'delta', scope: 'chat:c1', delta: 'he' }],
+  ['a signal without its kind', { t: 'signal', scope: 'git:w1', data: {} }],
+]
+
 describe('decodeFrame', () => {
-  it('decodes every frame type', () => {
-    for (const raw of golden) expect(decodeFrame(raw)).toEqual(raw)
+  it.each(golden)('decodes the frame %j', (raw) => {
+    expect(decodeFrame(raw)).toEqual(raw)
   })
 
-  it('rejects an unknown t', () => {
-    expect(() => decodeFrame({ t: 'gossip', scope: 'projects' })).toThrow(FrameError)
-    expect(() => decodeFrame('not a frame')).toThrow(FrameError)
-  })
-
-  it('rejects an unknown field', () => {
-    expect(() => decodeFrame({ t: 'synced', scope: 'projects', extra: 1 })).toThrow(FrameError)
-    expect(() =>
-      decodeFrame({ t: 'entity', scope: 'projects', kind: 'operation', id: 'op1', v: 'one' }),
-    ).toThrow(FrameError)
-    expect(() =>
-      decodeFrame({ t: 'entity', scope: 'projects', kind: 'stranger', id: 'x', v: 1 }),
-    ).toThrow(FrameError)
-  })
-
-  it('rejects a row frame without its row', () => {
-    expect(() => decodeFrame({ t: 'row', scope: 'chat:c1' })).toThrow(FrameError)
-    expect(() => decodeFrame({ t: 'delta', scope: 'chat:c1', delta: 'he' })).toThrow(FrameError)
-  })
-
-  it('rejects a signal without its kind', () => {
-    expect(() => decodeFrame({ t: 'signal', scope: 'git:w1', data: {} })).toThrow(FrameError)
+  it.each(rejected)('rejects %s', (_name, raw) => {
+    expect(() => decodeFrame(raw)).toThrow(FrameError)
   })
 
   it('names the scope of a frame it cannot decode', () => {

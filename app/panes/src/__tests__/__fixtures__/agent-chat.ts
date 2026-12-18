@@ -1,14 +1,12 @@
-import type {
-  AgentTerminalWait,
-  SlashCatalog,
-  SlashCatalogItem,
-} from '@/features/agent/api/agent-chat-reads'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
-import { forgetOutbox } from '@/features/agent/stores/chat-outbox'
+import type { AgentTerminalWait } from '@/features/agent/api/agent-terminal-wait'
+import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
+import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity-store'
 import type { ChatEntity } from '@/core/entities/chat-entity'
-import { markProjectsSynced } from '@/__tests__/__fixtures__/sidebar-entities'
+import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
+import { forgetEntities, markProjectsSynced } from '@/__tests__/__fixtures__/sidebar-entities'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 let clock = 1_000
@@ -38,8 +36,16 @@ export function chatSnapshot(chat: Partial<ChatEntity> & { id: string }): ChatEn
   }
 }
 
+export function releaseOutboxHolds(): void {
+  const chatIds = Object.keys(chatStore.getState().outbox)
+  const stop = followChatLifecycle()
+  for (const id of chatIds) writeChat({ id })
+  forgetEntities('chat', chatIds)
+  stop()
+}
+
 export function resetChatStore(): void {
-  for (const chatId of Object.keys(chatStore.getState().outbox)) forgetOutbox(chatId)
+  releaseOutboxHolds()
   chatStore.setState({ feeds: {}, outbox: {}, presentations: {}, expanded: {} })
   entityStore.setState((s) => ({ byKind: { ...s.byKind, chat: {}, telemetry: {} } }))
 }

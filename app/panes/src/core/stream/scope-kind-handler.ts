@@ -1,4 +1,4 @@
-import type { Frame } from '@/core/stream/frames'
+import type { Frame } from '@/core/stream/frame'
 
 export interface ScopeKindHandler {
   since?(hostId: string, key: string): number

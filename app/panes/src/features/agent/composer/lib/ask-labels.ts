@@ -1,8 +1,6 @@
-import type {
-  AgentChoice,
-  AgentChoiceOption,
-  AgentChoiceQuestion,
-} from '@/features/agent/api/agent-chat-activity'
+import type { AgentChoice } from '@/features/agent/api/agent-choice'
+import type { AgentChoiceOption } from '@/features/agent/api/agent-choice-option'
+import type { AgentChoiceQuestion } from '@/features/agent/api/agent-choice-question'
 import type { ToolFamily } from '@/features/agent/transcript/lib/tool-family'
 
 export function choiceQuestions(choice: AgentChoice): AgentChoiceQuestion[] {
@@ -31,16 +29,20 @@ const ASKED: Partial<Record<ToolFamily, string>> = {
   mcp: 'Use a tool',
 }
 
+function describeQuestion(choice: AgentChoice): string {
+  const headline = choice.question || choice.title
+  if (headline) return headline
+  const asked = choice.questions?.length ?? 0
+  return asked > 1 ? `The agent has ${asked} questions` : 'The agent has a question'
+}
+
 export function describeChoice(choice: AgentChoice, family?: ToolFamily): string {
   switch (choice.kind) {
     case 'tool_permission':
       if (family && ASKED[family]) return ASKED[family]
       return choice.toolName ? `Run ${choice.toolName}` : 'The agent is asking for permission'
-    case 'question': {
-      if (choice.question || choice.title) return choice.question || choice.title || ''
-      const asked = choice.questions?.length ?? 0
-      return asked > 1 ? `The agent has ${asked} questions` : 'The agent has a question'
-    }
+    case 'question':
+      return describeQuestion(choice)
     case 'elicitation':
       return choice.question || 'A tool is asking for some details'
     default:

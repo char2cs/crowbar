@@ -25,20 +25,18 @@ describe('_shell/index beforeLoad', () => {
     useHostConfigStore.setState({ hosts: [] })
   })
 
-  it('redirects to home route of active project', () => {
+  it.each([
+    ['the active project', 'p2', 'p2'],
+    ['the first project when none is active', '', 'p1'],
+  ])('redirects to the home route of %s', (_name, active, expected) => {
     seedProjects([projectDTO({ id: 'p1', order: 0 }), projectDTO({ id: 'p2', order: 1 })])
-    useProjectStore.setState({ activeProjectId: 'p2' })
+    useProjectStore.setState({ activeProjectId: active })
     const err = runBeforeLoad()
     expect(isRedirect(err)).toBe(true)
     expect(target(err)).toMatchObject({
       to: '/ide/$projectId/home',
-      params: { projectId: 'p2' },
+      params: { projectId: expected },
     })
-  })
-
-  it('falls back to first project when no active project', () => {
-    seedProjects([projectDTO({ id: 'p2', order: 0 })])
-    expect(target(runBeforeLoad())).toMatchObject({ params: { projectId: 'p2' } })
   })
 
   it('sends an install with no host to the add-host screen', () => {

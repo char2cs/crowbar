@@ -77,18 +77,15 @@ describe('spawn failure notice', () => {
     expect(resumed.message).toBe('Couldn’t resume Codex chat')
   })
 
-  it('keeps a client bug’s own text out of the notice', () => {
-    const notice = noticeFor(
+  it.each([
+    [
+      'keeps a client bug’s own text out of the notice',
       new TypeError("cannot read properties of undefined (reading 'id')"),
-      'Codex',
-      'switch to',
-    )
-    expect(notice.description).toBe(UNEXPLAINED)
-  })
-
-  it('says a non-Error rejection reached no daemon', () => {
-    const notice = noticeFor('kaboom', 'Claude Code', 'start')
-    expect(notice.description).toBe(UNREACHED)
+      UNEXPLAINED,
+    ],
+    ['says a non-Error rejection reached no daemon', 'kaboom', UNREACHED],
+  ])('%s', (_name, err, description) => {
+    expect(noticeFor(err, 'Codex', 'switch to').description).toBe(description)
   })
 })
 

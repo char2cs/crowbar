@@ -1,8 +1,9 @@
 import { Check, SlidersHorizontal } from '@phosphor-icons/react'
-import { Fragment, useCallback, useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { setSyntaxHighlightingFilePath } from '@/features/editor/extensions/builtin/syntax-highlighting'
 import { isMarkdownPath } from '@/features/editor/markdown/plate/is-markdown-path'
 import { MarkdownViewToggle } from '@/features/editor/markdown/plate/markdown-view-toggle'
@@ -12,25 +13,29 @@ import {
   getAllLanguages,
   getLanguageDisplayName,
   getLanguageIdFromPath,
-} from '@/features/editor/utils/language-id'
+} from '@/features/editor/lib/language-id'
 import { useSettingsStore } from '@/features/settings/store'
+import type { Settings } from '@/features/settings/types/settings'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Dropdown } from '@/components/ui/dropdown'
 import { dropdownItemClassName } from '@/components/ui/dropdown-styles'
-import Keybinding from '@/components/ui/keybinding'
 import { cn } from '@/utils/cn'
 import { LspStatusMenu } from './lsp-status-menu'
 
+const BUTTON_TYPE = 'button'
+const GHOST = 'ghost'
+const BELOW = 'bottom'
+const EDITOR = 'editor'
+const DISPLAY_SEPARATOR_INDEX = 2
+const MENU_WIDTH_CLASS = 'w-[220px] overflow-hidden rounded-lg p-1.5'
 const statusChipClass =
   'ui-font inline-flex h-5 items-center self-center rounded-md border border-transparent px-1.5 ui-text-xs leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
 
-const menuTriggerClass = cn(buttonVariants({ variant: 'ghost' }), 'rounded text-muted-foreground')
+const menuTriggerClass = cn(buttonVariants({ variant: GHOST }), 'rounded text-muted-foreground')
 
 const menuItemClass =
   'ui-font flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left ui-text-xs text-foreground transition-colors hover:bg-muted'
-
-const menuItemDisabledClass = 'cursor-not-allowed opacity-50 hover:bg-transparent'
 
 function getLanguageDisplayNameOrNull(languageId: string | null) {
   if (!languageId) return null
@@ -42,17 +47,89 @@ interface EditorStatusActionsProps {
   editorViewKey?: string | null
 }
 
+interface ActiveBuffer {
+  id: string
+  path: string | undefined
+  type: string
+  workspaceId: string
+  languageOverride: string | undefined
+}
+
+type BufferSnapshot = WindowPaneState['buffers'][number]
+type ToggleKey = 'lineNumbers' | 'wordWrap' | 'parameterHints' | 'autoCompletion'
+
+const TOGGLES: ReadonlyArray<{ id: string; label: string; key: ToggleKey }> = [
+  { id: 'line-numbers', label: 'Line Numbers', key: 'lineNumbers' },
+  { id: 'word-wrap', label: 'Word Wrap', key: 'wordWrap' },
+  { id: 'parameter-hints', label: 'Parameter Hints', key: 'parameterHints' },
+  { id: 'auto-completion', label: 'Auto Completion', key: 'autoCompletion' },
+]
+
+function snapshotBuffer(buffer: BufferSnapshot): ActiveBuffer {
+  return {
+    id: buffer.id,
+    path: buffer.path,
+    type: buffer.type,
+    workspaceId: buffer.workspaceId,
+    languageOverride: buffer.type === EDITOR ? buffer.languageOverride : undefined,
+  }
+}
+
+function useActiveBuffer(bufferId: string | null): ActiveBuffer | null {
+  return useStore(
+    windowPaneStore,
+    useShallow((state) => {
+      const buffer = bufferId ? state.buffers.find((candidate) => candidate.id === bufferId) : null
+      return buffer ? snapshotBuffer(buffer) : null
+    }),
+  )
+}
+
+function currentLanguageOf(activeBuffer: ActiveBuffer | null): string | null {
+  if (activeBuffer?.type === EDITOR && activeBuffer.languageOverride) {
+    return activeBuffer.languageOverride
+  }
+  return activeBuffer?.path ? getLanguageIdFromPath(activeBuffer.path) : null
+}
+
+function matchingLanguages(
+  languages: Array<{ id: string; displayName: string }>,
+  search: string,
+): Array<{ id: string; displayName: string }> {
+  if (!search) return languages
+  const query = search.toLowerCase()
+  return languages.filter(
+    (lang) =>
+      lang.displayName.toLowerCase().includes(query) || lang.id.toLowerCase().includes(query),
+  )
+}
+
+async function applyLanguage(buffer: ActiveBuffer, languageId: string): Promise<void> {
+  windowPaneStore.setState((state) => ({
+    buffers: state.buffers.map((b) =>
+      b.id === buffer.id && b.type === EDITOR ? { ...b, languageOverride: languageId } : b,
+    ),
+  }))
+  if (buffer.path) await setSyntaxHighlightingFilePath(buffer.path)
+}
+
+function displayedCursor(
+  editorViewKey: string | null | undefined,
+  activeEditorViewKey: string | null,
+  cursorPosition: Position,
+): Position {
+  if (!editorViewKey || activeEditorViewKey === editorViewKey) return cursorPosition
+  const cached = useEditorStateStore.getState().actions.getCachedPosition(editorViewKey)
+  return cached ?? { line: 0, column: 0, offset: 0 }
+}
+
 function CursorPositionChip({ editorViewKey }: { editorViewKey?: string | null }) {
   const activeEditorViewKey = useEditorStateStore.use.activeEditorViewKey()
   const cursorPosition = useEditorStateStore.use.cursorPosition()
-  const displayedCursorPosition = useMemo<Position>(() => {
-    if (!editorViewKey || activeEditorViewKey === editorViewKey) {
-      return cursorPosition
-    }
-
-    const cachedCursor = useEditorStateStore.getState().actions.getCachedPosition(editorViewKey)
-    return cachedCursor ?? { line: 0, column: 0, offset: 0 }
-  }, [activeEditorViewKey, cursorPosition, editorViewKey])
+  const displayedCursorPosition = useMemo(
+    () => displayedCursor(editorViewKey, activeEditorViewKey, cursorPosition),
+    [activeEditorViewKey, cursorPosition, editorViewKey],
+  )
 
   return (
     <span className={statusChipClass}>
@@ -61,276 +138,349 @@ function CursorPositionChip({ editorViewKey }: { editorViewKey?: string | null }
   )
 }
 
-// react-doctor-disable-next-line no-giant-component -- accepted: cohesive toolbar — cursor/language/LSP-status controls share the active-buffer selectors and command shortcuts; touched this program (getStatusConfig hoisted) with no further seam.
+function LanguageOption({
+  language,
+  selected,
+  onSelect,
+}: {
+  language: { id: string; displayName: string }
+  selected: boolean
+  onSelect: () => void
+}) {
+  return (
+    <Button
+      type={BUTTON_TYPE}
+      onClick={onSelect}
+      variant={GHOST}
+      compact
+      className={dropdownItemClassName(cn('justify-between', selected && 'text-secondary'))}
+      role="option"
+      aria-selected={selected}
+    >
+      <span className="truncate">{language.displayName}</span>
+      {selected && <Check className="shrink-0 text-secondary" />}
+    </Button>
+  )
+}
+
+function LanguageSearch({
+  value,
+  onChange,
+  onEscape,
+}: {
+  value: string
+  onChange: (value: string) => void
+  onEscape: () => void
+}) {
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') onEscape()
+  }
+  return (
+    <div className="px-1.5 pb-1.5">
+      <input
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={onKeyDown}
+        placeholder="Search languages..."
+        className="ui-font w-full rounded-md border border-border/70 bg-background px-2 py-1 ui-text-xs text-foreground outline-none placeholder:text-muted-foreground/50 focus:border-secondary/50"
+        autoFocus
+        aria-label="Search languages"
+      />
+    </div>
+  )
+}
+
+function LanguageList({
+  languages,
+  currentId,
+  onSelect,
+}: {
+  languages: Array<{ id: string; displayName: string }>
+  currentId: string | null
+  onSelect: (languageId: string) => void
+}) {
+  return (
+    <div className="max-h-[200px] overflow-y-auto">
+      {languages.map((lang) => (
+        <LanguageOption
+          key={lang.id}
+          language={lang}
+          selected={lang.id === currentId}
+          onSelect={() => onSelect(lang.id)}
+        />
+      ))}
+      {languages.length === 0 && (
+        <div className="px-2.5 py-2 text-center text-muted-foreground ui-text-xs">
+          No languages found
+        </div>
+      )}
+    </div>
+  )
+}
+
+function LanguageButton({
+  buttonRef,
+  isOpen,
+  label,
+  onToggle,
+}: {
+  buttonRef: RefObject<HTMLButtonElement | null>
+  isOpen: boolean
+  label: string
+  onToggle: () => void
+}) {
+  return (
+    <Button
+      ref={buttonRef}
+      type={BUTTON_TYPE}
+      onClick={onToggle}
+      variant={GHOST}
+      compact
+      className={cn(
+        statusChipClass,
+        'min-w-0 cursor-pointer',
+        isOpen && 'bg-muted text-foreground',
+      )}
+      aria-expanded={isOpen}
+      aria-haspopup="listbox"
+      tooltip="Select language mode"
+      tooltipSide={BELOW}
+    >
+      {label}
+    </Button>
+  )
+}
+
+interface LanguageDropdownProps {
+  isOpen: boolean
+  anchorRef: RefObject<HTMLButtonElement | null>
+  onClose: () => void
+  search: string
+  onSearch: (value: string) => void
+  languages: Array<{ id: string; displayName: string }>
+  currentId: string | null
+  onSelect: (languageId: string) => void
+}
+
+function LanguageDropdown({
+  isOpen,
+  anchorRef,
+  onClose,
+  search,
+  onSearch,
+  languages,
+  currentId,
+  onSelect,
+}: LanguageDropdownProps) {
+  return (
+    <Dropdown
+      isOpen={isOpen}
+      anchorRef={anchorRef}
+      anchorSide={BELOW}
+      anchorAlign="end"
+      onClose={onClose}
+      className={MENU_WIDTH_CLASS}
+    >
+      <LanguageSearch value={search} onChange={onSearch} onEscape={onClose} />
+      <LanguageList languages={languages} currentId={currentId} onSelect={onSelect} />
+    </Dropdown>
+  )
+}
+
+function useLanguageOptions(activeBuffer: ActiveBuffer, search: string) {
+  const allLanguages = useMemo(() => getAllLanguages(), [])
+  const languages = useMemo(() => matchingLanguages(allLanguages, search), [allLanguages, search])
+  return { currentId: currentLanguageOf(activeBuffer), languages }
+}
+
+function LanguageMenu({ activeBuffer }: { activeBuffer: ActiveBuffer }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const { currentId, languages } = useLanguageOptions(activeBuffer, search)
+  const close = () => {
+    setIsOpen(false)
+    setSearch('')
+  }
+  const toggle = () => {
+    setIsOpen((open) => !open)
+    setSearch('')
+  }
+  const select = async (languageId: string) => {
+    if (languageId === currentId) return setIsOpen(false)
+    await applyLanguage(activeBuffer, languageId)
+    close()
+  }
+  return (
+    <div className="relative flex h-5 items-center self-center">
+      <LanguageButton
+        buttonRef={buttonRef}
+        isOpen={isOpen}
+        label={getLanguageDisplayNameOrNull(currentId) || 'Plain Text'}
+        onToggle={toggle}
+      />
+      <LanguageDropdown
+        isOpen={isOpen}
+        anchorRef={buttonRef}
+        onClose={close}
+        search={search}
+        onSearch={setSearch}
+        languages={languages}
+        currentId={currentId}
+        onSelect={(id) => void select(id)}
+      />
+    </div>
+  )
+}
+
+function toggleBreadcrumbs(settings: Settings, updateSetting: UpdateSetting): void {
+  void updateSetting('coreFeatures', {
+    ...settings.coreFeatures,
+    breadcrumbs: !settings.coreFeatures.breadcrumbs,
+  })
+}
+
+function ViewOptionRow({
+  option,
+  separated,
+}: {
+  option: { label: string; checked: boolean; onToggle: () => void }
+  separated: boolean
+}) {
+  return (
+    <Fragment>
+      {separated ? <div className="my-1 border-t border-border/70" /> : null}
+      <ViewOption label={option.label} checked={option.checked} onToggle={option.onToggle} />
+    </Fragment>
+  )
+}
+
+type UpdateSetting = ReturnType<typeof useSettingsStore.getState>['updateSetting']
+
+function buildViewOptions(settings: Settings, updateSetting: UpdateSetting) {
+  const breadcrumbs = {
+    id: 'breadcrumbs',
+    label: 'Breadcrumbs',
+    checked: settings.coreFeatures.breadcrumbs,
+    onToggle: () => toggleBreadcrumbs(settings, updateSetting),
+  }
+  const toggles = TOGGLES.map(({ id, label, key }) => ({
+    id,
+    label,
+    checked: settings[key],
+    onToggle: () => void updateSetting(key, !settings[key]),
+  }))
+  return [breadcrumbs, ...toggles]
+}
+
+function ViewOption({
+  label,
+  checked,
+  onToggle,
+}: {
+  label: string
+  checked: boolean
+  onToggle: () => void
+}) {
+  return (
+    <Button type={BUTTON_TYPE} onClick={onToggle} variant={GHOST} compact className={menuItemClass}>
+      <span>{label}</span>
+      <span className="flex items-center gap-2">
+        <span className="flex size-4 items-center justify-center">
+          {checked ? <Check className="text-secondary" /> : null}
+        </span>
+      </span>
+    </Button>
+  )
+}
+
+function ViewMenu() {
+  const settings = useSettingsStore((s) => s.settings)
+  const updateSetting = useSettingsStore((s) => s.updateSetting)
+  const [isOpen, setIsOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const options = buildViewOptions(settings, updateSetting)
+
+  return (
+    <div className="relative flex items-center self-center">
+      <ViewMenuTrigger
+        buttonRef={buttonRef}
+        isOpen={isOpen}
+        onToggle={() => setIsOpen((open) => !open)}
+      />
+      <Dropdown
+        isOpen={isOpen}
+        anchorRef={buttonRef}
+        anchorSide={BELOW}
+        anchorAlign="end"
+        onClose={() => setIsOpen(false)}
+        className={MENU_WIDTH_CLASS}
+      >
+        <div className="space-y-0.5">
+          {options.map((option, index) => (
+            <ViewOptionRow
+              key={option.id}
+              option={option}
+              separated={index === DISPLAY_SEPARATOR_INDEX}
+            />
+          ))}
+        </div>
+      </Dropdown>
+    </div>
+  )
+}
+
+function ViewMenuTrigger({
+  buttonRef,
+  isOpen,
+  onToggle,
+}: {
+  buttonRef: RefObject<HTMLButtonElement | null>
+  isOpen: boolean
+  onToggle: () => void
+}) {
+  return (
+    <Button
+      ref={buttonRef}
+      type={BUTTON_TYPE}
+      onClick={onToggle}
+      variant={GHOST}
+      compact
+      className={cn(menuTriggerClass, isOpen && 'border-border/60 bg-muted/80 text-foreground')}
+      tooltip="Editor preferences"
+      tooltipSide={BELOW}
+    >
+      <span className="flex size-full items-center justify-center">
+        <SlidersHorizontal />
+      </span>
+    </Button>
+  )
+}
+
 export function EditorStatusActions({ bufferId, editorViewKey }: EditorStatusActionsProps = {}) {
   const resolvedBufferId = useStore(
     windowPaneStore,
     (state) => bufferId ?? state.panes[state.activePaneId]?.activeEditorTabId ?? null,
   )
-  const settings = useSettingsStore((s) => s.settings)
-  const updateSetting = useSettingsStore((s) => s.updateSetting)
-  const [isViewMenuOpen, setIsViewMenuOpen] = useState(false)
-  const [isLanguageOpen, setIsLanguageOpen] = useState(false)
-  const [languageSearch, setLanguageSearch] = useState('')
-  const viewButtonRef = useRef<HTMLButtonElement>(null)
-  const languageButtonRef = useRef<HTMLButtonElement>(null)
-  const languageSearchRef = useRef<HTMLInputElement>(null)
-
-  const activeBuffer = useStore(
-    windowPaneStore,
-    useShallow((state) => {
-      const buffer = resolvedBufferId
-        ? state.buffers.find((candidate) => candidate.id === resolvedBufferId)
-        : null
-      return buffer
-        ? {
-            id: buffer.id,
-            path: buffer.path,
-            type: buffer.type,
-            workspaceId: buffer.workspaceId,
-            languageOverride: buffer.type === 'editor' ? buffer.languageOverride : undefined,
-          }
-        : null
-    }),
-  )
-  const currentFileLanguageId =
-    activeBuffer?.type === 'editor' && activeBuffer.languageOverride
-      ? activeBuffer.languageOverride
-      : activeBuffer?.path
-        ? getLanguageIdFromPath(activeBuffer.path)
-        : null
-  const currentFileDisplayName = getLanguageDisplayNameOrNull(currentFileLanguageId)
-
-  const allLanguages = useMemo(() => getAllLanguages(), [])
-
-  const filteredLanguages = useMemo(() => {
-    if (!languageSearch) return allLanguages
-    const query = languageSearch.toLowerCase()
-    return allLanguages.filter(
-      (lang) =>
-        lang.displayName.toLowerCase().includes(query) || lang.id.toLowerCase().includes(query),
-    )
-  }, [allLanguages, languageSearch])
-
-  const handleLanguageChange = useCallback(
-    async (languageId: string) => {
-      if (!activeBuffer || !resolvedBufferId || activeBuffer.type !== 'editor') return
-      if (languageId === currentFileLanguageId) {
-        setIsLanguageOpen(false)
-        return
-      }
-
-      windowPaneStore.setState((state) => ({
-        buffers: state.buffers.map((b) =>
-          b.id === resolvedBufferId && b.type === 'editor'
-            ? { ...b, languageOverride: languageId }
-            : b,
-        ),
-      }))
-
-      if (activeBuffer.path) {
-        await setSyntaxHighlightingFilePath(activeBuffer.path)
-      }
-
-      setIsLanguageOpen(false)
-      setLanguageSearch('')
-    },
-    [activeBuffer, resolvedBufferId, currentFileLanguageId],
-  )
-
-  const displayOptions = [
-    {
-      id: 'breadcrumbs',
-      label: 'Breadcrumbs',
-      checked: settings.coreFeatures.breadcrumbs,
-      shortcut: null,
-      onToggle: () =>
-        updateSetting('coreFeatures', {
-          ...settings.coreFeatures,
-          breadcrumbs: !settings.coreFeatures.breadcrumbs,
-        }),
-    },
-    {
-      id: 'line-numbers',
-      label: 'Line Numbers',
-      checked: settings.lineNumbers,
-      shortcut: null,
-      onToggle: () => updateSetting('lineNumbers', !settings.lineNumbers),
-      disabled: false,
-    },
-    {
-      id: 'word-wrap',
-      label: 'Word Wrap',
-      checked: settings.wordWrap,
-      shortcut: null,
-      onToggle: () => updateSetting('wordWrap', !settings.wordWrap),
-      disabled: false,
-    },
-    {
-      id: 'parameter-hints',
-      label: 'Parameter Hints',
-      checked: settings.parameterHints,
-      shortcut: null,
-      onToggle: () => updateSetting('parameterHints', !settings.parameterHints),
-      disabled: false,
-    },
-    {
-      id: 'auto-completion',
-      label: 'Auto Completion',
-      checked: settings.autoCompletion,
-      shortcut: null,
-      onToggle: () => updateSetting('autoCompletion', !settings.autoCompletion),
-      disabled: false,
-    },
-  ]
+  const activeBuffer = useActiveBuffer(resolvedBufferId)
+  const isEditor = activeBuffer?.type === EDITOR
 
   return (
     <>
       <CursorPositionChip editorViewKey={editorViewKey} />
 
-      {activeBuffer?.type === 'editor' && (
-        <div className="relative flex h-5 items-center self-center">
-          <Button
-            ref={languageButtonRef}
-            type="button"
-            onClick={() => {
-              setIsLanguageOpen((open) => !open)
-              setLanguageSearch('')
-            }}
-            variant="ghost"
-            compact
-            className={cn(
-              statusChipClass,
-              'min-w-0 cursor-pointer',
-              isLanguageOpen && 'bg-muted text-foreground',
-            )}
-            aria-expanded={isLanguageOpen}
-            aria-haspopup="listbox"
-            tooltip="Select language mode"
-            tooltipSide="bottom"
-          >
-            {currentFileDisplayName || 'Plain Text'}
-          </Button>
-          <Dropdown
-            isOpen={isLanguageOpen}
-            anchorRef={languageButtonRef}
-            anchorSide="bottom"
-            anchorAlign="end"
-            onClose={() => {
-              setIsLanguageOpen(false)
-              setLanguageSearch('')
-            }}
-            className="w-[220px] overflow-hidden rounded-lg p-1.5"
-          >
-            <div className="px-1.5 pb-1.5">
-              <input
-                ref={languageSearchRef}
-                type="text"
-                value={languageSearch}
-                onChange={(e) => setLanguageSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    setIsLanguageOpen(false)
-                    setLanguageSearch('')
-                  }
-                }}
-                placeholder="Search languages..."
-                className="ui-font w-full rounded-md border border-border/70 bg-background px-2 py-1 ui-text-xs text-foreground outline-none placeholder:text-muted-foreground/50 focus:border-secondary/50"
-                autoFocus
-                aria-label="Search languages"
-              />
-            </div>
-            <div className="max-h-[200px] overflow-y-auto">
-              {filteredLanguages.map((lang) => (
-                <Button
-                  key={lang.id}
-                  type="button"
-                  onClick={() => void handleLanguageChange(lang.id)}
-                  variant="ghost"
-                  compact
-                  className={dropdownItemClassName(
-                    cn('justify-between', lang.id === currentFileLanguageId && 'text-secondary'),
-                  )}
-                  role="option"
-                  aria-selected={lang.id === currentFileLanguageId}
-                >
-                  <span className="truncate">{lang.displayName}</span>
-                  {lang.id === currentFileLanguageId && (
-                    <Check className="shrink-0 text-secondary" />
-                  )}
-                </Button>
-              ))}
-              {filteredLanguages.length === 0 && (
-                <div className="px-2.5 py-2 text-center text-muted-foreground ui-text-xs">
-                  No languages found
-                </div>
-              )}
-            </div>
-          </Dropdown>
-        </div>
+      {isEditor && <LanguageMenu activeBuffer={activeBuffer} />}
+
+      {isEditor && activeBuffer.path && isMarkdownPath(activeBuffer.path) && (
+        <MarkdownViewToggle bufferId={activeBuffer.id} />
       )}
 
-      {activeBuffer?.type === 'editor' &&
-        activeBuffer.path &&
-        isMarkdownPath(activeBuffer.path) && <MarkdownViewToggle bufferId={activeBuffer.id} />}
-
-      {activeBuffer?.type === 'editor' && activeBuffer.path && (
+      {isEditor && activeBuffer.path && (
         <LspStatusMenu workspaceId={activeBuffer.workspaceId} path={activeBuffer.path} />
       )}
 
-      <div className="relative flex items-center self-center">
-        <Button
-          ref={viewButtonRef}
-          type="button"
-          onClick={() => setIsViewMenuOpen((open) => !open)}
-          variant="ghost"
-          compact
-          className={cn(
-            menuTriggerClass,
-            isViewMenuOpen && 'border-border/60 bg-muted/80 text-foreground',
-          )}
-          tooltip="Editor preferences"
-          tooltipSide="bottom"
-        >
-          <span className="flex size-full items-center justify-center">
-            <SlidersHorizontal />
-          </span>
-        </Button>
-        <Dropdown
-          isOpen={isViewMenuOpen}
-          anchorRef={viewButtonRef}
-          anchorSide="bottom"
-          anchorAlign="end"
-          onClose={() => setIsViewMenuOpen(false)}
-          className="w-[220px] overflow-hidden rounded-lg p-1.5"
-        >
-          <div className="space-y-0.5">
-            {displayOptions.map((option, index) => (
-              <Fragment key={option.id}>
-                {index === 2 ? <div className="my-1 border-t border-border/70" /> : null}
-                <Button
-                  type="button"
-                  onClick={() => !option.disabled && void option.onToggle()}
-                  variant="ghost"
-                  compact
-                  className={cn(menuItemClass, option.disabled && menuItemDisabledClass)}
-                  disabled={option.disabled}
-                >
-                  <span>{option.label}</span>
-                  <span className="flex items-center gap-2">
-                    {option.shortcut ? (
-                      <Keybinding binding={option.shortcut} className="shrink-0" />
-                    ) : null}
-                    <span className="flex size-4 items-center justify-center">
-                      {option.checked ? <Check className="text-secondary" /> : null}
-                    </span>
-                  </span>
-                </Button>
-              </Fragment>
-            ))}
-          </div>
-        </Dropdown>
-      </div>
+      <ViewMenu />
     </>
   )
 }

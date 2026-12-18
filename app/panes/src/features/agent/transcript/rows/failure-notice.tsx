@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import type { NoticeTone } from '@/features/agent/transcript/lib/marker-failure'
+import type { NoticeTone } from '@/features/agent/transcript/lib/notice-tone'
 
-export interface FailureNoticeProps {
+interface FailureNoticeProps {
   tone: NoticeTone
   headline: string
   hint?: string

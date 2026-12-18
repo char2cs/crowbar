@@ -9,7 +9,7 @@ import {
   type RefObject,
   type SetStateAction,
 } from 'react'
-import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
+import type { PermissionLevel } from '@/features/agent/api/permission-level'
 import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
@@ -24,7 +24,7 @@ import {
   holdDraftFiles,
   useDraftFilesStore,
   type DraftFile,
-} from '@/features/agent/composer/lib/draft-files'
+} from '@/features/agent/composer/lib/draft-file'
 import {
   NO_PICK,
   pickForDraft,
@@ -32,10 +32,8 @@ import {
   type DraftPick,
 } from '@/features/agent/composer/lib/draft-pick'
 import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
-import {
-  ChatMarkdownEditor,
-  type ChatMarkdownEditorHandle,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import { ChatMarkdownEditor } from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
 import {
   defaultProvider,
@@ -121,7 +119,8 @@ function useDraftPromotion(
 
   const send = (raw: string) => {
     const prompt = raw.trim()
-    if ((!prompt && files.length === 0) || sending) return
+    const nothingToSend = !prompt && files.length === 0
+    if (nothingToSend || sending) return
     const refused = refusal(prompt)
     setError(refused ?? '')
     if (refused) return
@@ -153,7 +152,7 @@ function takeDroppedFiles(event: DragEvent, take?: (files: File[]) => void) {
   take?.(Array.from(event.dataTransfer.files))
 }
 
-export function DraftChatPane(props: DraftChatPaneProps) {
+function useDraftSurface(props: DraftChatPaneProps) {
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
   const surfaceRef = useRef<HTMLElement>(null)
   const [hasText, setHasText] = useState(false)
@@ -162,6 +161,12 @@ export function DraftChatPane(props: DraftChatPaneProps) {
   const draft = useDraftPromotion(props, editorRef, pick)
   const greeting = useNewThreadGreeting(props)
   useTauriFileDrop(surfaceRef, draft.attachPaths)
+  return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
+}
+
+export function DraftChatPane(props: DraftChatPaneProps) {
+  const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting } =
+    useDraftSurface(props)
 
   return (
     <section

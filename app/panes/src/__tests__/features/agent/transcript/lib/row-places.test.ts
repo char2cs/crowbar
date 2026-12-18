@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import { compact, placesOf, samePlace } from '@/features/agent/transcript/lib/row-places'
 
 const user = (id: string, origin = 'crowbar') => ({ id, kind: 'user', origin })

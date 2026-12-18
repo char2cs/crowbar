@@ -7,8 +7,6 @@ import {
 } from '@/features/editor/lib/asset-data-url'
 import { siblingRef } from '@/features/editor/documents/document-ref'
 
-export type LoadAsset = (reference: string) => Promise<string | null>
-
 type Inlined = { url: string } | { css: string }
 
 const TAG_PATTERN = /<([a-z][a-z0-9-]*)\b[^>]*>/gi
@@ -22,15 +20,15 @@ function escapeHtmlAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 }
 
-const SRCDOC_ENTITIES = new Map([
-  ['&', '&amp;'],
-  ['"', '&quot;'],
-  ['<', '&lt;'],
-  ['>', '&gt;'],
-])
+const SRCDOC_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '"': '&quot;',
+  '<': '&lt;',
+  '>': '&gt;',
+}
 
 function escapeSrcdoc(text: string): string {
-  return text.replace(/[&"<>]/g, (char) => SRCDOC_ENTITIES.get(char) ?? char)
+  return text.replace(/[&"<>]/g, (char) => SRCDOC_ENTITIES[char] ?? char)
 }
 
 function isResourceAttribute(tag: string, attribute: string): boolean {
@@ -51,20 +49,27 @@ function srcsetUrls(value: string): string[] {
     .filter(Boolean)
 }
 
-function collectLocalReferences(html: string): Set<string> {
-  const references = new Set<string>()
-  for (const [tagSource, tag = ''] of html.matchAll(TAG_PATTERN)) {
-    for (const [, attribute = '', dq, sq, uq] of tagSource.matchAll(URL_ATTRIBUTE_PATTERN)) {
+function urlAttributeReferences(tagSource: string, tag: string): string[] {
+  return [...tagSource.matchAll(URL_ATTRIBUTE_PATTERN)].flatMap(
+    ([, attribute = '', dq, sq, uq]) => {
       const value = dq ?? sq ?? uq ?? ''
-      if (isResourceAttribute(tag, attribute) && !isSelfLoading(value)) references.add(value)
-    }
-    for (const [, dq, sq, uq] of tagSource.matchAll(SRCSET_ATTRIBUTE_PATTERN)) {
-      for (const url of srcsetUrls(dq ?? sq ?? uq ?? '')) {
-        if (!isSelfLoading(url)) references.add(url)
-      }
-    }
-  }
-  return references
+      return isResourceAttribute(tag, attribute) && !isSelfLoading(value) ? [value] : []
+    },
+  )
+}
+
+function srcsetReferences(tagSource: string): string[] {
+  return [...tagSource.matchAll(SRCSET_ATTRIBUTE_PATTERN)].flatMap(([, dq, sq, uq]) =>
+    srcsetUrls(dq ?? sq ?? uq ?? '').filter((url) => !isSelfLoading(url)),
+  )
+}
+
+function collectLocalReferences(html: string): Set<string> {
+  const references = [...html.matchAll(TAG_PATTERN)].flatMap(([tagSource, tag = '']) => [
+    ...urlAttributeReferences(tagSource, tag),
+    ...srcsetReferences(tagSource),
+  ])
+  return new Set(references)
 }
 
 function inlineStylesheet(
@@ -83,39 +88,74 @@ function inlineStylesheet(
   return null
 }
 
+function resolvedUrl(resolved: Map<string, Inlined>, value: string): string | undefined {
+  const inlined = resolved.get(value)
+  return inlined && 'url' in inlined ? inlined.url : undefined
+}
+
+interface TagContext {
+  tagSource: string
+  tag: string
+  resolved: Map<string, Inlined>
+}
+
+function rewriteUrlAttribute(
+  match: string,
+  attribute: string,
+  value: string,
+  tagContext: TagContext,
+) {
+  const { tagSource, tag, resolved } = tagContext
+  const url = isResourceAttribute(tag, attribute) ? resolvedUrl(resolved, value) : undefined
+  if (!url) return match
+  return frameSrcdoc(tagSource, tag, attribute, url) ?? `${attribute}="${escapeHtmlAttribute(url)}"`
+}
+
+function rewriteSrcsetCandidate(candidate: string, resolved: Map<string, Inlined>): string {
+  const [url = '', ...descriptors] = candidate.trim().split(/\s+/)
+  return [resolvedUrl(resolved, url) ?? url, ...descriptors].join(' ')
+}
+
+function rewriteSrcset(match: string, value: string, resolved: Map<string, Inlined>): string {
+  const rewritten = value
+    .split(',')
+    .map((candidate) => rewriteSrcsetCandidate(candidate, resolved))
+    .join(', ')
+  return rewritten === value ? match : `srcset="${escapeHtmlAttribute(rewritten)}"`
+}
+
+function rewriteTag(tagSource: string, tag: string, resolved: Map<string, Inlined>): string {
+  const style = inlineStylesheet(tag, tagSource, resolved)
+  if (style) return style
+  const tagContext = { tagSource, tag, resolved }
+  return tagSource
+    .replace(
+      URL_ATTRIBUTE_PATTERN,
+      (match, attribute: string, dq?: string, sq?: string, uq?: string) =>
+        rewriteUrlAttribute(match, attribute, dq ?? sq ?? uq ?? '', tagContext),
+    )
+    .replace(SRCSET_ATTRIBUTE_PATTERN, (match, dq?: string, sq?: string, uq?: string) =>
+      rewriteSrcset(match, dq ?? sq ?? uq ?? '', resolved),
+    )
+}
+
 function rewriteTags(html: string, resolved: Map<string, Inlined>): string {
-  const urlOf = (value: string) => {
-    const inlined = resolved.get(value)
-    return inlined && 'url' in inlined ? inlined.url : undefined
+  return html.replace(TAG_PATTERN, (tagSource: string, tag: string) =>
+    rewriteTag(tagSource, tag, resolved),
+  )
+}
+
+async function loadInto(
+  resolved: Map<string, Inlined>,
+  reference: string,
+  load: (reference: string) => Promise<Inlined | null>,
+): Promise<void> {
+  try {
+    const inlined = await load(reference)
+    if (inlined) resolved.set(reference, inlined)
+  } catch {
+    return
   }
-  return html.replace(TAG_PATTERN, (tagSource: string, tag: string) => {
-    const style = inlineStylesheet(tag, tagSource, resolved)
-    if (style) return style
-    return tagSource
-      .replace(
-        URL_ATTRIBUTE_PATTERN,
-        (match, attribute: string, dq?: string, sq?: string, uq?: string) => {
-          const value = dq ?? sq ?? uq ?? ''
-          const url = isResourceAttribute(tag, attribute) ? urlOf(value) : undefined
-          if (!url) return match
-          return (
-            frameSrcdoc(tagSource, tag, attribute, url) ??
-            `${attribute}="${escapeHtmlAttribute(url)}"`
-          )
-        },
-      )
-      .replace(SRCSET_ATTRIBUTE_PATTERN, (match, dq?: string, sq?: string, uq?: string) => {
-        const value = dq ?? sq ?? uq ?? ''
-        const rewritten = value
-          .split(',')
-          .map((candidate) => {
-            const [url = '', ...descriptors] = candidate.trim().split(/\s+/)
-            return [urlOf(url) ?? url, ...descriptors].join(' ')
-          })
-          .join(', ')
-        return rewritten === value ? match : `srcset="${escapeHtmlAttribute(rewritten)}"`
-      })
-  })
 }
 
 async function inlineReferences(
@@ -124,20 +164,14 @@ async function inlineReferences(
 ): Promise<string> {
   const references = [...collectLocalReferences(html)]
   const resolved = new Map<string, Inlined>()
-  await Promise.all(
-    references.map(async (reference) => {
-      try {
-        const inlined = await load(reference)
-        if (inlined) resolved.set(reference, inlined)
-      } catch {
-        return
-      }
-    }),
-  )
+  await Promise.all(references.map((reference) => loadInto(resolved, reference, load)))
   return resolved.size === 0 ? html : rewriteTags(html, resolved)
 }
 
-export function buildHtmlPreviewDocument(html: string, loadAsset: LoadAsset): Promise<string> {
+export function buildHtmlPreviewDocument(
+  html: string,
+  loadAsset: (reference: string) => Promise<string | null>,
+): Promise<string> {
   return inlineReferences(html, async (reference) => {
     const url = await loadAsset(reference)
     return url === null ? null : { url }

@@ -37,13 +37,15 @@ describe('requestView', () => {
 })
 
 describe('foldedCue', () => {
-  it('counts the characters cut from long lines as well as the lines left out', () => {
-    const command = Array.from({ length: 13 }, () => 'y'.repeat(300)).join('\n')
-    expect(foldedCue(folded(command))).toBe('1 more line and 720 more characters not shown')
-  })
-
-  it('says nothing when the card leaves nothing out', () => {
-    expect(foldedCue(folded('ls'))).toBe('')
+  it.each([
+    [
+      'counts the characters cut from long lines as well as the lines left out',
+      Array.from({ length: 13 }, () => 'y'.repeat(300)).join('\n'),
+      '1 more line and 720 more characters not shown',
+    ],
+    ['says nothing when the card leaves nothing out', 'ls', ''],
+  ])('%s', (_, command, cue) => {
+    expect(foldedCue(folded(command))).toBe(cue)
   })
 })
 
@@ -58,11 +60,11 @@ describe('foldCode', () => {
 
 describe('visibleParts', () => {
   const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Zl}\p{Zp}\p{Cc}]/u
-  const invisible: number[] = []
-  for (let cp = 0; cp <= 0x10ffff; cp++) {
-    if (cp >= 0xd800 && cp <= 0xdfff) continue
-    if (cp !== 0x09 && cp !== 0x0a && INVISIBLE.test(String.fromCodePoint(cp))) invisible.push(cp)
-  }
+  const isSurrogate = (cp: number) => cp >= 0xd800 && cp <= 0xdfff
+  const isWhitespaceKept = (cp: number) => cp === 0x09 || cp === 0x0a
+  const isInvisible = (cp: number) =>
+    !isSurrogate(cp) && !isWhitespaceKept(cp) && INVISIBLE.test(String.fromCodePoint(cp))
+  const invisible = Array.from({ length: 0x110000 }, (_, cp) => cp).filter(isInvisible)
 
   it('writes out every invisible code point Unicode names', () => {
     const drawn = visibleParts(String.fromCodePoint(...invisible))

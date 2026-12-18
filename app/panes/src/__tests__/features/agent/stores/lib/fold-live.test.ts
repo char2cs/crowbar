@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyDelta, applyReady, fuller } from '@/features/agent/stores/lib/fold-live'
-import { emptyFeed } from '@/features/agent/stores/lib/fold-rows'
+import { emptyFeed } from '@/features/agent/stores/lib/feed-fold'
 import { delta, ledger, applyRows } from '@/__tests__/__fixtures__/ledger-rows'
 
 const live = () => applyReady(emptyFeed(), 'epoch-1')
@@ -72,10 +72,12 @@ describe('applyDelta', () => {
 })
 
 describe('fuller', () => {
-  it('takes the text that extends the other', () => {
-    expect(fuller('Hel', 'Hello')).toBe('Hello')
-    expect(fuller('Hello', 'Hel')).toBe('Hello')
-    expect(fuller('', 'x')).toBe('x')
-    expect(fuller('abc', 'xyz1')).toBe('abc')
+  it.each([
+    ['Hel', 'Hello', 'Hello'],
+    ['Hello', 'Hel', 'Hello'],
+    ['', 'x', 'x'],
+    ['abc', 'xyz1', 'abc'],
+  ])('takes the text that extends the other (%j, %j)', (a, b, expected) => {
+    expect(fuller(a, b)).toBe(expected)
   })
 })

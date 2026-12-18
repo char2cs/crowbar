@@ -3,7 +3,8 @@ import { SIDEBAR_DROP_POLICY } from '@/components/sidebar/lib/sidebar-drop-polic
 import { ALL_MODES, EDGE_BAND_HEAVY, NO_MODES } from '@/components/tree-dnd/drop-core'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import { resetOperations } from '@/__tests__/__fixtures__/operations'
-import { runOperation, type OperationReply } from '@/core/entities/run-operation'
+import { runOperation } from '@/core/entities/run-operation'
+import { type OperationReply } from '@/core/entities/operation-reply'
 
 function row(over: Partial<SidebarRow> & { id: string }): SidebarRow {
   return {

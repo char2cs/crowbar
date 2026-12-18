@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatViewSwitch } from '@/features/agent/controls/chat-view-switch'
-import { ChatHeaderSlot, ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/utils/platform', async (importOriginal) => ({
@@ -23,14 +24,14 @@ const props = {
 
 describe('ChatViewSwitch', () => {
   it('sits in the pane header, where the terminal surface puts it', () => {
-    render(
+    const { container } = render(
       <ChatHeaderSlotProvider>
         <ChatHeaderSlot />
         <ChatViewSwitch {...props} />
       </ChatHeaderSlotProvider>,
     )
-    const header = screen.getByRole('tablist', { name: 'View' }).closest('div')
-    expect(header).toHaveClass('flex')
+    const header = container.firstElementChild as HTMLElement
+    expect(header).toContainElement(screen.getByRole('tablist', { name: 'View' }))
     fireEvent.click(screen.getByRole('tab', { name: 'Terminal' }))
     expect(props.onSelect).toHaveBeenCalledWith('terminal')
   })
@@ -40,21 +41,22 @@ describe('ChatViewSwitch', () => {
     expect(screen.getByRole('tablist', { name: 'View' })).toBeInTheDocument()
   })
 
-  it('is absent from the header on the phone, whose switch is in the dock footer', () => {
-    platform.mobile = true
+  it.each([
+    { name: 'on the phone, whose switch is in the dock footer', mobile: true, over: {} },
+    {
+      name: 'on the terminal, which carries its own',
+      mobile: false,
+      over: { presentation: 'terminal' as const },
+    },
+    { name: 'for a provider with no terminal', mobile: false, over: { hasTerminal: false } },
+  ])('is absent $name', ({ mobile, over }) => {
+    platform.mobile = mobile
     render(
       <ChatHeaderSlotProvider>
         <ChatHeaderSlot />
-        <ChatViewSwitch {...props} />
+        <ChatViewSwitch {...props} {...over} />
       </ChatHeaderSlotProvider>,
     )
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-  })
-
-  it('is absent on the terminal, which carries its own, and for a provider with no terminal', () => {
-    const { rerender } = render(<ChatViewSwitch {...props} presentation="terminal" />)
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-    rerender(<ChatViewSwitch {...props} hasTerminal={false} />)
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
   })
 })

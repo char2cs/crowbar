@@ -1,10 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  ChatHeaderSlotProvider,
-  useChatHeaderSlotElement,
-} from '@/features/agent/hooks/chat-header-slot'
+import { useChatHeaderSlotElement } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
 import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 import type { SlotChip } from '@/sdk/slot-chip'
 

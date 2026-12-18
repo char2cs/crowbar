@@ -22,11 +22,12 @@ describe('page SDK', () => {
     sdk = await import('@/sdk/page-api')
   })
 
-  it('opens one of the extension tabs through the shell', () => {
-    sdk.open('review', { path: 'a.go' })
-    expect(sent(channel)).toEqual([
-      { sdk: 1, kind: 'pane.open', typeId: 'review', params: { path: 'a.go' } },
-    ])
+  it.each([
+    ['review', { path: 'a.go' }],
+    ['changes', {}],
+  ])('opens the extension tab %s through the shell', (typeId, params) => {
+    sdk.open(typeId, params)
+    expect(sent(channel)).toEqual([{ sdk: 1, kind: 'pane.open', typeId, params }])
   })
 
   it('answers a request with the shell response', async () => {

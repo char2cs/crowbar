@@ -1,31 +1,8 @@
 import type { DocumentRef } from '@/lib/api/documents'
-import { documentUri } from './document-ref'
-
-interface Disposable {
-  dispose(): void
-}
-
-export interface IModelLike {
-  readonly uri: string
-  dispose(): void
-  getValue(): string
-  getValueLength(): number
-  getAlternativeVersionId(): number
-  onDidChangeContent(listener: () => void): Disposable
-  replaceAll(text: string, preserveSelections: boolean): void
-}
-
-export interface MonacoModelApi {
-  createModel(value: string, languageId: string, uri: string): IModelLike
-  getModel(uri: string): IModelLike | null
-}
-
-export interface DocumentListener {
-  dirtyChanged(uri: string, dirty: boolean): void
-  contentChanged(uri: string): void
-  opened(uri: string, ref: DocumentRef): void
-  released(uri: string): void
-}
+import { documentUri } from '@/features/editor/documents/document-ref'
+import type { DocumentListener } from '@/features/editor/documents/document-listener'
+import type { IModelLike } from '@/features/editor/documents/i-model-like'
+import type { MonacoModelApi } from '@/features/editor/documents/monaco-model-api'
 
 interface OpenDocument {
   model: IModelLike
@@ -33,7 +10,7 @@ interface OpenDocument {
   savedVersionId: number
   dirty: boolean
   saveMark: number
-  subscription: Disposable
+  subscription: { dispose(): void }
 }
 
 type Listeners = Map<string, Set<() => void>>
@@ -68,7 +45,7 @@ export class DocumentRegistry {
     const existing = this.docs.get(uri)
     if (existing) return existing.model
     const adopted = this.api.getModel(uri)
-    if (adopted && adopted.getValue() !== text) adopted.replaceAll(text, false)
+    if (adopted && adopted.getValue() !== text) adopted.replaceAll(text)
     const model = adopted ?? this.api.createModel(text, languageId, uri)
     const clean = text === savedText
     const doc: OpenDocument = {
@@ -130,16 +107,23 @@ export class DocumentRegistry {
 
   replace(uri: string, text: string): void {
     const model = this.docs.get(uri)?.model
-    if (model && model.getValue() !== text) model.replaceAll(text, false)
+    if (model && model.getValue() !== text) model.replaceAll(text)
   }
 
-  applyExternal(uri: string, text: string, saved: boolean): void {
+  applyExternalSaved(uri: string, text: string): void {
     const doc = this.docs.get(uri)
     if (!doc) return
-    if (doc.model.getValue() === text && (!saved || doc.savedText === text)) return
-    if (saved) doc.savedText = text
-    if (doc.model.getValue() !== text) doc.model.replaceAll(text, true)
-    if (saved) this.markSaved(uri, text)
+    if (doc.model.getValue() === text && doc.savedText === text) return
+    doc.savedText = text
+    if (doc.model.getValue() !== text) doc.model.replaceAllKeepingSelections(text)
+    this.markSaved(uri, text)
+    callAll(this.externals, uri)
+  }
+
+  applyExternalUnsaved(uri: string, text: string): void {
+    const doc = this.docs.get(uri)
+    if (!doc || doc.model.getValue() === text) return
+    doc.model.replaceAllKeepingSelections(text)
     callAll(this.externals, uri)
   }
 
@@ -170,6 +154,7 @@ export class DocumentRegistry {
       !(model.getValueLength() === savedText.length && model.getValue() === savedText)
     if (dirty === doc.dirty) return
     doc.dirty = dirty
-    this.listener.dirtyChanged(uri, dirty)
+    const notify = dirty ? this.listener.becameDirty : this.listener.becameClean
+    notify.call(this.listener, uri)
   }
 }

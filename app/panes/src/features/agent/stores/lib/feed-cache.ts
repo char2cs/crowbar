@@ -1,9 +1,9 @@
+import type { CachedFeedRecord } from '@/lib/persistence/cached-feed-record'
 import { commit, getDB } from '@/lib/persistence/idb'
 import { WriteQueue } from '@/lib/persistence/write-queue'
 import { ItemMap } from '@/features/agent/stores/lib/item-map'
 import type { CachedFeed } from '@/features/agent/stores/lib/cached-feed'
-import type { CachedFeedRecord } from '@/lib/persistence/cached-feed-record'
-import type { ChatFeed } from '@/features/agent/stores/lib/transcript-items'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 
 const FEED_SCHEMA = 2
 const MAX_ITEMS = 500

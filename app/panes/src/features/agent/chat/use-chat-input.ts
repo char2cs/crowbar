@@ -1,11 +1,10 @@
-import type { KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { OFFLINE_SEND_REASON } from '@/features/agent/composer/lib/composer-state'
-import type { PickerItem } from '@/features/agent/composer/composer-slash-picker'
-import type {
-  CaretEdges,
-  ComposerShape,
-} from '@/features/agent/composer/plate/chat-markdown-editor'
+import type { PickerItem } from '@/features/agent/composer/picker-item'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
+import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { chatPromptToSend } from '@/features/agent/composer/plate/chat-prompt-send'
+import { SendMemo } from '@/features/agent/composer/plate/send-memo'
 import { useChatPlace } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { handleComposerKey } from '@/features/agent/chat/lib/composer-keys'
 import type { AgentChatViewProps } from '@/features/agent/chat/agent-chat-view-props'
@@ -22,10 +21,15 @@ export function missingAgentNote(props: AgentChatViewProps) {
   return 'No agent is installed. Add one in Settings → Agents to start this chat.'
 }
 
+interface SendingDeps {
+  noteArrival: () => void
+  memo: SendMemo
+}
+
 function enqueueDraft(
   props: AgentChatViewProps,
   draft: ChatDraft,
-  noteArrival: () => void,
+  sending: SendingDeps,
   text?: string,
 ) {
   const { composer, prompts, history } = draft
@@ -33,13 +37,13 @@ function enqueueDraft(
   const blocked = missingAgentNote(props) ?? (offline ? OFFLINE_SEND_REASON : undefined)
   if (blocked) return composer.setError(blocked)
   const result = prompts.send({
-    text: chatPromptToSend(text ?? composer.read()),
+    text: chatPromptToSend(sending.memo, text ?? composer.read()),
     provider: provider === providerId ? '' : provider,
     model: selectionKnown ? model : undefined,
     effort: selectionKnown ? effort : undefined,
   })
   if (!result.ok) return composer.setError(result.error ?? '')
-  noteArrival()
+  sending.noteArrival()
   composer.clear()
   composer.setError('')
   composer.slash.reset()
@@ -65,7 +69,7 @@ function keyHandler(props: AgentChatViewProps, state: ChatState, parts: InputPar
     readMarkdown: () => string,
     caret: CaretEdges,
     shape: ComposerShape,
-  ) => handleComposerKey(bindings, event, readMarkdown, caret, shape)
+  ) => handleComposerKey({ targets: bindings, event, readMarkdown, caret, shape })
 }
 
 export function useChatInput(props: AgentChatViewProps, state: ChatState) {
@@ -73,7 +77,9 @@ export function useChatInput(props: AgentChatViewProps, state: ChatState) {
   const { composer, prompts } = state.draft
   const working = state.feed.facts.working
   const scope = useChatPlace(chatId).route?.name
-  const send = (text?: string) => enqueueDraft(props, state.draft, state.blank.noteArrival, text)
+  const [memo] = useState(() => new SendMemo())
+  const send = (text?: string) =>
+    enqueueDraft(props, state.draft, { noteArrival: state.blank.noteArrival, memo }, text)
   const { stop, retract } = usePromptTakeBack({
     wsId,
     chatId,

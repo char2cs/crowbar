@@ -1,7 +1,9 @@
 import { forwardRef } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/class-names'
-import type { DropMode, RowRect } from '@/components/tree-dnd/drop-core'
+import type { RowRect } from '@/components/tree-dnd/row-rect'
+import type { DropMode } from '@/components/tree-dnd/drop-mode'
+import type { DropLineBox } from './drop-line-box'
 
 export const DropIndicator = forwardRef<HTMLDivElement>(function DropIndicator(_props, ref) {
   return createPortal(
@@ -23,15 +25,9 @@ const LINE_INSET_PX = 8
 
 const LINE_TRIM_PX = 10
 
-export interface DropLineBox {
-  left: number
-  top: number
-  width: number
-}
+const VERTICAL_LINE_INSET_PX = 4
 
-export type DropLineRect = RowRect
-
-export function dropLineBox(rect: DropLineRect, position: Exclude<DropMode, 'into'>): DropLineBox {
+export function dropLineBox(rect: RowRect, position: Exclude<DropMode, 'into'>): DropLineBox {
   return {
     left: rect.left + LINE_INSET_PX,
     width: Math.max(0, rect.width - LINE_TRIM_PX),
@@ -40,13 +36,13 @@ export function dropLineBox(rect: DropLineRect, position: Exclude<DropMode, 'int
 }
 
 export function dropLineBoxX(
-  rect: DropLineRect,
+  rect: RowRect,
   position: Exclude<DropMode, 'into'>,
 ): DropLineBox & { height: number } {
   return {
     left: (position === 'before' ? rect.left : rect.left + rect.width) - 1,
-    top: rect.top + 4,
+    top: rect.top + VERTICAL_LINE_INSET_PX,
     width: 2,
-    height: Math.max(0, rect.bottom - rect.top - 8),
+    height: Math.max(0, rect.bottom - rect.top - VERTICAL_LINE_INSET_PX * 2),
   }
 }

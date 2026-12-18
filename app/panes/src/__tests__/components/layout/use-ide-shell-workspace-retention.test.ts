@@ -39,90 +39,71 @@ describe('useIdeShellWorkspaceRetention — project-home chat, before it resolve
     paneActions.openChat('home-chat-1')
 
     const { result } = renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        undefined,
-        'ws-home-1',
-        'p1',
-        true,
-        '/Users/mateo/projects/rabbyte-labs',
-      ),
+      useIdeShellWorkspaceRetention({
+        activeWorkspaceId: undefined,
+        homeWorkspaceId: 'ws-home-1',
+        activeProjectIdFromRoute: 'p1',
+        isHomeRoute: true,
+        homeWorkspacePath: '/Users/mateo/projects/rabbyte-labs',
+      }),
     )
 
     expect(result.current.sidebarWorkspacePath).toBe('/Users/mateo/projects/rabbyte-labs')
     expect(result.current.sidebarWorkspacePath).not.toBe('')
     expect(result.current.sidebarWorkspacePath).not.toBe(repoWithOwnPath.localPath)
   })
-
-  it('effectiveActiveWorkspaceId still resolves to the home workspace either way', () => {
-    const { paneActions } = windowPaneStore.getState()
-    paneActions.openChat('home-chat-1')
-
-    const { result } = renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        undefined,
-        'ws-home-1',
-        'p1',
-        true,
-        '/Users/mateo/projects/rabbyte-labs',
-      ),
-    )
-
-    expect(result.current.effectiveActiveWorkspaceId).toBe('ws-home-1')
-  })
 })
 
-describe('useIdeShellWorkspaceRetention — home route with a split pane focused on a branch workspace', () => {
-  it('resolves to the focused pane workspace, not home, when the active pane holds a branch-workspace chat', () => {
-    seedRepos([
-      {
-        id: 'r2',
-        projectId: 'p1',
-        name: 'other-repo',
-        avatarLabel: 'O',
-        avatarColor: 'o',
-        localPath: '/Users/mateo/projects/other-repo',
-        workspaces: [],
-        chats: [
-          {
-            id: 'branch-chat-1',
-            repoId: 'r2',
-            title: 'branch',
-            order: 0,
-            workspaceId: 'ws-other-repo',
-          },
-        ],
+const branchChatRepo: Repo = {
+  id: 'r2',
+  projectId: 'p1',
+  name: 'other-repo',
+  avatarLabel: 'O',
+  avatarColor: 'o',
+  localPath: '/Users/mateo/projects/other-repo',
+  workspaces: [],
+  chats: [
+    { id: 'branch-chat-1', repoId: 'r2', title: 'branch', order: 0, workspaceId: 'ws-other-repo' },
+  ],
+}
+
+const openChat = (id: string, options?: { workspaceId: string }) =>
+  windowPaneStore.getState().paneActions.openChat(id, options)
+
+describe('useIdeShellWorkspaceRetention — effectiveActiveWorkspaceId on the home route', () => {
+  it.each([
+    {
+      name: 'is the home workspace while a project-home chat is open',
+      arrange: () => openChat('home-chat-1'),
+      effective: 'ws-home-1',
+    },
+    {
+      name: 'is the focused pane workspace, not home, when the active pane holds a branch-workspace chat',
+      arrange: () => {
+        seedRepos([branchChatRepo])
+        openChat('branch-chat-1', { workspaceId: 'ws-other-repo' })
       },
-    ])
-    const { paneActions } = windowPaneStore.getState()
-    paneActions.openChat('branch-chat-1', { workspaceId: 'ws-other-repo' })
+      effective: 'ws-other-repo',
+    },
+    {
+      name: 'falls back to the home workspace when the active pane is the chatless stage',
+      arrange: () => seedRepos([repoWithOwnPath]),
+      effective: 'ws-home-1',
+    },
+  ])('$name', ({ arrange, effective }) => {
+    arrange()
 
     const { result } = renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        undefined,
-        'ws-home-1',
-        'p1',
-        true,
-        '/Users/mateo/projects/rabbyte-labs',
-      ),
+      useIdeShellWorkspaceRetention({
+        activeWorkspaceId: undefined,
+        homeWorkspaceId: 'ws-home-1',
+        activeProjectIdFromRoute: 'p1',
+        isHomeRoute: true,
+        homeWorkspacePath: '/Users/mateo/projects/rabbyte-labs',
+      }),
     )
 
-    expect(result.current.effectiveActiveWorkspaceId).toBe('ws-other-repo')
-  })
-
-  it('falls back to the home workspace when the active pane is the chatless stage (no branch pane focused)', () => {
-    seedRepos([repoWithOwnPath])
-
-    const { result } = renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        undefined,
-        'ws-home-1',
-        'p1',
-        true,
-        '/Users/mateo/projects/rabbyte-labs',
-      ),
-    )
-
-    expect(result.current.effectiveActiveWorkspaceId).toBe('ws-home-1')
+    expect(result.current.effectiveActiveWorkspaceId).toBe(effective)
   })
 })
 
@@ -150,13 +131,13 @@ describe('useIdeShellWorkspaceRetention — project-home pane, route on a DIFFER
     paneActions.openChat('home-chat-1', { workspaceId: 'ws-home-1' })
 
     const { result } = renderHook(() =>
-      useIdeShellWorkspaceRetention(
-        'ws-a',
-        'ws-home-1',
-        'p1',
-        false,
-        '/Users/mateo/projects/rabbyte-labs',
-      ),
+      useIdeShellWorkspaceRetention({
+        activeWorkspaceId: 'ws-a',
+        homeWorkspaceId: 'ws-home-1',
+        activeProjectIdFromRoute: 'p1',
+        isHomeRoute: false,
+        homeWorkspacePath: '/Users/mateo/projects/rabbyte-labs',
+      }),
     )
 
     expect(result.current.sidebarWorkspacePath).toBe('/Users/mateo/projects/rabbyte-labs')
@@ -193,7 +174,12 @@ describe('useIdeShellWorkspaceRetention — a chat that moved to a child worktre
     writeChat({ id: 'chat-b', repoId: 'r-todo', workspaceId: 'ws-main' })
     windowPaneStore.getState().paneActions.openChat('chat-b', { workspaceId: 'ws-main' })
     const { result } = renderHook(() =>
-      useIdeShellWorkspaceRetention('ws-main', 'ws-home', 'p1', false),
+      useIdeShellWorkspaceRetention({
+        activeWorkspaceId: 'ws-main',
+        homeWorkspaceId: 'ws-home',
+        activeProjectIdFromRoute: 'p1',
+        isHomeRoute: false,
+      }),
     )
 
     act(() => writeChat({ id: 'chat-b', workspaceId: 'ws-child' }))

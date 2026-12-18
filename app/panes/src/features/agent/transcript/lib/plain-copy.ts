@@ -5,7 +5,8 @@ const ANCHOR = /\uFEFF/g
 export function copyWithoutAnchors(event: ClipboardEvent<HTMLElement>) {
   const selection = window.getSelection()
   const text = selection?.toString() ?? ''
-  if (!selection || selection.rangeCount === 0 || !text.includes('\uFEFF')) return
+  const nothingAnchored = !selection || selection.rangeCount === 0 || !text.includes('\uFEFF')
+  if (nothingAnchored) return
   const html = document.createElement('div')
   html.append(selection.getRangeAt(0).cloneContents())
   event.clipboardData.setData('text/plain', text.replace(ANCHOR, ''))

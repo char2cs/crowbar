@@ -24,7 +24,7 @@ import { deliveryPending as promptOnItsWay } from '@/features/agent/stores/lib/o
 import { isChatRecalled } from '@/features/hosts/lib/host-resolve-cached'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useZoomStore } from '@/features/window/stores/zoom-store'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import type { TerminalFocusHandle } from '@/features/terminal/components/terminal-focus-handle'
@@ -180,7 +180,7 @@ export function usePaneState(props: AgentChatPaneBodyProps) {
   const deliveryPending = outbox.deliveryPending
   const banners = bannerFlags({ blank, waiting, presentation, attachmentState, deliveryPending })
   const measuring = attachmentState === ATTACHED && presentation === TERMINAL_VIEW
-  const gridSlack = useTerminalGridSlack(refs.column, measuring)
+  const gridSlack = useTerminalGridSlack(measuring ? refs.column : null)
   const viewVisible = usePaneViewVisible(props, attach)
   const chatZoom = useZoomStore.use.zoom()
   return {

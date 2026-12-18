@@ -76,29 +76,31 @@ describe('createStripDrag', () => {
 
   const slides = (tabs: { tab: HTMLElement }[]) => tabs.map((t) => t.tab.style.transform)
 
-  it('is in the band within a strip height of the strip, and out past it', () => {
+  it.each([
+    [300, 63, true],
+    [300, -31, true],
+    [531, 16, true],
+    [90, 16, true],
+    [300, 16, true],
+    [300, 65, false],
+    [300, -33, false],
+    [40, 16, false],
+  ])('inBand(%i, %i) is %s: a strip height around the strip is the band', (x, y, inBand) => {
     const { strip, tabs } = build()
     const drag = createStripDrag(strip, tabs[0].row, { dx: 50, dy: 16 })!
-    expect(drag.inBand(300, 63)).toBe(true)
-    expect(drag.inBand(300, -31)).toBe(true)
-    expect(drag.inBand(531, 16)).toBe(true)
-    expect(drag.inBand(300, 65)).toBe(false)
-    expect(drag.inBand(90, 16)).toBe(true)
-    expect(drag.inBand(300, 16)).toBe(true)
-    expect(drag.inBand(300, -33)).toBe(false)
-    expect(drag.inBand(40, 16)).toBe(false)
+    expect(drag.inBand(x, y)).toBe(inBand)
   })
 
-  it('keeps the ghost under the grab point and stops it at both ends of the strip', () => {
+  it.each([
+    [250, 'translate3d(220px, 0px, 0)'],
+    [100, 'translate3d(100px, 0px, 0)'],
+    [500, 'translate3d(400px, 0px, 0)'],
+  ])('keeps the ghost under the grab point and stops it at both ends: x=%i', (x, transform) => {
     const { strip, tabs } = build()
     const ghost = document.createElement('div')
     const drag = createStripDrag(strip, tabs[0].row, { dx: 30, dy: 16 })!
-    drag.move(250, 16, ghost)
-    expect(ghost.style.transform).toBe('translate3d(220px, 0px, 0)')
-    drag.move(100, 16, ghost)
-    expect(ghost.style.transform).toBe('translate3d(100px, 0px, 0)')
-    drag.move(500, 16, ghost)
-    expect(ghost.style.transform).toBe('translate3d(400px, 0px, 0)')
+    drag.move(x, 16, ghost)
+    expect(ghost.style.transform).toBe(transform)
   })
 
   it('slides the tabs passed over toward the vacated slot, in both directions', () => {

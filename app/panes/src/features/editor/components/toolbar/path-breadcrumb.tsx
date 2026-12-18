@@ -4,6 +4,7 @@ import { FileExplorerIcon } from '@/features/file-explorer/components/file-explo
 import { Button } from '@/components/ui/button'
 import Tooltip from '@/components/ui/tooltip'
 import { cn } from '@/utils/cn'
+import { breadcrumbSegmentPath } from './breadcrumb-directory'
 
 interface PathBreadcrumbProps {
   segments: string[]
@@ -12,6 +13,98 @@ interface PathBreadcrumbProps {
   onSegmentClick?: (index: number, event: React.MouseEvent<HTMLButtonElement>) => void
   setSegmentRef?: (index: number, element: HTMLButtonElement | null) => void
   className?: string
+}
+
+interface SegmentProps {
+  segment: string
+  path: string
+  isLast: boolean
+}
+
+interface InteractiveSegmentProps extends SegmentProps {
+  index: number
+  onSegmentClick: PathBreadcrumbProps['onSegmentClick']
+  setSegmentRef: PathBreadcrumbProps['setSegmentRef']
+}
+
+function InteractiveSegment({
+  segment,
+  path,
+  isLast,
+  index,
+  onSegmentClick,
+  setSegmentRef,
+}: InteractiveSegmentProps) {
+  return (
+    <Button
+      ref={(element) => setSegmentRef?.(index, element)}
+      onClick={(event) => onSegmentClick?.(index, event)}
+      variant="ghost"
+      compact
+      className={cn(
+        'min-w-0 gap-1 whitespace-nowrap rounded px-1 py-0.5 ui-text-xs',
+        isLast
+          ? 'font-medium text-foreground hover:text-foreground'
+          : 'text-muted-foreground hover:text-foreground',
+      )}
+      tooltip={path}
+      tooltipSide="bottom"
+    >
+      {segment}
+    </Button>
+  )
+}
+
+function StaticSegment({ segment, path, isLast }: SegmentProps) {
+  return (
+    <Tooltip content={path} side="bottom">
+      <span
+        className={cn(
+          'truncate rounded px-1 py-0.5 ui-text-xs',
+          isLast ? 'font-medium text-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {segment}
+      </span>
+    </Tooltip>
+  )
+}
+
+interface PathSegmentProps {
+  segments: string[]
+  index: number
+  interactive: boolean
+  onSegmentClick: PathBreadcrumbProps['onSegmentClick']
+  setSegmentRef: PathBreadcrumbProps['setSegmentRef']
+}
+
+function PathSegment({
+  segments,
+  index,
+  interactive,
+  onSegmentClick,
+  setSegmentRef,
+}: PathSegmentProps) {
+  const segment = segments[index] ?? ''
+  const path = breadcrumbSegmentPath(segments, index)
+  const isLast = index === segments.length - 1
+  return (
+    <div className="flex shrink-0 items-center gap-0.5">
+      {index > 0 && <ChevronRight className="mx-0.5 shrink-0 text-muted-foreground" />}
+      {interactive ? (
+        <InteractiveSegment
+          segment={segment}
+          path={path}
+          isLast={isLast}
+          index={index}
+          onSegmentClick={onSegmentClick}
+          setSegmentRef={setSegmentRef}
+        />
+      ) : (
+        <StaticSegment segment={segment} path={path} isLast={isLast} />
+      )}
+    </div>
+  )
 }
 
 export function PathBreadcrumb({
@@ -25,10 +118,6 @@ export function PathBreadcrumb({
   if (segments.length === 0) return null
 
   const fileName = segments[segments.length - 1] || fullPath || ''
-  const getSegmentPath = (index: number) => {
-    const path = segments.slice(0, index + 1).join('/')
-    return fullPath?.includes('://') ? path : path
-  }
 
   return (
     <div
@@ -43,44 +132,16 @@ export function PathBreadcrumb({
         />
       </span>
 
-      {segments.map((segment, index) => {
-        const isLast = index === segments.length - 1
-
-        return (
-          <div key={getSegmentPath(index)} className="flex shrink-0 items-center gap-0.5">
-            {index > 0 && <ChevronRight className="mx-0.5 shrink-0 text-muted-foreground" />}
-            {interactive ? (
-              <Button
-                ref={(element) => setSegmentRef?.(index, element)}
-                onClick={(event) => onSegmentClick?.(index, event)}
-                variant="ghost"
-                compact
-                className={cn(
-                  'min-w-0 gap-1 whitespace-nowrap rounded px-1 py-0.5 ui-text-xs',
-                  isLast
-                    ? 'font-medium text-foreground hover:text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-                tooltip={getSegmentPath(index)}
-                tooltipSide="bottom"
-              >
-                {segment}
-              </Button>
-            ) : (
-              <Tooltip content={getSegmentPath(index)} side="bottom">
-                <span
-                  className={cn(
-                    'truncate rounded px-1 py-0.5 ui-text-xs',
-                    isLast ? 'font-medium text-foreground' : 'text-muted-foreground',
-                  )}
-                >
-                  {segment}
-                </span>
-              </Tooltip>
-            )}
-          </div>
-        )
-      })}
+      {segments.map((_, index) => (
+        <PathSegment
+          key={breadcrumbSegmentPath(segments, index)}
+          segments={segments}
+          index={index}
+          interactive={interactive}
+          onSegmentClick={onSegmentClick}
+          setSegmentRef={setSegmentRef}
+        />
+      ))}
     </div>
   )
 }

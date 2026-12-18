@@ -14,6 +14,8 @@ import { useNativeFiles } from '@/features/window/hooks/use-native-files'
 import { useNativeTabs } from '@/features/window/hooks/use-native-tabs'
 
 const NATIVE_CHROME = hasNativeChrome()
+
+const HEADER_ICON_SIZE = 20
 const back = () => useMobileScreenStore.getState().back()
 const openFiles = () => useMobileScreenStore.getState().setFilesOpen(true)
 const closeFiles = () => useMobileScreenStore.getState().setFilesOpen(false)
@@ -23,6 +25,19 @@ export function MobileIdeScreen({ hidden }: { hidden: boolean }) {
   const wsId = usePaneChatWorkspaceId(pane)
   if (!pane?.chatId || !wsId) return null
   return <PaneIde key={pane.id} pane={pane} wsId={wsId} chatId={pane.chatId} hidden={hidden} />
+}
+
+function BrowserChromeHeader() {
+  return (
+    <header className="flex shrink-0 items-center justify-between border-b px-2 pt-[env(safe-area-inset-top)]">
+      <Button variant="ghost" size="icon" aria-label="Back" onClick={back}>
+        <CaretLeftIcon size={HEADER_ICON_SIZE} />
+      </Button>
+      <Button variant="ghost" size="icon" aria-label="Files" onClick={openFiles}>
+        <FolderSimpleIcon size={HEADER_ICON_SIZE} />
+      </Button>
+    </header>
+  )
 }
 
 function PaneIde({
@@ -49,14 +64,7 @@ function PaneIde({
         {NATIVE_CHROME ? (
           <NativeIdeFeed paneId={pane.id} wsId={wsId} chatId={chatId} />
         ) : (
-          <header className="flex shrink-0 items-center justify-between border-b px-2 pt-[env(safe-area-inset-top)]">
-            <Button variant="ghost" size="icon" aria-label="Back" onClick={back}>
-              <CaretLeftIcon size={20} />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label="Files" onClick={openFiles}>
-              <FolderSimpleIcon size={20} />
-            </Button>
-          </header>
+          <BrowserChromeHeader />
         )}
         <div
           className="relative min-h-0 flex-1 data-[native=true]:mt-[calc(env(safe-area-inset-top)+44px)]"

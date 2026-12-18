@@ -1,6 +1,6 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/native-agents-settings'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'

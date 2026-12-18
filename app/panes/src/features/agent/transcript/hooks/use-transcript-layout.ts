@@ -51,7 +51,8 @@ export function useTranscriptLayout({ chatId, feed, ...dock }: LayoutQuery) {
     .getVirtualItems()
     .some((row) => !virtualizer.itemSizeCache.has(row.key))
   useOlderTurns(chatId, scroll.anchor.scrollRef, scroll.anchor.keepPlace)
-  useLayoutEffect(() => scroll.anchor.afterCommit(measuring))
+  const { afterMeasuredCommit, afterSettledCommit } = scroll.anchor
+  useLayoutEffect(() => (measuring ? afterMeasuredCommit() : afterSettledCommit()))
   const pinIndex = pin.pinnedId ? model.rows.indexOf(pin.pinnedId) : -1
   const floor = floorOf({
     virtualizer,

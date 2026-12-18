@@ -1,4 +1,4 @@
-import { getBaseName } from '@/utils/path-helpers'
+import { getBaseName } from '@/utils/file-paths'
 
 export interface FileProperties {
   fileName: string

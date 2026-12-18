@@ -33,23 +33,22 @@ beforeEach(() => {
 afterEach(() => resetHostWorld())
 
 describe('the active sessions', () => {
-  it('lists a chat with a live runner and two viewers with 2', () => {
+  it.each([
+    ['a chat with a live runner and two viewers', 'run-1', 2, [2]],
+    ['a running chat nobody holds', 'run-1', 0, [0]],
+    ['a viewed chat with no runner', '', 1, []],
+  ])('lists %s with the viewers %j', (_name, runner, viewing, listed) => {
+    chat('local', 'c1', runner)
+    viewers('local', 'c1', viewing)
+    expect(sessions().map((s) => s.viewers)).toEqual(listed)
+  })
+
+  it('lists the title and workspace of a session', () => {
     chat('local', 'c1', 'run-1')
     viewers('local', 'c1', 2)
     expect(sessions()).toEqual([
       { hostId: 'local', chatId: 'c1', workspaceId: 'ws-c1', title: 'c1', viewers: 2 },
     ])
-  })
-
-  it('lists a running chat nobody holds with 0', () => {
-    chat('local', 'c1', 'run-1')
-    expect(sessions().map((s) => s.viewers)).toEqual([0])
-  })
-
-  it('leaves out a viewed chat with no runner', () => {
-    chat('local', 'c1', '')
-    viewers('local', 'c1', 1)
-    expect(sessions()).toEqual([])
   })
 
   it("lists host-1's running chat beside local's", async () => {
@@ -101,8 +100,12 @@ describe('the active sessions', () => {
     expect(sessions()).toEqual([])
   })
 
-  it('says how many view it', () => {
-    expect([0, 1, 2].map(viewersLabel)).toEqual(['No viewers', '1 viewer', '2 viewers'])
+  it.each([
+    [0, 'No viewers'],
+    [1, '1 viewer'],
+    [2, '2 viewers'],
+  ])('says %i viewers as %s', (n, label) => {
+    expect(viewersLabel(n)).toBe(label)
   })
 
   it('answers the same array until a chat or a presence row changes', () => {

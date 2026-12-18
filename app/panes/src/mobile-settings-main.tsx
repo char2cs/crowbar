@@ -11,7 +11,10 @@ void initializeSettingsStore()
 startSettingsStorageSync()
 document.body.classList.add('bg-background')
 
-createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root')
+if (!rootElement) throw new Error('mobile: #root element is missing')
+
+createRoot(rootElement).render(
   <StrictMode>
     <TooltipProvider>
       <MobileSettingsPage />

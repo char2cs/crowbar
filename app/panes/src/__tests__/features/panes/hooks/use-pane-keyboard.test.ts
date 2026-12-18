@@ -18,7 +18,7 @@ const closePane = vi.fn()
 const setActivePane = vi.fn()
 const dropChatOnPane = vi.fn()
 const openChat = vi.fn()
-const minted = [expect.any(String), expect.any(String)]
+const minted = { id: expect.any(String), opId: expect.any(String) }
 
 const createChat = vi.fn()
 const toastSpawnFailure = vi.fn()
@@ -110,7 +110,7 @@ vi.spyOn(workspaceScope, 'getOwningChatId').mockImplementation(getOwningChatId)
 
 import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'
 import { useSettingsStore } from '@/features/settings/store'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 const setProviders = (providers: Array<Partial<AgentProvider>>) =>
@@ -376,7 +376,7 @@ describe('usePaneKeyboard — agent.newChat chord', () => {
     renderHook(() => usePaneKeyboard())
 
     pressChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', undefined)
+    expect(createChat).toHaveBeenCalledWith({ ...minted, wsId: 'ws-1', provider: 'p1' })
 
     await createChat.mock.results[0]?.value
     await Promise.resolve()
@@ -404,7 +404,7 @@ describe('usePaneKeyboard — agent.newChat chord', () => {
 
     pressChord()
 
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', expectedProvider, '', undefined)
+    expect(createChat).toHaveBeenCalledWith({ ...minted, wsId: 'ws-1', provider: expectedProvider })
   })
 
   it.each([
@@ -442,7 +442,12 @@ describe('usePaneKeyboard — agent.newChatTerminal chord', () => {
     renderHook(() => usePaneKeyboard())
 
     pressTerminalChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', 'terminal')
+    expect(createChat).toHaveBeenCalledWith({
+      ...minted,
+      wsId: 'ws-1',
+      provider: 'p1',
+      surface: 'terminal',
+    })
 
     await createChat.mock.results[0]?.value
     await Promise.resolve()
@@ -472,7 +477,7 @@ describe('usePaneKeyboard — agent.newChatTerminal chord', () => {
     await Promise.resolve()
 
     if (checksCreateArgs) {
-      expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', undefined)
+      expect(createChat).toHaveBeenCalledWith({ ...minted, wsId: 'ws-1', provider: 'p1' })
     }
     expect(presetChatLandingPresentation).not.toHaveBeenCalled()
     expect(openChat).toHaveBeenCalledWith('chat-9', { workspaceId: 'ws-1' })
@@ -512,7 +517,12 @@ describe('usePaneKeyboard — agent.newChat honours the default landing surface'
     renderHook(() => usePaneKeyboard())
 
     pressChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'codex', '', 'terminal')
+    expect(createChat).toHaveBeenCalledWith({
+      ...minted,
+      wsId: 'ws-1',
+      provider: 'codex',
+      surface: 'terminal',
+    })
 
     await createChat.mock.results[0]?.value
     await Promise.resolve()
@@ -526,7 +536,7 @@ describe('usePaneKeyboard — agent.newChat honours the default landing surface'
     renderHook(() => usePaneKeyboard())
 
     pressChord()
-    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p1', '', undefined)
+    expect(createChat).toHaveBeenCalledWith({ ...minted, wsId: 'ws-1', provider: 'p1' })
 
     await createChat.mock.results[0]?.value
     await Promise.resolve()

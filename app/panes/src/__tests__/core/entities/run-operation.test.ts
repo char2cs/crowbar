@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/errors/api-error'
 import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/operations'
-import { operationsState, subscribeOperations, type Operation } from '@/core/entities/operations'
-import { runOperation, type OperationReply } from '@/core/entities/run-operation'
+import { operationsState, subscribeOperations } from '@/core/entities/operations'
+import { type Operation } from '@/core/entities/operation'
+import { runOperation } from '@/core/entities/run-operation'
+import { type OperationReply } from '@/core/entities/operation-reply'
 
 const push = {
   kind: 'git.push',
@@ -76,31 +78,37 @@ describe('runOperation', () => {
     expect(ops()[op.id].items).toEqual([item])
   })
 
-  it('a refused send fails the local operation with the problem', async () => {
-    const op = runOperation(push, async () => {
-      throw new ApiError('no remote', 409, 'conflict')
-    })
+  it.each([
+    [409, 'conflict', 'no remote'],
+    [500, 'internal', 'daemon down'],
+  ])(
+    'a send refused with %i fails the local operation with the problem',
+    async (status, code, message) => {
+      const op = runOperation(push, async () => {
+        throw new ApiError(message, status, code)
+      })
 
-    await whenSettledOrState(op.id, (o) => o.state === 'failed')
-    expect(ops()[op.id]).toMatchObject({
-      state: 'failed',
-      error: { code: 'conflict', message: 'no remote' },
-    })
-  })
+      await whenSettledOrState(op.id, (o) => o.state === 'failed')
+      expect(ops()[op.id]).toMatchObject({ state: 'failed', error: { code, message } })
+    },
+  )
 })
 
-function whenSettledOrState(id: string, match: (op: Operation) => boolean): Promise<void> {
-  return new Promise((resolve) => {
-    const check = () => {
-      const op = operationsState().ops[id]
-      if (op && match(op)) {
-        stop()
-        resolve()
-      }
-    }
-    const stop = subscribeOperations(check)
-    check()
+function subscribeUntil(done: () => boolean, then: () => void) {
+  const stop = subscribeOperations(() => {
+    if (!done()) return
+    stop()
+    then()
   })
+}
+
+function whenSettledOrState(id: string, match: (op: Operation) => boolean): Promise<void> {
+  const done = () => {
+    const op = operationsState().ops[id]
+    return op !== undefined && match(op)
+  }
+  if (done()) return Promise.resolve()
+  return new Promise<void>((resolve) => subscribeUntil(done, resolve))
 }
 
 describe('an operation a paired host runs', () => {

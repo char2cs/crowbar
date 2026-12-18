@@ -1,20 +1,19 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import { readOlderRows, type RowsPage } from '@/features/agent/api/chat-rows-reads'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import { readOlderRows } from '@/features/agent/api/chat-rows-reads'
+import type { RowsPage } from '@/features/agent/api/rows-page'
 import { ApiError } from '@/lib/errors/api-error'
 import { attachFeed as attachReal, loadOlder } from '@/features/agent/stores/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
 import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 import { applyReady } from '@/features/agent/stores/lib/fold-live'
-import { emptyFeed, FeedFold } from '@/features/agent/stores/lib/fold-rows'
+import { emptyFeed, FeedFold } from '@/features/agent/stores/lib/feed-fold'
 import { fillFull, prependOlder } from '@/features/agent/stores/lib/older-rows'
-import type {
-  ReasoningItem,
-  SubagentItem,
-  ToolItem,
-} from '@/features/agent/stores/lib/transcript-items'
+import type { ReasoningItem } from '@/features/agent/stores/lib/reasoning-item'
+import type { SubagentItem } from '@/features/agent/stores/lib/subagent-item'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
 
 vi.mock('@/features/agent/api/chat-rows-reads', () => ({ readOlderRows: vi.fn() }))
 
@@ -79,11 +78,14 @@ describe('fillFull', () => {
     trimmed,
   })
 
-  it('marks an item whose row was cut with the seq of the whole row', async () => {
-    const cut = edit('+a\n', ['diff'])
-    const feed = applyRows(emptyFeed(), [cut])
-    expect(feed.items.get('t:x1')).toMatchObject({ fullSeq: cut.seq })
-  })
+  it.each(['diff', 'output'])(
+    'marks an item whose %s was cut with the seq of the whole row',
+    async (field) => {
+      const cut = edit('+a\n', [field])
+      const feed = applyRows(emptyFeed(), [cut])
+      expect(feed.items.get('t:x1')).toMatchObject({ fullSeq: cut.seq })
+    },
+  )
 
   it('swaps in the whole diff, text or result and clears the mark', async () => {
     const cut = edit('+a\n', ['diff'])
@@ -142,7 +144,7 @@ describe('older turns over REST', () => {
   }
 
   beforeEach(() => {
-    globalThis.indexedDB = new IDBFactory()
+    vi.stubGlobal('indexedDB', new IDBFactory())
     chatStore.setState({ feeds: {} })
     vi.mocked(readOlderRows).mockReset()
     streamDaemon.answer = () => []

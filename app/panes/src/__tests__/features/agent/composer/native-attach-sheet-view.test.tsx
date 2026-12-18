@@ -2,10 +2,8 @@ import { act } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AttachFileModal } from '@/features/agent/composer/attach-file-modal'
-import {
-  uploadChatAttachment,
-  type UploadedChatAttachment,
-} from '@/features/agent/api/upload-chat-attachment'
+import { uploadChatAttachment } from '@/features/agent/api/upload-chat-attachment'
+import type { UploadedChatAttachment } from '@/features/agent/api/uploaded-chat-attachment'
 
 const uploadedFile = (input: { file: File } | { path: string }) => {
   const name = 'file' in input ? input.file.name : input.path
@@ -18,9 +16,8 @@ const uploadedFile = (input: { file: File } | { path: string }) => {
 }
 
 vi.mock('@/features/agent/api/upload-chat-attachment', () => ({
-  uploadChatAttachment: vi.fn(
-    async (_ws: string, _chat: string, input: { file: File } | { path: string }) =>
-      uploadedFile(input),
+  uploadChatAttachment: vi.fn(async ({ input }: { input: { file: File } | { path: string } }) =>
+    uploadedFile(input),
   ),
 }))
 vi.mock('@/features/file-system/lib/tauri-file-drop', () => ({ useTauriFileDrop: vi.fn() }))

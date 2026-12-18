@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  applyActiveBuffer,
-  type PaneSwitchManager,
-} from '@/features/editor/lib/pane-editor-controller'
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-context'
+import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
+import type { PaneSwitchManager } from '@/features/editor/lib/pane-switch-manager'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-registry'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/documents'
 
@@ -11,17 +9,15 @@ function fakeManager(closed?: string) {
   let currentUri: string | null = null
   const models = new Map<string, { uri: string; getValue: () => string }>()
   const editor = { getModel: () => (currentUri ? (models.get(currentUri) ?? null) : null) }
+  const showBuffer = (_paneId: string, uri: string) => {
+    const isClosed = uri === closed
+    if (!isClosed && !models.has(uri)) models.set(uri, { uri, getValue: () => '' })
+    currentUri = isClosed ? null : uri
+    return !isClosed
+  }
   const manager: PaneSwitchManager & { editor: typeof editor } = {
     editor,
-    showBuffer: vi.fn((_paneId: string, uri: string) => {
-      if (uri === closed) {
-        currentUri = null
-        return false
-      }
-      if (!models.has(uri)) models.set(uri, { uri, getValue: () => '' })
-      currentUri = uri
-      return true
-    }),
+    showBuffer: vi.fn(showBuffer),
     getRawEditor: vi.fn(() => editor),
   }
   return manager
@@ -30,7 +26,7 @@ function fakeManager(closed?: string) {
 let freshRegistry: ActiveEditorRegistry
 beforeEach(async () => {
   vi.resetModules()
-  freshRegistry = (await import('@/features/editor/lib/active-editor-context')).activeEditors
+  freshRegistry = (await import('@/features/editor/lib/active-editor-registry')).activeEditors
 })
 
 describe('applyActiveBuffer', () => {
@@ -84,32 +80,22 @@ describe('applyActiveBuffer', () => {
     expect(cb).toHaveBeenCalledTimes(1)
   })
 
-  it('returns undefined (and does not publish) when no raw editor/model is available', () => {
+  it.each([
+    [
+      'no raw editor/model is available',
+      (): PaneSwitchManager => ({ showBuffer: vi.fn(() => true), getRawEditor: vi.fn(() => null) }),
+    ],
+    ['the document is not open', () => fakeManager(documentUri(workspaceRef('w1', '/a.ts')))],
+  ])('returns undefined and publishes nothing when %s', (_label, build) => {
     const registry = freshRegistry
     const setSpy = vi.spyOn(registry, 'set')
-    const manager: PaneSwitchManager = {
-      showBuffer: vi.fn(() => true),
-      getRawEditor: vi.fn(() => null),
-    }
+    const manager = build()
 
     const ctx = applyActiveBuffer({ manager, registry }, 'p1', {
       doc: workspaceRef('w1', '/a.ts'),
     })
 
     expect(manager.showBuffer).toHaveBeenCalledWith('p1', documentUri(workspaceRef('w1', '/a.ts')))
-    expect(ctx).toBeUndefined()
-    expect(setSpy).not.toHaveBeenCalled()
-  })
-
-  it('publishes nothing while the document is not open', () => {
-    const doc = workspaceRef('w1', '/a.ts')
-    const registry = freshRegistry
-    const setSpy = vi.spyOn(registry, 'set')
-
-    const ctx = applyActiveBuffer({ manager: fakeManager(documentUri(doc)), registry }, 'p1', {
-      doc,
-    })
-
     expect(ctx).toBeUndefined()
     expect(setSpy).not.toHaveBeenCalled()
   })

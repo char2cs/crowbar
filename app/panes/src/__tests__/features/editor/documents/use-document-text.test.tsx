@@ -41,15 +41,27 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+function replaceInBursts(ref: DocumentRef, count: number) {
+  for (let i = 1; i <= count; i++) {
+    act(() => replaceThenAdvance(ref, `edit ${i}`))
+  }
+}
+
+function replaceThenAdvance(ref: DocumentRef, text: string) {
+  replaceDocumentText(ref, text)
+  vi.advanceTimersByTime(7)
+}
+
 describe('useDocumentText', () => {
-  it('shows the open text at once, and null for a document that is not open', async () => {
-    const ref = await open('a.md', 'first')
+  it.each([
+    ['the open text at once', 'a.md', 'first'],
+    ['null for a document that is not open', 'closed.md', 'not open'],
+  ])('shows %s', async (_label, path, expected) => {
+    await open('a.md', 'first')
 
-    const { rerender } = render(<Reader doc={ref} />)
-    expect(screen.getByRole('status')).toHaveTextContent('first')
+    render(<Reader doc={workspaceRef('ws-1', path)} />)
 
-    rerender(<Reader doc={workspaceRef('ws-1', 'closed.md')} />)
-    expect(screen.getByRole('status')).toHaveTextContent('not open')
+    expect(screen.getByRole('status')).toHaveTextContent(expected)
   })
 
   it('follows a replacement within 150 ms', async () => {
@@ -69,12 +81,7 @@ describe('useDocumentText', () => {
     render(<Reader doc={ref} />)
     renders = 0
 
-    for (let i = 1; i <= 20; i++) {
-      act(() => {
-        replaceDocumentText(ref, `edit ${i}`)
-        vi.advanceTimersByTime(7)
-      })
-    }
+    replaceInBursts(ref, 20)
     act(() => vi.advanceTimersByTime(300))
 
     expect(renders).toBeLessThanOrEqual(2)

@@ -18,8 +18,13 @@ describe('feed window policy', () => {
     expect(openRows(1e9)).toBe(MAX_WINDOW_ROWS)
   })
 
-  it('wants older rows once the view is within two screens of the first loaded row', () => {
-    expect(nearsLoadedTop(800, 400)).toBe(true)
-    expect(nearsLoadedTop(801, 400)).toBe(false)
-  })
+  it.each([
+    [800, true],
+    [801, false],
+  ])(
+    'wants older rows once the view is within two screens of the first loaded row (%i)',
+    (top, wants) => {
+      expect(nearsLoadedTop(top, 400)).toBe(wants)
+    },
+  )
 })

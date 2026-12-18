@@ -1,10 +1,68 @@
 import { useCallback, useRef, useState } from 'react'
 import { nanoid } from 'nanoid'
-import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment'
+import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment-input'
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/lib/attachment-upload'
-import { LIMIT_MB, type Staged } from '@/features/agent/composer/lib/attach-staged'
+import { LIMIT_MB } from '@/features/agent/composer/lib/attach-staged'
+import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/lib/staged'
 import { fileNameOf } from '@/lib/desktop-file-upload'
 import { UNREACHED, userWords } from '@/lib/errors/report'
+
+const BYTES_PER_MB = 1024 * 1024
+const RESTARTED: Partial<Staged> = {
+  status: UPLOAD_STATUS.uploading,
+  loaded: undefined,
+  problem: undefined,
+  retry: undefined,
+}
+
+interface UploadScope {
+  wsId: string
+  chatId: string
+  uploads: Map<number, AbortController>
+  settle: (id: number, patch: Partial<Staged>) => void
+}
+
+interface UploadJob {
+  scope: UploadScope
+  input: UploadChatAttachmentInput
+  id: number
+  uploadId: string
+}
+
+function stagedItem(input: UploadChatAttachmentInput, id: number): Staged {
+  const name = 'file' in input ? input.file.name : fileNameOf(input.path)
+  const bytes = 'file' in input ? input.file.size : null
+  if (bytes !== null && bytes > LIMIT_MB * BYTES_PER_MB) {
+    const problem = `too large, the limit is ${LIMIT_MB} MB`
+    return { id, name, bytes, status: UPLOAD_STATUS.bad, problem }
+  }
+  return { id, name, bytes, status: UPLOAD_STATUS.uploading }
+}
+
+function settleFailure(job: UploadJob, controller: AbortController, err: unknown) {
+  if (controller.signal.aborted) return
+  job.scope.settle(job.id, {
+    status: UPLOAD_STATUS.bad,
+    problem: userWords(err, UNREACHED) ?? UNREACHED,
+    retry: () => runUpload(job),
+  })
+}
+
+function runUpload(job: UploadJob) {
+  const { scope, input, id, uploadId } = job
+  const controller = new AbortController()
+  scope.uploads.set(id, controller)
+  scope.settle(id, RESTARTED)
+  const options = {
+    id: uploadId,
+    signal: controller.signal,
+    onProgress: (loaded: number) => scope.settle(id, { loaded }),
+  }
+  uploadAttachmentMarkdown(scope.wsId, scope.chatId, input, options).then(
+    (markdown) => scope.settle(id, { status: UPLOAD_STATUS.done, markdown }),
+    (err: unknown) => settleFailure(job, controller, err),
+  )
+}
 
 export function useStagedUploads(wsId: string, chatId: string) {
   const [items, setItems] = useState<Staged[]>([])
@@ -17,37 +75,11 @@ export function useStagedUploads(wsId: string, chatId: string) {
 
   const stage = useCallback(
     (input: UploadChatAttachmentInput) => {
-      const id = nextId.current++
-      const name = 'file' in input ? input.file.name : fileNameOf(input.path)
-      const bytes = 'file' in input ? input.file.size : null
-      if (bytes !== null && bytes > LIMIT_MB * 1024 * 1024) {
-        const problem = `too large, the limit is ${LIMIT_MB} MB`
-        setItems((current) => [...current, { id, name, bytes, status: 'bad', problem }])
-        return
-      }
-      setItems((current) => [...current, { id, name, bytes, status: 'uploading' }])
-      const uploadId = nanoid()
-      const send = () => {
-        const controller = new AbortController()
-        uploads.current.set(id, controller)
-        settle(id, { status: 'uploading', loaded: undefined, problem: undefined, retry: undefined })
-        uploadAttachmentMarkdown(wsId, chatId, input, {
-          id: uploadId,
-          signal: controller.signal,
-          onProgress: (loaded) => settle(id, { loaded }),
-        }).then(
-          (markdown) => settle(id, { status: 'done', markdown }),
-          (err: unknown) => {
-            if (controller.signal.aborted) return
-            settle(id, {
-              status: 'bad',
-              problem: userWords(err, UNREACHED) ?? UNREACHED,
-              retry: send,
-            })
-          },
-        )
-      }
-      send()
+      const item = stagedItem(input, nextId.current++)
+      setItems((current) => [...current, item])
+      if (item.status === UPLOAD_STATUS.bad) return
+      const scope = { wsId, chatId, uploads: uploads.current, settle }
+      runUpload({ scope, input, id: item.id, uploadId: nanoid() })
     },
     [wsId, chatId, settle],
   )

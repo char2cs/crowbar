@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { summarizeRows, windowRows, type TrayRow } from '@/features/agent/trays/lib/tray-rows'
+import type { TrayRow } from '@/features/agent/trays/lib/tray-row'
+import { summarizeRows, windowRows } from '@/features/agent/trays/lib/tray-rows'
 
 const row = (
   id: string,
@@ -11,48 +12,58 @@ const ids = (entries: ReturnType<typeof windowRows>['entries']) =>
   entries.map((entry) => (entry.type === 'row' ? entry.row.id : `# ${entry.text}`))
 
 describe('windowRows', () => {
-  it('shows up to four rows as they are', () => {
-    const view = windowRows([row('a'), row('b'), row('c'), row('d')], false)
-    expect(ids(view.entries)).toEqual(['a', 'b', 'c', 'd'])
-    expect(view.more).toBeNull()
-    expect(view.canCollapse).toBe(false)
-  })
-
-  it('shows no label for the one kind left once the rest fold away', () => {
-    const rows = [row('a'), row('b'), row('c'), row('sh', 'shell'), row('mo', 'monitor')]
-    const view = windowRows(rows, false)
-    expect(ids(view.entries)).toEqual(['a', 'b', 'c'])
-    expect(view.more).toEqual({ hidden: 2, running: 2 })
-  })
-
-  it('folds past four into three rows and a group row counting what runs', () => {
-    const rows = [row('a'), row('b'), row('c'), row('d', 'subagent', 'done'), row('e')]
-    const view = windowRows(rows, false)
-    expect(ids(view.entries)).toEqual(['a', 'b', 'c'])
-    expect(view.more).toEqual({ hidden: 2, running: 1 })
-    expect(view.canCollapse).toBe(false)
-  })
-
-  it('shows every row once expanded and offers to fold again', () => {
-    const rows = ['a', 'b', 'c', 'd', 'e'].map((id) => row(id))
-    const view = windowRows(rows, true)
-    expect(ids(view.entries)).toEqual(['a', 'b', 'c', 'd', 'e'])
-    expect(view.more).toBeNull()
-    expect(view.canCollapse).toBe(true)
+  it.each([
+    {
+      name: 'shows up to four rows as they are',
+      rows: [row('a'), row('b'), row('c'), row('d')],
+      mode: 'folded',
+      shown: ['a', 'b', 'c', 'd'],
+      more: null,
+      canCollapse: false,
+    },
+    {
+      name: 'shows no label for the one kind left once the rest fold away',
+      rows: [row('a'), row('b'), row('c'), row('sh', 'shell'), row('mo', 'monitor')],
+      mode: 'folded',
+      shown: ['a', 'b', 'c'],
+      more: { hidden: 2, running: 2 },
+      canCollapse: false,
+    },
+    {
+      name: 'folds past four into three rows and a group row counting what runs',
+      rows: [row('a'), row('b'), row('c'), row('d', 'subagent', 'done'), row('e')],
+      mode: 'folded',
+      shown: ['a', 'b', 'c'],
+      more: { hidden: 2, running: 1 },
+      canCollapse: false,
+    },
+    {
+      name: 'shows every row once expanded and offers to fold again',
+      rows: ['a', 'b', 'c', 'd', 'e'].map((id) => row(id)),
+      mode: 'expanded',
+      shown: ['a', 'b', 'c', 'd', 'e'],
+      more: null,
+      canCollapse: true,
+    },
+  ] as const)('$name', ({ rows, mode, shown, more, canCollapse }) => {
+    const view = windowRows([...rows], mode)
+    expect(ids(view.entries)).toEqual(shown)
+    expect(view.more).toEqual(more)
+    expect(view.canCollapse).toBe(canCollapse)
   })
 
   it('labels the groups only when more than one kind shows, in the order subagents, shells, monitors', () => {
-    const view = windowRows([row('mo', 'monitor'), row('sh', 'shell'), row('ag')], false)
+    const view = windowRows([row('mo', 'monitor'), row('sh', 'shell'), row('ag')], 'folded')
     expect(ids(view.entries)).toEqual(['# Subagents', 'ag', '# Shells', 'sh', '# Monitors', 'mo'])
-    expect(ids(windowRows([row('mo', 'monitor'), row('sh', 'shell')], false).entries)).toEqual([
+    expect(ids(windowRows([row('mo', 'monitor'), row('sh', 'shell')], 'folded').entries)).toEqual([
       '# Shells',
       'sh',
       '# Monitors',
       'mo',
     ])
-    expect(ids(windowRows([row('mo', 'monitor')], false).entries)).toEqual(['mo'])
-    expect(ids(windowRows([row('ag')], false).entries)).toEqual(['ag'])
-    expect(ids(windowRows([row('sh', 'shell')], false).entries)).toEqual(['sh'])
+    expect(ids(windowRows([row('mo', 'monitor')], 'folded').entries)).toEqual(['mo'])
+    expect(ids(windowRows([row('ag')], 'folded').entries)).toEqual(['ag'])
+    expect(ids(windowRows([row('sh', 'shell')], 'folded').entries)).toEqual(['sh'])
   })
 })
 

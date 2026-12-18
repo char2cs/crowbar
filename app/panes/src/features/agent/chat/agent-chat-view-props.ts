@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { AgentTerminalAnswer } from '@/features/agent/api/agent-chat-reads'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentTerminalAnswer } from '@/features/agent/api/agent-terminal-answer'
+import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 export interface AgentChatViewProps {

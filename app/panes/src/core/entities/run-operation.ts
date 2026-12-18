@@ -1,21 +1,8 @@
 import { problemOf } from '@/lib/errors/problem'
-import {
-  putLocalOperation,
-  operationsState,
-  type EntityRef,
-  type Operation,
-  type OperationItem,
-} from '@/core/entities/operations'
-
-export type OperationReply = { operation: Operation } | { items: OperationItem[] }
-
-export interface OperationStart {
-  kind: string
-  subject: EntityRef
-  projectId: string
-  label: string
-  items?: OperationItem[]
-}
+import { putLocalOperation, operationsState } from '@/core/entities/operations'
+import type { Operation } from '@/core/entities/operation'
+import type { OperationReply } from '@/core/entities/operation-reply'
+import type { OperationStart } from '@/core/entities/operation-start'
 
 export function operationHeaders(opId: string): Record<string, string> {
   return { 'Idempotency-Key': opId }
@@ -25,6 +12,14 @@ function settleLocal(id: string, change: Partial<Operation>): void {
   const held = operationsState().ops[id]
   if (!held?.local) return
   putLocalOperation({ ...held, ...change, updatedAt: new Date().toISOString() })
+}
+
+function settleReply(local: Operation, reply: OperationReply | undefined): void {
+  if (reply && 'operation' in reply) {
+    putLocalOperation(reply.operation)
+    return
+  }
+  settleLocal(local.id, { state: 'succeeded', items: reply?.items ?? local.items })
 }
 
 export function runOperation(
@@ -46,8 +41,7 @@ export function runOperation(
   putLocalOperation(local)
   void send(local.id).then(
     (reply) => {
-      if (reply && 'operation' in reply) putLocalOperation(reply.operation)
-      else settleLocal(local.id, { state: 'succeeded', items: reply?.items ?? local.items })
+      settleReply(local, reply)
     },
     (err: unknown) => settleLocal(local.id, { state: 'failed', error: problemOf(err) }),
   )

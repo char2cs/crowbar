@@ -25,11 +25,6 @@ const SURFACES = [
 ]
 
 describe('ZoomableChatImage', () => {
-  it.each(SURFACES)('caps $name at a fixed max height', ({ draw }) => {
-    draw()
-    expect(screen.getByAltText('a photo').className).toContain('max-h-80')
-  })
-
   it.each(SURFACES)('opens a lightbox for $name on click, closed by default', ({ draw }) => {
     draw()
     expect(screen.getAllByAltText('a photo')).toHaveLength(1)

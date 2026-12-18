@@ -22,18 +22,32 @@ describe('ViewSwitch', () => {
     expect(onSelect).toHaveBeenCalledWith('terminal')
   })
 
-  it('disables the terminal while the provider cannot hand a live turn over', () => {
-    render(<ViewSwitch presentation="chat" handoverBlocked onSelect={vi.fn()} />)
-    expect(screen.getByRole('tab', { name: 'Terminal' })).toHaveAttribute('aria-disabled', 'true')
-  })
-
-  it('disables the face you would move to, in either direction', () => {
-    const { rerender } = render(
-      <ViewSwitch presentation="terminal" handoverBlocked onSelect={vi.fn()} />,
-    )
-    expect(screen.getByRole('tab', { name: 'Chat' })).toHaveAttribute('aria-disabled', 'true')
-    rerender(<ViewSwitch presentation="chat" onSelect={vi.fn()} />)
-    expect(screen.getByRole('tab', { name: 'Chat' })).not.toHaveAttribute('aria-disabled', 'true')
+  it.each([
+    {
+      name: 'the terminal while the provider cannot hand a live turn over',
+      presentation: 'chat',
+      blocked: true,
+      tab: 'Terminal',
+      disabled: true,
+    },
+    {
+      name: 'the chat you would move to from a blocked terminal',
+      presentation: 'terminal',
+      blocked: true,
+      tab: 'Chat',
+      disabled: true,
+    },
+    {
+      name: 'nothing when a handover is possible',
+      presentation: 'chat',
+      blocked: false,
+      tab: 'Chat',
+      disabled: false,
+    },
+  ] as const)('disables $name', ({ presentation, blocked, tab, disabled }) => {
+    render(<ViewSwitch presentation={presentation} handoverBlocked={blocked} onSelect={vi.fn()} />)
+    const found = screen.getByRole('tab', { name: tab })
+    expect(found.getAttribute('aria-disabled') === 'true').toBe(disabled)
   })
 
   it('offers the diagnostic Split segment only when enabled', () => {

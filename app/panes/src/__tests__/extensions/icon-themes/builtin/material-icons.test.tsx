@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { iconThemeRegistry } from '@/extensions/icon-themes/icon-theme-registry'
 import { materialIconTheme } from '@/extensions/icon-themes/builtin/material-theme'
-import { loadMaterialIcons } from '@/extensions/icon-themes/builtin/material-icons'
+import { nextRegistryChange } from '@/__tests__/__fixtures__/icon-registry'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { useSettingsStore } from '@/features/settings/store'
 
@@ -15,7 +15,7 @@ describe('material icon theme, lazily loaded', () => {
     const { container } = render(<FileExplorerIcon fileName="main.go" />)
     const fallback = container.innerHTML
 
-    await act(() => loadMaterialIcons())
+    await act(() => nextRegistryChange())
 
     expect(materialIconTheme.getFileIcon('main.go', false).svg).toContain('<svg')
     expect(container.innerHTML).not.toBe(fallback)

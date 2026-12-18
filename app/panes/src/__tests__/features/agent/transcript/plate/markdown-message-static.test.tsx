@@ -7,27 +7,89 @@ function renderInteractive(text: string) {
   return render(<MarkdownMessage>{text}</MarkdownMessage>)
 }
 
+const RENDERS: [string, string, () => void][] = [
+  [
+    'an answer that is only prose',
+    'Here is what I found.',
+    () => expect(screen.getByText('Here is what I found.')).toBeInTheDocument(),
+  ],
+  [
+    'an answer the reader can select',
+    'Here is what I found.',
+    () =>
+      expect(screen.getByText('Here is what I found.').closest('[data-selectable]')).not.toBeNull(),
+  ],
+  [
+    'a table an agent answered with',
+    '| a | b |\n| --- | --- |\n| 1 | 2 |',
+    () => {
+      expect(screen.getByText('1').closest('td')).not.toBeNull()
+      expect(screen.getByText('a').closest('table')).not.toBeNull()
+    },
+  ],
+  [
+    'a fenced code block and its contents',
+    '```go\nfunc main() {}\n```',
+    () => {
+      expect(document.querySelector('pre')).not.toBeNull()
+      expect(document.querySelector('pre')?.textContent).toContain('func main')
+    },
+  ],
+  [
+    'an inline code span inline, not as a block',
+    'run `make dev` first',
+    () => {
+      const code = screen.getByText('make dev')
+      expect(code).toBeInTheDocument()
+      expect(code.closest('pre')).toBeNull()
+    },
+  ],
+  [
+    'a link, href and text',
+    '[the site](https://example.com)',
+    () => {
+      const anchor = screen.getByText('the site').closest('a')
+      expect(anchor).not.toBeNull()
+      expect(anchor?.getAttribute('href')).toContain('example.com')
+    },
+  ],
+  [
+    'a callout with its marker stripped, not shown as `[!NOTE]`',
+    '> [!NOTE]\n> Careful with this one.',
+    () => {
+      expect(screen.getByText('Careful with this one.')).toBeInTheDocument()
+      expect(screen.queryByText(/\[!NOTE\]/)).toBeNull()
+    },
+  ],
+  [
+    'an image',
+    '![an image](https://example.com/pic.png)',
+    () => {
+      const img = document.querySelector('img')
+      expect(img).not.toBeNull()
+      expect(img?.getAttribute('src')).toContain('pic.png')
+      expect(img?.getAttribute('alt')).toBe('an image')
+    },
+  ],
+  [
+    'a raw HTML block, tags and all, not as escaped text',
+    '<div align="center"><strong>Raw block</strong></div>',
+    () => {
+      expect(document.querySelector('div.markdown-html-block strong')).not.toBeNull()
+      expect(screen.getByText('Raw block')).toBeInTheDocument()
+    },
+  ],
+  [
+    'no drag handle for a settled attachment — text-attachment fence or file-card link',
+    '```text-attachment:AbC123xy\nsome long pasted text\n```',
+    () => expect(screen.queryByRole('button', { name: /reorder this attachment/i })).toBeNull(),
+  ],
+]
+
 describe('MarkdownMessageStatic', () => {
-  it('renders an answer that is only prose', () => {
-    render(<MarkdownMessageStatic>Here is what I found.</MarkdownMessageStatic>)
-    expect(screen.getByText('Here is what I found.')).toBeInTheDocument()
-  })
-
-  it('lets the reader select the answer text', () => {
-    render(<MarkdownMessageStatic>Here is what I found.</MarkdownMessageStatic>)
-    expect(screen.getByText('Here is what I found.').closest('[data-selectable]')).not.toBeNull()
-  })
-
-  it('keeps a table an agent answered with', () => {
-    render(<MarkdownMessageStatic>{'| a | b |\n| --- | --- |\n| 1 | 2 |'}</MarkdownMessageStatic>)
-    expect(screen.getByText('1').closest('td')).not.toBeNull()
-    expect(screen.getByText('a').closest('table')).not.toBeNull()
-  })
-
-  it('keeps a fenced code block and its contents', () => {
-    render(<MarkdownMessageStatic>{'```go\nfunc main() {}\n```'}</MarkdownMessageStatic>)
-    expect(document.querySelector('pre')).not.toBeNull()
-    expect(document.querySelector('pre')?.textContent).toContain('func main')
+  it.each(RENDERS)('renders %s', (_, markdown, check) => {
+    render(<MarkdownMessageStatic>{markdown}</MarkdownMessageStatic>)
+    expect(check).not.toThrow()
   })
 
   it('colours a fenced code block by its language once the grammar has loaded', async () => {
@@ -37,55 +99,6 @@ describe('MarkdownMessageStatic', () => {
       { timeout: 10_000 },
     )
   }, 30_000)
-
-  it('renders an inline code span inline, not as a block', () => {
-    render(<MarkdownMessageStatic>{'run `make dev` first'}</MarkdownMessageStatic>)
-    const code = screen.getByText('make dev')
-    expect(code).toBeInTheDocument()
-    expect(code.closest('pre')).toBeNull()
-  })
-
-  it('renders a link, href and text', () => {
-    render(<MarkdownMessageStatic>{'[the site](https://example.com)'}</MarkdownMessageStatic>)
-    const anchor = screen.getByText('the site').closest('a')
-    expect(anchor).not.toBeNull()
-    expect(anchor?.getAttribute('href')).toContain('example.com')
-  })
-
-  it('renders a callout with its marker stripped, not shown as `[!NOTE]`', () => {
-    render(<MarkdownMessageStatic>{'> [!NOTE]\n> Careful with this one.'}</MarkdownMessageStatic>)
-    expect(screen.getByText('Careful with this one.')).toBeInTheDocument()
-    expect(screen.queryByText(/\[!NOTE\]/)).toBeNull()
-  })
-
-  it('renders an image', () => {
-    render(
-      <MarkdownMessageStatic>{'![an image](https://example.com/pic.png)'}</MarkdownMessageStatic>,
-    )
-    const img = document.querySelector('img')
-    expect(img).not.toBeNull()
-    expect(img?.getAttribute('src')).toContain('pic.png')
-    expect(img?.getAttribute('alt')).toBe('an image')
-  })
-
-  it('renders a raw HTML block, tags and all, not as escaped text', () => {
-    render(
-      <MarkdownMessageStatic>
-        {'<div align="center"><strong>Raw block</strong></div>'}
-      </MarkdownMessageStatic>,
-    )
-    expect(document.querySelector('div.markdown-html-block strong')).not.toBeNull()
-    expect(screen.getByText('Raw block')).toBeInTheDocument()
-  })
-
-  it('renders no drag handle for a settled attachment — text-attachment fence or file-card link', () => {
-    render(
-      <MarkdownMessageStatic>
-        {'```text-attachment:AbC123xy\nsome long pasted text\n```'}
-      </MarkdownMessageStatic>,
-    )
-    expect(screen.queryByRole('button', { name: /reorder this attachment/i })).toBeNull()
-  })
 
   it('is not editable — a settled message is read, never typed into', () => {
     render(<MarkdownMessageStatic>plain</MarkdownMessageStatic>)

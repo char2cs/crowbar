@@ -14,7 +14,7 @@ import { getDB } from '@/lib/persistence/idb'
 import { forgetFeed, loadFeed, saveFeed } from '@/features/agent/stores/lib/feed-cache'
 import { applyReady } from '@/features/agent/stores/lib/fold-live'
 import { applyRows } from '@/__tests__/__fixtures__/ledger-rows'
-import { emptyFeed } from '@/features/agent/stores/lib/fold-rows'
+import { emptyFeed } from '@/features/agent/stores/lib/feed-fold'
 
 vi.mock('@/features/agent/api/chat-rows-reads', () => ({ readRow: vi.fn() }))
 
@@ -31,7 +31,7 @@ const attachFeed = async (chatId: string) => {
 }
 
 beforeEach(async () => {
-  globalThis.indexedDB = new IDBFactory()
+  vi.stubGlobal('indexedDB', new IDBFactory())
   chatStore.setState({ feeds: {} })
   streamDaemon.answer = () => []
   streamDaemon.deliver({ t: 'ready', epoch: 'e1' })
@@ -51,6 +51,12 @@ afterEach(async () => {
 const settled = async () => {
   await Promise.resolve()
   await forgetFeed('~', '~')
+}
+
+async function toolArrives(l: ReturnType<typeof ledger>, n: number) {
+  push({ t: 'row', row: l.tool('turn-1', `tool-${n}`, 'post') })
+  vi.advanceTimersToNextFrame()
+  await Promise.resolve()
 }
 
 describe('attachFeed', () => {
@@ -533,11 +539,7 @@ describe('the stored feed', () => {
     push({ t: 'row', row: l.start('turn-1', 'r1') })
     for (let n = 1; n <= 1000; n++) {
       push({ t: 'delta', delta: delta('m1', n, 'x', { turnId: 'turn-1' }) })
-      if (n % 10 === 0) {
-        push({ t: 'row', row: l.tool('turn-1', `tool-${n}`, 'post') })
-        vi.advanceTimersToNextFrame()
-        await Promise.resolve()
-      }
+      if (n % 10 === 0) await toolArrives(l, n)
     }
     await settled()
     expect(puts).not.toHaveBeenCalled()
@@ -587,7 +589,7 @@ describe('the stored feed', () => {
     vi.spyOn(broken, 'open').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError')
     })
-    globalThis.indexedDB = broken
+    vi.stubGlobal('indexedDB', broken)
     await attachFeed('chat-1')
     push({ t: 'row', row: rowsOf(1)[0] })
     push({ t: 'synced', seq: 1 })

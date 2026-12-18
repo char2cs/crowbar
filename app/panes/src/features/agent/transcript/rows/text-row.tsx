@@ -6,11 +6,13 @@ import { useLiveText } from '@/features/agent/hooks/use-chat-feed'
 import { turnTimestampLabel, turnTimeTitle } from '@/features/agent/lib/turn-time'
 import { CopyIcon } from '@/features/agent/shared/agent-icons'
 import { fuller } from '@/features/agent/stores/lib/fold-live'
-import type { TextItem } from '@/features/agent/stores/lib/transcript-items'
+import type { TextItem } from '@/features/agent/stores/lib/text-item'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 import { MessageBoundary } from '@/features/agent/transcript/rows/message-boundary'
 import { toast } from '@/features/window/stores/toast-store'
+
+const COPY_ICON_SIZE = 12
 
 async function copyTurn(text: string) {
   try {
@@ -28,6 +30,40 @@ function LiveText({ chatId, item }: { chatId: string; item: TextItem }) {
     <MarkdownMessage settled={item.settled} className="break-words">
       {text}
     </MarkdownMessage>
+  )
+}
+
+function TurnBar({ item, effort, model }: { item: TextItem; effort?: string; model?: string }) {
+  return (
+    <div className="turnbar" data-testid="message-turn-actions">
+      {model && (
+        <span className="turn-effort" data-testid="message-model">
+          {model}
+        </span>
+      )}
+      {effort && (
+        <span className="turn-effort" data-testid="message-effort">
+          {effort}
+        </span>
+      )}
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        tooltip="Copy"
+        aria-label="Copy this message"
+        onClick={() => void copyTurn(item.text)}
+      >
+        <CopyIcon size={COPY_ICON_SIZE} className="size-3" />
+      </Button>
+      <WithTooltip
+        content={turnTimeTitle(item.at)}
+        trigger={
+          <time className="turn-time" dateTime={item.at}>
+            {turnTimestampLabel(item.at)}
+          </time>
+        }
+      />
+    </div>
   )
 }
 
@@ -65,37 +101,7 @@ function TextRowBody({
             </MarkdownMessageStatic>
           )}
         </MessageBoundary>
-        {item.settled && turnbar && (
-          <div className="turnbar" data-testid="message-turn-actions">
-            {model && (
-              <span className="turn-effort" data-testid="message-model">
-                {model}
-              </span>
-            )}
-            {effort && (
-              <span className="turn-effort" data-testid="message-effort">
-                {effort}
-              </span>
-            )}
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              tooltip="Copy"
-              aria-label="Copy this message"
-              onClick={() => void copyTurn(item.text)}
-            >
-              <CopyIcon size={12} className="size-3" />
-            </Button>
-            <WithTooltip
-              content={turnTimeTitle(item.at)}
-              trigger={
-                <time className="turn-time" dateTime={item.at}>
-                  {turnTimestampLabel(item.at)}
-                </time>
-              }
-            />
-          </div>
-        )}
+        {item.settled && turnbar && <TurnBar item={item} effort={effort} model={model} />}
       </div>
     </article>
   )

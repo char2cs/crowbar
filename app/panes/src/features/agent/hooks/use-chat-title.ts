@@ -1,4 +1,4 @@
-import type { AgentChat } from '@/features/agent/api/agent-chat-reads'
+import type { AgentChat } from '@/features/agent/api/agent-chat'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
 import { selectAgentChat, useSelect } from '@/core/entities/select'
 

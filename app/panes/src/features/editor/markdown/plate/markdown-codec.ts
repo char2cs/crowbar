@@ -7,61 +7,65 @@ import {
 import { TextApi, type Descendant, type Value } from 'platejs'
 import { createPlateEditor } from 'platejs/react'
 import { nodeKey, serializeOverSource, type MarkdownSource } from './markdown-source'
+import type { ParsedMarkdown } from '@/features/editor/markdown/plate/parsed-markdown'
 
 type PlateEditorPlugins = NonNullable<Parameters<typeof createPlateEditor>[0]>['plugins']
 type HeadlessEditor = ReturnType<typeof createPlateEditor>
-
-export interface ParsedMarkdown {
-  value: Value
-  source: MarkdownSource
-}
-
-export interface MarkdownCodec {
-  toValue(md: string): Value
-  parse(md: string): ParsedMarkdown
-  toMarkdown(value: Value, source?: MarkdownSource): string
-}
+type AstChild = ReturnType<typeof markdownToAstProcessor>['children'][number]
 
 const DESERIALIZE = { withoutMdx: true }
 
+class MarkdownCodec {
+  private deserializeEditor: HeadlessEditor | undefined
+  private serializeEditor: HeadlessEditor | undefined
+
+  constructor(private readonly plugins: PlateEditorPlugins) {}
+
+  toValue(md: string): Value {
+    return this.deserializer().getApi(MarkdownPlugin).markdown.deserialize(md, DESERIALIZE)
+  }
+
+  parse(md: string): ParsedMarkdown {
+    const editor = this.deserializer()
+    const options = getMergedOptionsDeserialize(editor, DESERIALIZE)
+    const root = markdownToAstProcessor(editor, md, DESERIALIZE)
+    const source: MarkdownSource = { text: md, blocks: [] }
+    const value = root.children.flatMap((child) => this.blockNodes(child, options, source))
+    return { value, source }
+  }
+
+  toMarkdown(value: Value, source?: MarkdownSource): string {
+    if (!source) return this.serialize(value)
+    return serializeOverSource(value, source, (nodes) => this.serialize(nodes))
+  }
+
+  private blockNodes(
+    child: AstChild,
+    options: ReturnType<typeof getMergedOptionsDeserialize>,
+    source: MarkdownSource,
+  ): Value {
+    const nodes = convertNodesDeserialize([child], {}, options).map((node) =>
+      TextApi.isText(node) ? { type: 'p', children: [node] } : node,
+    ) as Value
+    const { start, end } = child.position ?? {}
+    if (start?.offset !== undefined && end?.offset !== undefined) {
+      source.blocks.push({ start: start.offset, end: end.offset, keys: nodes.map(nodeKey) })
+    }
+    return nodes
+  }
+
+  private deserializer(): HeadlessEditor {
+    this.deserializeEditor ??= createPlateEditor({ plugins: this.plugins })
+    return this.deserializeEditor
+  }
+
+  private serialize(value: Descendant[]): string {
+    this.serializeEditor ??= createPlateEditor({ plugins: this.plugins })
+    this.serializeEditor.children = value as Value
+    return this.serializeEditor.getApi(MarkdownPlugin).markdown.serialize()
+  }
+}
+
 export function createMarkdownCodec(plugins: PlateEditorPlugins): MarkdownCodec {
-  let deserializeEditor: HeadlessEditor | undefined
-  let serializeEditor: HeadlessEditor | undefined
-
-  const serialize = (value: Descendant[]): string => {
-    serializeEditor ??= createPlateEditor({ plugins })
-    serializeEditor.children = value as Value
-    return serializeEditor.getApi(MarkdownPlugin).markdown.serialize()
-  }
-
-  return {
-    toValue(md: string): Value {
-      deserializeEditor ??= createPlateEditor({ plugins })
-      return deserializeEditor.getApi(MarkdownPlugin).markdown.deserialize(md, DESERIALIZE)
-    },
-
-    parse(md: string): ParsedMarkdown {
-      deserializeEditor ??= createPlateEditor({ plugins })
-      const options = getMergedOptionsDeserialize(deserializeEditor, DESERIALIZE)
-      const root = markdownToAstProcessor(deserializeEditor, md, DESERIALIZE)
-      const value: Value = []
-      const source: MarkdownSource = { text: md, blocks: [] }
-      for (const child of root.children) {
-        const nodes = convertNodesDeserialize([child], {}, options).map((node) =>
-          TextApi.isText(node) ? { type: 'p', children: [node] } : node,
-        )
-        const { start, end } = child.position ?? {}
-        if (start?.offset !== undefined && end?.offset !== undefined) {
-          source.blocks.push({ start: start.offset, end: end.offset, keys: nodes.map(nodeKey) })
-        }
-        value.push(...(nodes as Value))
-      }
-      return { value, source }
-    },
-
-    toMarkdown(value: Value, source?: MarkdownSource): string {
-      if (!source) return serialize(value)
-      return serializeOverSource(value, source, serialize)
-    },
-  }
+  return new MarkdownCodec(plugins)
 }

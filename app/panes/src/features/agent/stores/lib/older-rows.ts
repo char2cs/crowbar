@@ -1,6 +1,9 @@
-import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import { emptyFeed, FeedFold } from '@/features/agent/stores/lib/fold-rows'
-import type { ChatFeed, TurnFacts } from '@/features/agent/stores/lib/transcript-items'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import { emptyFeed, FeedFold } from '@/features/agent/stores/lib/feed-fold'
+import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
+import type { ToolItem } from '@/features/agent/stores/lib/tool-item'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
+import type { TurnFacts } from '@/features/agent/stores/lib/turn-facts'
 
 const RECORDS = [
   ...['prompts', 'subagentScopes', 'pendingScopes', 'plan', 'output', 'traceless'],
@@ -33,22 +36,23 @@ export function prependOlder(feed: ChatFeed, rows: LedgerRow[], from: number): C
   }
 }
 
+function fullTool(item: ToolItem, body: Record<string, unknown>): ToolItem {
+  const full = { ...item.body, diff: body.diff as string, output: body.output as string }
+  return { ...item, body: full, fullSeq: undefined }
+}
+
+function fullItem(item: TranscriptItem, body: Record<string, unknown>): TranscriptItem {
+  if (item.kind === 'tool') return fullTool(item, body)
+  if (item.kind === 'reasoning') return { ...item, text: body.text as string, fullSeq: undefined }
+  if (item.kind === 'subagent')
+    return { ...item, result: body.result as string, fullSeq: undefined }
+  return item
+}
+
 export function fillFull(feed: ChatFeed, id: string, row: LedgerRow): ChatFeed {
   const item = feed.items.get(id)
   if (!item) return feed
-  const body = row.body as Record<string, unknown>
-  let next = item
-  if (item.kind === 'tool') {
-    next = {
-      ...item,
-      body: { ...item.body, diff: body.diff as string, output: body.output as string },
-      fullSeq: undefined,
-    }
-  } else if (item.kind === 'reasoning') {
-    next = { ...item, text: body.text as string, fullSeq: undefined }
-  } else if (item.kind === 'subagent') {
-    next = { ...item, result: body.result as string, fullSeq: undefined }
-  }
+  const next = fullItem(item, row.body as Record<string, unknown>)
   if (next === item) return feed
   const items = feed.items.edit()
   items.set(next)

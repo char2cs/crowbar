@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LedgerRow, ToolCallBody } from '@/features/agent/api/chat-rows'
+import type { LedgerRow } from '@/features/agent/api/ledger-row'
+import type { ToolCallBody } from '@/features/agent/api/tool-call-body'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
@@ -23,6 +24,13 @@ const status = () => document.querySelector('[data-status]')?.getAttribute('data
 
 beforeEach(() => chatStore.setState({ feeds: {}, expanded: {} }))
 afterEach(() => vi.restoreAllMocks())
+
+const outcomeOf = (el: HTMLElement) => ({
+  spinner: el.querySelector('[data-flicker-spinner]'),
+  glyph: el.querySelector('.tool-glyph'),
+  outcome: el.querySelector('[data-outcome]')?.getAttribute('data-outcome'),
+  text: el.querySelector('[data-outcome]')?.textContent,
+})
 
 describe('ToolRow', () => {
   it('stays open when the row is drawn again somewhere else', () => {
@@ -102,13 +110,7 @@ describe('ToolRow', () => {
       const view = render(
         <TranscriptRow actions={actions} chatId="chat-1" id={`t:${id}`} providers={[]} />,
       )
-      const el = view.container
-      return {
-        spinner: el.querySelector('[data-flicker-spinner]'),
-        glyph: el.querySelector('.tool-glyph'),
-        outcome: el.querySelector('[data-outcome]')?.getAttribute('data-outcome'),
-        text: el.querySelector('[data-outcome]')?.textContent,
-      }
+      return outcomeOf(view.container)
     }
     expect(row('ok')).toMatchObject({ spinner: null, outcome: undefined })
     expect(row('ok').glyph).not.toBeNull()

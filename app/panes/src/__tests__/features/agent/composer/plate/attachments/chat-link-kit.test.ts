@@ -20,9 +20,10 @@ describe('ChatLinkKit autolink', () => {
     expect(linksTyping('see https://example.com/a next')).toEqual(['https://example.com/a'])
   })
 
-  it('never takes the punctuation that ends a sentence into the link', () => {
-    expect(linksTyping('see https://example.com/a; next')).not.toContain('https://example.com/a;')
-    expect(linksTyping('see https://example.com/a. next')).not.toContain('https://example.com/a.')
+  it.each([';', '.'])('never takes the sentence-ending %s into the link', (mark) => {
+    expect(linksTyping(`see https://example.com/a${mark} next`)).not.toContain(
+      `https://example.com/a${mark}`,
+    )
   })
 })
 

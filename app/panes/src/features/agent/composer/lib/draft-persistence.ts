@@ -21,8 +21,8 @@ export function storedDraft(chatId: string): Value | null {
 }
 
 export function keepDraft(chatId: string, value: Value): void {
-  if (value.every(blankParagraph)) removeLocal(draftKey(chatId))
-  else writeLocal(draftKey(chatId), JSON.stringify(value))
+  if (value.every(blankParagraph)) return removeLocal(draftKey(chatId))
+  writeLocal(draftKey(chatId), JSON.stringify(value))
 }
 
 function storedMarkdown(chatId: string): string {
