@@ -13,5 +13,5 @@ pub use tabbar::look::tab_looks::TabLooks;
 pub use tabbar::strip::overflow_entry::OverflowEntry;
 pub use tabbar::strip::pane_strip::{PaneStrip, STRIP_HEIGHT};
 pub use tabbar::tab::strip_tab::StripTab;
-pub use tabbar::tab::tab_end::TabEnd;
+pub use tabbar::tab::end::tab_end::TabEnd;
 pub use tabbar::tab::tab_state::TabState;

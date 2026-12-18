@@ -8,11 +8,11 @@ use ui::{Palette, Surface, Theme};
 use crate::tabbar::look::tab_keep::TabKeep;
 use crate::tabbar::look::tab_look::TabLook;
 use crate::tabbar::tab::marks::Marks;
-use crate::tabbar::tab::tab_end::TabEnd;
+use crate::tabbar::tab::end::tab_end::TabEnd;
 use crate::tabbar::tab::tab_frame::{HEIGHT, group_of};
-use crate::tabbar::tab::tab_glyph::tab_glyph;
+use crate::tabbar::tab::face::tab_glyph::tab_glyph;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::tabbar::tab::tab_trail::after_label;
+use crate::tabbar::tab::face::tab_trail::after_label;
 
 const MAX_WIDTH: f32 = 200.0;
 const PAD_LEFT: f32 = 9.0;

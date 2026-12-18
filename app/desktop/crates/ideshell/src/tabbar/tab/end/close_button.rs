@@ -6,7 +6,7 @@ use gpui::{
 use ui::{ClickTarget as _, Icon, Palette, Surface, Theme, Tooltip, TooltipSide};
 
 use crate::tabbar::action::tab_action::TabAction;
-use crate::tabbar::tab::tab_end::TabEnd;
+use crate::tabbar::tab::end::tab_end::TabEnd;
 use crate::tabbar::tab::tab_frame::group_of;
 use crate::tabbar::tab::tab_state::TabState;
 

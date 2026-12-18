@@ -126,7 +126,7 @@ mod tests {
     use crate::tabbar::action::tab_actions::TabActions;
 
     use crate::tabbar::look::tab_look::TabLook;
-    use crate::tabbar::tab::tab_end::TabEnd;
+    use crate::tabbar::tab::end::tab_end::TabEnd;
     use crate::tabbar::tab::tab_state::TabState;
     use crate::test_support::dragged;
     use crate::test_support::strip_host::{Asked, CHOSEN, Moves, Narrow, opened_with, themed};
