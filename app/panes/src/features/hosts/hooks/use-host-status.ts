@@ -1,9 +1,9 @@
 import { createContext, use, useCallback, useSyncExternalStore } from 'react'
-import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/host-status'
+import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/probe/host-status'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import { type HostDotState } from '@/features/hosts/types/host-dot-state'
-import { type HostStatus } from '@/features/hosts/types/host-status'
+import { type HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
+import { type HostStatus } from '@/features/hosts/types/runtime/host-status'
 import { useConnectionStore } from '@/lib/ws/connection-store'
 
 function useHostStatus(hostId: string): HostStatus {

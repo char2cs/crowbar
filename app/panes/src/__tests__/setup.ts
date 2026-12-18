@@ -8,7 +8,7 @@ enableMapSet()
 
 installAppEditor()
 async function installHostHooksOnce(): Promise<void> {
-  const { installHostHooks } = await import('@/features/hosts/lib/install-host-hooks')
+  const { installHostHooks } = await import('@/features/hosts/lib/transport/install-host-hooks')
   installHostHooks()
 }
 

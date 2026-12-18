@@ -41,7 +41,7 @@ import {
 import { HostsSettings } from '@/features/settings/components/tabs/hosts-settings'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-provider'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { startHostStatus } from '@/features/hosts/lib/host-status'
+import { startHostStatus } from '@/features/hosts/lib/probe/host-status'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { ApiError } from '@/lib/errors/api-error'
 import type { Host } from '@/features/hosts/types/host'

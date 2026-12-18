@@ -6,7 +6,7 @@ const { mountXterm, revealInEditor } = vi.hoisted(() => ({
   revealInEditor: vi.fn(async () => null),
 }))
 vi.mock('@/features/terminal/lib/mount-xterm', () => ({ mountXterm }))
-vi.mock('@/features/editor/lib/reveal', () => ({ revealInEditor }))
+vi.mock('@/features/editor/lib/buffer/reveal', () => ({ revealInEditor }))
 vi.mock('@/features/terminal/lib/resolve-font', () => ({
   resolveTerminalFont: async () => 'monospace',
 }))

@@ -7,7 +7,7 @@ import {
 } from '@/features/panes/lib/persisted-layout'
 import type { Snapshot } from '@/features/panes/types/snapshot'
 import type { PaneContent } from '@/features/panes/types/pane-content'
-import { documentUri } from '@/features/editor/documents/document-ref'
+import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { workspaceRef } from '@/lib/api/documents'
 import type { WorkspaceLayout } from '@/features/panes/types/workspace-layout'
 

@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { ensurePaneChatThenOpen, openNewTabPage } from '@/features/panes/lib/pane-command-actions'
-import { openUntitledDocument } from '@/features/editor/documents/open-document'
+import { openUntitledDocument } from '@/features/editor/documents/open/open-document'
 import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-store'
-import { browserHomepage } from '@/features/browser/lib/homepage'
+import { browserHomepage } from '@/features/browser/lib/address/homepage'
 import { useSettingsStore } from '@/features/settings/store'
 
 type OpenContent = ReturnType<typeof useBufferActions>['openContent']

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { CODE_LINE_TO_DECORATIONS, setCodeBlockToDecorations } from '@platejs/code-block'
 import { type TCodeBlockElement, type TElement, NodeApi } from 'platejs'
 import { type PlateEditor, usePlateStore } from 'platejs/react'
-import { onGrammarReady, readyLanguageIds } from '@/features/editor/lib/shiki-grammars'
+import { onGrammarReady, readyLanguageIds } from '@/features/editor/lib/grammar/shiki-grammars'
 
 function decoratedPlain(element: TCodeBlockElement): boolean {
   const lines = element.children as TElement[]

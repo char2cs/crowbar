@@ -9,7 +9,7 @@ import {
   destroyHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-import type { HostStatus } from '@/features/hosts/types/host-status'
+import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection-store'
 import { loadProjects, pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'

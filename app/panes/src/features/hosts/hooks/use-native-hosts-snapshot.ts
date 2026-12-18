@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/host-status'
-import { revokeHost } from '@/features/hosts/lib/host-revoke'
+import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/probe/host-status'
+import { revokeHost } from '@/features/hosts/lib/pairing/host-revoke'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
-import type { HostDotState } from '@/features/hosts/types/host-dot-state'
+import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import { useConnectionStore } from '@/lib/ws/connection-store'
 import type { NativeHostsSettings } from '@/features/window/native-chrome/types/native-hosts-settings'
 

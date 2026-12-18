@@ -7,7 +7,7 @@ import { getDB } from '@/lib/persistence/idb'
 import {
   hydrateHostPlacements,
   startHostPlacementCache,
-} from '@/features/hosts/lib/host-placements'
+} from '@/features/hosts/lib/placement/host-placements'
 import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 import { seedChats } from '@/__tests__/__fixtures__/agent-chat'

@@ -14,7 +14,7 @@ vi.mock('@/lib/platform', async (importOriginal) => ({
   APPLE_KEYBOARD: false,
 }))
 
-vi.mock('@/features/editor/lib/buffer-save', () => ({
+vi.mock('@/features/editor/lib/buffer/buffer-save', () => ({
   saveActiveBuffer: handleSave,
   saveAllDirtyBuffers: handleSaveAll,
 }))

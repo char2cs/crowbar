@@ -6,15 +6,15 @@ vi.mock('@/lib/remote-host-commands', () => ({
   probeRemoteFingerprint: vi.fn(),
   pairRemoteHost: vi.fn(),
 }))
-vi.mock('@/features/hosts/lib/device-access', () => ({
+vi.mock('@/features/hosts/lib/pairing/device-access', () => ({
   localDaemonFingerprint: vi.fn(),
 }))
 
 import { pairRemoteHost, probeRemoteFingerprint } from '@/lib/remote-host-commands'
-import { localDaemonFingerprint } from '@/features/hosts/lib/device-access'
+import { localDaemonFingerprint } from '@/features/hosts/lib/pairing/device-access'
 import { CODE_SHAPE_NOTICE, usePairingFlow } from '@/features/hosts/hooks/use-pairing-flow'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { PairingPending } from '@/features/hosts/types/pairing-pending'
+import type { PairingPending } from '@/features/hosts/types/pairing/pairing-pending'
 import {
   pairRemoteHost as seedPairedHost,
   resetHostWorld,

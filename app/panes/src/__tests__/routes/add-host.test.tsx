@@ -10,7 +10,7 @@ import { Route as RootRoute } from '@/routes/__root'
 import { Route as AddHostRoute } from '@/routes/add-host'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
-vi.mock('@/features/hosts/components/add-host-screen', () => ({
+vi.mock('@/features/hosts/components/dialog/add-host-screen', () => ({
   AddHostScreen: ({ onCancel }: { onCancel?: () => void }) => (
     <p>{onCancel ? 'cancellable' : 'required'}</p>
   ),

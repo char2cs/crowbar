@@ -164,7 +164,7 @@ describe.each([
     vi.resetModules()
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api }
     const fresh = await import('@/lib/workspace-scope-url')
-    await (await import('@/features/hosts/lib/install-host-hooks')).installHostHooks()
+    await (await import('@/features/hosts/lib/transport/install-host-hooks')).installHostHooks()
     const scopes = await import('@/lib/workspace-scope')
     scopes.recordWorkspaceScope(REPO)
     scopes.recordWorkspaceScope(HOME)

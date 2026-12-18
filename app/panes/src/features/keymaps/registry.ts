@@ -1,5 +1,5 @@
-import type { Command } from '@/features/keymaps/types/command'
-import type { CommandCategory } from '@/features/keymaps/types/command-category'
+import type { Command } from '@/features/keymaps/types/command/command'
+import type { CommandCategory } from '@/features/keymaps/types/command/command-category'
 
 export const PANE_NAVIGATE_LEFT = 'panes.navigateLeft'
 export const PANE_NAVIGATE_RIGHT = 'panes.navigateRight'

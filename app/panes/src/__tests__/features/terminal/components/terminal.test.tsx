@@ -41,7 +41,7 @@ vi.mock('@/lib/terminal-sessions', () => ({
 import { XtermTerminal } from '@/features/terminal/components/terminal'
 import type { TerminalFocusHandle } from '@/features/terminal/components/terminal-focus-handle'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import { hostDotLabel } from '@/features/hosts/lib/host-tone'
+import { hostDotLabel } from '@/features/hosts/lib/probe/host-tone'
 import { getOrCreateHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection-store'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'

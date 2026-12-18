@@ -1,4 +1,4 @@
-import { isUsableSearchTemplate } from '@/features/browser/lib/search-engines'
+import { isUsableSearchTemplate } from '@/features/browser/lib/address/search-engines'
 import { TextSettingRow } from '@/features/settings/components/tabs/text-setting-row'
 import { useSettingsStore } from '@/features/settings/store'
 

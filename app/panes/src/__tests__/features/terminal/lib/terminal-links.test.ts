@@ -5,7 +5,7 @@ const { revealInEditor, showTerminalUrlMenu } = vi.hoisted(() => ({
   revealInEditor: vi.fn(),
   showTerminalUrlMenu: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/features/editor/lib/reveal', () => ({ revealInEditor }))
+vi.mock('@/features/editor/lib/buffer/reveal', () => ({ revealInEditor }))
 vi.mock('@/features/terminal/lib/terminal-url-menu', () => ({ showTerminalUrlMenu }))
 
 import { registerTerminalLinks, terminalLinksFor } from '@/features/terminal/lib/terminal-links'

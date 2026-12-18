@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 const restoreDocumentsMock = vi.fn(async () => {})
-vi.mock('@/features/editor/documents/restore-documents', () => ({
+vi.mock('@/features/editor/documents/open/restore-documents', () => ({
   restoreDocuments: () => restoreDocumentsMock(),
 }))
 
@@ -9,7 +9,7 @@ import {
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
 } from '@/features/window/lib/hydrate'
-import { loadDrafts } from '@/features/editor/documents/draft-store'
+import { loadDrafts } from '@/features/editor/documents/registry/draft-store'
 import { getDB } from '@/lib/persistence/idb'
 import { entityStore } from '@/core/entities/entity-store'
 import { WINDOW_LAYOUT_VERSION, loadWindowPaneLayout } from '@/lib/persistence/workspace-layout'

@@ -5,7 +5,7 @@ import { lifecycleDriver } from '../__fixtures__/lifecycle-client'
 
 const stream = vi.hoisted(() => ({ opened: 0, closed: 0 }))
 
-vi.mock('@/features/console/lib/controller', () => ({
+vi.mock('@/features/console/lib/controller/controller', () => ({
   createConsoleController: () => {
     stream.opened += 1
     return { dispose: () => void (stream.closed += 1) }

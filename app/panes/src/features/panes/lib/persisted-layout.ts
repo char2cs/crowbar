@@ -2,7 +2,7 @@ import { PANE_CONTENT_TYPES } from '@/features/panes/types/editor-tab-content-ty
 import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import { workspaceRef } from '@/lib/api/documents'
-import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
+import { documentRefOf, documentUri } from '@/features/editor/documents/registry/document-ref'
 import type { EditorDraft } from '@/lib/persistence/editor-draft'
 import type { PersistablePane } from '@/features/panes/types/persistable-pane'
 import type { Snapshot } from '@/features/panes/types/snapshot'

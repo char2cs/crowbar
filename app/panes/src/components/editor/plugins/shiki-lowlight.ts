@@ -1,7 +1,7 @@
 import type { StateStack } from 'shiki/textmate'
 import type { HastRoot } from './hast-root'
-import { grammarFor, readyLanguageIds } from '@/features/editor/lib/shiki-grammars'
-import type { ShikiGrammar } from '@/features/editor/lib/shiki-grammar'
+import { grammarFor, readyLanguageIds } from '@/features/editor/lib/grammar/shiki-grammars'
+import type { ShikiGrammar } from '@/features/editor/lib/grammar/shiki-grammar'
 
 const TEXT = 'text'
 

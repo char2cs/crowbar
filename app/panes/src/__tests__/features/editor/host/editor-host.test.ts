@@ -8,10 +8,10 @@ import {
   reopenDocument,
   type EditorHost,
 } from '@/features/editor/host/editor-host'
-import { activeEditors } from '@/features/editor/lib/active-editor-registry'
-import { documentUri } from '@/features/editor/documents/document-ref'
-import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
-import { applyWorkspaceEdit } from '@/features/editor/lsp/workspace-edit'
+import { activeEditors } from '@/features/editor/lib/active/active-editor-registry'
+import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { applyActiveBuffer } from '@/features/editor/lib/pane/pane-editor-controller'
+import { applyWorkspaceEdit } from '@/features/editor/lsp/edit/workspace-edit'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import {
   destroyWorkspaceStore,

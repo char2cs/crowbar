@@ -12,7 +12,7 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 import { toastManager } from '@/lib/toast-manager'
-import { openPreview } from '@/features/editor/documents/open-preview'
+import { openPreview } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef } from '@/lib/api/documents'
 import { handleMarkdownAnchorContextMenu } from '@/components/ui/link-menu'
 import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'

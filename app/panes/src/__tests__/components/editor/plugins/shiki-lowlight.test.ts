@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 const fakeGrammars = vi.hoisted(() => new Map<string, unknown>())
 
-vi.mock('@/features/editor/lib/shiki-grammars', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/editor/lib/shiki-grammars')>()
+vi.mock('@/features/editor/lib/grammar/shiki-grammars', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/editor/lib/grammar/shiki-grammars')>()
   return {
     ...actual,
     grammarFor: (lang: string) => fakeGrammars.get(lang) ?? actual.grammarFor(lang),
@@ -11,7 +11,7 @@ vi.mock('@/features/editor/lib/shiki-grammars', async (importOriginal) => {
 })
 
 import { createShikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
-import { grammarFor, onGrammarReady } from '@/features/editor/lib/shiki-grammars'
+import { grammarFor, onGrammarReady } from '@/features/editor/lib/grammar/shiki-grammars'
 
 const span = (className: string, value: string) => ({
   type: 'element',

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const scheduled: (() => void)[] = []
-vi.mock('@/features/editor/lib/idle-task', () => ({
+vi.mock('@/features/editor/lib/selection/idle-task', () => ({
   scheduleIdleTask: (task: () => void) => {
     scheduled.push(task)
     return { cancel: () => {} }

@@ -8,7 +8,7 @@ import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focuse
 import { useMobileScreenStore } from '@/features/window/stores/mobile-screen-store'
 import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/workspace-store-registry'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
-import * as documents from '@/features/editor/documents/open-document'
+import * as documents from '@/features/editor/documents/open/open-document'
 import * as editorSurface from '@/features/panes/lib/editor-surface-loader'
 import { workspaceRef } from '@/lib/api/documents'
 import {

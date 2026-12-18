@@ -13,20 +13,20 @@ import {
   documentRefOf,
   documentUri,
   sameDocument,
-} from '@/features/editor/documents/document-ref'
+} from '@/features/editor/documents/registry/document-ref'
 import {
   applyExternalText,
   documentSaveMark,
   documentText,
   isDocumentDirty,
   savedDocumentText,
-} from '@/features/editor/documents/document-text'
+} from '@/features/editor/documents/model/document-text'
 import {
   awaitsRetry,
   documentRefusal,
   openFailure,
   setDocumentUnavailable,
-} from '@/features/editor/documents/open-document'
+} from '@/features/editor/documents/open/open-document'
 import { getEditorHost, releaseWithDocument } from '@/features/editor/host/editor-host'
 import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
 import {
@@ -201,7 +201,7 @@ export async function reconcileWorkspaceDocuments(workspaceId: string): Promise<
 async function reconcileDocument(buffer: EditorContent, refusals: Map<string, string>) {
   const ref = documentRefOf(buffer)
   if (awaitsRetry(buffer)) {
-    const { retryDocument } = await import('@/features/editor/documents/restore-documents')
+    const { retryDocument } = await import('@/features/editor/documents/open/restore-documents')
     await retryDocument(buffer)
     return
   }

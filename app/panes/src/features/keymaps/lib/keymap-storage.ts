@@ -1,6 +1,6 @@
 import { DEFAULT_PRESET_ID, isKeymapPresetId } from '@/features/keymaps/defaults/keybinding-presets'
-import type { KeymapOverrides } from '@/features/keymaps/types/keymap-overrides'
-import type { KeymapPresetId } from '@/features/keymaps/types/keymap-preset-id'
+import type { KeymapOverrides } from '@/features/keymaps/types/preset/keymap-overrides'
+import type { KeymapPresetId } from '@/features/keymaps/types/preset/keymap-preset-id'
 
 const STORAGE_PREFIX = 'crowbar:settings:'
 export const PRESET_KEY = STORAGE_PREFIX + 'keybindingPreset'

@@ -173,7 +173,7 @@ describe.each([
     vi.resetModules()
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api: base }
     const mods: Mods = { api: await import('@/lib/api') }
-    await (await import('@/features/hosts/lib/install-host-hooks')).installHostHooks()
+    await (await import('@/features/hosts/lib/transport/install-host-hooks')).installHostHooks()
     ;(await import('@/lib/workspace-scope')).recordWorkspaceScope(SCOPE)
     expect((await import('@/lib/api/fetch')).apiBaseFor('local')).toBe(base)
     expect(await requested(() => call(mods))).toEqual([`${base}${path}`, method])
@@ -227,7 +227,7 @@ describe.each([
     vi.resetModules()
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api: apiBase }
     await load()
-    await (await import('@/features/hosts/lib/install-host-hooks')).installHostHooks()
+    await (await import('@/features/hosts/lib/transport/install-host-hooks')).installHostHooks()
     const urls = await import('@/lib/project-url')
     expect((await import('@/lib/api/fetch')).apiBaseFor('local')).toBe(apiBase)
     expect(urls.projectBase(P)).toBe('/v1/spaces/p1')

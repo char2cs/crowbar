@@ -1,8 +1,8 @@
 import { memo } from 'react'
-import { formatLogTime, jsonLines } from '@/features/console/lib/frames'
-import type { FieldKind } from '@/features/console/lib/field-kind'
-import type { LogLevel } from '@/features/console/lib/log-level'
-import type { LogRecord } from '@/features/console/lib/log-record'
+import { formatLogTime, jsonLines } from '@/features/console/lib/record/frames'
+import type { FieldKind } from '@/features/console/lib/record/field-kind'
+import type { LogLevel } from '@/features/console/lib/record/log-level'
+import type { LogRecord } from '@/features/console/lib/record/log-record'
 import { cn } from '@/lib/class-names'
 
 const TONE = {

@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useState } from 'react'
 import { useStore } from 'zustand'
-import { scheduleIdleTask } from '@/features/editor/lib/idle-task'
+import { scheduleIdleTask } from '@/features/editor/lib/selection/idle-task'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LayoutNode } from '@/features/panes/types/layout-node'

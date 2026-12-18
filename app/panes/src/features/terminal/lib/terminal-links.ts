@@ -7,8 +7,8 @@ import type {
   ILinkProvider,
   Terminal,
 } from '@xterm/xterm'
-import { revealInEditor } from '@/features/editor/lib/reveal'
-import { documentForPath } from '@/features/editor/documents/document-for-path'
+import { revealInEditor } from '@/features/editor/lib/buffer/reveal'
+import { documentForPath } from '@/features/editor/documents/registry/document-for-path'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { toast } from '@/features/window/stores/toast-store'
 import { IS_MAC } from '@/lib/platform'

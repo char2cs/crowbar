@@ -9,7 +9,7 @@ import {
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import type { HostStatus } from '@/features/hosts/types/host-status'
+import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import type { Host } from '@/features/hosts/types/host'
 import type { Project } from '@/lib/project'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'

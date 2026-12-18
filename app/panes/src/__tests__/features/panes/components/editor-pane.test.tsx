@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect, type ReactNode } from 'react'
 
 const plateMounts: { bufferId: string }[] = []
-vi.mock('@/features/editor/markdown/plate/markdown-editor-pane', () => ({
+vi.mock('@/features/editor/markdown/plate/view/markdown-editor-pane', () => ({
   MarkdownEditorPane: (props: { bufferId: string }) => {
     const { bufferId } = props
     useEffect(() => void plateMounts.push({ bufferId }), [bufferId])
@@ -14,8 +14,8 @@ vi.mock('@/features/editor/markdown/plate/markdown-editor-pane', () => ({
 import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
 import { EditorPane } from '@/features/panes/components/editor-pane'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
-import { documentText, replaceDocumentText } from '@/features/editor/documents/document-text'
-import { useMarkdownViewStore } from '@/features/editor/markdown/plate/markdown-view-store'
+import { documentText, replaceDocumentText } from '@/features/editor/documents/model/document-text'
+import { useMarkdownViewStore } from '@/features/editor/markdown/plate/view/markdown-view-store'
 const { readDocument } = vi.hoisted(() => ({ readDocument: vi.fn() }))
 vi.mock('@/lib/api/documents', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api/documents')>()
@@ -29,10 +29,10 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-con
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
 import { toast } from '@/features/window/stores/toast-store'
-import { documentUri } from '@/features/editor/documents/document-ref'
-import { putDrafts } from '@/features/editor/documents/draft-store'
-import { setDocumentUnavailable } from '@/features/editor/documents/open-document'
-import * as openDocumentModule from '@/features/editor/documents/open-document'
+import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { putDrafts } from '@/features/editor/documents/registry/draft-store'
+import { setDocumentUnavailable } from '@/features/editor/documents/open/open-document'
+import * as openDocumentModule from '@/features/editor/documents/open/open-document'
 import { toastManager } from '@/lib/toast-manager'
 import { ApiError } from '@/lib/errors/api-error'
 
@@ -58,7 +58,7 @@ function monacoMounted(): boolean {
 }
 
 beforeAll(() => loadEditorHost(), MONACO_LOAD_MS)
-await import('@/features/editor/documents/restore-documents')
+await import('@/features/editor/documents/open/restore-documents')
 
 beforeEach(() => {
   readDocument.mockClear()

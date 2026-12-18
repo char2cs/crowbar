@@ -7,7 +7,7 @@ import { chatMarkdownToValue } from '@/features/agent/composer/plate/chat-compos
 import { CHAT_PROSE_STYLE } from '@/features/agent/transcript/plate/chat-prose-style'
 import { StreamingFenceContext } from '@/features/agent/transcript/plate/streaming-fence'
 import { openDiagramFence } from '@/features/agent/transcript/plate/streaming-markdown-parse'
-import { onGrammarReady, readyLanguageIds } from '@/features/editor/lib/shiki-grammars'
+import { onGrammarReady, readyLanguageIds } from '@/features/editor/lib/grammar/shiki-grammars'
 import { cn } from '@/lib/class-names'
 
 interface MarkdownMessageStaticProps {

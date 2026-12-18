@@ -6,7 +6,7 @@ const { client, setSyntaxHighlightingFilePath } = vi.hoisted(() => ({
   client: { status: vi.fn(), onDocumentOpened: vi.fn(() => () => {}) },
   setSyntaxHighlightingFilePath: vi.fn(async () => {}),
 }))
-vi.mock('@/features/editor/lsp/lsp-client', () => ({
+vi.mock('@/features/editor/lsp/client/lsp-client', () => ({
   LspClient: { getInstance: () => client },
 }))
 vi.mock('@/features/editor/extensions/builtin/syntax-highlighting', () => ({

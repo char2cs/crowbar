@@ -21,8 +21,8 @@ import { useEffectiveChordMap } from '@/features/keymaps/hooks/use-effective-key
 import { eventMatchesChord } from '@/features/keymaps/lib/chord'
 import { BROWSER_TOGGLE_PICK } from '@/features/keymaps/registry'
 import { useSettingsStore } from '@/features/settings/store'
-import { searchTemplateFor } from '@/features/browser/lib/search-engines'
-import { normalizeBrowserUrl } from '@/features/browser/lib/normalize-url'
+import { searchTemplateFor } from '@/features/browser/lib/address/search-engines'
+import { normalizeBrowserUrl } from '@/features/browser/lib/address/normalize-url'
 
 interface BrowserPaneProps {
   paneId: string

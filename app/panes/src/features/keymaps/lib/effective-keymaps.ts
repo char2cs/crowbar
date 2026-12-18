@@ -1,7 +1,7 @@
 import { COMMANDS } from '@/features/keymaps/registry'
 import { getPreset } from '@/features/keymaps/defaults/keybinding-presets'
 import { normalizeChord } from '@/features/keymaps/lib/chord'
-import type { Command } from '@/features/keymaps/types/command'
+import type { Command } from '@/features/keymaps/types/command/command'
 import type { EffectiveBinding } from '@/features/keymaps/types/effective-binding'
 import type { ResolveOptions } from '@/features/keymaps/types/resolve-options'
 

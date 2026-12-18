@@ -6,7 +6,7 @@ import { useProjectStore } from '@/core/entities/active-project'
 import { projectDTO, resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
-import * as localDaemon from '@/features/hosts/lib/local-daemon'
+import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 
 beforeEach(() => {
   useHostConfigStore.setState({

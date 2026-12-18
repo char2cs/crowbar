@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { PairedDevice } from '@/features/hosts/types/paired-device'
+import type { PairedDevice } from '@/features/hosts/types/device/paired-device'
 import { DeviceRow } from '@/features/settings/components/tabs/device-row'
 
 const device = {

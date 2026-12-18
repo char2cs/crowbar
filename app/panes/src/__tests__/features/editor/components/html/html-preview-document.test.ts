@@ -4,7 +4,7 @@ import {
   buildHostPreviewDocument,
   buildHtmlPreviewDocument,
 } from '@/features/editor/components/html/html-preview-document'
-import { mimeForPath, toDataUrl } from '@/features/editor/lib/asset-data-url'
+import { mimeForPath, toDataUrl } from '@/features/editor/lib/buffer/asset-data-url'
 
 const loadAsset = vi.fn(async (reference: string) => `data:x;ref=${reference}`)
 

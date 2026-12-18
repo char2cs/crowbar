@@ -1,5 +1,5 @@
 import type { TLinkElement } from 'platejs'
-import { useMarkdownAsset } from '@/features/editor/markdown/plate/markdown-asset'
+import { useMarkdownAsset } from '@/features/editor/markdown/plate/asset/markdown-asset'
 import { parseChatAttachmentRef } from './chat-asset-resolver'
 import { chatFileHref, openChatFileLink } from './chat-file-link'
 

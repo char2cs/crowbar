@@ -6,10 +6,10 @@ import {
   findConflictingCommands,
   getEffectiveBindings,
 } from '@/features/keymaps/lib/effective-keymaps'
-import type { Command } from '@/features/keymaps/types/command'
+import type { Command } from '@/features/keymaps/types/command/command'
 import type { EffectiveBinding } from '@/features/keymaps/types/effective-binding'
-import type { KeymapOverrides } from '@/features/keymaps/types/keymap-overrides'
-import type { KeymapPresetId } from '@/features/keymaps/types/keymap-preset-id'
+import type { KeymapOverrides } from '@/features/keymaps/types/preset/keymap-overrides'
+import type { KeymapPresetId } from '@/features/keymaps/types/preset/keymap-preset-id'
 import { Button } from '@/components/ui/button'
 import Section from '@/features/settings/components/settings-section'
 import { SettingSelect } from '@/features/settings/components/setting-select'

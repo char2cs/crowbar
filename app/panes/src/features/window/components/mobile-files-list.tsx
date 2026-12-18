@@ -5,8 +5,8 @@ import { TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
 import {
   computeFileTreeSearchHits,
   filterFileTreeForFffHits,
-} from '@/features/file-explorer/lib/file-tree-search-hits'
-import { buildVisibleFileTreeRows } from '@/features/file-explorer/lib/visible-file-tree-rows'
+} from '@/features/file-explorer/lib/search/file-tree-search-hits'
+import { buildVisibleFileTreeRows } from '@/features/file-explorer/lib/row/visible-file-tree-rows'
 import type { NativeFiles } from '@/features/window/native-chrome/types/native-files'
 import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
 import { MobileFilesRow } from './mobile-files-row'

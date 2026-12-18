@@ -4,8 +4,8 @@ import {
   mimeForPath,
   textFromDataUrl,
   toDataUrl,
-} from '@/features/editor/lib/asset-data-url'
-import { siblingRef } from '@/features/editor/documents/document-ref'
+} from '@/features/editor/lib/buffer/asset-data-url'
+import { siblingRef } from '@/features/editor/documents/registry/document-ref'
 
 type Inlined = { url: string } | { css: string }
 

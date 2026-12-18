@@ -37,7 +37,7 @@ class MockWebSocket {
 vi.stubGlobal('WebSocket', MockWebSocket)
 
 const { createWSManager } = await import('@/lib/ws/create-ws-manager')
-const { hostPorts } = await import('@/features/hosts/lib/ws-host-ports')
+const { hostPorts } = await import('@/features/hosts/lib/transport/ws-host-ports')
 const {
   useConnectionStore,
   reportChannelOpened,

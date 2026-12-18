@@ -22,7 +22,7 @@ import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { entityStore } from '@/core/entities/entity-store'
 import { hostScope } from '@/core/stream/host-scope'
-import * as localDaemon from '@/features/hosts/lib/local-daemon'
+import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 import {
   destroyHostRuntime,
   getOrCreateHostRuntime,

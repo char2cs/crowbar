@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { DeviceAccess } from '@/features/hosts/types/device-access'
+import type { DeviceAccess } from '@/features/hosts/types/device/device-access'
 import { DeviceAccessRows } from '@/features/settings/components/tabs/device-access-rows'
 
 const off = { enabled: false, address: '0.0.0.0:3737', reachable: [] } as unknown as DeviceAccess

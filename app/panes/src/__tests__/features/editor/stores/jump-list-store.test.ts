@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useJumpListStore } from '@/features/editor/stores/jump-list-store'
 import { workspaceRef } from '@/lib/api/documents'
-import { sameDocument } from '@/features/editor/documents/document-ref'
+import { sameDocument } from '@/features/editor/documents/registry/document-ref'
 
 const at = (name: string, line = 1, workspaceId = 'w1') => ({
   bufferId: `buf-${name}`,

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { LogFrame } from '@/features/console/lib/log-frame'
+import type { LogFrame } from '@/features/console/lib/record/log-frame'
 import { useConsoleStore } from '@/features/console/stores/console-store'
 
 function log(seq: number, msg = `m${seq}`): LogFrame {

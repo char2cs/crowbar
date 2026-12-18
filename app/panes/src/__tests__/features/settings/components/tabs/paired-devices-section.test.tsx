@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { DeviceAccess } from '@/features/hosts/types/device-access'
-import type { PairedDevice } from '@/features/hosts/types/paired-device'
+import type { DeviceAccess } from '@/features/hosts/types/device/device-access'
+import type { PairedDevice } from '@/features/hosts/types/device/paired-device'
 import { PairedDevicesSection } from '@/features/settings/components/tabs/paired-devices-section'
 
 const phone = { id: 'd1', name: 'Phone', pairedAt: '2026-01-02T00:00:00.000Z' } as PairedDevice

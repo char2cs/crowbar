@@ -21,7 +21,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import {
   hydrateHostPlacements,
   startHostPlacementCache,
-} from '@/features/hosts/lib/host-placements'
+} from '@/features/hosts/lib/placement/host-placements'
 import { chatEntity, putEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 import {
   loadProjects,

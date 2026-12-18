@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { Command } from '@/features/keymaps/types/command'
+import type { Command } from '@/features/keymaps/types/command/command'
 import type { EffectiveBinding } from '@/features/keymaps/types/effective-binding'
 import { KeybindingRow } from '@/features/settings/components/tabs/keybinding-row'
 

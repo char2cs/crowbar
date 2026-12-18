@@ -1,16 +1,16 @@
-import { installPreviewOpener } from '@/features/editor/documents/open-preview'
-import type { DocumentRegistry } from '@/features/editor/documents/document-registry'
+import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
+import type { DocumentRegistry } from '@/features/editor/documents/registry/document-registry'
 import type { DocumentRef } from '@/lib/api/documents'
 import { installEditorHostBuild, type EditorHost } from './editor-host'
 
 const load = () =>
   Promise.all([
-    import('@/features/editor/lib/monaco-adapters'),
-    import('@/features/editor/lib/buffer-save'),
-    import('@/features/editor/documents/document-lsp'),
+    import('@/features/editor/lib/adapter/monaco-adapters'),
+    import('@/features/editor/lib/buffer/buffer-save'),
+    import('@/features/editor/documents/model/document-lsp'),
     import('monaco-editor/esm/vs/editor/editor.api.js'),
-    import('@/features/editor/documents/document-registry'),
-    import('@/features/editor/lib/editor-manager'),
+    import('@/features/editor/documents/registry/document-registry'),
+    import('@/features/editor/lib/pane/editor-manager'),
   ])
 
 type Loaded = Awaited<ReturnType<typeof load>>
@@ -54,7 +54,7 @@ async function buildHost(released: Released): Promise<EditorHost> {
 }
 
 async function openAsPreview(doc: DocumentRef): Promise<void> {
-  const { openDocument } = await import('@/features/editor/documents/open-document')
+  const { openDocument } = await import('@/features/editor/documents/open/open-document')
   await openDocument(doc, { preview: true })
 }
 

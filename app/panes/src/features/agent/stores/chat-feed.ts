@@ -37,7 +37,7 @@ import {
 } from '@/features/agent/stores/lib/feed-cache'
 import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
-import { streamFailureWords } from '@/features/hosts/lib/host-failure-notice'
+import { streamFailureWords } from '@/features/hosts/lib/failure/host-failure-notice'
 
 interface Attachment {
   hostId: string

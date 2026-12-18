@@ -1,17 +1,17 @@
 import { useRef, useState } from 'react'
 import { probeRemoteFingerprint } from '@/lib/remote-host-commands'
-import { normalizeEndpoint } from '@/features/hosts/lib/endpoint'
+import { normalizeEndpoint } from '@/features/hosts/lib/transport/endpoint'
 import {
   alreadyPairedReason,
   pairingFailureText,
   redeemPairingCode,
-} from '@/features/hosts/lib/pairing'
-import { localDaemonFingerprint } from '@/features/hosts/lib/device-access'
+} from '@/features/hosts/lib/pairing/pairing'
+import { localDaemonFingerprint } from '@/features/hosts/lib/pairing/device-access'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { CodeOutcome } from '@/features/hosts/types/code-outcome'
-import type { PairingFlow } from '@/features/hosts/types/pairing-flow'
-import type { PairingFlowOptions } from '@/features/hosts/types/pairing-flow-options'
-import { PAIRING_STAGE } from '@/features/hosts/types/pairing-stage'
+import type { CodeOutcome } from '@/features/hosts/types/device/code-outcome'
+import type { PairingFlow } from '@/features/hosts/types/pairing/pairing-flow'
+import type { PairingFlowOptions } from '@/features/hosts/types/pairing/pairing-flow-options'
+import { PAIRING_STAGE } from '@/features/hosts/types/pairing/pairing-stage'
 
 export const CODE_SHAPE_NOTICE = 'A pairing code is exactly 6 digits.'
 

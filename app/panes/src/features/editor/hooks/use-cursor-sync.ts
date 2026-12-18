@@ -3,8 +3,8 @@ import type * as Monaco from 'monaco-editor'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import type { EditorHost } from '@/features/editor/host/editor-host'
 import { toEditorPosition, toEditorRange } from '../monaco/editor-conversions'
-import { createRafCoalescer } from '../lib/raf-coalescer'
-import { isSelectionDragging } from '../lib/selection-drag'
+import { createRafCoalescer } from '../lib/selection/raf-coalescer'
+import { isSelectionDragging } from '../lib/selection/selection-drag'
 
 const SELECTION_DRAG_SYNC_MS = 100
 
