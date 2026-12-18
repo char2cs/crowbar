@@ -76,11 +76,6 @@ func TestWatchOnFacts(t *testing.T) {
 			fact:   event.Fact{Name: event.ThreadCreated, Target: "t1", Space: spaceID},
 		},
 		{
-			name:   "a folder fact of a space that is gone touches nothing",
-			owners: fakeOwners{gitOwner: nil},
-			fact:   event.Fact{Name: event.FolderChanged, Target: "repo", Space: "gone"},
-		},
-		{
 			name:   "a fact about another folder touches nothing",
 			owners: fakeOwners{gitOwner: nil},
 			fact:   event.Fact{Name: event.FolderChanged, Target: "elsewhere", Space: spaceID},
@@ -96,6 +91,20 @@ func TestWatchOnFacts(t *testing.T) {
 			assert.Equal(t, tc.wantUnwach, r.files.unwatches)
 		})
 	}
+}
+
+func TestFolderFactOfAGoneSpaceReadsNothing(t *testing.T) {
+	reads := 0
+	bus := &fakeBus{}
+	files := &fakeFiles{}
+	held := fakeFolders{reads: &reads, patterns: map[string][]string{}}
+	flow := delivery.New(bus, files, fakeSpaces{ids: []string{spaceID}}, held, fakeOwners{gitOwner: nil})
+	require.NoError(t, flow.Start(t.Context()))
+	reads = 0
+
+	require.NoError(t, bus.handler(t.Context(), event.Fact{Name: event.FolderChanged, Target: "repo", Space: "gone"}))
+
+	assert.Zero(t, reads)
 }
 
 func TestWatchFailuresReachTheBus(t *testing.T) {
