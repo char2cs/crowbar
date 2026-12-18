@@ -1,0 +1,153 @@
+package folder
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folderplan"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
+)
+
+const folderPutSuffix = "#folder"
+
+type folderStep struct {
+	source      space.Source
+	chats       ownership.Chats
+	destination Destination
+}
+
+func Impl(
+	source space.Source,
+	chats ownership.Chats,
+	destination Destination,
+) (
+	impl migrate.Impl,
+) {
+	return migrate.Impl{Apply: folderStep{source: source, chats: chats, destination: destination}.apply}
+}
+
+func (s folderStep) apply(
+	ctx context.Context,
+	env migrate.Env,
+	cp *migrate.Checkpoints,
+) (
+	total migrate.Counts,
+	err error,
+) {
+	present, err := viewdb.Present(env.Home)
+	if err != nil || !present {
+		return nil, err
+	}
+	snapshot, err := s.source.Snapshot(ctx, env.Home)
+	if err != nil {
+		return nil, fmt.Errorf("migration: folders: read legacy store: %w", err)
+	}
+	chats, err := s.chats.Chats(ctx, env.Home)
+	if err != nil {
+		return nil, fmt.Errorf("migration: folders: read legacy chats: %w", err)
+	}
+	items, err := folderplan.PlanFolders(env.Home, snapshot, chats)
+	if err != nil {
+		return nil, err
+	}
+	session, err := s.destination.Open(ctx, env.Home)
+	if err != nil {
+		return nil, fmt.Errorf("migration: folders: open destination: %w", err)
+	}
+	defer CloseFolderSession(session, &err)
+	return nil, writeFolderItems(ctx, session, cp, items)
+}
+
+func writeFolderItems(
+	ctx context.Context,
+	session Session,
+	cp *migrate.Checkpoints,
+	items []folderplan.Item,
+) error {
+	for _, item := range items {
+		if err := writeFolderItem(ctx, session, cp, item); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func writeFolderItem(
+	ctx context.Context,
+	session Session,
+	cp *migrate.Checkpoints,
+	item folderplan.Item,
+) error {
+	if cp.Done(item.Key) {
+		return nil
+	}
+	if err := PutFolderItem(ctx, session, cp, item.Key, item); err != nil {
+		return fmt.Errorf("migration: folders: write %s: %w", item.Key, err)
+	}
+	if err := cp.Mark(item.Key, item.Counts); err != nil {
+		return fmt.Errorf("migration: folders: checkpoint %s: %w", item.Key, err)
+	}
+	return nil
+}
+
+func PutFolderItem(
+	ctx context.Context,
+	session Session,
+	cp *migrate.Checkpoints,
+	scope string,
+	item folderplan.Item,
+) error {
+	if item.Folder.ID == "" {
+		return nil
+	}
+	if err := putFolderOnce(ctx, session, cp, scope, item); err != nil {
+		return err
+	}
+	return mintFolderThread(ctx, session, item)
+}
+
+func putFolderOnce(
+	ctx context.Context,
+	session Session,
+	cp *migrate.Checkpoints,
+	scope string,
+	item folderplan.Item,
+) error {
+	key := scope + folderPutSuffix
+	if cp.Done(key) {
+		return nil
+	}
+	write := Write{Folder: item.Folder, Allocation: item.Allocation, Image: item.Icon}
+	if err := session.PutFolder(ctx, write); err != nil {
+		return err
+	}
+	return cp.Mark(key, migrate.Counts{})
+}
+
+func mintFolderThread(
+	ctx context.Context,
+	session Session,
+	item folderplan.Item,
+) error {
+	if item.Mint == "" {
+		return nil
+	}
+	return session.MintThread(ctx, Thread{
+		ID:     item.Mint,
+		Space:  item.Folder.Space,
+		Folder: item.Folder.ID,
+		Cwd:    item.Folder.Path,
+	})
+}
+
+func CloseFolderSession(
+	session io.Closer,
+	err *error,
+) {
+	*err = errors.Join(*err, session.Close())
+}

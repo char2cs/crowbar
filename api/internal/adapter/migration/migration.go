@@ -5,6 +5,21 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chain"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/data"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/drop"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/narrow"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/pending"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/retire"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/terminal"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -34,11 +49,11 @@ func PreOpenImpls() (
 	impls migrate.Impls,
 ) {
 	return migrate.Impls{
-		StepLedgerLayout: {Apply: recordLayout},
-		StepChatLedger:   Impl(),
-		StepRetireLegacy: RetireImpl(),
-		StepOwnerOnly:    {Apply: narrowOwnerOnly},
-		StepLayout:       {Apply: recordLayout},
+		step.LedgerLayout: {Apply: catalog.RecordLayout},
+		step.ChatLedger:   chatledger.Impl(),
+		step.RetireLegacy: retire.Impl(),
+		step.OwnerOnly:    {Apply: narrow.Apply},
+		step.Layout:       {Apply: catalog.RecordLayout},
 	}
 }
 
@@ -47,18 +62,18 @@ func Impls(
 ) (
 	impls migrate.Impls,
 ) {
-	snapshots, chats := NewLegacySpaceSource(), NewLegacyFolderChats()
+	snapshots, chats := source.NewSpace(), source.NewFolderChats()
 	impls = PreOpenImpls()
-	impls[StepSpaces] = SpacesImpl(snapshots, args.Spaces)
-	impls[StepFolders] = chainImpls(
-		FoldersImpl(snapshots, chats, args.Folders),
-		PendingImpl(snapshots, chats, args.Pending, args.Clock),
+	impls[step.Spaces] = space.Impl(snapshots, args.Spaces)
+	impls[step.Folders] = chain.Of(
+		folder.Impl(snapshots, chats, args.Folders),
+		pending.Impl(snapshots, chats, args.Pending, args.Clock),
 	)
-	impls[StepThreads] = ThreadsImpl(snapshots, chats, args.Threads)
-	impls[StepSplitViewDB] = chainImpls(SplitImpl(), TerminalImpl(args.Terminals))
-	impls[StepThreadData] = ThreadDataImpl()
-	impls[StepHandOff] = handoffStep(snapshots, chats, args)
-	impls[StepDrop] = DropImpl(NewLegacyDropSource(), args.Drop)
+	impls[step.Threads] = thread.Impl(snapshots, chats, args.Threads)
+	impls[step.SplitViewDB] = chain.Of(split.Impl(), terminal.Impl(args.Terminals))
+	impls[step.ThreadData] = data.Impl()
+	impls[step.HandOff] = handoffStep(snapshots, chats, args)
+	impls[step.Drop] = drop.Impl(source.NewDrop(), args.Drop)
 	return impls
 }
 
@@ -68,16 +83,5 @@ func Implemented(
 	implemented bool,
 ) {
 	_, preOpen := PreOpenImpls()[number]
-	return preOpen || slices.Contains(importSteps(), number)
-}
-
-func recordLayout(
-	context.Context,
-	migrate.Env,
-	*migrate.Checkpoints,
-) (
-	migrate.Counts,
-	error,
-) {
-	return nil, nil
+	return preOpen || slices.Contains(catalog.ImportSteps(), number)
 }
