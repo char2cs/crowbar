@@ -49,14 +49,16 @@ func TestFilesGitVisible(t *testing.T) {
 			root := ignoringRepo(t, tt.files, tt.tracked)
 			got, err := walk.Files([]string{filepath.Join(root, tt.sub)}, walk.Suffix(".ts"))
 			requireNoError(t, err)
-			if rels := relative(t, root, got); !slices.Equal(rels, tt.want) {
-				t.Errorf("got %v want %v", rels, tt.want)
-			}
+			requireFiles(t, relative(t, root, got), tt.want)
 		})
 	}
 }
 
-func ignoringRepo(t *testing.T, files []string, tracked string) string {
+func ignoringRepo(
+	t *testing.T,
+	files []string,
+	tracked string,
+) string {
 	t.Helper()
 	root := writeTree(t, files)
 	requireNoError(t, os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.gen.ts\n"), 0o600))
@@ -67,9 +69,23 @@ func ignoringRepo(t *testing.T, files []string, tracked string) string {
 	return root
 }
 
-func requireNoError(t *testing.T, err error) {
+func requireNoError(
+	t *testing.T,
+	err error,
+) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func requireFiles(
+	t *testing.T,
+	got []string,
+	want []string,
+) {
+	t.Helper()
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v want %v", got, want)
 	}
 }
