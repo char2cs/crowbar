@@ -1,9 +1,9 @@
 package review_test
 
 import (
-	"testing"
-
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	"testing"
 )
 
 func TestViewedStartsEmptyNotNil(t *testing.T) {
@@ -62,4 +62,28 @@ func TestViewedMarksSurviveAConcurrentWriter(t *testing.T) {
 	marks, err := r.service.MarkViewed(ownerOne, []review.ViewedMark{{Path: "b.go", Signature: "3"}})
 	requireNoError(t, err)
 	requireEqual(t, marks, map[string]string{"a.go": "1", "other.go": "2", "b.go": "3"})
+}
+
+func TestViewedDispatchesByTheRequest(t *testing.T) {
+	r := newRig(t)
+	steps := []struct {
+		name   string
+		values string
+		want   string
+	}{
+		{"read empty", `{"workspace":"o1"}`, `{}`},
+		{"mark", `{"workspace":"o1","mark":[{"path":"a.ts","signature":"M||1|0"},{"path":"b.ts","signature":"A||2|0"}]}`, `{"a.ts":"M||1|0","b.ts":"A||2|0"}`},
+		{"read", `{"workspace":"o1"}`, `{"a.ts":"M||1|0","b.ts":"A||2|0"}`},
+		{"clear", `{"workspace":"o1","clear":["a.ts"]}`, `{"b.ts":"A||2|0"}`},
+		{"other owner", `{"workspace":"o2"}`, `{}`},
+	}
+	for _, step := range steps {
+		requireEqual(t, r.actValue(review.ActionViewed, step.values), step.want)
+	}
+}
+
+func TestViewedRefusesMarkAndClearTogether(t *testing.T) {
+	r := newRig(t)
+	_, err := r.act(review.ActionViewed, `{"workspace":"o1","mark":[{"path":"a","signature":"s"}],"clear":["b"]}`)
+	requireEqual(t, guest.AsError(err).Kind, guest.KindInvalid)
 }
