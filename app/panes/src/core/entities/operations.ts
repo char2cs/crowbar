@@ -6,6 +6,8 @@ import type { Operation } from '@/core/entities/operation'
 import type { OperationState } from '@/core/entities/operation-state'
 import type { OperationsState } from '@/core/entities/operations-state'
 
+type ServerOperations = EntityState['byKind']['operation']
+
 function namedIds(op: Operation): string[] {
   return [op.subject.id, ...op.items.map((item) => item.ref.id)]
 }
@@ -29,7 +31,7 @@ function serverWins(reply: Operation | undefined, held: Operation): boolean {
 
 function mergeServerOperations(
   local: Record<string, Operation>,
-  server: EntityState['byKind']['operation'],
+  server: ServerOperations,
 ): Record<string, Operation> {
   const winners = Object.entries(server).flatMap(([key, held]) => {
     const { id } = splitHostKey(key)
@@ -38,7 +40,7 @@ function mergeServerOperations(
   return { ...local, ...Object.fromEntries(winners) }
 }
 
-function hostsOf(server: EntityState['byKind']['operation']): Record<string, string> {
+function hostsOf(server: ServerOperations): Record<string, string> {
   return Object.fromEntries(
     Object.keys(server).map((key) => {
       const { hostId, id } = splitHostKey(key)
@@ -50,7 +52,7 @@ function hostsOf(server: EntityState['byKind']['operation']): Record<string, str
 function memoizedOperationsState(): () => OperationsState {
   let memo:
     | {
-        server: EntityState['byKind']['operation']
+        server: ServerOperations
         local: Record<string, Operation>
         view: OperationsState
       }

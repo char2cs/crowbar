@@ -6,7 +6,7 @@ import {
   streamOpened,
   watchScope,
 } from '@/core/stream/stream'
-import type { Frame } from '@/core/stream/frames'
+import type { Frame } from '@/core/stream/frame'
 import type { FeedDelta } from '@/features/agent/api/feed-delta'
 import type { FeedFrame } from '@/features/agent/api/feed-frame'
 import type { LedgerRow } from '@/features/agent/api/ledger-row'
