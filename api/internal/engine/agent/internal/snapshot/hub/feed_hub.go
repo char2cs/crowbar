@@ -126,11 +126,3 @@ func (h *feedHub) Live(
 		sub.offer(frame.Frame{Type: frame.Live, Live: &live}, h.capacity)
 	}
 }
-
-func (h *feedHub) Deleted(
-	threadID string,
-) {
-	for _, sub := range h.subs(threadID) {
-		sub.finish(frame.Deleted)
-	}
-}

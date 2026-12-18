@@ -89,7 +89,7 @@ func TestTelemetryRecord_AnEmptyReportIsNoReport(
 	err := f.Ingest.RecordTelemetry(t.Context(), f.Runner, f.Agent.Bundle(), []byte(`{}`), model.ChannelHooks)
 
 	require.NoError(t, err)
-	_, ok := f.Ingest.Telemetry(draftfix.TestChat)
+	_, ok := f.RecordedTelemetry.Get(draftfix.TestChat)
 	assert.False(t, ok)
 	assert.Empty(t, f.Frames.RecordedTelemetry)
 }
@@ -114,7 +114,7 @@ func TestTelemetryRecord_AReportIsHeldAndPushedOnlyToTheChatSurface(
 			err := f.Ingest.RecordTelemetry(t.Context(), f.Runner, f.Agent.Bundle(), []byte(`{}`), model.ChannelHooks)
 
 			require.NoError(t, err)
-			_, ok := f.Ingest.Telemetry(draftfix.TestChat)
+			_, ok := f.RecordedTelemetry.Get(draftfix.TestChat)
 			assert.True(t, ok)
 			assert.Len(t, f.Frames.RecordedTelemetry, tc.pushed)
 		})
@@ -152,7 +152,7 @@ func TestTelemetryRecord_ForgettingAChatsTelemetryDropsItAndItsFrame(
 
 	f.Ingest.ForgetTelemetry(t.Context(), draftfix.TestChat)
 
-	_, ok := f.Ingest.Telemetry(draftfix.TestChat)
+	_, ok := f.RecordedTelemetry.Get(draftfix.TestChat)
 	assert.False(t, ok)
 	assert.Equal(t, []string{draftfix.TestChat}, f.Frames.Gone)
 }

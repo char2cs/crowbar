@@ -22,13 +22,6 @@ type Threads interface {
 		state.Thread,
 		error,
 	)
-	GetMany(
-		ctx context.Context,
-		threadIDs []string,
-	) (
-		threads []state.Thread,
-		err error,
-	)
 }
 
 type threads struct {
@@ -79,27 +72,6 @@ func (t *threads) Get(
 		return state.Thread{}, err
 	}
 	return t.collect(ctx, threadID)
-}
-
-func (t *threads) GetMany(
-	ctx context.Context,
-	threadIDs []string,
-) (
-	threads []state.Thread,
-	err error,
-) {
-	threads = make([]state.Thread, 0, len(threadIDs))
-	for _, id := range threadIDs {
-		view, getErr := t.Get(ctx, id)
-		if notfound.Is(getErr) {
-			continue
-		}
-		if getErr != nil {
-			return nil, getErr
-		}
-		threads = append(threads, view)
-	}
-	return threads, nil
 }
 
 func (t *threads) collect(

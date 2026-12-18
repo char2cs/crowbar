@@ -21,5 +21,4 @@ type Deps struct {
 	Prefixes    port.InjectedPrefixes
 	Turns       port.RunnerTurns
 	Surface     port.RunnerSurface
-	Screens     port.ProviderScreens
 }

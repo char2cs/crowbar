@@ -16,7 +16,4 @@ type Streaming interface {
 		<-chan frame.Frame,
 		error,
 	)
-	Gone(
-		threadID string,
-	)
 }

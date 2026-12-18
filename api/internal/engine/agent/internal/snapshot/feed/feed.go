@@ -91,12 +91,6 @@ func (f *feed) Announce(
 	f.pushing.Live(announcement.Thread.Record.ID, announcement.Thread)
 }
 
-func (f *feed) Gone(
-	threadID string,
-) {
-	f.opening.Deleted(threadID)
-}
-
 func (f *feed) known(
 	ctx context.Context,
 	op string,

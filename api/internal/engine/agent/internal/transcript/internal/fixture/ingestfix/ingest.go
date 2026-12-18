@@ -508,40 +508,6 @@ func (s *surfaceSpy) TelemetryOnChatSurface(
 	return s.OnSurface
 }
 
-type FakeScreens struct {
-	Notice model.TerminalNotice
-	Prompt model.TerminalPrompt
-	Known  bool
-}
-
-func (f FakeScreens) Screens(
-	context.Context,
-	string,
-) (
-	port.TerminalScreens,
-	bool,
-) {
-	return f, f.Known
-}
-
-func (f FakeScreens) MatchTerminalPrompt(
-	screen string,
-) (
-	model.TerminalPrompt,
-	bool,
-) {
-	return f.Prompt, screen == f.Prompt.Needle
-}
-
-func (f FakeScreens) MatchTerminalNotice(
-	screen string,
-) (
-	model.TerminalNotice,
-	bool,
-) {
-	return f.Notice, screen == f.Notice.Needle
-}
-
 type IngestFixture struct {
 	Ingest            Ingested
 	Ledger            *chatLedger
@@ -558,7 +524,6 @@ type IngestFixture struct {
 	Threads           FakeThreads
 	Refs              FakeRefs
 	Prefixes          InjectedPrefixes
-	Screens           FakeScreens
 	Dirs              FakeDirs
 }
 
@@ -591,13 +556,13 @@ func NewIngestFixture(
 }
 
 func (f *IngestFixture) Build() {
-	turns, exiting, watching, committing, probing := ingest.NewIngest(ingest.Deps{
+	turns, exiting, watching, committing := ingest.NewIngest(ingest.Deps{
 		Threads: f.Threads, Dirs: f.Dirs, Ledger: f.Ledger, DeadLetters: f.Ledger,
 		Payloads: payload.NewPayloads(f.Blobs), Naming: f.Naming, Telemetry: f.RecordedTelemetry,
 		Answers: f.Answers, Titles: f.Titles, Frames: f.Frames, Sigils: plainSigils{}, Refs: f.Refs,
-		Prefixes: f.Prefixes, Turns: f.Turns, Surface: f.Surface, Screens: f.Screens,
+		Prefixes: f.Prefixes, Turns: f.Turns, Surface: f.Surface,
 	})
-	f.Ingest = Ingested{IngestTurns: turns, Exiting: exiting, Watching: watching, Committing: committing, Probing: probing}
+	f.Ingest = Ingested{IngestTurns: turns, Exiting: exiting, Watching: watching, Committing: committing}
 }
 
 type Ingested struct {
@@ -605,7 +570,6 @@ type Ingested struct {
 	ingestrole.Exiting
 	ingestrole.Watching
 	ingestrole.Committing
-	ingestrole.Probing
 }
 
 func (f *IngestFixture) Dispatch(

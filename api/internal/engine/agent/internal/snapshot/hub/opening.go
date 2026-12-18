@@ -15,7 +15,4 @@ type Opening interface {
 	) (
 		out <-chan frame.Frame,
 	)
-	Deleted(
-		threadID string,
-	)
 }

@@ -24,7 +24,6 @@ func NewIngest(
 	ingestrole.Exiting,
 	ingestrole.Watching,
 	ingestrole.Committing,
-	ingestrole.Probing,
 ) {
 	observing, retiring := draft.NewRowDrafts()
 	holding, releasing := held.NewHeld()
@@ -36,7 +35,7 @@ func NewIngest(
 		holding:   holding,
 		releasing: releasing,
 	}
-	return impl, impl, impl, impl, impl
+	return impl, impl, impl, impl
 }
 
 func (r *ingest) ForgetChat(

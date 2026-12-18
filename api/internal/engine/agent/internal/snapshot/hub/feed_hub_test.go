@@ -24,21 +24,6 @@ func TestFeedLiveDeltasReachOnlyTheirThread(t *testing.T) {
 	assert.Equal(t, frame.Frame{Type: frame.Delta, Delta: &live}, feedfix.Take(t, out, 1)[0])
 }
 
-func TestFeedGoneEndsFeedsAfterWhatWasQueued(t *testing.T) {
-	feed, _, _ := feedfix.NewFeed(nil)
-	out, err := feed.Subscribe(t.Context(), "t1", 0, 0)
-	require.NoError(t, err)
-	feedfix.Take(t, out, 1)
-
-	feed.Appended("t1", feedfix.SeqRows(1, 1))
-	feed.Gone("t1")
-	feed.Appended("t1", feedfix.SeqRows(2, 2))
-
-	frames := feedfix.Drain(out)
-	assert.Equal(t, []int64{1}, feedfix.SeqsOf(frames))
-	assert.Equal(t, frame.Frame{Type: frame.Deleted}, frames[len(frames)-1])
-}
-
 func TestFeedEveryFeedOfAThreadReceivesTheRows(t *testing.T) {
 	feed, _, _ := feedfix.NewFeed(nil)
 	first, err := feed.Subscribe(t.Context(), "t1", 0, 0)

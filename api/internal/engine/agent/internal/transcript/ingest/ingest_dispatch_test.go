@@ -208,43 +208,6 @@ func TestIngestDispatch_ATooLargeToolPayloadKeepsAShortCaptionAndAWholeBlob(
 	assert.Equal(t, f.Naming.Opened, f.Naming.Released)
 }
 
-func TestTerminalMatch_AScreenIsMatchedAgainstItsProvidersDescriptor(
-	t *testing.T,
-) {
-	f := ingestfix.NewIngestFixture(t)
-	f.Screens = ingestfix.FakeScreens{
-		Known:  true,
-		Notice: model.TerminalNotice{Kind: model.TerminalNoticeUsageLimit, Needle: "limit hit"},
-		Prompt: model.TerminalPrompt{Kind: "workspace_trust", Needle: "trust this folder"},
-	}
-	f.Build()
-
-	notice, ok := f.Ingest.MatchTerminalNotice(t.Context(), ingestfix.TestProvider, "limit hit")
-	require.True(t, ok)
-	assert.Equal(t, model.TerminalNoticeUsageLimit, notice.Kind)
-	_, ok = f.Ingest.MatchTerminalNotice(t.Context(), ingestfix.TestProvider, "something else")
-	assert.False(t, ok)
-
-	prompt, ok := f.Ingest.MatchTerminalPrompt(t.Context(), ingestfix.TestProvider, "trust this folder")
-	require.True(t, ok)
-	assert.Equal(t, "workspace_trust", prompt.Kind)
-	_, ok = f.Ingest.MatchTerminalPrompt(t.Context(), ingestfix.TestProvider, "something else")
-	assert.False(t, ok)
-}
-
-func TestTerminalMatch_AProviderNoDescriptorKnowsMatchesNothing(
-	t *testing.T,
-) {
-	f := ingestfix.NewIngestFixture(t)
-	f.Screens = ingestfix.FakeScreens{Known: false, Notice: model.TerminalNotice{Needle: "x"}, Prompt: model.TerminalPrompt{Needle: "x"}}
-	f.Build()
-
-	_, ok := f.Ingest.MatchTerminalNotice(t.Context(), "no-such-provider", "x")
-	assert.False(t, ok)
-	_, ok = f.Ingest.MatchTerminalPrompt(t.Context(), "no-such-provider", "x")
-	assert.False(t, ok)
-}
-
 func usageLimitNotice() model.TerminalNotice {
 	return model.TerminalNotice{Kind: model.TerminalNoticeUsageLimit, Text: "You've hit your usage limit", EndsTurn: true}
 }

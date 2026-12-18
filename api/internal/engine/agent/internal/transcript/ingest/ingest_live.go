@@ -101,12 +101,3 @@ func (r *ingest) ForgetTelemetry(
 	r.deps.Telemetry.Forget(ctx, chatID)
 	r.deps.Frames.TelemetryGone(chatID)
 }
-
-func (r *ingest) Telemetry(
-	chatID string,
-) (
-	model.Telemetry,
-	bool,
-) {
-	return r.deps.Telemetry.Get(chatID)
-}

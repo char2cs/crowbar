@@ -18,7 +18,7 @@ func newIngestStages(
 	root *stages,
 	presence threadLookup,
 ) ingestStages {
-	turns, exiting, watching, committing, _ := ingest.NewIngest(ingest.Deps{
+	turns, exiting, watching, committing := ingest.NewIngest(ingest.Deps{
 		Threads:     presence,
 		Dirs:        presence,
 		Ledger:      ports.Ledger,
@@ -34,7 +34,6 @@ func newIngestStages(
 		Prefixes:    root.promptBasics.injections,
 		Turns:       runnerTurns{root: root},
 		Surface:     runnerSurface{surfaces: root.live.surfaces, telemetry: root.capabilities.telemetry},
-		Screens:     providerScreens{descriptors: root.lookup},
 	})
 	return ingestStages{
 		exiting:    exiting,

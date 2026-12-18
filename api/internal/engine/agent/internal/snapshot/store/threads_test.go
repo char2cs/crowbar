@@ -279,25 +279,6 @@ func TestThreadsGetReadsEachSourceOnce(t *testing.T) {
 	assert.Equal(t, 1, o.records.gets)
 }
 
-func TestThreadsGetManySkipsUnknownThreadsAndKeepsOrder(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"}, thread.Record{ID: "t2"})
-
-	got, err := o.threads.GetMany(t.Context(), []string{"t2", "nope", "t1"})
-
-	require.NoError(t, err)
-	require.Len(t, got, 2)
-	assert.Equal(t, []string{"t2", "t1"}, []string{got[0].Record.ID, got[1].Record.ID})
-}
-
-func TestThreadsGetManyFailsOnAStoreError(t *testing.T) {
-	o := newOwner(thread.Record{ID: "t1"})
-	o.records.Err = errors.New("disk gone")
-
-	_, err := o.threads.GetMany(t.Context(), []string{"t1"})
-
-	require.ErrorIs(t, err, o.records.Err)
-}
-
 func TestThreadsGetDeletedThreadIsNotFound(t *testing.T) {
 	o := newOwner(thread.Record{ID: "t1"})
 	o.changes.Changed(t.Context(), state.ThreadChange{ThreadID: "t1", Forgotten: true})
@@ -315,16 +296,17 @@ func TestThreadsGetUnreadableLedgerLeavesOnlyItsThreadWithoutFacts(t *testing.T)
 	o.views.states["t1"] = threadfix.BoundTo(t, [2]string{"p1", "S1"})
 
 	for range 2 {
-		got, err := o.threads.GetMany(t.Context(), []string{"t1", "t2"})
+		first, err := o.threads.Get(t.Context(), "t1")
 		require.NoError(t, err)
-		require.Len(t, got, 2)
-		session, ok := got[0].Conversation()
+		session, ok := first.Conversation()
 		require.True(t, ok)
 		assert.Equal(t, "S1", session.SessionID)
-		assert.Equal(t, state.LedgerFacts{}, got[1].Ledger)
+		second, err := o.threads.Get(t.Context(), "t2")
+		require.NoError(t, err)
+		assert.Equal(t, state.LedgerFacts{}, second.Ledger)
 	}
 	assert.Equal(t, 1, o.views.reads["t2"])
 
-	_, err := o.threads.GetMany(t.Context(), []string{"t1", "t3"})
+	_, err := o.threads.Get(t.Context(), "t3")
 	require.Error(t, err)
 }

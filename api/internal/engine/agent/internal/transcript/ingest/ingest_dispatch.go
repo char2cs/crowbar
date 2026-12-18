@@ -203,36 +203,6 @@ func (r *ingest) Mark(
 	return nil
 }
 
-func (r *ingest) MatchTerminalNotice(
-	ctx context.Context,
-	providerID string,
-	screen string,
-) (
-	model.TerminalNotice,
-	bool,
-) {
-	screens, ok := r.deps.Screens.Screens(ctx, providerID)
-	if !ok {
-		return model.TerminalNotice{}, false
-	}
-	return screens.MatchTerminalNotice(screen)
-}
-
-func (r *ingest) MatchTerminalPrompt(
-	ctx context.Context,
-	providerID string,
-	screen string,
-) (
-	model.TerminalPrompt,
-	bool,
-) {
-	screens, ok := r.deps.Screens.Screens(ctx, providerID)
-	if !ok {
-		return model.TerminalPrompt{}, false
-	}
-	return screens.MatchTerminalPrompt(screen)
-}
-
 func (r *ingest) FailTurnOnNotice(
 	ctx context.Context,
 	runner model.Runner,
