@@ -1,4 +1,4 @@
-package worktree
+package checkout
 
 type Parent struct {
 	Branch   string

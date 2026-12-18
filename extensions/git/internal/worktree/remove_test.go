@@ -6,6 +6,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
 )
 
 const (
@@ -17,13 +20,13 @@ const (
 type removeCase struct {
 	name         string
 	remove       func(s *worktree.Service)
-	reply        worktree.Result
+	reply        port.Result
 	wantCommands []string
 	wantWarning  string
 }
 
 func (c removeCase) run(t *testing.T) {
-	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return c.reply
 	}}
 	log := &recorder{}
@@ -109,18 +112,18 @@ func TestPruneDropsWorktreesWhoseDirectoryIsGone(t *testing.T) {
 }
 
 func TestPruneReportsGitFailure(t *testing.T) {
-	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return failReply(128, "fatal: no repo")
 	}}
 	err := worktree.New(runner, &recorder{}, noRoots).Prune("/repo")
-	requireKind[*worktree.GitError](t, err)
+	requireKind[*fault.GitError](t, err)
 }
 
 type holderCase struct {
 	name   string
 	branch string
 	setup  func(r *rig) (path string)
-	want   worktree.HolderKind
+	want   checkout.HolderKind
 }
 
 func (c holderCase) run(t *testing.T) {
@@ -128,33 +131,33 @@ func (c holderCase) run(t *testing.T) {
 	path := c.setup(r)
 	holder, err := r.service.ResolveHolder(r.repo.Dir(), c.branch)
 	requireNoError(t, err)
-	requireEqual(t, holder, worktree.Holder{Kind: c.want, Path: path})
+	requireEqual(t, holder, checkout.Holder{Kind: c.want, Path: path})
 }
 
 func TestResolveHolder(t *testing.T) {
 	cases := []holderCase{
-		{name: "nobody holds it", branch: "free", setup: func(*rig) string { return "" }, want: worktree.Free},
-		{name: "the main checkout holds it", branch: mainBranch, setup: func(r *rig) string { return r.repo.Dir() }, want: worktree.HeldByHome},
+		{name: "nobody holds it", branch: "free", setup: func(*rig) string { return "" }, want: checkout.Free},
+		{name: "the main checkout holds it", branch: mainBranch, setup: func(r *rig) string { return r.repo.Dir() }, want: checkout.HeldByHome},
 		{name: "a worktree under a managed root", branch: featBranch, setup: func(r *rig) string {
 			r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("wt"))
 			return r.path("wt")
-		}, want: worktree.HeldByManaged},
+		}, want: checkout.HeldByManaged},
 		{name: "a checkout outside every root", branch: featBranch, setup: func(r *rig) string {
 			outside := filepath.Join(t.TempDir(), "outside")
 			r.git("worktree", "add", "--quiet", "-b", featBranch, outside)
 			return outside
-		}, want: worktree.HeldByExternal},
+		}, want: checkout.HeldByExternal},
 		{name: "a sibling of a root is not under it", branch: featBranch, setup: func(r *rig) string {
 			sibling := r.root + "-sibling"
 			t.Cleanup(func() { _ = os.RemoveAll(sibling) })
 			r.git("worktree", "add", "--quiet", "-b", featBranch, sibling)
 			return sibling
-		}, want: worktree.HeldByExternal},
+		}, want: checkout.HeldByExternal},
 		{name: "a gone worktree is pruned first", branch: featBranch, setup: func(r *rig) string {
 			r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("gone"))
 			requireNoError(t, os.RemoveAll(r.path("gone")))
 			return ""
-		}, want: worktree.Free},
+		}, want: checkout.Free},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -162,19 +165,19 @@ func TestResolveHolder(t *testing.T) {
 }
 
 func TestResolveHolderReportsAFailingListing(t *testing.T) {
-	runner := &scriptedRunner{reply: func(req worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		if req.Args[1] == "list" {
 			return failReply(128, "fatal: broken")
 		}
 		return okReply("")
 	}}
 	_, err := worktree.New(runner, &recorder{}, noRoots).ResolveHolder("/repo", "x")
-	requireKind[*worktree.GitError](t, err)
+	requireKind[*fault.GitError](t, err)
 }
 
 func TestResolveHolderKeepsGoingWhenThePruneFails(t *testing.T) {
 	log := &recorder{}
-	runner := &scriptedRunner{reply: func(req worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		if req.Args[1] == "prune" {
 			return failReply(128, "fatal: no prune")
 		}
@@ -182,7 +185,7 @@ func TestResolveHolderKeepsGoingWhenThePruneFails(t *testing.T) {
 	}}
 	holder, err := worktree.New(runner, log, noRoots).ResolveHolder("/repo", "x")
 	requireNoError(t, err)
-	requireEqual(t, holder.Kind, worktree.Free)
+	requireEqual(t, holder.Kind, checkout.Free)
 	requireEqual(t, log.mentions("prune dead worktree registrations"), true)
 }
 
@@ -197,13 +200,13 @@ func (r *rig) advanceOrigin(message string) {
 func TestParentStartOnALocalOnlyBranchIsTheBranch(t *testing.T) {
 	r := newRig(t)
 	r.git("branch", "dev")
-	requireEqual(t, r.service.ParentStart(r.repo.Dir(), worktree.Parent{Branch: "dev"}), "dev")
+	requireEqual(t, r.service.ParentStart(r.repo.Dir(), checkout.Parent{Branch: "dev"}), "dev")
 }
 
 func TestParentStartOnAnOriginBranchIsTheFreshOriginTip(t *testing.T) {
 	r := newRigWithOrigin(t)
 	r.advanceOrigin("moved on")
-	got := r.service.ParentStart(r.repo.Dir(), worktree.Parent{Branch: mainBranch})
+	got := r.service.ParentStart(r.repo.Dir(), checkout.Parent{Branch: mainBranch})
 	requireEqual(t, got, r.git("rev-parse", "origin/main"))
 	requireEqual(t, got == r.git("rev-parse", mainBranch), false)
 }
@@ -212,14 +215,14 @@ func TestParentStartOfADetachedParentIsItsHead(t *testing.T) {
 	r := newRig(t)
 	requireEqual(
 		t,
-		r.service.ParentStart(r.repo.Dir(), worktree.Parent{Worktree: r.repo.Dir()}),
+		r.service.ParentStart(r.repo.Dir(), checkout.Parent{Worktree: r.repo.Dir()}),
 		r.git("rev-parse", "HEAD"),
 	)
 }
 
 func TestParentStartWithNothingToStartFromIsEmpty(t *testing.T) {
 	r := newRig(t)
-	requireEqual(t, r.service.ParentStart(r.repo.Dir(), worktree.Parent{}), "")
+	requireEqual(t, r.service.ParentStart(r.repo.Dir(), checkout.Parent{}), "")
 }
 
 type startFallbackCase struct {
@@ -229,14 +232,14 @@ type startFallbackCase struct {
 }
 
 func (c startFallbackCase) run(t *testing.T) {
-	runner := &scriptedRunner{reply: func(req worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		if req.Args[0] == c.failing {
 			return failReply(128, "fatal: boom")
 		}
 		return okReply("origin-tip\n")
 	}}
 	log := &recorder{}
-	got := worktree.New(runner, log, noRoots).ParentStart("/repo", worktree.Parent{Branch: "dev"})
+	got := worktree.New(runner, log, noRoots).ParentStart("/repo", checkout.Parent{Branch: "dev"})
 	requireEqual(t, got, "dev")
 	requireEqual(t, log.mentions(c.wantWarn), true)
 }
@@ -252,18 +255,18 @@ func TestParentStartFallsBackToTheLocalBranch(t *testing.T) {
 }
 
 func TestParentStartFetchesTheParentBeforeResolvingIt(t *testing.T) {
-	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return okReply("origin-tip\n")
 	}}
-	got := worktree.New(runner, &recorder{}, noRoots).ParentStart("/repo", worktree.Parent{Branch: "dev"})
+	got := worktree.New(runner, &recorder{}, noRoots).ParentStart("/repo", checkout.Parent{Branch: "dev"})
 	requireEqual(t, got, "origin-tip")
 	requireEqual(t, runner.subcommands(), []string{
 		"ls-remote --heads origin dev",
 		"fetch origin dev",
 		"rev-parse --verify --quiet origin/dev",
 	})
-	requireEqual(t, runner.requests[0].Timeout, worktree.TimeoutRemoteCheck)
-	requireEqual(t, runner.requests[1].Timeout, worktree.TimeoutFetch)
+	requireEqual(t, runner.requests[0].Timeout, port.TimeoutRemoteCheck)
+	requireEqual(t, runner.requests[1].Timeout, port.TimeoutFetch)
 }
 
 func TestDetachThenSwitchBack(t *testing.T) {

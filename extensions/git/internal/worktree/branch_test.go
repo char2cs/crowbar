@@ -4,6 +4,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
 )
 
 func (r *rig) hasLocal(branch string) bool {
@@ -82,14 +85,14 @@ func TestRemoteBranchCheckWithoutAnOriginIsFalse(t *testing.T) {
 }
 
 func TestBranchExistsPropagatesGitFailures(t *testing.T) {
-	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return failReply(128, "fatal: broken")
 	}}
 	service := worktree.New(runner, &recorder{}, noRoots)
 	_, localErr := service.HasLocalBranch("/repo", "x")
 	_, onRemoteErr := service.OnRemote("/repo", "x")
-	requireKind[*worktree.GitError](t, localErr)
-	requireKind[*worktree.GitError](t, onRemoteErr)
+	requireKind[*fault.GitError](t, localErr)
+	requireKind[*fault.GitError](t, onRemoteErr)
 }
 
 const porcelain = `worktree /repo
@@ -112,13 +115,13 @@ prunable
 
 type listCase struct {
 	name   string
-	reply  worktree.Result
-	want   []worktree.Entry
+	reply  port.Result
+	want   []checkout.Entry
 	wantIs string
 }
 
 func (c listCase) run(t *testing.T) {
-	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return c.reply
 	}}
 	service := worktree.New(runner, &recorder{}, noRoots)
@@ -137,7 +140,7 @@ func TestList(t *testing.T) {
 		{
 			name:  "parses branch, detached and prunable entries",
 			reply: okReply(porcelain),
-			want: []worktree.Entry{
+			want: []checkout.Entry{
 				{Path: "/repo", Head: "aaa111", Branch: "main"},
 				{Path: "/wt/one", Head: "bbb222", Branch: "feat/one"},
 				{Path: "/wt/gone", Head: "ccc333", Prunable: true},
@@ -175,16 +178,16 @@ local-only
 type remoteBranchesCase struct {
 	name      string
 	fetchFail bool
-	listing   worktree.Result
+	listing   port.Result
 	protected []string
 	imported  []string
-	want      []worktree.RemoteBranch
+	want      []checkout.RemoteBranch
 	wantError string
 	wantWarn  bool
 }
 
 func (c remoteBranchesCase) run(t *testing.T) {
-	runner := &scriptedRunner{reply: func(req worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
 		if req.Args[0] == "fetch" && c.fetchFail {
 			return failReply(128, "fatal: unreachable")
 		}
@@ -200,7 +203,7 @@ func (c remoteBranchesCase) run(t *testing.T) {
 		"fetch --prune origin",
 		"branch -r --format=%(refname:short)",
 	})
-	requireEqual(t, runner.requests[0].Timeout, worktree.TimeoutFetchPrune)
+	requireEqual(t, runner.requests[0].Timeout, port.TimeoutFetchPrune)
 	if c.wantError != "" {
 		requireErrorContains(t, err, c.wantError)
 		return
@@ -214,7 +217,7 @@ func TestRemoteBranches(t *testing.T) {
 		{
 			name:    "names lose origin/, duplicates and the alias go",
 			listing: okReply(remoteListing),
-			want: []worktree.RemoteBranch{
+			want: []checkout.RemoteBranch{
 				{Name: "main"}, {Name: "feat/a"}, {Name: "release"}, {Name: "feat/b"},
 			},
 		},
@@ -223,7 +226,7 @@ func TestRemoteBranches(t *testing.T) {
 			listing:   okReply(remoteListing),
 			protected: []string{"release", "main"},
 			imported:  []string{"feat/a", "main"},
-			want: []worktree.RemoteBranch{
+			want: []checkout.RemoteBranch{
 				{Name: "main", Protected: true, Imported: true},
 				{Name: "release", Protected: true},
 				{Name: "feat/a", Imported: true},
@@ -234,7 +237,7 @@ func TestRemoteBranches(t *testing.T) {
 			name:      "the cached refs are listed when the fetch fails",
 			fetchFail: true,
 			listing:   okReply("origin/main\n"),
-			want:      []worktree.RemoteBranch{{Name: "main"}},
+			want:      []checkout.RemoteBranch{{Name: "main"}},
 			wantWarn:  true,
 		},
 		{
@@ -257,7 +260,7 @@ func TestRemoteBranchesOfARealOrigin(t *testing.T) {
 	r.pushBranch(featBranch, "remote work")
 	got, err := r.service.RemoteBranches(r.repo.Dir(), []string{featBranch}, nil)
 	requireNoError(t, err)
-	requireEqual(t, got, []worktree.RemoteBranch{
+	requireEqual(t, got, []checkout.RemoteBranch{
 		{Name: featBranch, Protected: true},
 		{Name: mainBranch},
 	})

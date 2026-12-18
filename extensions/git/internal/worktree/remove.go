@@ -1,6 +1,10 @@
 package worktree
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
+)
 
 const forceFlag = "--force"
 
@@ -41,19 +45,19 @@ func (s *Service) ResolveHolder(
 	repo string,
 	branch string,
 ) (
-	holder Holder,
+	holder checkout.Holder,
 	err error,
 ) {
 	s.warn("prune dead worktree registrations", s.Prune(repo))
 	entries, err := s.List(repo)
 	if err != nil {
-		return Holder{}, err
+		return checkout.Holder{}, err
 	}
-	index := slices.IndexFunc(entries, func(entry Entry) bool {
+	index := slices.IndexFunc(entries, func(entry checkout.Entry) bool {
 		return entry.Branch == branch
 	})
 	if index < 0 {
-		return Holder{Kind: Free}, nil
+		return checkout.Holder{Kind: checkout.Free}, nil
 	}
 	return s.holderAt(repo, entries[index].Path), nil
 }
@@ -61,21 +65,21 @@ func (s *Service) ResolveHolder(
 func (s *Service) holderAt(
 	repo string,
 	path string,
-) Holder {
+) checkout.Holder {
 	if samePath(path, repo) {
-		return Holder{Kind: HeldByHome, Path: path}
+		return checkout.Holder{Kind: checkout.HeldByHome, Path: path}
 	}
 	if s.owns(path) {
-		return Holder{Kind: HeldByManaged, Path: path}
+		return checkout.Holder{Kind: checkout.HeldByManaged, Path: path}
 	}
-	return Holder{Kind: HeldByExternal, Path: path}
+	return checkout.Holder{Kind: checkout.HeldByExternal, Path: path}
 }
 
 const headRev = "HEAD"
 
 func (s *Service) ParentStart(
 	repo string,
-	parent Parent,
+	parent checkout.Parent,
 ) string {
 	if parent.Branch == "" {
 		return s.detachedHead(parent.Worktree)

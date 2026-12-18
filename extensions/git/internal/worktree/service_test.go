@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
 )
 
 const (
@@ -21,32 +22,32 @@ type processRunner struct {
 	exec *fake.Exec
 }
 
-func (r processRunner) Run(req worktree.Request) (
-	result worktree.Result,
+func (r processRunner) Run(req port.Request) (
+	result port.Result,
 	err error,
 ) {
 	child, err := r.exec.Run(fake.Command{Template: gitTemplate, Args: req.Args, Cwd: req.Cwd})
 	if err != nil {
-		return worktree.Result{}, err
+		return port.Result{}, err
 	}
 	stdout, stderr := child.Output()
 	exit, err := child.Wait()
-	return worktree.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
+	return port.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
 }
 
 type scriptedRunner struct {
-	reply    func(req worktree.Request) worktree.Result
+	reply    func(req port.Request) port.Result
 	failure  error
-	requests []worktree.Request
+	requests []port.Request
 }
 
-func (r *scriptedRunner) Run(req worktree.Request) (
-	result worktree.Result,
+func (r *scriptedRunner) Run(req port.Request) (
+	result port.Result,
 	err error,
 ) {
 	r.requests = append(r.requests, req)
 	if r.failure != nil {
-		return worktree.Result{}, r.failure
+		return port.Result{}, r.failure
 	}
 	return r.reply(req), nil
 }
@@ -199,15 +200,15 @@ func requireErrorContains(
 	}
 }
 
-func okReply(stdout string) worktree.Result {
-	return worktree.Result{Stdout: stdout}
+func okReply(stdout string) port.Result {
+	return port.Result{Stdout: stdout}
 }
 
 func failReply(
 	exit int,
 	stderr string,
-) worktree.Result {
-	return worktree.Result{Stderr: stderr, ExitCode: exit}
+) port.Result {
+	return port.Result{Stderr: stderr, ExitCode: exit}
 }
 
 func TestRunnerFailureIsWrappedWithTheOperation(t *testing.T) {
@@ -254,7 +255,7 @@ type rootsCase struct {
 }
 
 func (c rootsCase) run(t *testing.T) {
-	runner := &scriptedRunner{reply: func(worktree.Request) worktree.Result {
+	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return okReply("")
 	}}
 	worktree.New(runner, &recorder{}, rootsOf(c.roots...)).Remove("/repo", c.path)
@@ -282,7 +283,7 @@ func noRoots() []string {
 	return nil
 }
 
-func rootsOf(roots ...string) worktree.Roots {
+func rootsOf(roots ...string) port.Roots {
 	return func() []string {
 		return roots
 	}

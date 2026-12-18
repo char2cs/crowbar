@@ -1,4 +1,4 @@
-package worktree
+package checkout
 
 type Entry struct {
 	Path     string

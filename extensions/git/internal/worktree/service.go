@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
 )
 
 const (
@@ -15,15 +18,15 @@ const (
 )
 
 type Service struct {
-	runner Runner
-	logger Logger
-	roots  Roots
+	runner port.Runner
+	logger port.Logger
+	roots  port.Roots
 }
 
 func New(
-	runner Runner,
-	logger Logger,
-	roots Roots,
+	runner port.Runner,
+	logger port.Logger,
+	roots port.Roots,
 ) *Service {
 	return &Service{runner: runner, logger: logger, roots: roots}
 }
@@ -34,12 +37,12 @@ func (s *Service) run(
 	timeout time.Duration,
 	args ...string,
 ) (
-	result Result,
+	result port.Result,
 	err error,
 ) {
-	result, err = s.runner.Run(Request{Cwd: cwd, Args: args, Timeout: timeout})
+	result, err = s.runner.Run(port.Request{Cwd: cwd, Args: args, Timeout: timeout})
 	if err != nil {
-		return Result{}, fmt.Errorf("worktree: %s: %w", op, err)
+		return port.Result{}, fmt.Errorf("worktree: %s: %w", op, err)
 	}
 	return result, nil
 }
@@ -50,14 +53,14 @@ func (s *Service) require(
 	timeout time.Duration,
 	args ...string,
 ) (
-	result Result,
+	result port.Result,
 	err error,
 ) {
 	result, err = s.run(op, cwd, timeout, args...)
 	if err != nil {
-		return Result{}, err
+		return port.Result{}, err
 	}
-	return result, requireSuccess(op, result)
+	return result, fault.RequireSuccess(op, result)
 }
 
 func (s *Service) warn(
@@ -84,9 +87,9 @@ func (s *Service) revParse(
 		return "", err
 	}
 	if result.ExitCode == missingRevExitCode && strings.TrimSpace(result.Stdout) == "" {
-		return "", &BranchNotFoundError{Ref: rev}
+		return "", &fault.BranchNotFoundError{Ref: rev}
 	}
-	if err = requireSuccess("rev-parse", result); err != nil {
+	if err = fault.RequireSuccess("rev-parse", result); err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(result.Stdout), nil

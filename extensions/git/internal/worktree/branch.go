@@ -3,6 +3,10 @@ package worktree
 import (
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
 )
 
 const refMissingExitCode = 1
@@ -31,7 +35,7 @@ func (s *Service) HasRemoteBranch(
 	repo string,
 	branch string,
 ) bool {
-	result, err := s.require("remote branch exists", repo, TimeoutRemoteCheck, "ls-remote", "--heads", "origin", branch)
+	result, err := s.require("remote branch exists", repo, port.TimeoutRemoteCheck, "ls-remote", "--heads", "origin", branch)
 	return err == nil && strings.TrimSpace(result.Stdout) != ""
 }
 
@@ -64,7 +68,7 @@ func (s *Service) refExists(
 	if result.ExitCode == refMissingExitCode {
 		return false, nil
 	}
-	return result.ExitCode == 0, requireSuccess(op, result)
+	return result.ExitCode == 0, fault.RequireSuccess(op, result)
 }
 
 const (
@@ -75,7 +79,7 @@ const (
 )
 
 func (s *Service) List(repo string) (
-	entries []Entry,
+	entries []checkout.Entry,
 	err error,
 ) {
 	result, err := s.require("worktree list", repo, 0, "worktree", "list", "--porcelain")
@@ -85,8 +89,8 @@ func (s *Service) List(repo string) (
 	return parseList(result.Stdout), nil
 }
 
-func parseList(output string) (entries []Entry) {
-	var current Entry
+func parseList(output string) (entries []checkout.Entry) {
+	var current checkout.Entry
 	for line := range strings.SplitSeq(strings.TrimSpace(output), "\n") {
 		line = strings.TrimSpace(line)
 		if line != "" {
@@ -94,15 +98,15 @@ func parseList(output string) (entries []Entry) {
 			continue
 		}
 		entries = appendEntry(entries, current)
-		current = Entry{}
+		current = checkout.Entry{}
 	}
 	return appendEntry(entries, current)
 }
 
 func appendEntry(
-	entries []Entry,
-	entry Entry,
-) []Entry {
+	entries []checkout.Entry,
+	entry checkout.Entry,
+) []checkout.Entry {
 	if entry.Path == "" {
 		return entries
 	}
@@ -110,9 +114,9 @@ func appendEntry(
 }
 
 func applyLine(
-	entry Entry,
+	entry checkout.Entry,
 	line string,
-) Entry {
+) checkout.Entry {
 	if path, found := strings.CutPrefix(line, worktreeLinePrefix); found {
 		entry.Path = path
 		return entry
@@ -136,17 +140,17 @@ func (s *Service) RemoteBranches(
 	protected []string,
 	imported []string,
 ) (
-	branches []RemoteBranch,
+	branches []checkout.RemoteBranch,
 	err error,
 ) {
-	_, fetchErr := s.require("fetch prune", repo, TimeoutFetchPrune, "fetch", "--prune", "origin")
+	_, fetchErr := s.require("fetch prune", repo, port.TimeoutFetchPrune, "fetch", "--prune", "origin")
 	s.warn("could not refresh origin; listing cached remote-tracking refs", fetchErr)
 	result, err := s.require("list remote branches", repo, 0, "branch", "-r", "--format=%(refname:short)")
 	if err != nil {
 		return nil, err
 	}
 	for _, name := range originNames(result.Stdout) {
-		branches = append(branches, RemoteBranch{
+		branches = append(branches, checkout.RemoteBranch{
 			Name:      name,
 			Protected: slices.Contains(protected, name),
 			Imported:  slices.Contains(imported, name),
@@ -168,8 +172,8 @@ func originNames(output string) (names []string) {
 }
 
 func protectedFirst(
-	first RemoteBranch,
-	second RemoteBranch,
+	first checkout.RemoteBranch,
+	second checkout.RemoteBranch,
 ) int {
 	switch {
 	case first.Protected == second.Protected:

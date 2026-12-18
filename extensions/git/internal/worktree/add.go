@@ -4,6 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
 )
 
 func (s *Service) AddBranch(
@@ -12,27 +16,27 @@ func (s *Service) AddBranch(
 	branch string,
 	start string,
 ) (
-	added Added,
+	added checkout.Added,
 	err error,
 ) {
 	sha, err := s.revParse(repo, start)
 	if err != nil {
-		return Added{}, fmt.Errorf("worktree: add branch: resolve start: %w", err)
+		return checkout.Added{}, fmt.Errorf("worktree: add branch: resolve start: %w", err)
 	}
 	_, err = s.require("worktree add branch", repo, 0, "worktree", "add", path, "-b", branch, sha)
 	if err != nil {
-		return Added{}, classifyTaken(branch, err)
+		return checkout.Added{}, classifyTaken(branch, err)
 	}
-	return Added{StartSha: sha, CreatedBranch: true}, nil
+	return checkout.Added{StartSha: sha, CreatedBranch: true}, nil
 }
 
 func classifyTaken(
 	branch string,
 	err error,
 ) error {
-	var gitErr *GitError
-	if errors.As(err, &gitErr) && gitErr.isBranchTaken() {
-		return &BranchExistsError{Branch: branch, Cause: err}
+	var gitErr *fault.GitError
+	if errors.As(err, &gitErr) && gitErr.IsBranchTaken() {
+		return &fault.BranchExistsError{Branch: branch, Cause: err}
 	}
 	return err
 }
@@ -42,7 +46,7 @@ func (s *Service) AddExisting(
 	path string,
 	branch string,
 ) (
-	added Added,
+	added checkout.Added,
 	err error,
 ) {
 	onOrigin, err := s.HasTrackingBranch(repo, branch)
@@ -50,11 +54,11 @@ func (s *Service) AddExisting(
 		return s.AddTracking(repo, path, branch)
 	}
 	if err = s.addRetrying("worktree add", repo, branch, "worktree", "add", path, branch); err != nil {
-		return Added{}, fmt.Errorf("worktree: add %q: %w", branch, err)
+		return checkout.Added{}, fmt.Errorf("worktree: add %q: %w", branch, err)
 	}
 	tip, err := s.revParse(repo, localRefPrefix+branch)
 	s.warn("could not resolve the branch tip; the fork point stays empty", err)
-	return Added{StartSha: tip}, nil
+	return checkout.Added{StartSha: tip}, nil
 }
 
 func (s *Service) AddTracking(
@@ -62,37 +66,37 @@ func (s *Service) AddTracking(
 	path string,
 	branch string,
 ) (
-	added Added,
+	added checkout.Added,
 	err error,
 ) {
 	if err = s.refreshBranch(repo, branch); err != nil {
-		return Added{}, err
+		return checkout.Added{}, err
 	}
 	localTip, err := s.localTip(repo, branch)
 	if err != nil {
-		return Added{}, err
+		return checkout.Added{}, err
 	}
 	remoteRef := originPrefix + branch
 	forkPoint, err := s.revParse(repo, remoteRef)
 	if err != nil {
-		return Added{}, fmt.Errorf("worktree: add tracking: resolve origin: %w", err)
+		return checkout.Added{}, fmt.Errorf("worktree: add tracking: resolve origin: %w", err)
 	}
 	err = s.addRetrying(
 		"worktree add tracking", repo, branch,
 		"worktree", "add", "--track", "-B", branch, path, remoteRef,
 	)
 	if err != nil {
-		return Added{}, err
+		return checkout.Added{}, err
 	}
 	s.warnDiscardedTip(repo, branch, localTip, forkPoint)
-	return Added{StartSha: forkPoint, CreatedBranch: localTip == ""}, nil
+	return checkout.Added{StartSha: forkPoint, CreatedBranch: localTip == ""}, nil
 }
 
 func (s *Service) fetchBranch(
 	repo string,
 	branch string,
 ) error {
-	_, err := s.require("fetch ref", repo, TimeoutFetch, "fetch", "origin", branch)
+	_, err := s.require("fetch ref", repo, port.TimeoutFetch, "fetch", "origin", branch)
 	return err
 }
 
@@ -120,7 +124,7 @@ func (s *Service) localTip(
 	err error,
 ) {
 	tip, err = s.revParse(repo, localRefPrefix+branch)
-	var notFound *BranchNotFoundError
+	var notFound *fault.BranchNotFoundError
 	if errors.As(err, &notFound) {
 		return "", nil
 	}
@@ -137,8 +141,8 @@ func (s *Service) addRetrying(
 	args ...string,
 ) error {
 	_, err := s.require(op, repo, 0, args...)
-	var gitErr *GitError
-	if errors.As(err, &gitErr) && gitErr.isStaleConflict() {
+	var gitErr *fault.GitError
+	if errors.As(err, &gitErr) && gitErr.IsStaleConflict() {
 		s.warn("stale worktree registrations not pruned", s.Prune(repo))
 		_, err = s.require(op, repo, 0, args...)
 	}
@@ -171,14 +175,14 @@ func (s *Service) Create(
 	repo string,
 	path string,
 	branch string,
-	parent Parent,
+	parent checkout.Parent,
 ) (
-	added Added,
+	added checkout.Added,
 	err error,
 ) {
 	onRemote, err := s.OnRemote(repo, branch)
 	if err != nil {
-		return Added{}, fmt.Errorf("worktree: create: %w", err)
+		return checkout.Added{}, fmt.Errorf("worktree: create: %w", err)
 	}
 	if onRemote {
 		return s.createTracking(repo, path, branch)
@@ -191,7 +195,7 @@ func (s *Service) createTracking(
 	path string,
 	branch string,
 ) (
-	added Added,
+	added checkout.Added,
 	err error,
 ) {
 	added, err = s.AddTracking(repo, path, branch)
@@ -206,9 +210,9 @@ func (s *Service) createBranch(
 	repo string,
 	path string,
 	branch string,
-	parent Parent,
+	parent checkout.Parent,
 ) (
-	added Added,
+	added checkout.Added,
 	err error,
 ) {
 	added, err = s.AddBranch(repo, path, branch, s.ParentStart(repo, parent))
@@ -224,7 +228,7 @@ func (s *Service) freeHome(
 	branch string,
 ) bool {
 	holder, err := s.ResolveHolder(repo, branch)
-	if err != nil || holder.Kind != HeldByHome {
+	if err != nil || holder.Kind != checkout.HeldByHome {
 		return false
 	}
 	return s.Detach(repo) == nil
@@ -233,15 +237,15 @@ func (s *Service) freeHome(
 func (s *Service) markDetached(
 	repo string,
 	branch string,
-	added Added,
+	added checkout.Added,
 	err error,
 ) (
-	result Added,
+	result checkout.Added,
 	resultErr error,
 ) {
 	if err != nil {
 		s.warn("re-attach main worktree after rollback", s.Switch(repo, branch))
-		return Added{}, err
+		return checkout.Added{}, err
 	}
 	added.Detached = true
 	return added, nil

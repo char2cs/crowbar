@@ -1,8 +1,10 @@
-package worktree
+package fault
 
 import (
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/port"
 )
 
 const (
@@ -22,21 +24,21 @@ func (e *GitError) Error() string {
 	return fmt.Sprintf("%s: exit %d: %s", e.Op, e.ExitCode, e.Message)
 }
 
-func (e *GitError) isStaleConflict() bool {
+func (e *GitError) IsStaleConflict() bool {
 	return strings.Contains(e.Message, staleUsedByMessage) ||
 		strings.Contains(e.Message, staleCheckedOut)
 }
 
-func (e *GitError) isBranchTaken() bool {
+func (e *GitError) IsBranchTaken() bool {
 	message := strings.ToLower(e.Message)
 	return strings.Contains(message, alreadyExists) ||
 		strings.Contains(message, alreadyCheckedOut) ||
 		strings.Contains(message, staleUsedByMessage)
 }
 
-func requireSuccess(
+func RequireSuccess(
 	op string,
-	result Result,
+	result port.Result,
 ) error {
 	if result.ExitCode == 0 {
 		return nil

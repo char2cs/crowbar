@@ -1,4 +1,4 @@
-package worktree
+package checkout
 
 type RemoteBranch struct {
 	Name      string

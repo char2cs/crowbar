@@ -1,4 +1,4 @@
-package worktree
+package fault
 
 type BranchNotFoundError struct {
 	Ref string
