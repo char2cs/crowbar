@@ -71,13 +71,27 @@ interface StashFlowDeps {
   resetHistory: () => void
 }
 
-function useStashFlow({ wsId, chatId, editor, resetSlash, resetHistory }: StashFlowDeps) {
-  const stashes = useSyncExternalStore(
+function useStashNotice() {
+  const [stashPickerOpen, setPickerOpen] = useState(false)
+  const [error, setError] = useState('')
+  const settle = () => {
+    if (error) setError('')
+    if (stashPickerOpen) setPickerOpen(false)
+  }
+  const closeStashPicker = () => setPickerOpen(false)
+  return { stashPickerOpen, setPickerOpen, closeStashPicker, error, setError, settle }
+}
+
+function usePromptStashes(wsId: string, chatId: string): PromptStash[] {
+  return useSyncExternalStore(
     (listener) => subscribePromptStashes(promptStashRegistry, listener),
     () => promptStashesSnapshot(promptStashRegistry, wsId, chatId),
   )
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const [error, setError] = useState('')
+}
+
+function useStashFlow({ wsId, chatId, editor, resetSlash, resetHistory }: StashFlowDeps) {
+  const stashes = usePromptStashes(wsId, chatId)
+  const { setPickerOpen, setError, ...notice } = useStashNotice()
 
   const restoreStash = (item: PromptStash) => {
     const busy = editor.read().trim() !== ''
@@ -108,21 +122,7 @@ function useStashFlow({ wsId, chatId, editor, resetSlash, resetHistory }: StashF
     setPickerOpen(true)
   }
 
-  const settle = () => {
-    if (error) setError('')
-    if (pickerOpen) setPickerOpen(false)
-  }
-
-  return {
-    stashes,
-    stashPickerOpen: pickerOpen,
-    closeStashPicker: () => setPickerOpen(false),
-    restoreStash,
-    stashOrRestore,
-    error,
-    setError,
-    settle,
-  }
+  return { ...notice, setError, stashes, restoreStash, stashOrRestore }
 }
 
 interface DraftDeps {
