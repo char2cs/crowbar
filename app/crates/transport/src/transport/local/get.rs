@@ -2,7 +2,7 @@ use http::{HeaderValue, Method, Request, Response, header};
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use crate::error::Error;
-use crate::transport::http_conn::exchange;
+use crate::transport::channel::http_conn::exchange;
 
 pub async fn local_get<S>(
     stream: S,

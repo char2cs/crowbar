@@ -1,14 +1,14 @@
 pub(crate) mod access_scope;
-mod async_stream;
-mod http_conn;
+mod channel;
 mod local;
 mod port;
 pub(crate) mod remote;
 mod removal_event;
-mod websocket;
 
 pub use access_scope::EXTENSION_HEADER;
-pub(crate) use http_conn::{Channel, open_channel, send};
+pub(crate) use channel::http_conn::{Channel, open_channel, send};
+pub use channel::websocket::TextStream;
+pub(crate) use channel::websocket::{UpstreamRequest, UpstreamSocket, ws_config};
 pub use local::{SocketLocator, local_get};
 pub use port::{ShellTransport, StreamAccess};
 #[cfg(feature = "os-keychain")]
@@ -20,8 +20,6 @@ pub(crate) use remote::{
     CertificateDigest, Credential, DIGEST_BYTES, Host, Pin, REMOTE_BODY_LIMIT, SERVER_NAME,
     UnpinnedProbeVerifier, bearer, certificate_digest, client_config_with, dial,
 };
-pub use websocket::TextStream;
-pub(crate) use websocket::{UpstreamRequest, UpstreamSocket, ws_config};
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -31,10 +29,10 @@ use protocol::{HostId, PaneOrigin};
 use tokio::sync::broadcast;
 
 use crate::error::Error;
-use crate::hosts::HostRegistry;
-use crate::hosts::Target;
-use crate::response::{Forwarded, error_response, proxy_answer, readable_by};
-use crate::transport::http_conn::strip_pane_headers;
+use crate::host::hosts::HostRegistry;
+use crate::host::hosts::Target;
+use crate::proxy::response::{Forwarded, error_response, proxy_answer, readable_by};
+use crate::transport::channel::http_conn::strip_pane_headers;
 use crate::transport::local::{connect_retry_delay, forward_local};
 use crate::transport::remote::forward_remote;
 use crate::transport::remote::secrets::credential_io;
@@ -96,7 +94,7 @@ impl Transport {
     ) -> Result<(), Error> {
         self.registry.remove(host_id.clone()).await?;
         if self.removed.send(host_id.clone()).is_err() {
-            crate::journal_sink::emit(&RemovalEvent::Unfollowed);
+            crate::proxy::journal_sink::emit(&RemovalEvent::Unfollowed);
         }
         credential_io::forget(&self.tokens, host_id)
             .await
@@ -186,7 +184,7 @@ fn target_of(uri: &http::Uri) -> Result<Target, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::response::marker_of;
+    use crate::proxy::response::marker_of;
     use crate::transport::remote::MemoryTokenStore;
 
     fn transport(socket: std::path::PathBuf) -> Transport {
@@ -218,7 +216,7 @@ mod tests {
                 PaneOrigin::Core,
                 "crowbar://host-9/v1/x",
                 502,
-                Some(crate::response::UNKNOWN_HOST),
+                Some(crate::proxy::response::UNKNOWN_HOST),
             ),
         ]
     }
@@ -292,7 +290,7 @@ mod tests {
         registry
             .insert(
                 id.clone(),
-                crate::hosts::Endpoint::parse("10.0.0.2:1").unwrap(),
+                crate::host::hosts::Endpoint::parse("10.0.0.2:1").unwrap(),
             )
             .await
             .unwrap();

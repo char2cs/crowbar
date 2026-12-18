@@ -8,11 +8,11 @@ use std::time::Duration;
 
 use ui::{CubicBezier, Motion};
 
+use crate::tabbar::action::tab_action::TabAction;
 use crate::tabbar::drag::strip_drag::StripDrag;
 use crate::tabbar::drag::strip_seat::StripSeat;
-use crate::tabbar::strip_state::StripState;
+use crate::tabbar::strip::strip_state::StripState;
 use crate::tabbar::tab::strip_tab::StripTab;
-use crate::tabbar::tab_action::TabAction;
 
 const LIFTED_OPACITY: f32 = 0.4;
 const SLIDE: Duration = Duration::from_millis(250);
@@ -122,11 +122,11 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
-    use crate::tabbar::tab_action::TabAction;
-    use crate::tabbar::tab_actions::TabActions;
+    use crate::tabbar::action::tab_action::TabAction;
+    use crate::tabbar::action::tab_actions::TabActions;
 
     use crate::tabbar::look::tab_look::TabLook;
-    use crate::tabbar::tab::tab_end::TabEnd;
+    use crate::tabbar::tab::end::tab_end::TabEnd;
     use crate::tabbar::tab::tab_state::TabState;
     use crate::test_support::dragged;
     use crate::test_support::strip_host::{Asked, CHOSEN, Moves, Narrow, opened_with, themed};

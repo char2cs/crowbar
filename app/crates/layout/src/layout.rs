@@ -1,24 +1,21 @@
-mod arrangement;
 pub(crate) mod command;
-mod composers;
-mod layout_composers;
-pub(crate) mod layout_history;
-mod layout_tabs;
+pub(crate) mod history;
 pub(crate) mod stored;
 pub(crate) mod tab;
-mod undo_step;
+mod tabset;
+pub(crate) mod tree;
 
 use std::collections::BTreeMap;
 
 use protocol::{PaneId, PaneTypeId, Params};
 
 use crate::error::Result;
+use crate::identity::space_id::SpaceId;
+use crate::identity::tab_id::TabId;
 use crate::layout::command::Command;
-use crate::layout::composers::Composers;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
-use crate::space_id::SpaceId;
-use crate::tab_id::TabId;
+use crate::layout::tabset::composers::Composers;
 
 pub const MAX_TABS: usize = 256;
 

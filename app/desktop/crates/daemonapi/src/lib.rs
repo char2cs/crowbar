@@ -1,22 +1,17 @@
-mod client;
 mod error;
-mod hello;
-mod host_failure;
-mod host_notice;
-mod route;
-mod stream;
+mod link;
+mod request;
 #[cfg(feature = "fake")]
 mod test_support;
 mod uuid;
-mod wire;
 
-pub use client::{Call, Client, Envelope};
 pub use error::{Error, Result};
-pub use hello::{Handshake, HelloDial};
-pub use host_notice::HostNotice;
-pub use route::Route;
-pub use stream::{CORE_ORIGIN, Connection, Dial, Frame, Opening, RelayDial};
+pub use link::hello::{Handshake, HelloDial};
+pub use link::host_notice::HostNotice;
+pub use link::stream::{CORE_ORIGIN, Connection, Dial, Frame, Opening, RelayDial};
+pub use request::client::{Call, Client, Envelope};
+pub use request::route::Route;
+pub use request::wire::{EntryKind, Problem, Switch};
 #[cfg(feature = "fake")]
 pub use test_support::{FakeDaemon, Seen};
 pub use uuid::Uuid;
-pub use wire::{EntryKind, Problem, Switch};

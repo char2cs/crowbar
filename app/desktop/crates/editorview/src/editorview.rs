@@ -1,13 +1,13 @@
 use gpui::{App, KeyBinding};
 
-use crate::keys::save_key::{CHORD, CONTEXT, Save};
-use crate::theme::follow_shell;
+use crate::look::theme::follow_shell;
+use crate::view::keys::save_key::{CHORD, CONTEXT, Save};
 
 pub fn init(cx: &mut App) {
     gpui_kit::component::init(cx);
     follow_shell(cx);
     cx.bind_keys([KeyBinding::new(CHORD, Save, Some(CONTEXT))]);
-    cx.bind_keys(crate::keys::bindings());
+    cx.bind_keys(crate::view::keys::bindings());
 }
 
 #[cfg(test)]

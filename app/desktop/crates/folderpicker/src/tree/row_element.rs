@@ -5,9 +5,9 @@ use gpui::{
 use store::EntryKind;
 use ui::{ClickTarget as _, Icon, IconName, Palette, Pose};
 
-use crate::look::{GAP, ICON, INDENT, INERT_OPACITY, ROW_HEIGHT, TEXT};
 use crate::tree::folder_note::FolderNote;
 use crate::tree::folder_row::FolderRow;
+use crate::view::look::{GAP, ICON, INDENT, INERT_OPACITY, ROW_HEIGHT, TEXT};
 
 pub(crate) type Toggle = Box<dyn Fn(&mut Window, &mut App)>;
 

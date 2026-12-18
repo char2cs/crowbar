@@ -1,7 +1,7 @@
 use protocol::PaneId;
 
 use crate::error::{Error, Result};
-use crate::ide::pane_standing::PaneStanding;
+use crate::ide::standing::pane_standing::PaneStanding;
 use crate::layout::Layout;
 use crate::layout::tab::pane_instance::PaneInstance;
 
@@ -35,8 +35,8 @@ impl Home {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::identity::tab_id::TabId;
     use crate::layout::command::Command;
-    use crate::tab_id::TabId;
     use crate::test_support::group_fixtures::{
         apply, fixture, focused, open_cmd, shown_tab, strips,
     };

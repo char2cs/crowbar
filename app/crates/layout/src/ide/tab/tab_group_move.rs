@@ -4,8 +4,8 @@ use crate::error::{Error, Result};
 use crate::ide::pane_group::PaneGroup;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
-use crate::tree::placement::Placement;
-use crate::tree::split_node::SplitNode;
+use crate::layout::tree::placement::Placement;
+use crate::layout::tree::split::split_node::SplitNode;
 
 pub(crate) type MovedGroup = (PaneGroup, Vec<PaneInstance>);
 

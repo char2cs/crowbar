@@ -1,13 +1,13 @@
 use std::ops::ControlFlow;
 
-use crate::ide::swipe::track::drawn_point::DrawnPoint;
-use crate::ide::swipe::track::ide_stop::IdeStop;
-use crate::ide::swipe::track::rubber_band::{banded, unbanded};
-use crate::ide::swipe::track::segment_run::run_of;
-use crate::ide::swipe::track::stop_track::StopTrack;
-use crate::ide::swipe::track::track_point::TrackPoint;
-use crate::tree::axis::Axis;
-use crate::tree::geometry::rect::Rect;
+use crate::ide::swipe::track::stop::ide_stop::IdeStop;
+use crate::ide::swipe::track::stop::rubber_band::{banded, unbanded};
+use crate::ide::swipe::track::stop::segment_run::run_of;
+use crate::ide::swipe::track::stop::stop_track::StopTrack;
+use crate::ide::swipe::track::trail::drawn_point::DrawnPoint;
+use crate::ide::swipe::track::trail::track_point::TrackPoint;
+use crate::layout::tree::axis::Axis;
+use crate::layout::tree::geometry::rect::Rect;
 
 const FINGER_PER_RUN: f32 = 1.25;
 const SHORTEST_RUN: f32 = 60.0;
@@ -153,9 +153,9 @@ fn past_stop(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ide::swipe::track::drawn_point::DrawnPoint;
-    use crate::ide::swipe::track::ide_stop::IdeStop::{self, Closed, Dock, Full};
-    use crate::tree::edge::Edge;
+    use crate::ide::swipe::track::stop::ide_stop::IdeStop::{self, Closed, Dock, Full};
+    use crate::ide::swipe::track::trail::drawn_point::DrawnPoint;
+    use crate::layout::tree::edge::Edge;
 
     const L: Edge = Edge::Left;
     const R: Edge = Edge::Right;

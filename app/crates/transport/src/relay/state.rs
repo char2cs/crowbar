@@ -7,7 +7,7 @@ use http::StatusCode;
 use protocol::{HostId, PaneId, RelayScope};
 use tokio_util::sync::CancellationToken;
 
-use crate::hosts::Target;
+use crate::host::hosts::Target;
 use crate::relay::connections::Book;
 use crate::relay::connections::Guard;
 use crate::relay::grants::OriginPolicy;
@@ -85,8 +85,8 @@ mod tests {
     use tokio::time::Instant;
 
     use super::*;
-    use crate::hosts::Endpoint;
-    use crate::hosts::HostRegistry;
+    use crate::host::hosts::Endpoint;
+    use crate::host::hosts::HostRegistry;
     use crate::relay::grants::ExactOrigins;
     use crate::relay::state::adapters::tokio_clock::tokio_now;
     use crate::transport::MemoryTokenStore;

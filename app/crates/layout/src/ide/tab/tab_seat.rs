@@ -90,9 +90,9 @@ mod tests {
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
-    use crate::tab_id::TabId;
-    use crate::tree::edge::Edge;
-    use crate::tree::placement::Placement;
+    use crate::identity::tab_id::TabId;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::placement::Placement;
 
     fn id(name: &str) -> PaneId {
         PaneId::new(name).unwrap()
@@ -108,7 +108,7 @@ mod tests {
     }
 
     fn two_groups() -> Tab {
-        let mut tab = Tab::new(TabId(1), "t", crate::space_id::SpaceId::default());
+        let mut tab = Tab::new(TabId(1), "t", crate::identity::space_id::SpaceId::default());
         tab.open(pane("a"), None).unwrap();
         tab.open_in_group(pane("b"), (&id("a"), None)).unwrap();
         let beside = Placement {

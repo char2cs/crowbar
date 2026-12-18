@@ -4,11 +4,11 @@ use crate::error::{Error, Result};
 use crate::ide::pane_group::PaneGroup;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
-use crate::tree::geometry::rect::Rect;
-use crate::tree::half::Half;
-use crate::tree::placement::Placement;
-use crate::tree::split_extent::{extent_of, ratio_for};
-use crate::tree::split_node::{EQUAL_SHARE, SplitNode};
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::half::Half;
+use crate::layout::tree::placement::Placement;
+use crate::layout::tree::split::split_extent::{extent_of, ratio_for};
+use crate::layout::tree::split::split_node::{EQUAL_SHARE, SplitNode};
 
 impl Tab {
     pub(crate) fn relocate(
@@ -189,10 +189,10 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::tab_id::TabId;
+    use crate::identity::tab_id::TabId;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::split::split_node::MIN_PANE_EXTENT;
     use crate::test_support::tab_fixtures::{at, editor, id, order, screen, tab_with};
-    use crate::tree::edge::Edge;
-    use crate::tree::split_node::MIN_PANE_EXTENT;
 
     type Breaker = fn(&mut Tab);
 
@@ -367,7 +367,11 @@ mod tests {
             assert_eq!(tab, before, "{name}: unchanged");
         }
         assert_eq!(
-            Tab::new(TabId(2), "e", crate::space_id::SpaceId::default()).resize(&[], bounds, 1.0),
+            Tab::new(TabId(2), "e", crate::identity::space_id::SpaceId::default()).resize(
+                &[],
+                bounds,
+                1.0
+            ),
             Err(Error::NoSuchSplit),
             "no tree"
         );

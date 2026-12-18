@@ -4,10 +4,10 @@ use gpui::{
 };
 use ui::{Float, Portal, Surface, Theme, layer};
 
-use crate::tabbar::strip_state::StripState;
-use crate::tabbar::tab::close_button::resting_end;
+use crate::tabbar::strip::strip_state::StripState;
+use crate::tabbar::tab::end::close_button::resting_end;
 use crate::tabbar::tab::strip_tab::StripTab;
-use crate::tabbar::tab::tab_face::TabFace;
+use crate::tabbar::tab::face::tab_face::TabFace;
 
 const LIFTED: &str = "lifted";
 
@@ -66,11 +66,11 @@ mod tests {
     use ui::{Motion, Theme};
 
     use super::*;
+    use crate::tabbar::action::tab_action::TabAction;
+    use crate::tabbar::action::tab_actions::TabActions;
     use crate::tabbar::look::tab_look::TabLook;
-    use crate::tabbar::tab::tab_end::TabEnd;
+    use crate::tabbar::tab::end::tab_end::TabEnd;
     use crate::tabbar::tab::tab_state::TabState;
-    use crate::tabbar::tab_action::TabAction;
-    use crate::tabbar::tab_actions::TabActions;
 
     fn tab(
         look: &TabLook,

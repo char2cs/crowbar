@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 
 use crate::error::{Error, Result};
+use crate::identity::space_id::SpaceId;
+use crate::identity::tab_id::TabId;
 use crate::layout::command::Command;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::{Layout, MAX_TABS};
-use crate::space_id::SpaceId;
-use crate::tab_id::TabId;
 
 pub(crate) fn add(
     layout: &mut Layout,
@@ -148,12 +148,12 @@ mod tests {
     use protocol::{PaneState, PaneTypeId, Params};
 
     use crate::error::Error;
+    use crate::identity::tab_id::TabId;
     use crate::layout::command::Command;
     use crate::layout::tab::Tab;
     use crate::layout::tab::pane_instance::PaneInstance;
+    use crate::layout::tree::geometry::rect::Rect;
     use crate::layout::{Layout, MAX_TABS};
-    use crate::tab_id::TabId;
-    use crate::tree::geometry::rect::Rect;
 
     fn instance(name: &str) -> PaneInstance {
         PaneInstance {
@@ -504,7 +504,7 @@ mod tests {
                 "path",
                 Command::ResetSplit {
                     tab: TabId(1),
-                    path: vec![crate::tree::half::Half::First],
+                    path: vec![crate::layout::tree::half::Half::First],
                 },
                 Error::NoSuchSplit,
             ),

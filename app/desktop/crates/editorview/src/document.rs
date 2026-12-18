@@ -6,12 +6,10 @@ use gpui_kit::base::input::Rope;
 use crate::lsp::lsp_link::LspLink;
 use crate::{DocumentEvent, DocumentOpening, LanguageServer, SaveMark};
 
-pub(crate) mod disk_take;
-mod disk_text;
+pub(crate) mod disk;
 pub(crate) mod document_event;
 pub(crate) mod document_opening;
 mod quiet;
-pub(crate) mod save_mark;
 mod shared_text;
 
 pub(crate) use shared_text::SharedText;
@@ -107,7 +105,7 @@ impl Document {
         cx: &mut Context<'_, Self>,
     ) {
         self.saved = Rope::from(text);
-        self.save_mark = disk_text::next_mark(self.save_mark);
+        self.save_mark = disk::disk_text::next_mark(self.save_mark);
         if let Some(link) = &self.lsp {
             link.saved(cx);
         }
@@ -178,7 +176,7 @@ mod tests {
     use gpui_kit::component::input::EditorState;
 
     use super::*;
-    use crate::editor_view::test_support::{listened, press, state_of};
+    use crate::view::editor_view::test_support::{listened, press, state_of};
 
     const TEXT: &str = "one\ntwo\n";
 
@@ -356,7 +354,7 @@ mod tests {
 
     #[gpui::test]
     fn a_document_shown_twice_sends_one_did_open(cx: &mut TestAppContext) {
-        let server = crate::editor_view::test_support::FakeServer::default();
+        let server = crate::view::editor_view::test_support::FakeServer::default();
         let (views, window) = two_views(Some(server.port()), cx);
         let a = window.read(|cx| views.read(cx).a.clone());
         window

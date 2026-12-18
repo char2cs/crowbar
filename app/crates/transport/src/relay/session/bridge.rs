@@ -1,9 +1,6 @@
 mod bridge_event;
-pub(crate) mod close_message;
-mod ending;
-mod farewell;
+pub(crate) mod close;
 pub(crate) mod limits;
-mod outcome;
 #[cfg(test)]
 mod test_support;
 
@@ -19,12 +16,12 @@ use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use tokio_util::sync::CancellationToken;
 
-use crate::journal_sink::emit;
+use crate::proxy::journal_sink::emit;
 use crate::relay::session::bridge::bridge_event::BridgeEvent;
-use crate::relay::session::bridge::ending::Ending;
-use crate::relay::session::bridge::farewell::{finish, settle};
+use crate::relay::session::bridge::close::ending::Ending;
+use crate::relay::session::bridge::close::farewell::{finish, settle};
+use crate::relay::session::bridge::close::outcome::Outcome;
 use crate::relay::session::bridge::limits::Limits;
-use crate::relay::session::bridge::outcome::Outcome;
 use crate::transport::UpstreamSocket;
 
 fn echoed_close(frame: Option<CloseFrame>) -> Message {
@@ -196,7 +193,7 @@ mod tests {
     use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 
     use super::*;
-    use crate::relay::session::bridge::close_message::close_message;
+    use crate::relay::session::bridge::close::close_message::close_message;
     use crate::relay::session::bridge::test_support::StuckSink;
 
     const WRITE: Duration = Duration::from_secs(10);

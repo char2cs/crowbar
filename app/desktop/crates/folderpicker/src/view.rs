@@ -1,6 +1,8 @@
 mod actions;
+pub(crate) mod look;
 mod muted;
 mod panels;
+pub(crate) mod picker_event;
 mod widgets;
 
 use std::collections::BTreeSet;
@@ -14,9 +16,9 @@ use ui::{Dialog, DialogSize, Surface, Theme};
 use crate::folder_source::FolderSource;
 use crate::folder_source::Reader;
 use crate::folder_source::Requests;
-use crate::look::{GAP, TITLE};
-use crate::picker_event::PickerEvent;
+use crate::view::look::{GAP, TITLE};
 use crate::view::muted::muted;
+use crate::view::picker_event::PickerEvent;
 
 pub struct View {
     pub(crate) source: Rc<dyn FolderSource>,

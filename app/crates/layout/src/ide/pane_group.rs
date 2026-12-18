@@ -1,18 +1,16 @@
 pub(crate) mod close_scope;
-mod group_edit;
+mod edit;
 mod ide_edge;
 pub(crate) mod ide_spread;
-mod members;
-mod pins;
 pub(crate) mod strip_step;
 
 use protocol::PaneId;
 use serde::{Deserialize, Serialize};
 
 use crate::ide::pane_group::ide_spread::IdeSpread;
-use crate::ide::pane_standing::PaneStanding;
+use crate::ide::standing::pane_standing::PaneStanding;
 use crate::layout::tab::pane_instance::PaneInstance;
-use crate::tree::edge::Edge;
+use crate::layout::tree::edge::Edge;
 
 pub const DEFAULT_CHAT_SHARE: f32 = 0.45;
 
@@ -124,11 +122,11 @@ impl PaneGroup {
 #[cfg(test)]
 mod tests {
     use crate::error::Error;
+    use crate::identity::tab_id::TabId;
     use crate::layout::command::Command;
-    use crate::tab_id::TabId;
+    use crate::layout::tree::edge::Edge;
     use crate::test_support::group_fixtures::{apply, fixture, focused, refuses, strips};
     use crate::test_support::tab_fixtures::{at, id};
-    use crate::tree::edge::Edge;
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;

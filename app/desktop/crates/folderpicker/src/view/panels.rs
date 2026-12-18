@@ -5,12 +5,14 @@ use gpui::{
 use store::{BrowseEntry, FolderListing, ROOT_PATH};
 use ui::{Button, ButtonSize, ButtonVariant, ClickTarget as _, Palette, Pose};
 
-use crate::look::{BANNER_TINT, EMPTY_ROOT, GAP, LOADING_ROOT, ROW_HEIGHT, TEXT, TREE_HEIGHT};
 use crate::tree::FolderRow;
 use crate::tree::Shown;
 use crate::tree::tree_row;
 use crate::tree::{children_of, rows};
 use crate::view::View;
+use crate::view::look::{
+    BANNER_TINT, EMPTY_ROOT, GAP, LOADING_ROOT, ROW_HEIGHT, TEXT, TREE_HEIGHT,
+};
 use crate::view::widgets::{centred, highlighted, inert, toggler};
 
 impl View {

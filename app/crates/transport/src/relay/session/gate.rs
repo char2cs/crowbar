@@ -9,11 +9,11 @@ use tokio_tungstenite::tungstenite::handshake::server::{
     Callback, ErrorResponse, Request, Response,
 };
 
-use crate::relay::session::admission::Admission;
-use crate::relay::state::State;
-use crate::relay::subprotocol::{
+use crate::relay::accept::subprotocol::{
     IDLE_SUBPROTOCOL_PREFIX, RELAY_SUBPROTOCOL, TOKEN_SUBPROTOCOL_PREFIX,
 };
+use crate::relay::session::admission::Admission;
+use crate::relay::state::State;
 use crate::transport::access_scope;
 
 const MIN_IDLE_SECONDS: u64 = 5;
@@ -169,7 +169,7 @@ mod tests {
     use protocol::{ExtensionId, HostId, PaneId, PaneOrigin, RelayScope};
 
     use super::*;
-    use crate::hosts::HostRegistry;
+    use crate::host::hosts::HostRegistry;
     use crate::relay::connections::Book;
     use crate::relay::grants::ExactOrigins;
     use crate::relay::grants::TokenBook;

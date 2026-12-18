@@ -3,7 +3,7 @@ use http::{HeaderName, HeaderValue, Method, Request, Response, StatusCode, Uri};
 use protocol::{DaemonRequest, DaemonResponse, HostId, PaneOrigin};
 
 use crate::error::Error;
-use crate::response::error_response;
+use crate::proxy::response::error_response;
 
 const LOCAL_AUTHORITY: &str = "localhost";
 const SCHEME: &str = "crowbar";

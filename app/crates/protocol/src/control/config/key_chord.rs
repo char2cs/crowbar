@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::string_id::{check_text, string_id};
+use crate::identity::string_id::{check_text, string_id};
 
 const MAX_CHORD_BYTES: usize = 64;
 

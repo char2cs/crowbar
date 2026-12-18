@@ -8,14 +8,14 @@ use gpui::{
 use protocol::PaneId;
 use ui::{MenuAction, MenuItem, Motion, Theme};
 
+use crate::tabbar::action::tab_action::TabAction;
+use crate::tabbar::action::tab_actions::{TabActions, TabMenu, TabMove, TabOverflow};
 use crate::tabbar::look::tab_look::TabLook;
-use crate::tabbar::overflow_entry::OverflowEntry;
-use crate::tabbar::pane_strip::PaneStrip;
+use crate::tabbar::strip::overflow_entry::OverflowEntry;
+use crate::tabbar::strip::pane_strip::PaneStrip;
 use crate::tabbar::tab::strip_tab::StripTab;
-use crate::tabbar::tab::tab_end::TabEnd;
+use crate::tabbar::tab::end::tab_end::TabEnd;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::tabbar::tab_action::TabAction;
-use crate::tabbar::tab_actions::{TabActions, TabMenu, TabMove, TabOverflow};
 
 pub(crate) fn themed(cx: &mut TestAppContext) {
     cx.update(|cx| {

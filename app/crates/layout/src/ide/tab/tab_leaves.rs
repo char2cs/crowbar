@@ -2,8 +2,8 @@ use protocol::PaneId;
 
 use crate::ide::pane_group::PaneGroup;
 use crate::layout::tab::Tab;
-use crate::tree::geometry::rect::Rect;
-use crate::tree::split_node::SplitNode;
+use crate::layout::tree::geometry::rect::Rect;
+use crate::layout::tree::split::split_node::SplitNode;
 
 impl Tab {
     #[must_use]
@@ -52,10 +52,10 @@ mod tests {
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
+    use crate::identity::tab_id::TabId;
     use crate::layout::tab::pane_instance::PaneInstance;
-    use crate::tab_id::TabId;
-    use crate::tree::edge::Edge;
-    use crate::tree::placement::Placement;
+    use crate::layout::tree::edge::Edge;
+    use crate::layout::tree::placement::Placement;
 
     fn id(name: &str) -> PaneId {
         PaneId::new(name).unwrap()
@@ -71,7 +71,7 @@ mod tests {
     }
 
     fn two_groups() -> Tab {
-        let mut tab = Tab::new(TabId(1), "t", crate::space_id::SpaceId::default());
+        let mut tab = Tab::new(TabId(1), "t", crate::identity::space_id::SpaceId::default());
         tab.open(pane("a"), None).unwrap();
         tab.open_in_group(pane("b"), (&id("a"), None)).unwrap();
         let beside = Placement {
@@ -94,7 +94,7 @@ mod tests {
         );
         assert!(tab.group_of(&id("q")).is_none(), "unknown");
         assert_eq!(
-            Tab::new(TabId(2), "e", crate::space_id::SpaceId::default()).group_count(),
+            Tab::new(TabId(2), "e", crate::identity::space_id::SpaceId::default()).group_count(),
             0,
             "empty tab"
         );

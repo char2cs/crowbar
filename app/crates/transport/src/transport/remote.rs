@@ -23,9 +23,9 @@ use http::{HeaderValue, Request, Response, StatusCode, header};
 use protocol::HostId;
 
 use crate::error::Error;
-use crate::hosts::HostRegistry;
-use crate::response::{Forwarded, error_response, marked_response, proxy_answer};
-use crate::transport::http_conn::exchange;
+use crate::host::hosts::HostRegistry;
+use crate::proxy::response::{Forwarded, error_response, marked_response, proxy_answer};
+use crate::transport::channel::http_conn::exchange;
 use crate::transport::remote::paired_host::PairedHost;
 use crate::transport::remote::remote_event::RemoteEvent;
 use crate::transport::remote::secrets::credential_io::load;
@@ -104,7 +104,7 @@ pub(crate) async fn forward_remote(
             "remote response too large",
         )),
         Err(error) => {
-            crate::journal_sink::emit(&RemoteEvent::ExchangeFailed { error: &error });
+            crate::proxy::journal_sink::emit(&RemoteEvent::ExchangeFailed { error: &error });
             proxy_answer(error_response(
                 StatusCode::BAD_GATEWAY,
                 "crowbar proxy error",
@@ -116,7 +116,7 @@ pub(crate) async fn forward_remote(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::response::{
+    use crate::proxy::response::{
         HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, UNKNOWN_HOST, marker_of,
     };
     use crate::transport::remote::secrets::MemoryTokenStore;
@@ -139,7 +139,7 @@ mod tests {
         registry
             .insert_blocking(
                 id.clone(),
-                crate::hosts::Endpoint::parse("10.0.0.2:7000").unwrap(),
+                crate::host::hosts::Endpoint::parse("10.0.0.2:7000").unwrap(),
             )
             .unwrap();
         assert!(matches!(

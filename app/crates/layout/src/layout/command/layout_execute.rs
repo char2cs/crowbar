@@ -119,7 +119,7 @@ fn none_removed(_: ()) -> Vec<PaneInstance> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tab_id::TabId;
+    use crate::identity::tab_id::TabId;
 
     #[test]
     fn executing_add_then_close_returns_the_closed_tabs_panes() {
@@ -129,7 +129,7 @@ mod tests {
             .execute(Command::AddTab {
                 id: tab,
                 title: "t".into(),
-                space: crate::space_id::SpaceId::default(),
+                space: crate::identity::space_id::SpaceId::default(),
             })
             .unwrap();
         assert!(layout.tab(tab).is_some(), "tab added");
