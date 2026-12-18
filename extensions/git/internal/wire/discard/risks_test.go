@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 )
@@ -26,10 +26,10 @@ func (m *riskMerge) WorkAtRisk(req merge.RiskRequest) (
 
 type riskCase struct {
 	name        string
-	query       discard.RiskQuery
+	query       risk.RiskQuery
 	source      riskMerge
 	wantRequest merge.RiskRequest
-	wantRisk    discard.Risk
+	wantRisk    risk.Risk
 	wantErr     error
 }
 
@@ -52,26 +52,26 @@ func TestRisksAssessThroughMergeWorkAtRisk(t *testing.T) {
 	cases := []riskCase{
 		{
 			"forced removal",
-			discard.RiskQuery{Repo: "/r", Worktree: "/w", Forced: true, DropBranch: "feat"},
+			risk.RiskQuery{Repo: "/r", Worktree: "/w", Forced: true, DropBranch: "feat"},
 			riskMerge{risk: merge.Risk{UncommittedFiles: 2, UnmergedCommits: 3}},
 			merge.RiskRequest{Repo: "/r", Worktree: "/w", Removal: merge.RemovalForced, DropBranch: "feat"},
-			discard.Risk{UncommittedFiles: 2, UnmergedCommits: 3},
+			risk.Risk{UncommittedFiles: 2, UnmergedCommits: 3},
 			nil,
 		},
 		{
 			"plain removal",
-			discard.RiskQuery{Repo: "/r", Worktree: "/w"},
+			risk.RiskQuery{Repo: "/r", Worktree: "/w"},
 			riskMerge{},
 			merge.RiskRequest{Repo: "/r", Worktree: "/w", Removal: merge.RemovalPlain},
-			discard.Risk{},
+			risk.Risk{},
 			nil,
 		},
 		{
 			"merge failure",
-			discard.RiskQuery{Repo: "/r"},
+			risk.RiskQuery{Repo: "/r"},
 			riskMerge{err: errBoom},
 			merge.RiskRequest{Repo: "/r", Removal: merge.RemovalPlain},
-			discard.Risk{},
+			risk.Risk{},
 			errBoom,
 		},
 	}

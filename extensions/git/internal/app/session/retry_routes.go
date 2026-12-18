@@ -1,7 +1,7 @@
 package session
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
@@ -25,7 +25,7 @@ func NewRetryRoutes(
 	return RetryRoutes{byKind: map[string]guest.ActionFunc{
 		provision.RetryKind: provisionRetry,
 		integrate.RetryKind: integrateRetry,
-		discard.RetryKind:   discardRetry,
+		request.RetryKind:   discardRetry,
 	}}
 }
 

@@ -1,7 +1,8 @@
 package discard
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -11,11 +12,11 @@ type Ports struct {
 	Locks      wirefolder.Checker
 	Worktrees  Lister
 	Threads    Threads
-	Checkouts  discard.Worktrees
+	Checkouts  tree.Worktrees
 	Roots      worktree.Roots
 	Merge      Merge
 	Defaults   Defaults
 	Operations Operations
-	Git        discard.Git
-	Logger     discard.Logger
+	Git        port.Git
+	Logger     port.Logger
 }

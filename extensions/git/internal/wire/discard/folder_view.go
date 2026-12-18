@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
@@ -15,11 +16,11 @@ type folderView struct {
 	index  Folders
 	locks  wirefolder.Locks
 	lister Lister
-	logger discard.Logger
+	logger port.Logger
 }
 
 func (f folderView) List(space string) (
-	listed []discard.Folder,
+	listed []tree.Folder,
 	err error,
 ) {
 	stored, err := f.index.List(space)
@@ -74,13 +75,13 @@ func (f folderView) viewOf(
 	spec hostfolder.Spec,
 	branches map[string][]worktree.Entry,
 ) (
-	view discard.Folder,
+	view tree.Folder,
 	err error,
 ) {
-	view = discard.Folder{
+	view = tree.Folder{
 		Key:   spec.Key,
 		Label: spec.Style.Label,
-		Kind:  discard.KindUser,
+		Kind:  tree.KindUser,
 		Busy:  spec.State.Phase == hostfolder.PhaseBusy,
 	}
 	if spec.Parent != nil {
@@ -93,7 +94,7 @@ func (f folderView) viewOf(
 	if !found {
 		return view, nil
 	}
-	view.Kind, view.Root = discard.Kind(owner.Kind), owner.Root
+	view.Kind, view.Root = tree.Kind(owner.Kind), owner.Root
 	if owner.Kind == folderowner.KindRepo {
 		return view, nil
 	}

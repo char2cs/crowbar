@@ -1,13 +1,19 @@
 package discard
 
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+)
+
 type Deps struct {
-	Folders    Folders
-	Threads    Threads
-	Worktrees  Worktrees
-	Ownership  Ownership
-	Risks      Risks
-	Repos      Repos
-	Operations Operations
-	Git        Git
-	Logger     Logger
+	Folders    tree.Folders
+	Threads    tree.Threads
+	Worktrees  tree.Worktrees
+	Ownership  port.Ownership
+	Risks      risk.Risks
+	Repos      port.Repos
+	Operations port.Operations
+	Git        port.Git
+	Logger     port.Logger
 }
