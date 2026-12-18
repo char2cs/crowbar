@@ -10,7 +10,33 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 )
 
-type FeedHub struct {
+type FeedHub interface {
+	Open(
+		ctx context.Context,
+		threadID string,
+		since int64,
+		attach func(emit func(frame.Frame) bool) error,
+	) (
+		out <-chan frame.Frame,
+	)
+	Rows(
+		threadID string,
+		rows []ledger.Row,
+	)
+	Delta(
+		threadID string,
+		delta ledger.FeedDelta,
+	)
+	Live(
+		threadID string,
+		live state.Thread,
+	)
+	Deleted(
+		threadID string,
+	)
+}
+
+type feedHub struct {
 	capacity int
 	mu       sync.Mutex
 	byThread map[string]map[*feedSub]struct{}
@@ -18,8 +44,8 @@ type FeedHub struct {
 
 func NewFeedHub(
 	capacity int,
-) *FeedHub {
-	return &FeedHub{capacity: capacity, byThread: map[string]map[*feedSub]struct{}{}}
+) FeedHub {
+	return &feedHub{capacity: capacity, byThread: map[string]map[*feedSub]struct{}{}}
 }
 
 func RowFrame(
@@ -34,7 +60,7 @@ func DeltaFrame(
 	return frame.Frame{Type: frame.Delta, Delta: &delta}
 }
 
-func (h *FeedHub) Open(
+func (h *feedHub) Open(
 	ctx context.Context,
 	threadID string,
 	since int64,
@@ -68,7 +94,7 @@ func recoverPump(
 	}
 }
 
-func (h *FeedHub) leave(
+func (h *feedHub) leave(
 	threadID string,
 	sub *feedSub,
 ) {
@@ -80,7 +106,7 @@ func (h *FeedHub) leave(
 	}
 }
 
-func (h *FeedHub) subs(
+func (h *feedHub) subs(
 	threadID string,
 ) (
 	subs []*feedSub,
@@ -94,7 +120,7 @@ func (h *FeedHub) subs(
 	return subs
 }
 
-func (h *FeedHub) Rows(
+func (h *feedHub) Rows(
 	threadID string,
 	rows []ledger.Row,
 ) {
@@ -105,7 +131,7 @@ func (h *FeedHub) Rows(
 	}
 }
 
-func (h *FeedHub) Delta(
+func (h *feedHub) Delta(
 	threadID string,
 	delta ledger.FeedDelta,
 ) {
@@ -114,7 +140,7 @@ func (h *FeedHub) Delta(
 	}
 }
 
-func (h *FeedHub) Live(
+func (h *feedHub) Live(
 	threadID string,
 	live state.Thread,
 ) {
@@ -123,7 +149,7 @@ func (h *FeedHub) Live(
 	}
 }
 
-func (h *FeedHub) Deleted(
+func (h *feedHub) Deleted(
 	threadID string,
 ) {
 	for _, sub := range h.subs(threadID) {

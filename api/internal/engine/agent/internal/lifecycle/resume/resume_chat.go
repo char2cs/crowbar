@@ -8,11 +8,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type Chat struct {
+type Chat interface {
+	Resume(
+		ctx context.Context,
+		threadID string,
+	) (
+		runnerID string,
+		err error,
+	)
+}
+
+type chat struct {
 	holds    *thread.LiveHolds
 	phases   *thread.LivePhases
-	Live     *live.RunnerLive
-	provider *Provider
+	live     *live.RunnerLive
+	provider Provider
 	switcher ProviderSwitcher
 }
 
@@ -20,13 +30,13 @@ func NewChat(
 	holds *thread.LiveHolds,
 	phases *thread.LivePhases,
 	live *live.RunnerLive,
-	provider *Provider,
+	provider Provider,
 	switcher ProviderSwitcher,
-) *Chat {
-	return &Chat{holds: holds, phases: phases, Live: live, provider: provider, switcher: switcher}
+) Chat {
+	return &chat{holds: holds, phases: phases, live: live, provider: provider, switcher: switcher}
 }
 
-func (r *Chat) Resume(
+func (r *chat) Resume(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -53,7 +63,7 @@ func (r *Chat) Resume(
 	return r.switcher.SwitchLocked(ctx, hold, threadID, providerID)
 }
 
-func (r *Chat) settledRunner(
+func (r *chat) settledRunner(
 	park context.Context,
 	hold *thread.LiveHold,
 	threadID string,
@@ -63,12 +73,12 @@ func (r *Chat) settledRunner(
 	err error,
 ) {
 	for {
-		view, ok := r.Live.View(threadID)
+		view, ok := r.live.View(threadID)
 		if !ok || !view.Exiting {
 			return view.Runner.ID, ok, nil
 		}
 		err = hold.Outside(park, func() error {
-			_, _, awaitErr := r.Live.AwaitDormant(park, threadID)
+			_, _, awaitErr := r.live.AwaitDormant(park, threadID)
 			return awaitErr
 		})
 		if err != nil {

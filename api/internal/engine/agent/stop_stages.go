@@ -8,11 +8,11 @@ import (
 )
 
 type stopStages struct {
-	interrupter *interrupt.StopInterrupter
-	moves       *move.Cancel
-	stale       *halt.StopStale
-	thread      *halt.StopThread
-	kill        *interrupt.KillThread
+	interrupter interrupt.StopInterrupter
+	moves       move.Cancel
+	stale       halt.StopStale
+	thread      halt.StopThread
+	kill        interrupt.KillThread
 }
 
 func newStopStages(

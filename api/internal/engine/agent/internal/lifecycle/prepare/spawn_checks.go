@@ -11,11 +11,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SpawnChecks struct {
-	Providers spawnport.SpawnProviders
+type SpawnChecks interface {
+	Run(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		staged *model.Selection,
+	) (
+		pre SpawnPreflight,
+		err error,
+	)
+}
+
+type spawnChecks struct {
+	providers spawnport.SpawnProviders
 	contexts  spawnport.SpawnThreadContexts
-	Records   spawnport.SpawnRecords
-	Store     port.Ledger
+	records   spawnport.SpawnRecords
+	store     port.Ledger
 }
 
 func NewSpawnChecks(
@@ -23,11 +35,11 @@ func NewSpawnChecks(
 	contexts spawnport.SpawnThreadContexts,
 	records spawnport.SpawnRecords,
 	store port.Ledger,
-) *SpawnChecks {
-	return &SpawnChecks{Providers: providers, contexts: contexts, Records: records, Store: store}
+) SpawnChecks {
+	return &spawnChecks{providers: providers, contexts: contexts, records: records, store: store}
 }
 
-func (c *SpawnChecks) Run(
+func (c *spawnChecks) Run(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -36,10 +48,10 @@ func (c *SpawnChecks) Run(
 	pre SpawnPreflight,
 	err error,
 ) {
-	if err = c.Providers.RequireEnabled(ctx, providerID); err != nil {
+	if err = c.providers.RequireEnabled(ctx, providerID); err != nil {
 		return SpawnPreflight{}, err
 	}
-	mcpOn, err := c.Providers.MCPEnabled(ctx, providerID)
+	mcpOn, err := c.providers.MCPEnabled(ctx, providerID)
 	if err != nil {
 		return SpawnPreflight{}, err
 	}
@@ -47,11 +59,11 @@ func (c *SpawnChecks) Run(
 	if err != nil {
 		return SpawnPreflight{}, err
 	}
-	record, err := c.Records.Get(ctx, threadID)
+	record, err := c.records.Get(ctx, threadID)
 	if err != nil {
 		return SpawnPreflight{}, fmt.Errorf("lifecycle: spawn runner: thread: %w", err)
 	}
-	st, err := c.Store.State(ctx, threadID)
+	st, err := c.store.State(ctx, threadID)
 	if err != nil {
 		return SpawnPreflight{}, fmt.Errorf("lifecycle: spawn runner: thread state: %w", err)
 	}

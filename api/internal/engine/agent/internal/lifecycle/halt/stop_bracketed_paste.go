@@ -4,23 +4,32 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type StopBracketedPaste struct {
-	Terminal port.TerminalScreen
+type StopBracketedPaste interface {
+	BracketedPaste(
+		sessionID string,
+	) (
+		bool,
+		error,
+	)
+}
+
+type stopBracketedPaste struct {
+	terminal port.TerminalScreen
 }
 
 func NewStopBracketedPaste(
 	terminal port.TerminalScreen,
-) *StopBracketedPaste {
-	return &StopBracketedPaste{Terminal: terminal}
+) StopBracketedPaste {
+	return &stopBracketedPaste{terminal: terminal}
 }
 
-func (s *StopBracketedPaste) BracketedPaste(
+func (s *stopBracketedPaste) BracketedPaste(
 	sessionID string,
 ) (
 	bool,
 	error,
 ) {
-	state, err := s.Terminal.ScreenState(sessionID)
+	state, err := s.terminal.ScreenState(sessionID)
 	if err != nil {
 		return false, err
 	}

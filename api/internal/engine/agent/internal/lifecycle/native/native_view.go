@@ -11,14 +11,33 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type View struct {
+type View interface {
+	Show(
+		ctx context.Context,
+		threadID string,
+	) error
+
+	Hide(
+		ctx context.Context,
+		threadID string,
+	) error
+
+	OnExit(
+		threadID string,
+		runnerID string,
+	) (
+		hook func(int, string),
+	)
+}
+
+type view struct {
 	holds      *thread.LiveHolds
-	Live       *live.RunnerLive
+	live       *live.RunnerLive
 	attached   *thread.LiveAttached[*spawn.AliasDescriptor]
 	background *thread.LiveBackground
-	handover   *process.Handover
-	attach     *Attach
-	detach     *Detach
+	handover   process.Handover
+	attach     Attach
+	detach     Detach
 }
 
 func NewView(
@@ -26,17 +45,17 @@ func NewView(
 	live *live.RunnerLive,
 	attached *thread.LiveAttached[*spawn.AliasDescriptor],
 	background *thread.LiveBackground,
-	handover *process.Handover,
-	attach *Attach,
-	detach *Detach,
-) *View {
-	return &View{
-		holds: holds, Live: live, attached: attached, background: background, handover: handover,
+	handover process.Handover,
+	attach Attach,
+	detach Detach,
+) View {
+	return &view{
+		holds: holds, live: live, attached: attached, background: background, handover: handover,
 		attach: attach, detach: detach,
 	}
 }
 
-func (v *View) Show(
+func (v *view) Show(
 	ctx context.Context,
 	threadID string,
 ) error {
@@ -45,7 +64,7 @@ func (v *View) Show(
 		return fmt.Errorf("lifecycle: show native view: %w", err)
 	}
 	defer hold.Release()
-	runner, settled := v.Live.Settled(threadID)
+	runner, settled := v.live.Settled(threadID)
 	if !settled {
 		return nil
 	}
@@ -55,7 +74,7 @@ func (v *View) Show(
 	return v.attach.Attach(ctx, runner, v.OnExit(threadID, runner.ID))
 }
 
-func (v *View) Hide(
+func (v *view) Hide(
 	ctx context.Context,
 	threadID string,
 ) error {
@@ -64,7 +83,7 @@ func (v *View) Hide(
 		return fmt.Errorf("lifecycle: hide native view: %w", err)
 	}
 	defer hold.Release()
-	runner, settled := v.Live.Settled(threadID)
+	runner, settled := v.live.Settled(threadID)
 	if !settled {
 		return nil
 	}
@@ -75,7 +94,7 @@ func (v *View) Hide(
 	return v.detach.Detach(ctx, hold, runner, view)
 }
 
-func (v *View) OnExit(
+func (v *view) OnExit(
 	threadID string,
 	runnerID string,
 ) (
@@ -91,7 +110,7 @@ func (v *View) OnExit(
 	}
 }
 
-func (v *View) exited(
+func (v *view) exited(
 	ctx context.Context,
 	threadID string,
 	runnerID string,
@@ -109,7 +128,7 @@ func (v *View) exited(
 		return
 	}
 	defer hold.Release()
-	if _, live := v.Live.Unending(runnerID); !live {
+	if _, live := v.live.Unending(runnerID); !live {
 		v.handover.ExitUnlessAnother(ctx, runnerID)
 	}
 }

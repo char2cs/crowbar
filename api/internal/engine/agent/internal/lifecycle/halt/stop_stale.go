@@ -9,26 +9,33 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type StopStale struct {
-	Store port.Ledger
-	Live  *live.RunnerLive
+type StopStale interface {
+	Settle(
+		ctx context.Context,
+		threadID string,
+	) error
+}
+
+type stopStale struct {
+	store port.Ledger
+	live  *live.RunnerLive
 }
 
 func NewStopStale(
 	store port.Ledger,
 	live *live.RunnerLive,
-) *StopStale {
-	return &StopStale{Store: store, Live: live}
+) StopStale {
+	return &stopStale{store: store, live: live}
 }
 
-func (s *StopStale) Settle(
+func (s *stopStale) Settle(
 	ctx context.Context,
 	threadID string,
 ) error {
-	if _, live := s.Live.ByThread(threadID); live {
+	if _, live := s.live.ByThread(threadID); live {
 		return nil
 	}
-	_, _, err := s.Store.Do(ctx, threadID, endBusyWork)
+	_, _, err := s.store.Do(ctx, threadID, endBusyWork)
 	if err != nil {
 		return fmt.Errorf("lifecycle: settle stale work: %w", err)
 	}

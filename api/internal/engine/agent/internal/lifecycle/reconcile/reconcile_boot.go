@@ -8,25 +8,31 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Boot struct {
+type Boot interface {
+	Run(
+		ctx context.Context,
+	) error
+}
+
+type boot struct {
 	leftovers   Leftovers
 	sweep       port.LedgerSweep
-	runners     *Runner
-	moves       *Moves
-	compactions *Compactions
+	runners     Runner
+	moves       Moves
+	compactions Compactions
 }
 
 func NewBoot(
 	leftovers Leftovers,
 	sweep port.LedgerSweep,
-	runners *Runner,
-	moves *Moves,
-	compactions *Compactions,
-) *Boot {
-	return &Boot{leftovers: leftovers, sweep: sweep, runners: runners, moves: moves, compactions: compactions}
+	runners Runner,
+	moves Moves,
+	compactions Compactions,
+) Boot {
+	return &boot{leftovers: leftovers, sweep: sweep, runners: runners, moves: moves, compactions: compactions}
 }
 
-func (b *Boot) Run(
+func (b *boot) Run(
 	ctx context.Context,
 ) error {
 	threads, err := b.sweep.OpenChats(ctx)

@@ -7,7 +7,7 @@ import (
 )
 
 type promptDisplacer struct {
-	ender *process.Ender
+	ender process.Ender
 }
 
 func (p promptDisplacer) MarkDisplaced(

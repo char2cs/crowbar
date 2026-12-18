@@ -22,14 +22,14 @@ import (
 )
 
 var (
-	_ prompt.Handoffs             = (*conversation.Assembler)(nil)
-	_ handoff.Conversations       = (*conversation.Assembler)(nil)
-	_ swapdep.SwitchConversations = (*conversation.Assembler)(nil)
+	_ prompt.Handoffs             = (conversation.Assembler)(nil)
+	_ handoff.Conversations       = (conversation.Assembler)(nil)
+	_ swapdep.SwitchConversations = (conversation.Assembler)(nil)
 )
 
 func whole(
 	ctx context.Context,
-	a *conversation.Assembler,
+	a conversation.Assembler,
 	_ time.Time,
 ) (
 	string,
@@ -40,7 +40,7 @@ func whole(
 
 func since(
 	ctx context.Context,
-	a *conversation.Assembler,
+	a conversation.Assembler,
 	leftAt time.Time,
 ) (
 	string,

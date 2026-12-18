@@ -14,7 +14,7 @@ const (
 	blobDigestLen = sha256.Size * 2
 )
 
-func (f *Feed) Blob(
+func (f *feed) Blob(
 	ctx context.Context,
 	threadID string,
 	ref string,

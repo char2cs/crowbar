@@ -20,23 +20,32 @@ const (
 	refusalKeyDeny    = "deny"
 )
 
-type Pump struct {
+type Pump interface {
+	Run(
+		ctx context.Context,
+		runnerID string,
+		providerID string,
+		conn *live.RunnerConn,
+	)
+}
+
+type pump struct {
 	hooks   runner.TurnHooks
 	answers runner.AnswerWaiter
 	agents  port.HookAgents
-	loss    *conn.ConnlossHandler
+	loss    conn.ConnlossHandler
 }
 
 func NewPump(
 	hooks runner.TurnHooks,
 	answers runner.AnswerWaiter,
 	agents port.HookAgents,
-	loss *conn.ConnlossHandler,
-) *Pump {
-	return &Pump{hooks: hooks, answers: answers, agents: agents, loss: loss}
+	loss conn.ConnlossHandler,
+) Pump {
+	return &pump{hooks: hooks, answers: answers, agents: agents, loss: loss}
 }
 
-func (p *Pump) Run(
+func (p *pump) Run(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
@@ -45,7 +54,7 @@ func (p *Pump) Run(
 	go p.consume(ctx, runnerID, providerID, conn)
 }
 
-func (p *Pump) consume(
+func (p *pump) consume(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
@@ -57,7 +66,7 @@ func (p *Pump) consume(
 	}
 }
 
-func (p *Pump) handle(
+func (p *pump) handle(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
@@ -81,7 +90,7 @@ func (p *Pump) handle(
 	go p.awaitAndReply(ctx, runnerID, providerID, conn, event, ask)
 }
 
-func (p *Pump) refuseUnrecorded(
+func (p *pump) refuseUnrecorded(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
@@ -93,7 +102,7 @@ func (p *Pump) refuseUnrecorded(
 	}
 }
 
-func (p *Pump) awaitAndReply(
+func (p *pump) awaitAndReply(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
@@ -112,7 +121,7 @@ func (p *Pump) awaitAndReply(
 	p.write(ctx, runnerID, conn, event, stdout)
 }
 
-func (p *Pump) refuse(
+func (p *pump) refuse(
 	ctx context.Context,
 	runnerID string,
 	providerID string,
@@ -135,7 +144,7 @@ func (p *Pump) refuse(
 	p.write(ctx, runnerID, conn, event, reply)
 }
 
-func (p *Pump) write(
+func (p *pump) write(
 	ctx context.Context,
 	runnerID string,
 	conn *live.RunnerConn,

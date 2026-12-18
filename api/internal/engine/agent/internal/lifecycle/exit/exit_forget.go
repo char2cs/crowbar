@@ -6,7 +6,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type Forget struct {
+type Forget interface {
+	Forget(
+		runnerID string,
+	)
+}
+
+type forget struct {
 	injections spawnport.SpawnInjections
 	surfaces   *thread.LiveSurfaces
 	answers    runner.AnswerReleaser
@@ -16,11 +22,11 @@ func NewForget(
 	injections spawnport.SpawnInjections,
 	surfaces *thread.LiveSurfaces,
 	answers runner.AnswerReleaser,
-) *Forget {
-	return &Forget{injections: injections, surfaces: surfaces, answers: answers}
+) Forget {
+	return &forget{injections: injections, surfaces: surfaces, answers: answers}
 }
 
-func (f *Forget) Forget(
+func (f *forget) Forget(
 	runnerID string,
 ) {
 	f.injections.Forget(runnerID)

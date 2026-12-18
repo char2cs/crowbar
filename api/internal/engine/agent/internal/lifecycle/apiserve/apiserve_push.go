@@ -12,17 +12,31 @@ const (
 	pushTextKey    = "text"
 )
 
-type Push struct {
-	Conns *live.RunnerConns
+type Push interface {
+	Push(
+		ctx context.Context,
+		runnerID string,
+		sessionID string,
+		cwd string,
+		text string,
+	) (
+		usedSessionID string,
+		ok bool,
+		err error,
+	)
+}
+
+type push struct {
+	conns *live.RunnerConns
 }
 
 func NewPush(
 	conns *live.RunnerConns,
-) *Push {
-	return &Push{Conns: conns}
+) Push {
+	return &push{conns: conns}
 }
 
-func (p *Push) Push(
+func (p *push) Push(
 	ctx context.Context,
 	runnerID string,
 	sessionID string,
@@ -33,7 +47,7 @@ func (p *Push) Push(
 	ok bool,
 	err error,
 ) {
-	conn, ok := p.Conns.Get(runnerID)
+	conn, ok := p.conns.Get(runnerID)
 	if !ok {
 		return "", false, nil
 	}

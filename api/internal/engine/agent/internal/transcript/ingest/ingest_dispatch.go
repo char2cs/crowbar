@@ -21,7 +21,7 @@ import (
 
 var errChatGone = fmt.Errorf("transcript: hook: the runner's chat is gone: %w", problem.ErrNotFound)
 
-func (r *Ingest) Dispatch(
+func (r *ingest) Dispatch(
 	ctx context.Context,
 	runner model.Runner,
 	agent port.HookAgent,
@@ -58,7 +58,7 @@ func (r *Ingest) Dispatch(
 	return r.record(ctx, chatID, frame, src)
 }
 
-func (r *Ingest) settleSession(
+func (r *ingest) settleSession(
 	ctx context.Context,
 	runner model.Runner,
 	ev model.CanonicalEvent,
@@ -82,7 +82,7 @@ func (r *Ingest) settleSession(
 	return false, nil
 }
 
-func (r *Ingest) record(
+func (r *ingest) record(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,
@@ -115,7 +115,7 @@ func acknowledgedOnly(
 	return ev.Kind == model.HookSessionEnd || src.Scope != "" && ev.Kind == model.HookSessionStart
 }
 
-func (r *Ingest) withRunnerDir(
+func (r *ingest) withRunnerDir(
 	ctx context.Context,
 	runner model.Runner,
 	ev model.CanonicalEvent,
@@ -133,7 +133,7 @@ func (r *Ingest) withRunnerDir(
 	return ev
 }
 
-func (r *Ingest) chatState(
+func (r *ingest) chatState(
 	ctx context.Context,
 	runner model.Runner,
 ) (
@@ -152,7 +152,7 @@ func (r *Ingest) chatState(
 	return chatID, st, nil
 }
 
-func (r *Ingest) surfaceGated(
+func (r *ingest) surfaceGated(
 	runnerID string,
 	agent port.HookAgent,
 	kind string,
@@ -168,7 +168,7 @@ func (r *Ingest) surfaceGated(
 	return !slices.Contains(surfaces, surface)
 }
 
-func (r *Ingest) chatForRunner(
+func (r *ingest) chatForRunner(
 	ctx context.Context,
 	runner model.Runner,
 ) (
@@ -188,7 +188,7 @@ func (r *Ingest) chatForRunner(
 	return runner.CurrentChatID, nil
 }
 
-func (r *Ingest) Mark(
+func (r *ingest) Mark(
 	ctx context.Context,
 	runner model.Runner,
 	row ledger.Row,
@@ -203,7 +203,7 @@ func (r *Ingest) Mark(
 	return nil
 }
 
-func (r *Ingest) MatchTerminalNotice(
+func (r *ingest) MatchTerminalNotice(
 	ctx context.Context,
 	providerID string,
 	screen string,
@@ -218,7 +218,7 @@ func (r *Ingest) MatchTerminalNotice(
 	return screens.MatchTerminalNotice(screen)
 }
 
-func (r *Ingest) MatchTerminalPrompt(
+func (r *ingest) MatchTerminalPrompt(
 	ctx context.Context,
 	providerID string,
 	screen string,
@@ -233,7 +233,7 @@ func (r *Ingest) MatchTerminalPrompt(
 	return screens.MatchTerminalPrompt(screen)
 }
 
-func (r *Ingest) FailTurnOnNotice(
+func (r *ingest) FailTurnOnNotice(
 	ctx context.Context,
 	runner model.Runner,
 	notice model.TerminalNotice,

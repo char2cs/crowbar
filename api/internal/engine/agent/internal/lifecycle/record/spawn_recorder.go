@@ -20,17 +20,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SpawnRecorder struct {
-	Store     port.Ledger
-	Live      *live.RunnerLive
-	Records   spawnport.SpawnRecords
+type SpawnRecorder interface {
+	Record(
+		ctx context.Context,
+		runner model.Runner,
+		resumeID string,
+		staged *model.Selection,
+	) error
+}
+
+type spawnRecorder struct {
+	store     port.Ledger
+	live      *live.RunnerLive
+	records   spawnport.SpawnRecords
 	retirer   runner.TurnRetirer
-	divider   *workdir.RunnerDivider
-	Wake      SpawnTerminalWake
+	divider   workdir.RunnerDivider
+	wake      SpawnTerminalWake
 	selection SpawnCarriedSelection
 	touch     thread.LiveSnapshots
-	teardown  *abandon.SpawnTeardown
-	Exits     live.RunnerExits
+	teardown  abandon.SpawnTeardown
+	exits     live.RunnerExits
 }
 
 func NewSpawnRecorder(
@@ -38,27 +47,27 @@ func NewSpawnRecorder(
 	live *live.RunnerLive,
 	records spawnport.SpawnRecords,
 	retirer runner.TurnRetirer,
-	divider *workdir.RunnerDivider,
+	divider workdir.RunnerDivider,
 	wake SpawnTerminalWake,
 	selection SpawnCarriedSelection,
 	touch thread.LiveSnapshots,
-	teardown *abandon.SpawnTeardown,
+	teardown abandon.SpawnTeardown,
 	exits live.RunnerExits,
-) *SpawnRecorder {
-	return &SpawnRecorder{
-		Store: store, Live: live, Records: records, retirer: retirer, divider: divider, Wake: wake,
-		selection: selection, touch: touch, teardown: teardown, Exits: exits,
+) SpawnRecorder {
+	return &spawnRecorder{
+		store: store, live: live, records: records, retirer: retirer, divider: divider, wake: wake,
+		selection: selection, touch: touch, teardown: teardown, exits: exits,
 	}
 }
 
-func (r *SpawnRecorder) Record(
+func (r *spawnRecorder) Record(
 	ctx context.Context,
 	runner model.Runner,
 	resumeID string,
 	staged *model.Selection,
 ) error {
 	threadID := runner.CurrentChatID
-	r.Live.Update(runner.ID, func(live *model.Runner) {
+	r.live.Update(runner.ID, func(live *model.Runner) {
 		live.TerminalSession = runner.TerminalSession
 		live.LaunchModel, live.LaunchEffort = runner.LaunchModel, runner.LaunchEffort
 		live.LaunchPermissionLevel = runner.LaunchPermissionLevel
@@ -68,19 +77,19 @@ func (r *SpawnRecorder) Record(
 		return r.teardown.Teardown(ctx, threadID, runner.ID, runner.TerminalSession,
 			fmt.Errorf("lifecycle: spawn runner: record runner: %w", err))
 	}
-	exitedEarly := r.Live.MarkStarted(runner.ID)
+	exitedEarly := r.live.MarkStarted(runner.ID)
 	slog.InfoContext(ctx, "lifecycle: runner launched", "component", "runner", "thread", threadID)
-	r.Wake.Wake()
+	r.wake.Wake()
 	r.recordProvider(ctx, threadID, runner.ProviderID)
 	r.commitSelection(ctx, threadID, staged)
 	r.touch.Touch(ctx, threadID)
 	if exitedEarly {
-		return startupExit(r.Exits.Reconcile(context.WithoutCancel(ctx), runner.ID))
+		return startupExit(r.exits.Reconcile(context.WithoutCancel(ctx), runner.ID))
 	}
 	return nil
 }
 
-func (r *SpawnRecorder) appendStarted(
+func (r *spawnRecorder) appendStarted(
 	ctx context.Context,
 	runner model.Runner,
 	resumeID string,
@@ -93,7 +102,7 @@ func (r *SpawnRecorder) appendStarted(
 	if err != nil {
 		return err
 	}
-	_, _, err = r.Store.Append(ctx, runner.CurrentChatID, row)
+	_, _, err = r.store.Append(ctx, runner.CurrentChatID, row)
 	return err
 }
 
@@ -106,7 +115,7 @@ func startupExit(
 	return spawnport.ErrProviderExitedDuringStartup
 }
 
-func (r *SpawnRecorder) recordProvider(
+func (r *spawnRecorder) recordProvider(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -114,7 +123,7 @@ func (r *SpawnRecorder) recordProvider(
 	if providerID == "" {
 		return
 	}
-	_, err := r.Records.Apply(ctx, thread.RecordSetProvider{ThreadID: threadID, ProviderID: providerID})
+	_, err := r.records.Apply(ctx, thread.RecordSetProvider{ThreadID: threadID, ProviderID: providerID})
 	if errors.Is(err, asynxModels.ErrValidation) {
 		return
 	}
@@ -127,7 +136,7 @@ func (r *SpawnRecorder) recordProvider(
 	r.divider.Divide(ctx, threadID, ledger.MarkerProviderSwitched, providerID)
 }
 
-func (r *SpawnRecorder) commitSelection(
+func (r *spawnRecorder) commitSelection(
 	ctx context.Context,
 	threadID string,
 	staged *model.Selection,
@@ -141,11 +150,11 @@ func (r *SpawnRecorder) commitSelection(
 	}
 }
 
-func (r *SpawnRecorder) holds(
+func (r *spawnRecorder) holds(
 	ctx context.Context,
 	threadID string,
 	staged model.Selection,
 ) bool {
-	record, err := r.Records.Get(ctx, threadID)
+	record, err := r.records.Get(ctx, threadID)
 	return err == nil && record.Model == staged.Model && record.Effort == staged.Effort
 }

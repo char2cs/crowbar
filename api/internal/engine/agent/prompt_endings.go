@@ -8,7 +8,7 @@ import (
 )
 
 type promptEndings struct {
-	ender *process.Ender
+	ender process.Ender
 }
 
 func (p promptEndings) MarkEnding(

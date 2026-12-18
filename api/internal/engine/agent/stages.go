@@ -20,7 +20,7 @@ type stages struct {
 	descriptors  *descriptor.Registry
 	lookup       descriptorLookup
 	agents       hookAgents
-	levels       *permission.Levels
+	levels       permission.Levels
 	live         liveStages
 	spawn        spawnStages
 	discovery    discoveryStages
@@ -38,12 +38,12 @@ type stages struct {
 	sessions     sessionStages
 	spawnRunner  spawnLifecycle
 	switching    switchStages
-	native       *native.View
+	native       native.View
 	compact      compactStages
 	moves        moveStages
-	unviewed     *unviewed.End
+	unviewed     unviewed.End
 	prompt       promptStages
-	snapshot     *store.Threads
+	snapshot     store.Threads
 }
 
 func newStages(

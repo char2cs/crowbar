@@ -12,7 +12,7 @@ import (
 type permissionSettings struct {
 	defaults    *provider.Level
 	descriptors *descriptor.Registry
-	levels      *permission.Levels
+	levels      permission.Levels
 }
 
 func (p permissionSettings) Default(

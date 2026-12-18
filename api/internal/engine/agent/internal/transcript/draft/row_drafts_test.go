@@ -13,7 +13,7 @@ import (
 )
 
 func wholeOf(
-	drafts *draft.RowDrafts,
+	drafts draft.RowDrafts,
 	delta delta.RowDraftDelta,
 ) string {
 	for _, text := range drafts.Unrecorded(draftfix.TestChat, draftfix.TestRunner, delta.TurnID, delta.Kind) {
@@ -25,7 +25,7 @@ func wholeOf(
 }
 
 func observed(
-	drafts *draft.RowDrafts,
+	drafts draft.RowDrafts,
 	delta delta.RowDraftDelta,
 ) string {
 	drafts.Observe(draftfix.TestChat, draftfix.TestRunner, delta)
@@ -33,7 +33,7 @@ func observed(
 }
 
 func framed(
-	drafts *draft.RowDrafts,
+	drafts draft.RowDrafts,
 	runnerID string,
 	delta delta.RowDraftDelta,
 ) *ledger.FeedDelta {
@@ -197,7 +197,7 @@ func TestRowDraftsSnapshotHasOneReplacePerLiveStream(t *testing.T) {
 }
 
 func lastWhole(
-	drafts *draft.RowDrafts,
+	drafts draft.RowDrafts,
 	steps []delta.RowDraftDelta,
 ) (
 	whole string,

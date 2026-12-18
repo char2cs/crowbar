@@ -8,7 +8,7 @@ import (
 )
 
 type promptLosses struct {
-	losses *resume.Losses
+	losses resume.Losses
 }
 
 func (p promptLosses) LoseAPISession(

@@ -17,25 +17,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SpawnFailure struct {
-	Store  port.Ledger
-	Live   *live.RunnerLive
-	ender  *process.Ender
-	losses *resume.Losses
+type SpawnFailure interface {
+	Record(
+		ctx context.Context,
+		threadID string,
+		runnerID string,
+		spawnErr error,
+	)
+}
+
+type spawnFailure struct {
+	store  port.Ledger
+	live   *live.RunnerLive
+	ender  process.Ender
+	losses resume.Losses
 	touch  thread.LiveSnapshots
 }
 
 func NewSpawnFailure(
 	store port.Ledger,
 	live *live.RunnerLive,
-	ender *process.Ender,
-	losses *resume.Losses,
+	ender process.Ender,
+	losses resume.Losses,
 	touch thread.LiveSnapshots,
-) *SpawnFailure {
-	return &SpawnFailure{Store: store, Live: live, ender: ender, losses: losses, touch: touch}
+) SpawnFailure {
+	return &spawnFailure{store: store, live: live, ender: ender, losses: losses, touch: touch}
 }
 
-func (f *SpawnFailure) Record(
+func (f *spawnFailure) Record(
 	ctx context.Context,
 	threadID string,
 	runnerID string,
@@ -45,12 +54,12 @@ func (f *SpawnFailure) Record(
 		return
 	}
 	claim, _ := f.ender.ClaimEnd(runnerID)
-	f.Live.Remove(runnerID)
+	f.live.Remove(runnerID)
 	f.losses.LoseRefusedExit(ctx, runnerID, claim.Exit)
 	if errors.Is(spawnErr, context.Canceled) {
 		return
 	}
-	if _, live := f.Live.ByThread(threadID); live {
+	if _, live := f.live.ByThread(threadID); live {
 		return
 	}
 	reason, detail := model.AgentExitSpawnFailed, apiproc.FailureDetail(spawnErr)
@@ -58,7 +67,7 @@ func (f *SpawnFailure) Record(
 		reason, detail = model.AgentExitResumeFailed, ""
 	}
 	exited := ledger.RunnerExited{RunnerID: runnerID, Reason: reason, Detail: detail}
-	_, _, err := f.Store.Do(context.WithoutCancel(ctx), threadID, func(
+	_, _, err := f.store.Do(context.WithoutCancel(ctx), threadID, func(
 		st ledger.State,
 	) (
 		[]ledger.Row,

@@ -13,12 +13,62 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Ender struct {
-	Terminal port.Terminal
+type Ender interface {
+	EndProcesses(
+		ctx context.Context,
+		runner model.Runner,
+	) (
+		ptyExits bool,
+		err error,
+	)
+	Quit(
+		ctx context.Context,
+		runner model.Runner,
+		cause string,
+	) error
+
+	Retire(
+		ctx context.Context,
+		runner model.Runner,
+		cause string,
+	) (
+		exited <-chan struct{},
+		err error,
+	)
+	EndMarked(
+		ctx context.Context,
+		runner model.Runner,
+	) error
+
+	MarkOutgoingEnding(
+		threadID string,
+	)
+	QuitOutgoingCLI(
+		ctx context.Context,
+		threadID string,
+	) error
+
+	MarkEnding(
+		runner model.Runner,
+		cause string,
+	) (
+		exited <-chan struct{},
+		ok bool,
+	)
+	ClaimEnd(
+		runnerID string,
+	) (
+		claim thread.LiveClaim[live.RunnerExit],
+		ok bool,
+	)
+}
+
+type ender struct {
+	terminal port.Terminal
 	attached *thread.LiveAttached[*spawn.AliasDescriptor]
-	Conns    *live.RunnerConns
-	Live     *live.RunnerLive
-	Exits    live.RunnerExits
+	conns    *live.RunnerConns
+	live     *live.RunnerLive
+	exits    live.RunnerExits
 }
 
 func NewEnder(
@@ -27,11 +77,11 @@ func NewEnder(
 	conns *live.RunnerConns,
 	live *live.RunnerLive,
 	exits live.RunnerExits,
-) *Ender {
-	return &Ender{Terminal: terminal, attached: attached, Conns: conns, Live: live, Exits: exits}
+) Ender {
+	return &ender{terminal: terminal, attached: attached, conns: conns, live: live, exits: exits}
 }
 
-func (e *Ender) EndProcesses(
+func (e *ender) EndProcesses(
 	ctx context.Context,
 	runner model.Runner,
 ) (
@@ -39,18 +89,18 @@ func (e *Ender) EndProcesses(
 	err error,
 ) {
 	if runner.TerminalSession != "" {
-		err = e.Terminal.TerminateGraceful(ctx, runner.TerminalSession)
+		err = e.terminal.TerminateGraceful(ctx, runner.TerminalSession)
 		if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
 			return false, fmt.Errorf("terminate outgoing terminal %s: %w", runner.TerminalSession, err)
 		}
 		ptyExits = err == nil
 	}
 	e.endNativeView(ctx, runner.ID)
-	e.Conns.Drop(runner.ID)
+	e.conns.Drop(runner.ID)
 	return ptyExits, nil
 }
 
-func (e *Ender) endNativeView(
+func (e *ender) endNativeView(
 	ctx context.Context,
 	runnerID string,
 ) {
@@ -59,14 +109,14 @@ func (e *Ender) endNativeView(
 		return
 	}
 	e.attached.Drop(runnerID)
-	err := e.Terminal.TerminateGraceful(ctx, view.TerminalSessionID)
+	err := e.terminal.TerminateGraceful(ctx, view.TerminalSessionID)
 	if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
 		slog.WarnContext(ctx, "lifecycle: end runner: terminate native view (best-effort, continuing)",
 			"runner_id", runnerID, "terminal_session_id", view.TerminalSessionID, "err", err)
 	}
 }
 
-func (e *Ender) Quit(
+func (e *ender) Quit(
 	ctx context.Context,
 	runner model.Runner,
 	cause string,
@@ -83,7 +133,7 @@ func (e *Ender) Quit(
 	}
 }
 
-func (e *Ender) Retire(
+func (e *ender) Retire(
 	ctx context.Context,
 	runner model.Runner,
 	cause string,
@@ -101,34 +151,34 @@ func (e *Ender) Retire(
 	return exited, nil
 }
 
-func (e *Ender) EndMarked(
+func (e *ender) EndMarked(
 	ctx context.Context,
 	runner model.Runner,
 ) error {
 	ptyExits, err := e.EndProcesses(ctx, runner)
 	if err != nil {
-		e.Live.KeepLive(runner.ID)
+		e.live.KeepLive(runner.ID)
 		return err
 	}
 	if !ptyExits {
-		e.Exits.EndUnheld(ctx, runner.ID)
+		e.exits.EndUnheld(ctx, runner.ID)
 	}
 	return nil
 }
 
-func (e *Ender) MarkOutgoingEnding(
+func (e *ender) MarkOutgoingEnding(
 	threadID string,
 ) {
-	if runner, ok := e.Live.ByThread(threadID); ok {
-		e.Live.MarkExiting(runner.ID, model.AgentExitDisplaced)
+	if runner, ok := e.live.ByThread(threadID); ok {
+		e.live.MarkExiting(runner.ID, model.AgentExitDisplaced)
 	}
 }
 
-func (e *Ender) QuitOutgoingCLI(
+func (e *ender) QuitOutgoingCLI(
 	ctx context.Context,
 	threadID string,
 ) error {
-	runner, ok := e.Live.ByThread(threadID)
+	runner, ok := e.live.ByThread(threadID)
 	if !ok {
 		return nil
 	}
@@ -138,31 +188,31 @@ func (e *Ender) QuitOutgoingCLI(
 	return nil
 }
 
-func (e *Ender) MarkEnding(
+func (e *ender) MarkEnding(
 	runner model.Runner,
 	cause string,
 ) (
 	exited <-chan struct{},
 	ok bool,
 ) {
-	e.Live.InTurnOrder(runner.CurrentChatID, func() {
-		exited, ok = e.Live.MarkExiting(runner.ID, cause)
+	e.live.InTurnOrder(runner.CurrentChatID, func() {
+		exited, ok = e.live.MarkExiting(runner.ID, cause)
 	})
 	return exited, ok
 }
 
-func (e *Ender) ClaimEnd(
+func (e *ender) ClaimEnd(
 	runnerID string,
 ) (
 	claim thread.LiveClaim[live.RunnerExit],
 	ok bool,
 ) {
-	runner, ok := e.Live.ByRunner(runnerID)
+	runner, ok := e.live.ByRunner(runnerID)
 	if !ok {
 		return thread.LiveClaim[live.RunnerExit]{}, false
 	}
-	e.Live.InTurnOrder(runner.CurrentChatID, func() {
-		claim, ok = e.Live.ClaimExit(runnerID)
+	e.live.InTurnOrder(runner.CurrentChatID, func() {
+		claim, ok = e.live.ClaimExit(runnerID)
 	})
 	return claim, ok
 }

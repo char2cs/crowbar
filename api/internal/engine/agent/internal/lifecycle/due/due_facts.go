@@ -11,7 +11,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Facts struct {
+type Facts interface {
+	MoveDue(
+		ctx context.Context,
+		spaceID string,
+		payload Payload,
+	) error
+}
+
+type facts struct {
 	emitter port.Emitter
 	db      *sql.DB
 }
@@ -19,11 +27,11 @@ type Facts struct {
 func NewFacts(
 	emitter port.Emitter,
 	db *sql.DB,
-) *Facts {
-	return &Facts{emitter: emitter, db: db}
+) Facts {
+	return &facts{emitter: emitter, db: db}
 }
 
-func (f *Facts) MoveDue(
+func (f *facts) MoveDue(
 	ctx context.Context,
 	spaceID string,
 	payload Payload,

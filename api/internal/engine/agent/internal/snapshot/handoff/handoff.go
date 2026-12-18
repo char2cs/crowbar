@@ -6,7 +6,24 @@ import (
 	"strings"
 )
 
-type Handoff struct {
+type Handoff interface {
+	AssembleHandoff(
+		ctx context.Context,
+		threadID string,
+	) (
+		string,
+		error,
+	)
+	ThreadContext(
+		ctx context.Context,
+		threadID string,
+	) (
+		string,
+		error,
+	)
+}
+
+type handoff struct {
 	conversations   Conversations
 	lineage         Lineage
 	lineageTemplate string
@@ -16,11 +33,11 @@ func NewHandoff(
 	conversations Conversations,
 	lineage Lineage,
 	lineageTemplate string,
-) *Handoff {
-	return &Handoff{conversations: conversations, lineage: lineage, lineageTemplate: lineageTemplate}
+) Handoff {
+	return &handoff{conversations: conversations, lineage: lineage, lineageTemplate: lineageTemplate}
 }
 
-func (h *Handoff) AssembleHandoff(
+func (h *handoff) AssembleHandoff(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -30,7 +47,7 @@ func (h *Handoff) AssembleHandoff(
 	return h.conversations.AssembleFresh(ctx, threadID)
 }
 
-func (h *Handoff) ThreadContext(
+func (h *handoff) ThreadContext(
 	ctx context.Context,
 	threadID string,
 ) (

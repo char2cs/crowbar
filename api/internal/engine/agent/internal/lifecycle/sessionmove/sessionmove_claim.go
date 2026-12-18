@@ -8,21 +8,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Claim struct {
-	Store  port.Ledger
+type Claim interface {
+	Claim(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		sessionID string,
+		relayID string,
+	) (
+		[]ledger.Row,
+		error,
+	)
+}
+
+type claim struct {
+	store  port.Ledger
 	owners port.LedgerOwners
-	giveUp *GiveUp
+	giveUp GiveUp
 }
 
 func NewClaim(
 	store port.Ledger,
 	owners port.LedgerOwners,
-	giveUp *GiveUp,
-) *Claim {
-	return &Claim{Store: store, owners: owners, giveUp: giveUp}
+	giveUp GiveUp,
+) Claim {
+	return &claim{store: store, owners: owners, giveUp: giveUp}
 }
 
-func (m *Claim) Claim(
+func (m *claim) Claim(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -39,7 +52,7 @@ func (m *Claim) Claim(
 	if !ok {
 		return m.announce(ctx, threadID, providerID, sessionID, "", relayID)
 	}
-	st, err := m.Store.State(ctx, threadID)
+	st, err := m.store.State(ctx, threadID)
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: claim session: %w", err)
 	}
@@ -55,7 +68,7 @@ func (m *Claim) Claim(
 	return m.announce(ctx, threadID, providerID, sessionID, owner, held)
 }
 
-func (m *Claim) announce(
+func (m *claim) announce(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -66,7 +79,7 @@ func (m *Claim) announce(
 	[]ledger.Row,
 	error,
 ) {
-	rows, _, err := m.Store.Do(ctx, threadID, func(
+	rows, _, err := m.store.Do(ctx, threadID, func(
 		st ledger.State,
 	) (
 		[]ledger.Row,
@@ -80,7 +93,7 @@ func (m *Claim) announce(
 	return rows, nil
 }
 
-func (m *Claim) heldRelayID(
+func (m *claim) heldRelayID(
 	ctx context.Context,
 	owner string,
 	providerID string,
@@ -89,7 +102,7 @@ func (m *Claim) heldRelayID(
 	string,
 	error,
 ) {
-	st, err := m.Store.State(ctx, owner)
+	st, err := m.store.State(ctx, owner)
 	if err != nil {
 		return "", fmt.Errorf("lifecycle: held relay id: %w", err)
 	}

@@ -11,7 +11,7 @@ import (
 
 type ChatReader struct {
 	records *thread.RecordStore
-	log     *chatlog.Read
+	log     chatlog.Read
 }
 
 func newChatReader(

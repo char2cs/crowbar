@@ -53,7 +53,7 @@ func CapabilityRecords(
 func NewCapabilities(
 	surface string,
 	d *spawn.AliasDescriptor,
-) *capability.CapabilitiesContext {
+) capability.CapabilitiesContext {
 	return capability.NewCapabilitiesContext(
 		CapabilityRecords(surface), FakeCapabilityProvider{Id: "codex"}, FakeCapabilityDescriptors{D: d},
 	)

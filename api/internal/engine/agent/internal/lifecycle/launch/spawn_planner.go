@@ -15,7 +15,20 @@ import (
 
 const workingDirectoryEnv = "PWD="
 
-type SpawnPlanner struct {
+type SpawnPlanner interface {
+	Build(
+		ctx context.Context,
+		d *spawn.AliasDescriptor,
+		tctx model.TemplateCtx,
+		steps []spawn.Step,
+		attachArgv []string,
+	) (
+		plan *model.SpawnPlan,
+		err error,
+	)
+}
+
+type spawnPlanner struct {
 	injector SpawnInjector
 	bin      port.BinPath
 }
@@ -23,11 +36,11 @@ type SpawnPlanner struct {
 func NewSpawnPlanner(
 	injector SpawnInjector,
 	bin port.BinPath,
-) *SpawnPlanner {
-	return &SpawnPlanner{injector: injector, bin: bin}
+) SpawnPlanner {
+	return &spawnPlanner{injector: injector, bin: bin}
 }
 
-func (p *SpawnPlanner) Build(
+func (p *spawnPlanner) Build(
 	ctx context.Context,
 	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
@@ -69,7 +82,7 @@ func withPWD(
 	return append(kept, workingDirectoryEnv+dir)
 }
 
-func (p *SpawnPlanner) pointAtAttach(
+func (p *spawnPlanner) pointAtAttach(
 	plan *model.SpawnPlan,
 	attachArgv []string,
 ) {

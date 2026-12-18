@@ -8,7 +8,7 @@ import (
 )
 
 type promptInterrupts struct {
-	interrupter *interrupt.StopInterrupter
+	interrupter interrupt.StopInterrupter
 }
 
 func (p promptInterrupts) Interrupt(

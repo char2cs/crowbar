@@ -13,14 +13,14 @@ import (
 type Launcher[D any] struct {
 	Live     *live.RunnerLive
 	phases   *thread.LivePhases
-	provider *resume.Provider
+	provider resume.Provider
 	carrier  Carrier[D]
 }
 
 func NewLauncher[D any](
 	live *live.RunnerLive,
 	phases *thread.LivePhases,
-	provider *resume.Provider,
+	provider resume.Provider,
 	carrier Carrier[D],
 ) *Launcher[D] {
 	return &Launcher[D]{Live: live, phases: phases, provider: provider, carrier: carrier}

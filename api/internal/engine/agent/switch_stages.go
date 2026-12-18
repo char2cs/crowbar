@@ -7,8 +7,8 @@ import (
 )
 
 type switchStages struct {
-	provider *swaplaunch.SwitchProvider
-	resume   *resume.Chat
+	provider swaplaunch.SwitchProvider
+	resume   resume.Chat
 }
 
 func newSwitchStages(

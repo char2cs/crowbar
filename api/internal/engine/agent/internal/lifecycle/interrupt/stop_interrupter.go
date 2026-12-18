@@ -15,11 +15,18 @@ import (
 
 const interruptEvent = "interrupt"
 
-type StopInterrupter struct {
-	Conns       *live.RunnerConns
+type StopInterrupter interface {
+	For(
+		ctx context.Context,
+		runner model.Runner,
+	) func(context.Context)
+}
+
+type stopInterrupter struct {
+	conns       *live.RunnerConns
 	descriptors spawnport.SpawnDescriptors
-	Calls       invoke.CapabilitiesCalls
-	Terminal    port.Terminal
+	calls       invoke.CapabilitiesCalls
+	terminal    port.Terminal
 	screens     haltdep.StopScreens
 }
 
@@ -29,15 +36,15 @@ func NewStopInterrupter(
 	calls invoke.CapabilitiesCalls,
 	terminal port.Terminal,
 	screens haltdep.StopScreens,
-) *StopInterrupter {
-	return &StopInterrupter{Conns: conns, descriptors: descriptors, Calls: calls, Terminal: terminal, screens: screens}
+) StopInterrupter {
+	return &stopInterrupter{conns: conns, descriptors: descriptors, calls: calls, terminal: terminal, screens: screens}
 }
 
-func (i *StopInterrupter) For(
+func (i *stopInterrupter) For(
 	ctx context.Context,
 	runner model.Runner,
 ) func(context.Context) {
-	conn, viaAPI := i.Conns.Get(runner.ID)
+	conn, viaAPI := i.conns.Get(runner.ID)
 	if !viaAPI && runner.TerminalSession == "" {
 		return nil
 	}
@@ -53,12 +60,12 @@ func (i *StopInterrupter) For(
 	return i.api(conn, runner, d)
 }
 
-func (i *StopInterrupter) api(
+func (i *stopInterrupter) api(
 	conn *live.RunnerConn,
 	runner model.Runner,
 	d *spawn.AliasDescriptor,
 ) func(context.Context) {
-	wire, _, ok := i.Calls.OutboundCall(d, interruptEvent, nil)
+	wire, _, ok := i.calls.OutboundCall(d, interruptEvent, nil)
 	if !ok || wire == invoke.PromptWire {
 		return nil
 	}
@@ -69,7 +76,7 @@ func (i *StopInterrupter) api(
 	}
 }
 
-func (i *StopInterrupter) typed(
+func (i *stopInterrupter) typed(
 	runner model.Runner,
 	d *spawn.AliasDescriptor,
 ) func(context.Context) {
@@ -81,7 +88,7 @@ func (i *StopInterrupter) typed(
 		return nil
 	}
 	return func(ctx context.Context) {
-		if err := i.Terminal.Write(ctx, runner.TerminalSession, []byte(interrupt)); err != nil {
+		if err := i.terminal.Write(ctx, runner.TerminalSession, []byte(interrupt)); err != nil {
 			slog.WarnContext(ctx, "lifecycle: interrupt turn: type", "runner_id", runner.ID, "err", err)
 		}
 	}

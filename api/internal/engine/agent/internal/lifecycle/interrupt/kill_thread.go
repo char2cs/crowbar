@@ -7,17 +7,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-type KillThread struct {
-	end *halt.StopEnd
+type KillThread interface {
+	Kill(
+		ctx context.Context,
+		threadID string,
+	) error
+}
+
+type killThread struct {
+	end halt.StopEnd
 }
 
 func NewKillThread(
-	end *halt.StopEnd,
-) *KillThread {
-	return &KillThread{end: end}
+	end halt.StopEnd,
+) KillThread {
+	return &killThread{end: end}
 }
 
-func (k *KillThread) Kill(
+func (k *killThread) Kill(
 	ctx context.Context,
 	threadID string,
 ) error {

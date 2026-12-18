@@ -15,7 +15,11 @@ import (
 
 const serveExitBound = 5 * time.Second
 
-type ApiserveProcess struct {
+type ApiserveProcess interface {
+	Kill()
+}
+
+type apiserveProcess struct {
 	cmd    *exec.Cmd
 	exited chan struct{}
 }
@@ -24,7 +28,7 @@ func ForkApiserve(
 	bin port.BinPath,
 	argv []string,
 ) (
-	process *ApiserveProcess,
+	process ApiserveProcess,
 	stdio protocol.JSONRPCStdio,
 	err error,
 ) {
@@ -44,19 +48,19 @@ func ForkApiserve(
 func reapApiserve(
 	cmd *exec.Cmd,
 ) (
-	process *ApiserveProcess,
+	process ApiserveProcess,
 ) {
-	process = &ApiserveProcess{cmd: cmd, exited: make(chan struct{})}
+	reaped := &apiserveProcess{cmd: cmd, exited: make(chan struct{})}
 	go func() {
 		if err := cmd.Wait(); err != nil {
 			slog.Debug("lifecycle: api transport: serve exited", "err", err)
 		}
-		close(process.exited)
+		close(reaped.exited)
 	}()
-	return process
+	return reaped
 }
 
-func (p *ApiserveProcess) Kill() {
+func (p *apiserveProcess) Kill() {
 	if p.cmd.Process == nil {
 		return
 	}
@@ -71,7 +75,7 @@ func (p *ApiserveProcess) Kill() {
 	p.awaitExit()
 }
 
-func (p *ApiserveProcess) awaitExit() {
+func (p *apiserveProcess) awaitExit() {
 	select {
 	case <-p.exited:
 	case <-time.After(serveExitBound):

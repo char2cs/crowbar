@@ -9,37 +9,55 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
 )
 
-type RunnerExitHandler struct {
-	reconcile *Reconcile
-	Live      *live.RunnerLive
+type RunnerExitHandler interface {
+	Reconcile(
+		ctx context.Context,
+		runnerID string,
+	) string
+
+	EndUnheld(
+		ctx context.Context,
+		runnerID string,
+	)
+	OnExit(
+		home string,
+		runnerID string,
+		tmpDir string,
+		watch live.ResumeWatch,
+	) func(code int, screen string)
+}
+
+type runnerExitHandler struct {
+	reconcile Reconcile
+	live      *live.RunnerLive
 	locks     hookdep.Locker
-	Dirs      runner.Dirs
-	Conns     *live.RunnerConns
+	dirs      runner.Dirs
+	conns     *live.RunnerConns
 }
 
 func NewRunnerExitHandler(
-	reconcile *Reconcile,
+	reconcile Reconcile,
 	live *live.RunnerLive,
 	locks hookdep.Locker,
 	dirs runner.Dirs,
 	conns *live.RunnerConns,
-) *RunnerExitHandler {
-	return &RunnerExitHandler{reconcile: reconcile, Live: live, locks: locks, Dirs: dirs, Conns: conns}
+) RunnerExitHandler {
+	return &runnerExitHandler{reconcile: reconcile, live: live, locks: locks, dirs: dirs, conns: conns}
 }
 
-func (h *RunnerExitHandler) Reconcile(
+func (h *runnerExitHandler) Reconcile(
 	ctx context.Context,
 	runnerID string,
 ) string {
 	return h.reconcile.Reconcile(ctx, runnerID)
 }
 
-func (h *RunnerExitHandler) EndUnheld(
+func (h *runnerExitHandler) EndUnheld(
 	ctx context.Context,
 	runnerID string,
 ) {
 	ctx = context.WithoutCancel(ctx)
-	runner, ok := h.Live.ByRunner(runnerID)
+	runner, ok := h.live.ByRunner(runnerID)
 	if !ok {
 		h.reconcile.Reconcile(ctx, runnerID)
 		return
@@ -53,7 +71,7 @@ func (h *RunnerExitHandler) EndUnheld(
 	h.reconcile.Reconcile(ctx, runnerID)
 }
 
-func (h *RunnerExitHandler) OnExit(
+func (h *runnerExitHandler) OnExit(
 	home string,
 	runnerID string,
 	tmpDir string,
@@ -64,10 +82,10 @@ func (h *RunnerExitHandler) OnExit(
 		screen string,
 	) {
 		ctx := context.Background()
-		h.Dirs.Reap(ctx, home, tmpDir)
-		h.Conns.Drop(runnerID)
-		h.Live.NoteExit(runnerID, live.RunnerExit{Code: code, Screen: screen, Resume: watch})
-		if h.Live.ExitBeforeStart(runnerID) {
+		h.dirs.Reap(ctx, home, tmpDir)
+		h.conns.Drop(runnerID)
+		h.live.NoteExit(runnerID, live.RunnerExit{Code: code, Screen: screen, Resume: watch})
+		if h.live.ExitBeforeStart(runnerID) {
 			return
 		}
 		h.EndUnheld(ctx, runnerID)

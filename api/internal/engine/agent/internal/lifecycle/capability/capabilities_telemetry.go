@@ -5,19 +5,26 @@ import (
 	"log/slog"
 )
 
-type CapabilitiesTelemetry struct {
-	capabilities *CapabilitiesContext
+type CapabilitiesTelemetry interface {
+	TelemetryOnChatSurface(
+		ctx context.Context,
+		threadID string,
+	) bool
+}
+
+type capabilitiesTelemetry struct {
+	capabilities CapabilitiesContext
 	channels     CapabilitiesChannels
 }
 
 func NewCapabilitiesTelemetry(
-	capabilities *CapabilitiesContext,
+	capabilities CapabilitiesContext,
 	channels CapabilitiesChannels,
-) *CapabilitiesTelemetry {
-	return &CapabilitiesTelemetry{capabilities: capabilities, channels: channels}
+) CapabilitiesTelemetry {
+	return &capabilitiesTelemetry{capabilities: capabilities, channels: channels}
 }
 
-func (t *CapabilitiesTelemetry) TelemetryOnChatSurface(
+func (t *capabilitiesTelemetry) TelemetryOnChatSurface(
 	ctx context.Context,
 	threadID string,
 ) bool {

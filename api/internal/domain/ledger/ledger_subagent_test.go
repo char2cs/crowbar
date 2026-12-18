@@ -290,3 +290,43 @@ func TestCheck_ASubagentRowNeedsItsScopeOrItsCall(t *testing.T) {
 	require.NoError(t, ledger.Check(ledger.State{}, plan))
 	require.ErrorIs(t, ledger.Check(ledger.State{}, row(t, ledger.KindPlan, "T1", ledger.Plan{})), ledger.ErrMalformedRow)
 }
+
+func TestStopping(t *testing.T) {
+	tests := []struct {
+		name string
+		st   ledger.State
+		want []string
+	}{
+		{"an idle thread", ledger.Fold("c1", nil), nil},
+		{
+			"a running turn without subagents",
+			ledger.Fold("c1", sequenced(t, turnStart(t, "T1"))),
+			nil,
+		},
+		{
+			"a running subagent",
+			ledger.Fold("c1", sequenced(t,
+				turnStart(t, "T1"),
+				spawned(t, "", ledger.SubagentStart, "tool-1"),
+				spawned(t, "A", ledger.SubagentBound, "tool-1"),
+			)),
+			[]string{"tool-1"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rows, err := ledger.Stopping(tt.st)
+
+			require.NoError(t, err)
+			var got []string
+			for _, row := range rows {
+				body, err := ledger.DecodeBody[ledger.SubagentBody](row)
+				require.NoError(t, err)
+				assert.Equal(t, ledger.SubagentStop, body.Phase)
+				assert.Equal(t, string(ledger.SubagentInterrupted), body.Status)
+				got = append(got, body.SpawnToolID)
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

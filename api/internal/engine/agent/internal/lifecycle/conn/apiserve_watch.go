@@ -4,21 +4,28 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
 )
 
-type ApiserveWatch struct {
-	Conns *live.RunnerConns
+type ApiserveWatch interface {
+	Exit(
+		runnerID string,
+		onExit func(lost string),
+	) bool
+}
+
+type apiserveWatch struct {
+	conns *live.RunnerConns
 }
 
 func NewApiserveWatch(
 	conns *live.RunnerConns,
-) *ApiserveWatch {
-	return &ApiserveWatch{Conns: conns}
+) ApiserveWatch {
+	return &apiserveWatch{conns: conns}
 }
 
-func (w *ApiserveWatch) Exit(
+func (w *apiserveWatch) Exit(
 	runnerID string,
 	onExit func(lost string),
 ) bool {
-	conn, ok := w.Conns.Get(runnerID)
+	conn, ok := w.conns.Get(runnerID)
 	if !ok {
 		return false
 	}

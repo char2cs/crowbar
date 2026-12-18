@@ -9,17 +9,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
-type ConnlossHandler struct {
-	Conns *live.RunnerConns
+type ConnlossHandler interface {
+	Lost(
+		ctx context.Context,
+		conn *live.RunnerConn,
+		runnerID string,
+	)
+}
+
+type connlossHandler struct {
+	conns *live.RunnerConns
 }
 
 func NewConnlossHandler(
 	conns *live.RunnerConns,
-) *ConnlossHandler {
-	return &ConnlossHandler{Conns: conns}
+) ConnlossHandler {
+	return &connlossHandler{conns: conns}
 }
 
-func (h *ConnlossHandler) Lost(
+func (h *connlossHandler) Lost(
 	ctx context.Context,
 	conn *live.RunnerConn,
 	runnerID string,
@@ -31,7 +39,7 @@ func (h *ConnlossHandler) Lost(
 	slog.WarnContext(context.WithoutCancel(ctx), "lifecycle: api transport: connection lost",
 		"runner_id", runnerID, "reason", reason)
 	conn.Lose(reason)
-	h.Conns.Drop(runnerID)
+	h.conns.Drop(runnerID)
 }
 
 func lossReason(

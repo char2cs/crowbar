@@ -7,9 +7,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 )
 
-type CapabilitiesContext struct {
-	Records     spawnport.SpawnRecords
-	Providers   CapabilitiesProvider
+type CapabilitiesContext interface {
+	Of(
+		ctx context.Context,
+		threadID string,
+	) (
+		view CapabilitiesView,
+		err error,
+	)
+}
+
+type capabilitiesContext struct {
+	records     spawnport.SpawnRecords
+	providers   CapabilitiesProvider
 	descriptors spawnport.SpawnDescriptors
 }
 
@@ -17,22 +27,22 @@ func NewCapabilitiesContext(
 	records spawnport.SpawnRecords,
 	providers CapabilitiesProvider,
 	descriptors spawnport.SpawnDescriptors,
-) *CapabilitiesContext {
-	return &CapabilitiesContext{Records: records, Providers: providers, descriptors: descriptors}
+) CapabilitiesContext {
+	return &capabilitiesContext{records: records, providers: providers, descriptors: descriptors}
 }
 
-func (c *CapabilitiesContext) Of(
+func (c *capabilitiesContext) Of(
 	ctx context.Context,
 	threadID string,
 ) (
 	view CapabilitiesView,
 	err error,
 ) {
-	record, err := c.Records.Get(ctx, threadID)
+	record, err := c.records.Get(ctx, threadID)
 	if err != nil {
 		return CapabilitiesView{}, fmt.Errorf("thread: %w", err)
 	}
-	providerID, err := c.Providers.LastActive(ctx, threadID)
+	providerID, err := c.providers.LastActive(ctx, threadID)
 	if err != nil {
 		return CapabilitiesView{}, fmt.Errorf("provider: %w", err)
 	}

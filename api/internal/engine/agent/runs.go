@@ -18,14 +18,14 @@ type Runs struct {
 	prompt     *prompt.Prompt
 	answer     *prompt.AnswerChoice
 	waitAnswer *prompt.TermwaitAnswer
-	stop       *halt.StopThread
-	kill       *interrupt.KillThread
-	shellstop  *shellstop.Stopper
-	resume     *resume.Chat
-	switching  *swaplaunch.SwitchProvider
-	compact    *compact.Thread
-	unviewed   *unviewed.End
-	ingest     *ingest.Ingest
+	stop       halt.StopThread
+	kill       interrupt.KillThread
+	shellstop  shellstop.Stopper
+	resume     resume.Chat
+	switching  swaplaunch.SwitchProvider
+	compact    compact.Thread
+	unviewed   unviewed.End
+	ingest     ingest.Ingest
 }
 
 func newRuns(

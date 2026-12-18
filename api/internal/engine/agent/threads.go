@@ -19,10 +19,10 @@ type Threads struct {
 	thread  *thread.Thread
 	prompt  *prompt.Prompt
 	records *thread.RecordStore
-	request *move.Request
-	cancel  *move.Cancel
-	stop    *halt.StopThread
-	native  *native.View
+	request move.Request
+	cancel  move.Cancel
+	stop    halt.StopThread
+	native  native.View
 	live    liveStages
 	offset  port.ThreadOffset
 }

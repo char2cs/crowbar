@@ -10,13 +10,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type StopEnd struct {
+type StopEnd interface {
+	End(
+		ctx context.Context,
+		threadID string,
+		interrupts haltdep.StopInterrupts,
+	) error
+}
+
+type stopEnd struct {
 	parks  *thread.LiveParks
 	locks  *thread.LiveLocks
 	phases *thread.LivePhases
-	Live   *live.RunnerLive
-	stale  *StopStale
-	Runner *StopRunner
+	live   *live.RunnerLive
+	stale  StopStale
+	runner StopRunner
 	ender  haltdep.StopEnder
 }
 
@@ -25,14 +33,14 @@ func NewStopEnd(
 	locks *thread.LiveLocks,
 	phases *thread.LivePhases,
 	live *live.RunnerLive,
-	stale *StopStale,
-	runner *StopRunner,
+	stale StopStale,
+	runner StopRunner,
 	ender haltdep.StopEnder,
-) *StopEnd {
-	return &StopEnd{parks: parks, locks: locks, phases: phases, Live: live, stale: stale, Runner: runner, ender: ender}
+) StopEnd {
+	return &stopEnd{parks: parks, locks: locks, phases: phases, live: live, stale: stale, runner: runner, ender: ender}
 }
 
-func (e *StopEnd) End(
+func (e *stopEnd) End(
 	ctx context.Context,
 	threadID string,
 	interrupts haltdep.StopInterrupts,
@@ -47,7 +55,7 @@ func (e *StopEnd) End(
 	}
 }
 
-func (e *StopEnd) step(
+func (e *stopEnd) step(
 	ctx context.Context,
 	threadID string,
 	interrupts haltdep.StopInterrupts,
@@ -71,7 +79,7 @@ func (e *StopEnd) step(
 	return true, nil
 }
 
-func (e *StopEnd) decide(
+func (e *stopEnd) decide(
 	ctx context.Context,
 	threadID string,
 	interrupts haltdep.StopInterrupts,
@@ -84,14 +92,14 @@ func (e *StopEnd) decide(
 		return haltdep.StopOutcome{}, fmt.Errorf("lifecycle: stop thread: %w", err)
 	}
 	defer unlock()
-	view, ok := e.Live.View(threadID)
+	view, ok := e.live.View(threadID)
 	if !ok {
 		return haltdep.StopOutcome{}, e.stale.Settle(ctx, threadID)
 	}
 	if view.Exiting {
 		return haltdep.StopOutcome{WaitFor: view.Exited}, nil
 	}
-	retire, err := e.Runner.Stop(ctx, threadID, view.Runner, interrupts)
+	retire, err := e.runner.Stop(ctx, threadID, view.Runner, interrupts)
 	return haltdep.StopOutcome{Runner: view.Runner, Retire: retire}, err
 }
 

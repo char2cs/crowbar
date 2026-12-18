@@ -46,7 +46,7 @@ import (
 
 type Stages struct {
 	Descriptors    *descriptor.Registry
-	Levels         *permission.Levels
+	Levels         permission.Levels
 	Defaults       *provider.Level
 	Gate           *provider.Descriptors
 	Offers         *provider.Offers
@@ -59,46 +59,46 @@ type Stages struct {
 	Probes         *spawn.ProbeExecutor
 	Launcher       port.Launcher
 	Writer         hookdep.LockWriter
-	Payloads       *payload.Payloads
-	Turns          *fold.ReadTurns
-	BracketedPaste *halt.StopBracketedPaste
+	Payloads       payload.Payloads
+	Turns          fold.ReadTurns
+	BracketedPaste halt.StopBracketedPaste
 	Screens        *prompt.TerminalScreens
 	Live           Live
 	Desk           *prompt.AnswerDesk
 	Sigils         *prompt.SigilMarks
 	Injections     *prompt.Injections
 	Thread         *thread.Thread
-	Capabilities   *capability.CapabilitiesContext
-	Telemetry      *telemetry.Telemetry
-	Fanout         *telemetry.Fanout
-	Feed           *feed.Feed
-	Frames         *feed.Frames
-	Conversations  *conversation.Assembler
-	Handoff        *handoff.Handoff
-	Ingest         *ingest.Ingest
-	Hook           *deadletter.IngestHook
+	Capabilities   capability.CapabilitiesContext
+	Telemetry      telemetry.Telemetry
+	Fanout         telemetry.Fanout
+	Feed           feed.Feed
+	Frames         feed.Frames
+	Conversations  conversation.Assembler
+	Handoff        handoff.Handoff
+	Ingest         ingest.Ingest
+	Hook           deadletter.IngestHook
 	Termwait       *prompt.Termwait
-	Exits          *exit.RunnerExitHandler
-	Ender          *process.Ender
-	Stop           *halt.StopThread
-	Kill           *interrupt.KillThread
-	Sessions       *session.ResumeSessions
-	Spawner        *spawnrun.SpawnRunner
-	Switching      *swaplaunch.SwitchProvider
-	Resume         *resume.Chat
-	Compact        *compact.Thread
-	Shellstop      *shellstop.Stopper
-	MoveRequest    *move.Request
-	MoveCancel     *move.Cancel
-	DueWatch       *due.Watch
-	Reconcile      *reconcile.Boot
-	Unviewed       *unviewed.End
+	Exits          exit.RunnerExitHandler
+	Ender          process.Ender
+	Stop           halt.StopThread
+	Kill           interrupt.KillThread
+	Sessions       session.ResumeSessions
+	Spawner        spawnrun.SpawnRunner
+	Switching      swaplaunch.SwitchProvider
+	Resume         resume.Chat
+	Compact        compact.Thread
+	Shellstop      shellstop.Stopper
+	MoveRequest    move.Request
+	MoveCancel     move.Cancel
+	DueWatch       due.Watch
+	Reconcile      reconcile.Boot
+	Unviewed       unviewed.End
 	Prompt         *prompt.Prompt
 	Revive         *revive.Launcher[prompt.Delivery]
 	Answer         *prompt.AnswerChoice
 	WaitAnswer     *prompt.TermwaitAnswer
 	WaitCommands   *prompt.TermwaitCommands
-	Snapshot       *store.Threads
+	Snapshot       store.Threads
 	Records        *thread.RecordStore
 }
 

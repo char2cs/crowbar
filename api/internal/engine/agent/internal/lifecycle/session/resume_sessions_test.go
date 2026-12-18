@@ -75,7 +75,7 @@ type sessionHarness struct {
 	retirer   *sessionfix.FakeRetirer
 	ender     *sessionfix.FakeEnder
 	Live      *live.RunnerLive
-	sessions  *session.ResumeSessions
+	sessions  session.ResumeSessions
 }
 
 func newSessionHarness(

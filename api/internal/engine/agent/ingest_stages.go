@@ -6,8 +6,8 @@ import (
 )
 
 type ingestStages struct {
-	ingest *ingest.Ingest
-	hook   *deadletter.IngestHook
+	ingest ingest.Ingest
+	hook   deadletter.IngestHook
 }
 
 func newIngestStages(

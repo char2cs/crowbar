@@ -8,17 +8,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type RunnerDivider struct {
-	Store port.Ledger
+type RunnerDivider interface {
+	Divide(
+		ctx context.Context,
+		threadID string,
+		kind string,
+		detail string,
+	)
+}
+
+type runnerDivider struct {
+	store port.Ledger
 }
 
 func NewRunnerDivider(
 	store port.Ledger,
-) *RunnerDivider {
-	return &RunnerDivider{Store: store}
+) RunnerDivider {
+	return &runnerDivider{store: store}
 }
 
-func (d *RunnerDivider) Divide(
+func (d *runnerDivider) Divide(
 	ctx context.Context,
 	threadID string,
 	kind string,
@@ -26,7 +35,7 @@ func (d *RunnerDivider) Divide(
 ) {
 	row, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: kind, Detail: detail})
 	if err == nil {
-		_, _, err = d.Store.Append(context.WithoutCancel(ctx), threadID, row)
+		_, _, err = d.store.Append(context.WithoutCancel(ctx), threadID, row)
 	}
 	if err != nil {
 		slog.WarnContext(ctx, "lifecycle: record divider (best-effort, continuing)",

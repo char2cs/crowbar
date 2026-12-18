@@ -10,11 +10,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type SpawnAbandon struct {
-	Conns      *live.RunnerConns
+type SpawnAbandon interface {
+	Abandon(
+		ctx context.Context,
+		runnerID string,
+		site render.SpawnPaths,
+	)
+}
+
+type spawnAbandon struct {
+	conns      *live.RunnerConns
 	injections spawnport.SpawnInjections
 	surfaces   *thread.LiveSurfaces
-	Dirs       runner.Dirs
+	dirs       runner.Dirs
 }
 
 func NewSpawnAbandon(
@@ -22,17 +30,17 @@ func NewSpawnAbandon(
 	injections spawnport.SpawnInjections,
 	surfaces *thread.LiveSurfaces,
 	dirs runner.Dirs,
-) *SpawnAbandon {
-	return &SpawnAbandon{Conns: conns, injections: injections, surfaces: surfaces, Dirs: dirs}
+) SpawnAbandon {
+	return &spawnAbandon{conns: conns, injections: injections, surfaces: surfaces, dirs: dirs}
 }
 
-func (a *SpawnAbandon) Abandon(
+func (a *spawnAbandon) Abandon(
 	ctx context.Context,
 	runnerID string,
 	site render.SpawnPaths,
 ) {
-	a.Conns.Drop(runnerID)
+	a.conns.Drop(runnerID)
 	a.injections.Forget(runnerID)
 	a.surfaces.Drop(runnerID)
-	a.Dirs.Reap(ctx, site.Home, site.TmpDir)
+	a.dirs.Reap(ctx, site.Home, site.TmpDir)
 }

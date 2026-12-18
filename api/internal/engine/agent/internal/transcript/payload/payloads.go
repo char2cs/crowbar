@@ -14,17 +14,24 @@ const (
 	payloadResult = "result"
 )
 
-type Payloads struct {
-	Blobs port.Blobs
+type Payloads interface {
+	Put(
+		ctx context.Context,
+		tool *model.ToolEvent,
+	) Refs
+}
+
+type payloads struct {
+	blobs port.Blobs
 }
 
 func NewPayloads(
 	blobs port.Blobs,
-) *Payloads {
-	return &Payloads{Blobs: blobs}
+) Payloads {
+	return &payloads{blobs: blobs}
 }
 
-func (p *Payloads) Put(
+func (p *payloads) Put(
 	ctx context.Context,
 	tool *model.ToolEvent,
 ) Refs {
@@ -37,7 +44,7 @@ func (p *Payloads) Put(
 	}
 }
 
-func (p *Payloads) store(
+func (p *payloads) store(
 	ctx context.Context,
 	payload string,
 	data []byte,
@@ -45,7 +52,7 @@ func (p *Payloads) store(
 	if len(data) == 0 {
 		return ""
 	}
-	ref, err := p.Blobs.Put(data)
+	ref, err := p.blobs.Put(data)
 	if err != nil {
 		slog.WarnContext(ctx, "transcript: tool payload not stored", "payload", payload, "err", err)
 		return ""

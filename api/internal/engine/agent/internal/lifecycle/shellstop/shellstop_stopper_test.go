@@ -32,7 +32,7 @@ func newShellstopStopper(
 	t *testing.T,
 	store *preparefix.FakeLedger,
 	prompts *compactfix.FakePrompts,
-) *shellstop.Stopper {
+) shellstop.Stopper {
 	t.Helper()
 	text := shellstop.NewText(
 		capabilityfix.NewCapabilities(model.SurfaceChat, &spawn.AliasDescriptor{}),

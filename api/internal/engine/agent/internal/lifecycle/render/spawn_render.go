@@ -12,7 +12,16 @@ import (
 
 const sectionSeparator = "\n\n"
 
-type SpawnRender struct {
+type SpawnRender interface {
+	Render(
+		in SpawnContext,
+	) (
+		tctx model.TemplateCtx,
+		inject bool,
+	)
+}
+
+type spawnRender struct {
 	cfg     SpawnConfig
 	tokens  SpawnTokens
 	paths   port.Paths
@@ -26,11 +35,11 @@ func NewSpawnRender(
 	paths port.Paths,
 	hookURL port.HookURL,
 	prompts port.PromptTexts,
-) *SpawnRender {
-	return &SpawnRender{cfg: cfg, tokens: tokens, paths: paths, hookURL: hookURL, prompts: prompts}
+) SpawnRender {
+	return &spawnRender{cfg: cfg, tokens: tokens, paths: paths, hookURL: hookURL, prompts: prompts}
 }
 
-func (r *SpawnRender) Render(
+func (r *spawnRender) Render(
 	in SpawnContext,
 ) (
 	tctx model.TemplateCtx,
@@ -67,7 +76,7 @@ func (r *SpawnRender) Render(
 	return tctx, in.Conversation != "" || !in.Resuming
 }
 
-func (r *SpawnRender) relayToken(
+func (r *spawnRender) relayToken(
 	relayID string,
 ) string {
 	if relayID == "" {
@@ -76,7 +85,7 @@ func (r *SpawnRender) relayToken(
 	return r.tokens.MintRelay(relayID)
 }
 
-func (r *SpawnRender) hookBase() string {
+func (r *spawnRender) hookBase() string {
 	base, err := r.hookURL.Read(r.cfg.Home)
 	if err != nil {
 		slog.Error("lifecycle: the hook listener is not published; this CLI's hooks will not reach the daemon",

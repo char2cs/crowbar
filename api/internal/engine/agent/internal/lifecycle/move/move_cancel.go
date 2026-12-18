@@ -9,24 +9,40 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Cancel struct {
-	Store port.Ledger
+type Cancel interface {
+	Cancel(
+		ctx context.Context,
+		threadID string,
+		reason string,
+	) error
+
+	CancelPending(
+		st ledger.State,
+		reason string,
+	) (
+		[]ledger.Row,
+		error,
+	)
+}
+
+type cancel struct {
+	store port.Ledger
 	touch thread.LiveSnapshots
 }
 
 func NewCancel(
 	store port.Ledger,
 	touch thread.LiveSnapshots,
-) *Cancel {
-	return &Cancel{Store: store, touch: touch}
+) Cancel {
+	return &cancel{store: store, touch: touch}
 }
 
-func (c *Cancel) Cancel(
+func (c *cancel) Cancel(
 	ctx context.Context,
 	threadID string,
 	reason string,
 ) error {
-	_, _, err := c.Store.Do(ctx, threadID, func(
+	_, _, err := c.store.Do(ctx, threadID, func(
 		st ledger.State,
 	) (
 		[]ledger.Row,
@@ -41,7 +57,7 @@ func (c *Cancel) Cancel(
 	return nil
 }
 
-func (c *Cancel) CancelPending(
+func (c *cancel) CancelPending(
 	st ledger.State,
 	reason string,
 ) (

@@ -9,17 +9,53 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/delta"
 )
 
-type RowDrafts struct {
+type RowDrafts interface {
+	Observe(
+		chatID string,
+		runnerID string,
+		deltaValue delta.RowDraftDelta,
+	) *ledger.FeedDelta
+
+	Snapshot(
+		chatID string,
+		st ledger.State,
+	) (
+		frames []ledger.FeedDelta,
+	)
+	DropRecorded(
+		chatID string,
+		runnerID string,
+		st ledger.State,
+	)
+	Unrecorded(
+		chatID string,
+		runnerID string,
+		turnID string,
+		kind string,
+	) (
+		texts []delta.RowDraftText,
+	)
+	Forget(
+		chatID string,
+		runnerID string,
+		turnID string,
+	)
+	ForgetChat(
+		chatID string,
+	)
+}
+
+type rowDrafts struct {
 	mu     sync.Mutex
 	byChat map[string]map[rowDraftKey]*rowDraft
 	began  int
 }
 
-func NewRowDrafts() *RowDrafts {
-	return &RowDrafts{byChat: map[string]map[rowDraftKey]*rowDraft{}}
+func NewRowDrafts() RowDrafts {
+	return &rowDrafts{byChat: map[string]map[rowDraftKey]*rowDraft{}}
 }
 
-func (r *RowDrafts) Observe(
+func (r *rowDrafts) Observe(
 	chatID string,
 	runnerID string,
 	deltaValue delta.RowDraftDelta,
@@ -46,7 +82,7 @@ func (r *RowDrafts) Observe(
 	return &frame
 }
 
-func (r *RowDrafts) Snapshot(
+func (r *rowDrafts) Snapshot(
 	chatID string,
 	st ledger.State,
 ) (
@@ -63,7 +99,7 @@ func (r *RowDrafts) Snapshot(
 	return frames
 }
 
-func (r *RowDrafts) DropRecorded(
+func (r *rowDrafts) DropRecorded(
 	chatID string,
 	runnerID string,
 	st ledger.State,
@@ -75,7 +111,7 @@ func (r *RowDrafts) DropRecorded(
 	})
 }
 
-func (r *RowDrafts) Unrecorded(
+func (r *rowDrafts) Unrecorded(
 	chatID string,
 	runnerID string,
 	turnID string,
@@ -99,7 +135,7 @@ func (r *RowDrafts) Unrecorded(
 	return texts
 }
 
-func (r *RowDrafts) Forget(
+func (r *rowDrafts) Forget(
 	chatID string,
 	runnerID string,
 	turnID string,
@@ -112,7 +148,7 @@ func (r *RowDrafts) Forget(
 	})
 }
 
-func (r *RowDrafts) ForgetChat(
+func (r *rowDrafts) ForgetChat(
 	chatID string,
 ) {
 	r.mu.Lock()
@@ -126,7 +162,7 @@ func everyDraft(
 	return true
 }
 
-func (r *RowDrafts) ordered(
+func (r *rowDrafts) ordered(
 	chatID string,
 	keep func(rowDraftEntry) bool,
 ) (
@@ -148,7 +184,7 @@ func compareDraftOrder(
 	return a.draft.order - b.draft.order
 }
 
-func (r *RowDrafts) deleteWhere(
+func (r *rowDrafts) deleteWhere(
 	chatID string,
 	drop func(rowDraftKey) bool,
 ) {
@@ -162,7 +198,7 @@ func (r *RowDrafts) deleteWhere(
 	}
 }
 
-func (r *RowDrafts) draft(
+func (r *rowDrafts) draft(
 	chatID string,
 	key rowDraftKey,
 ) *rowDraft {

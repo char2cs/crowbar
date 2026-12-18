@@ -16,29 +16,47 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SpawnLauncher struct {
-	Store      port.Ledger
+type SpawnLauncher interface {
+	Run(
+		ctx context.Context,
+		prepared prepare.SpawnPrepared,
+		assembled surface.SpawnAssembled,
+	) (
+		runnerID string,
+		err error,
+	)
+	Carried(
+		selection model.Selection,
+		d *spawn.AliasDescriptor,
+		steps func(*spawn.AliasDescriptor, model.Selection) []spawn.Step,
+	) (
+		carried model.Selection,
+	)
+}
+
+type spawnLauncher struct {
+	store      port.Ledger
 	plan       surface.SpawnSelectionPlan
-	Fork       *fork.SpawnFork
-	Recorder   *record.SpawnRecorder
-	abandon    *abandon.SpawnAbandon
+	fork       fork.SpawnFork
+	recorder   record.SpawnRecorder
+	abandon    abandon.SpawnAbandon
 	injections spawnport.SpawnInjections
 }
 
 func NewSpawnLauncher(
 	store port.Ledger,
 	plan surface.SpawnSelectionPlan,
-	fork *fork.SpawnFork,
-	recorder *record.SpawnRecorder,
-	abandon *abandon.SpawnAbandon,
+	fork fork.SpawnFork,
+	recorder record.SpawnRecorder,
+	abandon abandon.SpawnAbandon,
 	injections spawnport.SpawnInjections,
-) *SpawnLauncher {
-	return &SpawnLauncher{
-		Store: store, plan: plan, Fork: fork, Recorder: recorder, abandon: abandon, injections: injections,
+) SpawnLauncher {
+	return &spawnLauncher{
+		store: store, plan: plan, fork: fork, recorder: recorder, abandon: abandon, injections: injections,
 	}
 }
 
-func (l *SpawnLauncher) Run(
+func (l *spawnLauncher) Run(
 	ctx context.Context,
 	prepared prepare.SpawnPrepared,
 	assembled surface.SpawnAssembled,
@@ -50,7 +68,7 @@ func (l *SpawnLauncher) Run(
 		l.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
 		return "", err
 	}
-	terminalSessionID, carried, err := l.Fork.Run(ctx, l.request(prepared, assembled), assembled.AttachArgv)
+	terminalSessionID, carried, err := l.fork.Run(ctx, l.request(prepared, assembled), assembled.AttachArgv)
 	if err != nil {
 		return "", err
 	}
@@ -59,7 +77,7 @@ func (l *SpawnLauncher) Run(
 		CurrentChatID: prepared.ThreadID, LaunchModel: carried.Model, LaunchEffort: carried.Effort,
 		LaunchPermissionLevel: carried.PermissionLevel,
 	}
-	if err = l.Recorder.Record(ctx, runner, prepared.Launch.ResumeID, assembled.Staged); err != nil {
+	if err = l.recorder.Record(ctx, runner, prepared.Launch.ResumeID, assembled.Staged); err != nil {
 		if !errors.Is(err, spawnport.ErrProviderExitedDuringStartup) {
 			l.injections.Forget(prepared.RunnerID)
 		}
@@ -68,7 +86,7 @@ func (l *SpawnLauncher) Run(
 	return prepared.RunnerID, nil
 }
 
-func (l *SpawnLauncher) request(
+func (l *spawnLauncher) request(
 	prepared prepare.SpawnPrepared,
 	assembled surface.SpawnAssembled,
 ) fork.SpawnForkRequest {
@@ -92,7 +110,7 @@ func (l *SpawnLauncher) request(
 	}
 }
 
-func (l *SpawnLauncher) Carried(
+func (l *spawnLauncher) Carried(
 	selection model.Selection,
 	d *spawn.AliasDescriptor,
 	steps func(*spawn.AliasDescriptor, model.Selection) []spawn.Step,
@@ -109,12 +127,12 @@ func (l *SpawnLauncher) Carried(
 	return carried
 }
 
-func (l *SpawnLauncher) bind(
+func (l *spawnLauncher) bind(
 	ctx context.Context,
 	prepared prepare.SpawnPrepared,
 ) error {
 	if prepared.Input.Conversation != "" {
-		return prepared.Launch.BindHandingRecord(ctx, l.Store, prepared.ThreadID)
+		return prepared.Launch.BindHandingRecord(ctx, l.store, prepared.ThreadID)
 	}
-	return prepared.Launch.Bind(ctx, l.Store, prepared.ThreadID)
+	return prepared.Launch.Bind(ctx, l.store, prepared.ThreadID)
 }

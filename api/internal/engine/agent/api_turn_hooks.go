@@ -8,7 +8,7 @@ import (
 )
 
 type apiTurnHooks struct {
-	hook *deadletter.IngestHook
+	hook deadletter.IngestHook
 }
 
 func (a apiTurnHooks) Hook(

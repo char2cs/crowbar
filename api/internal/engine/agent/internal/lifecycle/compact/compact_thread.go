@@ -14,25 +14,32 @@ import (
 
 const compactStartEvent = "compact_start"
 
-type Thread struct {
-	capabilities *capability.CapabilitiesContext
-	Calls        invoke.CapabilitiesCalls
+type Thread interface {
+	Compact(
+		ctx context.Context,
+		threadID string,
+	) error
+}
+
+type thread struct {
+	capabilities capability.CapabilitiesContext
+	calls        invoke.CapabilitiesCalls
 	prompts      invoke.CapabilitiesPrompts
-	Live         *live.RunnerLive
-	Conns        *live.RunnerConns
+	live         *live.RunnerLive
+	conns        *live.RunnerConns
 }
 
 func NewThread(
-	capabilities *capability.CapabilitiesContext,
+	capabilities capability.CapabilitiesContext,
 	calls invoke.CapabilitiesCalls,
 	prompts invoke.CapabilitiesPrompts,
 	live *live.RunnerLive,
 	conns *live.RunnerConns,
-) *Thread {
-	return &Thread{capabilities: capabilities, Calls: calls, prompts: prompts, Live: live, Conns: conns}
+) Thread {
+	return &thread{capabilities: capabilities, calls: calls, prompts: prompts, live: live, conns: conns}
 }
 
-func (c *Thread) Compact(
+func (c *thread) Compact(
 	ctx context.Context,
 	threadID string,
 ) error {
@@ -44,7 +51,7 @@ func (c *Thread) Compact(
 		return invoke.ErrCompactionOffSurface
 	}
 	providerID := view.Record.ProviderID
-	wire, payload, ok := c.Calls.OutboundCall(view.Descriptor, compactStartEvent, map[string]string{invoke.SessionIDKey: threadID})
+	wire, payload, ok := c.calls.OutboundCall(view.Descriptor, compactStartEvent, map[string]string{invoke.SessionIDKey: threadID})
 	if !ok {
 		return fmt.Errorf("lifecycle: compact: %q declares no compaction gesture: %w", providerID, model.ErrProblemNotFound)
 	}
@@ -54,7 +61,7 @@ func (c *Thread) Compact(
 	return c.send(ctx, threadID, providerID, wire)
 }
 
-func (c *Thread) prompt(
+func (c *thread) prompt(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -70,14 +77,14 @@ func (c *Thread) prompt(
 	return nil
 }
 
-func (c *Thread) send(
+func (c *thread) send(
 	ctx context.Context,
 	threadID string,
 	providerID string,
 	wire string,
 ) error {
-	runner, _ := c.Live.ByThread(threadID)
-	conn, ok := c.Conns.Get(runner.ID)
+	runner, _ := c.live.ByThread(threadID)
+	conn, ok := c.conns.Get(runner.ID)
 	if !ok {
 		return fmt.Errorf("lifecycle: compact: %q compacts over the %q wire, which needs a live api "+
 			"connection this thread does not currently have: %w", providerID, wire, model.ErrProblemUnavailable)

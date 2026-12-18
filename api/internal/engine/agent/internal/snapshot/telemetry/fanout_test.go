@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 )
 
-var _ telemetry.Publisher = (*telemetry.Fanout)(nil)
+var _ telemetry.Publisher = (telemetry.Fanout)(nil)
 
 func TestFanoutDeliversInOrderToEverySubscriber(t *testing.T) {
 	fan := telemetry.NewFanout(8)

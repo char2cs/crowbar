@@ -184,7 +184,7 @@ func NewFeed(
 	rows []ledger.Row,
 	drafts ...ledger.FeedDelta,
 ) (
-	feedValue *feed.Feed,
+	feedValue feed.Feed,
 	led *FakeLedger,
 	threads *FakeThreads,
 ) {

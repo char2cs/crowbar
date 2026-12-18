@@ -10,7 +10,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type Telemetry struct {
+type Telemetry interface {
+	Set(
+		ctx context.Context,
+		threadID string,
+		report thread.AliasModelTelemetry,
+	)
+	Get(
+		threadID string,
+	) (
+		thread.AliasModelTelemetry,
+		bool,
+	)
+	Forget(
+		ctx context.Context,
+		threadID string,
+	)
+}
+
+type telemetry struct {
 	mu      sync.RWMutex
 	reports map[string]thread.AliasModelTelemetry
 	persist Persistence
@@ -20,13 +38,13 @@ func NewTelemetry(
 	ctx context.Context,
 	persist Persistence,
 ) (
-	t *Telemetry,
+	t Telemetry,
 ) {
-	t = &Telemetry{reports: map[string]thread.AliasModelTelemetry{}, persist: persist}
+	impl := &telemetry{reports: map[string]thread.AliasModelTelemetry{}, persist: persist}
 	rows, err := persist.FindAll(ctx)
 	if err != nil {
 		slog.ErrorContext(ctx, "snapshot: telemetry hydrate", "err", err)
-		return t
+		return impl
 	}
 	for _, row := range rows {
 		var report thread.AliasModelTelemetry
@@ -34,12 +52,12 @@ func NewTelemetry(
 			slog.ErrorContext(ctx, "snapshot: telemetry decode", "thread_id", row.ChatID, "err", err)
 			continue
 		}
-		t.reports[row.ChatID] = report
+		impl.reports[row.ChatID] = report
 	}
-	return t
+	return impl
 }
 
-func (t *Telemetry) Set(
+func (t *telemetry) Set(
 	ctx context.Context,
 	threadID string,
 	report thread.AliasModelTelemetry,
@@ -58,7 +76,7 @@ func (t *Telemetry) Set(
 	}
 }
 
-func (t *Telemetry) Get(
+func (t *telemetry) Get(
 	threadID string,
 ) (
 	thread.AliasModelTelemetry,
@@ -70,7 +88,7 @@ func (t *Telemetry) Get(
 	return report, ok
 }
 
-func (t *Telemetry) Forget(
+func (t *telemetry) Forget(
 	ctx context.Context,
 	threadID string,
 ) {

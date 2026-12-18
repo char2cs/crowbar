@@ -14,27 +14,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Reconcile struct {
-	forget  *Forget
-	Live    *live.RunnerLive
-	Store   port.Ledger
-	losses  *resume.Losses
+type Reconcile interface {
+	Reconcile(
+		ctx context.Context,
+		runnerID string,
+	) string
+}
+
+type reconcile struct {
+	forget  Forget
+	live    *live.RunnerLive
+	store   port.Ledger
+	losses  resume.Losses
 	retirer runner.TurnRetirer
 	touch   thread.LiveSnapshots
 }
 
 func NewReconcile(
-	forget *Forget,
+	forget Forget,
 	live *live.RunnerLive,
 	store port.Ledger,
-	losses *resume.Losses,
+	losses resume.Losses,
 	retirer runner.TurnRetirer,
 	touch thread.LiveSnapshots,
-) *Reconcile {
-	return &Reconcile{forget: forget, Live: live, Store: store, losses: losses, retirer: retirer, touch: touch}
+) Reconcile {
+	return &reconcile{forget: forget, live: live, store: store, losses: losses, retirer: retirer, touch: touch}
 }
 
-func (r *Reconcile) Reconcile(
+func (r *reconcile) Reconcile(
 	ctx context.Context,
 	runnerID string,
 ) string {
@@ -44,7 +51,7 @@ func (r *Reconcile) Reconcile(
 	if !ok {
 		return ""
 	}
-	defer r.Live.Remove(runnerID)
+	defer r.live.Remove(runnerID)
 	if !claim.Started {
 		return ""
 	}
@@ -60,28 +67,28 @@ func (r *Reconcile) Reconcile(
 	return reason
 }
 
-func (r *Reconcile) claim(
+func (r *reconcile) claim(
 	runnerID string,
 ) (
 	claim thread.LiveClaim[live.RunnerExit],
 	ok bool,
 ) {
-	runner, ok := r.Live.ByRunner(runnerID)
+	runner, ok := r.live.ByRunner(runnerID)
 	if !ok {
 		return thread.LiveClaim[live.RunnerExit]{}, false
 	}
-	r.Live.InTurnOrder(runner.CurrentChatID, func() {
-		claim, ok = r.Live.ClaimExit(runnerID)
+	r.live.InTurnOrder(runner.CurrentChatID, func() {
+		claim, ok = r.live.ClaimExit(runnerID)
 	})
 	return claim, ok
 }
 
-func (r *Reconcile) record(
+func (r *reconcile) record(
 	ctx context.Context,
 	threadID string,
 	exited ledger.RunnerExited,
 ) {
-	_, _, err := r.Store.Do(ctx, threadID, func(
+	_, _, err := r.store.Do(ctx, threadID, func(
 		st ledger.State,
 	) (
 		[]ledger.Row,

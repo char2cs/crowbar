@@ -15,16 +15,28 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SpawnFork struct {
-	Terminal port.Terminal
-	Conns    *live.RunnerConns
-	Live     *live.RunnerLive
-	Exits    live.RunnerExits
-	abandon  *abandon.SpawnAbandon
-	teardown *abandon.SpawnTeardown
-	push     *apiserve.Push
-	watch    *conn.ApiserveWatch
-	losses   *resume.Losses
+type SpawnFork interface {
+	Run(
+		ctx context.Context,
+		req SpawnForkRequest,
+		attachArgv []string,
+	) (
+		terminalSessionID string,
+		carried model.Selection,
+		err error,
+	)
+}
+
+type spawnFork struct {
+	terminal port.Terminal
+	conns    *live.RunnerConns
+	live     *live.RunnerLive
+	exits    live.RunnerExits
+	abandon  abandon.SpawnAbandon
+	teardown abandon.SpawnTeardown
+	push     apiserve.Push
+	watch    conn.ApiserveWatch
+	losses   resume.Losses
 }
 
 func NewSpawnFork(
@@ -32,19 +44,19 @@ func NewSpawnFork(
 	conns *live.RunnerConns,
 	live *live.RunnerLive,
 	exits live.RunnerExits,
-	abandon *abandon.SpawnAbandon,
-	teardown *abandon.SpawnTeardown,
-	push *apiserve.Push,
-	watch *conn.ApiserveWatch,
-	losses *resume.Losses,
-) *SpawnFork {
-	return &SpawnFork{
-		Terminal: terminal, Conns: conns, Live: live, Exits: exits, abandon: abandon, teardown: teardown,
+	abandon abandon.SpawnAbandon,
+	teardown abandon.SpawnTeardown,
+	push apiserve.Push,
+	watch conn.ApiserveWatch,
+	losses resume.Losses,
+) SpawnFork {
+	return &spawnFork{
+		terminal: terminal, conns: conns, live: live, exits: exits, abandon: abandon, teardown: teardown,
 		push: push, watch: watch, losses: losses,
 	}
 }
 
-func (f *SpawnFork) Run(
+func (f *spawnFork) Run(
 	ctx context.Context,
 	req SpawnForkRequest,
 	attachArgv []string,
@@ -53,7 +65,7 @@ func (f *SpawnFork) Run(
 	carried model.Selection,
 	err error,
 ) {
-	if _, connected := f.Conns.Get(req.RunnerID); connected && len(attachArgv) == 0 {
+	if _, connected := f.conns.Get(req.RunnerID); connected && len(attachArgv) == 0 {
 		return "", req.APISelection, f.adopt(ctx, req)
 	}
 	terminalSessionID, err = f.forkCLI(ctx, req)
@@ -66,15 +78,15 @@ func (f *SpawnFork) Run(
 	return terminalSessionID, req.APISelection, nil
 }
 
-func (f *SpawnFork) forkCLI(
+func (f *spawnFork) forkCLI(
 	ctx context.Context,
 	req SpawnForkRequest,
 ) (
 	string,
 	error,
 ) {
-	onExit := f.Exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, req.Resume)
-	sessionID, err := f.Terminal.CreateCommand(ctx, req.SpaceID, req.Site.WorkDir, req.Argv, req.Env, onExit)
+	onExit := f.exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, req.Resume)
+	sessionID, err := f.terminal.CreateCommand(ctx, req.SpaceID, req.Site.WorkDir, req.Argv, req.Env, onExit)
 	if err == nil {
 		return sessionID, nil
 	}
@@ -85,7 +97,7 @@ func (f *SpawnFork) forkCLI(
 	return "", fmt.Errorf("lifecycle: spawn runner: create command: %w", err)
 }
 
-func (f *SpawnFork) adopt(
+func (f *spawnFork) adopt(
 	ctx context.Context,
 	req SpawnForkRequest,
 ) error {
@@ -100,26 +112,26 @@ func (f *SpawnFork) adopt(
 	return nil
 }
 
-func (f *SpawnFork) watchExit(
+func (f *spawnFork) watchExit(
 	req SpawnForkRequest,
 ) bool {
-	onExit := f.Exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, live.ResumeWatch{})
+	onExit := f.exits.OnExit(req.Site.Home, req.RunnerID, req.Site.TmpDir, live.ResumeWatch{})
 	return f.watch.Exit(req.RunnerID, func(lost string) {
 		if lost != "" {
-			f.Live.NoteCause(req.RunnerID, lost)
+			f.live.NoteCause(req.RunnerID, lost)
 		}
 		onExit(0, "")
 	})
 }
 
-func (f *SpawnFork) carry(
+func (f *spawnFork) carry(
 	ctx context.Context,
 	req SpawnForkRequest,
 ) error {
 	if req.PromptMessage == "" {
 		return nil
 	}
-	conn, ok := f.Conns.Get(req.RunnerID)
+	conn, ok := f.conns.Get(req.RunnerID)
 	if !ok {
 		return spawnport.ErrSpawnPromptUndeliverable
 	}

@@ -12,21 +12,32 @@ import (
 
 const shellStopEvent = "shell_stop"
 
-type Text struct {
-	capabilities *capability.CapabilitiesContext
-	Calls        invoke.CapabilitiesCalls
-	Live         *live.RunnerLive
+type Text interface {
+	Of(
+		ctx context.Context,
+		threadID string,
+		shellID string,
+	) (
+		text string,
+		err error,
+	)
+}
+
+type text struct {
+	capabilities capability.CapabilitiesContext
+	calls        invoke.CapabilitiesCalls
+	live         *live.RunnerLive
 }
 
 func NewText(
-	capabilities *capability.CapabilitiesContext,
+	capabilities capability.CapabilitiesContext,
 	calls invoke.CapabilitiesCalls,
 	live *live.RunnerLive,
-) *Text {
-	return &Text{capabilities: capabilities, Calls: calls, Live: live}
+) Text {
+	return &text{capabilities: capabilities, calls: calls, live: live}
 }
 
-func (s *Text) Of(
+func (s *text) Of(
 	ctx context.Context,
 	threadID string,
 	shellID string,
@@ -41,10 +52,10 @@ func (s *Text) Of(
 	if view.Record.Surface == model.SurfaceTerminal {
 		return "", invoke.ErrShellStopOffSurface
 	}
-	if _, running := s.Live.ByThread(threadID); !running {
+	if _, running := s.live.ByThread(threadID); !running {
 		return "", fmt.Errorf("lifecycle: stop shell: the thread has no live agent to ask: %w", model.ErrProblemConflict)
 	}
-	wire, payload, ok := s.Calls.OutboundCall(view.Descriptor, shellStopEvent, map[string]string{
+	wire, payload, ok := s.calls.OutboundCall(view.Descriptor, shellStopEvent, map[string]string{
 		invoke.SessionIDKey: threadID,
 		invoke.ShellIDKey:   shellID,
 	})

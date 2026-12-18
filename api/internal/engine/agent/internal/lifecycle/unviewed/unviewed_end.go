@@ -12,13 +12,27 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type End struct {
-	Store      port.Ledger
+type End interface {
+	Viewed(
+		threadID string,
+	)
+	Unviewed(
+		ctx context.Context,
+		threadID string,
+	)
+	Changed(
+		threadID string,
+		st ledger.State,
+	)
+}
+
+type end struct {
+	store      port.Ledger
 	locks      *thread.LiveLocks
-	Live       *live.RunnerLive
+	live       *live.RunnerLive
 	ender      Ender
 	background *thread.LiveBackground
-	unviewed   *Set
+	unviewed   Set
 }
 
 func NewEnd(
@@ -27,20 +41,20 @@ func NewEnd(
 	live *live.RunnerLive,
 	ender Ender,
 	background *thread.LiveBackground,
-	unviewed *Set,
-) *End {
-	return &End{
-		Store: store, locks: locks, Live: live, ender: ender, background: background, unviewed: unviewed,
+	unviewed Set,
+) End {
+	return &end{
+		store: store, locks: locks, live: live, ender: ender, background: background, unviewed: unviewed,
 	}
 }
 
-func (e *End) Viewed(
+func (e *end) Viewed(
 	threadID string,
 ) {
 	e.unviewed.Remove(threadID)
 }
 
-func (e *End) Unviewed(
+func (e *end) Unviewed(
 	ctx context.Context,
 	threadID string,
 ) {
@@ -50,7 +64,7 @@ func (e *End) Unviewed(
 	})
 }
 
-func (e *End) Changed(
+func (e *end) Changed(
 	threadID string,
 	st ledger.State,
 ) {
@@ -62,7 +76,7 @@ func (e *End) Changed(
 	})
 }
 
-func (e *End) end(
+func (e *end) end(
 	ctx context.Context,
 	threadID string,
 ) {
@@ -76,7 +90,7 @@ func (e *End) end(
 	}
 }
 
-func (e *End) decide(
+func (e *end) decide(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -92,7 +106,7 @@ func (e *End) decide(
 	if !e.unviewed.Has(threadID) {
 		return model.Runner{}, false
 	}
-	view, live := e.Live.View(threadID)
+	view, live := e.live.View(threadID)
 	if !live || view.Exiting {
 		e.unviewed.Remove(threadID)
 		return model.Runner{}, false
@@ -112,14 +126,14 @@ func (e *End) decide(
 	return view.Runner, true
 }
 
-func (e *End) atRest(
+func (e *end) atRest(
 	ctx context.Context,
 	threadID string,
 ) (
 	rest bool,
 	err error,
 ) {
-	st, err := e.Store.State(ctx, threadID)
+	st, err := e.store.State(ctx, threadID)
 	if err != nil {
 		return false, fmt.Errorf("lifecycle: read thread %s: %w", threadID, err)
 	}

@@ -152,9 +152,9 @@ type nativeWorld struct {
 	Exits      *nativeExits
 	done       chan struct{}
 	ledger     *preparefix.FakeLedger
-	attach     *native.Attach
-	detach     *native.Detach
-	view       *native.View
+	attach     native.Attach
+	detach     native.Detach
+	view       native.View
 	conn       *live.RunnerConn
 }
 

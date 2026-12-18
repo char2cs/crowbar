@@ -9,19 +9,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Compactions struct {
+type Compactions interface {
+	End(
+		ctx context.Context,
+	) error
+}
+
+type compactions struct {
 	sweep port.LedgerSweep
-	Store port.Ledger
+	store port.Ledger
 }
 
 func NewCompactions(
 	sweep port.LedgerSweep,
 	store port.Ledger,
-) *Compactions {
-	return &Compactions{sweep: sweep, Store: store}
+) Compactions {
+	return &compactions{sweep: sweep, store: store}
 }
 
-func (r *Compactions) End(
+func (r *compactions) End(
 	ctx context.Context,
 ) error {
 	threads, err := r.sweep.CompactingChats(ctx)
@@ -30,7 +36,7 @@ func (r *Compactions) End(
 	}
 	var errs []error
 	for _, threadID := range threads {
-		if _, _, err := r.Store.Do(ctx, threadID, ledger.EndCompaction); err != nil {
+		if _, _, err := r.store.Do(ctx, threadID, ledger.EndCompaction); err != nil {
 			errs = append(errs, fmt.Errorf("lifecycle: boot reconcile compactions: %s: %w", threadID, err))
 		}
 	}

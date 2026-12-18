@@ -13,21 +13,45 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Losses struct {
-	Store port.Ledger
-	Live  *live.RunnerLive
-	Conns *live.RunnerConns
+type Losses interface {
+	LoseRefusedExit(
+		ctx context.Context,
+		runnerID string,
+		exit live.RunnerExit,
+	) string
+
+	LoseRefused(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		sessionID string,
+		reason string,
+		runnerID string,
+	)
+	LoseAPI(
+		ctx context.Context,
+		threadID string,
+		runner model.Runner,
+		sessionID string,
+		cause error,
+	)
+}
+
+type losses struct {
+	store port.Ledger
+	live  *live.RunnerLive
+	conns *live.RunnerConns
 }
 
 func NewLosses(
 	store port.Ledger,
 	live *live.RunnerLive,
 	conns *live.RunnerConns,
-) *Losses {
-	return &Losses{Store: store, Live: live, Conns: conns}
+) Losses {
+	return &losses{store: store, live: live, conns: conns}
 }
 
-func (l *Losses) LoseRefusedExit(
+func (l *losses) LoseRefusedExit(
 	ctx context.Context,
 	runnerID string,
 	exit live.RunnerExit,
@@ -43,7 +67,7 @@ func (l *Losses) LoseRefusedExit(
 	return model.AgentExitResumeFailed
 }
 
-func (l *Losses) LoseRefused(
+func (l *losses) LoseRefused(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -56,7 +80,7 @@ func (l *Losses) LoseRefused(
 	}
 }
 
-func (l *Losses) LoseAPI(
+func (l *losses) LoseAPI(
 	ctx context.Context,
 	threadID string,
 	runner model.Runner,
@@ -68,11 +92,11 @@ func (l *Losses) LoseAPI(
 	}
 	l.LoseRefused(ctx, threadID, runner.ProviderID, sessionID, cause.Error(), runner.ID)
 	if runner.TerminalSession == "" {
-		l.Conns.Drop(runner.ID)
+		l.conns.Drop(runner.ID)
 	}
 }
 
-func (l *Losses) lose(
+func (l *losses) lose(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -80,7 +104,7 @@ func (l *Losses) lose(
 	reason string,
 	runnerID string,
 ) bool {
-	rows, _, err := l.Store.Do(context.WithoutCancel(ctx), threadID, func(
+	rows, _, err := l.store.Do(context.WithoutCancel(ctx), threadID, func(
 		st ledger.State,
 	) (
 		[]ledger.Row,
@@ -100,14 +124,14 @@ func (l *Losses) lose(
 	return true
 }
 
-func (l *Losses) noteRefusedRunner(
+func (l *losses) noteRefusedRunner(
 	threadID string,
 	runnerID string,
 ) {
-	view, ok := l.Live.View(threadID)
+	view, ok := l.live.View(threadID)
 	ownsRunner := ok && view.Runner.ID == runnerID
 	apiOnly := view.Started && view.Runner.TerminalSession == ""
 	if ownsRunner && apiOnly {
-		l.Live.NoteCause(runnerID, model.AgentExitResumeFailed)
+		l.live.NoteCause(runnerID, model.AgentExitResumeFailed)
 	}
 }

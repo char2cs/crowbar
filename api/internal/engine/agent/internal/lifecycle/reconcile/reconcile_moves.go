@@ -9,23 +9,30 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Moves struct {
-	Store   port.Ledger
+type Moves interface {
+	Repair(
+		ctx context.Context,
+		threadID string,
+	) error
+}
+
+type moves struct {
+	store   port.Ledger
 	applier move.Applier
 }
 
 func NewMoves(
 	store port.Ledger,
 	applier move.Applier,
-) *Moves {
-	return &Moves{Store: store, applier: applier}
+) Moves {
+	return &moves{store: store, applier: applier}
 }
 
-func (r *Moves) Repair(
+func (r *moves) Repair(
 	ctx context.Context,
 	threadID string,
 ) error {
-	st, err := r.Store.State(ctx, threadID)
+	st, err := r.store.State(ctx, threadID)
 	if err != nil {
 		return fmt.Errorf("lifecycle: boot reconcile moves: thread %s: %w", threadID, err)
 	}

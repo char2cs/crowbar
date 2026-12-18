@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-func (r *Ingest) Commit(
+func (r *ingest) Commit(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
@@ -42,7 +42,7 @@ func (r *Ingest) Commit(
 	return done.Fx, nil
 }
 
-func (r *Ingest) write(
+func (r *ingest) write(
 	ctx context.Context,
 	chatID string,
 	ev model.CanonicalEvent,
@@ -65,7 +65,7 @@ func (r *Ingest) write(
 	return done, err
 }
 
-func (r *Ingest) attempt(
+func (r *ingest) attempt(
 	runnerID string,
 	ev model.CanonicalEvent,
 	src row.Source,
@@ -92,7 +92,7 @@ func endsOwnTurn(
 	return kind == model.HookUserPrompt || kind == model.HookTurnStop || kind == model.HookSubagentResult
 }
 
-func (r *Ingest) settle(
+func (r *ingest) settle(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
@@ -124,7 +124,7 @@ func (r *Ingest) settle(
 	}
 }
 
-func (r *Ingest) rename(
+func (r *ingest) rename(
 	ctx context.Context,
 	chatID string,
 	prompt string,
@@ -140,7 +140,7 @@ const (
 	promptWire        = "prompt"
 )
 
-func (r *Ingest) prepare(
+func (r *ingest) prepare(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,
@@ -181,7 +181,7 @@ func compactCommand(
 	return strings.TrimSpace(payload["text"])
 }
 
-func (r *Ingest) promptOf(
+func (r *ingest) promptOf(
 	ctx context.Context,
 	chatID string,
 	runner model.Runner,
@@ -202,7 +202,7 @@ func (r *Ingest) promptOf(
 	return row.Prompt{Text: r.deps.Sigils.Strip(chars, escape, chatID, text), Origin: ledger.OriginProvider}
 }
 
-func (r *Ingest) restoredRefs(
+func (r *ingest) restoredRefs(
 	ctx context.Context,
 	chatID string,
 	runnerID string,

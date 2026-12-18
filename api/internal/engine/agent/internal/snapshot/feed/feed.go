@@ -19,12 +19,63 @@ const (
 	replayPage       = 512
 )
 
-type Feed struct {
+type Feed interface {
+	Subscribe(
+		ctx context.Context,
+		threadID string,
+		since int64,
+		windowBytes int64,
+	) (
+		<-chan frame.Frame,
+		error,
+	)
+	Appended(
+		threadID string,
+		rows []ledger.Row,
+	)
+	Delta(
+		threadID string,
+		delta ledger.FeedDelta,
+	)
+	Announce(
+		announcement state.Announcement,
+	)
+	Gone(
+		threadID string,
+	)
+	Blob(
+		ctx context.Context,
+		threadID string,
+		ref string,
+	) (
+		[]byte,
+		error,
+	)
+	Rows(
+		ctx context.Context,
+		threadID string,
+		before int64,
+		bytes int64,
+	) (
+		page frame.RowsPage,
+		err error,
+	)
+	Row(
+		ctx context.Context,
+		threadID string,
+		seq int64,
+	) (
+		ledger.Row,
+		error,
+	)
+}
+
+type feed struct {
 	threads port.ThreadPresence
 	ledger  frame.FeedLedger
 	blobs   Blobs
 	drafts  Drafts
-	hub     *hub.FeedHub
+	hub     hub.FeedHub
 }
 
 func NewFeed(
@@ -32,8 +83,8 @@ func NewFeed(
 	ledger frame.FeedLedger,
 	blobs Blobs,
 	drafts Drafts,
-) *Feed {
-	return &Feed{
+) Feed {
+	return &feed{
 		threads: threads,
 		ledger:  ledger,
 		blobs:   blobs,
@@ -42,7 +93,7 @@ func NewFeed(
 	}
 }
 
-func (f *Feed) Subscribe(
+func (f *feed) Subscribe(
 	ctx context.Context,
 	threadID string,
 	since int64,
@@ -59,21 +110,21 @@ func (f *Feed) Subscribe(
 	}), nil
 }
 
-func (f *Feed) Appended(
+func (f *feed) Appended(
 	threadID string,
 	rows []ledger.Row,
 ) {
 	f.hub.Rows(threadID, rows)
 }
 
-func (f *Feed) Delta(
+func (f *feed) Delta(
 	threadID string,
 	delta ledger.FeedDelta,
 ) {
 	f.hub.Delta(threadID, delta)
 }
 
-func (f *Feed) Announce(
+func (f *feed) Announce(
 	announcement state.Announcement,
 ) {
 	if announcement.Deleted {
@@ -82,13 +133,13 @@ func (f *Feed) Announce(
 	f.hub.Live(announcement.Thread.Record.ID, announcement.Thread)
 }
 
-func (f *Feed) Gone(
+func (f *feed) Gone(
 	threadID string,
 ) {
 	f.hub.Deleted(threadID)
 }
 
-func (f *Feed) known(
+func (f *feed) known(
 	ctx context.Context,
 	op string,
 	threadID string,
@@ -103,7 +154,7 @@ func (f *Feed) known(
 	return nil
 }
 
-func (f *Feed) attach(
+func (f *feed) attach(
 	ctx context.Context,
 	threadID string,
 	since int64,
@@ -142,7 +193,7 @@ func (f *Feed) attach(
 	return f.settle(ctx, threadID, head, st, emit)
 }
 
-func (f *Feed) openWindow(
+func (f *feed) openWindow(
 	ctx context.Context,
 	threadID string,
 	since int64,
@@ -164,7 +215,7 @@ func (f *Feed) openWindow(
 	return after, after, nil
 }
 
-func (f *Feed) settle(
+func (f *feed) settle(
 	ctx context.Context,
 	threadID string,
 	head int64,
@@ -182,7 +233,7 @@ func (f *Feed) settle(
 	return nil
 }
 
-func (f *Feed) replay(
+func (f *feed) replay(
 	ctx context.Context,
 	threadID string,
 	after int64,

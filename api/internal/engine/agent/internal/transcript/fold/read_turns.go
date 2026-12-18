@@ -10,17 +10,27 @@ import (
 
 const turnsPage = 512
 
-type ReadTurns struct {
-	Ledger port.LedgerReader
+type ReadTurns interface {
+	Turns(
+		ctx context.Context,
+		threadID string,
+	) (
+		[]domain.LedgerTurn,
+		error,
+	)
+}
+
+type readTurns struct {
+	ledger port.LedgerReader
 }
 
 func NewReadTurns(
 	ledger port.LedgerReader,
-) *ReadTurns {
-	return &ReadTurns{Ledger: ledger}
+) ReadTurns {
+	return &readTurns{ledger: ledger}
 }
 
-func (r *ReadTurns) Turns(
+func (r *readTurns) Turns(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -29,7 +39,7 @@ func (r *ReadTurns) Turns(
 ) {
 	f := newTurnFold()
 	for after := int64(0); ; {
-		rows, err := r.Ledger.Read(ctx, threadID, after, turnsPage)
+		rows, err := r.ledger.Read(ctx, threadID, after, turnsPage)
 		if err != nil {
 			return nil, fmt.Errorf("transcript: turns: %w", err)
 		}

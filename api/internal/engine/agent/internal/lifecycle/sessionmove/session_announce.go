@@ -8,21 +8,43 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SessionAnnounce struct {
-	Store  port.Ledger
+type SessionAnnounce interface {
+	Announce(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		sessionID string,
+		relayID string,
+	) (
+		[]ledger.Row,
+		error,
+	)
+	AnnounceCleared(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		sessionID string,
+	) (
+		[]ledger.Row,
+		error,
+	)
+}
+
+type sessionAnnounce struct {
+	store  port.Ledger
 	owners port.LedgerOwners
-	claim  *Claim
+	claim  Claim
 }
 
 func NewSessionAnnounce(
 	store port.Ledger,
 	owners port.LedgerOwners,
-	claim *Claim,
-) *SessionAnnounce {
-	return &SessionAnnounce{Store: store, owners: owners, claim: claim}
+	claim Claim,
+) SessionAnnounce {
+	return &sessionAnnounce{store: store, owners: owners, claim: claim}
 }
 
-func (a *SessionAnnounce) Announce(
+func (a *sessionAnnounce) Announce(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -42,7 +64,7 @@ func (a *SessionAnnounce) Announce(
 	})
 }
 
-func (a *SessionAnnounce) AnnounceCleared(
+func (a *sessionAnnounce) AnnounceCleared(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -61,7 +83,7 @@ func (a *SessionAnnounce) AnnounceCleared(
 	})
 }
 
-func (a *SessionAnnounce) announce(
+func (a *sessionAnnounce) announce(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -79,7 +101,7 @@ func (a *SessionAnnounce) announce(
 	if owned && owner != threadID {
 		return a.claim.Claim(ctx, threadID, providerID, sessionID, relayID)
 	}
-	rows, _, err := a.Store.Do(ctx, threadID, decide)
+	rows, _, err := a.store.Do(ctx, threadID, decide)
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: announce session: %w", err)
 	}

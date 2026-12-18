@@ -7,7 +7,7 @@ import (
 func newUnviewedEnd(
 	ports Ports,
 	root *stages,
-) *unviewed.End {
+) unviewed.End {
 	live := root.live
 	return unviewed.NewEnd(
 		ports.Ledger,

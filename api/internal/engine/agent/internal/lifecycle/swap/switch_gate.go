@@ -9,23 +9,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SwitchGate struct {
-	settled *SwitchSettled
-	stale   *halt.StopStale
-	Store   port.Ledger
-	pending *SwitchPending
+type SwitchGate interface {
+	Clear(
+		ctx context.Context,
+		hold *thread.LiveHold,
+		threadID string,
+	) (
+		retry bool,
+		err error,
+	)
+}
+
+type switchGate struct {
+	settled SwitchSettled
+	stale   halt.StopStale
+	store   port.Ledger
+	pending SwitchPending
 }
 
 func NewSwitchGate(
-	settled *SwitchSettled,
-	stale *halt.StopStale,
+	settled SwitchSettled,
+	stale halt.StopStale,
 	store port.Ledger,
-	pending *SwitchPending,
-) *SwitchGate {
-	return &SwitchGate{settled: settled, stale: stale, Store: store, pending: pending}
+	pending SwitchPending,
+) SwitchGate {
+	return &switchGate{settled: settled, stale: stale, store: store, pending: pending}
 }
 
-func (g *SwitchGate) Clear(
+func (g *switchGate) Clear(
 	ctx context.Context,
 	hold *thread.LiveHold,
 	threadID string,
@@ -39,7 +50,7 @@ func (g *SwitchGate) Clear(
 	if err = g.stale.Settle(ctx, threadID); err != nil {
 		return false, err
 	}
-	st, err := g.Store.State(ctx, threadID)
+	st, err := g.store.State(ctx, threadID)
 	if err != nil {
 		return false, fmt.Errorf("lifecycle: switch provider: %w", err)
 	}

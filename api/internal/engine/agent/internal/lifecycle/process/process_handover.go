@@ -8,11 +8,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type Handover struct {
-	Conns    *live.RunnerConns
+type Handover interface {
+	HandOver(
+		runnerID string,
+	)
+	HasAnother(
+		runnerID string,
+	) bool
+
+	ExitUnlessAnother(
+		ctx context.Context,
+		runnerID string,
+	)
+}
+
+type handover struct {
+	conns    *live.RunnerConns
 	attached *thread.LiveAttached[*spawn.AliasDescriptor]
-	Live     *live.RunnerLive
-	Exits    live.RunnerExits
+	live     *live.RunnerLive
+	exits    live.RunnerExits
 }
 
 func NewHandover(
@@ -20,32 +34,32 @@ func NewHandover(
 	attached *thread.LiveAttached[*spawn.AliasDescriptor],
 	live *live.RunnerLive,
 	exits live.RunnerExits,
-) *Handover {
-	return &Handover{Conns: conns, attached: attached, Live: live, Exits: exits}
+) Handover {
+	return &handover{conns: conns, attached: attached, live: live, exits: exits}
 }
 
-func (h *Handover) HandOver(
+func (h *handover) HandOver(
 	runnerID string,
 ) {
-	if conn, ok := h.Conns.Get(runnerID); ok {
+	if conn, ok := h.conns.Get(runnerID); ok {
 		conn.Detach()
 	}
 }
 
-func (h *Handover) HasAnother(
+func (h *handover) HasAnother(
 	runnerID string,
 ) bool {
 	if _, showing := h.attached.Get(runnerID); showing {
 		return true
 	}
-	if _, connected := h.Conns.Get(runnerID); connected {
+	if _, connected := h.conns.Get(runnerID); connected {
 		return true
 	}
-	runner, ok := h.Live.ByRunner(runnerID)
+	runner, ok := h.live.ByRunner(runnerID)
 	return ok && runner.TerminalSession != ""
 }
 
-func (h *Handover) ExitUnlessAnother(
+func (h *handover) ExitUnlessAnother(
 	ctx context.Context,
 	runnerID string,
 ) {
@@ -53,5 +67,5 @@ func (h *Handover) ExitUnlessAnother(
 	if h.HasAnother(runnerID) {
 		return
 	}
-	h.Exits.Reconcile(ctx, runnerID)
+	h.exits.Reconcile(ctx, runnerID)
 }

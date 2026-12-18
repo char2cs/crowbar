@@ -106,13 +106,13 @@ type spawnHarness struct {
 	Wake      *fakeWake
 	Carried   *fakeCarried
 	Injection *abandonfix.FakeInjections
-	Prepare   *prepare.SpawnPrepare
-	Assemble  *assemble.SpawnAssemble
-	Launcher  *spawnrun.SpawnLauncher
-	Fork      *fork.SpawnFork
-	Recorder  *record.SpawnRecorder
-	Failure   *spawnrun.SpawnFailure
-	Runner    *spawnrun.SpawnRunner
+	Prepare   prepare.SpawnPrepare
+	Assemble  assemble.SpawnAssemble
+	Launcher  spawnrun.SpawnLauncher
+	Fork      fork.SpawnFork
+	Recorder  record.SpawnRecorder
+	Failure   spawnrun.SpawnFailure
+	Runner    spawnrun.SpawnRunner
 
 	ApiTransport bool
 }

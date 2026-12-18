@@ -172,7 +172,7 @@ func (r *recordingAnnouncer) count() int {
 }
 
 type owner struct {
-	threads *store.Threads
+	threads store.Threads
 	records *fakeRecords
 	views   *fakeViews
 	runtime *fakeRuntime

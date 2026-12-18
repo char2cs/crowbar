@@ -20,7 +20,7 @@ import (
 func newSwitchGate(
 	live *live.RunnerLive,
 	store *preparefix.FakeLedger,
-) *swap.SwitchGate {
+) swap.SwitchGate {
 	orphans := swap.NewSwitchOrphans(store, live)
 	watcher := &swapfix.FakeLedgerWatcher{Store: store, OnWatch: func() { live.Remove("r1") }}
 	return swap.NewSwitchGate(

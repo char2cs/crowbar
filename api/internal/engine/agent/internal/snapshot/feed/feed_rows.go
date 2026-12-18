@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 )
 
-func (f *Feed) Rows(
+func (f *feed) Rows(
 	ctx context.Context,
 	threadID string,
 	before int64,
@@ -38,7 +38,7 @@ func (f *Feed) Rows(
 	return page, err
 }
 
-func (f *Feed) Row(
+func (f *feed) Row(
 	ctx context.Context,
 	threadID string,
 	seq int64,

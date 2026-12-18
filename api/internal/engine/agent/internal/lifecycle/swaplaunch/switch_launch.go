@@ -12,13 +12,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SwitchLaunch struct {
-	Providers   spawnport.SpawnProviders
+type SwitchLaunch interface {
+	SwitchLocked(
+		ctx context.Context,
+		hold *thread.LiveHold,
+		threadID string,
+		providerID string,
+	) (
+		runnerID string,
+		err error,
+	)
+}
+
+type switchLaunch struct {
+	providers   spawnport.SpawnProviders
 	descriptors spawnport.SpawnDescriptors
-	Store       port.Ledger
-	gate        *swap.SwitchGate
-	handoff     *SwitchHandoff
-	displace    *swap.SwitchDisplace
+	store       port.Ledger
+	gate        swap.SwitchGate
+	handoff     SwitchHandoff
+	displace    swap.SwitchDisplace
 	spawner     swapdep.SwitchSpawner
 }
 
@@ -26,18 +38,18 @@ func NewSwitchLaunch(
 	providers spawnport.SpawnProviders,
 	descriptors spawnport.SpawnDescriptors,
 	store port.Ledger,
-	gate *swap.SwitchGate,
-	handoff *SwitchHandoff,
-	displace *swap.SwitchDisplace,
+	gate swap.SwitchGate,
+	handoff SwitchHandoff,
+	displace swap.SwitchDisplace,
 	spawner swapdep.SwitchSpawner,
-) *SwitchLaunch {
-	return &SwitchLaunch{
-		Providers: providers, descriptors: descriptors, Store: store, gate: gate, handoff: handoff,
+) SwitchLaunch {
+	return &switchLaunch{
+		providers: providers, descriptors: descriptors, store: store, gate: gate, handoff: handoff,
 		displace: displace, spawner: spawner,
 	}
 }
 
-func (l *SwitchLaunch) SwitchLocked(
+func (l *switchLaunch) SwitchLocked(
 	ctx context.Context,
 	hold *thread.LiveHold,
 	threadID string,
@@ -46,7 +58,7 @@ func (l *SwitchLaunch) SwitchLocked(
 	runnerID string,
 	err error,
 ) {
-	if err = l.Providers.RequireEnabled(ctx, providerID); err != nil {
+	if err = l.providers.RequireEnabled(ctx, providerID); err != nil {
 		return "", err
 	}
 	for {
@@ -58,7 +70,7 @@ func (l *SwitchLaunch) SwitchLocked(
 	}
 }
 
-func (l *SwitchLaunch) attempt(
+func (l *switchLaunch) attempt(
 	ctx context.Context,
 	hold *thread.LiveHold,
 	threadID string,
@@ -75,7 +87,7 @@ func (l *SwitchLaunch) attempt(
 	if err != nil {
 		return false, "", fmt.Errorf("lifecycle: switch provider: resolve descriptor: %w", err)
 	}
-	st, err := l.Store.State(ctx, threadID)
+	st, err := l.store.State(ctx, threadID)
 	if err != nil {
 		return false, "", fmt.Errorf("lifecycle: switch provider: plan launch: %w", err)
 	}

@@ -12,11 +12,11 @@ import (
 )
 
 type Feed struct {
-	threads   *store.Threads
-	feed      *feed.Feed
-	telemetry *telemetry.Telemetry
-	handoff   *handoff.Handoff
-	surface   *capability.CapabilitiesTelemetry
+	threads   store.Threads
+	feed      feed.Feed
+	telemetry telemetry.Telemetry
+	handoff   handoff.Handoff
+	surface   capability.CapabilitiesTelemetry
 }
 
 func newFeed(

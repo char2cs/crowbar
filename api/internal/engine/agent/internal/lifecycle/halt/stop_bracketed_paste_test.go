@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-var _ haltdep.StopScreens = (*halt.StopBracketedPaste)(nil)
+var _ haltdep.StopScreens = (halt.StopBracketedPaste)(nil)
 
 type screenSource struct {
 	state model.ScreenState

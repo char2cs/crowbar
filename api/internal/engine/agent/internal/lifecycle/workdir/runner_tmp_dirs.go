@@ -12,15 +12,27 @@ import (
 
 const runnerDirMode = 0o700
 
-type RunnerTmpDirs struct {
+type RunnerTmpDirs interface {
+	Create(
+		dir string,
+	) error
+
+	Reap(
+		ctx context.Context,
+		home string,
+		dir string,
+	)
+}
+
+type runnerTmpDirs struct {
 	mu sync.Mutex
 }
 
-func NewRunnerTmpDirs() *RunnerTmpDirs {
-	return &RunnerTmpDirs{}
+func NewRunnerTmpDirs() RunnerTmpDirs {
+	return &runnerTmpDirs{}
 }
 
-func (d *RunnerTmpDirs) Create(
+func (d *runnerTmpDirs) Create(
 	dir string,
 ) error {
 	d.mu.Lock()
@@ -31,7 +43,7 @@ func (d *RunnerTmpDirs) Create(
 	return nil
 }
 
-func (d *RunnerTmpDirs) Reap(
+func (d *runnerTmpDirs) Reap(
 	ctx context.Context,
 	home string,
 	dir string,

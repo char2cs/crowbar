@@ -7,9 +7,9 @@ import (
 )
 
 type capabilityStages struct {
-	provider  *resume.Provider
-	context   *capability.CapabilitiesContext
-	telemetry *capability.CapabilitiesTelemetry
+	provider  resume.Provider
+	context   capability.CapabilitiesContext
+	telemetry capability.CapabilitiesTelemetry
 }
 
 func newCapabilityStages(

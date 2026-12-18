@@ -11,19 +11,30 @@ import (
 
 const replacedMoveReason = "replaced by a newer move"
 
-type Request struct {
-	Store port.Ledger
+type Request interface {
+	Request(
+		ctx context.Context,
+		threadID string,
+		move ledger.Move,
+	) (
+		ready bool,
+		err error,
+	)
+}
+
+type request struct {
+	store port.Ledger
 	touch thread.LiveSnapshots
 }
 
 func NewRequest(
 	store port.Ledger,
 	touch thread.LiveSnapshots,
-) *Request {
-	return &Request{Store: store, touch: touch}
+) Request {
+	return &request{store: store, touch: touch}
 }
 
-func (r *Request) Request(
+func (r *request) Request(
 	ctx context.Context,
 	threadID string,
 	move ledger.Move,
@@ -32,7 +43,7 @@ func (r *Request) Request(
 	err error,
 ) {
 	move.Phase = ledger.MoveRequested
-	_, _, err = r.Store.Do(ctx, threadID, func(
+	_, _, err = r.store.Do(ctx, threadID, func(
 		st ledger.State,
 	) (
 		rows []ledger.Row,

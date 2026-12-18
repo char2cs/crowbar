@@ -541,7 +541,7 @@ func (f FakeScreens) MatchTerminalNotice(
 }
 
 type IngestFixture struct {
-	Ingest            *ingest.Ingest
+	Ingest            ingest.Ingest
 	Ledger            *chatLedger
 	Agent             *scriptedAgent
 	Runner            model.Runner

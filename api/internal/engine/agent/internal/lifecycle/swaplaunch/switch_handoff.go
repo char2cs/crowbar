@@ -9,17 +9,29 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-type SwitchHandoff struct {
+type SwitchHandoff interface {
+	Of(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		sessionID string,
+	) (
+		handover swapdep.SwitchHandover,
+		err error,
+	)
+}
+
+type switchHandoff struct {
 	conversations swapdep.SwitchConversations
 }
 
 func NewSwitchHandoff(
 	conversations swapdep.SwitchConversations,
-) *SwitchHandoff {
-	return &SwitchHandoff{conversations: conversations}
+) SwitchHandoff {
+	return &switchHandoff{conversations: conversations}
 }
 
-func (h *SwitchHandoff) Of(
+func (h *switchHandoff) Of(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -43,7 +55,7 @@ func (h *SwitchHandoff) Of(
 	return swapdep.SwitchHandover{Conversation: conversation, GapTurns: countAfter(turns, leftAt), Resuming: true}, nil
 }
 
-func (h *SwitchHandoff) whole(
+func (h *switchHandoff) whole(
 	ctx context.Context,
 	threadID string,
 ) (

@@ -7,13 +7,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-func (t *Threads) Changed(
+func (t *threads) Changed(
 	ctx context.Context,
 	change state.ThreadChange,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if _, gone := t.Deleted[change.ThreadID]; gone {
+	if _, gone := t.deleted[change.ThreadID]; gone {
 		return
 	}
 	if change.Forgotten {
@@ -29,7 +29,7 @@ func (t *Threads) Changed(
 	t.emitLocked(ctx, change.ThreadID)
 }
 
-func (t *Threads) Touch(
+func (t *threads) Touch(
 	ctx context.Context,
 	threadID string,
 ) {
@@ -41,7 +41,7 @@ func (t *Threads) Touch(
 	t.emitLocked(ctx, threadID)
 }
 
-func (t *Threads) forgetLocked(
+func (t *threads) forgetLocked(
 	change state.ThreadChange,
 ) {
 	st := t.stateLocked(change.ThreadID)
@@ -57,11 +57,11 @@ func (t *Threads) forgetLocked(
 	})
 }
 
-func (t *Threads) emitLocked(
+func (t *threads) emitLocked(
 	ctx context.Context,
 	threadID string,
 ) {
-	if _, gone := t.Deleted[threadID]; gone {
+	if _, gone := t.deleted[threadID]; gone {
 		return
 	}
 	st := t.stateLocked(threadID)

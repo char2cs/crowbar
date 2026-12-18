@@ -10,9 +10,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SpawnSite struct {
+type SpawnSite interface {
+	Resolve(
+		record thread.Record,
+		runnerID string,
+		providerID string,
+	) (
+		site SpawnPaths,
+		err error,
+	)
+}
+
+type spawnSite struct {
 	home  string
-	Dirs  runner.Dirs
+	dirs  runner.Dirs
 	paths port.Paths
 }
 
@@ -20,11 +31,11 @@ func NewSpawnSite(
 	home string,
 	dirs runner.Dirs,
 	paths port.Paths,
-) *SpawnSite {
-	return &SpawnSite{home: home, Dirs: dirs, paths: paths}
+) SpawnSite {
+	return &spawnSite{home: home, dirs: dirs, paths: paths}
 }
 
-func (s *SpawnSite) Resolve(
+func (s *spawnSite) Resolve(
 	record thread.Record,
 	runnerID string,
 	providerID string,
@@ -38,7 +49,7 @@ func (s *SpawnSite) Resolve(
 		)
 	}
 	tmpDir := s.paths.RunnerDir(s.home, record.ID, runnerID, providerID)
-	if err = s.Dirs.Create(tmpDir); err != nil {
+	if err = s.dirs.Create(tmpDir); err != nil {
 		return SpawnPaths{}, fmt.Errorf("lifecycle: spawn runner: mkdir tmp: %w", err)
 	}
 	return SpawnPaths{Home: s.home, WorkDir: canonicalDir(record.Cwd), TmpDir: tmpDir}, nil

@@ -8,8 +8,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type LockWriter struct {
-	Ledger port.Ledger
+type LockWriter interface {
+	Do(
+		ctx context.Context,
+		chatID string,
+		decide func(ledger.State) ([]ledger.Row, error),
+	) (
+		[]ledger.Row,
+		error,
+	)
+}
+
+type lockWriter struct {
+	ledger port.Ledger
 	locks  Locker
 }
 
@@ -17,10 +28,10 @@ func NewLockWriter(
 	store port.Ledger,
 	locks Locker,
 ) LockWriter {
-	return LockWriter{Ledger: store, locks: locks}
+	return lockWriter{ledger: store, locks: locks}
 }
 
-func (w LockWriter) Do(
+func (w lockWriter) Do(
 	ctx context.Context,
 	chatID string,
 	decide func(ledger.State) ([]ledger.Row, error),
@@ -36,7 +47,7 @@ func (w LockWriter) Do(
 		return nil, err
 	}
 	defer unlock()
-	rows, _, err = w.Ledger.Do(ctx, chatID, decide)
+	rows, _, err = w.ledger.Do(ctx, chatID, decide)
 	if err != nil {
 		return nil, fmt.Errorf("transcript: write chat %s: %w", chatID, err)
 	}

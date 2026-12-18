@@ -7,11 +7,22 @@ import (
 
 const stoppedMoveReason = "stopped"
 
-type StopPlan struct {
+type StopPlan interface {
+	Running() bool
+
+	Decide(
+		st ledger.State,
+	) (
+		[]ledger.Row,
+		error,
+	)
+}
+
+type stopPlan struct {
 	turns    haltdep.StopTurns
 	moves    haltdep.StopMoves
 	threadID string
-	RunnerID string
+	runnerID string
 	kept     string
 	running  bool
 }
@@ -22,15 +33,15 @@ func NewStopPlan(
 	threadID string,
 	runnerID string,
 	kept string,
-) *StopPlan {
-	return &StopPlan{turns: turns, moves: moves, threadID: threadID, RunnerID: runnerID, kept: kept}
+) StopPlan {
+	return &stopPlan{turns: turns, moves: moves, threadID: threadID, runnerID: runnerID, kept: kept}
 }
 
-func (p *StopPlan) Running() bool {
+func (p *stopPlan) Running() bool {
 	return p.running
 }
 
-func (p *StopPlan) Decide(
+func (p *stopPlan) Decide(
 	st ledger.State,
 ) (
 	[]ledger.Row,
@@ -38,7 +49,7 @@ func (p *StopPlan) Decide(
 ) {
 	turn, running := st.RunningTurn()
 	p.running = running
-	rows, err := ledger.Stop(st, p.turns.LiveDiff(p.threadID, p.RunnerID), p.kept)
+	rows, err := ledger.Stop(st, p.turns.LiveDiff(p.threadID, p.runnerID), p.kept)
 	if err != nil {
 		return nil, err
 	}

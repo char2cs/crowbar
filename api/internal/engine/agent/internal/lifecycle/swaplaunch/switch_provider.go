@@ -10,10 +10,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type SwitchProvider struct {
+type SwitchProvider interface {
+	Switch(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		surface string,
+	) (
+		runnerID string,
+		err error,
+	)
+}
+
+type switchProvider struct {
 	holds    *thread.LiveHolds
 	phases   *thread.LivePhases
-	Live     *live.RunnerLive
+	live     *live.RunnerLive
 	surfaces swapdep.SwitchSurface
 	locked   resume.ProviderSwitcher
 }
@@ -24,11 +36,11 @@ func NewSwitchProvider(
 	live *live.RunnerLive,
 	surfaces swapdep.SwitchSurface,
 	locked resume.ProviderSwitcher,
-) *SwitchProvider {
-	return &SwitchProvider{holds: holds, phases: phases, Live: live, surfaces: surfaces, locked: locked}
+) SwitchProvider {
+	return &switchProvider{holds: holds, phases: phases, live: live, surfaces: surfaces, locked: locked}
 }
 
-func (s *SwitchProvider) Switch(
+func (s *switchProvider) Switch(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -42,7 +54,7 @@ func (s *SwitchProvider) Switch(
 		return "", fmt.Errorf("lifecycle: switch provider: %w", err)
 	}
 	defer hold.Release()
-	defer s.phases.Enter(ctx, threadID, s.Live.ReplacementPhase(threadID))()
+	defer s.phases.Enter(ctx, threadID, s.live.ReplacementPhase(threadID))()
 	if surface != "" {
 		if err = s.surfaces.Move(ctx, threadID, surface); err != nil {
 			return "", fmt.Errorf("lifecycle: switch provider: %w", err)

@@ -13,32 +13,45 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SpawnPrepare struct {
-	checks      *SpawnChecks
-	site        *render.SpawnSite
+type SpawnPrepare interface {
+	Run(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		runnerID string,
+		in launch.SpawnInput,
+	) (
+		prepared SpawnPrepared,
+		err error,
+	)
+}
+
+type spawnPrepare struct {
+	checks      SpawnChecks
+	site        render.SpawnSite
 	descriptors spawnport.SpawnDescriptors
-	Store       port.Ledger
+	store       port.Ledger
 	sigils      SpawnSigilGuard
 	attachments SpawnAttachmentText
-	abandon     *abandon.SpawnAbandon
+	abandon     abandon.SpawnAbandon
 }
 
 func NewSpawnPrepare(
-	checks *SpawnChecks,
-	site *render.SpawnSite,
+	checks SpawnChecks,
+	site render.SpawnSite,
 	descriptors spawnport.SpawnDescriptors,
 	store port.Ledger,
 	sigils SpawnSigilGuard,
 	attachments SpawnAttachmentText,
-	abandon *abandon.SpawnAbandon,
-) *SpawnPrepare {
-	return &SpawnPrepare{
-		checks: checks, site: site, descriptors: descriptors, Store: store, sigils: sigils,
+	abandon abandon.SpawnAbandon,
+) SpawnPrepare {
+	return &spawnPrepare{
+		checks: checks, site: site, descriptors: descriptors, store: store, sigils: sigils,
 		attachments: attachments, abandon: abandon,
 	}
 }
 
-func (p *SpawnPrepare) Run(
+func (p *spawnPrepare) Run(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -65,7 +78,7 @@ func (p *SpawnPrepare) Run(
 	return prepared, nil
 }
 
-func (p *SpawnPrepare) resolve(
+func (p *spawnPrepare) resolve(
 	ctx context.Context,
 	prepared *SpawnPrepared,
 ) error {
@@ -88,7 +101,7 @@ func (p *SpawnPrepare) resolve(
 	return nil
 }
 
-func (p *SpawnPrepare) launch(
+func (p *spawnPrepare) launch(
 	ctx context.Context,
 	threadID string,
 	d *spawn.AliasDescriptor,
@@ -100,14 +113,14 @@ func (p *SpawnPrepare) launch(
 	if planned != nil {
 		return *planned, nil
 	}
-	st, err := p.Store.State(ctx, threadID)
+	st, err := p.store.State(ctx, threadID)
 	if err != nil {
 		return launch.SpawnLaunch{}, fmt.Errorf("lifecycle: plan launch: %w", err)
 	}
 	return launch.PlanLaunch(st, d)
 }
 
-func (p *SpawnPrepare) shapeMessages(
+func (p *spawnPrepare) shapeMessages(
 	prepared *SpawnPrepared,
 ) {
 	chars, escape := leadingSigils(prepared.Descriptor)

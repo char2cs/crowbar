@@ -86,7 +86,7 @@ func Assembler(
 	threads *feedfix.FakeThreads,
 	turns FakeTurns,
 	states FakeStates,
-) *conversation.Assembler {
+) conversation.Assembler {
 	return conversation.NewAssembler(threads, turns, states, freshWrapper, resumeWrapper)
 }
 
@@ -96,7 +96,7 @@ func KnownThread() *feedfix.FakeThreads {
 
 type AssembleFunc func(
 	context.Context,
-	*conversation.Assembler,
+	conversation.Assembler,
 	time.Time,
 ) (
 	string,
@@ -105,7 +105,7 @@ type AssembleFunc func(
 
 func Fresh(
 	ctx context.Context,
-	a *conversation.Assembler,
+	a conversation.Assembler,
 	_ time.Time,
 ) (
 	string,
@@ -116,7 +116,7 @@ func Fresh(
 
 func Resumed(
 	ctx context.Context,
-	a *conversation.Assembler,
+	a conversation.Assembler,
 	leftAt time.Time,
 ) (
 	string,

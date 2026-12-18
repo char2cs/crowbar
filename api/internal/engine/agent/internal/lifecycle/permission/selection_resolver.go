@@ -7,19 +7,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
-type SelectionResolver struct {
+type SelectionResolver interface {
+	Resolve(
+		d *spawn.AliasDescriptor,
+		selection model.Selection,
+	) model.Selection
+}
+
+type selectionResolver struct {
 	catalog SelectionCatalog
-	levels  *Levels
+	levels  Levels
 }
 
 func NewSelectionResolver(
 	catalog SelectionCatalog,
-	levels *Levels,
-) *SelectionResolver {
-	return &SelectionResolver{catalog: catalog, levels: levels}
+	levels Levels,
+) SelectionResolver {
+	return &selectionResolver{catalog: catalog, levels: levels}
 }
 
-func (r *SelectionResolver) Resolve(
+func (r *selectionResolver) Resolve(
 	d *spawn.AliasDescriptor,
 	selection model.Selection,
 ) model.Selection {

@@ -40,10 +40,10 @@ func (e *fakeEmitter) Emit(
 
 var (
 	_ port.Emitter                   = (*fakeEmitter)(nil)
-	_ due.Announcer                  = (*due.Facts)(nil)
-	_ runner.Dirs                    = (*workdir.RunnerTmpDirs)(nil)
-	_ live.RunnerExits               = (*exit.RunnerExitHandler)(nil)
-	_ session.ResumeSessionAnnouncer = (*sessionmove.SessionAnnounce)(nil)
+	_ due.Announcer                  = (due.Facts)(nil)
+	_ runner.Dirs                    = (workdir.RunnerTmpDirs)(nil)
+	_ live.RunnerExits               = (exit.RunnerExitHandler)(nil)
+	_ session.ResumeSessionAnnouncer = (sessionmove.SessionAnnounce)(nil)
 )
 
 func TestDueFactsMoveDue(t *testing.T) {

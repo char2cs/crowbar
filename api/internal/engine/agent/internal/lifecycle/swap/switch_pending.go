@@ -9,19 +9,30 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type SwitchPending struct {
-	orphans *SwitchOrphans
+type SwitchPending interface {
+	WaitOut(
+		ctx context.Context,
+		hold *thread.LiveHold,
+		threadID string,
+	) (
+		waited bool,
+		err error,
+	)
+}
+
+type switchPending struct {
+	orphans SwitchOrphans
 	reader  port.LedgerReader
 }
 
 func NewSwitchPending(
-	orphans *SwitchOrphans,
+	orphans SwitchOrphans,
 	reader port.LedgerReader,
-) *SwitchPending {
-	return &SwitchPending{orphans: orphans, reader: reader}
+) SwitchPending {
+	return &switchPending{orphans: orphans, reader: reader}
 }
 
-func (p *SwitchPending) WaitOut(
+func (p *switchPending) WaitOut(
 	ctx context.Context,
 	hold *thread.LiveHold,
 	threadID string,
@@ -39,7 +50,7 @@ func (p *SwitchPending) WaitOut(
 	return true, hold.Outside(ctx, func() error { return p.awaitNone(ctx, threadID) })
 }
 
-func (p *SwitchPending) awaitNone(
+func (p *switchPending) awaitNone(
 	park context.Context,
 	threadID string,
 ) error {

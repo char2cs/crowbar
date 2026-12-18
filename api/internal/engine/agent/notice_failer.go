@@ -11,7 +11,7 @@ import (
 
 type noticeFailer struct {
 	locks  *thread.LiveLocks
-	ingest *ingest.Ingest
+	ingest ingest.Ingest
 }
 
 func (n noticeFailer) FailTurn(

@@ -14,11 +14,43 @@ import (
 
 const deletedCap = 1024
 
-type Threads struct {
+type Threads interface {
+	Get(
+		ctx context.Context,
+		threadID string,
+	) (
+		state.Thread,
+		error,
+	)
+	GetMany(
+		ctx context.Context,
+		threadIDs []string,
+	) (
+		threads []state.Thread,
+		err error,
+	)
+	Changed(
+		ctx context.Context,
+		change state.ThreadChange,
+	)
+	Touch(
+		ctx context.Context,
+		threadID string,
+	)
+	ApplyLedger(
+		ctx context.Context,
+		threadID string,
+		change state.LedgerChange,
+	) (
+		flipped BusyFlip,
+	)
+}
+
+type threads struct {
 	mu           sync.Mutex
 	base         int64
 	states       map[string]*state.ThreadState
-	Deleted      map[string]struct{}
+	deleted      map[string]struct{}
 	deletedOrder []string
 	records      Records
 	views        runstate.Views
@@ -32,11 +64,11 @@ func NewThreads(
 	views runstate.Views,
 	runtime runstate.Runtime,
 	announcer Announcer,
-) *Threads {
-	return &Threads{
+) Threads {
+	return &threads{
 		base:      base,
 		states:    map[string]*state.ThreadState{},
-		Deleted:   map[string]struct{}{},
+		deleted:   map[string]struct{}{},
 		records:   records,
 		views:     views,
 		runtime:   runtime,
@@ -44,7 +76,7 @@ func NewThreads(
 	}
 }
 
-func (t *Threads) Get(
+func (t *threads) Get(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -60,7 +92,7 @@ func (t *Threads) Get(
 	return t.collect(ctx, threadID)
 }
 
-func (t *Threads) GetMany(
+func (t *threads) GetMany(
 	ctx context.Context,
 	threadIDs []string,
 ) (
@@ -81,7 +113,7 @@ func (t *Threads) GetMany(
 	return threads, nil
 }
 
-func (t *Threads) collect(
+func (t *threads) collect(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -90,7 +122,7 @@ func (t *Threads) collect(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if _, gone := t.Deleted[threadID]; gone {
+	if _, gone := t.deleted[threadID]; gone {
 		return state.Thread{}, frame.ErrThreadDeleted
 	}
 	st := t.stateLocked(threadID)
@@ -101,7 +133,7 @@ func (t *Threads) collect(
 	return t.buildLocked(threadID, st), nil
 }
 
-func (t *Threads) stateLocked(
+func (t *threads) stateLocked(
 	threadID string,
 ) *state.ThreadState {
 	st := t.states[threadID]
@@ -112,7 +144,7 @@ func (t *Threads) stateLocked(
 	return st
 }
 
-func (t *Threads) dropUnloadedLocked(
+func (t *threads) dropUnloadedLocked(
 	threadID string,
 	st *state.ThreadState,
 ) {
@@ -121,7 +153,7 @@ func (t *Threads) dropUnloadedLocked(
 	}
 }
 
-func (t *Threads) loadLocked(
+func (t *threads) loadLocked(
 	ctx context.Context,
 	threadID string,
 	st *state.ThreadState,
@@ -137,18 +169,18 @@ func (t *Threads) loadLocked(
 	return nil
 }
 
-func (t *Threads) rememberDeletedLocked(
+func (t *threads) rememberDeletedLocked(
 	threadID string,
 ) {
-	t.Deleted[threadID] = struct{}{}
+	t.deleted[threadID] = struct{}{}
 	t.deletedOrder = append(t.deletedOrder, threadID)
 	if len(t.deletedOrder) > deletedCap {
-		delete(t.Deleted, t.deletedOrder[0])
+		delete(t.deleted, t.deletedOrder[0])
 		t.deletedOrder = t.deletedOrder[1:]
 	}
 }
 
-func (t *Threads) preloadRecord(
+func (t *threads) preloadRecord(
 	ctx context.Context,
 	threadID string,
 ) error {
@@ -166,23 +198,23 @@ func (t *Threads) preloadRecord(
 	return nil
 }
 
-func (t *Threads) needsRecord(
+func (t *threads) needsRecord(
 	threadID string,
 ) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	_, gone := t.Deleted[threadID]
+	_, gone := t.deleted[threadID]
 	st := t.states[threadID]
 	return !gone && (st == nil || !st.Loaded)
 }
 
-func (t *Threads) installRecord(
+func (t *threads) installRecord(
 	threadID string,
 	record thread.Record,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if _, gone := t.Deleted[threadID]; gone {
+	if _, gone := t.deleted[threadID]; gone {
 		return
 	}
 	if st := t.stateLocked(threadID); !st.Loaded {
@@ -190,7 +222,7 @@ func (t *Threads) installRecord(
 	}
 }
 
-func (t *Threads) buildLocked(
+func (t *threads) buildLocked(
 	threadID string,
 	st *state.ThreadState,
 ) (

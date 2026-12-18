@@ -26,36 +26,46 @@ import (
 const levelNarrowedNote = "This chat now writes only inside its new folder: " +
 	"its permission level cannot otherwise keep it out of the one it left."
 
-type SpawnAssemble struct {
+type SpawnAssemble interface {
+	Run(
+		ctx context.Context,
+		prepared prepare.SpawnPrepared,
+	) (
+		assembled surface.SpawnAssembled,
+		err error,
+	)
+}
+
+type spawnAssemble struct {
 	plan       surface.SpawnSelectionPlan
-	render     *render.SpawnRender
-	planner    *launch.SpawnPlanner
-	transport  *apiserve.Transport
+	render     render.SpawnRender
+	planner    launch.SpawnPlanner
+	transport  apiserve.Transport
 	injections spawnport.SpawnInjections
-	Live       *live.RunnerLive
+	live       *live.RunnerLive
 	surfaces   *thread.LiveSurfaces
-	divider    *workdir.RunnerDivider
-	abandon    *abandon.SpawnAbandon
+	divider    workdir.RunnerDivider
+	abandon    abandon.SpawnAbandon
 }
 
 func NewSpawnAssemble(
 	plan surface.SpawnSelectionPlan,
-	render *render.SpawnRender,
-	planner *launch.SpawnPlanner,
-	transport *apiserve.Transport,
+	render render.SpawnRender,
+	planner launch.SpawnPlanner,
+	transport apiserve.Transport,
 	injections spawnport.SpawnInjections,
 	live *live.RunnerLive,
 	surfaces *thread.LiveSurfaces,
-	divider *workdir.RunnerDivider,
-	abandon *abandon.SpawnAbandon,
-) *SpawnAssemble {
-	return &SpawnAssemble{
+	divider workdir.RunnerDivider,
+	abandon abandon.SpawnAbandon,
+) SpawnAssemble {
+	return &spawnAssemble{
 		plan: plan, render: render, planner: planner, transport: transport, injections: injections,
-		Live: live, surfaces: surfaces, divider: divider, abandon: abandon,
+		live: live, surfaces: surfaces, divider: divider, abandon: abandon,
 	}
 }
 
-func (a *SpawnAssemble) Run(
+func (a *spawnAssemble) Run(
 	ctx context.Context,
 	prepared prepare.SpawnPrepared,
 ) (
@@ -75,7 +85,7 @@ func (a *SpawnAssemble) Run(
 		)
 		resumeContext = injectedOnResume(prepared, tctx)
 	}
-	if err = a.Live.Add(model.Runner{
+	if err = a.live.Add(model.Runner{
 		ID: prepared.RunnerID, ProviderID: prepared.ProviderID, CurrentChatID: prepared.ThreadID,
 	}); err != nil {
 		a.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
@@ -100,7 +110,7 @@ func (a *SpawnAssemble) Run(
 	}, nil
 }
 
-func (a *SpawnAssemble) contextOf(
+func (a *spawnAssemble) contextOf(
 	prepared prepare.SpawnPrepared,
 	selection model.Selection,
 ) render.SpawnContext {
@@ -134,7 +144,7 @@ func permissionVars(
 	return launch.PermissionVars(prepared.Descriptor, level)
 }
 
-func (a *SpawnAssemble) recordMove(
+func (a *spawnAssemble) recordMove(
 	ctx context.Context,
 	prepared prepare.SpawnPrepared,
 	tctx model.TemplateCtx,

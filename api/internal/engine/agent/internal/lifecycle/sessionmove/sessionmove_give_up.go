@@ -12,9 +12,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type GiveUp struct {
-	Store port.Ledger
-	Live  *live.RunnerLive
+type GiveUp interface {
+	GiveUp(
+		ctx context.Context,
+		owner string,
+		toThread string,
+		providerID string,
+		sessionID string,
+	) error
+}
+
+type giveUp struct {
+	store port.Ledger
+	live  *live.RunnerLive
 	ender runner.Ender
 	touch thread.LiveSnapshots
 }
@@ -24,23 +34,23 @@ func NewGiveUp(
 	live *live.RunnerLive,
 	ender runner.Ender,
 	touch thread.LiveSnapshots,
-) *GiveUp {
-	return &GiveUp{Store: store, Live: live, ender: ender, touch: touch}
+) GiveUp {
+	return &giveUp{store: store, live: live, ender: ender, touch: touch}
 }
 
-func (g *GiveUp) GiveUp(
+func (g *giveUp) GiveUp(
 	ctx context.Context,
 	owner string,
 	toThread string,
 	providerID string,
 	sessionID string,
 ) error {
-	runner, live := g.Live.ByThread(owner)
+	runner, live := g.live.ByThread(owner)
 	carrier := ""
 	if live && runner.ProviderID == providerID {
 		carrier = runner.ID
 	}
-	rows, _, err := g.Store.Do(ctx, owner, func(
+	rows, _, err := g.store.Do(ctx, owner, func(
 		st ledger.State,
 	) (
 		[]ledger.Row,

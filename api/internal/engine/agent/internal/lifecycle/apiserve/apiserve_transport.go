@@ -18,25 +18,43 @@ import (
 
 const contextInjectionPoint = "context"
 
-type Transport struct {
-	start   *Start
-	session *Session
-	pump    *Pump
+type Transport interface {
+	ForSurface(
+		ctx context.Context,
+		runnerID string,
+		d *spawn.AliasDescriptor,
+		tctx model.TemplateCtx,
+		resumeContext string,
+		storedSurface string,
+	) (
+		attachArgv []string,
+		err error,
+	)
+	AttachArgv(
+		d *spawn.AliasDescriptor,
+		tctx model.TemplateCtx,
+	) []string
+}
+
+type transport struct {
+	start   Start
+	session Session
+	pump    Pump
 	plan    surface.SpawnSelectionPlan
-	divider *workdir.RunnerDivider
+	divider workdir.RunnerDivider
 }
 
 func NewTransport(
-	start *Start,
-	session *Session,
-	pump *Pump,
+	start Start,
+	session Session,
+	pump Pump,
 	plan surface.SpawnSelectionPlan,
-	divider *workdir.RunnerDivider,
-) *Transport {
-	return &Transport{start: start, session: session, pump: pump, plan: plan, divider: divider}
+	divider workdir.RunnerDivider,
+) Transport {
+	return &transport{start: start, session: session, pump: pump, plan: plan, divider: divider}
 }
 
-func (t *Transport) ForSurface(
+func (t *transport) ForSurface(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
@@ -63,7 +81,7 @@ func (t *Transport) ForSurface(
 	return nil, nil
 }
 
-func (t *Transport) apply(
+func (t *transport) apply(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
@@ -87,7 +105,7 @@ func (t *Transport) apply(
 	return t.attachArgv(d, tctx), nil
 }
 
-func (t *Transport) injectResumeContext(
+func (t *transport) injectResumeContext(
 	ctx context.Context,
 	conn *live.RunnerConn,
 	runnerID string,
@@ -106,7 +124,7 @@ func (t *Transport) injectResumeContext(
 	}
 }
 
-func (t *Transport) attachArgv(
+func (t *transport) attachArgv(
 	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
 ) []string {
@@ -116,7 +134,7 @@ func (t *Transport) attachArgv(
 	return t.AttachArgv(d, tctx)
 }
 
-func (t *Transport) AttachArgv(
+func (t *transport) AttachArgv(
 	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
 ) []string {

@@ -8,8 +8,8 @@ import (
 
 type transcriptStages struct {
 	writer   hookdep.LockWriter
-	payloads *payload.Payloads
-	turns    *fold.ReadTurns
+	payloads payload.Payloads
+	turns    fold.ReadTurns
 }
 
 func newTranscriptStages(

@@ -16,9 +16,9 @@ import (
 )
 
 type spawnLifecycle struct {
-	runner    *spawnrun.SpawnRunner
-	transport *apiserve.Transport
-	watch     *conn.ApiserveWatch
+	runner    spawnrun.SpawnRunner
+	transport apiserve.Transport
+	watch     conn.ApiserveWatch
 }
 
 func newSpawnLifecycle(

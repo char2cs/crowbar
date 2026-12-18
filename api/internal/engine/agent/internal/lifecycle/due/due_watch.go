@@ -10,7 +10,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type Watch struct {
+type Watch interface {
+	Changed(
+		threadID string,
+		st ledger.State,
+	)
+	Resume(
+		ctx context.Context,
+	) error
+}
+
+type watch struct {
 	executor   Executor
 	waiting    wait.DueWaiting
 	background *thread.LiveBackground
@@ -20,11 +30,11 @@ func NewWatch(
 	executor Executor,
 	waiting wait.DueWaiting,
 	background *thread.LiveBackground,
-) *Watch {
-	return &Watch{executor: executor, waiting: waiting, background: background}
+) Watch {
+	return &watch{executor: executor, waiting: waiting, background: background}
 }
 
-func (w *Watch) Changed(
+func (w *watch) Changed(
 	threadID string,
 	st ledger.State,
 ) {
@@ -34,7 +44,7 @@ func (w *Watch) Changed(
 	w.kick(context.Background(), threadID)
 }
 
-func (w *Watch) Resume(
+func (w *watch) Resume(
 	ctx context.Context,
 ) error {
 	ids, err := w.waiting.Threads(ctx)
@@ -47,7 +57,7 @@ func (w *Watch) Resume(
 	return nil
 }
 
-func (w *Watch) kick(
+func (w *watch) kick(
 	ctx context.Context,
 	threadID string,
 ) {

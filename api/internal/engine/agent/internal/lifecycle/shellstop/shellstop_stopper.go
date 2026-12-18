@@ -12,26 +12,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Stopper struct {
-	Store   port.Ledger
-	text    *Text
+type Stopper interface {
+	Stop(
+		ctx context.Context,
+		threadID string,
+		shellID string,
+	) error
+}
+
+type stopper struct {
+	store   port.Ledger
+	text    Text
 	prompts invoke.CapabilitiesPrompts
 }
 
 func NewStopper(
 	store port.Ledger,
-	text *Text,
+	text Text,
 	prompts invoke.CapabilitiesPrompts,
-) *Stopper {
-	return &Stopper{Store: store, text: text, prompts: prompts}
+) Stopper {
+	return &stopper{store: store, text: text, prompts: prompts}
 }
 
-func (s *Stopper) Stop(
+func (s *stopper) Stop(
 	ctx context.Context,
 	threadID string,
 	shellID string,
 ) error {
-	st, err := s.Store.State(ctx, threadID)
+	st, err := s.store.State(ctx, threadID)
 	if err != nil {
 		return fmt.Errorf("lifecycle: stop shell: %w", err)
 	}
@@ -50,7 +58,7 @@ func (s *Stopper) Stop(
 	if err = s.prompts.Submit(ctx, threadID, text, requestID); err != nil {
 		return fmt.Errorf("lifecycle: stop shell: %w", err)
 	}
-	_, _, err = s.Store.Do(ctx, threadID, markStopping(shellID))
+	_, _, err = s.store.Do(ctx, threadID, markStopping(shellID))
 	if err != nil {
 		return fmt.Errorf("lifecycle: stop shell: mark stopping: %w", err)
 	}

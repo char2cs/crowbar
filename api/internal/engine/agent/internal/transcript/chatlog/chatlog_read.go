@@ -11,26 +11,36 @@ import (
 
 var ErrChatLogThreadAbsent = errors.New("transcript: chat log: thread not found")
 
-type Read struct {
-	Threads port.ThreadPresence
-	reads   *fold.ReadTurns
+type Read interface {
+	ReadChatLog(
+		ctx context.Context,
+		threadID string,
+	) (
+		out []Turn,
+		err error,
+	)
+}
+
+type read struct {
+	threads port.ThreadPresence
+	reads   fold.ReadTurns
 }
 
 func NewRead(
 	threads port.ThreadPresence,
-	reads *fold.ReadTurns,
-) *Read {
-	return &Read{Threads: threads, reads: reads}
+	reads fold.ReadTurns,
+) Read {
+	return &read{threads: threads, reads: reads}
 }
 
-func (c *Read) ReadChatLog(
+func (c *read) ReadChatLog(
 	ctx context.Context,
 	threadID string,
 ) (
 	out []Turn,
 	err error,
 ) {
-	present, err := c.Threads.Present(ctx, threadID)
+	present, err := c.threads.Present(ctx, threadID)
 	if err != nil {
 		return nil, fmt.Errorf("transcript: chat log: thread: %w", err)
 	}

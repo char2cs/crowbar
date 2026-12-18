@@ -6,7 +6,7 @@ import (
 )
 
 type terminalStages struct {
-	bracketedPaste *halt.StopBracketedPaste
+	bracketedPaste halt.StopBracketedPaste
 	screens        *prompt.TerminalScreens
 }
 

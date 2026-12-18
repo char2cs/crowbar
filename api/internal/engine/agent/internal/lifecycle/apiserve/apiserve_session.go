@@ -14,19 +14,32 @@ import (
 
 const promptEvent = "prompt"
 
-type Session struct {
-	Conns  *live.RunnerConns
-	losses *resume.Losses
+type Session interface {
+	Establish(
+		ctx context.Context,
+		conn *live.RunnerConn,
+		runnerID string,
+		providerID string,
+		tctx model.TemplateCtx,
+	) (
+		sessionID string,
+		err error,
+	)
+}
+
+type session struct {
+	conns  *live.RunnerConns
+	losses resume.Losses
 }
 
 func NewSession(
 	conns *live.RunnerConns,
-	losses *resume.Losses,
-) *Session {
-	return &Session{Conns: conns, losses: losses}
+	losses resume.Losses,
+) Session {
+	return &session{conns: conns, losses: losses}
 }
 
-func (s *Session) Establish(
+func (s *session) Establish(
 	ctx context.Context,
 	conn *live.RunnerConn,
 	runnerID string,
@@ -44,7 +57,7 @@ func (s *Session) Establish(
 	if errors.Is(err, protocol.ErrApidriverSessionLost) {
 		s.losses.LoseRefused(ctx, tctx.ChatID, providerID, tctx.Session, err.Error(), runnerID)
 	}
-	s.Conns.Drop(runnerID)
+	s.conns.Drop(runnerID)
 	return "", fmt.Errorf("lifecycle: api transport: establish session: %w", err)
 }
 

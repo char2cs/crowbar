@@ -17,7 +17,7 @@ import (
 
 const reasonUnclaimedScope = "unclaimed_scope"
 
-func (r *Ingest) placeScope(
+func (r *ingest) placeScope(
 	ctx context.Context,
 	chatID string,
 	st ledger.State,
@@ -43,7 +43,7 @@ func (r *Ingest) placeScope(
 	return false, fmt.Errorf("transcript: hook: session %s: %w", frame.Ev.SessionID, deadletter.ErrForeignConversation)
 }
 
-func (r *Ingest) holdFrame(
+func (r *ingest) holdFrame(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,
@@ -53,7 +53,7 @@ func (r *Ingest) holdFrame(
 	}
 }
 
-func (r *Ingest) drain(
+func (r *ingest) drain(
 	ctx context.Context,
 	chatID string,
 	scope string,
@@ -68,7 +68,7 @@ func (r *Ingest) drain(
 	}
 }
 
-func (r *Ingest) unclaimed(
+func (r *ingest) unclaimed(
 	ctx context.Context,
 	chatID string,
 	frames []held.Frame,
@@ -78,7 +78,7 @@ func (r *Ingest) unclaimed(
 	}
 }
 
-func (r *Ingest) settleUnclaimed(
+func (r *ingest) settleUnclaimed(
 	ctx context.Context,
 	chatID string,
 	frames []held.Frame,
@@ -94,7 +94,7 @@ func (r *Ingest) settleUnclaimed(
 	r.unclaimed(ctx, chatID, rest)
 }
 
-func (r *Ingest) dispatchHandBack(
+func (r *ingest) dispatchHandBack(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,
@@ -108,7 +108,7 @@ func (r *Ingest) dispatchHandBack(
 	r.deadLetterFrame(ctx, chatID, frame, drainReason(err))
 }
 
-func (r *Ingest) deadLetterFrame(
+func (r *ingest) deadLetterFrame(
 	ctx context.Context,
 	chatID string,
 	frame held.Frame,

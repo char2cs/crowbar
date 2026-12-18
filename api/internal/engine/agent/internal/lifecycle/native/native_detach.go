@@ -15,17 +15,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Detach struct {
-	Live      *live.RunnerLive
+type Detach interface {
+	Detach(
+		ctx context.Context,
+		hold *thread.LiveHold,
+		runner model.Runner,
+		view thread.LiveAttachedView[*spawn.AliasDescriptor],
+	) error
+}
+
+type detach struct {
+	live      *live.RunnerLive
 	attached  *thread.LiveAttached[*spawn.AliasDescriptor]
 	surfaces  *thread.LiveSurfaces
 	running   *thread.LiveRunning
 	phases    *thread.LivePhases
-	Terminal  port.Terminal
+	terminal  port.Terminal
 	transport ViewTransport
-	watch     *conn.ApiserveWatch
-	handover  *process.Handover
-	Exits     live.RunnerExits
+	watch     conn.ApiserveWatch
+	handover  process.Handover
+	exits     live.RunnerExits
 }
 
 func NewDetach(
@@ -36,17 +45,17 @@ func NewDetach(
 	phases *thread.LivePhases,
 	terminal port.Terminal,
 	transport ViewTransport,
-	watch *conn.ApiserveWatch,
-	handover *process.Handover,
+	watch conn.ApiserveWatch,
+	handover process.Handover,
 	exits live.RunnerExits,
-) *Detach {
-	return &Detach{
-		Live: live, attached: attached, surfaces: surfaces, running: running, phases: phases, Terminal: terminal,
-		transport: transport, watch: watch, handover: handover, Exits: exits,
+) Detach {
+	return &detach{
+		live: live, attached: attached, surfaces: surfaces, running: running, phases: phases, terminal: terminal,
+		transport: transport, watch: watch, handover: handover, exits: exits,
 	}
 }
 
-func (d *Detach) Detach(
+func (d *detach) Detach(
 	ctx context.Context,
 	hold *thread.LiveHold,
 	runner model.Runner,
@@ -66,7 +75,7 @@ func (d *Detach) Detach(
 	if err != nil {
 		return fmt.Errorf("lifecycle: hide native view: %w", err)
 	}
-	if current, live := d.Live.Unending(runner.ID); !live || current.CurrentChatID != threadID {
+	if current, live := d.live.Unending(runner.ID); !live || current.CurrentChatID != threadID {
 		return nil
 	}
 	d.reconnect(ctx, runner, view)
@@ -75,19 +84,19 @@ func (d *Detach) Detach(
 	return nil
 }
 
-func (d *Detach) endView(
+func (d *detach) endView(
 	ctx context.Context,
 	runnerID string,
 	view thread.LiveAttachedView[*spawn.AliasDescriptor],
 ) {
-	err := d.Terminal.TerminateGraceful(ctx, view.TerminalSessionID)
+	err := d.terminal.TerminateGraceful(ctx, view.TerminalSessionID)
 	if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
 		slog.WarnContext(ctx, "lifecycle: hide native view: terminate native view (best-effort, continuing)",
 			"runner_id", runnerID, "terminal_session_id", view.TerminalSessionID, "err", err)
 	}
 }
 
-func (d *Detach) reconnect(
+func (d *detach) reconnect(
 	ctx context.Context,
 	runner model.Runner,
 	view thread.LiveAttachedView[*spawn.AliasDescriptor],
@@ -99,7 +108,7 @@ func (d *Detach) reconnect(
 	}
 }
 
-func (d *Detach) watchOrExit(
+func (d *detach) watchOrExit(
 	ctx context.Context,
 	runner model.Runner,
 	view thread.LiveAttachedView[*spawn.AliasDescriptor],
@@ -107,10 +116,10 @@ func (d *Detach) watchOrExit(
 	if runner.TerminalSession != "" {
 		return
 	}
-	onExit := d.Exits.OnExit(view.Template.CrowbarHome, runner.ID, view.Template.Tmp, live.ResumeWatch{})
+	onExit := d.exits.OnExit(view.Template.CrowbarHome, runner.ID, view.Template.Tmp, live.ResumeWatch{})
 	watched := d.watch.Exit(runner.ID, func(lost string) {
 		if lost != "" {
-			d.Live.NoteCause(runner.ID, lost)
+			d.live.NoteCause(runner.ID, lost)
 		}
 		onExit(0, "")
 	})

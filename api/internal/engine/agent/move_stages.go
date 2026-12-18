@@ -8,10 +8,10 @@ import (
 )
 
 type moveStages struct {
-	request   *move.Request
-	cancel    *move.Cancel
-	watch     *due.Watch
-	reconcile *reconcile.Boot
+	request   move.Request
+	cancel    move.Cancel
+	watch     due.Watch
+	reconcile reconcile.Boot
 }
 
 func newMoveStages(

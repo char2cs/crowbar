@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-func (i *IngestHook) Refusals(
+func (i *ingestHook) Refusals(
 	ctx context.Context,
 ) (
 	int,
@@ -25,7 +25,7 @@ func (i *IngestHook) Refusals(
 	return n, nil
 }
 
-func (i *IngestHook) deadLetter(
+func (i *ingestHook) deadLetter(
 	ctx context.Context,
 	call deadletterCall,
 	chatID string,
@@ -41,7 +41,7 @@ func (i *IngestHook) deadLetter(
 	return nil
 }
 
-func (i *IngestHook) refuse(
+func (i *ingestHook) refuse(
 	ctx context.Context,
 	call deadletterCall,
 	chatID string,
@@ -57,7 +57,7 @@ func (i *IngestHook) refuse(
 	return refused
 }
 
-func (i *IngestHook) unmappable(
+func (i *ingestHook) unmappable(
 	ctx context.Context,
 	call deadletterCall,
 	runner model.Runner,
@@ -80,7 +80,7 @@ func (i *IngestHook) unmappable(
 	return i.refuse(ctx, call, chatID, reasonUnmappable, refused)
 }
 
-func (i *IngestHook) mark(
+func (i *ingestHook) mark(
 	ctx context.Context,
 	runner model.Runner,
 	call deadletterCall,

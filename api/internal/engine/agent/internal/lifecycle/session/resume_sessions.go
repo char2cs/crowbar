@@ -17,13 +17,27 @@ import (
 
 const startCleared = "cleared"
 
-type ResumeSessions struct {
+type ResumeSessions interface {
+	HandleSessionStart(
+		ctx context.Context,
+		runner model.Runner,
+		event model.CanonicalEvent,
+	) error
+
+	Origin(
+		threadID string,
+		providerID string,
+		relayID string,
+	) protocol.ApidriverOrigin
+}
+
+type resumeSessions struct {
 	announcer ResumeSessionAnnouncer
 	settler   ResumePromptSettler
 	retirer   runner.TurnRetirer
 	ender     runner.Ender
 	agents    port.HookAgents
-	Live      *live.RunnerLive
+	live      *live.RunnerLive
 	touch     thread.LiveSnapshots
 }
 
@@ -35,13 +49,13 @@ func NewResumeSessions(
 	agents port.HookAgents,
 	live *live.RunnerLive,
 	touch thread.LiveSnapshots,
-) *ResumeSessions {
-	return &ResumeSessions{
-		announcer: announcer, settler: settler, retirer: retirer, ender: ender, agents: agents, Live: live, touch: touch,
+) ResumeSessions {
+	return &resumeSessions{
+		announcer: announcer, settler: settler, retirer: retirer, ender: ender, agents: agents, live: live, touch: touch,
 	}
 }
 
-func (s *ResumeSessions) HandleSessionStart(
+func (s *resumeSessions) HandleSessionStart(
 	ctx context.Context,
 	runner model.Runner,
 	event model.CanonicalEvent,
@@ -65,7 +79,7 @@ func (s *ResumeSessions) HandleSessionStart(
 	return nil
 }
 
-func (s *ResumeSessions) announce(
+func (s *resumeSessions) announce(
 	ctx context.Context,
 	runner model.Runner,
 	event model.CanonicalEvent,
@@ -79,7 +93,7 @@ func (s *ResumeSessions) announce(
 	return s.announcer.Announce(ctx, runner.CurrentChatID, runner.ProviderID, event.SessionID, "")
 }
 
-func (s *ResumeSessions) Origin(
+func (s *resumeSessions) Origin(
 	threadID string,
 	providerID string,
 	relayID string,
@@ -89,7 +103,7 @@ func (s *ResumeSessions) Origin(
 	}
 }
 
-func (s *ResumeSessions) opened(
+func (s *resumeSessions) opened(
 	threadID string,
 	providerID string,
 	relayID string,
@@ -99,7 +113,7 @@ func (s *ResumeSessions) opened(
 	}
 }
 
-func (s *ResumeSessions) bindOpened(
+func (s *resumeSessions) bindOpened(
 	threadID string,
 	providerID string,
 	relayID string,
@@ -114,7 +128,7 @@ func (s *ResumeSessions) bindOpened(
 	}
 }
 
-func (s *ResumeSessions) reportLaunch(
+func (s *resumeSessions) reportLaunch(
 	ctx context.Context,
 	runnerID string,
 	reportedModel string,
@@ -123,7 +137,7 @@ func (s *ResumeSessions) reportLaunch(
 	if reportedModel == "" && reportedEffort == "" {
 		return
 	}
-	reported, ok := s.Live.Update(runnerID, func(runner *model.Runner) {
+	reported, ok := s.live.Update(runnerID, func(runner *model.Runner) {
 		runner.ReportedModel = cmp.Or(reportedModel, runner.ReportedModel)
 		runner.ReportedEffort = cmp.Or(reportedEffort, runner.ReportedEffort)
 	})
@@ -132,7 +146,7 @@ func (s *ResumeSessions) reportLaunch(
 	}
 }
 
-func (s *ResumeSessions) leave(
+func (s *resumeSessions) leave(
 	ctx context.Context,
 	runner model.Runner,
 ) {
@@ -154,7 +168,7 @@ func (s *ResumeSessions) leave(
 	s.retirer.Retire(threadID, runner.ID)
 }
 
-func (s *ResumeSessions) commandOf(
+func (s *resumeSessions) commandOf(
 	ctx context.Context,
 	runner model.Runner,
 ) func(string) bool {

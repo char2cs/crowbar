@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/state"
 )
 
-func (t *Threads) ApplyLedger(
+func (t *threads) ApplyLedger(
 	ctx context.Context,
 	threadID string,
 	change state.LedgerChange,
@@ -19,7 +19,7 @@ func (t *Threads) ApplyLedger(
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if _, gone := t.Deleted[threadID]; gone {
+	if _, gone := t.deleted[threadID]; gone {
 		return BusyFlip{}
 	}
 	st := t.stateLocked(threadID)
@@ -32,7 +32,7 @@ func (t *Threads) ApplyLedger(
 	return BusyFlip{Flipped: busyFlipped && st.Loaded, SpaceID: st.Record.SpaceID}
 }
 
-func (t *Threads) preloadLedger(
+func (t *threads) preloadLedger(
 	ctx context.Context,
 	threadID string,
 ) error {
@@ -54,23 +54,23 @@ func (t *Threads) preloadLedger(
 	return nil
 }
 
-func (t *Threads) needsFacts(
+func (t *threads) needsFacts(
 	threadID string,
 ) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	_, gone := t.Deleted[threadID]
+	_, gone := t.deleted[threadID]
 	st := t.states[threadID]
 	return !gone && (st == nil || !st.HasFacts)
 }
 
-func (t *Threads) installFacts(
+func (t *threads) installFacts(
 	threadID string,
 	facts state.LedgerFacts,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if _, gone := t.Deleted[threadID]; gone {
+	if _, gone := t.deleted[threadID]; gone {
 		return
 	}
 	if st := t.stateLocked(threadID); !st.HasFacts {

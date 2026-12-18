@@ -8,35 +8,49 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type Frames struct {
-	feed      *Feed
+type Frames interface {
+	FeedDelta(
+		threadID string,
+		delta ledger.FeedDelta,
+	)
+	Telemetry(
+		threadID string,
+		report thread.AliasModelTelemetry,
+	)
+	TelemetryGone(
+		threadID string,
+	)
+}
+
+type frames struct {
+	feed      Feed
 	publisher telemetry.Publisher
 	now       func() time.Time
 }
 
 func NewFrames(
-	feed *Feed,
+	feed Feed,
 	publisher telemetry.Publisher,
 	now func() time.Time,
-) *Frames {
-	return &Frames{feed: feed, publisher: publisher, now: now}
+) Frames {
+	return &frames{feed: feed, publisher: publisher, now: now}
 }
 
-func (f *Frames) FeedDelta(
+func (f *frames) FeedDelta(
 	threadID string,
 	delta ledger.FeedDelta,
 ) {
 	f.feed.Delta(threadID, delta)
 }
 
-func (f *Frames) Telemetry(
+func (f *frames) Telemetry(
 	threadID string,
 	report thread.AliasModelTelemetry,
 ) {
 	f.publisher.Publish(threadID, report, report.ObservedAt.UnixMicro())
 }
 
-func (f *Frames) TelemetryGone(
+func (f *frames) TelemetryGone(
 	threadID string,
 ) {
 	f.publisher.Retract(threadID, f.now().UnixMicro())

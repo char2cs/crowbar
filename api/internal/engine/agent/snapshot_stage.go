@@ -8,7 +8,7 @@ import (
 func newSnapshot(
 	ports Ports,
 	root *stages,
-) *store.Threads {
+) store.Threads {
 	return store.NewThreads(
 		ports.Now().UnixMicro(),
 		root.records,

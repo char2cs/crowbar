@@ -186,7 +186,7 @@ type hookFixture struct {
 	Turns   *fakeTurns
 	letters *recordingLetters
 	locks   *thread.LiveLocks
-	hook    *deadletter.IngestHook
+	hook    deadletter.IngestHook
 }
 
 func newHookFixture() (

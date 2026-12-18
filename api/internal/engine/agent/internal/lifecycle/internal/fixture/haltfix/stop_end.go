@@ -12,7 +12,7 @@ func NewStopEnd(
 	store *preparefix.FakeLedger,
 	live *live.RunnerLive,
 	ender *FakeStopEnder,
-) *halt.StopEnd {
+) halt.StopEnd {
 	runner := halt.NewStopRunner(store, FakeStopTurns{}, &FakeStopMoves{}, ender, thread.NewLiveBackground())
 	return halt.NewStopEnd(
 		thread.NewLiveParks(), thread.NewLiveLocks(), thread.NewLivePhases(resumefix.FakeSnapshots{}), live,

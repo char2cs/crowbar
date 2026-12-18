@@ -21,7 +21,7 @@ func newEnder(
 	term *processfix.FakeTerminal,
 	live *live.RunnerLive,
 	exits *processfix.FakeExits,
-) *process.Ender {
+) process.Ender {
 	return process.NewEnder(term, thread.NewLiveAttached[*spawn.AliasDescriptor](), connfix.NewConns(), live, exits)
 }
 

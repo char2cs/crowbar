@@ -6,19 +6,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/haltdep"
 )
 
-type StopThread struct {
-	end        *StopEnd
+type StopThread interface {
+	Stop(
+		ctx context.Context,
+		threadID string,
+	) error
+}
+
+type stopThread struct {
+	end        StopEnd
 	interrupts haltdep.StopInterrupts
 }
 
 func NewStopThread(
-	end *StopEnd,
+	end StopEnd,
 	interrupts haltdep.StopInterrupts,
-) *StopThread {
-	return &StopThread{end: end, interrupts: interrupts}
+) StopThread {
+	return &stopThread{end: end, interrupts: interrupts}
 }
 
-func (s *StopThread) Stop(
+func (s *stopThread) Stop(
 	ctx context.Context,
 	threadID string,
 ) error {

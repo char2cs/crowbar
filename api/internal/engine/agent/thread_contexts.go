@@ -7,7 +7,7 @@ import (
 )
 
 type threadContexts struct {
-	handoff *handoff.Handoff
+	handoff handoff.Handoff
 }
 
 func (t threadContexts) Context(

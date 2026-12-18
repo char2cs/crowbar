@@ -15,13 +15,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Execute struct {
+type Execute interface {
+	Execute(
+		ctx context.Context,
+		threadID string,
+	) (
+		ran bool,
+		err error,
+	)
+}
+
+type execute struct {
 	holds    *thread.LiveHolds
-	Store    port.Ledger
-	Live     *live.RunnerLive
+	store    port.Ledger
+	live     *live.RunnerLive
 	ender    Ender
 	prepares Prepares
-	due      *due.Emit
+	due      due.Emit
 	applier  Applier
 	touch    thread.LiveSnapshots
 }
@@ -32,16 +42,16 @@ func NewExecute(
 	live *live.RunnerLive,
 	ender Ender,
 	prepares Prepares,
-	due *due.Emit,
+	due due.Emit,
 	applier Applier,
 	touch thread.LiveSnapshots,
-) *Execute {
-	return &Execute{
-		holds: holds, Store: store, Live: live, ender: ender, prepares: prepares, due: due, applier: applier, touch: touch,
+) Execute {
+	return &execute{
+		holds: holds, store: store, live: live, ender: ender, prepares: prepares, due: due, applier: applier, touch: touch,
 	}
 }
 
-func (e *Execute) Execute(
+func (e *execute) Execute(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -65,7 +75,7 @@ func (e *Execute) Execute(
 	return e.settle(ctx, threadID, move)
 }
 
-func (e *Execute) quiesce(
+func (e *execute) quiesce(
 	ctx context.Context,
 	outside func(wait func() error) error,
 	threadID string,
@@ -79,7 +89,7 @@ func (e *Execute) quiesce(
 		if err != nil || !ready {
 			return ledger.Move{}, false, err
 		}
-		runner, live := e.Live.ByThread(threadID)
+		runner, live := e.live.ByThread(threadID)
 		if !live {
 			return move, true, nil
 		}
@@ -92,7 +102,7 @@ func (e *Execute) quiesce(
 	}
 }
 
-func (e *Execute) pending(
+func (e *execute) pending(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -100,7 +110,7 @@ func (e *Execute) pending(
 	ready bool,
 	err error,
 ) {
-	st, err := e.Store.State(ctx, threadID)
+	st, err := e.store.State(ctx, threadID)
 	if err != nil {
 		return ledger.Move{}, false, fmt.Errorf("lifecycle: move: %w", err)
 	}
@@ -108,7 +118,7 @@ func (e *Execute) pending(
 	return move, ready, nil
 }
 
-func (e *Execute) settle(
+func (e *execute) settle(
 	ctx context.Context,
 	threadID string,
 	move ledger.Move,

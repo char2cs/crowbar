@@ -9,7 +9,7 @@ import (
 )
 
 type selectionPlan struct {
-	resolver *permission.SelectionResolver
+	resolver permission.SelectionResolver
 }
 
 func (s selectionPlan) Steps(

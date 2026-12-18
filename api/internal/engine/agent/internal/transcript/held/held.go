@@ -8,16 +8,39 @@ import (
 
 const heldPerChat = 256
 
-type Held struct {
+type Held interface {
+	Hold(
+		chatID string,
+		frame Frame,
+	) (
+		evicted Frame,
+		full bool,
+	)
+	Claim(
+		chatID string,
+		scope string,
+	) []Frame
+
+	ReleaseRunner(
+		chatID string,
+		runnerID string,
+	) []Frame
+
+	Release(
+		chatID string,
+	) []Frame
+}
+
+type held struct {
 	mu     sync.Mutex
 	byChat map[string][]Frame
 }
 
-func NewHeld() *Held {
-	return &Held{byChat: map[string][]Frame{}}
+func NewHeld() Held {
+	return &held{byChat: map[string][]Frame{}}
 }
 
-func (h *Held) Hold(
+func (h *held) Hold(
 	chatID string,
 	frame Frame,
 ) (
@@ -35,7 +58,7 @@ func (h *Held) Hold(
 	return frames[0], true
 }
 
-func (h *Held) Claim(
+func (h *held) Claim(
 	chatID string,
 	scope string,
 ) []Frame {
@@ -44,7 +67,7 @@ func (h *Held) Claim(
 	})
 }
 
-func (h *Held) ReleaseRunner(
+func (h *held) ReleaseRunner(
 	chatID string,
 	runnerID string,
 ) []Frame {
@@ -53,7 +76,7 @@ func (h *Held) ReleaseRunner(
 	})
 }
 
-func (h *Held) Release(
+func (h *held) Release(
 	chatID string,
 ) []Frame {
 	h.mu.Lock()
@@ -63,7 +86,7 @@ func (h *Held) Release(
 	return frames
 }
 
-func (h *Held) take(
+func (h *held) take(
 	chatID string,
 	taken func(Frame) bool,
 ) (
@@ -83,7 +106,7 @@ func (h *Held) take(
 	return out
 }
 
-func (h *Held) keep(
+func (h *held) keep(
 	chatID string,
 	frames []Frame,
 ) {

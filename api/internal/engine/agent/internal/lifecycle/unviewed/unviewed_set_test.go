@@ -11,16 +11,16 @@ import (
 func TestUnviewedSet(t *testing.T) {
 	tests := []struct {
 		name string
-		act  func(set *unviewed.Set)
+		act  func(set unviewed.Set)
 		want bool
 	}{
-		{name: "empty set has nothing", act: func(*unviewed.Set) {}},
-		{name: "added thread is held", act: func(set *unviewed.Set) { set.Add("t1") }, want: true},
-		{name: "removed thread is gone", act: func(set *unviewed.Set) {
+		{name: "empty set has nothing", act: func(unviewed.Set) {}},
+		{name: "added thread is held", act: func(set unviewed.Set) { set.Add("t1") }, want: true},
+		{name: "removed thread is gone", act: func(set unviewed.Set) {
 			set.Add("t1")
 			set.Remove("t1")
 		}},
-		{name: "removing another thread keeps it", act: func(set *unviewed.Set) {
+		{name: "removing another thread keeps it", act: func(set unviewed.Set) {
 			set.Add("t1")
 			set.Remove("t2")
 		}, want: true},

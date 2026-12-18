@@ -8,7 +8,7 @@ import (
 )
 
 type promptSpawner struct {
-	runner *spawnrun.SpawnRunner
+	runner spawnrun.SpawnRunner
 }
 
 func (p promptSpawner) Spawn(

@@ -8,25 +8,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
 )
 
-type Emit struct {
-	Records   spawnport.SpawnRecords
+type Emit interface {
+	Emit(
+		ctx context.Context,
+		threadID string,
+		move ledger.Move,
+		prepare string,
+	) error
+}
+
+type emit struct {
+	records   spawnport.SpawnRecords
 	announcer Announcer
 }
 
 func NewEmit(
 	records spawnport.SpawnRecords,
 	announcer Announcer,
-) *Emit {
-	return &Emit{Records: records, announcer: announcer}
+) Emit {
+	return &emit{records: records, announcer: announcer}
 }
 
-func (d *Emit) Emit(
+func (d *emit) Emit(
 	ctx context.Context,
 	threadID string,
 	move ledger.Move,
 	prepare string,
 ) error {
-	record, err := d.Records.Get(ctx, threadID)
+	record, err := d.records.Get(ctx, threadID)
 	if err != nil {
 		return fmt.Errorf("lifecycle: move due %s: %w", threadID, err)
 	}

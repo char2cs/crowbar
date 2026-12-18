@@ -14,9 +14,49 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Assembler struct {
+type Assembler interface {
+	AssembleFresh(
+		ctx context.Context,
+		threadID string,
+	) (
+		string,
+		error,
+	)
+	AssembleResumed(
+		ctx context.Context,
+		threadID string,
+		leftAt time.Time,
+	) (
+		string,
+		error,
+	)
+	Whole(
+		ctx context.Context,
+		threadID string,
+	) (
+		string,
+		error,
+	)
+	Since(
+		ctx context.Context,
+		threadID string,
+		leftAt time.Time,
+	) (
+		string,
+		error,
+	)
+	Turns(
+		ctx context.Context,
+		threadID string,
+	) (
+		[]model.LedgerTurn,
+		error,
+	)
+}
+
+type assembler struct {
 	threads       port.ThreadPresence
-	TurnSource    TurnReader
+	turnSource    TurnReader
 	states        LedgerStates
 	freshWrapper  string
 	resumeWrapper string
@@ -28,17 +68,17 @@ func NewAssembler(
 	states LedgerStates,
 	freshWrapper string,
 	resumeWrapper string,
-) *Assembler {
-	return &Assembler{
+) Assembler {
+	return &assembler{
 		threads:       threads,
-		TurnSource:    turns,
+		turnSource:    turns,
 		states:        states,
 		freshWrapper:  freshWrapper,
 		resumeWrapper: resumeWrapper,
 	}
 }
 
-func (a *Assembler) AssembleFresh(
+func (a *assembler) AssembleFresh(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -48,7 +88,7 @@ func (a *Assembler) AssembleFresh(
 	return a.Whole(ctx, threadID)
 }
 
-func (a *Assembler) AssembleResumed(
+func (a *assembler) AssembleResumed(
 	ctx context.Context,
 	threadID string,
 	leftAt time.Time,
@@ -59,7 +99,7 @@ func (a *Assembler) AssembleResumed(
 	return a.Since(ctx, threadID, leftAt)
 }
 
-func (a *Assembler) Whole(
+func (a *assembler) Whole(
 	ctx context.Context,
 	threadID string,
 ) (
@@ -69,7 +109,7 @@ func (a *Assembler) Whole(
 	return a.assemble(ctx, threadID, a.freshWrapper, time.Time{}, firstUserAsk)
 }
 
-func (a *Assembler) Since(
+func (a *assembler) Since(
 	ctx context.Context,
 	threadID string,
 	leftAt time.Time,
@@ -80,17 +120,17 @@ func (a *Assembler) Since(
 	return a.assemble(ctx, threadID, a.resumeWrapper, leftAt, noPin)
 }
 
-func (a *Assembler) Turns(
+func (a *assembler) Turns(
 	ctx context.Context,
 	threadID string,
 ) (
 	[]model.LedgerTurn,
 	error,
 ) {
-	return a.TurnSource.Turns(ctx, threadID)
+	return a.turnSource.Turns(ctx, threadID)
 }
 
-func (a *Assembler) assemble(
+func (a *assembler) assemble(
 	ctx context.Context,
 	threadID string,
 	wrapper string,
@@ -117,7 +157,7 @@ func (a *Assembler) assemble(
 	return strings.ReplaceAll(wrapper, "{conversation}", blob), nil
 }
 
-func (a *Assembler) render(
+func (a *assembler) render(
 	ctx context.Context,
 	threadID string,
 	cut time.Time,
@@ -126,7 +166,7 @@ func (a *Assembler) render(
 	string,
 	error,
 ) {
-	turns, err := a.TurnSource.Turns(ctx, threadID)
+	turns, err := a.turnSource.Turns(ctx, threadID)
 	if err != nil {
 		return "", fmt.Errorf("render: %w", err)
 	}

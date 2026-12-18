@@ -7,8 +7,8 @@ import (
 )
 
 type compactStages struct {
-	compact   *compact.Thread
-	shellstop *shellstop.Stopper
+	compact   compact.Thread
+	shellstop shellstop.Stopper
 }
 
 func newCompactStages(

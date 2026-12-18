@@ -21,10 +21,10 @@ import (
 )
 
 type ledgerSubscriber struct {
-	threads  *store.Threads
-	feed     *feed.Feed
-	unviewed *unviewed.End
-	moves    *due.Watch
+	threads  store.Threads
+	feed     feed.Feed
+	unviewed unviewed.End
+	moves    due.Watch
 	running  *thread.LiveRunning
 	emitter  port.Emitter
 	db       *sql.DB

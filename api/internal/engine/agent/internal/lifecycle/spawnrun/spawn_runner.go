@@ -15,16 +15,44 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type SpawnRunner struct {
+type SpawnRunner interface {
+	Start(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+	) (
+		string,
+		error,
+	)
+	Open(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+	) (
+		string,
+		error,
+	)
+	Spawn(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		in launch.SpawnInput,
+	) (
+		string,
+		error,
+	)
+}
+
+type spawnRunner struct {
 	holds       *thread.LiveHolds
 	phases      *thread.LivePhases
-	Records     spawnport.SpawnRecords
-	Providers   spawnport.SpawnProviders
+	records     spawnport.SpawnRecords
+	providers   spawnport.SpawnProviders
 	descriptors spawnport.SpawnDescriptors
-	Prepare     *prepare.SpawnPrepare
-	Assemble    *assemble.SpawnAssemble
-	Launcher    *SpawnLauncher
-	Failure     *SpawnFailure
+	prepare     prepare.SpawnPrepare
+	assemble    assemble.SpawnAssemble
+	launcher    SpawnLauncher
+	failure     SpawnFailure
 }
 
 func NewSpawnRunner(
@@ -33,18 +61,18 @@ func NewSpawnRunner(
 	records spawnport.SpawnRecords,
 	providers spawnport.SpawnProviders,
 	descriptors spawnport.SpawnDescriptors,
-	prepare *prepare.SpawnPrepare,
-	assemble *assemble.SpawnAssemble,
-	launcher *SpawnLauncher,
-	failure *SpawnFailure,
-) *SpawnRunner {
-	return &SpawnRunner{
-		holds: holds, phases: phases, Records: records, Providers: providers, descriptors: descriptors,
-		Prepare: prepare, Assemble: assemble, Launcher: launcher, Failure: failure,
+	prepare prepare.SpawnPrepare,
+	assemble assemble.SpawnAssemble,
+	launcher SpawnLauncher,
+	failure SpawnFailure,
+) SpawnRunner {
+	return &spawnRunner{
+		holds: holds, phases: phases, records: records, providers: providers, descriptors: descriptors,
+		prepare: prepare, assemble: assemble, launcher: launcher, failure: failure,
 	}
 }
 
-func (s *SpawnRunner) Start(
+func (s *spawnRunner) Start(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -62,7 +90,7 @@ func (s *SpawnRunner) Start(
 	})
 }
 
-func (s *SpawnRunner) Open(
+func (s *spawnRunner) Open(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -80,7 +108,7 @@ func (s *SpawnRunner) Open(
 	})
 }
 
-func (s *SpawnRunner) Spawn(
+func (s *spawnRunner) Spawn(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -92,11 +120,11 @@ func (s *SpawnRunner) Spawn(
 	ctx = context.WithoutCancel(ctx)
 	runnerID := newRunnerID(in.RunnerID)
 	started, err := s.spawn(ctx, threadID, providerID, runnerID, in)
-	s.Failure.Record(ctx, threadID, runnerID, err)
+	s.failure.Record(ctx, threadID, runnerID, err)
 	return started, err
 }
 
-func (s *SpawnRunner) spawn(
+func (s *spawnRunner) spawn(
 	ctx context.Context,
 	threadID string,
 	providerID string,
@@ -106,18 +134,18 @@ func (s *SpawnRunner) spawn(
 	string,
 	error,
 ) {
-	prepared, err := s.Prepare.Run(ctx, threadID, providerID, runnerID, in)
+	prepared, err := s.prepare.Run(ctx, threadID, providerID, runnerID, in)
 	if err != nil {
 		return "", err
 	}
-	assembled, err := s.Assemble.Run(ctx, prepared)
+	assembled, err := s.assemble.Run(ctx, prepared)
 	if err != nil {
 		return "", err
 	}
-	return s.Launcher.Run(ctx, prepared, assembled)
+	return s.launcher.Run(ctx, prepared, assembled)
 }
 
-func (s *SpawnRunner) underHold(
+func (s *spawnRunner) underHold(
 	ctx context.Context,
 	threadID string,
 	operation string,
@@ -131,14 +159,14 @@ func (s *SpawnRunner) underHold(
 		return "", fmt.Errorf("lifecycle: %s: %w", operation, err)
 	}
 	defer hold.Release()
-	record, err := s.Records.Get(ctx, threadID)
+	record, err := s.records.Get(ctx, threadID)
 	if err != nil {
 		return "", fmt.Errorf("lifecycle: %s: thread: %w", operation, err)
 	}
 	return launch(record)
 }
 
-func (s *SpawnRunner) openLocked(
+func (s *spawnRunner) openLocked(
 	ctx context.Context,
 	record thread.Record,
 	providerID string,
@@ -146,7 +174,7 @@ func (s *SpawnRunner) openLocked(
 	string,
 	error,
 ) {
-	if err := s.Providers.RequireEnabled(ctx, providerID); err != nil {
+	if err := s.providers.RequireEnabled(ctx, providerID); err != nil {
 		return "", err
 	}
 	d, err := s.descriptors.Get(ctx, providerID)
@@ -159,7 +187,7 @@ func (s *SpawnRunner) openLocked(
 	return s.startLocked(ctx, record, providerID)
 }
 
-func (s *SpawnRunner) startLocked(
+func (s *spawnRunner) startLocked(
 	ctx context.Context,
 	record thread.Record,
 	providerID string,

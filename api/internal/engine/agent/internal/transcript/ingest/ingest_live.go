@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-func (r *Ingest) unrecorded(
+func (r *ingest) unrecorded(
 	chatID string,
 	runnerID string,
 ) row.Unrecorded {
@@ -25,7 +25,7 @@ func (r *Ingest) unrecorded(
 	}
 }
 
-func (r *Ingest) publishLive(
+func (r *ingest) publishLive(
 	chatID string,
 	runnerID string,
 	delta delta.RowDraftDelta,
@@ -35,14 +35,14 @@ func (r *Ingest) publishLive(
 	}
 }
 
-func (r *Ingest) Snapshot(
+func (r *ingest) Snapshot(
 	chatID string,
 	st ledger.State,
 ) []ledger.FeedDelta {
 	return r.drafts.Snapshot(chatID, st)
 }
 
-func (r *Ingest) ExitRows(
+func (r *ingest) ExitRows(
 	st ledger.State,
 	chatID string,
 	runnerID string,
@@ -53,14 +53,14 @@ func (r *Ingest) ExitRows(
 	return stop.Salvage(st, r.drafts.Unrecorded(chatID, runnerID, "", delta.KindAnswer))
 }
 
-func (r *Ingest) LiveDiff(
+func (r *ingest) LiveDiff(
 	chatID string,
 	runnerID string,
 ) string {
 	return stop.LastText(r.drafts.Unrecorded(chatID, runnerID, "", delta.KindDiff), "")
 }
 
-func (r *Ingest) Retire(
+func (r *ingest) Retire(
 	ctx context.Context,
 	chatID string,
 	runnerID string,
@@ -69,7 +69,7 @@ func (r *Ingest) Retire(
 	r.settleUnclaimed(ctx, chatID, r.unbound.ReleaseRunner(chatID, runnerID))
 }
 
-func (r *Ingest) RecordTelemetry(
+func (r *ingest) RecordTelemetry(
 	ctx context.Context,
 	runner model.Runner,
 	agent port.HookAgent,
@@ -94,7 +94,7 @@ func (r *Ingest) RecordTelemetry(
 	return nil
 }
 
-func (r *Ingest) ForgetTelemetry(
+func (r *ingest) ForgetTelemetry(
 	ctx context.Context,
 	chatID string,
 ) {
@@ -102,7 +102,7 @@ func (r *Ingest) ForgetTelemetry(
 	r.deps.Frames.TelemetryGone(chatID)
 }
 
-func (r *Ingest) Telemetry(
+func (r *ingest) Telemetry(
 	chatID string,
 ) (
 	model.Telemetry,

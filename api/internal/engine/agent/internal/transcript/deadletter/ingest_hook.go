@@ -18,17 +18,47 @@ var (
 	ErrHookVariantMismatch = errors.New("transcript: hook is of another variant of this CLI")
 )
 
-type IngestHook struct {
+type IngestHook interface {
+	Refusals(
+		ctx context.Context,
+	) (
+		int,
+		error,
+	)
+	Hook(
+		ctx context.Context,
+		runnerID string,
+		provider string,
+		event string,
+		raw []byte,
+		channel model.Channel,
+	) (
+		IngestReply,
+		error,
+	)
+	Dispatch(
+		ctx context.Context,
+		call deadletterCall,
+		runner model.Runner,
+		agent port.HookAgent,
+		channel model.Channel,
+	) (
+		reply IngestReply,
+		err error,
+	)
+}
+
+type ingestHook struct {
 	deps IngestHookDeps
 }
 
 func NewIngestHook(
 	deps IngestHookDeps,
-) *IngestHook {
-	return &IngestHook{deps: deps}
+) IngestHook {
+	return &ingestHook{deps: deps}
 }
 
-func (i *IngestHook) Hook(
+func (i *ingestHook) Hook(
 	ctx context.Context,
 	runnerID string,
 	provider string,
@@ -65,7 +95,7 @@ func (i *IngestHook) Hook(
 	return i.Dispatch(ctx, call, runner, agent, channel)
 }
 
-func (i *IngestHook) Dispatch(
+func (i *ingestHook) Dispatch(
 	ctx context.Context,
 	call deadletterCall,
 	runner model.Runner,
@@ -94,7 +124,7 @@ func (i *IngestHook) Dispatch(
 	return reply, nil
 }
 
-func (i *IngestHook) resolve(
+func (i *ingestHook) resolve(
 	ctx context.Context,
 	runnerID string,
 ) (
@@ -112,7 +142,7 @@ func (i *IngestHook) resolve(
 	return runner, ok, nil
 }
 
-func (i *IngestHook) record(
+func (i *ingestHook) record(
 	ctx context.Context,
 	call deadletterCall,
 	runner model.Runner,
@@ -127,7 +157,7 @@ func (i *IngestHook) record(
 	return i.classify(ctx, call, chatID, write())
 }
 
-func (i *IngestHook) classify(
+func (i *ingestHook) classify(
 	ctx context.Context,
 	call deadletterCall,
 	chatID string,

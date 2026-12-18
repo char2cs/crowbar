@@ -10,7 +10,7 @@ type Deps struct {
 	Dirs        port.ThreadDirs
 	Ledger      port.Ledger
 	DeadLetters port.LedgerDeadLetters
-	Payloads    *payload.Payloads
+	Payloads    payload.Payloads
 	Naming      port.BlobNaming
 	Telemetry   port.TelemetryStore
 	Answers     port.AnswerDesk

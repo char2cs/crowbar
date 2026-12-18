@@ -13,17 +13,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type Attach struct {
-	Conns     *live.RunnerConns
+type Attach interface {
+	Attach(
+		ctx context.Context,
+		runner model.Runner,
+		onExit func(int, string),
+	) error
+
+	Fork(
+		ctx context.Context,
+		runner model.Runner,
+		conn *live.RunnerConn,
+		tctx model.TemplateCtx,
+		argv []string,
+		onExit func(int, string),
+	) error
+}
+
+type attach struct {
+	conns     *live.RunnerConns
 	attached  *thread.LiveAttached[*spawn.AliasDescriptor]
 	surfaces  *thread.LiveSurfaces
 	running   *thread.LiveRunning
-	Terminal  port.Terminal
+	terminal  port.Terminal
 	bin       port.BinPath
 	ledger    port.Ledger
-	Records   ViewRecords
+	records   ViewRecords
 	transport ViewTransport
-	handover  *process.Handover
+	handover  process.Handover
 	touch     thread.LiveSnapshots
 }
 
@@ -37,21 +54,21 @@ func NewAttach(
 	ledger port.Ledger,
 	records ViewRecords,
 	transport ViewTransport,
-	handover *process.Handover,
+	handover process.Handover,
 	touch thread.LiveSnapshots,
-) *Attach {
-	return &Attach{
-		Conns: conns, attached: attached, surfaces: surfaces, running: running, Terminal: terminal, bin: bin,
-		ledger: ledger, Records: records, transport: transport, handover: handover, touch: touch,
+) Attach {
+	return &attach{
+		conns: conns, attached: attached, surfaces: surfaces, running: running, terminal: terminal, bin: bin,
+		ledger: ledger, records: records, transport: transport, handover: handover, touch: touch,
 	}
 }
 
-func (a *Attach) Attach(
+func (a *attach) Attach(
 	ctx context.Context,
 	runner model.Runner,
 	onExit func(int, string),
 ) error {
-	conn, connected := a.Conns.Get(runner.ID)
+	conn, connected := a.conns.Get(runner.ID)
 	if !connected {
 		return nil
 	}
@@ -65,7 +82,7 @@ func (a *Attach) Attach(
 	return a.Fork(ctx, runner, conn, tctx, argv, onExit)
 }
 
-func (a *Attach) plan(
+func (a *attach) plan(
 	ctx context.Context,
 	runner model.Runner,
 	conn *live.RunnerConn,
@@ -89,7 +106,7 @@ func (a *Attach) plan(
 	return argv, tctx, len(argv) > 0, nil
 }
 
-func (a *Attach) Fork(
+func (a *attach) Fork(
 	ctx context.Context,
 	runner model.Runner,
 	conn *live.RunnerConn,
@@ -97,14 +114,14 @@ func (a *Attach) Fork(
 	argv []string,
 	onExit func(int, string),
 ) error {
-	record, err := a.Records.Get(ctx, runner.CurrentChatID)
+	record, err := a.records.Get(ctx, runner.CurrentChatID)
 	if err != nil {
 		return fmt.Errorf("lifecycle: show native view: %w", err)
 	}
 	a.handover.HandOver(runner.ID)
-	a.Conns.Drop(runner.ID)
+	a.conns.Drop(runner.ID)
 	resolved := append([]string{a.bin.Resolve(argv[0])}, argv[1:]...)
-	sessionID, err := a.Terminal.CreateCommand(ctx, record.SpaceID, tctx.Cwd, resolved, os.Environ(), onExit)
+	sessionID, err := a.terminal.CreateCommand(ctx, record.SpaceID, tctx.Cwd, resolved, os.Environ(), onExit)
 	if err != nil {
 		a.handover.ExitUnlessAnother(ctx, runner.ID)
 		return fmt.Errorf("lifecycle: show native view: fork native view: %w", err)

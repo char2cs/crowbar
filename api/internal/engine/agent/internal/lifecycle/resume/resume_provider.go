@@ -13,24 +13,34 @@ var ErrChatProviderUnknown = fmt.Errorf("%w", model.NewProblem(
 	"lifecycle: this thread no longer records which provider it ran",
 ))
 
-type Provider struct {
-	Records spawnport.SpawnRecords
+type Provider interface {
+	LastActive(
+		ctx context.Context,
+		threadID string,
+	) (
+		providerID string,
+		err error,
+	)
+}
+
+type provider struct {
+	records spawnport.SpawnRecords
 }
 
 func NewProvider(
 	records spawnport.SpawnRecords,
-) *Provider {
-	return &Provider{Records: records}
+) Provider {
+	return &provider{records: records}
 }
 
-func (p *Provider) LastActive(
+func (p *provider) LastActive(
 	ctx context.Context,
 	threadID string,
 ) (
 	providerID string,
 	err error,
 ) {
-	record, err := p.Records.Get(ctx, threadID)
+	record, err := p.records.Get(ctx, threadID)
 	if err != nil {
 		return "", fmt.Errorf("thread: %w", err)
 	}

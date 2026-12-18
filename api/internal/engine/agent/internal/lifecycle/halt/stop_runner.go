@@ -10,8 +10,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-type StopRunner struct {
-	Store      port.Ledger
+type StopRunner interface {
+	Stop(
+		ctx context.Context,
+		threadID string,
+		runner model.Runner,
+		interrupts haltdep.StopInterrupts,
+	) (
+		retiring bool,
+		err error,
+	)
+}
+
+type stopRunner struct {
+	store      port.Ledger
 	turns      haltdep.StopTurns
 	moves      haltdep.StopMoves
 	ender      haltdep.StopEnder
@@ -24,11 +36,11 @@ func NewStopRunner(
 	moves haltdep.StopMoves,
 	ender haltdep.StopEnder,
 	background *thread.LiveBackground,
-) *StopRunner {
-	return &StopRunner{Store: store, turns: turns, moves: moves, ender: ender, background: background}
+) StopRunner {
+	return &stopRunner{store: store, turns: turns, moves: moves, ender: ender, background: background}
 }
 
-func (r *StopRunner) Stop(
+func (r *stopRunner) Stop(
 	ctx context.Context,
 	threadID string,
 	runner model.Runner,
@@ -43,7 +55,7 @@ func (r *StopRunner) Stop(
 		kept = runner.ID
 	}
 	plan := NewStopPlan(r.turns, r.moves, threadID, runner.ID, kept)
-	if _, _, err = r.Store.Do(ctx, threadID, plan.Decide); err != nil {
+	if _, _, err = r.store.Do(ctx, threadID, plan.Decide); err != nil {
 		return false, fmt.Errorf("lifecycle: stop thread: %w", err)
 	}
 	if interrupt != nil && plan.Running() {

@@ -13,8 +13,8 @@ import (
 
 type Recover struct {
 	thread    *thread.Thread
-	reconcile *reconcile.Boot
-	moves     *due.Watch
+	reconcile reconcile.Boot
+	moves     due.Watch
 	prompt    *prompt.Prompt
 	records   *thread.RecordStore
 	parked    *ParkedReports

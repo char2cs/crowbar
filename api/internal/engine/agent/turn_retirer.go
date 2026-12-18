@@ -8,7 +8,7 @@ import (
 )
 
 type turnRetirer struct {
-	ingest *ingest.Ingest
+	ingest ingest.Ingest
 }
 
 func (t turnRetirer) Retire(

@@ -59,7 +59,7 @@ func benchmarkToolOutput(
 }
 
 func observeToolOutput(
-	drafts *draft.RowDrafts,
+	drafts draft.RowDrafts,
 	line string,
 	deltas int,
 ) {

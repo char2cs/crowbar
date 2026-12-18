@@ -9,21 +9,32 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type SwitchDisplace struct {
-	Live    *live.RunnerLive
-	orphans *SwitchOrphans
+type SwitchDisplace interface {
+	Displace(
+		ctx context.Context,
+		hold *thread.LiveHold,
+		threadID string,
+	) (
+		retry bool,
+		err error,
+	)
+}
+
+type switchDisplace struct {
+	live    *live.RunnerLive
+	orphans SwitchOrphans
 	ender   swapdep.SwitchEnder
 }
 
 func NewSwitchDisplace(
 	live *live.RunnerLive,
-	orphans *SwitchOrphans,
+	orphans SwitchOrphans,
 	ender swapdep.SwitchEnder,
-) *SwitchDisplace {
-	return &SwitchDisplace{Live: live, orphans: orphans, ender: ender}
+) SwitchDisplace {
+	return &switchDisplace{live: live, orphans: orphans, ender: ender}
 }
 
-func (d *SwitchDisplace) Displace(
+func (d *switchDisplace) Displace(
 	ctx context.Context,
 	hold *thread.LiveHold,
 	threadID string,
@@ -31,7 +42,7 @@ func (d *SwitchDisplace) Displace(
 	retry bool,
 	err error,
 ) {
-	if _, live := d.Live.ByThread(threadID); !live {
+	if _, live := d.live.ByThread(threadID); !live {
 		return false, nil
 	}
 	if retry, err = d.endIdle(ctx, threadID); retry || err != nil {
@@ -41,14 +52,14 @@ func (d *SwitchDisplace) Displace(
 	return err == nil, err
 }
 
-func (d *SwitchDisplace) endIdle(
+func (d *switchDisplace) endIdle(
 	ctx context.Context,
 	threadID string,
 ) (
 	retry bool,
 	err error,
 ) {
-	d.Live.InTurnOrder(threadID, func() {
+	d.live.InTurnOrder(threadID, func() {
 		retry, err = d.busy(ctx, threadID)
 		if !retry && err == nil {
 			d.ender.MarkOutgoingEnding(threadID)
@@ -57,7 +68,7 @@ func (d *SwitchDisplace) endIdle(
 	return retry, err
 }
 
-func (d *SwitchDisplace) busy(
+func (d *switchDisplace) busy(
 	ctx context.Context,
 	threadID string,
 ) (

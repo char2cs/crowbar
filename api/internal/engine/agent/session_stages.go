@@ -6,7 +6,7 @@ import (
 )
 
 type sessionStages struct {
-	sessions *session.ResumeSessions
+	sessions session.ResumeSessions
 }
 
 func newSessionStages(

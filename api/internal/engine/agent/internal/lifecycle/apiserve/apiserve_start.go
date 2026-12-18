@@ -25,10 +25,23 @@ const (
 
 var ErrAPITransportNotDeclared = errors.New("lifecycle: provider does not declare an api transport")
 
-type Start struct {
+type Start interface {
+	Start(
+		ctx context.Context,
+		runnerID string,
+		d *spawn.AliasDescriptor,
+		tctx model.TemplateCtx,
+	) (
+		conn *live.RunnerConn,
+		connCtx context.Context,
+		err error,
+	)
+}
+
+type start struct {
 	cfg     render.SpawnConfig
 	plan    surface.SpawnSelectionPlan
-	Conns   *live.RunnerConns
+	conns   *live.RunnerConns
 	origins apiproc.ApiserveOrigins
 	bin     port.BinPath
 }
@@ -39,11 +52,11 @@ func NewStart(
 	conns *live.RunnerConns,
 	origins apiproc.ApiserveOrigins,
 	bin port.BinPath,
-) *Start {
-	return &Start{cfg: cfg, plan: plan, Conns: conns, origins: origins, bin: bin}
+) Start {
+	return &start{cfg: cfg, plan: plan, conns: conns, origins: origins, bin: bin}
 }
 
-func (s *Start) Start(
+func (s *start) Start(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
@@ -68,7 +81,7 @@ func (s *Start) Start(
 	return s.serve(ctx, runnerID, d, argv, origin)
 }
 
-func (s *Start) serve(
+func (s *start) serve(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
@@ -94,7 +107,7 @@ func (s *Start) serve(
 	return conn, connCtx, nil
 }
 
-func (s *Start) dial(
+func (s *start) dial(
 	ctx context.Context,
 	runnerID string,
 	d *spawn.AliasDescriptor,
@@ -122,7 +135,7 @@ func (s *Start) dial(
 	return conn, connCtx, nil
 }
 
-func (s *Start) register(
+func (s *start) register(
 	runnerID string,
 	kill func(),
 	driver *protocol.APIConn,
@@ -132,7 +145,7 @@ func (s *Start) register(
 ) {
 	connCtx, cancel := context.WithCancel(context.Background())
 	conn = thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, cancel, kill)
-	s.Conns.Set(runnerID, conn)
+	s.conns.Set(runnerID, conn)
 	return conn, connCtx
 }
 

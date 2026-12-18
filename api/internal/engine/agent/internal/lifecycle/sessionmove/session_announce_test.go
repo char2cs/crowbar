@@ -27,7 +27,7 @@ type sessionAnnounceCase struct {
 
 func (c sessionAnnounceCase) announce(
 	ctx context.Context,
-	announce *sessionmove.SessionAnnounce,
+	announce sessionmove.SessionAnnounce,
 ) (
 	[]ledger.Row,
 	error,

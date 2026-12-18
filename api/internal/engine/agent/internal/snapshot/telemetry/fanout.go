@@ -6,7 +6,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
-type Fanout struct {
+type Fanout interface {
+	Subscribe() (
+		events <-chan FanoutEvent,
+	)
+	Unsubscribe(
+		events <-chan FanoutEvent,
+	)
+	Publish(
+		threadID string,
+		report thread.AliasModelTelemetry,
+		revision int64,
+	)
+	Retract(
+		threadID string,
+		revision int64,
+	)
+}
+
+type fanout struct {
 	capacity int
 	mu       sync.Mutex
 	subs     map[<-chan FanoutEvent]chan FanoutEvent
@@ -14,11 +32,11 @@ type Fanout struct {
 
 func NewFanout(
 	capacity int,
-) *Fanout {
-	return &Fanout{capacity: capacity, subs: map[<-chan FanoutEvent]chan FanoutEvent{}}
+) Fanout {
+	return &fanout{capacity: capacity, subs: map[<-chan FanoutEvent]chan FanoutEvent{}}
 }
 
-func (f *Fanout) Subscribe() (
+func (f *fanout) Subscribe() (
 	events <-chan FanoutEvent,
 ) {
 	queue := make(chan FanoutEvent, f.capacity)
@@ -29,7 +47,7 @@ func (f *Fanout) Subscribe() (
 	return events
 }
 
-func (f *Fanout) Unsubscribe(
+func (f *fanout) Unsubscribe(
 	events <-chan FanoutEvent,
 ) {
 	f.mu.Lock()
@@ -37,7 +55,7 @@ func (f *Fanout) Unsubscribe(
 	f.drop(events)
 }
 
-func (f *Fanout) Publish(
+func (f *fanout) Publish(
 	threadID string,
 	report thread.AliasModelTelemetry,
 	revision int64,
@@ -45,14 +63,14 @@ func (f *Fanout) Publish(
 	f.deliver(FanoutEvent{Telemetry: &Update{ThreadID: threadID, Report: &report, Revision: revision}})
 }
 
-func (f *Fanout) Retract(
+func (f *fanout) Retract(
 	threadID string,
 	revision int64,
 ) {
 	f.deliver(FanoutEvent{Telemetry: &Update{ThreadID: threadID, Revision: revision}})
 }
 
-func (f *Fanout) deliver(
+func (f *fanout) deliver(
 	event FanoutEvent,
 ) {
 	f.mu.Lock()
@@ -66,7 +84,7 @@ func (f *Fanout) deliver(
 	}
 }
 
-func (f *Fanout) drop(
+func (f *fanout) drop(
 	key <-chan FanoutEvent,
 ) {
 	events, ok := f.subs[key]

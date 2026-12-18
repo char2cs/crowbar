@@ -7,7 +7,7 @@ import (
 func newNativeView(
 	ports Ports,
 	root *stages,
-) *native.View {
+) native.View {
 	live := root.live
 	handover := root.runner.handover
 	spawned := root.spawnRunner

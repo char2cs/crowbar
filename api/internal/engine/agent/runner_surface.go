@@ -9,7 +9,7 @@ import (
 
 type runnerSurface struct {
 	surfaces  *thread.LiveSurfaces
-	telemetry *capability.CapabilitiesTelemetry
+	telemetry capability.CapabilitiesTelemetry
 }
 
 func (r runnerSurface) ShowingNativeView(

@@ -12,12 +12,12 @@ import (
 const feedCapacity = 1024
 
 type feedStages struct {
-	telemetry     *telemetry.Telemetry
-	fanout        *telemetry.Fanout
-	feed          *feed.Feed
-	frames        *feed.Frames
-	conversations *conversation.Assembler
-	handoff       *handoff.Handoff
+	telemetry     telemetry.Telemetry
+	fanout        telemetry.Fanout
+	feed          feed.Feed
+	frames        feed.Frames
+	conversations conversation.Assembler
+	handoff       handoff.Handoff
 }
 
 func newFeedStages(

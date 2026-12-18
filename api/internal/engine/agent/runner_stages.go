@@ -8,11 +8,11 @@ import (
 )
 
 type runnerStages struct {
-	losses   *resume.Losses
-	exits    *exit.RunnerExitHandler
-	ender    *process.Ender
-	handover *process.Handover
-	dirs     *workdir.RunnerTmpDirs
+	losses   resume.Losses
+	exits    exit.RunnerExitHandler
+	ender    process.Ender
+	handover process.Handover
+	dirs     workdir.RunnerTmpDirs
 	retirer  turnRetirer
 }
 
