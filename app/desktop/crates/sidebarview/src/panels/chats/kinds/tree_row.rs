@@ -6,7 +6,7 @@ mod glyph_box;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crate::slot_look::{Rotation, badges_view};
+use crate::chrome::{Rotation, badges_view};
 use gpui::prelude::FluentBuilder;
 use gpui::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
@@ -16,7 +16,6 @@ use sidebar::{Expansion, Presence, Row};
 use slotview::Badges;
 use ui::{Palette, Pose, Surface, Tooltip};
 
-use crate::panels::chats::folds::resting_share;
 use crate::panels::chats::kinds::tree_row::clicks::{open_on_click, pick_on_click, with_menu};
 use crate::panels::chats::kinds::tree_row::glyph_box::glyph_box;
 use crate::panels::chats::parts::ClusterSpec;
@@ -36,6 +35,7 @@ use crate::panels::chats::parts::{row_shell, selected_look};
 use crate::panels::chats::reorder::GhostBuild;
 use crate::panels::chats::reorder::draggable;
 use crate::panels::chats::reorder::{RowDrag, tracked};
+use crate::panels::chats::tree::resting_share;
 use crate::sidebar::{RowHandler, Sidebar};
 
 const GREYED_OPACITY: f32 = 0.5;

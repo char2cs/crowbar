@@ -11,7 +11,7 @@ use ui::{ScaledText, Surface, Switch, Theme};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 use crate::screen::pages::rows::controls::button::button_control;
 use crate::screen::pages::rows::controls::field::field_control;
 use crate::screen::pages::rows::controls::number::number_control;
@@ -84,7 +84,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::default_schema;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, run};
 
     #[gpui::test]

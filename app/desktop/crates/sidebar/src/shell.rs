@@ -1,8 +1,7 @@
 mod chats;
 mod command;
 mod daemons;
-mod listing;
-mod search;
+mod lookup;
 mod source;
 mod switcher;
 
@@ -16,11 +15,11 @@ pub use command::{
     NewEntry, OwnerValues, Question, RowActions, Sink, SpaceActions, Stakes,
 };
 pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone, ReviewWait};
-pub use listing::{
+pub use lookup::{
     FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView, FileTreeViewSource,
     FilesSource, FolderPhase, FolderSource, IconTheme, IndentGuides, PathText,
 };
-pub use search::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
+pub use lookup::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 pub use source::Source;
 pub use switcher::{
     ActiveSpace, CurrentChat, ExtensionPanels, Focus, HostSpaces, IconTarget, OverviewGesture,

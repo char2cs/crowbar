@@ -7,7 +7,7 @@ pub(crate) use pressed::pressed;
 use gpui::Keystroke;
 use settings::RailMove;
 
-use crate::intent::Intent;
+use crate::interaction::Intent;
 
 pub(crate) fn route(
     keystroke: &Keystroke,

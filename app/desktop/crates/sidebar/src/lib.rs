@@ -1,19 +1,14 @@
 mod error;
 mod explorer;
-mod frame;
 mod shell;
 #[cfg(feature = "fixtures")]
 mod test_support;
-mod tree;
+mod view;
 
 pub use error::Error;
 pub use explorer::{
     CopyNote, DropSpot, FileAction, FileClipboard, FileDialog, FileDrop, FileKey, FileMove,
     FileProperties, MenuScope, ShellAnswers,
-};
-pub use frame::{
-    DockSide, ExtensionPanel, KeyStep, Mode, Panel, PeekZone, Preferences, Presentation,
-    ResizeDrag, ResizeKey, Resizing, Visibility,
 };
 pub use shell::{
     ActiveSpace, Activity, AvatarTint, ClipMode, Command, CurrentChat, ExtensionPanels,
@@ -33,8 +28,12 @@ pub use shell::{
 pub use shell::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]
 pub use test_support::DemoShell;
-pub use tree::{Confirmation, Deadline, RowTree};
-pub use tree::{
+pub use view::{Confirmation, Deadline, RowTree};
+pub use view::{
+    DockSide, ExtensionPanel, KeyStep, Mode, Panel, PeekZone, Preferences, Presentation,
+    ResizeDrag, ResizeKey, Resizing, Visibility,
+};
+pub use view::{
     DragArm, DropModes, EdgeScroll, Editing, FilesState, FolderTarget, Hold, MenuContext,
     RemovalKind, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow,
 };

@@ -1,7 +1,7 @@
 use sidebar::{Command, Intent, MenuContext, OwnerValues, Row};
 use slotview::{Action, Menu};
 
-use crate::overlays::MenuEntry;
+use crate::chrome::MenuEntry;
 
 pub(super) fn compose(
     shown: Vec<MenuEntry>,

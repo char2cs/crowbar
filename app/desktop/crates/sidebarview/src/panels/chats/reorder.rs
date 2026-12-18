@@ -1,24 +1,17 @@
-mod drag_end;
-mod drag_line;
 mod drag_state;
-mod drop_hint;
-mod drop_line;
-mod drop_refusal;
-mod line_box;
-mod line_slide;
-mod row_drag;
-mod row_draggable;
-mod row_ghost;
+mod drop;
+mod line;
+mod row;
 
 pub(crate) use drag_state::DragState;
-pub(crate) use row_drag::{RowDrag, tracked};
-pub(crate) use row_draggable::draggable;
-pub(crate) use row_ghost::{GhostBuild, RowGhost};
+pub(crate) use row::draggable;
+pub(crate) use row::{GhostBuild, RowGhost};
+pub(crate) use row::{RowDrag, tracked};
 
 use gpui::{Context, Window, px};
 use sidebar::{Command, DragArm, DropMode, RowId};
 
-use crate::panels::chats::reorder::drop_hint::DropHint;
+use crate::panels::chats::reorder::drop::DropHint;
 use crate::sidebar::DragPoint;
 use crate::sidebar::DragPress;
 use crate::sidebar::Sidebar;

@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use super::badges::{is_ignored, is_marked};
+use super::mark::{is_ignored, is_marked};
 use crate::Badge;
 
 #[derive(Clone, Debug, Default)]

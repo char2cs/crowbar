@@ -1,19 +1,12 @@
-mod entering;
-mod gesture;
-mod host_note;
-mod opening;
-mod picking;
-mod rail;
-mod scroll_settle;
+mod host;
+mod motion;
 mod search;
-mod shares;
-mod space_head;
-mod tail;
+mod space;
 mod view;
 
-pub(crate) use opening::Opener;
-pub(crate) use rail::{BUTTON_GLYPH, host_icon};
-pub(crate) use shares::Shares;
+pub(crate) use host::{BUTTON_GLYPH, host_icon};
+pub(crate) use motion::Shares;
+pub(crate) use space::Opener;
 
 use std::rc::Rc;
 use std::time::Duration;
@@ -22,11 +15,11 @@ use gpui::{Entity, FocusHandle, ScrollHandle, UniformListScrollHandle};
 use sidebar::ProjectId;
 use ui::{CubicBezier, Glide, PopoverHandle, SPRING, Spring, SpringTuning, TextInput};
 
-use crate::column::overview::opening::borrowed::Borrowed;
-use crate::column::overview::opening::heading::Heading;
-use crate::column::overview::scroll_settle::ScrollSettle;
+use crate::column::overview::motion::ScrollSettle;
 use crate::column::overview::search::Search;
-use crate::column::overview::tail::Tail;
+use crate::column::overview::space::Borrowed;
+use crate::column::overview::space::Heading;
+use crate::column::overview::space::Tail;
 
 const TUNING: SpringTuning = SpringTuning {
     stiffness: 720.0,

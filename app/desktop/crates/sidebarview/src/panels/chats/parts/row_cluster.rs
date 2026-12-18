@@ -1,7 +1,4 @@
-mod action_button;
-mod action_icon;
-mod button_frame;
-mod button_state;
+mod button;
 pub(super) mod cluster_spec;
 pub(super) mod menu_anchor;
 pub(super) mod row_report;
@@ -15,9 +12,9 @@ use sidebar::{Intent, Nesting, RowId};
 use slotview::Hover;
 use ui::{Icon, IconName, Tooltip};
 
-use crate::panels::chats::parts::row_cluster::action_button::action_button;
-use crate::panels::chats::parts::row_cluster::button_frame::{VERB_ICON, button_frame};
-use crate::panels::chats::parts::row_cluster::button_state::ButtonState;
+use crate::panels::chats::parts::row_cluster::button::ButtonState;
+use crate::panels::chats::parts::row_cluster::button::action_button;
+use crate::panels::chats::parts::row_cluster::button::{VERB_ICON, button_frame};
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 use crate::panels::chats::parts::row_cluster::menu_anchor::MenuAnchor;
 use crate::panels::chats::parts::row_cluster::row_report::report;
@@ -127,7 +124,7 @@ mod tests {
     use super::*;
     use sidebar::Row;
 
-    use crate::panels::chats::parts::row_hover::{hovered_by, row_hover};
+    use crate::panels::chats::parts::pointer::{hovered_by, row_hover};
     use crate::panels::chats::parts::row_shell::row_shell;
     use crate::sidebar::RowHandler;
     use crate::test_support::{chat, mount, recording_handler};

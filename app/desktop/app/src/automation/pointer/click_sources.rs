@@ -77,23 +77,23 @@ mod tests {
             "swallows the press; the element's own render registers the target",
         ),
         (
-            "crates/sidebarview/src/column/header/space_marks.rs",
+            "crates/sidebarview/src/column/bar/header/space_marks.rs",
             "swallows the press; the element's own render registers the target",
         ),
         (
-            "crates/sidebarview/src/column/overview/rail/host_tab.rs",
+            "crates/sidebarview/src/column/overview/host/rail/host_tab.rs",
             "element comes from a shared helper that registers the target",
         ),
         (
-            "crates/sidebarview/src/column/overview/space_head.rs",
+            "crates/sidebarview/src/column/overview/space/space_head.rs",
             "element comes from a shared helper that registers the target",
         ),
         (
-            "crates/sidebarview/src/column/overview/space_head/space_name.rs",
+            "crates/sidebarview/src/column/overview/space/space_head/space_name.rs",
             "swallows the press; the element's own render registers the target",
         ),
         (
-            "crates/sidebarview/src/column/overview/tail/tail_row.rs",
+            "crates/sidebarview/src/column/overview/space/tail/tail_row.rs",
             "element comes from a shared helper that registers the target",
         ),
         (
@@ -105,7 +105,7 @@ mod tests {
             "starts a drag or moves the window; nothing to click",
         ),
         (
-            "crates/sidebarview/src/panels/chats/kinds/removing_row.rs",
+            "crates/sidebarview/src/panels/chats/kinds/operation/removing_row.rs",
             "element comes from a shared helper that registers the target",
         ),
         (
@@ -121,31 +121,31 @@ mod tests {
             "element comes from a shared helper that registers the target",
         ),
         (
-            "crates/sidebarview/src/panels/chats/parts/row_focus.rs",
+            "crates/sidebarview/src/panels/chats/parts/pointer/row_focus.rs",
             "swallows the press; the element's own render registers the target",
         ),
         (
-            "crates/sidebarview/src/panels/chats/reorder/row_draggable.rs",
+            "crates/sidebarview/src/panels/chats/reorder/row/row_draggable.rs",
             "starts a drag or moves the window; nothing to click",
         ),
         (
-            "crates/sidebarview/src/panels/create_space/space_panel_parts.rs",
+            "crates/sidebarview/src/panels/form/create_space/space_panel_parts.rs",
             "swallows the press; the element's own render registers the target",
         ),
         (
-            "crates/sidebarview/src/panels/explorer/file_drag/file_draggable.rs",
+            "crates/sidebarview/src/panels/explorer/action/file_drag/file_draggable.rs",
             "starts a drag or moves the window; nothing to click",
         ),
         (
-            "crates/sidebarview/src/panels/explorer/file_tree_row.rs",
+            "crates/sidebarview/src/panels/explorer/tree/file_tree_row.rs",
             "builder is finished by a sibling function in the file that registers the target",
         ),
         (
-            "crates/sidebarview/src/sidebar/layout.rs",
+            "crates/sidebarview/src/sidebar/geometry/layout.rs",
             "starts a drag or moves the window; nothing to click",
         ),
         (
-            "crates/sidebarview/src/sidebar/layout/floating.rs",
+            "crates/sidebarview/src/sidebar/geometry/layout/floating.rs",
             "scrim that dismisses on press; Escape closes the same surface",
         ),
         (
@@ -294,8 +294,8 @@ mod tests {
             include_str!("../../../../crates/pairing/src/stage_widgets.rs"),
         ),
         (
-            "crates/settingsview/src/screen/pages/button_block.rs",
-            include_str!("../../../../crates/settingsview/src/screen/pages/button_block.rs"),
+            "crates/settingsview/src/screen/pages/block/button_block.rs",
+            include_str!("../../../../crates/settingsview/src/screen/pages/block/button_block.rs"),
         ),
         (
             "crates/settingsview/src/screen/pages/records.rs",
@@ -348,24 +348,26 @@ mod tests {
             include_str!("../../../../crates/sidebarview/src/column.rs"),
         ),
         (
-            "crates/sidebarview/src/column/footer.rs",
-            include_str!("../../../../crates/sidebarview/src/column/footer.rs"),
+            "crates/sidebarview/src/column/bar/footer.rs",
+            include_str!("../../../../crates/sidebarview/src/column/bar/footer.rs"),
         ),
         (
-            "crates/sidebarview/src/column/header/space_button.rs",
-            include_str!("../../../../crates/sidebarview/src/column/header/space_button.rs"),
+            "crates/sidebarview/src/column/bar/header/space_button.rs",
+            include_str!("../../../../crates/sidebarview/src/column/bar/header/space_button.rs"),
         ),
         (
-            "crates/sidebarview/src/column/header/space_marks.rs",
-            include_str!("../../../../crates/sidebarview/src/column/header/space_marks.rs"),
+            "crates/sidebarview/src/column/bar/header/space_marks.rs",
+            include_str!("../../../../crates/sidebarview/src/column/bar/header/space_marks.rs"),
         ),
         (
-            "crates/sidebarview/src/column/overview/rail.rs",
-            include_str!("../../../../crates/sidebarview/src/column/overview/rail.rs"),
+            "crates/sidebarview/src/column/overview/host/rail.rs",
+            include_str!("../../../../crates/sidebarview/src/column/overview/host/rail.rs"),
         ),
         (
-            "crates/sidebarview/src/column/overview/rail/host_tab.rs",
-            include_str!("../../../../crates/sidebarview/src/column/overview/rail/host_tab.rs"),
+            "crates/sidebarview/src/column/overview/host/rail/host_tab.rs",
+            include_str!(
+                "../../../../crates/sidebarview/src/column/overview/host/rail/host_tab.rs"
+            ),
         ),
         (
             "crates/sidebarview/src/column/overview/search/hit_row.rs",
@@ -378,42 +380,52 @@ mod tests {
             ),
         ),
         (
-            "crates/sidebarview/src/column/overview/space_head.rs",
-            include_str!("../../../../crates/sidebarview/src/column/overview/space_head.rs"),
+            "crates/sidebarview/src/column/overview/space/space_head.rs",
+            include_str!("../../../../crates/sidebarview/src/column/overview/space/space_head.rs"),
         ),
         (
-            "crates/sidebarview/src/column/overview/space_head/space_name.rs",
+            "crates/sidebarview/src/column/overview/space/space_head/space_name.rs",
             include_str!(
-                "../../../../crates/sidebarview/src/column/overview/space_head/space_name.rs"
+                "../../../../crates/sidebarview/src/column/overview/space/space_head/space_name.rs"
             ),
         ),
         (
-            "crates/sidebarview/src/column/overview/tail/tail_row.rs",
-            include_str!("../../../../crates/sidebarview/src/column/overview/tail/tail_row.rs"),
+            "crates/sidebarview/src/column/overview/space/tail/tail_row.rs",
+            include_str!(
+                "../../../../crates/sidebarview/src/column/overview/space/tail/tail_row.rs"
+            ),
         ),
         (
             "crates/sidebarview/src/column/overview/view.rs",
             include_str!("../../../../crates/sidebarview/src/column/overview/view.rs"),
         ),
         (
-            "crates/sidebarview/src/column/space_icon/icon_editor.rs",
-            include_str!("../../../../crates/sidebarview/src/column/space_icon/icon_editor.rs"),
+            "crates/sidebarview/src/column/space/space_icon/icon_editor.rs",
+            include_str!(
+                "../../../../crates/sidebarview/src/column/space/space_icon/icon_editor.rs"
+            ),
         ),
         (
             "crates/sidebarview/src/column/window_ground.rs",
             include_str!("../../../../crates/sidebarview/src/column/window_ground.rs"),
         ),
         (
-            "crates/sidebarview/src/panels/chats/kinds/notice_row.rs",
-            include_str!("../../../../crates/sidebarview/src/panels/chats/kinds/notice_row.rs"),
+            "crates/sidebarview/src/panels/chats/kinds/operation/notice_row.rs",
+            include_str!(
+                "../../../../crates/sidebarview/src/panels/chats/kinds/operation/notice_row.rs"
+            ),
         ),
         (
-            "crates/sidebarview/src/panels/chats/kinds/operation_row.rs",
-            include_str!("../../../../crates/sidebarview/src/panels/chats/kinds/operation_row.rs"),
+            "crates/sidebarview/src/panels/chats/kinds/operation/operation_row.rs",
+            include_str!(
+                "../../../../crates/sidebarview/src/panels/chats/kinds/operation/operation_row.rs"
+            ),
         ),
         (
-            "crates/sidebarview/src/panels/chats/kinds/removing_row.rs",
-            include_str!("../../../../crates/sidebarview/src/panels/chats/kinds/removing_row.rs"),
+            "crates/sidebarview/src/panels/chats/kinds/operation/removing_row.rs",
+            include_str!(
+                "../../../../crates/sidebarview/src/panels/chats/kinds/operation/removing_row.rs"
+            ),
         ),
         (
             "crates/sidebarview/src/panels/chats/kinds/tree_foot.rs",
@@ -436,38 +448,42 @@ mod tests {
             include_str!("../../../../crates/sidebarview/src/panels/chats/parts/row_cluster.rs"),
         ),
         (
-            "crates/sidebarview/src/panels/chats/parts/row_focus.rs",
-            include_str!("../../../../crates/sidebarview/src/panels/chats/parts/row_focus.rs"),
+            "crates/sidebarview/src/panels/chats/parts/pointer/row_focus.rs",
+            include_str!(
+                "../../../../crates/sidebarview/src/panels/chats/parts/pointer/row_focus.rs"
+            ),
         ),
         (
             "crates/sidebarview/src/panels/chats/parts/row_shell.rs",
             include_str!("../../../../crates/sidebarview/src/panels/chats/parts/row_shell.rs"),
         ),
         (
-            "crates/sidebarview/src/panels/chats/reorder/row_draggable.rs",
+            "crates/sidebarview/src/panels/chats/reorder/row/row_draggable.rs",
             include_str!(
-                "../../../../crates/sidebarview/src/panels/chats/reorder/row_draggable.rs"
+                "../../../../crates/sidebarview/src/panels/chats/reorder/row/row_draggable.rs"
             ),
         ),
         (
-            "crates/sidebarview/src/panels/create_space.rs",
-            include_str!("../../../../crates/sidebarview/src/panels/create_space.rs"),
+            "crates/sidebarview/src/panels/form/create_space.rs",
+            include_str!("../../../../crates/sidebarview/src/panels/form/create_space.rs"),
         ),
         (
-            "crates/sidebarview/src/panels/create_space/space_panel_parts.rs",
+            "crates/sidebarview/src/panels/form/create_space/space_panel_parts.rs",
             include_str!(
-                "../../../../crates/sidebarview/src/panels/create_space/space_panel_parts.rs"
+                "../../../../crates/sidebarview/src/panels/form/create_space/space_panel_parts.rs"
             ),
         ),
         (
-            "crates/sidebarview/src/panels/explorer/file_drag/file_draggable.rs",
+            "crates/sidebarview/src/panels/explorer/action/file_drag/file_draggable.rs",
             include_str!(
-                "../../../../crates/sidebarview/src/panels/explorer/file_drag/file_draggable.rs"
+                "../../../../crates/sidebarview/src/panels/explorer/action/file_drag/file_draggable.rs"
             ),
         ),
         (
-            "crates/sidebarview/src/panels/explorer/file_tree_row.rs",
-            include_str!("../../../../crates/sidebarview/src/panels/explorer/file_tree_row.rs"),
+            "crates/sidebarview/src/panels/explorer/tree/file_tree_row.rs",
+            include_str!(
+                "../../../../crates/sidebarview/src/panels/explorer/tree/file_tree_row.rs"
+            ),
         ),
         (
             "crates/sidebarview/src/panels/explorer/files_panel.rs",
@@ -480,12 +496,12 @@ mod tests {
             ),
         ),
         (
-            "crates/sidebarview/src/sidebar/layout.rs",
-            include_str!("../../../../crates/sidebarview/src/sidebar/layout.rs"),
+            "crates/sidebarview/src/sidebar/geometry/layout.rs",
+            include_str!("../../../../crates/sidebarview/src/sidebar/geometry/layout.rs"),
         ),
         (
-            "crates/sidebarview/src/sidebar/layout/floating.rs",
-            include_str!("../../../../crates/sidebarview/src/sidebar/layout/floating.rs"),
+            "crates/sidebarview/src/sidebar/geometry/layout/floating.rs",
+            include_str!("../../../../crates/sidebarview/src/sidebar/geometry/layout/floating.rs"),
         ),
         (
             "crates/terminalview/src/search_bar/card.rs",

@@ -13,7 +13,7 @@ use gpui::{
 use sidebar::FileRow;
 use ui::{IconName, Surface, TextInput, TextInputEvent, TextInputStyle};
 
-use crate::overlays::filter_menu;
+use crate::chrome::filter_menu;
 use crate::panels::explorer::search::file_search::step_match;
 use crate::panels::explorer::search::filter_button::{ClickHandler, FilterButton};
 use crate::panels::explorer::search::match_direction::MatchDirection;

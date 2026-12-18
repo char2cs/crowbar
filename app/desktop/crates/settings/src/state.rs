@@ -5,28 +5,24 @@ use crate::keys::ChordCapture;
 use crate::schema::PageId;
 use crate::schema::Schema;
 use crate::schema::Scope;
-use crate::state::document::Document;
-use crate::state::navigation::Navigation;
-use crate::state::visibility::Visibility;
+use crate::state::display::Navigation;
+use crate::state::display::Visibility;
+use crate::state::edit::Document;
 use crate::values::Choice;
 use crate::values::EngineHost;
 use crate::values::Snapshot;
 use chord::Primary;
 
-mod choices;
-mod document;
-mod effect;
-mod navigation;
-mod prompt;
+mod display;
+mod edit;
 mod schema_follow;
 mod shortcuts;
 #[cfg(test)]
 mod test_support;
-mod visibility;
 
-pub use effect::Effect;
-pub use navigation::RailMove;
-pub use prompt::Prompt;
+pub use display::RailMove;
+pub use edit::Effect;
+pub use edit::Prompt;
 
 #[derive(Debug, Clone)]
 pub struct State {

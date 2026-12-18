@@ -9,8 +9,8 @@ use gpui::{
 use sidebar::{Activity, HitKind, SearchHit};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
 
-use crate::column::mark_view::{SPACE_TILE, built_in, mark_view};
-use crate::column::overview::host_note::note;
+use crate::column::mark::{SPACE_TILE, built_in, mark_view};
+use crate::column::overview::host::note;
 use crate::panels::{row_shell, row_wash, spinner_of, washed_on_hover};
 use crate::sidebar::{ICON_SMALL, Sidebar};
 

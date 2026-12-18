@@ -1,29 +1,22 @@
-mod act;
 mod event;
-mod layout;
-mod open_row;
+pub(crate) mod geometry;
 mod readout_room;
-mod removal;
-mod row_action;
-pub(crate) mod scale;
-mod separator;
+mod row;
 mod subtitle_ticks;
-mod surfaces;
-pub(crate) mod window_grip;
 
 pub use event::Event;
-pub use readout_room::ReadoutRoom;
-pub(crate) use row_action::{DragPoint, DragPress, FileGesture, RowAction, RowHandler};
-pub(crate) use scale::{
+pub(crate) use geometry::scale::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, ICON_MEDIUM, ICON_SMALL, ICON_TINY, INDENT_STEP,
     PEEK_INSET, RAIL_WIDTH, READOUT_HEIGHT, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, ROW_PITCH,
     SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS, TEXT_BODY, TEXT_LARGE, TEXT_SMALL,
     TRAFFIC_LIGHT_INSET,
 };
+use geometry::window_grip::WindowGrip;
+pub(crate) use geometry::window_grip::claim_press;
+pub use readout_room::ReadoutRoom;
+pub(crate) use row::{DragPoint, DragPress, FileGesture, RowAction, RowHandler};
 pub(crate) use subtitle_ticks::clock::Clock;
 use subtitle_ticks::clock::executor_clock;
-use window_grip::WindowGrip;
-pub(crate) use window_grip::claim_press;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -32,9 +25,9 @@ use gpui::{AnyView, App, Context, Entity, EventEmitter, FocusHandle, Subscriptio
 use sidebar::{Mode, OverviewGesture, Panel, Preferences, Resizing, RowId, SpaceSwipe};
 use ui::ToastQueue;
 
+use crate::chrome::Peek;
 use crate::column::overview::Overview;
-use crate::column::space_slide::SpaceSlide;
-use crate::overlays::Peek;
+use crate::column::space::space_slide::SpaceSlide;
 use crate::panels::DragState;
 use crate::panels::Field;
 use crate::panels::FileDragState;

@@ -5,7 +5,7 @@ use ui::{Icon, IconName, Select, Tooltip};
 use crate::frame::Frame;
 use crate::frame::element_id;
 use crate::frame::spacing;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 use crate::screen::pages::rows::controls::choice_labels::ChoiceLabels;
 
 const INFO_ICON: f32 = 16.0;
@@ -67,7 +67,7 @@ mod tests {
     use ui::NativeEntry;
     use ui::testing::answer_menus;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, open_with, row, run};
 
     const FAMILIES: usize = 800;

@@ -1,35 +1,29 @@
+mod ask;
 mod clip_mode;
+mod dispatch;
 mod icon;
-mod intent;
-mod modal_close;
-mod new_entry;
 mod owner_values;
-mod question;
-mod row_actions;
-mod sink;
-mod space_actions;
-mod stakes;
 
+pub use ask::ModalClose;
+pub use ask::NewEntry;
+pub use ask::Question;
+pub use ask::Stakes;
 pub use clip_mode::ClipMode;
+pub use dispatch::Intent;
+pub use dispatch::RowActions;
+pub use dispatch::Sink;
+pub use dispatch::SpaceActions;
 pub use icon::{FolderIcon, FolderIcons, IconChoice, IconSource};
-pub use intent::Intent;
-pub use modal_close::ModalClose;
-pub use new_entry::NewEntry;
 pub use owner_values::OwnerValues;
-pub use question::Question;
-pub use row_actions::RowActions;
-pub use sink::Sink;
-pub use space_actions::SpaceActions;
-pub use stakes::Stakes;
 
-use crate::frame::DockSide;
 use crate::shell::chats::DropMode;
 use crate::shell::chats::OperationId;
 use crate::shell::chats::RowId;
 use crate::shell::daemons::HostId;
-use crate::shell::listing::FileTreeFlag;
+use crate::shell::lookup::FileTreeFlag;
 use crate::shell::switcher::ProjectId;
 use crate::shell::switcher::SpaceIcon;
+use crate::view::DockSide;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {

@@ -1,4 +1,4 @@
-use crate::frame::DockSide;
+use crate::view::DockSide;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum OverviewStance {

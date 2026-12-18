@@ -2,8 +2,8 @@ use gpui::{
     App, Div, FocusHandle, InteractiveElement as _, KeyBinding, NoAction, Stateful, Window,
 };
 
-use crate::intent::Intent;
-use crate::intent::Sink;
+use crate::interaction::Intent;
+use crate::interaction::Sink;
 use crate::screen::key_routing::pressed;
 
 const CONTEXT: &str = "SettingsCapture";

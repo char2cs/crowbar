@@ -13,7 +13,7 @@ use crate::frame::Frame;
 use crate::frame::PaneWidth;
 use crate::frame::element_id;
 use crate::frame::spacing;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 use crate::screen::pages::shortcuts::capture::capturing;
 use crate::screen::pages::shortcuts::chord_face::ChordFace;
 use crate::screen::pages::shortcuts::chord_look::ChordLook;
@@ -300,7 +300,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::{KEYBINDING_OVERRIDES, Key, ModifierKey, Pressed, Read as _, Value};
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, run};
     use chord::Primary;
 

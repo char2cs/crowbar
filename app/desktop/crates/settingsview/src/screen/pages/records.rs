@@ -1,16 +1,10 @@
-mod drag_record;
+mod drag;
 pub(crate) mod extension_state;
-mod hover;
-mod listed_record;
-mod marks;
-mod note_text;
-mod row_shell;
+mod look;
 mod settings_link;
-mod sortable;
 pub(crate) mod test_support;
 
-pub(crate) use note_text::note_text;
-mod tone_color;
+pub(crate) use look::note_text;
 mod view;
 
 use gpui::prelude::FluentBuilder as _;
@@ -23,9 +17,9 @@ use ui::{Button, ButtonSize, ButtonVariant, ScaledText, Surface, Theme};
 
 use crate::frame::Frame;
 use crate::frame::spacing;
-use crate::intent::Intent;
-use crate::screen::pages::records::listed_record::ListedRecord;
-use crate::screen::pages::records::marks::FLAG_COLUMN;
+use crate::interaction::Intent;
+use crate::screen::pages::records::drag::ListedRecord;
+use crate::screen::pages::records::look::FLAG_COLUMN;
 use crate::screen::pages::records::view::record_view;
 
 pub(crate) fn list_view(
@@ -103,7 +97,7 @@ fn table(
 ) -> impl IntoElement {
     let (list, records) = source;
     let mut rows: Vec<AnyElement> = Vec::with_capacity(records.len());
-    let order = crate::lift::arranged(frame.lift, list.source(), records);
+    let order = crate::interaction::arranged(frame.lift, list.source(), records);
     for (index, record) in order.into_iter().enumerate() {
         let row = record_view(
             frame,
@@ -169,7 +163,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::{AGENT_RECORDS, RecordCommand, SESSION_RECORDS};
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{open, run};
 
     #[gpui::test]

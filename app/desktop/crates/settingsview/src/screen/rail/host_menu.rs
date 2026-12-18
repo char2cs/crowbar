@@ -6,8 +6,8 @@ use settings::EngineHost;
 use ui::{DropdownMenu, Icon, IconName, MenuAction, MenuItem, Surface, Theme, Tooltip};
 
 use crate::frame::Frame;
-use crate::intent::Intent;
-use crate::intent::Sink;
+use crate::interaction::Intent;
+use crate::interaction::Sink;
 
 const HEIGHT: Pixels = px(22.0);
 const INSET: Pixels = px(6.0);

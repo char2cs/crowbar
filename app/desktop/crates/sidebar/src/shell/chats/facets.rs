@@ -1,17 +1,15 @@
-mod activity;
 mod expansion;
 mod font;
 mod nesting;
-mod operation;
-mod operation_phase;
 mod presence;
+mod progress;
 mod titling;
 
-pub use activity::Activity;
 pub use expansion::Expansion;
 pub use font::Font;
 pub use nesting::Nesting;
-pub use operation::Operation;
-pub use operation_phase::OperationPhase;
 pub use presence::Presence;
+pub use progress::Activity;
+pub use progress::Operation;
+pub use progress::OperationPhase;
 pub use titling::Titling;

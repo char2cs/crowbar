@@ -3,7 +3,7 @@ pub(crate) mod clock;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use crate::slot_look::Rotation;
+use crate::chrome::Rotation;
 use gpui::{AsyncApp, Context, WeakEntity};
 
 use crate::sidebar::Sidebar;

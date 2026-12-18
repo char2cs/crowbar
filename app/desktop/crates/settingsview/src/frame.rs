@@ -17,9 +17,9 @@ use gpui::{Entity, FocusHandle, ScrollHandle};
 use settings::RecordBackend;
 use ui::TextInput;
 
-use crate::intent::Sink;
-use crate::lift::Lift;
-use crate::webview_host::WebviewHost;
+use crate::interaction::Lift;
+use crate::interaction::Sink;
+use crate::interaction::WebviewHost;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Frame<'a> {

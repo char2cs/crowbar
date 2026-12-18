@@ -52,9 +52,9 @@ mod tests {
     use sidebar::DockSide;
     use ui::{Motion, ToastContent, ToastKind, ToastLifetime};
 
-    use crate::overlays::Peek;
+    use crate::chrome::Peek;
     use crate::sidebar::Sidebar;
-    use crate::sidebar::window_grip::{Pull, WindowPull};
+    use crate::sidebar::geometry::window_grip::{Pull, WindowPull};
     use crate::test_support::prelude::*;
     use crate::test_support::press;
 
