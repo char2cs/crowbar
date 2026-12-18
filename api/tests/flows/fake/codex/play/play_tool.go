@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 )
 
-func PlayTool(
+func Tool(
 	ctx context.Context,
 	t *turn.Turn,
 	tool *toolcall.Tool,

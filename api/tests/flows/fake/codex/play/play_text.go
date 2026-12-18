@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
-func PlayText(
+func Text(
 	ctx context.Context,
 	t *turn.Turn,
 	text *utter.Text,
@@ -26,7 +26,7 @@ func PlayText(
 	})
 }
 
-func PlayEcho(
+func Echo(
 	ctx context.Context,
 	t *turn.Turn,
 	echo *utter.Echo,
@@ -40,7 +40,7 @@ func PlayEcho(
 	})
 }
 
-func PlayReason(
+func Reason(
 	ctx context.Context,
 	t *turn.Turn,
 	text *utter.Text,

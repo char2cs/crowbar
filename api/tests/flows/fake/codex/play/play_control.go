@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
-func PlaySleep(
+func Sleep(
 	ctx context.Context,
 	t *turn.Turn,
 	sleep *disrupt.Sleep,
@@ -20,7 +20,7 @@ func PlaySleep(
 	return t.Pause(ctx, sleep.MS)
 }
 
-func PlayHang(
+func Hang(
 	ctx context.Context,
 	_ *turn.Turn,
 ) error {
@@ -28,7 +28,7 @@ func PlayHang(
 	return fmt.Errorf("hang: %w", context.Cause(ctx))
 }
 
-func PlayRepeat(
+func Repeat(
 	ctx context.Context,
 	t *turn.Turn,
 	repeat *sequence.Repeat,
@@ -41,7 +41,7 @@ func PlayRepeat(
 	return nil
 }
 
-func PlayGarbage(
+func Garbage(
 	_ context.Context,
 	t *turn.Turn,
 	garbage *disrupt.Garbage,
@@ -52,14 +52,14 @@ func PlayGarbage(
 	return t.Env.Wire.Notify(garbage.Event, map[string]any{})
 }
 
-func PlayLoseSession(
+func LoseSession(
 	_ context.Context,
 	t *turn.Turn,
 ) error {
 	return t.Env.Sessions.Refuse(t.Thread)
 }
 
-func PlaySlowExit(
+func SlowExit(
 	_ context.Context,
 	t *turn.Turn,
 	sleep *disrupt.Sleep,
@@ -68,7 +68,7 @@ func PlaySlowExit(
 	return nil
 }
 
-func PlayStop(
+func Stop(
 	_ context.Context,
 	_ *turn.Turn,
 	stop *sequence.Stop,
@@ -86,7 +86,7 @@ func stoppedStatus(
 	return wire.StatusCompleted
 }
 
-func PlayFail(
+func Fail(
 	_ context.Context,
 	_ *turn.Turn,
 	fail *disrupt.Fail,
@@ -98,7 +98,7 @@ func PlayFail(
 	return &turn.TurnEnd{Status: wire.StatusFailed, Reason: reason, Kind: fail.Kind, Detail: fail.Detail}
 }
 
-func PlayExit(
+func Exit(
 	_ context.Context,
 	_ *turn.Turn,
 	exit *disrupt.Exit,

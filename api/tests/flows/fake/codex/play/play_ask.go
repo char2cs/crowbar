@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 )
 
-func PlayAsk(
+func Ask(
 	ctx context.Context,
 	t *turn.Turn,
 	ask *inquiry.Ask,
@@ -23,7 +23,7 @@ func PlayAsk(
 	group, ctx := errgroup.WithContext(ctx)
 	for index := range count {
 		group.Go(func() error {
-			return PlayTool(ctx, t, approvalTool(ask, index, count))
+			return Tool(ctx, t, approvalTool(ask, index, count))
 		})
 	}
 	return group.Wait()
@@ -47,7 +47,7 @@ func approvalTool(
 	}
 }
 
-func PlayElicit(
+func Elicit(
 	ctx context.Context,
 	t *turn.Turn,
 	elicit *inquiry.Elicit,

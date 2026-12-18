@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
-func PlaySubagent(
+func Subagent(
 	ctx context.Context,
 	t *turn.Turn,
 	sub *sequence.Subagent,

@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
-func PlayPlan(
+func Plan(
 	_ context.Context,
 	t *turn.Turn,
 	plan *progress.Plan,
@@ -35,7 +35,7 @@ func planStatus(
 	return wire.ScriptPending
 }
 
-func PlayDiff(
+func Diff(
 	_ context.Context,
 	t *turn.Turn,
 	diff *utter.Diff,
@@ -43,7 +43,7 @@ func PlayDiff(
 	return t.Send(wire.NotifyDiff, map[string]any{"diff": diff.Text})
 }
 
-func PlayTelemetry(
+func Telemetry(
 	_ context.Context,
 	t *turn.Turn,
 	telemetry *progress.Telemetry,
@@ -98,7 +98,7 @@ func rateWindow(
 	}
 }
 
-func PlayCompact(
+func Compact(
 	ctx context.Context,
 	t *turn.Turn,
 	compact *disrupt.Compact,
@@ -108,7 +108,7 @@ func PlayCompact(
 		return err
 	}
 	if compact.Hold {
-		return PlayHang(ctx, t)
+		return Hang(ctx, t)
 	}
 	if err := t.Pause(ctx, compact.MS); err != nil {
 		return err
