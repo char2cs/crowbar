@@ -1,12 +1,10 @@
-mod editing;
+mod model;
+pub(crate) use model::sidebar_model;
+use model::{editing, live};
+pub use model::{extensions, footer, slots};
 mod error;
-pub mod extensions;
-pub mod footer;
 mod journal_sink;
-mod live;
-pub(crate) mod sidebar_model;
-pub mod slots;
-pub mod space_scope;
+pub use store::space_scope;
 mod store;
 #[cfg(test)]
 mod test_support;

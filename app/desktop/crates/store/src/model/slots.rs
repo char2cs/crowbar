@@ -1,0 +1,21 @@
+mod delta;
+use delta::{change, changed_entry, reception, space_sync};
+mod marking;
+use marking::{decoration, decoration_kind, target, target_kind};
+mod slot_store;
+mod space_slots;
+pub(crate) mod views;
+
+pub use change::Change;
+pub use changed_entry::ChangedEntry;
+pub use decoration::Decoration;
+pub use decoration_kind::DecorationKind;
+pub use reception::Reception;
+pub use slot_store::SlotStore;
+pub use target::Target;
+pub use target_kind::TargetKind;
+pub use views::entry_view::EntryView;
+pub use views::item_view::ItemView;
+pub use views::key_view::KeyView;
+pub use views::snapshot_view::SnapshotView;
+pub use views::target_view::TargetView;

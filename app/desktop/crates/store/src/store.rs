@@ -1,15 +1,13 @@
-mod chat_reads;
-mod dialogs;
-mod draft_reads;
-mod folder_browse;
-mod footer_follow;
-mod local_link;
-pub(crate) mod pairing;
-mod ports;
-mod projects;
+mod choose;
+use choose::{folder_browse, space_themes};
+mod pair;
+pub(crate) use pair::pairing;
+use pair::{local_link, ports};
+mod read;
+use read::projects;
 mod serving;
 pub(crate) mod settings_core;
-mod space_themes;
+pub mod space_scope;
 
 pub use folder_browse::{BrowseEntry, FolderBrowse, FolderChoice, FolderListing, ROOT_PATH};
 pub use local_link::LocalLink;
