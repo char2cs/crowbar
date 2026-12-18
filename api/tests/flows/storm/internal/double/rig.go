@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
 const (
@@ -30,8 +30,8 @@ func Workdir(
 
 func StartRig(
 	t *testing.T,
-	config storm.Config,
-) *storm.Rig {
+	config rig.Config,
+) *rig.Rig {
 	t.Helper()
 	binary, err := engine.LocateBinary(os.Getenv)
 	if err != nil {
@@ -44,7 +44,7 @@ func StartRig(
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), BootDeadline)
 	defer cancel()
-	rig, err := storm.Start(ctx, config)
+	rig, err := rig.Start(ctx, config)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, rig.Stop(context.WithoutCancel(t.Context()))) })
 	return rig
@@ -64,7 +64,7 @@ func NewDirIn(
 
 func EnvOver(
 	t *testing.T,
-	rig *storm.Rig,
+	rig *rig.Rig,
 ) link.Env {
 	t.Helper()
 	return link.Env{Caller: rig, Resolver: rig, NewDir: NewDirIn(t), Home: rig.Home(), Endpoint: rig.Endpoint}
@@ -85,7 +85,7 @@ func RigConfig(
 	t *testing.T,
 	script string,
 ) (
-	config storm.Config,
+	config rig.Config,
 ) {
 	t.Helper()
 	if script == "" {

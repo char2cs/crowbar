@@ -48,7 +48,7 @@ func TestShellChecks(t *testing.T) {
 			steps := []script.Step{{Get: &invoke.Call{Action: "label"}, Capture: map[string]string{"label": "/label"}}}
 			r.Body = `{"data":{"label":"Chat"}}`
 			job := double.JobOf(condition.VariantSteady, steps, []script.Check{{Shell: &tc.check}})
-			require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -57,14 +57,14 @@ func TestShellChecksNeedAShellAndASnapshot(t *testing.T) {
 	r := double.NewRig()
 	r.Shellless = true
 	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
-	require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), desk.ErrNoShell)
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), desk.ErrNoShell)
 }
 
 func TestShellChecksReportASnapshotFailure(t *testing.T) {
 	r := double.NewRig()
 	r.FailOn["snapshot"] = double.ErrBoom
 	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
-	require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
 }
 
 func TestShellChecksWaitForTheElementUntilTheDeadline(t *testing.T) {
@@ -85,7 +85,7 @@ func TestShellChecksWaitForTheElementUntilTheDeadline(t *testing.T) {
 			r := double.NewRig()
 			r.Elements, r.Late = element, tc.late
 			job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{Shell: &tc.check}})
-			require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }

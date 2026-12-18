@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/disrupt"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/prepare"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
 type flakyEngine struct {
@@ -150,7 +151,7 @@ func TestChaosKill9AtRandomPointsLeavesOneEffectPerKey(t *testing.T) {
 			t.Logf("chaos schedule, replay with the seed: %s", schedule)
 		}
 	})
-	rig := double.StartRig(t, storm.Config{})
+	rig := double.StartRig(t, rig.Config{})
 	ctx, cancel := context.WithTimeout(context.Background(), chaosDeadline)
 	defer cancel()
 

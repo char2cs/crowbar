@@ -22,7 +22,7 @@ func runKill9(
 ) error {
 	steps := []script.Step{{ID: "send", Post: &invoke.Call{Action: "send"}}, double.Post("after")}
 	job := double.JobOf(killVariant, steps, []script.Check{{Stream: "turn.finished"}})
-	return play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
 }
 
 func TestKill9FiresAfterTheNamedStepThenRestarts(t *testing.T) {

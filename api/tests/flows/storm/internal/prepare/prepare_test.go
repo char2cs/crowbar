@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/put"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
@@ -26,7 +26,7 @@ func envOverPut(
 func TestPutPreparesTheWorldBeforeBuildingTheRequest(t *testing.T) {
 	stub := &double.PutEngine{}
 	var built scene.World
-	put := suite.Replace{
+	replace := suite.Replace{
 		Prepare: func(
 			_ context.Context,
 			_ link.Env,
@@ -47,14 +47,14 @@ func TestPutPreparesTheWorldBeforeBuildingTheRequest(t *testing.T) {
 		Read: "probe.get",
 	}
 
-	require.NoError(t, storm.Put(context.Background(), envOverPut(stub), route.Route{Action: "probe"}, put))
+	require.NoError(t, put.Check(context.Background(), envOverPut(stub), route.Route{Action: "probe"}, replace))
 
 	require.Equal(t, "prepared", built.FolderID)
 }
 
 func TestPutStopsWhenThePreparationFails(t *testing.T) {
 	stub := &double.PutEngine{}
-	put := suite.Replace{
+	replace := suite.Replace{
 		Prepare: func(
 			context.Context,
 			link.Env,
@@ -68,7 +68,7 @@ func TestPutStopsWhenThePreparationFails(t *testing.T) {
 		Args: double.NoArgs,
 	}
 
-	err := storm.Put(context.Background(), envOverPut(stub), route.Route{Action: "probe"}, put)
+	err := put.Check(context.Background(), envOverPut(stub), route.Route{Action: "probe"}, replace)
 
 	require.ErrorIs(t, err, errPrepare)
 }

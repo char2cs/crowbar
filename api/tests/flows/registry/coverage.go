@@ -40,10 +40,10 @@ func (r *Report) count(
 	r.Destinations[entry.Destination] = outcome(r.Destinations[entry.Destination])
 }
 
-func passingKeys(results []result.Result) (passing map[result.ResultKey]struct{}) {
-	passing = make(map[result.ResultKey]struct{}, len(results))
+func passingKeys(results []result.Result) (passing map[result.Key]struct{}) {
+	passing = make(map[result.Key]struct{}, len(results))
 	for _, outcome := range results {
-		key := result.ResultKey{Id: outcome.ID, Platform: outcome.Platform, Surface: outcome.Surface, Variant: outcome.Variant}
+		key := result.Key{Id: outcome.ID, Platform: outcome.Platform, Surface: outcome.Surface, Variant: outcome.Variant}
 		if outcome.Passed {
 			passing[key] = struct{}{}
 			continue
@@ -57,20 +57,20 @@ func isCovered(
 	id kind.ID,
 	found Scenarios,
 	held Quarantine,
-	passing map[result.ResultKey]struct{},
+	passing map[result.Key]struct{},
 ) bool {
 	declared, present := found[id]
 	if !present || held.Contains(id) {
 		return false
 	}
-	failing := slices.IndexFunc(expectedKeys(declared), func(key result.ResultKey) bool {
+	failing := slices.IndexFunc(expectedKeys(declared), func(key result.Key) bool {
 		_, ok := passing[key]
 		return !ok
 	})
 	return failing < 0
 }
 
-func expectedKeys(declared scenario.Scenario) (keys []result.ResultKey) {
+func expectedKeys(declared scenario.Scenario) (keys []result.Key) {
 	variants := slices.Clone(declared.Variants)
 	if !slices.Contains(variants, condition.VariantSteady) {
 		variants = append(variants, condition.VariantSteady)
@@ -84,17 +84,17 @@ func expectedKeys(declared scenario.Scenario) (keys []result.ResultKey) {
 }
 
 func appendVariantKeys(
-	keys []result.ResultKey,
+	keys []result.Key,
 	id kind.ID,
 	platform result.Platform,
 	surface kind.Surface,
 	variants []condition.Variant,
-) []result.ResultKey {
+) []result.Key {
 	for _, variant := range variants {
 		if variant == condition.VariantShellRestart && surface != kind.SurfaceShell {
 			continue
 		}
-		keys = append(keys, result.ResultKey{Id: id, Platform: platform, Surface: surface, Variant: variant})
+		keys = append(keys, result.Key{Id: id, Platform: platform, Surface: surface, Variant: variant})
 	}
 	return keys
 }

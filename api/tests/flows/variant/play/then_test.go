@@ -38,7 +38,7 @@ func TestThenFileChecks(t *testing.T) {
 			r := double.NewRig()
 			r.Root = tc.root
 			job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{File: &tc.check}})
-			err := play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -52,7 +52,7 @@ func TestThenChecksRunInOrderAndNameTheFailingOne(t *testing.T) {
 		{Stream: "second"},
 		{Get: &invoke.Call{Action: "thread.get"}},
 	}
-	err := play.NewPlayer(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, then))
+	err := play.NewActor(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, then))
 	require.ErrorIs(t, err, client.ErrEventNotSeen)
 	require.ErrorContains(t, err, "then check 2")
 	require.NotContains(t, r.Ops(), "do:/thread.get")
@@ -65,7 +65,7 @@ func TestThenGetAndCLIChecks(t *testing.T) {
 		{Get: &invoke.Call{Action: "thread.get", Expect: map[string]any{"state": "idle"}}},
 		{CLI: &invoke.CLICall{Args: []string{"ext", "list"}}},
 	}
-	require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, then)))
+	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, then)))
 	require.Contains(t, r.Ops(), "cli:ext list")
 }
 
@@ -75,5 +75,5 @@ func TestThenFileCheckStaysInsideTheRoot(t *testing.T) {
 	r := double.NewRig()
 	r.Root = root
 	job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("a")}, []script.Check{{File: &invoke.FileCheck{Path: "../outside"}}})
-	require.Error(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.Error(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 }

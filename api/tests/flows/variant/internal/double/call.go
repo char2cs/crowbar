@@ -17,5 +17,5 @@ func PlaySteps(
 	if then == nil {
 		then = []script.Check{{Stream: "x"}}
 	}
-	return play.NewPlayer(engine.V1, r).Execute(context.Background(), JobOf(condition.VariantSteady, steps, then))
+	return play.NewActor(engine.V1, r).Execute(context.Background(), JobOf(condition.VariantSteady, steps, then))
 }

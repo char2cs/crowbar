@@ -185,15 +185,15 @@ func startShell(
 	config Config,
 	home engine.Home,
 	env []string,
-) func(ctx context.Context) (*proc.Process, *wire.Conn, error) {
+) func(ctx context.Context) (*proc.Child, *wire.Conn, error) {
 	return func(
 		ctx context.Context,
 	) (
-		process *proc.Process,
+		process *proc.Child,
 		conn *wire.Conn,
 		err error,
 	) {
-		process, err = proc.StartProcess(proc.ProcessSpec{
+		process, err = proc.Start(proc.Spec{
 			Path: config.Binary,
 			Env:  env,
 			Dir:  home.Root,
@@ -211,7 +211,7 @@ func startShell(
 
 func dialShell(
 	ctx context.Context,
-	process *proc.Process,
+	process *proc.Child,
 	socket string,
 	timeouts engine.Timeouts,
 ) (

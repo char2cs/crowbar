@@ -11,20 +11,20 @@ import (
 func extOffTreatment(
 	session stage.Session,
 	extension string,
-) Treatment {
+) Plan {
 	treatment := steadyTreatment()
 	treatment.Prepare = func(ctx context.Context) error {
 		_, err := switchOff(ctx, session, extension)
 		return err
 	}
-	treatment.Refused = refuse.RefusedBy(extension)
+	treatment.Refused = refuse.By(extension)
 	return treatment
 }
 
 func extOnAfterOffTreatment(
 	session stage.Session,
 	extension string,
-) Treatment {
+) Plan {
 	treatment := steadyTreatment()
 	treatment.Prepare = func(ctx context.Context) error {
 		before, err := switchOff(ctx, session, extension)
@@ -68,7 +68,7 @@ func switchOff(
 func extCrashTreatment(
 	session stage.Session,
 	extension string,
-) Treatment {
+) Plan {
 	treatment := steadyTreatment()
 	treatment.Prepare = func(ctx context.Context) error {
 		if err := session.Extensions.Crasher.Crash(ctx, extension); err != nil {
@@ -91,7 +91,7 @@ func extCrashTreatment(
 func extReinstallTreatment(
 	session stage.Session,
 	extension string,
-) Treatment {
+) Plan {
 	treatment := steadyTreatment()
 	treatment.Settle = func(
 		ctx context.Context,

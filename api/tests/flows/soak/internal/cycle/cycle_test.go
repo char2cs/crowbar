@@ -13,7 +13,7 @@ import (
 func runCycle(
 	name string,
 ) func(context.Context, harness.Flow) error {
-	for _, cycle := range cycle.Cycles() {
+	for _, cycle := range cycle.Mix() {
 		if cycle.Name == name {
 			return cycle.Run
 		}
@@ -22,8 +22,8 @@ func runCycle(
 }
 
 func TestCyclesListEveryFlowOfTheMix(t *testing.T) {
-	names := make([]string, 0, len(cycle.Cycles()))
-	for _, cycle := range cycle.Cycles() {
+	names := make([]string, 0, len(cycle.Mix()))
+	for _, cycle := range cycle.Mix() {
 		names = append(names, cycle.Name)
 	}
 

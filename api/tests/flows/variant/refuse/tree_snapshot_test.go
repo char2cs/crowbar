@@ -78,7 +78,7 @@ func (tc treeCase) run(t *testing.T) {
 		r.Replies["/git.a"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"git is off","code":"unavailable"}`)}
 	}
 	job := double.JobOf(tc.variant, []script.Step{double.Post(action)}, []script.Check{{Stream: "x"}})
-	err := play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, tc.wantErr)
 	require.Subset(t, r.Ops(), tc.wantOps)
 }

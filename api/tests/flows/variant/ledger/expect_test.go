@@ -25,7 +25,7 @@ func runExpectation(
 	r := double.NewRig()
 	r.Body = body
 	job := double.JobOf(condition.VariantSteady, []script.Step{{Get: &call}}, []script.Check{{Stream: "x"}})
-	return play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
 }
 
 func TestOrderedExpectationsRequireTheListInOrder(t *testing.T) {
@@ -120,7 +120,7 @@ func TestExpectedValuesCompareAsJSON(t *testing.T) {
 			r.Status = cmp.Or(tc.status, r.Status)
 			step := script.Step{Get: &invoke.Call{Action: "a", Expect: tc.expect}}
 			job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
-			err := play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}

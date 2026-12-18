@@ -41,7 +41,7 @@ func TestCLICallExpectations(t *testing.T) {
 			r := double.NewRig()
 			r.Result = tc.result
 			job := double.JobOf(condition.VariantSteady, []script.Step{{CLI: &tc.call}}, []script.Check{{Stream: "x"}})
-			require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -50,7 +50,7 @@ func TestCLICallRunFailure(t *testing.T) {
 	r := double.NewRig()
 	r.FailOn["cli:pair"] = double.ErrBoom
 	job := double.JobOf(condition.VariantSteady, []script.Step{{CLI: &invoke.CLICall{Args: []string{"pair"}}}}, nil)
-	require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
 }
 
 func TestAPICallExpectations(t *testing.T) {
@@ -76,7 +76,7 @@ func TestAPICallExpectations(t *testing.T) {
 			r.Status, r.Body = tc.status, tc.body
 			step := script.Step{Get: &invoke.Call{Action: "thread.get", Expect: tc.expect}}
 			job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
-			err := play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -88,7 +88,7 @@ func TestAPICallRefusesABodyThatIsNotJSON(t *testing.T) {
 	step := script.Step{Get: &invoke.Call{Action: "thread.get", Expect: map[string]any{"id": "a"}}}
 	job := double.JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 	var syntax *json.SyntaxError
-	require.ErrorAs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), &syntax)
+	require.ErrorAs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), &syntax)
 }
 
 func TestCapturedValuesFlowIntoLaterStepsAndChecks(t *testing.T) {

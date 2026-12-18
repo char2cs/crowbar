@@ -27,7 +27,7 @@ func TestMidflowHooksRunBeforeTheMiddleStep(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := double.NewRig()
 			job := double.JobOf(condition.VariantShellRestart, double.KeyPresses(tc.steps), []script.Check{{Stream: "x"}})
-			require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+			require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 			ops := r.Ops()
 			require.Equal(t, "restart", ops[2+tc.index])
 		})

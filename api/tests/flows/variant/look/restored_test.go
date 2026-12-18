@@ -40,7 +40,7 @@ func TestShellRestartWaitsForTheRestoredPanesAndDrafts(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 			defer cancel()
 			job := double.JobOf(condition.VariantShellRestart, double.KeyPresses(2), []script.Check{{Stream: "x"}})
-			require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(ctx, job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(ctx, job), tc.wantErr)
 		})
 	}
 }
@@ -49,13 +49,13 @@ func TestShellRestartNeedsNothingBackWhenNothingWasOpen(t *testing.T) {
 	r := double.NewRig()
 	r.Elements, r.Relaunched = []observe.Element{{ID: "toast:0"}}, nil
 	job := double.JobOf(condition.VariantShellRestart, double.KeyPresses(2), []script.Check{{Stream: "x"}})
-	require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 }
 
 func TestShellRestartReportsASnapshotFailureBeforeRestarting(t *testing.T) {
 	r := double.NewRig()
 	r.FailOn["snapshot"] = double.ErrBoom
 	job := double.JobOf(condition.VariantShellRestart, double.KeyPresses(2), []script.Check{{Stream: "x"}})
-	require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
 	require.NotContains(t, r.Ops(), "restart")
 }

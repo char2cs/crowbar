@@ -11,7 +11,7 @@ type Cycle struct {
 	Run  func(ctx context.Context, flow harness.Flow) error
 }
 
-func Cycles() []Cycle {
+func Mix() []Cycle {
 	return []Cycle{
 		{Name: "thread", Run: threadCycle},
 		{Name: "terminal", Run: terminalCycle},

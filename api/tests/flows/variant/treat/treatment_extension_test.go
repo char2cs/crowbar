@@ -27,7 +27,7 @@ func TestExtensionTreatmentsTargetTheFixtureExtensionOrBundledGit(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			r := double.NewRig()
 			job := double.JobOf(condition.VariantExtOff, []script.Step{double.Post("a")}, []script.Check{{Stream: "x"}}, tc.given...)
-			require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+			require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 			require.Contains(t, r.Ops(), tc.want)
 		})
 	}

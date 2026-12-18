@@ -17,12 +17,12 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
-	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/disrupt"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/prepare"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
 const (
@@ -112,7 +112,7 @@ func TestHangingGitReachesTheCallDeadlineAndTheEngineStaysUp(t *testing.T) {
 	defer cancel()
 	shims, err := disrupt.BuildShim(ctx, double.APIDir(), t.TempDir())
 	require.NoError(t, err)
-	rig := double.StartRig(t, storm.Config{Path: shims + string(os.PathListSeparator) + os.Getenv(engine.EnvPath)})
+	rig := double.StartRig(t, rig.Config{Path: shims + string(os.PathListSeparator) + os.Getenv(engine.EnvPath)})
 	world := double.Seeded(ctx, t, rig)
 	repo, err := engine.BuildRepo(ctx, world.SpaceDir, engine.RepoSpec{Commits: 1})
 	require.NoError(t, err)
@@ -176,7 +176,7 @@ func TestSilentProviderStopIsBoundedAndTheThreadStaysUsable(t *testing.T) {
 	}
 	script, err := filepath.Abs(filepath.Join(double.ProviderScripts(), "hang.yaml"))
 	require.NoError(t, err)
-	rig := double.StartRig(t, storm.Config{Provider: script})
+	rig := double.StartRig(t, rig.Config{Provider: script})
 	ctx, cancel := context.WithTimeout(context.Background(), double.FaultDeadline)
 	defer cancel()
 	world := double.Seeded(ctx, t, rig)
@@ -204,7 +204,7 @@ func TestDiskFullFailsEachWriteVisiblyAndNothingIsHalfStored(t *testing.T) {
 		t.Skipf("mounting is not permitted here: %v", err)
 	}
 	t.Cleanup(func() { require.NoError(t, release(context.Background())) })
-	rig := double.StartRig(t, storm.Config{Workdir: dir})
+	rig := double.StartRig(t, rig.Config{Workdir: dir})
 	ctx, cancel := context.WithTimeout(context.Background(), double.FaultDeadline)
 	defer cancel()
 	world := double.Seeded(ctx, t, rig)
@@ -250,7 +250,7 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 	}
 	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir+".backing")) })
 	t.Cleanup(func() { require.NoError(t, release(context.Background())) })
-	rig := double.StartRig(t, storm.Config{Workdir: dir})
+	rig := double.StartRig(t, rig.Config{Workdir: dir})
 	ctx, cancel := context.WithTimeout(context.Background(), double.FaultDeadline)
 	defer cancel()
 	cases := suite.Cases()
@@ -264,7 +264,7 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 
 func createThenPrompt(
 	ctx context.Context,
-	rig *storm.Rig,
+	rig *rig.Rig,
 	space string,
 	id string,
 	text string,
@@ -285,7 +285,7 @@ func createThenPrompt(
 
 func titledWithoutWorking(
 	ctx context.Context,
-	rig *storm.Rig,
+	rig *rig.Rig,
 	space string,
 	id string,
 	title string,
@@ -307,7 +307,7 @@ func TestPromptRightAfterCreateIsDeliveredOrRefusedUnderConcurrency(t *testing.T
 	}
 	script, err := filepath.Abs(filepath.Join(double.ProviderScripts(), "claude-echo.yaml"))
 	require.NoError(t, err)
-	rig := double.StartRig(t, storm.Config{Provider: script})
+	rig := double.StartRig(t, rig.Config{Provider: script})
 	ctx, cancel := context.WithTimeout(context.Background(), double.FaultDeadline)
 	defer cancel()
 	world := double.Seeded(ctx, t, rig)

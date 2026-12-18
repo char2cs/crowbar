@@ -8,6 +8,6 @@ import (
 func shutdownTreatment(
 	session stage.Session,
 	step string,
-) Treatment {
+) Plan {
 	return faultTreatment(session, step, "shutdown", condition.FaultRestart)
 }

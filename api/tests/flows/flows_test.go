@@ -365,7 +365,7 @@ func runLive(
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), config.Deadline)
 	defer cancel()
-	outcomes := variant.NewRunner(config.Workers, play.NewPlayer(config.Version, live)).Run(ctx, jobs)
+	outcomes := variant.NewRunner(config.Workers, play.NewActor(config.Version, live)).Run(ctx, jobs)
 	platform, err := matrix.PlatformOf(runtime.GOOS)
 	require.NoError(t, err)
 	failed, err := conclude(t, config.JUnit, platform, append(outcomes, extra...))

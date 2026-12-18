@@ -13,7 +13,7 @@ import (
 func shellRestartTreatment(
 	session stage.Session,
 	_ string,
-) Treatment {
+) Plan {
 	treatment := steadyTreatment()
 	treatment.Between = func(ctx context.Context) error {
 		if session.Shell.Restarter == nil {
@@ -27,7 +27,7 @@ func shellRestartTreatment(
 func netDropTreatment(
 	session stage.Session,
 	_ string,
-) Treatment {
+) Plan {
 	treatment := steadyTreatment()
 	treatment.Between = func(ctx context.Context) error {
 		if err := session.Faults.Inject(ctx, condition.Fault{Kind: condition.FaultNetDrop}); err != nil {

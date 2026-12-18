@@ -24,7 +24,7 @@ func TestExtOffRefusesAnActionAddressedToTheOwner(t *testing.T) {
 	steps := []script.Step{double.Post("space.create"), addressed, double.Post("thread.create")}
 	job := double.JobOf(condition.VariantExtOff, steps, []script.Check{{Stream: "x"}}, arrange.Fixture{Extension: "sample"})
 
-	require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 	require.Contains(t, r.Ops(), "do:/extension.action")
 	require.NotContains(t, r.Ops(), "do:/thread.create")
 }
@@ -47,7 +47,7 @@ func TestExtOffExpectsTheOwnersActionsToBeRefused(t *testing.T) {
 			r.Replies["/git.action"] = tc.reply
 			steps := []script.Step{double.Post("space.create"), double.Post("git.action"), double.Post("thread.create")}
 			job := double.JobOf(condition.VariantExtOff, steps, []script.Check{{Stream: "x"}})
-			require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 			require.Subset(t, r.Ops(), tc.wantOps)
 			require.NotContains(t, r.Ops(), "do:/thread.create")
 			require.NotContains(t, r.Ops(), "read:x")

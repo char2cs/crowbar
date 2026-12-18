@@ -50,7 +50,7 @@ func TestWhenStepsReachTheirSurface(t *testing.T) {
 			r := double.NewRig()
 			r.PaneText = "hi there"
 			job := double.JobOf(condition.VariantSteady, []script.Step{tc.step}, []script.Check{{Stream: "x"}})
-			require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+			require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 			require.Contains(t, r.Ops(), tc.want)
 		})
 	}
@@ -60,7 +60,7 @@ func TestWhenShellStepsAreLeftOutOfAnAPIJob(t *testing.T) {
 	r := double.NewRig()
 	job := double.JobOf(condition.VariantSteady, []script.Step{{Key: "mod+n"}, double.Post("space.create")}, []script.Check{{Stream: "x"}})
 	job.Case.Surface = kind.SurfaceAPI
-	require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 	require.Contains(t, r.Ops(), "do:/space.create")
 	require.NotContains(t, r.Ops(), "key:mod+n")
 }
@@ -69,7 +69,7 @@ func TestWhenStepFailuresNameTheStep(t *testing.T) {
 	r := double.NewRig()
 	r.FailOn["key:b"] = double.ErrBoom
 	job := double.JobOf(condition.VariantSteady, []script.Step{{Key: "a"}, {Key: "b"}, {Key: "c"}}, []script.Check{{Stream: "x"}})
-	err := play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, double.ErrBoom)
 	require.ErrorContains(t, err, "when step 2")
 	require.NotContains(t, r.Ops(), "key:c")
@@ -79,7 +79,7 @@ func TestWhenWaitForPropagatesAMissedEvent(t *testing.T) {
 	r := double.NewRig()
 	r.FailOn["read:turn.finished"] = client.ErrEventNotSeen
 	job := double.JobOf(condition.VariantSteady, []script.Step{{WaitFor: &invoke.WaitFor{Event: "turn.finished", Deadline: time.Second}}}, []script.Check{{Stream: "x"}})
-	require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), client.ErrEventNotSeen)
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), client.ErrEventNotSeen)
 }
 
 func TestWhenWaitForHoldsUntilTheFrameMatches(t *testing.T) {
@@ -103,7 +103,7 @@ func TestWhenWaitForHoldsUntilTheFrameMatches(t *testing.T) {
 			r.Frames = map[string][]string{"row": slices.Clone(frames)}
 			wait := &invoke.WaitFor{Event: "row", Deadline: time.Minute, Match: tc.match}
 			job := double.JobOf(condition.VariantSteady, []script.Step{{WaitFor: wait}}, []script.Check{{Stream: "x"}})
-			require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+			require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 			require.Equal(t, tc.wantReads, readsOf(r, "row"))
 		})
 	}
@@ -136,7 +136,7 @@ func TestWhenWaitForExactlyCountsMatchingFramesUntilTheEndEvent(t *testing.T) {
 				Match: map[string]any{"/kind": "start"}, Until: "synced", UntilMatch: map[string]any{"/scope": "a"},
 			}
 			job := double.JobOf(condition.VariantSteady, []script.Step{{WaitFor: wait}}, []script.Check{{Stream: "x"}})
-			err := play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -147,7 +147,7 @@ func TestWhenWaitForFailsWhenNoFrameMatches(t *testing.T) {
 	r.Frames = map[string][]string{"row": {`{"scope":{"id":"a"}}`}}
 	wait := &invoke.WaitFor{Event: "row", Deadline: time.Minute, Match: map[string]any{"/scope/id": "z"}}
 	job := double.JobOf(condition.VariantSteady, []script.Step{{WaitFor: wait}}, []script.Check{{Stream: "x"}})
-	require.Error(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.Error(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 }
 
 func TestWhenWaitForExpandsMatchReferences(t *testing.T) {
@@ -160,7 +160,7 @@ func TestWhenWaitForExpandsMatchReferences(t *testing.T) {
 		{WaitFor: wait},
 	}
 	job := double.JobOf(condition.VariantSteady, steps, []script.Check{{Stream: "x"}})
-	require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 	require.Equal(t, 2, readsOf(r, "row"))
 }
 
@@ -198,7 +198,7 @@ func TestWhenCallsCarryExpandedHeaders(t *testing.T) {
 		{Post: &invoke.Call{Action: "thread.delete", Headers: map[string]string{"Crowbar-Discard-Work": "${thread}"}}},
 	}
 	job := double.JobOf(condition.VariantSteady, steps, []script.Check{{Stream: "x"}})
-	require.NoError(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
 	require.Nil(t, r.Requests[0].Header)
 	require.Equal(t, "c1", r.Requests[1].Header.Get("Crowbar-Discard-Work"))
 }
@@ -216,7 +216,7 @@ func TestWhenCallFailuresAtEachLayer(t *testing.T) {
 			r := double.NewRig()
 			r.FailOn[tc.failOn] = double.ErrBoom
 			job := double.JobOf(condition.VariantSteady, []script.Step{double.Post("space.create")}, []script.Check{{Stream: "x"}})
-			require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
+			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), double.ErrBoom)
 		})
 	}
 }
@@ -225,7 +225,7 @@ func TestShellRestartWithoutAShellReportsErrNoShell(t *testing.T) {
 	r := double.NewRig()
 	r.Shellless = true
 	job := double.JobOf(condition.VariantShellRestart, []script.Step{double.Post("a"), double.Post("b")}, []script.Check{{Stream: "x"}})
-	require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), desk.ErrNoShell)
+	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), desk.ErrNoShell)
 }
 
 func readsOf(
@@ -263,7 +263,7 @@ func TestWhenShellWaitHoldsUntilTheElementAppears(t *testing.T) {
 			r := double.NewRig()
 			r.Elements, r.Late = []observe.Element{{ID: "tab-1"}}, tc.late
 			job := double.JobOf(condition.VariantSteady, []script.Step{{ShellWait: &tc.wait}}, []script.Check{{Stream: "x"}})
-			require.ErrorIs(t, play.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }

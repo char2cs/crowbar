@@ -48,7 +48,7 @@ func advanceOn(
 	by time.Duration,
 ) error {
 	job := double.JobOf(condition.VariantSteady, []script.Step{{ClockAdvance: &by}}, []script.Check{{Stream: "x"}})
-	return play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
 }
 
 func advances(

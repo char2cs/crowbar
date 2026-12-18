@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
-func Reconnector(
+func New(
 	transport Transport,
 	endpoint client.Endpoint,
 	capture string,

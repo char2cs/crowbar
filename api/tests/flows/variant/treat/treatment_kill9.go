@@ -12,7 +12,7 @@ import (
 func kill9Treatment(
 	session stage.Session,
 	step string,
-) Treatment {
+) Plan {
 	return faultTreatment(session, step, "kill9", condition.FaultKill9, condition.FaultRestart)
 }
 
@@ -21,7 +21,7 @@ func faultTreatment(
 	step string,
 	label string,
 	kinds ...string,
-) Treatment {
+) Plan {
 	treatment := steadyTreatment()
 	treatment.After = func(
 		ctx context.Context,

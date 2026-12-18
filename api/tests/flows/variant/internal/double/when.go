@@ -18,5 +18,5 @@ func RunWithoutShell(
 	r := NewRig()
 	r.Shellless = true
 	job := JobOf(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
-	return play.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
 }

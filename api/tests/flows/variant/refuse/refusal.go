@@ -29,13 +29,13 @@ var (
 
 type Refusal func(call invoke.Call) bool
 
-func RefusesNothing(
+func Nothing(
 	invoke.Call,
 ) bool {
 	return false
 }
 
-func RefusedBy(
+func By(
 	extension string,
 ) Refusal {
 	return func(call invoke.Call) bool {
@@ -54,7 +54,7 @@ func CallOf(
 	return step.Get
 }
 
-func RefuseStep(
+func Step(
 	ctx context.Context,
 	session stage.Session,
 	step script.Step,

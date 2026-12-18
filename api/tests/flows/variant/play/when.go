@@ -23,7 +23,7 @@ func runWhen(
 	ctx context.Context,
 	session stage.Session,
 	steps []script.Step,
-	treatment treat.Treatment,
+	treatment treat.Plan,
 ) error {
 	middle := len(steps) / halves
 	if err := runSteps(ctx, session, steps[:middle], 0, treatment); err != nil {
@@ -40,7 +40,7 @@ func runSteps(
 	session stage.Session,
 	steps []script.Step,
 	done int,
-	treatment treat.Treatment,
+	treatment treat.Plan,
 ) error {
 	for index, step := range steps {
 		if err := runOrRefuse(ctx, session, step, treatment.Refused); err != nil {
@@ -63,7 +63,7 @@ func runOrRefuse(
 	if call == nil || !refused(*call) {
 		return runStep(ctx, session, step)
 	}
-	return refuse.RefuseStep(ctx, session, step)
+	return refuse.Step(ctx, session, step)
 }
 
 func runStep(
