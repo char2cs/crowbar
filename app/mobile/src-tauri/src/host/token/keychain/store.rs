@@ -2,18 +2,18 @@ use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 
 use super::Keychain;
-use super::read_error::ReadError;
+use super::read_error::{ReadError, ReadFailure};
 use crate::host::token::token_store::TokenStore;
 use crate::host::error::TokenError;
 
 type Cache = HashMap<String, Result<Option<String>, TokenError>>;
 
-pub(in crate::host::token) struct KeychainTokenStore<K: Keychain> {
+pub(in crate::host::token) struct Store<K: Keychain> {
     keychain: K,
     cache: Mutex<Cache>,
 }
 
-impl<K: Keychain> KeychainTokenStore<K> {
+impl<K: Keychain> Store<K> {
     pub(in crate::host::token) fn new(keychain: K) -> Self {
         Self {
             keychain,
@@ -28,7 +28,7 @@ impl<K: Keychain> KeychainTokenStore<K> {
     }
 }
 
-impl<K: Keychain> TokenStore for KeychainTokenStore<K> {
+impl<K: Keychain> TokenStore for Store<K> {
     fn get(
         &self,
         host_id: &str,
@@ -41,7 +41,7 @@ impl<K: Keychain> TokenStore for KeychainTokenStore<K> {
             Ok(entry) => Ok(entry),
             Err(ReadError {
                 error,
-                denied: false,
+                failure: ReadFailure::Transient,
             }) => return Err(error),
             Err(ReadError { error, .. }) => Err(error),
         };
@@ -142,7 +142,7 @@ mod tests {
     }
 
     type Fixture = (
-        KeychainTokenStore<Arc<CountingKeychain>>,
+        Store<Arc<CountingKeychain>>,
         Arc<CountingKeychain>,
     );
 
@@ -155,7 +155,7 @@ mod tests {
         for (host, token) in entries {
             keychain.write(host, token).unwrap();
         }
-        (KeychainTokenStore::new(Arc::clone(&keychain)), keychain)
+        (Store::new(Arc::clone(&keychain)), keychain)
     }
 
     fn assert_gets(

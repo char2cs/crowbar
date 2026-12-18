@@ -9,12 +9,12 @@ use crate::net::ws_bridge::stream::frame_sink::FrameSink;
 use super::open_request::OpenRequest;
 use crate::net::ws_bridge::connection::session::Session;
 use crate::net::ws_bridge::stream::writer::write_frames;
-use crate::net::ws_bridge::connection::manager::WsBridgeManager;
+use crate::net::ws_bridge::connection::manager::Manager;
 
 pub(in crate::net::ws_bridge) fn attach<T, S>(
     ws: WebSocketStream<T>,
     on_message: S,
-    manager: &WsBridgeManager,
+    manager: &Manager,
     request: OpenRequest,
 ) -> JoinHandle<()>
 where
@@ -69,14 +69,14 @@ mod tests {
         }
     }
 
-    fn is_empty(manager: &WsBridgeManager) -> bool {
+    fn is_empty(manager: &Manager) -> bool {
         locked(&manager.connections).is_empty()
     }
 
     #[tokio::test]
     async fn a_daemon_close_retires_the_connection_and_tells_the_shim() {
         let (client, server) = ws_pair().await;
-        let manager = WsBridgeManager::default();
+        let manager = Manager::default();
         let (tx, closed) = oneshot::channel();
         let reader = attach(client, sentinel_sink(tx), &manager, request(None));
         drop(server);
@@ -96,7 +96,7 @@ mod tests {
         const CASES: &[&str] = &["close", "page-load", "host-removed"];
         for route in CASES {
             let (client, _server) = ws_pair().await;
-            let manager = WsBridgeManager::default();
+            let manager = Manager::default();
             let reader = attach(client, silent_sink(), &manager, request(None));
             match *route {
                 "close" => manager.retire("c1"),
@@ -111,7 +111,7 @@ mod tests {
     #[tokio::test]
     async fn text_and_binary_frames_are_forwarded_as_they_are() {
         let (client, mut server) = ws_pair().await;
-        let manager = WsBridgeManager::default();
+        let manager = Manager::default();
         let (sink, mut received) = frames();
         let reader = attach(client, sink, &manager, request(None));
         let payload = vec![0u8, b'h', 0xF0, 0x9F, 0x9A, 0x80];
@@ -129,7 +129,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_silent_half_open_socket_is_retired_and_announced() {
         let (client, _server) = ws_pair().await;
-        let manager = WsBridgeManager::default();
+        let manager = Manager::default();
         let (tx, closed) = oneshot::channel();
         let idle = Some(Duration::from_millis(50));
         let reader = attach(client, sentinel_sink(tx), &manager, request(idle));

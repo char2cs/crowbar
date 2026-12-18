@@ -10,7 +10,7 @@ use crate::net::ws_bridge::connection::Connection;
 pub(in crate::net::ws_bridge) type Connections = Arc<Mutex<HashMap<String, Connection>>>;
 
 #[derive(Default)]
-pub(crate) struct WsBridgeManager {
+pub(crate) struct Manager {
     pub(in crate::net::ws_bridge) connections: Connections,
     next_generation: AtomicU64,
 }
@@ -33,7 +33,7 @@ pub(in crate::net::ws_bridge) fn retire_generation(
     }
 }
 
-impl WsBridgeManager {
+impl Manager {
     pub(in crate::net::ws_bridge) fn sender(
         &self,
         conn_id: &str,
@@ -103,22 +103,22 @@ mod tests {
         }
     }
 
-    fn populated() -> WsBridgeManager {
-        let manager = WsBridgeManager::default();
+    fn populated() -> Manager {
+        let manager = Manager::default();
         manager.register("a".into(), connection(0, "main", None));
         manager.register("b".into(), connection(1, "w2", Some("h1")));
         manager.register("c".into(), connection(2, "main", Some("h2")));
         manager
     }
 
-    fn remaining(manager: &WsBridgeManager) -> Vec<String> {
+    fn remaining(manager: &Manager) -> Vec<String> {
         let mut ids: Vec<String> = locked(&manager.connections).keys().cloned().collect();
         ids.sort();
         ids
     }
 
     fn close(
-        manager: &WsBridgeManager,
+        manager: &Manager,
         window: Option<&str>,
         host: Option<&str>,
     ) {

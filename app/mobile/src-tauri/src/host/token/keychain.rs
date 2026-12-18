@@ -1,5 +1,5 @@
-pub(in crate::host::token) mod keychain_token_store;
-pub(in crate::host::token) mod os_keychain;
+pub(in crate::host::token) mod store;
+pub(in crate::host::token) mod os;
 mod read_error;
 
 use read_error::ReadError;

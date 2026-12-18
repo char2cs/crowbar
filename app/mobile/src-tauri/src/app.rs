@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use tauri::webview::{PageLoadEvent, PageLoadPayload};
-use tauri::{Builder, Manager, Runtime, Webview};
+use tauri::{Builder, Manager as _, Runtime, Webview};
 
 use crate::host::registry::HostRegistry;
 use crate::host::token::{KeyringTokenStore, TokenStore};
 use crate::host::{command, token};
 use crate::net::api_proxy;
-use crate::net::ws_bridge::{self, WsBridgeManager};
+use crate::net::ws_bridge::{self, Manager};
 
 mod plugins;
 
@@ -24,7 +24,7 @@ pub fn run() {
 
 fn assemble<R: Runtime>() -> Builder<R> {
     base_builder()
-        .manage(WsBridgeManager::default())
+        .manage(Manager::default())
         .manage(Arc::new(KeyringTokenStore::default()) as Arc<dyn TokenStore>)
         .manage(HostRegistry::default())
         .on_page_load(close_orphaned_connections)
@@ -72,7 +72,7 @@ fn close_orphaned_connections<R: Runtime>(
     }
     webview
         .app_handle()
-        .state::<WsBridgeManager>()
+        .state::<Manager>()
         .close_for_window(webview.label());
 }
 

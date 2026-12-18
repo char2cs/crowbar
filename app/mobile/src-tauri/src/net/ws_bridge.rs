@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tauri::ipc::Request;
-use tauri::{Manager, Runtime, State, Webview};
+use tauri::{Manager as _, Runtime, State, Webview};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::host::error::HostError;
@@ -14,7 +14,7 @@ mod open;
 pub(crate) mod stream;
 
 use open::{open_remote_bridge, paired_host, OpenArgs, OpenRequest};
-pub(crate) use connection::manager::WsBridgeManager;
+pub(crate) use connection::manager::Manager;
 
 fn remote_host(host_id: Option<String>) -> Option<String> {
     host_id.filter(|host| is_remote_host(host))
@@ -38,7 +38,7 @@ async fn open_remote<R: Runtime>(
         window_label: webview.label().to_owned(),
         read_idle_timeout: args.idle_timeout_ms.map(Duration::from_millis),
     };
-    let manager = webview.state::<WsBridgeManager>();
+    let manager = webview.state::<Manager>();
     open_remote_bridge(paired, on_message, &manager, request)
         .await
         .map(drop)
@@ -56,7 +56,7 @@ pub(crate) async fn ws_open<R: Runtime>(
 pub(crate) async fn ws_send(
     conn_id: String,
     data: String,
-    manager: State<'_, WsBridgeManager>,
+    manager: State<'_, Manager>,
 ) -> Result<(), HostError> {
     let Some(tx) = manager.sender(&conn_id) else {
         return Err(HostError::NoWsConnection(conn_id));
@@ -70,7 +70,7 @@ pub(crate) async fn ws_send(
 #[tauri::command]
 pub(crate) async fn ws_close(
     conn_id: String,
-    manager: State<'_, WsBridgeManager>,
+    manager: State<'_, Manager>,
 ) -> Result<(), HostError> {
     manager.retire(&conn_id);
     Ok(())
@@ -102,7 +102,7 @@ mod tests {
         conn_id: &str
     ) -> (tauri::App<MockRuntime>, mpsc::UnboundedReceiver<Message>) {
         let app = mock_builder()
-            .manage(WsBridgeManager::default())
+            .manage(Manager::default())
             .build(mock_context(noop_assets()))
             .unwrap();
         let (tx, queue) = mpsc::unbounded_channel();
@@ -114,7 +114,7 @@ mod tests {
             tx,
             _cancel: cancel,
         };
-        app.state::<WsBridgeManager>()
+        app.state::<Manager>()
             .register(conn_id.to_owned(), connection);
         (app, queue)
     }

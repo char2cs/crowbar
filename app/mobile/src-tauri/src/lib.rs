@@ -1,7 +1,7 @@
 mod host;
 mod net;
-mod src_tauri;
+mod app;
 #[cfg(test)]
 mod test_support;
 
-pub use src_tauri::run;
+pub use app::run;

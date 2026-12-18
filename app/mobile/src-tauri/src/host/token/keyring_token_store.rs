@@ -1,15 +1,15 @@
-use super::keychain::keychain_token_store::KeychainTokenStore;
-use super::keychain::os_keychain::OsKeychain;
+use super::keychain::store::Store;
+use super::keychain::os::Os;
 use super::token_store::TokenStore;
 use crate::host::error::TokenError;
 
 const SERVICE: &str = "crowbar-desktop";
 
-pub(crate) struct KeyringTokenStore(KeychainTokenStore<OsKeychain>);
+pub(crate) struct KeyringTokenStore(Store<Os>);
 
 impl Default for KeyringTokenStore {
     fn default() -> Self {
-        Self(KeychainTokenStore::new(OsKeychain::new(SERVICE)))
+        Self(Store::new(Os::new(SERVICE)))
     }
 }
 

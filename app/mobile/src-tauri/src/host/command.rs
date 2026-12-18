@@ -3,7 +3,7 @@ use tauri::State;
 use crate::host::error::HostError;
 use crate::host::registry::endpoint::parse_endpoint;
 use crate::host::registry::HostRegistry;
-use crate::net::ws_bridge::WsBridgeManager;
+use crate::net::ws_bridge::Manager;
 
 #[tauri::command]
 pub(crate) async fn register_remote_host(
@@ -18,7 +18,7 @@ pub(crate) async fn register_remote_host(
 pub(crate) async fn unregister_remote_host(
     host_id: String,
     registry: State<'_, HostRegistry>,
-    streams: State<'_, WsBridgeManager>,
+    streams: State<'_, Manager>,
 ) -> Result<(), HostError> {
     registry.remove(&host_id);
     streams.close_for_host(&host_id);
@@ -30,13 +30,13 @@ mod tests {
     use super::*;
     use tauri::async_runtime::block_on;
     use tauri::test::mock_app;
-    use tauri::Manager;
+    use tauri::Manager as _;
 
     #[test]
     fn registering_makes_a_host_reachable_and_unregistering_removes_it() {
         let app = mock_app();
         app.manage(HostRegistry::default());
-        app.manage(WsBridgeManager::default());
+        app.manage(Manager::default());
         block_on(register_remote_host(
             "host-1".into(),
             "1.2.3.4:3737".into(),
@@ -47,7 +47,7 @@ mod tests {
         block_on(unregister_remote_host(
             "host-1".into(),
             app.state::<HostRegistry>(),
-            app.state::<WsBridgeManager>(),
+            app.state::<Manager>(),
         ))
         .unwrap();
         assert!(app.state::<HostRegistry>().get("host-1").is_none());

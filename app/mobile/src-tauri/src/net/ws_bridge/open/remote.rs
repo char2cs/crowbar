@@ -9,7 +9,7 @@ use crate::net::ws_bridge::stream::frame_sink::FrameSink;
 use super::open_request::OpenRequest;
 use super::paired_host::PairedHost;
 use super::upgrade::{upgrade, upgrade_request};
-use crate::net::ws_bridge::connection::manager::WsBridgeManager;
+use crate::net::ws_bridge::connection::manager::Manager;
 use crate::net::api_proxy::remote::{dial, DialError, RemoteHost, DIAL_TIMEOUT};
 use crate::host::error::HostError;
 
@@ -42,7 +42,7 @@ where
 pub(in crate::net::ws_bridge) async fn open_remote_bridge<S: FrameSink>(
     paired: PairedHost,
     on_message: S,
-    manager: &WsBridgeManager,
+    manager: &Manager,
     request: OpenRequest,
 ) -> Result<JoinHandle<()>, HostError> {
     let mut handshake = upgrade_request(&request.path)?;
@@ -163,7 +163,7 @@ mod tests {
     async fn open_to(
         target: Target<'_>,
         registry: &HostRegistry,
-        manager: &WsBridgeManager,
+        manager: &Manager,
         sink: Frames,
     ) -> Result<JoinHandle<()>, HostError> {
         let stored = paired("sometoken", target.cert);
@@ -175,7 +175,7 @@ mod tests {
     async fn open_as_paired(
         registry: &HostRegistry,
         cert: &[u8],
-        manager: &WsBridgeManager,
+        manager: &Manager,
         sink: Frames,
     ) -> Result<JoinHandle<()>, HostError> {
         let target = Target {
@@ -200,7 +200,7 @@ mod tests {
         let (cert, key) = identity();
         let (addr, reported) = serve_ws_once(cert.clone(), key).await;
         let registry = registry(&addr.to_string());
-        let manager = WsBridgeManager::default();
+        let manager = Manager::default();
         let (sink, mut received) = frames();
         let reader = open_as_paired(&registry, &cert, &manager, sink)
             .await
@@ -249,7 +249,7 @@ mod tests {
         let _serialised = crate::test_support::fd_tests().await;
         let registry = registry(&refused_endpoint());
         let (cert, other_cert) = two_remote_hosts(&registry).await;
-        let manager = WsBridgeManager::default();
+        let manager = Manager::default();
         let removed = Target {
             host_id: HOST_ID,
             cert: &cert,
@@ -306,7 +306,7 @@ mod tests {
             let (cert, key) = served_identity(kind, &pinned);
             let (addr, reported) = serve_ws_once(cert, key).await;
             let registry = registry(&addr.to_string());
-            let manager = WsBridgeManager::default();
+            let manager = Manager::default();
             let result = open_as_paired(&registry, &pinned, &manager, frames().0).await;
             let err = result.expect_err(kind);
             assert!(marked(HOST_IDENTITY_CHANGED, &err), "{kind}: {err}");
@@ -323,7 +323,7 @@ mod tests {
     async fn an_unreachable_host_is_told_apart_from_an_identity_change() {
         let _serialised = crate::test_support::fd_tests().await;
         let registry = registry(&refused_endpoint());
-        let manager = WsBridgeManager::default();
+        let manager = Manager::default();
         let result = open_as_paired(&registry, b"unused", &manager, frames().0).await;
         let err = result.expect_err("nothing listens there");
         assert!(marked(HOST_UNREACHABLE, &err), "{err}");
@@ -335,7 +335,7 @@ mod tests {
         let _serialised = crate::test_support::fd_tests().await;
         let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let registry = registry(&silent.local_addr().unwrap().to_string());
-        let manager = WsBridgeManager::default();
+        let manager = Manager::default();
         let opening = open_as_paired(&registry, b"unused", &manager, frames().0);
         let opened = tokio::time::timeout(Duration::from_secs(60), opening).await;
         let err = opened
@@ -357,7 +357,7 @@ mod tests {
         let (addr, reported) = serve_once_tls(cert.clone(), key, None).await;
         let opening = tokio::spawn(async move {
             let registry = registry(&addr.to_string());
-            let manager = WsBridgeManager::default();
+            let manager = Manager::default();
             let opened = open_as_paired(&registry, &cert, &manager, frames().0).await;
             let registered = !locked(&manager.connections).is_empty();
             (opened, registered)

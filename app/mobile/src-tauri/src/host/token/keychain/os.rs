@@ -2,11 +2,11 @@ use super::Keychain;
 use super::read_error::ReadError;
 use crate::host::error::TokenError;
 
-pub(in crate::host::token) struct OsKeychain {
+pub(in crate::host::token) struct Os {
     service: &'static str,
 }
 
-impl OsKeychain {
+impl Os {
     pub(in crate::host::token) fn new(service: &'static str) -> Self {
         Self { service }
     }
@@ -19,7 +19,7 @@ impl OsKeychain {
     }
 }
 
-impl Keychain for OsKeychain {
+impl Keychain for Os {
     fn read(
         &self,
         host_id: &str,
@@ -60,7 +60,7 @@ mod tests {
     #[test]
     #[ignore = "needs the OS keychain"]
     fn the_real_keychain_roundtrips_a_token() {
-        let keychain = OsKeychain::new("crowbar-desktop-test-keychain-roundtrip");
+        let keychain = Os::new("crowbar-desktop-test-keychain-roundtrip");
         let host_id = "roundtrip-host";
         keychain.remove(host_id).unwrap();
         assert_eq!(keychain.read(host_id).ok(), Some(None));
