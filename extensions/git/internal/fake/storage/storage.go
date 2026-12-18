@@ -1,10 +1,11 @@
 package storage
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 type Storage struct {

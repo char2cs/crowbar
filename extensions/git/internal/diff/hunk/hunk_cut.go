@@ -2,8 +2,9 @@ package hunk
 
 import (
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 )
 
 const (

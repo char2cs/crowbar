@@ -1,6 +1,9 @@
 package fake
 
 import (
+	"path/filepath"
+	"time"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
@@ -18,8 +21,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	"path/filepath"
-	"time"
 )
 
 const (

@@ -1,8 +1,9 @@
 package call
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 )
 
 type pendingWait struct {

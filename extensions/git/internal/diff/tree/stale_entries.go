@@ -2,8 +2,9 @@ package tree
 
 import (
 	"cmp"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 )
 
 const (

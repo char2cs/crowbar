@@ -1,9 +1,10 @@
 package decoration
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"slices"
 )
 
 type Decorations struct {

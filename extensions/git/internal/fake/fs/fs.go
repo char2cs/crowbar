@@ -1,12 +1,13 @@
 package fs
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"maps"
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 const (

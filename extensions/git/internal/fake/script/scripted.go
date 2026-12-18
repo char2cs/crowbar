@@ -1,10 +1,11 @@
 package script
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 )
 
 type Scripted struct {

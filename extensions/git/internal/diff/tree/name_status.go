@@ -1,8 +1,9 @@
 package tree
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 )
 
 const (

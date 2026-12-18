@@ -3,9 +3,10 @@ package commit
 import (
 	"errors"
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 )
 
 var errMalformed = errors.New("malformed record")

@@ -1,8 +1,9 @@
 package operation
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 const finishedOperation = "operation already finished"

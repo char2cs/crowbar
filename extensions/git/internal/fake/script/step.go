@@ -1,9 +1,10 @@
 package script
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	"slices"
 )
 
 type Step struct {

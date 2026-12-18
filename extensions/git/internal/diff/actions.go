@@ -2,6 +2,7 @@ package diff
 
 import (
 	"fmt"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"

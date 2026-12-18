@@ -1,8 +1,9 @@
 package event
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 type Events struct {

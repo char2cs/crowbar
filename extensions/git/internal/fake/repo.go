@@ -1,12 +1,13 @@
 package fake
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 )
 
 const (

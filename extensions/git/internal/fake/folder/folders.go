@@ -4,11 +4,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 const (

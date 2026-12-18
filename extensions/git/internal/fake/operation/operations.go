@@ -2,8 +2,9 @@ package operation
 
 import (
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 const operationIDPrefix = "operation-"
