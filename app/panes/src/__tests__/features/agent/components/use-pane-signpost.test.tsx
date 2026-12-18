@@ -38,4 +38,13 @@ describe('usePaneSignpost', () => {
     await renderPane(store, openChatPane(store, 'c1', chat.liveRunnerId))
     expect(screen.queryByTestId('agent-reviving-banner') !== null).toBe(shown)
   })
+
+  it('renders the reviving banner in the pill shape', async () => {
+    chatStore.setState({ feeds: {} })
+    const store = seedWorkspace([startingChat({ id: 'c1' })])
+    await renderPane(store, openChatPane(store, 'c1', ''))
+
+    const banner = await screen.findByTestId('agent-reviving-banner')
+    expect(banner.querySelector('.pill.halted')).not.toBeNull()
+  })
 })
