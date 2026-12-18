@@ -1,4 +1,4 @@
-package containment
+package safemode
 
 import (
 	"errors"
@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 )
 
 const (
@@ -14,20 +16,20 @@ const (
 	SafemodeExitWindow = 30 * time.Minute
 )
 
-type SafemodeExitLog struct {
+type ExitLog struct {
 	root *os.Root
 }
 
-func NewSafemodeExitLog(
+func NewExitLog(
 	root *os.Root,
-) SafemodeExitLog {
-	return SafemodeExitLog{root: root}
+) ExitLog {
+	return ExitLog{root: root}
 }
 
-func (l SafemodeExitLog) Recent(
+func (l ExitLog) Recent(
 	now time.Time,
 ) (
-	exits []SafemodeExit,
+	exits []Exit,
 	err error,
 ) {
 	data, err := l.root.ReadFile(ExitsFile)
@@ -46,8 +48,8 @@ func (l SafemodeExitLog) Recent(
 	return exits, nil
 }
 
-func (l SafemodeExitLog) Append(
-	exit SafemodeExit,
+func (l ExitLog) Append(
+	exit Exit,
 ) error {
 	kept, err := l.Recent(exit.At)
 	if err != nil {
@@ -56,16 +58,16 @@ func (l SafemodeExitLog) Append(
 	return l.write(append(kept, exit))
 }
 
-func (l SafemodeExitLog) Clear() error {
+func (l ExitLog) Clear() error {
 	return l.write(nil)
 }
 
-func (l SafemodeExitLog) write(
-	exits []SafemodeExit,
+func (l ExitLog) write(
+	exits []Exit,
 ) error {
 	var out strings.Builder
 	for _, exit := range exits {
 		out.WriteString(exit.format() + "\n")
 	}
-	return writeAtomic(l.root, ExitsFile, []byte(out.String()))
+	return inflight.WriteAtomic(l.root, ExitsFile, []byte(out.String()))
 }

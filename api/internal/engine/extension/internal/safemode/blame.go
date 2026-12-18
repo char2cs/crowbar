@@ -1,9 +1,10 @@
-package containment
+package safemode
 
 import (
 	"bytes"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 )
 
 const (
@@ -12,7 +13,7 @@ const (
 )
 
 func Blame(
-	marker InflightMarker,
+	marker inflight.Marker,
 	crash []byte,
 ) []domain.ExtensionID {
 	if marker.Clean {

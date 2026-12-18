@@ -1,4 +1,4 @@
-package containment_test
+package inflight_test
 
 import (
 	"os"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 )
 
 func openRoot(
@@ -32,30 +32,30 @@ func closedRoot(
 func TestInflightMarkerRoundTrip(t *testing.T) {
 	tests := []struct {
 		name   string
-		marker containment.InflightMarker
-		expect containment.InflightMarker
+		marker inflight.Marker
+		expect inflight.Marker
 	}{
 		{
 			name:   "clean",
-			marker: containment.InflightMarker{Clean: true},
-			expect: containment.InflightMarker{Clean: true},
+			marker: inflight.Marker{Clean: true},
+			expect: inflight.Marker{Clean: true},
 		},
 		{
 			name:   "running with nothing in flight",
-			marker: containment.InflightMarker{},
-			expect: containment.InflightMarker{},
+			marker: inflight.Marker{},
+			expect: inflight.Marker{},
 		},
 		{
 			name:   "running ids are sorted",
-			marker: containment.InflightMarker{IDs: []domain.ExtensionID{other, git}},
-			expect: containment.InflightMarker{IDs: []domain.ExtensionID{git, other}},
+			marker: inflight.Marker{IDs: []domain.ExtensionID{other, git}},
+			expect: inflight.Marker{IDs: []domain.ExtensionID{git, other}},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			root := openRoot(t)
-			require.NoError(t, containment.WriteInflightMarker(root, tt.marker))
-			got, err := containment.ReadInflightMarker(root)
+			require.NoError(t, inflight.WriteMarker(root, tt.marker))
+			got, err := inflight.ReadMarker(root)
 			require.NoError(t, err)
 			require.Equal(t, tt.expect, got)
 		})
@@ -63,22 +63,22 @@ func TestInflightMarkerRoundTrip(t *testing.T) {
 }
 
 func TestReadInflightMarkerMissingFileIsClean(t *testing.T) {
-	got, err := containment.ReadInflightMarker(openRoot(t))
+	got, err := inflight.ReadMarker(openRoot(t))
 	require.NoError(t, err)
 	require.True(t, got.Clean)
 }
 
 func TestReadInflightMarkerEmptyFileIsAbnormal(t *testing.T) {
 	root := openRoot(t)
-	require.NoError(t, root.WriteFile(containment.InflightFile, nil, 0o600))
-	got, err := containment.ReadInflightMarker(root)
+	require.NoError(t, root.WriteFile(inflight.InflightFile, nil, 0o600))
+	got, err := inflight.ReadMarker(root)
 	require.NoError(t, err)
 	require.False(t, got.Clean)
 }
 
 func TestInflightMarkerFailsOnClosedRoot(t *testing.T) {
 	root := closedRoot(t)
-	require.Error(t, containment.WriteInflightMarker(root, containment.InflightMarker{}))
-	_, err := containment.ReadInflightMarker(root)
+	require.Error(t, inflight.WriteMarker(root, inflight.Marker{}))
+	_, err := inflight.ReadMarker(root)
 	require.Error(t, err)
 }

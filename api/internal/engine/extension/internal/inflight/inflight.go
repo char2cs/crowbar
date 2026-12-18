@@ -1,4 +1,4 @@
-package containment
+package inflight
 
 import (
 	"maps"
@@ -18,7 +18,7 @@ type Inflight struct {
 	sealed bool
 }
 
-func NewInflight(
+func New(
 	root *os.Root,
 ) *Inflight {
 	return &Inflight{root: root, counts: map[domain.ExtensionID]int{}}
@@ -56,7 +56,7 @@ func (f *Inflight) MarkClean() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.sealed = true
-	return WriteInflightMarker(f.root, InflightMarker{Clean: true})
+	return WriteMarker(f.root, Marker{Clean: true})
 }
 
 func (f *Inflight) rewriteLocked() error {
@@ -64,5 +64,5 @@ func (f *Inflight) rewriteLocked() error {
 		return nil
 	}
 	ids := slices.Collect(maps.Keys(f.counts))
-	return WriteInflightMarker(f.root, InflightMarker{IDs: ids})
+	return WriteMarker(f.root, Marker{IDs: ids})
 }

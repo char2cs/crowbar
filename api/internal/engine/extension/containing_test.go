@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 )
 
 func TestContaining(t *testing.T) {
@@ -35,7 +35,7 @@ func TestContaining(t *testing.T) {
 			require.NoError(t, tt.call(r))
 
 			require.Equal(t, []domain.ExtensionID{demoID}, during.IDs)
-			after, err := containment.ReadInflightMarker(r.state)
+			after, err := inflight.ReadMarker(r.state)
 			require.NoError(t, err)
 			require.Empty(t, after.IDs)
 		})
@@ -46,12 +46,12 @@ func markerSeenDuringCalls(
 	t *testing.T,
 	r *rig,
 ) (
-	seen *containment.InflightMarker,
+	seen *inflight.Marker,
 ) {
 	t.Helper()
-	seen = &containment.InflightMarker{}
+	seen = &inflight.Marker{}
 	r.guest.during = func() {
-		marker, err := containment.ReadInflightMarker(r.state)
+		marker, err := inflight.ReadMarker(r.state)
 		require.NoError(t, err)
 		*seen = marker
 	}

@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -69,7 +69,7 @@ func TestShutdown_WritesTheCleanMarkBeforeTheDrainStarts(t *testing.T) {
 	stopped := startStop(t, r, shutdownStop)
 
 	r.clock.awaitArmed(t, limits.DrainWait)
-	marker, err := containment.ReadInflightMarker(r.state)
+	marker, err := inflight.ReadMarker(r.state)
 	require.NoError(t, err)
 	require.True(t, marker.Clean)
 

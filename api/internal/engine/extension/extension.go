@@ -10,7 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
@@ -31,8 +33,8 @@ type Extension struct {
 	broker        *broker.Broker
 	contract      *contract.Contract
 	containment   *containment.Containment
-	inflight      *containment.Inflight
-	safemode      *containment.SafemodeBoot
+	inflight      *inflight.Inflight
+	safemode      *safemode.Boot
 	bootBlame     atomic.Pointer[SafeMode]
 	continuations *continuation.Table
 	timers        *schedule.Timers
@@ -80,7 +82,7 @@ func New(
 		broker:        ports.Broker,
 		contract:      contract.New(clock, idempotency.New(ports.Stores.Idempotency, clock)),
 		containment:   containment.New(clock.Now),
-		inflight:      containment.NewInflight(ports.State),
+		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(clock),
 		decorations:   decoration.New(decoration.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
 		constraints:   constraint.New(ports.Stores.Constraints),
@@ -99,7 +101,7 @@ func New(
 	}
 	extension.imports = extension.importPorts(ports)
 	extension.timers = schedule.New(clock, scheduleDispatcher{extension: extension})
-	extension.safemode = containment.NewSafemodeBoot(ports.State, clock.Now, safemodeDisabler{extension: extension})
+	extension.safemode = safemode.NewBoot(ports.State, clock.Now, safemodeDisabler{extension: extension})
 	go extension.runTimers(background)
 	return extension
 }

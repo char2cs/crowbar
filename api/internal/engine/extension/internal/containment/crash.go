@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -57,4 +60,67 @@ func limitHit(
 	default:
 		return CrashLimitNone
 	}
+}
+
+func backoffFor(
+	crashes int,
+) time.Duration {
+	if crashes <= 1 {
+		return model.CrashBackoffFirst
+	}
+	return model.CrashBackoffSecond
+}
+
+type crashCall int
+
+const (
+	callStandard crashCall = iota
+	callPulled
+)
+
+type crashOutcome struct {
+	results []any
+	err     error
+}
+
+type crashRecord struct {
+	crashedAt []time.Time
+	crashed   bool
+	retryAt   time.Time
+	counters  CrashCounters
+}
+
+func (r *crashRecord) state(
+	now time.Time,
+) CrashState {
+	if r.crashed {
+		return CrashStateCrashed
+	}
+	if now.Before(r.retryAt) {
+		return CrashStateBackoff
+	}
+	return CrashStateHealthy
+}
+
+func (r *crashRecord) crash(
+	now time.Time,
+) {
+	r.counters.Crashes++
+	r.crashedAt = slices.DeleteFunc(r.crashedAt, func(at time.Time) bool {
+		return now.Sub(at) >= model.CrashWindow
+	})
+	r.crashedAt = append(r.crashedAt, now)
+	if len(r.crashedAt) >= model.CrashLimit {
+		r.crashed = true
+		return
+	}
+	r.retryAt = now.Add(backoffFor(len(r.crashedAt)))
+}
+
+func (r *crashRecord) restart(
+	now time.Time,
+) {
+	r.crashed = false
+	r.retryAt = now
+	r.crashedAt = nil
 }

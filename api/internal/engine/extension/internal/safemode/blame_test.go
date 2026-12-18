@@ -1,4 +1,4 @@
-package containment_test
+package safemode_test
 
 import (
 	"testing"
@@ -6,14 +6,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 )
 
 func TestBlame(t *testing.T) {
-	running := containment.InflightMarker{IDs: []domain.ExtensionID{git, other}}
+	running := inflight.Marker{IDs: []domain.ExtensionID{git, other}}
 	tests := []struct {
 		name   string
-		marker containment.InflightMarker
+		marker inflight.Marker
 		crash  string
 		expect []domain.ExtensionID
 	}{
@@ -37,18 +38,18 @@ func TestBlame(t *testing.T) {
 		{name: "oom kill leaves no trace", marker: running},
 		{
 			name:   "clean exit blames nobody",
-			marker: containment.InflightMarker{Clean: true},
+			marker: inflight.Marker{Clean: true},
 			crash:  "github.com/partite-ai/wacogo/component.call",
 		},
 		{
 			name:   "nothing in flight",
-			marker: containment.InflightMarker{},
+			marker: inflight.Marker{},
 			crash:  "github.com/partite-ai/wacogo/component.call",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := containment.Blame(tt.marker, []byte(tt.crash))
+			got := safemode.Blame(tt.marker, []byte(tt.crash))
 			require.ElementsMatch(t, tt.expect, got)
 		})
 	}

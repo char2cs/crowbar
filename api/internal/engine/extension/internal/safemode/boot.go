@@ -1,4 +1,4 @@
-package containment
+package safemode
 
 import (
 	"context"
@@ -9,29 +9,30 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 )
 
-type SafemodeBoot struct {
+type Boot struct {
 	root       *os.Root
 	now        func() time.Time
-	extensions SafemodeDisabler
+	extensions Disabler
 }
 
-func NewSafemodeBoot(
+func NewBoot(
 	root *os.Root,
 	now func() time.Time,
-	extensions SafemodeDisabler,
-) *SafemodeBoot {
-	return &SafemodeBoot{root: root, now: now, extensions: extensions}
+	extensions Disabler,
+) *Boot {
+	return &Boot{root: root, now: now, extensions: extensions}
 }
 
-func (s *SafemodeBoot) Boot(
+func (s *Boot) Boot(
 	ctx context.Context,
 ) (
 	blamed []domain.ExtensionID,
 	err error,
 ) {
-	log := NewSafemodeExitLog(s.root)
+	log := NewExitLog(s.root)
 	if err := s.recordPreviousExit(log); err != nil {
 		return nil, err
 	}
@@ -55,10 +56,10 @@ func (s *SafemodeBoot) Boot(
 	return blamed, nil
 }
 
-func (s *SafemodeBoot) recordPreviousExit(
-	log SafemodeExitLog,
+func (s *Boot) recordPreviousExit(
+	log ExitLog,
 ) error {
-	marker, err := ReadInflightMarker(s.root)
+	marker, err := inflight.ReadMarker(s.root)
 	if err != nil {
 		return err
 	}
@@ -69,12 +70,16 @@ func (s *SafemodeBoot) recordPreviousExit(
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("read crash output: %w", err)
 	}
-	return log.Append(SafemodeExit{At: s.now(), Blamed: Blame(marker, crash)})
+	return log.Append(Exit{At: s.now(), Blamed: Blame(marker, crash)})
 }
 
-func (s *SafemodeBoot) startRun() error {
+func (s *Boot) startRun() error {
 	if err := StartCrashOutput(s.root); err != nil {
 		return err
 	}
-	return WriteInflightMarker(s.root, InflightMarker{})
+	return inflight.WriteMarker(s.root, inflight.Marker{})
+}
+
+type Disabler interface {
+	DisableAll(ctx context.Context) error
 }

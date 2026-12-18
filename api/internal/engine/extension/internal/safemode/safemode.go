@@ -1,4 +1,4 @@
-package containment
+package safemode
 
 import (
 	"slices"
@@ -9,7 +9,7 @@ import (
 const safeModeExits = 3
 
 func Decide(
-	exits []SafemodeExit,
+	exits []Exit,
 ) []domain.ExtensionID {
 	if len(exits) < safeModeExits {
 		return nil

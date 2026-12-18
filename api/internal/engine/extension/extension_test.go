@@ -31,8 +31,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -761,7 +761,7 @@ func (r *rig) recordExits(
 	if exits == "" {
 		return
 	}
-	require.NoError(t, r.state.WriteFile(containment.ExitsFile, []byte(exits), 0o600))
+	require.NoError(t, r.state.WriteFile(safemode.ExitsFile, []byte(exits), 0o600))
 }
 
 func (r *rig) callTimes(

@@ -1,4 +1,4 @@
-package containment
+package inflight
 
 import (
 	"bytes"
@@ -15,31 +15,31 @@ import (
 const (
 	markerClean   = "clean"
 	markerRunning = "running"
-	runFileMode   = 0o600
+	RunFileMode   = 0o600
 	tempSuffix    = ".tmp"
 )
 
-type InflightMarker struct {
+type Marker struct {
 	Clean bool
 	IDs   []domain.ExtensionID
 }
 
-func ReadInflightMarker(
+func ReadMarker(
 	root *os.Root,
 ) (
-	marker InflightMarker,
+	marker Marker,
 	err error,
 ) {
 	data, err := root.ReadFile(InflightFile)
 	if errors.Is(err, fs.ErrNotExist) {
-		return InflightMarker{Clean: true}, nil
+		return Marker{Clean: true}, nil
 	}
 	if err != nil {
-		return InflightMarker{}, fmt.Errorf("read marker: %s: %w", InflightFile, err)
+		return Marker{}, fmt.Errorf("read marker: %s: %w", InflightFile, err)
 	}
 	fields := strings.Fields(string(data))
 	if len(fields) == 0 {
-		return InflightMarker{}, nil
+		return Marker{}, nil
 	}
 	marker.Clean = fields[0] == markerClean
 	for _, field := range fields[1:] {
@@ -48,9 +48,9 @@ func ReadInflightMarker(
 	return marker, nil
 }
 
-func WriteInflightMarker(
+func WriteMarker(
 	root *os.Root,
-	marker InflightMarker,
+	marker Marker,
 ) error {
 	state := markerRunning
 	if marker.Clean {
@@ -61,16 +61,16 @@ func WriteInflightMarker(
 	for _, id := range slices.Sorted(slices.Values(marker.IDs)) {
 		out.WriteString(string(id) + "\n")
 	}
-	return writeAtomic(root, InflightFile, out.Bytes())
+	return WriteAtomic(root, InflightFile, out.Bytes())
 }
 
-func writeAtomic(
+func WriteAtomic(
 	root *os.Root,
 	name string,
 	data []byte,
 ) error {
 	tmpName := name + tempSuffix
-	if err := root.WriteFile(tmpName, data, runFileMode); err != nil {
+	if err := root.WriteFile(tmpName, data, RunFileMode); err != nil {
 		return fmt.Errorf("write file: %s: %w", name, errors.Join(err, root.Remove(tmpName)))
 	}
 	if err := root.Rename(tmpName, name); err != nil {

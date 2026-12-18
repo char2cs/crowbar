@@ -1,4 +1,4 @@
-package containment
+package safemode
 
 import (
 	"strings"
@@ -7,12 +7,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type SafemodeExit struct {
+type Exit struct {
 	At     time.Time
 	Blamed []domain.ExtensionID
 }
 
-func (e SafemodeExit) format() string {
+func (e Exit) format() string {
 	fields := []string{e.At.UTC().Format(time.RFC3339Nano)}
 	for _, id := range e.Blamed {
 		fields = append(fields, string(id))
@@ -23,16 +23,16 @@ func (e SafemodeExit) format() string {
 func parseSafemodeExit(
 	line string,
 ) (
-	exit SafemodeExit,
+	exit Exit,
 	ok bool,
 ) {
 	fields := strings.Fields(line)
 	if len(fields) == 0 {
-		return SafemodeExit{}, false
+		return Exit{}, false
 	}
 	at, err := time.Parse(time.RFC3339Nano, fields[0])
 	if err != nil {
-		return SafemodeExit{}, false
+		return Exit{}, false
 	}
 	exit.At = at
 	for _, field := range fields[1:] {

@@ -1,4 +1,4 @@
-package containment_test
+package safemode_test
 
 import (
 	"testing"
@@ -7,11 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 )
 
 func exitTimes(
-	exits []containment.SafemodeExit,
+	exits []safemode.Exit,
 ) (
 	times []time.Time,
 ) {
@@ -23,10 +23,10 @@ func exitTimes(
 
 func TestSafemodeExitLogKeepsOnlyTheLastThirtyMinutes(t *testing.T) {
 	start := time.Unix(1_000, 0).UTC()
-	log := containment.NewSafemodeExitLog(openRoot(t))
+	log := safemode.NewExitLog(openRoot(t))
 	offsets := []time.Duration{0, 10 * time.Minute, 31 * time.Minute}
 	for _, offset := range offsets {
-		require.NoError(t, log.Append(containment.SafemodeExit{At: start.Add(offset)}))
+		require.NoError(t, log.Append(safemode.Exit{At: start.Add(offset)}))
 	}
 
 	got, err := log.Recent(start.Add(31 * time.Minute))
@@ -37,17 +37,17 @@ func TestSafemodeExitLogKeepsOnlyTheLastThirtyMinutes(t *testing.T) {
 
 func TestSafemodeExitLogRecentDropsStaleExitsWithoutAppend(t *testing.T) {
 	start := time.Unix(1_000, 0).UTC()
-	log := containment.NewSafemodeExitLog(openRoot(t))
-	require.NoError(t, log.Append(containment.SafemodeExit{At: start, Blamed: []domain.ExtensionID{git}}))
+	log := safemode.NewExitLog(openRoot(t))
+	require.NoError(t, log.Append(safemode.Exit{At: start, Blamed: []domain.ExtensionID{git}}))
 
-	got, err := log.Recent(start.Add(containment.SafemodeExitWindow))
+	got, err := log.Recent(start.Add(safemode.SafemodeExitWindow))
 
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
 
 func TestSafemodeExitLogMissingFileIsEmpty(t *testing.T) {
-	got, err := containment.NewSafemodeExitLog(openRoot(t)).Recent(time.Unix(1_000, 0))
+	got, err := safemode.NewExitLog(openRoot(t)).Recent(time.Unix(1_000, 0))
 
 	require.NoError(t, err)
 	require.Empty(t, got)
@@ -55,8 +55,8 @@ func TestSafemodeExitLogMissingFileIsEmpty(t *testing.T) {
 
 func TestSafemodeExitLogClear(t *testing.T) {
 	at := time.Unix(1_000, 0).UTC()
-	log := containment.NewSafemodeExitLog(openRoot(t))
-	require.NoError(t, log.Append(containment.SafemodeExit{At: at}))
+	log := safemode.NewExitLog(openRoot(t))
+	require.NoError(t, log.Append(safemode.Exit{At: at}))
 
 	require.NoError(t, log.Clear())
 
@@ -66,10 +66,10 @@ func TestSafemodeExitLogClear(t *testing.T) {
 }
 
 func TestSafemodeExitLogFailsOnClosedRoot(t *testing.T) {
-	log := containment.NewSafemodeExitLog(closedRoot(t))
+	log := safemode.NewExitLog(closedRoot(t))
 
 	_, err := log.Recent(time.Unix(1_000, 0))
 	require.Error(t, err)
-	require.Error(t, log.Append(containment.SafemodeExit{At: time.Unix(1_000, 0)}))
+	require.Error(t, log.Append(safemode.Exit{At: time.Unix(1_000, 0)}))
 	require.Error(t, log.Clear())
 }

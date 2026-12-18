@@ -1,4 +1,4 @@
-package containment_test
+package safemode_test
 
 import (
 	"os"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 )
 
 func resetCrashOutput(
@@ -22,14 +22,14 @@ func resetCrashOutput(
 func TestStartCrashOutputRotatesEachStart(t *testing.T) {
 	resetCrashOutput(t)
 	root := openRoot(t)
-	require.NoError(t, root.WriteFile(containment.CrashOutputFile, []byte("previous trace"), 0o600))
+	require.NoError(t, root.WriteFile(safemode.CrashOutputFile, []byte("previous trace"), 0o600))
 
-	require.NoError(t, containment.StartCrashOutput(root))
+	require.NoError(t, safemode.StartCrashOutput(root))
 
-	previous, err := root.ReadFile(containment.CrashOutputFile + ".prev")
+	previous, err := root.ReadFile(safemode.CrashOutputFile + ".prev")
 	require.NoError(t, err)
 	require.Equal(t, "previous trace", string(previous))
-	current, err := root.ReadFile(containment.CrashOutputFile)
+	current, err := root.ReadFile(safemode.CrashOutputFile)
 	require.NoError(t, err)
 	require.Empty(t, current)
 }
@@ -38,14 +38,14 @@ func TestStartCrashOutputFirstStart(t *testing.T) {
 	resetCrashOutput(t)
 	root := openRoot(t)
 
-	require.NoError(t, containment.StartCrashOutput(root))
+	require.NoError(t, safemode.StartCrashOutput(root))
 
-	_, err := root.Stat(containment.CrashOutputFile)
+	_, err := root.Stat(safemode.CrashOutputFile)
 	require.NoError(t, err)
-	_, err = root.Stat(containment.CrashOutputFile + ".prev")
+	_, err = root.Stat(safemode.CrashOutputFile + ".prev")
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
 func TestStartCrashOutputFailsOnClosedRoot(t *testing.T) {
-	require.Error(t, containment.StartCrashOutput(closedRoot(t)))
+	require.Error(t, safemode.StartCrashOutput(closedRoot(t)))
 }

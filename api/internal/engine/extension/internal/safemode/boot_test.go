@@ -1,17 +1,71 @@
-package containment_test
+package safemode_test
 
 import (
 	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
+	"github.com/stretchr/testify/require"
 )
+
+const (
+	git   domain.ExtensionID = "git"
+	other domain.ExtensionID = "other"
+)
+
+type fakeClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *fakeClock) advance(
+	d time.Duration,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+}
+
+func openRoot(
+	t *testing.T,
+) *os.Root {
+	t.Helper()
+	root, err := os.OpenRoot(t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = root.Close() })
+	return root
+}
+
+func closedRoot(
+	t *testing.T,
+) *os.Root {
+	t.Helper()
+	root := openRoot(t)
+	require.NoError(t, root.Close())
+	return root
+}
+
+func readMarker(
+	t *testing.T,
+	root *os.Root,
+) inflight.Marker {
+	t.Helper()
+	marker, err := inflight.ReadMarker(root)
+	require.NoError(t, err)
+	return marker
+}
 
 const wacogoTrace = "goroutine 7:\ngithub.com/partite-ai/wacogo/component.call"
 
@@ -31,7 +85,7 @@ type bootFixture struct {
 	root  *os.Root
 	clock *fakeClock
 	off   *disabler
-	boot  *containment.SafemodeBoot
+	boot  *safemode.Boot
 }
 
 func newBoot(
@@ -46,7 +100,7 @@ func newBoot(
 		root:  root,
 		clock: clock,
 		off:   off,
-		boot:  containment.NewSafemodeBoot(root, clock.Now, off),
+		boot:  safemode.NewBoot(root, clock.Now, off),
 	}
 }
 
@@ -56,9 +110,9 @@ func (f bootFixture) crashWhileRunning(
 	ids ...domain.ExtensionID,
 ) {
 	t.Helper()
-	marker := containment.InflightMarker{IDs: ids}
-	require.NoError(t, containment.WriteInflightMarker(f.root, marker))
-	require.NoError(t, f.root.WriteFile(containment.CrashOutputFile, []byte(trace), 0o600))
+	marker := inflight.Marker{IDs: ids}
+	require.NoError(t, inflight.WriteMarker(f.root, marker))
+	require.NoError(t, f.root.WriteFile(safemode.CrashOutputFile, []byte(trace), 0o600))
 }
 
 func (f bootFixture) bootOnce(
@@ -72,9 +126,9 @@ func (f bootFixture) bootOnce(
 
 func (f bootFixture) exits(
 	t *testing.T,
-) []containment.SafemodeExit {
+) []safemode.Exit {
 	t.Helper()
-	exits, err := containment.NewSafemodeExitLog(f.root).Recent(f.clock.Now())
+	exits, err := safemode.NewExitLog(f.root).Recent(f.clock.Now())
 	require.NoError(t, err)
 	return exits
 }
@@ -85,14 +139,14 @@ func TestBootFirstStartIsNormal(t *testing.T) {
 	require.Empty(t, f.bootOnce(t))
 
 	require.Empty(t, f.exits(t))
-	_, err := f.root.Stat(containment.CrashOutputFile)
+	_, err := f.root.Stat(safemode.CrashOutputFile)
 	require.NoError(t, err)
-	require.Equal(t, containment.InflightMarker{}, readMarker(t, f.root))
+	require.Equal(t, inflight.Marker{}, readMarker(t, f.root))
 }
 
 func TestBootCleanShutdownIsNotAnExit(t *testing.T) {
 	f := newBoot(t)
-	require.NoError(t, containment.WriteInflightMarker(f.root, containment.InflightMarker{Clean: true}))
+	require.NoError(t, inflight.WriteMarker(f.root, inflight.Marker{Clean: true}))
 
 	require.Empty(t, f.bootOnce(t))
 
@@ -115,8 +169,8 @@ func TestBootRecordsAbnormalExits(t *testing.T) {
 
 			require.Empty(t, f.bootOnce(t))
 
-			want := containment.SafemodeExit{At: f.clock.Now().UTC(), Blamed: tt.expect}
-			require.Equal(t, []containment.SafemodeExit{want}, f.exits(t))
+			want := safemode.Exit{At: f.clock.Now().UTC(), Blamed: tt.expect}
+			require.Equal(t, []safemode.Exit{want}, f.exits(t))
 		})
 	}
 }
@@ -154,7 +208,7 @@ func TestBootIgnoresExitsOlderThanThirtyMinutes(t *testing.T) {
 		f.crashWhileRunning(t, wacogoTrace, git)
 		f.bootOnce(t)
 	}
-	f.clock.advance(containment.SafemodeExitWindow)
+	f.clock.advance(safemode.SafemodeExitWindow)
 	f.crashWhileRunning(t, wacogoTrace, git)
 
 	require.Empty(t, f.bootOnce(t))
@@ -178,7 +232,7 @@ func TestBootReportsDisableFailure(t *testing.T) {
 
 func TestBootFailsOnClosedRoot(t *testing.T) {
 	clock := &fakeClock{now: time.Unix(1_000, 0)}
-	boot := containment.NewSafemodeBoot(closedRoot(t), clock.Now, &disabler{})
+	boot := safemode.NewBoot(closedRoot(t), clock.Now, &disabler{})
 
 	_, err := boot.Boot(context.Background())
 
