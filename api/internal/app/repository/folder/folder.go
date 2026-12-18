@@ -9,7 +9,9 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/alloc"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/writer"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -46,7 +48,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: build: %w", err)
 	}
-	return &Repository{Writer: command.NewWriter(ax, rows, blobs, home), rows: rows, blobs: blobs}, nil
+	return &Repository{Writer: writer.NewWriter(ax, rows, blobs, home), rows: rows, blobs: blobs}, nil
 }
 
 func (r *Repository) Tree(
@@ -92,7 +94,7 @@ func (r *Repository) Placements(
 	if err != nil {
 		return nil, err
 	}
-	return command.PlacementsOf(held.Tree, ids), nil
+	return place.PlacementsOf(held.Tree, ids), nil
 }
 
 func (r *Repository) FolderByPath(
@@ -108,7 +110,7 @@ func (r *Repository) FolderByPath(
 	if err != nil {
 		return domainfolder.Folder{}, false, err
 	}
-	found, ok = command.FolderByPath(held.Tree, path)
+	found, ok = place.FolderByPath(held.Tree, path)
 	return found, ok, nil
 }
 
@@ -142,7 +144,7 @@ func (r *Repository) NearestOwned(
 	if err != nil {
 		return domainfolder.Folder{}, false, err
 	}
-	nearest, found = command.NearestOwnedFolder(held.Tree, from)
+	nearest, found = place.NearestOwnedFolder(held.Tree, from)
 	return nearest, found, nil
 }
 
@@ -158,7 +160,7 @@ func (r *Repository) RowsWithoutThread(
 	if err != nil {
 		return nil, err
 	}
-	return command.RowsWithoutThread(held.Tree, known), nil
+	return place.RowsWithoutThread(held.Tree, known), nil
 }
 
 func (r *Repository) Allocated(
@@ -174,7 +176,7 @@ func (r *Repository) Allocated(
 	if err != nil {
 		return false, err
 	}
-	return command.Allocated(&ledger.Aggregate{Allocations: held.Allocations}, extension, path), nil
+	return alloc.Allocated(&ledger.Aggregate{Allocations: held.Allocations}, extension, path), nil
 }
 
 func (r *Repository) IgnorePatterns(

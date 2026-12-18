@@ -1,7 +1,7 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 )
 
-type OwnerRemoval = command.OwnerRemoval
+type OwnerRemoval = commandowner.OwnerRemoval

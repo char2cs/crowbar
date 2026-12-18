@@ -1,7 +1,7 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/ignore"
 )
 
-type IgnoreSet = command.IgnoreSet
+type IgnoreSet = ignore.IgnoreSet

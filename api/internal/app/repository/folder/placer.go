@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
@@ -30,7 +30,7 @@ func (p placer) of(
 		return placed{}, err
 	}
 	found = placed{space: held.Tree.Space(), folderID: at.Folder, root: root}
-	if nearest, owned := command.NearestOwnedFolder(held.Tree, at.Folder); owned {
+	if nearest, owned := place.NearestOwnedFolder(held.Tree, at.Folder); owned {
 		found.owner = nearest.Owner().String()
 		found.ownerKey = nearest.OwnerKey
 	}

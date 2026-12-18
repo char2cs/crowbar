@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/operation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/control"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismiss"

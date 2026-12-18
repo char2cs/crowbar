@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/intent"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/lease"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/agent"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/extension"
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/app/repository/client"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/agent"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/extension"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/intent"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/lease"
 	"github.com/char2cs/crowbar/api/internal/app/repository/setting"
 	"github.com/char2cs/crowbar/api/internal/app/repository/space"
 )
@@ -33,10 +33,10 @@ type Repositories struct {
 	OperationStep   operation.Progressor
 	OperationSettle operation.Settler
 	OperationHide   operation.Dismisser
-	Intents         *intent.Keeper
+	Intents         intent.Keeper
 	Lease           lease.Lease
-	AgentOps        *agent.Operations
-	ExtensionOps    *extension.Operations
+	AgentOps        agent.Operations
+	ExtensionOps    extension.Operations
 	stopExpiry      func()
 }
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/ignore"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
@@ -35,7 +35,7 @@ func (e *ExtensionIgnore) SetIgnorePatterns(
 	if !found {
 		return fmt.Errorf("folder repository: set ignore patterns of %s: %w", key, ErrUnknownFolder)
 	}
-	_, err = e.repo.SetIgnorePatterns(ctx, command.IgnoreSet{
+	_, err = e.repo.SetIgnorePatterns(ctx, ignore.IgnoreSet{
 		Space:    spaceID,
 		Owner:    extensionOwner,
 		ID:       stored.ID,

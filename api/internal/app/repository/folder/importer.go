@@ -3,11 +3,11 @@ package folder
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/writer"
 )
 
 type Importer struct {
-	writer *command.Writer
+	writer *writer.Writer
 }
 
 func NewImporter(

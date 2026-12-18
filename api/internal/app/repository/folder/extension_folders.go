@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -75,11 +75,11 @@ func (e *ExtensionFolders) Remove(
 	}
 	extensionOwner := domainfolder.ExtensionOwner(owner)
 	stored, _ := held.Tree.Owned(extensionOwner, key)
-	_, err = e.repo.Remove(ctx, command.OwnerRemove{
+	_, err = e.repo.Remove(ctx, commandowner.OwnerRemove{
 		Space:   spaceID,
 		Owner:   extensionOwner,
 		Key:     string(key),
-		Removal: command.OwnerRemoval{InsidePrepare: true, PathExists: pathExists(stored.Path)},
+		Removal: commandowner.OwnerRemoval{InsidePrepare: true, PathExists: pathExists(stored.Path)},
 		Working: idle(nil),
 	})
 	return err
@@ -91,25 +91,25 @@ func upsertCommand(
 	spec domainfolder.Spec,
 	expectedRev uint64,
 ) (
-	cmd command.OwnerUpsert,
+	cmd commandowner.OwnerUpsert,
 	err error,
 ) {
 	parent, err := parentID(tree, owner, spec.Parent)
 	if err != nil {
-		return command.OwnerUpsert{}, err
+		return commandowner.OwnerUpsert{}, err
 	}
 	id := domainfolder.ReservedID(owner, spec.SpaceID, spec.Key)
 	if stored, found := tree.Owned(owner, spec.Key); found {
 		id = stored.ID
 	}
-	return command.OwnerUpsert{
+	return commandowner.OwnerUpsert{
 		Space:       spec.SpaceID,
 		Owner:       owner,
 		Key:         string(spec.Key),
 		ID:          id,
 		ExpectedRev: expectedRev,
 		Paths:       granted(true),
-		Spec: command.OwnerSpec{
+		Spec: commandowner.OwnerSpec{
 			Parent:    parent,
 			Path:      spec.Path,
 			Style:     spec.Style,
