@@ -25,7 +25,7 @@ import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
 import { ModelSections } from '@/features/agent/controls/model-sections'
 import { NativeModelPicker } from '@/features/agent/controls/native-model-picker'
 import { buildSections, type ProviderSection } from '@/features/agent/controls/provider-section'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { WithTooltip } from '@/components/ui/with-tooltip'
 
 const MENU_WIDTH_PX = 280
 const CHEVRON_PX = 12
