@@ -391,9 +391,7 @@ func (r *recordedTitles) RenameThread(
 }
 
 type frameSpy struct {
-	Deltas            []ledger.FeedDelta
-	RecordedTelemetry []model.Telemetry
-	Gone              []string
+	Deltas []ledger.FeedDelta
 }
 
 func (f *frameSpy) FeedDelta(
@@ -401,19 +399,6 @@ func (f *frameSpy) FeedDelta(
 	delta ledger.FeedDelta,
 ) {
 	f.Deltas = append(f.Deltas, delta)
-}
-
-func (f *frameSpy) Telemetry(
-	_ string,
-	report model.Telemetry,
-) {
-	f.RecordedTelemetry = append(f.RecordedTelemetry, report)
-}
-
-func (f *frameSpy) TelemetryGone(
-	chatID string,
-) {
-	f.Gone = append(f.Gone, chatID)
 }
 
 type plainSigils struct{}
@@ -491,21 +476,13 @@ func (r *recorderTurns) HandleSessionStart(
 }
 
 type surfaceSpy struct {
-	Showing   bool
-	OnSurface bool
+	Showing bool
 }
 
 func (s *surfaceSpy) ShowingNativeView(
 	string,
 ) bool {
 	return s.Showing
-}
-
-func (s *surfaceSpy) TelemetryOnChatSurface(
-	context.Context,
-	string,
-) bool {
-	return s.OnSurface
 }
 
 type IngestFixture struct {
@@ -542,7 +519,7 @@ func NewIngestFixture(
 		Frames:            &frameSpy{},
 		Answers:           &heldAnswers{},
 		RecordedTelemetry: &memoryTelemetry{reports: map[string]model.Telemetry{}},
-		Surface:           &surfaceSpy{OnSurface: true},
+		Surface:           &surfaceSpy{},
 		Blobs:             &blobShelf{data: map[string][]byte{}},
 		Naming:            &namingCounter{},
 		Threads:           FakeThreads{StubbedPresent: map[string]bool{draftfix.TestChat: true}},

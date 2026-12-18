@@ -91,34 +91,19 @@ func TestTelemetryRecord_AnEmptyReportIsNoReport(
 	require.NoError(t, err)
 	_, ok := f.RecordedTelemetry.Get(draftfix.TestChat)
 	assert.False(t, ok)
-	assert.Empty(t, f.Frames.RecordedTelemetry)
 }
 
-func TestTelemetryRecord_AReportIsHeldAndPushedOnlyToTheChatSurface(
+func TestTelemetryRecord_AReportIsHeld(
 	t *testing.T,
 ) {
-	for name, tc := range map[string]struct {
-		OnSurface bool
-		pushed    int
-	}{
-		"on the chat surface": {true, 1},
-		"on the terminal":     {false, 0},
-	} {
-		t.Run(name, func(
-			t *testing.T,
-		) {
-			f := ingestfix.NewIngestFixture(t)
-			f.Agent.RecordedTelemetry = usageReport()
-			f.Surface.OnSurface = tc.OnSurface
+	f := ingestfix.NewIngestFixture(t)
+	f.Agent.RecordedTelemetry = usageReport()
 
-			err := f.Ingest.RecordTelemetry(t.Context(), f.Runner, f.Agent.Bundle(), []byte(`{}`), model.ChannelHooks)
+	err := f.Ingest.RecordTelemetry(t.Context(), f.Runner, f.Agent.Bundle(), []byte(`{}`), model.ChannelHooks)
 
-			require.NoError(t, err)
-			_, ok := f.RecordedTelemetry.Get(draftfix.TestChat)
-			assert.True(t, ok)
-			assert.Len(t, f.Frames.RecordedTelemetry, tc.pushed)
-		})
-	}
+	require.NoError(t, err)
+	_, ok := f.RecordedTelemetry.Get(draftfix.TestChat)
+	assert.True(t, ok)
 }
 
 func TestTelemetryRecord_AReportThatCannotBeParsedIsUnprocessable(
@@ -143,7 +128,7 @@ func TestTelemetryRecord_AReportOfAChatGoneIsNotFound(
 	require.ErrorIs(t, err, problem.ErrNotFound)
 }
 
-func TestTelemetryRecord_ForgettingAChatsTelemetryDropsItAndItsFrame(
+func TestTelemetryRecord_ForgettingAChatsTelemetryDrops(
 	t *testing.T,
 ) {
 	f := ingestfix.NewIngestFixture(t)
@@ -154,5 +139,4 @@ func TestTelemetryRecord_ForgettingAChatsTelemetryDropsItAndItsFrame(
 
 	_, ok := f.RecordedTelemetry.Get(draftfix.TestChat)
 	assert.False(t, ok)
-	assert.Equal(t, []string{draftfix.TestChat}, f.Frames.Gone)
 }

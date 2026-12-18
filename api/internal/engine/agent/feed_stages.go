@@ -10,11 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 )
 
-const feedCapacity = 1024
-
 type feedStages struct {
 	telemetry  telemetry.Telemetry
-	fanout     telemetry.Fanout
 	streaming  feedrole.Streaming
 	reading    feedrole.Reading
 	publishing feedrole.Publishing
@@ -30,7 +27,6 @@ func newFeedStages(
 	root *stages,
 	presence threadLookup,
 ) feedStages {
-	fanout, publisher := telemetry.NewFanout(feedCapacity)
 	streaming, reading, publishing := feed.NewFeed(
 		presence,
 		feedLedger{ledger: ports.Ledger, reader: ports.LedgerReader, window: ports.LedgerWindow},
@@ -46,11 +42,10 @@ func newFeedStages(
 	)
 	return feedStages{
 		telemetry:  telemetry.NewTelemetry(ctx, ports.ChatTelemetry),
-		fanout:     fanout,
 		streaming:  streaming,
 		reading:    reading,
 		publishing: publishing,
-		frames:     feed.NewFrames(publishing, publisher, ports.Now),
+		frames:     feed.NewFrames(publishing),
 		briefing:   briefing,
 		windowing:  windowing,
 		handoff:    handoff.NewHandoff(briefing, ports.PlacementTree, ports.HandoffTexts.Lineage()),

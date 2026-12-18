@@ -88,9 +88,6 @@ func (r *ingest) RecordTelemetry(
 		return nil
 	}
 	r.deps.Telemetry.Set(ctx, chatID, report)
-	if r.deps.Surface.TelemetryOnChatSurface(ctx, chatID) {
-		r.deps.Frames.Telemetry(chatID, report)
-	}
 	return nil
 }
 
@@ -99,5 +96,4 @@ func (r *ingest) ForgetTelemetry(
 	chatID string,
 ) {
 	r.deps.Telemetry.Forget(ctx, chatID)
-	r.deps.Frames.TelemetryGone(chatID)
 }

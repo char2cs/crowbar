@@ -69,7 +69,6 @@ type Stages struct {
 	Thread         *thread.Thread
 	Capabilities   capability.CapabilitiesContext
 	Telemetry      telemetry.Telemetry
-	Fanout         telemetry.Fanout
 	Feed           feedrole.Streaming
 	Frames         feed.Frames
 	Briefing       conversation.Briefing
@@ -129,7 +128,7 @@ func StagesOf(
 		},
 		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,
 		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.telemetry,
-		Fanout: s.feeds.fanout, Feed: s.feeds.streaming, Frames: s.feeds.frames, Briefing: s.feeds.briefing, Windowing: s.feeds.windowing,
+		Feed: s.feeds.streaming, Frames: s.feeds.frames, Briefing: s.feeds.briefing, Windowing: s.feeds.windowing,
 		Handoff: s.feeds.handoff, Hook: s.ingest.hook, Termwait: s.termwait,
 		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
 		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.runner, Switching: s.switching.provider,
@@ -274,7 +273,7 @@ func NewResumeSettler(l port.Ledger) resumeSettler {
 }
 
 func NewRunnerSurface(a *Agent) runnerSurface {
-	return runnerSurface{surfaces: a.stages.live.surfaces, telemetry: a.stages.capabilities.telemetry}
+	return runnerSurface{surfaces: a.stages.live.surfaces}
 }
 
 func NewRunnerTurns(a *Agent) runnerTurns {

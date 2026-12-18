@@ -14,11 +14,4 @@ type EventReader interface {
 		domain.Chat,
 		error,
 	)
-	GetMany(
-		ctx context.Context,
-		ids []string,
-	) (
-		[]domain.Chat,
-		error,
-	)
 }

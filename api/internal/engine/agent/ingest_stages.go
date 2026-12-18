@@ -33,7 +33,7 @@ func newIngestStages(
 		Refs:        attachmentRefs{paths: ports.Paths, home: ports.Home},
 		Prefixes:    root.promptBasics.injections,
 		Turns:       runnerTurns{root: root},
-		Surface:     runnerSurface{surfaces: root.live.surfaces, telemetry: root.capabilities.telemetry},
+		Surface:     runnerSurface{surfaces: root.live.surfaces},
 	})
 	return ingestStages{
 		exiting:    exiting,
