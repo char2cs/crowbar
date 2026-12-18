@@ -13,7 +13,7 @@ use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, radius};
 use crate::frame::Frame;
 use crate::frame::PaneWidth;
 use crate::frame::spacing;
-use crate::screen::empty_view::empty_view;
+use crate::screen::cover::empty_view;
 use crate::screen::rail::group_heading::group_heading;
 use crate::screen::rail::host_menu::host_menu;
 use crate::screen::rail::item::rail_item;
@@ -106,7 +106,7 @@ fn search_field(
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, run};
     use ui::TextInputEvent;
 

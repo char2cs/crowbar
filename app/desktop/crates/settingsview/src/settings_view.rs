@@ -1,21 +1,15 @@
-mod field_input;
+#[cfg(feature = "automation")]
+mod automation;
 mod fitted;
-mod native_prompt;
-mod on_change;
-mod review_answer;
-mod review_requested;
-mod run_intent;
-#[cfg(feature = "automation")]
-mod shown;
-#[cfg(feature = "automation")]
-mod shown_row;
+mod input;
+mod review;
+mod sync;
 mod view_config;
-mod webview_sync;
 
 #[cfg(feature = "automation")]
-pub use shown::Shown;
+pub use automation::Shown;
 #[cfg(feature = "automation")]
-pub use shown_row::ShownRow;
+pub use automation::ShownRow;
 use view_config::SchemaSource;
 pub use view_config::ViewConfig;
 
@@ -31,13 +25,13 @@ use ui::{Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
 
 use crate::frame::Fields;
 use crate::frame::PaneWidth;
-use crate::intent::Intent;
-use crate::intent::Runner as _;
-use crate::intent::Sink;
-use crate::lift::Lift;
+use crate::interaction::Intent;
+use crate::interaction::Lift;
+use crate::interaction::Runner as _;
+use crate::interaction::Sink;
+use crate::interaction::WebviewHost;
 use crate::screen::focus_walk::walking;
 use crate::screen::{notice_view, review_cover};
-use crate::webview_host::WebviewHost;
 
 const SEARCH_PLACEHOLDER: &str = "Search";
 
@@ -159,7 +153,7 @@ impl SettingsView {
                 .collect()
         });
         for row in &missing {
-            field_input::build(
+            input::build(
                 &mut self.fields,
                 (row, &self.state.field_text(row)),
                 (window, cx),
@@ -237,7 +231,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::{Key, Read as _, Value};
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, row, run};
 
     #[gpui::test]

@@ -5,7 +5,7 @@ use settings::Row;
 use ui::{Pose, Surface, Theme};
 
 use crate::frame::Frame;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 use crate::screen::pages::rows::controls::segmented::segment::Segment;
 
 const INSET: Pixels = px(2.0);

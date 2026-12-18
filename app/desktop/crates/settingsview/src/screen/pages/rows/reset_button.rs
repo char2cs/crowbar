@@ -7,7 +7,7 @@ use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 
 const BOX: f32 = 20.0;
 const ICON: f32 = 16.0;
@@ -48,7 +48,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::{Key, Read as _, Value};
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, row, run};
 
     #[gpui::test]

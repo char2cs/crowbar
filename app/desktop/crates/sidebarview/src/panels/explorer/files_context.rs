@@ -4,11 +4,11 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use crate::panels::chats::RowInput;
-use crate::panels::explorer::file_list::{FileList, Slot};
-use crate::panels::explorer::file_tree_entry::FileTreeEntry;
-use crate::panels::explorer::file_tree_row::FileTreeRow;
-use crate::panels::explorer::file_tree_row::TreeLook;
-use crate::panels::explorer::sticky_ancestors::sticky_ancestors;
+use crate::panels::explorer::tree::FileTreeEntry;
+use crate::panels::explorer::tree::FileTreeRow;
+use crate::panels::explorer::tree::TreeLook;
+use crate::panels::explorer::tree::sticky_ancestors;
+use crate::panels::explorer::tree::{FileList, Slot};
 use crate::sidebar::RowHandler;
 
 pub(crate) struct FilesContext {
@@ -149,7 +149,7 @@ impl FilesContext {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panels::explorer::file_list::ListKey;
+    use crate::panels::explorer::tree::file_list::ListKey;
     use sidebar::FileTreeView;
 
     fn file(

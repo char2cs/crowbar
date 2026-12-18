@@ -1,19 +1,12 @@
-mod folds;
 mod kinds;
-mod listing;
 mod parts;
-mod region;
 mod reorder;
-mod reveal;
 mod row_menu;
-mod shown_cache;
-mod tree_rows;
-mod window_lines;
+mod tree;
+mod visible;
 
-pub(crate) use folds::Folds;
 pub(crate) use kinds::skeleton_rows::skeleton_rows;
 pub(crate) use kinds::{OperationRow, TreeRow, removing_element};
-pub(crate) use listing::{Listed, Listing};
 pub(crate) use parts::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
     row_wash, spinner_of, washed_on_hover,
@@ -21,7 +14,9 @@ pub(crate) use parts::{
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_menu::row_menu;
-pub(crate) use shown_cache::ShownCache;
+pub(crate) use tree::Folds;
+pub(crate) use visible::ShownCache;
+pub(crate) use visible::{Listed, Listing};
 
 use std::rc::Rc;
 
@@ -35,8 +30,8 @@ use sidebar::{
 use ui::{DraggedRow, ScrollArea};
 
 use crate::column::overview::Shares;
-use crate::panels::chats::kinds::notice_row::NoticeRow;
-use crate::panels::chats::kinds::space_operation_row::SpaceOperationRow;
+use crate::panels::chats::kinds::operation::notice_row::NoticeRow;
+use crate::panels::chats::kinds::operation::space_operation_row::SpaceOperationRow;
 use crate::panels::chats::kinds::tree_foot::TreeFoot;
 use crate::sidebar::SPACE_MD;
 use crate::sidebar::Sidebar;
@@ -273,7 +268,7 @@ mod tests {
     use sidebar::{OperationId, OperationPhase};
 
     use super::*;
-    use crate::test_support::blank::Blank;
+    use crate::test_support::fixture::blank::Blank;
     use crate::test_support::prelude::*;
 
     #[gpui::test]

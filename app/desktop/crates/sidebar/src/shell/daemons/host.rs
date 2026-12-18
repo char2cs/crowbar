@@ -1,6 +1,6 @@
 use crate::shell::daemons::host_id::HostId;
 use crate::shell::daemons::host_kind::HostKind;
-use crate::shell::daemons::host_state::HostState;
+use crate::shell::daemons::status::HostState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Host {

@@ -5,9 +5,9 @@ use settings::{Row, Section};
 
 use crate::frame::Frame;
 use crate::frame::spacing;
+use crate::screen::pages::block::section_title;
 use crate::screen::pages::records::note_text;
 use crate::screen::pages::rows::row_view;
-use crate::screen::pages::title_block::section_title;
 
 pub(crate) fn section_view(
     frame: &Frame<'_>,
@@ -54,7 +54,7 @@ fn note_view(
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, row, run};
     use ui::TextInputEvent;
 

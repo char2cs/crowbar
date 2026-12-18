@@ -1,19 +1,15 @@
 mod choice_source;
 mod control_width;
-mod issue;
-mod nudge;
-mod number_range;
-mod on_load;
-mod text;
-mod validator;
+mod number;
+mod validation;
 
 pub use choice_source::ChoiceSource;
 pub use control_width::ControlWidth;
-pub use issue::Issue;
-pub use nudge::Nudge;
-pub use number_range::NumberRange;
-pub(crate) use on_load::OnLoad;
-pub use validator::Validator;
+pub use number::Nudge;
+pub use number::NumberRange;
+pub(crate) use number::OnLoad;
+pub use validation::Issue;
+pub use validation::Validator;
 
 use crate::schema::button_spec::ButtonSpec;
 

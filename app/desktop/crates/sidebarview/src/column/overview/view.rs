@@ -6,7 +6,7 @@ use gpui::{
 use sidebar::{Intent, Mode};
 use ui::IconName;
 
-use crate::column::overview::host_note::action_row;
+use crate::column::overview::host::action_row;
 use crate::column::overview::{Overview, Shares};
 use crate::panels::skeleton_rows;
 use crate::sidebar::Sidebar;

@@ -10,7 +10,7 @@ use crate::frame::Frame;
 use crate::frame::PaneWidth;
 use crate::frame::rail_icon;
 use crate::frame::spacing;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 use crate::screen::rail::review_dot::review_dot;
 
 const HEIGHT: f32 = 30.0;
@@ -83,7 +83,7 @@ mod tests {
     use gpui::TestAppContext;
     use settings::RailMove;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, run};
 
     fn selected_page(view: &crate::settings_view::SettingsView) -> Option<String> {

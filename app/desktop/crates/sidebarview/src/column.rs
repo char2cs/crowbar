@@ -1,19 +1,13 @@
-mod footer;
-mod header;
-mod label_visibility;
-mod mark_view;
-mod mode_bar;
+mod bar;
+mod mark;
 pub(crate) mod overview;
-mod sidebar_menu;
-pub(crate) mod space_icon;
-pub(crate) mod space_slide;
-mod swipe_input;
+pub(crate) mod space;
 mod window_ground;
 
-pub(crate) use mark_view::{SPACE_TILE, mark_view, row_mark_view};
+pub(crate) use mark::{SPACE_TILE, mark_view, row_mark_view};
 pub(crate) use overview::{BUTTON_GLYPH, host_icon};
-pub(crate) use space_icon::IconEditor;
-pub use space_slide::SpaceBlend;
+pub(crate) use space::space_icon::IconEditor;
+pub use space::space_slide::SpaceBlend;
 
 use gpui::{
     AnyElement, Context, Div, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,

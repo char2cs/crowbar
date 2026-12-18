@@ -1,7 +1,7 @@
 use sidebar::{DropMode, RowId};
 
-use crate::panels::chats::reorder::drop_hint::DropHint;
-use crate::panels::chats::reorder::line_slide::LineSlide;
+use crate::panels::chats::reorder::drop::DropHint;
+use crate::panels::chats::reorder::line::LineSlide;
 use crate::sidebar::DragPress;
 
 #[derive(Debug, Default)]

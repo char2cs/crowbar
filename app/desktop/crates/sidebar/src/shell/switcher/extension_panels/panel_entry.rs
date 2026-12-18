@@ -1,4 +1,4 @@
-use crate::frame::ExtensionPanel;
+use crate::view::ExtensionPanel;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PanelEntry {

@@ -1,27 +1,20 @@
-mod drop_mode;
+mod drag;
+mod entry;
 mod facets;
-mod mark;
-mod move_target;
-mod notice;
-mod operation_id;
+mod operation;
 mod project_tree;
-mod reach;
-mod row;
-mod row_id;
-mod row_kind;
-mod space_operation;
 
-pub use drop_mode::DropMode;
+pub use drag::DropMode;
+pub use drag::MoveTarget;
+pub use drag::Reach;
+pub use entry::Row;
+pub use entry::RowId;
+pub use entry::RowKind;
+pub use entry::{AvatarTint, Mark};
 pub use facets::{
     Activity, Expansion, Font, Nesting, Operation, OperationPhase, Presence, Titling,
 };
-pub use mark::{AvatarTint, Mark};
-pub use move_target::MoveTarget;
-pub use notice::Notice;
-pub use operation_id::OperationId;
+pub use operation::Notice;
+pub use operation::OperationId;
+pub use operation::SpaceOperation;
 pub use project_tree::ProjectTree;
-pub use reach::Reach;
-pub use row::Row;
-pub use row_id::RowId;
-pub use row_kind::RowKind;
-pub use space_operation::SpaceOperation;

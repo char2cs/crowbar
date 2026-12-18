@@ -1,6 +1,6 @@
 use sidebar::{Command, Intent, MenuContext, MoveTarget, Question, Row};
 
-use crate::overlays::MenuEntry;
+use crate::chrome::MenuEntry;
 
 const RENAME: &str = "Rename";
 

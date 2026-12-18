@@ -8,19 +8,19 @@ use ui::{
     Switch, Theme,
 };
 
-use crate::screen::pages::records::marks::{FLAG_COLUMN, ICON, artwork_image, dot_box, grip};
-use crate::screen::pages::records::sortable::sortable;
+use crate::screen::pages::records::drag::sortable;
+use crate::screen::pages::records::look::{FLAG_COLUMN, ICON, artwork_image, dot_box, grip};
 use settings::{Line, Record};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
 use crate::frame::icon_named;
 use crate::frame::spacing;
-use crate::intent::Intent;
-use crate::screen::pages::records::listed_record::ListedRecord;
-use crate::screen::pages::records::row_shell::{controls_box, identity_box, row_shell};
+use crate::interaction::Intent;
+use crate::screen::pages::records::drag::ListedRecord;
+use crate::screen::pages::records::look::tone_color;
+use crate::screen::pages::records::look::{controls_box, identity_box, row_shell};
 use crate::screen::pages::records::settings_link::settings_link;
-use crate::screen::pages::records::tone_color::tone_color;
 
 pub(crate) fn record_view(
     frame: &Frame<'_>,
@@ -258,7 +258,7 @@ mod tests {
         AGENT_RECORDS, HOST_RECORDS, Line, Record, RecordAction, RecordCommand, RecordFlag, Records,
     };
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{backend, open, open_with, run};
 
     const NARROWEST_PANE: f32 = 160.0;

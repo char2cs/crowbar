@@ -150,7 +150,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use crate::frame::DockSide;
+    use crate::view::DockSide;
 
     use OverviewStance::{AtTop, Scrolled};
     use SwipeSample::{Cancelled, Ended};

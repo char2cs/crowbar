@@ -1,8 +1,8 @@
-use crate::shell::chats::notice::Notice;
-use crate::shell::chats::reach::Reach;
-use crate::shell::chats::row::Row;
-use crate::shell::chats::row_id::RowId;
-use crate::shell::chats::space_operation::SpaceOperation;
+use crate::shell::chats::drag::Reach;
+use crate::shell::chats::entry::Row;
+use crate::shell::chats::entry::RowId;
+use crate::shell::chats::operation::Notice;
+use crate::shell::chats::operation::SpaceOperation;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ProjectTree {
@@ -39,7 +39,7 @@ impl ProjectTree {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::chats::row_kind::RowKind;
+    use crate::shell::chats::entry::RowKind;
 
     fn tree() -> ProjectTree {
         let rows = [("b", 1), ("t", 2), ("n", 3), ("s", 1)]

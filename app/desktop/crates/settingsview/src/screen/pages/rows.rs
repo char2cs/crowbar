@@ -12,7 +12,7 @@ use ui::{ClickTarget as _, ScaledText, Surface, Theme, radius};
 use crate::frame::Frame;
 use crate::frame::element_id;
 use crate::frame::spacing;
-use crate::intent::Intent;
+use crate::interaction::Intent;
 use crate::screen::pages::rows::controls::control_view;
 use crate::screen::pages::rows::reset_button::reset_button;
 
@@ -197,7 +197,7 @@ mod tests {
 
     use settings::Read as _;
 
-    use crate::intent::Intent;
+    use crate::interaction::Intent;
     use crate::test_support::{inspect, open, row, run};
 
     #[gpui::test]

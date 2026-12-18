@@ -3,7 +3,7 @@ use settings::{EXTENSION_RECORDS, PageId, Record};
 use ui::{Button, ButtonSize, ButtonVariant};
 
 use crate::frame::{Frame, element_id};
-use crate::intent::Intent;
+use crate::interaction::Intent;
 use crate::screen::pages::records::extension_state::page_of;
 
 pub(crate) fn settings_link(

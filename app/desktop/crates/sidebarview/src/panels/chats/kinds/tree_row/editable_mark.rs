@@ -10,7 +10,7 @@ use sidebar::{
 };
 use ui::{Placement, Popover};
 
-use crate::column::space_icon::edit_pencil::{GROUP, edit_pencil};
+use crate::column::space::space_icon::edit_pencil::{GROUP, edit_pencil};
 use crate::column::{IconEditor, SPACE_TILE};
 use crate::sidebar::Sidebar;
 

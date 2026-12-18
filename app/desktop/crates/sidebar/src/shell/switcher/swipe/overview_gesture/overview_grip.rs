@@ -1,9 +1,9 @@
 use std::time::Instant;
 
-use crate::frame::DockSide;
 use crate::shell::switcher::swipe::overview_gesture::overview_stance::OverviewStance;
 use crate::shell::switcher::swipe::overview_gesture::overview_step::OverviewStep;
 use crate::shell::switcher::swipe::overview_gesture::overview_trail::OverviewTrail;
+use crate::view::DockSide;
 
 const FULL_TRAVEL: f32 = 250.0;
 const COMMIT_PROGRESS: f32 = 0.25;

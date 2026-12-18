@@ -17,8 +17,8 @@ pub trait ExtensionPanels {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::frame::ExtensionPanel;
     use crate::test_support::DemoShell;
+    use crate::view::ExtensionPanel;
 
     #[test]
     fn a_shell_without_extensions_lists_no_panel_and_no_context() {
