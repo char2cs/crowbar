@@ -9,10 +9,10 @@ func ScanCells(
 	rows *sql.Rows,
 	n int,
 ) (
-	c *chatledgerCells,
+	c *Row,
 	err error,
 ) {
-	c = &chatledgerCells{vals: make([]sql.NullString, n)}
+	c = &Row{vals: make([]sql.NullString, n)}
 	dest := make([]any, n)
 	for i := range c.vals {
 		dest[i] = &c.vals[i]

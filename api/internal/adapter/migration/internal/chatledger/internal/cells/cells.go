@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/output"
 )
 
-type chatledgerCells struct {
+type Row struct {
 	vals []sql.NullString
 	next int
 	Err  error
@@ -26,15 +26,15 @@ const (
 	SubagentCellCount     = 8
 )
 
-func (c *chatledgerCells) take() sql.NullString {
+func (c *Row) take() sql.NullString {
 	v := c.vals[c.next]
 	c.next++
 	return v
 }
 
-func (c *chatledgerCells) Str() string { return c.take().String }
+func (c *Row) Str() string { return c.take().String }
 
-func (c *chatledgerCells) fail(
+func (c *Row) fail(
 	column string,
 	value string,
 	want string,
@@ -44,7 +44,7 @@ func (c *chatledgerCells) fail(
 	}
 }
 
-func (c *chatledgerCells) Int(column string) int64 {
+func (c *Row) Int(column string) int64 {
 	v := c.take()
 	n, err := strconv.ParseInt(v.String, 10, 64)
 	if err != nil {
@@ -53,7 +53,7 @@ func (c *chatledgerCells) Int(column string) int64 {
 	return n
 }
 
-func (c *chatledgerCells) Flag(column string) bool {
+func (c *Row) Flag(column string) bool {
 	v := c.take()
 	b, err := strconv.ParseBool(v.String)
 	if err != nil {
@@ -62,7 +62,7 @@ func (c *chatledgerCells) Flag(column string) bool {
 	return b
 }
 
-func (c *chatledgerCells) OptTime(column string) *time.Time {
+func (c *Row) OptTime(column string) *time.Time {
 	v := c.take()
 	if !v.Valid {
 		return nil
@@ -76,7 +76,7 @@ func (c *chatledgerCells) OptTime(column string) *time.Time {
 	return &t
 }
 
-func (c *chatledgerCells) Time(column string) time.Time {
+func (c *Row) Time(column string) time.Time {
 	if t := c.OptTime(column); t != nil {
 		return *t
 	}
