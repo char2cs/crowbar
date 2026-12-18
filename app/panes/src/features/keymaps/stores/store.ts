@@ -9,8 +9,8 @@ import {
   readOverrides,
   readPreset,
 } from '@/features/keymaps/lib/keymap-storage'
-import type { KeymapOverrides } from '@/features/keymaps/types/keymap-overrides'
-import type { KeymapPresetId } from '@/features/keymaps/types/keymap-preset-id'
+import type { KeymapOverrides } from '@/features/keymaps/types/preset/keymap-overrides'
+import type { KeymapPresetId } from '@/features/keymaps/types/preset/keymap-preset-id'
 
 interface KeymapStoreState {
   preset: KeymapPresetId

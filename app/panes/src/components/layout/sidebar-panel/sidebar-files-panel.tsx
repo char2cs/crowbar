@@ -1,5 +1,5 @@
 import { useCallback, useMemo, Suspense, type ComponentProps } from 'react'
-import { FileExplorerTree } from '@/features/file-explorer/components/file-explorer-tree'
+import { FileExplorerTree } from '@/features/file-explorer/components/tree/file-explorer-tree'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { SidebarSkeleton } from './sidebar-skeleton'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'

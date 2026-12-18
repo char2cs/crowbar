@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/native/external-open', () => ({ openExternalUrl: vi.fn(async () => {}) }))
 
-import { installPreviewOpener } from '@/features/editor/documents/open-preview'
+import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { openExternalUrl } from '@/lib/native/external-open'
 import { IS_MAC } from '@/lib/bridge/platform'

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { useRedecorateWhenGrammarReady } from '@/components/editor/plugins/code-block/use-redecorate-when-grammar-ready'
 import { CodeBlockKit } from '@/components/editor/plugins/code-block/code-block-kit'
-import { grammarFor } from '@/features/editor/lib/shiki-grammars'
+import { grammarFor } from '@/features/editor/lib/grammar/shiki-grammars'
 
 const GRAMMAR_TIMEOUT_MS = 20_000
 

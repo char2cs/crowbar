@@ -10,7 +10,7 @@ import {
 } from '@/__tests__/__fixtures__/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 
-vi.mock('@/features/editor/monaco/define-theme', () => ({
+vi.mock('@/features/editor/monaco/theme/define-theme', () => ({
   defineMonacoTheme: (name: string) => name,
 }))
 

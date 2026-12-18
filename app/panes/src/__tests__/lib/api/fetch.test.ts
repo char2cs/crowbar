@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const install = vi.hoisted(() => ({ localDaemon: true, tauri: false }))
-vi.mock('@/features/hosts/lib/local-daemon', () => ({ hasLocalDaemon: () => install.localDaemon }))
+vi.mock('@/features/hosts/lib/transport/local-daemon', () => ({ hasLocalDaemon: () => install.localDaemon }))
 vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri: () => install.tauri }))
 
 import { apiBaseFor, apiFetch } from '@/lib/api/fetch'

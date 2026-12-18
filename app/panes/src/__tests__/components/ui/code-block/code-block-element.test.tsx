@@ -2,7 +2,7 @@ import { render, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
 import { CodeBlockKit } from '@/components/editor/plugins/code-block/code-block-kit'
-import { onGrammarReady } from '@/features/editor/lib/shiki-grammars'
+import { onGrammarReady } from '@/features/editor/lib/grammar/shiki-grammars'
 
 function grammarReady(languageId: string): Promise<void> {
   return new Promise((resolve) => {

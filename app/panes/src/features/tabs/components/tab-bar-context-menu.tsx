@@ -1,5 +1,5 @@
 import { revealInFolder } from '@/features/files/lib/file-tree-handlers'
-import { reloadBufferFromDisk } from '@/features/editor/lib/reload-buffer'
+import { reloadBufferFromDisk } from '@/features/editor/lib/buffer/reload-buffer'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { PaneContent } from '@/features/panes/types/pane-content'
 import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-store'

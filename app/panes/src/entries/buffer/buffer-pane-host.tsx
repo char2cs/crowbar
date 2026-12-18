@@ -11,7 +11,7 @@ import {
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/workspace-store-registry'
-import { saveBuffer } from '@/features/editor/lib/buffer-save'
+import { saveBuffer } from '@/features/editor/lib/buffer/buffer-save'
 import { useSaveKeyboard } from '@/features/keymaps/hooks/use-save-keyboard'
 import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/pane-content'
 import { report } from '@/lib/errors/report'

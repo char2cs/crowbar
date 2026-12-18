@@ -4,7 +4,7 @@ import {
   destroyHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
-import type { HostStatus } from '@/features/hosts/types/host-status'
+import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import {
   reportChannelOpened,
   reportChannelClosed,

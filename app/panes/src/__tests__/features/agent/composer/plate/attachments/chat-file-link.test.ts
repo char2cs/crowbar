@@ -3,7 +3,7 @@ import {
   chatFileHref,
   openChatFileLink,
 } from '@/features/agent/composer/plate/attachments/chat-file-link'
-import { installPreviewOpener } from '@/features/editor/documents/open-preview'
+import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
 import { toast } from '@/features/window/stores/toast-store'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'

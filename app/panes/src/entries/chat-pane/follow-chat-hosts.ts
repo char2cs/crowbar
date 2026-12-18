@@ -1,10 +1,10 @@
 import {
   hydrateHostPlacements,
   startHostPlacementCache,
-} from '@/features/hosts/lib/host-placements'
-import type { ProbeScope } from '@/features/hosts/lib/probe-scope'
-import { feedHostOf } from '@/features/hosts/lib/host-resolve-cached'
-import { hostStatusOf, startHostStatus } from '@/features/hosts/lib/host-status'
+} from '@/features/hosts/lib/placement/host-placements'
+import type { ProbeScope } from '@/features/hosts/lib/probe/probe-scope'
+import { feedHostOf } from '@/features/hosts/lib/placement/host-resolve-cached'
+import { hostStatusOf, startHostStatus } from '@/features/hosts/lib/probe/host-status'
 import { shownChats } from '@/features/panes/lib/shown-chat-feeds'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { subscribeHostResolution } from '@/lib/host/host-resolve'

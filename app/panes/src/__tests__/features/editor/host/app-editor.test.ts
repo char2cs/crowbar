@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
-import { documentUri } from '@/features/editor/documents/document-ref'
+import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { installAppEditor } from '@/features/editor/host/app-editor'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { workspaceRef } from '@/lib/api/document/documents'

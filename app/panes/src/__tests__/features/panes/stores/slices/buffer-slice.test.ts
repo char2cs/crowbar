@@ -4,9 +4,9 @@ import { windowPaneStore, type WindowPaneStore } from '@/features/panes/stores/w
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
-import { useMarkdownViewStore } from '@/features/editor/markdown/plate/markdown-view-store'
+import { useMarkdownViewStore } from '@/features/editor/markdown/plate/view/markdown-view-store'
 import { workspaceRef } from '@/lib/api/document/documents'
-import * as openDocumentModule from '@/features/editor/documents/open-document'
+import * as openDocumentModule from '@/features/editor/documents/open/open-document'
 import { toastManager } from '@/lib/toast/toast-manager'
 import { ApiError } from '@/lib/errors/problem/api-error'
 

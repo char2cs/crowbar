@@ -5,10 +5,10 @@ import {
   mintPairingOffer,
   revokeDevice,
   setDeviceAccess,
-} from '@/features/hosts/lib/device-access'
-import type { PairingOffer } from '@/features/hosts/types/pairing-offer'
-import type { PairedDevice } from '@/features/hosts/types/paired-device'
-import type { DeviceAccess } from '@/features/hosts/types/device-access'
+} from '@/features/hosts/lib/pairing/device-access'
+import type { PairingOffer } from '@/features/hosts/types/pairing/pairing-offer'
+import type { PairedDevice } from '@/features/hosts/types/device/paired-device'
+import type { DeviceAccess } from '@/features/hosts/types/device/device-access'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { userWords } from '@/lib/errors/report'
 

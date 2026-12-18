@@ -7,18 +7,18 @@ const { openDocument, exists, openExternalUrl } = vi.hoisted(() => ({
   exists: vi.fn(async (_ws: string, _path: string) => true),
   openExternalUrl: vi.fn(async (_url: string) => {}),
 }))
-vi.mock('@/features/editor/documents/open-document', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/editor/documents/open-document')>()),
+vi.mock('@/features/editor/documents/open/open-document', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/editor/documents/open/open-document')>()),
   openDocument,
 }))
 vi.mock('@/features/file-system/controllers/platform', () => ({ exists }))
 vi.mock('@/lib/native/external-open', () => ({ openExternalUrl }))
 
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
-import { replaceDocumentText } from '@/features/editor/documents/document-text'
+import { replaceDocumentText } from '@/features/editor/documents/model/document-text'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
 import { MarkdownPreview } from '@/features/editor/markdown/markdown-preview'
-import { installPreviewOpener } from '@/features/editor/documents/open-preview'
+import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
@@ -30,7 +30,7 @@ import { createWorkspaceStore } from '@/features/workspace/stores/workspace-stor
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { toast } from '@/features/window/stores/toast-store'
-import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,

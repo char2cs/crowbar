@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import type { NativeTabs } from '@/features/window/native-chrome/types/native-tabs'
 import { workspaceRef } from '@/lib/api/document/documents'
-import { documentUri } from '@/features/editor/documents/document-ref'
+import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
@@ -23,7 +23,7 @@ vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 
-const { markDocumentDirty } = await import('@/features/editor/lib/buffer-save')
+const { markDocumentDirty } = await import('@/features/editor/lib/buffer/buffer-save')
 const { useNativeTabs } = await import('@/features/window/hooks/use-native-tabs')
 
 const send = (intent: NativeChromeIntent) =>

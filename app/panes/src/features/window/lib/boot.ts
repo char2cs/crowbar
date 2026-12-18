@@ -11,9 +11,9 @@ import { markStart } from '@/lib/perf/instrumentation'
 import {
   hydrateHostPlacements,
   startHostPlacementCache,
-} from '@/features/hosts/lib/host-placements'
+} from '@/features/hosts/lib/placement/host-placements'
 import { retireOrphanedStorage } from '@/lib/persistence/retired-storage'
-import { hostsRegistered } from '@/features/hosts/lib/host-registration'
+import { hostsRegistered } from '@/features/hosts/lib/pairing/host-registration'
 import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
 export async function hydrateCriticalStores(): Promise<void> {

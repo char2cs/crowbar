@@ -1,5 +1,5 @@
 import { useStore } from 'zustand'
-import { saveBuffer } from '@/features/editor/lib/buffer-save'
+import { saveBuffer } from '@/features/editor/lib/buffer/buffer-save'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-store'
 import UnsavedChangesDialog from '@/features/window/components/unsaved-changes-dialog'

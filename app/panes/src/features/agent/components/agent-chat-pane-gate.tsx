@@ -5,7 +5,7 @@ import { AgentChatUnavailable } from '@/features/agent/components/agent-chat-una
 import { DraftChatPane } from '@/features/agent/components/draft-chat-pane'
 import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
-import { useChatPaneHost } from '@/features/hosts/lib/host-resolve-cached'
+import { useChatPaneHost } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
 
 export function AgentChatPaneGate(props: AgentChatPaneProps) {

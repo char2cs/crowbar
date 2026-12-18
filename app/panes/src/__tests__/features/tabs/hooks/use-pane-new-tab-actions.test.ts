@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePaneNewTabActions } from '@/features/tabs/hooks/use-pane-new-tab-actions'
-import * as openDocumentModule from '@/features/editor/documents/open-document'
+import * as openDocumentModule from '@/features/editor/documents/open/open-document'
 
 const ensurePaneChatThenOpen = vi.hoisted(() => vi.fn())
 const openNewTabPage = vi.hoisted(() => vi.fn())

@@ -1,4 +1,4 @@
-import { usePreviewSource } from '@/features/editor/documents/use-preview-source'
+import { usePreviewSource } from '@/features/editor/documents/model/use-preview-source'
 import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview-view'
 
 export function MarkdownPreview({ bufferId }: { bufferId?: string }) {

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/hosts/lib/device-access', () => ({
+vi.mock('@/features/hosts/lib/pairing/device-access', () => ({
   getDeviceAccess: vi.fn(),
   listPairedDevices: vi.fn(),
   mintPairingOffer: vi.fn(),
@@ -15,7 +15,7 @@ import {
   mintPairingOffer,
   revokeDevice,
   setDeviceAccess,
-} from '@/features/hosts/lib/device-access'
+} from '@/features/hosts/lib/pairing/device-access'
 import { useDeviceAccess } from '@/features/hosts/hooks/use-device-access'
 import { ApiError } from '@/lib/errors/problem/api-error'
 

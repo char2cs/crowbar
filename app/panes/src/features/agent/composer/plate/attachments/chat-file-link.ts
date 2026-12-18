@@ -1,6 +1,6 @@
-import { documentForPath } from '@/features/editor/documents/document-for-path'
-import { openPreview } from '@/features/editor/documents/open-preview'
-import { resolveAssetPath } from '@/features/editor/lib/asset-data-url'
+import { documentForPath } from '@/features/editor/documents/registry/document-for-path'
+import { openPreview } from '@/features/editor/documents/open/open-preview'
+import { resolveAssetPath } from '@/features/editor/lib/buffer/asset-data-url'
 import { toast } from '@/features/window/stores/toast-store'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 

@@ -1,4 +1,4 @@
-import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/search-engines'
+import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/address/search-engines'
 import Section from '@/features/settings/components/settings-section'
 import { ClearBrowsingDataSettingRow } from '@/features/settings/components/tabs/clear-browsing-data-setting-row'
 import { CustomSearchUrlSettingRow } from '@/features/settings/components/tabs/custom-search-url-setting-row'

@@ -26,7 +26,7 @@ const presetChatLandingPresentation = vi.fn()
 const getOwningChatId = vi.fn()
 import * as createsApi from '@/features/agent/api/agent-chat-creates'
 vi.spyOn(createsApi, 'createChat').mockImplementation(createChat)
-import * as openDocumentApi from '@/features/editor/documents/open-document'
+import * as openDocumentApi from '@/features/editor/documents/open/open-document'
 const openUntitled = vi.spyOn(openDocumentApi, 'openUntitledDocument').mockResolvedValue('')
 import * as spawnError from '@/features/agent/lib/spawn-error'
 vi.spyOn(spawnError, 'toastSpawnFailure').mockImplementation(toastSpawnFailure)

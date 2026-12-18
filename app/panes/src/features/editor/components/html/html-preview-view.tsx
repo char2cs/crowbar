@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { readDocument, type DocumentRef } from '@/lib/api/document/documents'
-import { HOST_AUTHORITY, siblingRef } from '@/features/editor/documents/document-ref'
-import { mimeForPath, toDataUrl } from '@/features/editor/lib/asset-data-url'
+import { HOST_AUTHORITY, siblingRef } from '@/features/editor/documents/registry/document-ref'
+import { mimeForPath, toDataUrl } from '@/features/editor/lib/buffer/asset-data-url'
 import { buildHostPreviewDocument, buildHtmlPreviewDocument } from './html-preview-document'
 
 const WORKSPACE_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals'

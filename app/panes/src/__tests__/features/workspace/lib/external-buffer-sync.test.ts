@@ -29,11 +29,11 @@ vi.mock('@/features/window/stores/toast-store', () => ({
 const { ApiError } = await import('@/lib/errors/problem/api-error')
 const { HOST_DOCUMENT_TRANSPORT_CODE, workspaceRef } = await import('@/lib/api/document/documents')
 const { documentText, markDocumentSaved, onExternalText, replaceDocumentText, savedDocumentText } =
-  await import('@/features/editor/documents/document-text')
+  await import('@/features/editor/documents/model/document-text')
 const { reconcileWorkspaceDocuments, syncBufferWithDisk } =
   await import('@/features/workspace/lib/external-buffer-sync')
 const { findDocumentBuffer, openDocument } =
-  await import('@/features/editor/documents/open-document')
+  await import('@/features/editor/documents/open/open-document')
 const { reconnectStream, streamDaemon } = await import('@/__tests__/__fixtures__/stream-daemon')
 const { useFileWatcherStore } =
   await import('@/features/file-system/controllers/file-watcher-store')

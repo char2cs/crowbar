@@ -18,7 +18,7 @@ import { runOperation } from '@/core/entities/operation/run-operation'
 import type { EntityRef } from '@/core/entities/entity/entity-ref'
 import type { OperationItem } from '@/core/entities/operation/operation-item'
 import { toast } from '@/features/window/stores/toast-store'
-import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/host-failure-notice'
+import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/failure/host-failure-notice'
 
 const createInFlight = new Set<string>()
 

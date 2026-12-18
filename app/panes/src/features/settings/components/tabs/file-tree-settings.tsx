@@ -1,4 +1,4 @@
-import { FILE_TREE_DENSITY_OPTIONS } from '@/features/file-explorer/lib/file-tree-density'
+import { FILE_TREE_DENSITY_OPTIONS } from '@/features/file-explorer/lib/row/file-tree-density'
 import Section from '@/features/settings/components/settings-section'
 import { NumberSettingRow } from '@/features/settings/components/tabs/number-setting-row'
 import { PatternListSettingRow } from '@/features/settings/components/tabs/pattern-list-setting-row'

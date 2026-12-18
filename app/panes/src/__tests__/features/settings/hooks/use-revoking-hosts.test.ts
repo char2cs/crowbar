@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/hosts/lib/host-revoke', () => ({ revokeHost: vi.fn() }))
+vi.mock('@/features/hosts/lib/pairing/host-revoke', () => ({ revokeHost: vi.fn() }))
 
-import { revokeHost } from '@/features/hosts/lib/host-revoke'
+import { revokeHost } from '@/features/hosts/lib/pairing/host-revoke'
 import type { Host } from '@/features/hosts/types/host'
 import { useRevokingHosts } from '@/features/settings/hooks/use-revoking-hosts'
 

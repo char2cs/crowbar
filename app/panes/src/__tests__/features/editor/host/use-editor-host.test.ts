@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
 
 const { loads } = vi.hoisted(() => ({ loads: { count: 0 } }))
-vi.mock('@/features/editor/lib/monaco-adapters', () => {
+vi.mock('@/features/editor/lib/adapter/monaco-adapters', () => {
   loads.count++
   throw new Error('chunk load failed')
 })

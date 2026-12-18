@@ -1,4 +1,4 @@
-import { usePreviewSource } from '@/features/editor/documents/use-preview-source'
+import { usePreviewSource } from '@/features/editor/documents/model/use-preview-source'
 import { HtmlPreviewView } from '@/features/editor/components/html/html-preview-view'
 
 export function HtmlPreview({ bufferId }: { bufferId?: string }) {

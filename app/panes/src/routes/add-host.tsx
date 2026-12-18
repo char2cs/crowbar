@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { AddHostScreen } from '@/features/hosts/components/add-host-screen'
+import { AddHostScreen } from '@/features/hosts/components/dialog/add-host-screen'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
 export const Route = createFileRoute('/add-host')({

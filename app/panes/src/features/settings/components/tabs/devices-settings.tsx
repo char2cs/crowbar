@@ -7,7 +7,7 @@ import { PairedDevicesSection } from '@/features/settings/components/tabs/paired
 import { SettingActionButton } from '@/features/settings/components/tabs/setting-action-button'
 import { useDeviceConnections } from '@/features/settings/hooks/use-device-connections'
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
-import { sidebarHostIds } from '@/features/hosts/lib/host-filter'
+import { sidebarHostIds } from '@/features/hosts/lib/placement/host-filter'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 

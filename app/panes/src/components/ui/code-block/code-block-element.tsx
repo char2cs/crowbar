@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button/button'
 import { cn } from '@/lib/styling/class-names'
 import { useRedecorateWhenGrammarReady } from '@/components/editor/plugins/code-block/use-redecorate-when-grammar-ready'
 
-import { MermaidCodeBlock } from '@/features/editor/markdown/plate/mermaid-code-block'
+import { MermaidCodeBlock } from '@/features/editor/markdown/plate/mermaid/mermaid-code-block'
 
 import { CodeBlockCombobox } from './code-block-combobox'
 import { CopyButton } from '../button/copy-button'

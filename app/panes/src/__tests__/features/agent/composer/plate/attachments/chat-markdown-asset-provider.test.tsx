@@ -7,7 +7,7 @@ import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-mess
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import { toast } from '@/features/window/stores/toast-store'
-import { useMarkdownAsset } from '@/features/editor/markdown/plate/markdown-asset'
+import { useMarkdownAsset } from '@/features/editor/markdown/plate/asset/markdown-asset'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/chat-markdown-asset-provider'
 import {
@@ -17,7 +17,7 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
-import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
 
 beforeEach(() => {
   resetHostWorld()

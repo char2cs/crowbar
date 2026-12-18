@@ -12,7 +12,7 @@ import { placeTab } from './pane-actions/editor-tab-actions'
 import { findOpenBuffer, ownerOf, specWorkspaceId } from './find-open-buffer'
 import { newBuffer } from './new-buffer'
 import { useSettingsStore } from '@/features/settings/store'
-import { documentRefOf } from '@/features/editor/documents/document-ref'
+import { documentRefOf } from '@/features/editor/documents/registry/document-ref'
 import { nanoid } from 'nanoid'
 import { report } from '@/lib/errors/report'
 import { browserTabName } from '@/features/browser/lib/browser-tab-name'
@@ -208,7 +208,7 @@ function reopenLastClosedBuffer(set: SliceSet, get: SliceGet): void {
   const entry = get().closedBuffersHistory[0]
   if (!entry) return
   set(dropOldestClosed)
-  void import('@/features/editor/documents/open-document')
+  void import('@/features/editor/documents/open/open-document')
     .then(({ openDocument }) => openDocument(documentRefOf(entry)))
     .catch((err: unknown) => report(err, { action: 'Reopen the closed tab' }))
 }

@@ -16,7 +16,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 
-vi.mock('@/features/hosts/lib/host-resolve-cached', () => ({
+vi.mock('@/features/hosts/lib/placement/host-resolve-cached', () => ({
   isChatRecalled: (chatId: string) => chatId === 'c-recalled',
 }))
 

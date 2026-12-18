@@ -6,7 +6,7 @@ vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({
   editor: {},
   languages: { registerDocumentRangeSemanticTokensProvider: vi.fn() },
 }))
-vi.mock('@/features/editor/lsp/semantic-tokens', () => ({ lspViewportTokens: vi.fn(() => null) }))
+vi.mock('@/features/editor/lsp/provider/semantic-tokens', () => ({ lspViewportTokens: vi.fn(() => null) }))
 
 const shiki = vi.hoisted(() => {
   const tokenizeLine = vi.fn()
@@ -18,7 +18,7 @@ const shiki = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/features/editor/lib/shiki-grammars', () => ({
+vi.mock('@/features/editor/lib/grammar/shiki-grammars', () => ({
   grammarFor: (languageId: string) => (shiki.ready.has(languageId) ? shiki.grammar : null),
   onGrammarReady: (listener: (languageId: string) => void) => {
     shiki.readyListeners.add(listener)
@@ -26,10 +26,10 @@ vi.mock('@/features/editor/lib/shiki-grammars', () => ({
   },
 }))
 
-import { lspViewportTokens } from '@/features/editor/lsp/semantic-tokens'
+import { lspViewportTokens } from '@/features/editor/lsp/provider/semantic-tokens'
 import { languages as monacoLanguages } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { registerViewportSemanticTokens } from '@/features/editor/monaco/semantic-tokens-provider'
-import { SEMANTIC_TOKEN_LEGEND } from '@/features/editor/monaco/semantic-tokens-legend'
+import { SEMANTIC_TOKEN_LEGEND } from '@/features/editor/monaco/theme/semantic-tokens-legend'
 
 registerViewportSemanticTokens()
 const viewportSemanticTokensProvider = vi.mocked(

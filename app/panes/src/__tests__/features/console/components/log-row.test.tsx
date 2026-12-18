@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { LogRow } from '@/features/console/components/log-row'
-import type { LogRecord } from '@/features/console/lib/log-record'
+import type { LogRecord } from '@/features/console/lib/record/log-record'
 
 const record: LogRecord = {
   seq: 7,

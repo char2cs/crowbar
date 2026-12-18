@@ -2,7 +2,7 @@ import { chatBase } from '@/features/agent/api/agent-chat-reads'
 import { apiUrl } from '@/lib/api/fetch'
 import type { ChatAttachmentMetadata } from '@/features/agent/composer/plate/attachments/chat-attachment-metadata'
 import type { ParsedChatAttachmentRef } from '@/features/agent/composer/plate/attachments/parsed-chat-attachment-ref'
-import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
+import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/asset/markdown-asset-info'
 
 const ABORT_EVENT = 'abort'
 const REF_PATTERN = /^chats\/([^/]+)\/attachments\/(.+)$/

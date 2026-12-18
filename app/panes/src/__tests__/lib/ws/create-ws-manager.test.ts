@@ -57,7 +57,7 @@ beforeEach(() => {
 vi.stubGlobal('WebSocket', MockWebSocket)
 
 const { createWSManager } = await import('@/lib/ws/create-ws-manager')
-const { hostPorts } = await import('@/features/hosts/lib/ws-host-ports')
+const { hostPorts } = await import('@/features/hosts/lib/transport/ws-host-ports')
 const { useConnectionStore } = await import('@/lib/ws/connection/connection-store')
 const { pairRemoteHost, resetHostWorld } = await import('@/__tests__/__fixtures__/remote-host')
 
@@ -372,7 +372,7 @@ describe('WSManager', () => {
     }))
     try {
       const fresh = await import('@/lib/ws/create-ws-manager')
-      const { hostPorts: freshPorts } = await import('@/features/hosts/lib/ws-host-ports')
+      const { hostPorts: freshPorts } = await import('@/features/hosts/lib/transport/ws-host-ports')
       const mgr = fresh.createWSManager(freshPorts)
       mgr.subscribe('/v1/chats/c1/ws', vi.fn())
 

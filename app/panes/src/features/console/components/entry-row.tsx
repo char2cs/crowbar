@@ -1,4 +1,4 @@
-import type { ConsoleEntry } from '@/features/console/lib/console-entry'
+import type { ConsoleEntry } from '@/features/console/lib/dock/console-entry'
 import { LogRow } from './log-row'
 
 const NOTE =

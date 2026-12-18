@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import type { HostRuntimeState } from '@/features/hosts/types/host-runtime-state'
-import type { HostRuntimeStore } from '@/features/hosts/types/host-runtime-store'
+import type { HostRuntimeState } from '@/features/hosts/types/runtime/host-runtime-state'
+import type { HostRuntimeStore } from '@/features/hosts/types/runtime/host-runtime-store'
 
 function createHostRuntimeStore(): HostRuntimeStore {
   return create<HostRuntimeState>((set) => ({

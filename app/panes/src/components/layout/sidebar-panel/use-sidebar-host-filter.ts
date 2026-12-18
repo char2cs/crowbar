@@ -4,7 +4,7 @@ import {
   projectsOnHost,
   shownHostOf,
   sidebarHostIds,
-} from '@/features/hosts/lib/host-filter'
+} from '@/features/hosts/lib/placement/host-filter'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Project } from '@/lib/project/project'
 

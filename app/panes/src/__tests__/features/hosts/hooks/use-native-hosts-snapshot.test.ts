@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/hosts/lib/host-revoke', () => ({ revokeHost: vi.fn() }))
+vi.mock('@/features/hosts/lib/pairing/host-revoke', () => ({ revokeHost: vi.fn() }))
 
-import { revokeHost } from '@/features/hosts/lib/host-revoke'
+import { revokeHost } from '@/features/hosts/lib/pairing/host-revoke'
 import { useNativeHostsSnapshot } from '@/features/hosts/hooks/use-native-hosts-snapshot'
 import {
   destroyHostRuntime,

@@ -10,7 +10,7 @@ import {
   watchScope,
 } from '@/core/stream/stream'
 import type { Frame } from '@/core/stream/frame/frame'
-import * as localDaemon from '@/features/hosts/lib/local-daemon'
+import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'
 

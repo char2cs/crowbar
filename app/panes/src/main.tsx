@@ -1,6 +1,6 @@
 import './index.css'
 import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance-bootstrap'
-import { installHostHooks } from '@/features/hosts/lib/install-host-hooks'
+import { installHostHooks } from '@/features/hosts/lib/transport/install-host-hooks'
 
 ensureStartupAppearanceApplied()
 installHostHooks()

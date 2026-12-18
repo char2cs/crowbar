@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const tree = vi.hoisted(() => ({
   onRevealInFinder: undefined as undefined | ((p: string) => void),
 }))
-vi.mock('@/features/file-explorer/components/file-explorer-tree', () => ({
+vi.mock('@/features/file-explorer/components/tree/file-explorer-tree', () => ({
   FileExplorerTree: (props: { onRevealInFinder?: (path: string) => void }) => {
     tree.onRevealInFinder = props.onRevealInFinder
     return null

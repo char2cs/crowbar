@@ -7,7 +7,7 @@ import {
   mergeChildren,
   renameFileNode,
 } from '@/features/files/lib/file-tree-api'
-import { openDocument } from '@/features/editor/documents/open-document'
+import { openDocument } from '@/features/editor/documents/open/open-document'
 import { workspaceRef } from '@/lib/api/document/documents'
 import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import type { AppFile } from '@/features/file-system/types/app-file'

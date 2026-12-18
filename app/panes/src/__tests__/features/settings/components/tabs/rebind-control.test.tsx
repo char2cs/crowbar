@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { Command } from '@/features/keymaps/types/command'
+import type { Command } from '@/features/keymaps/types/command/command'
 import { RebindControl } from '@/features/settings/components/tabs/rebind-control'
 
 const command: Command = {

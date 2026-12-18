@@ -1,6 +1,6 @@
 import { TAB_REOPEN_CLOSED } from '@/features/keymaps/registry'
-import type { KeymapPreset } from '@/features/keymaps/types/keymap-preset'
-import type { KeymapPresetId } from '@/features/keymaps/types/keymap-preset-id'
+import type { KeymapPreset } from '@/features/keymaps/types/preset/keymap-preset'
+import type { KeymapPresetId } from '@/features/keymaps/types/preset/keymap-preset-id'
 
 export const DEFAULT_PRESET_ID: KeymapPresetId = 'default'
 const COMPACT_PRESET_ID: KeymapPresetId = 'compact'

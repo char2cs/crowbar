@@ -5,7 +5,7 @@ import {
   captionToAlt,
   useResolvedImageSrc,
   type MarkdownImageNode,
-} from '@/features/editor/markdown/plate/markdown-image-node'
+} from '@/features/editor/markdown/plate/asset/markdown-image-node'
 import { cn } from '@/lib/styling/class-names'
 import { useAttachmentDraggable } from '@/features/agent/composer/plate/attachment-drag-handle'
 import { AttachmentControls } from '@/features/agent/composer/plate/attachment-controls'

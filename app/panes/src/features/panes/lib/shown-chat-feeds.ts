@@ -3,7 +3,7 @@ import { showingLayout } from '@/features/panes/lib/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getAllLeafIds } from '@/features/panes/lib/pane-layout'
 import { subscribeHostResolution } from '@/lib/host/host-resolve'
-import { feedHostOf } from '@/features/hosts/lib/host-resolve-cached'
+import { feedHostOf } from '@/features/hosts/lib/placement/host-resolve-cached'
 
 const held = new Map<string, () => void>()
 const holding = { started: null as Promise<void> | null }

@@ -1,5 +1,5 @@
-import type { DocumentRegistry } from '@/features/editor/documents/document-registry'
-import type { EditorManager } from '@/features/editor/lib/editor-manager'
+import type { DocumentRegistry } from '@/features/editor/documents/registry/document-registry'
+import type { EditorManager } from '@/features/editor/lib/pane/editor-manager'
 
 export interface EditorHost {
   readonly manager: EditorManager

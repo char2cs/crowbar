@@ -19,7 +19,7 @@ import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-p
 import {
   openDocumentFromDialog,
   openUntitledDocument,
-} from '@/features/editor/documents/open-document'
+} from '@/features/editor/documents/open/open-document'
 import { isTauri } from '@/lib/native/tauri-runtime'
 import {
   AGENT_NEW_CHAT,

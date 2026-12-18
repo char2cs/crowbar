@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { NewTabView } from '@/features/panes/components/new-tab-view'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import * as openDocumentModule from '@/features/editor/documents/open-document'
+import * as openDocumentModule from '@/features/editor/documents/open/open-document'
 import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 

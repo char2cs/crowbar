@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/features/editor/components/editor-surface', () => ({ surface: 'monaco' }))
-vi.mock('@/features/editor/markdown/plate/markdown-editor-pane', () => ({ surface: 'plate' }))
+vi.mock('@/features/editor/markdown/plate/view/markdown-editor-pane', () => ({ surface: 'plate' }))
 
 import {
   loadEditorSurface,

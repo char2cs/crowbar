@@ -12,11 +12,11 @@ const { client, report, documentText } = vi.hoisted(() => ({
   report: vi.fn(),
   documentText: vi.fn(),
 }))
-vi.mock('@/features/editor/lsp/lsp-client', () => ({
+vi.mock('@/features/editor/lsp/client/lsp-client', () => ({
   LspClient: { getInstance: () => client },
 }))
 vi.mock('@/lib/errors/report', () => ({ report }))
-vi.mock('@/features/editor/documents/document-text', () => ({ documentText }))
+vi.mock('@/features/editor/documents/model/document-text', () => ({ documentText }))
 
 import { LspStatusMenu } from '@/features/editor/components/toolbar/lsp-status-menu'
 

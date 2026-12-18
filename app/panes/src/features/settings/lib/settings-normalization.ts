@@ -1,5 +1,5 @@
 import { themeRegistry } from '@/extensions/themes/theme-registry'
-import { normalizeFileTreeDensity } from '@/features/file-explorer/lib/file-tree-density'
+import { normalizeFileTreeDensity } from '@/features/file-explorer/lib/row/file-tree-density'
 import { getDefaultSetting } from '@/features/settings/config/default-settings'
 import {
   DEFAULT_HEADING_FONT_FAMILY,
@@ -9,7 +9,7 @@ import {
 import { normalizeConfiguredFontFamily } from '@/features/settings/lib/font-family-resolution'
 import { normalizeMarkdownFontSize } from '@/features/settings/lib/markdown-font-size'
 import { normalizeUiFontSize } from '@/features/settings/lib/ui-font-size'
-import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/search-engines'
+import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/address/search-engines'
 import { SYSTEM } from '@/features/settings/lib/system-theme'
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import type { Settings } from '@/features/settings/types/settings'

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { EntryRow } from '@/features/console/components/entry-row'
-import type { ConsoleEntry } from '@/features/console/lib/console-entry'
+import type { ConsoleEntry } from '@/features/console/lib/dock/console-entry'
 
 const logEntry: ConsoleEntry = {
   id: 1,

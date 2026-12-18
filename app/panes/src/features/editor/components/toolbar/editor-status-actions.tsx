@@ -14,14 +14,14 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { setSyntaxHighlightingFilePath } from '@/features/editor/extensions/builtin/syntax-highlighting'
 import { isMarkdownPath } from '@/features/editor/markdown/plate/is-markdown-path'
-import { MarkdownViewToggle } from '@/features/editor/markdown/plate/markdown-view-toggle'
+import { MarkdownViewToggle } from '@/features/editor/markdown/plate/view/markdown-view-toggle'
 import type { Position } from '@/features/editor/types/position'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import {
   getAllLanguages,
   getLanguageDisplayName,
   getLanguageIdFromPath,
-} from '@/features/editor/lib/language-id'
+} from '@/features/editor/lib/grammar/language-id'
 import { useSettingsStore } from '@/features/settings/store'
 import type { Settings } from '@/features/settings/types/settings'
 import { Button } from '@/components/ui/button/button'

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/decoration/skeleton'
-import { MermaidDiagram } from '@/features/editor/markdown/plate/mermaid-diagram'
-import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid-render-state'
+import { MermaidDiagram } from '@/features/editor/markdown/plate/mermaid/mermaid-diagram'
+import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid/mermaid-render-state'
 import { DIAGRAM_FENCE, type DiagramFence } from '@/features/agent/transcript/plate/diagram-fence'
 import { DIAGRAM_TARGET, type DiagramTarget } from './diagram-target'
 

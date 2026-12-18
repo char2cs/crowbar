@@ -1,4 +1,4 @@
-import { scheduleIdleTask } from '@/features/editor/lib/idle-task'
+import { scheduleIdleTask } from '@/features/editor/lib/selection/idle-task'
 
 export function prefetchEditorChunks(): void {
   scheduleIdleTask(() => {

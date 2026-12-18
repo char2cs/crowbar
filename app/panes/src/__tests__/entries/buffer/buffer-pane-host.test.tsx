@@ -15,7 +15,7 @@ vi.mock('@/features/panes/components/pane-editor-view-content', () => ({
   PaneEditorViewContent: () => null,
 }))
 const { saveActiveBuffer } = vi.hoisted(() => ({ saveActiveBuffer: vi.fn() }))
-vi.mock('@/features/editor/lib/buffer-save', () => ({
+vi.mock('@/features/editor/lib/buffer/buffer-save', () => ({
   saveActiveBuffer,
   saveAllDirtyBuffers: vi.fn(),
   saveBuffer: vi.fn(),

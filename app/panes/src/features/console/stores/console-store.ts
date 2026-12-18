@@ -1,13 +1,13 @@
 import { create } from 'zustand'
-import type { ConsoleEntry } from '@/features/console/lib/console-entry'
-import type { NewEntry } from '@/features/console/lib/new-entry'
-import type { LogFrame } from '@/features/console/lib/log-frame'
-import type { LogRecord } from '@/features/console/lib/log-record'
-import type { LogStreamState } from '@/features/console/lib/log-stream-state'
-import { loadDockPrefs, nextDock, saveDockPrefs } from '@/features/console/lib/dock-prefs'
-import type { ConsoleDock } from '@/features/console/lib/console-dock'
-import { CONSOLE_MODE, type ConsoleMode } from '@/features/console/lib/console-mode'
-import { appendCapped } from '@/features/console/lib/ring'
+import type { ConsoleEntry } from '@/features/console/lib/dock/console-entry'
+import type { NewEntry } from '@/features/console/lib/stream/new-entry'
+import type { LogFrame } from '@/features/console/lib/record/log-frame'
+import type { LogRecord } from '@/features/console/lib/record/log-record'
+import type { LogStreamState } from '@/features/console/lib/stream/log-stream-state'
+import { loadDockPrefs, nextDock, saveDockPrefs } from '@/features/console/lib/dock/dock-prefs'
+import type { ConsoleDock } from '@/features/console/lib/dock/console-dock'
+import { CONSOLE_MODE, type ConsoleMode } from '@/features/console/lib/dock/console-mode'
+import { appendCapped } from '@/features/console/lib/stream/ring'
 
 const BUFFER_CAP = 5000
 

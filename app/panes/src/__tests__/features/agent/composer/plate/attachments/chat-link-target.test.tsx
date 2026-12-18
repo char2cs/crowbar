@@ -7,8 +7,8 @@ import {
   fileLinkFor,
   useChatWorkspace,
 } from '@/features/agent/composer/plate/attachments/chat-link-target'
-import { MarkdownAssetContext } from '@/features/editor/markdown/plate/markdown-asset'
-import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
+import { MarkdownAssetContext } from '@/features/editor/markdown/plate/asset/markdown-asset'
+import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/asset/markdown-asset-info'
 import { openChatFileLink } from '@/features/agent/composer/plate/attachments/chat-file-link'
 
 vi.mock('@/features/agent/composer/plate/attachments/chat-file-link', async (original) => ({

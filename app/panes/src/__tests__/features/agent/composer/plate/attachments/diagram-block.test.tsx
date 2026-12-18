@@ -1,10 +1,10 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid-render-state'
+import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid/mermaid-render-state'
 import { DiagramBlock } from '@/features/agent/composer/plate/attachments/diagram-block'
 
 let report: ((state: MermaidRenderState) => void) | undefined
-vi.mock('@/features/editor/markdown/plate/mermaid-diagram', () => ({
+vi.mock('@/features/editor/markdown/plate/mermaid/mermaid-diagram', () => ({
   MermaidDiagram: ({ onStateChange }: { onStateChange: (s: MermaidRenderState) => void }) => {
     report = onStateChange
     return <svg data-testid="mermaid-svg" />

@@ -1,6 +1,6 @@
 import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
+import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
 import { HostStream } from '@/core/stream/host-stream'
 import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
 import type { ScopeWatch } from '@/core/stream/scope/scope-watch'

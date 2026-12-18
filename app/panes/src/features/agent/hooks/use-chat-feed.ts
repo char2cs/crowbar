@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { attachFeed } from '@/features/agent/stores/chat-feed'
-import { useFeedHost } from '@/features/hosts/lib/host-resolve-cached'
+import { useFeedHost } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { liveKey } from '@/features/agent/stores/lib/transcript-items'
 import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'

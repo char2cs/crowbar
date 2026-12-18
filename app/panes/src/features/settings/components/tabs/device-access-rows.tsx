@@ -2,7 +2,7 @@ import { Input } from '@/components/ui/input/input'
 import { Switch } from '@/components/ui/toggle/switch'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/settings-control-widths'
-import type { DeviceAccess } from '@/features/hosts/types/device-access'
+import type { DeviceAccess } from '@/features/hosts/types/device/device-access'
 
 interface DeviceAccessRowsProps {
   access: DeviceAccess
