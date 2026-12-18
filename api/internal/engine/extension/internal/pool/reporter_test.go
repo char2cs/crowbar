@@ -7,9 +7,8 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/stretchr/testify/require"
 )
 
 var _ pool.Reporter = (*pool.SlogReporter)(nil)

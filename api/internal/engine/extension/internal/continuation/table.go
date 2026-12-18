@@ -67,3 +67,24 @@ func (w *wait) openOn(
 	mine := w.owner == owner && w.topic == topic
 	return open && mine
 }
+
+func (t *Table) Disable(
+	owner domain.ExtensionID,
+	name string,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, w := range t.waits {
+		if w.owner == owner {
+			t.settleLocked(w, outcome{err: Off{Extension: name}})
+		}
+	}
+}
+
+func (t *Table) Shutdown() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, w := range t.waits {
+		t.settleLocked(w, outcome{err: model.Unavailable{Reason: "engine restarted, retry the call"}})
+	}
+}
