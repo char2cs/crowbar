@@ -1,11 +1,12 @@
 mod activity;
 mod board_fit;
 mod board_run;
-mod dot;
-mod dot_field;
-mod lit;
-mod tone;
-mod wave;
+mod field;
+use field::dot;
+use field::dot_field;
+use field::lit;
+use field::tone;
+use field::wave;
 
 use std::cmp::Ordering;
 

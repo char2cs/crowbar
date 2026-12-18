@@ -1,8 +1,7 @@
-pub(crate) mod auto_scroll;
+mod gesture;
+pub(crate) use gesture::auto_scroll;
+pub(crate) use gesture::drag_state;
 pub(crate) mod button_event;
-mod drag;
-pub(crate) mod drag_state;
-mod release;
 mod report;
 mod wheel;
 

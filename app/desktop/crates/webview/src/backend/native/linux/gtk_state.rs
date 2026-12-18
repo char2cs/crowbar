@@ -1,21 +1,19 @@
 #[cfg(target_os = "linux")]
 mod adapters;
-mod extension_page;
+mod page;
+use page::extension_page;
+#[cfg(target_os = "linux")]
+use page::page_focus;
 #[cfg(target_os = "linux")]
 mod file_chooser;
+mod view;
 #[cfg(target_os = "linux")]
-mod live_view;
+use view::live_view;
 #[cfg(target_os = "linux")]
-mod page_focus;
-#[cfg(target_os = "linux")]
-mod page_script;
-#[cfg(target_os = "linux")]
-mod placed;
+use view::placed;
+use view::view_ops;
 #[cfg(target_os = "linux")]
 mod remembered_place;
-#[cfg(target_os = "linux")]
-mod view_cutout;
-mod view_ops;
 
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -272,7 +270,7 @@ mod tests {
     use platform::MotionPreference;
 
     use super::*;
-    use crate::backend::native::linux::desktop_settings::follow_animations;
+    use crate::backend::native::linux::surface::desktop_settings::follow_animations;
     use crate::scheme::ProtocolRequest;
     use crate::scheme::ProtocolResponse;
     use crate::scheme::{ProtocolHandler, ProtocolResponder};

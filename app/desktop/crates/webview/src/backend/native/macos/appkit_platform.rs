@@ -7,7 +7,7 @@ use objc2_foundation::MainThreadMarker;
 
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::host_config::HostConfig;
-use crate::backend::native::macos::page::{Page, frame_of, inside};
+use crate::backend::native::macos::surface::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::to_rect;
 use crate::backend::platform::Platform;
 use crate::backend::view::page_control::PageControl;

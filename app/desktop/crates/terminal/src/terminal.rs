@@ -1,13 +1,12 @@
-mod config;
-mod event;
-mod event_sink;
-mod grid_size;
-mod modes;
-mod scrolling;
-mod searching;
-mod selecting;
+mod setup;
+use setup::config;
+use setup::grid_size;
+mod signal;
+use signal::event;
+use signal::event_sink;
+use signal::title;
+mod interaction;
 pub(crate) mod snapshot_builder;
-mod title;
 mod wire;
 
 pub use config::Config;

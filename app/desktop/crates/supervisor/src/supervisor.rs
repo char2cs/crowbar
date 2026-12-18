@@ -1,12 +1,14 @@
-mod daemon_event;
+mod event;
+use event::daemon_event;
+use event::supervisor_event;
+mod lifecycle;
 pub(crate) mod monitoring;
-mod readiness;
-mod recovery;
-mod served_now;
-mod spawn;
+use lifecycle::readiness;
+use lifecycle::recovery;
+use lifecycle::served_now;
+use lifecycle::spawn;
 mod supervise;
 pub(crate) mod supervision;
-mod supervisor_event;
 
 pub use daemon_event::DaemonEvent;
 

@@ -1,13 +1,15 @@
-mod alert;
+mod dialog;
+use dialog::alert;
+use dialog::chooser;
+use dialog::menu;
 mod backend;
-mod chooser;
 mod error;
-mod host;
-mod menu;
-mod scheme;
+mod page;
+use page::host;
+use page::scheme;
+use page::view;
 #[cfg(test)]
 mod test_support;
-mod view;
 
 pub use alert::{AlertButton, AlertRequest, AlertRole};
 pub use backend::{

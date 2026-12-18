@@ -1,11 +1,13 @@
 pub(crate) mod adapters;
-pub(crate) mod failure_tracker;
-mod guard;
+mod failure;
+pub(crate) use failure::failure_tracker;
+use failure::watchdog_event;
+use failure::wedge;
+mod watch;
+use watch::guard;
+use watch::watch_context;
+use watch::watch_state;
 pub(crate) mod process_cpu;
-mod watch_context;
-mod watch_state;
-mod watchdog_event;
-mod wedge;
 
 pub(crate) use guard::Guard;
 pub(crate) use watch_context::WatchContext;

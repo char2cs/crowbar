@@ -1,8 +1,10 @@
-mod config;
-mod error;
+mod boot;
+use boot::config;
+use boot::leftover;
+mod fault;
+use fault::error;
+use fault::journal_sink;
 mod health;
-mod journal_sink;
-mod leftover;
 mod supervisor;
 #[cfg(test)]
 mod test_support;

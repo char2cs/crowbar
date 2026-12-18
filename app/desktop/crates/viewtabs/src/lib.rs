@@ -1,7 +1,8 @@
-mod event;
+mod model;
+use model::event;
+use model::span;
+use model::strip_metrics;
 mod gesture;
-mod span;
-mod strip_metrics;
 mod tab;
 mod tab_bar;
 mod test_support;

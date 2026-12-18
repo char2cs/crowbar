@@ -1,8 +1,9 @@
+mod content;
 mod error;
-mod find;
-mod hyperlink;
+use content::find;
+use content::hyperlink;
+use content::snapshot;
 mod input;
-mod snapshot;
 mod terminal;
 #[cfg(test)]
 mod test_support;

@@ -1,24 +1,16 @@
 #[cfg(target_os = "linux")]
-mod alert_asking;
+mod dialog;
 #[cfg(target_os = "linux")]
-mod bounded_wait;
+mod failure;
+use failure::bounded_wait;
+use failure::failed_create;
 mod capture;
-#[cfg(target_os = "linux")]
-mod desktop_settings;
-#[cfg(target_os = "linux")]
-mod failed_create;
-#[cfg(target_os = "linux")]
-mod file_choosing;
 #[cfg(target_os = "linux")]
 mod gtk_platform;
 #[cfg(target_os = "linux")]
 mod gtk_state;
 #[cfg(target_os = "linux")]
-mod menu_popping;
-#[cfg(target_os = "linux")]
-mod page;
-#[cfg(target_os = "linux")]
-mod views;
+mod surface;
 
 #[cfg(target_os = "linux")]
 pub(crate) use gtk_platform::GtkPlatform;

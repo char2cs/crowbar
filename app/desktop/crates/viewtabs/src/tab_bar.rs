@@ -1,14 +1,10 @@
-mod built_slots;
-mod easing;
-mod edge_merge;
-mod held;
-mod incoming;
+mod slots;
+use slots::sidebar_state;
+use slots::standing;
+mod motion;
+use motion::easing;
 mod pointer;
-mod preview;
 mod render;
-mod sidebar_state;
-mod slot;
-mod standing;
 mod strip_geometry;
 
 pub use sidebar_state::SidebarState;

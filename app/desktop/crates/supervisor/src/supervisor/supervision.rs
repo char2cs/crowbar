@@ -1,13 +1,15 @@
 pub(crate) mod adapters;
-pub(crate) mod bus;
-mod clock;
-mod command;
+mod exchange;
+pub(crate) use exchange::bus;
+use exchange::command;
+use exchange::reply;
+use exchange::verdict;
+mod state;
+use state::clock;
+use state::phase;
+pub(crate) use state::restart_budget;
+use state::startup;
 pub(crate) mod log;
-mod phase;
-mod reply;
-pub(crate) mod restart_budget;
-mod startup;
-mod verdict;
 
 pub(crate) use bus::Bus;
 pub(crate) use clock::Clock;

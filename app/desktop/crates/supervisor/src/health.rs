@@ -1,10 +1,12 @@
-mod announced;
-mod attempt;
+mod progress;
+use progress::announced;
+use progress::health_event;
+use progress::migration_progress;
+mod halt;
+use halt::attempt;
+pub(crate) use halt::halt_detail;
+use halt::halted_step;
 pub(crate) mod client;
-pub(crate) mod halt_detail;
-mod halted_step;
-mod health_event;
-mod migration_progress;
 mod probe;
 #[cfg(test)]
 mod test_support;

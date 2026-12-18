@@ -1,12 +1,14 @@
-mod controls;
-mod dot_field;
-mod look;
-mod opacity_wave;
+mod knob;
+use knob::controls;
+use knob::opacity_wave;
+use knob::texture_knob;
+mod palette;
+use palette::dot_field;
+use palette::look;
+use palette::swatches;
 mod picker_event;
-mod swatches;
 #[cfg(test)]
 mod test_support;
-mod texture_knob;
 mod theme_picker;
 
 pub use picker_event::PickerEvent;

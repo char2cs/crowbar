@@ -1,14 +1,16 @@
-mod dropped_paths;
+mod clipboard;
+use clipboard::dropped_paths;
+use clipboard::paste;
+use clipboard::paste_mode;
 mod geometry;
 mod keyboard;
 mod modifiers;
-mod paste;
-mod paste_mode;
 mod pointer;
-mod screen_buffer;
-mod scroll_accumulator;
-mod scrollbar_thumb;
-mod wheel_route;
+mod scroll;
+use scroll::screen_buffer;
+use scroll::scroll_accumulator;
+use scroll::scrollbar_thumb;
+use scroll::wheel_route;
 
 pub use dropped_paths::format_dropped_paths;
 pub use geometry::{CellHit, CellMetrics, CellSide, DragEdge, ViewPoint, cells_f32, floor_cells};

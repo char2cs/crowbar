@@ -1,12 +1,14 @@
-mod drag_session;
-mod held_gap;
-mod incoming_drop;
-mod new_tab;
-mod press;
-mod settle;
-mod stance;
-mod strip_drag;
-mod tab_drop;
+mod drag;
+use drag::drag_session;
+use drag::press;
+use drag::settle;
+use drag::stance;
+use drag::strip_drag;
+mod landing;
+use landing::held_gap;
+use landing::incoming_drop;
+use landing::new_tab;
+use landing::tab_drop;
 
 pub(crate) use drag_session::DragSession;
 pub(crate) use held_gap::HeldGap;

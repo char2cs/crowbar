@@ -1,14 +1,16 @@
-mod cell_size;
-pub(crate) mod colors;
+mod layout;
+use layout::cell_size;
+use layout::frame;
+pub(crate) use layout::request;
+pub(crate) use layout::view_layout;
+mod style;
+pub(crate) use style::colors;
+use style::highlights;
+use style::layers;
 pub(crate) mod cursor;
-mod frame;
-mod highlights;
-mod layers;
-pub(crate) mod request;
 mod scrollbar;
 pub(crate) mod shaping;
 mod text;
-pub(crate) mod view_layout;
 
 pub(crate) use cursor::{BLINK_INTERVAL, FocusState, Look, PreeditSite, cursor_bounds};
 

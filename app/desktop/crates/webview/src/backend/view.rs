@@ -1,8 +1,10 @@
-pub(super) mod browsing_data;
-pub(super) mod page_control;
-pub(super) mod view_capture;
-pub(super) mod view_cutout;
-pub(super) mod view_focus;
-pub(super) mod view_layout;
+mod control;
+pub(super) use control::browsing_data;
+pub(super) use control::page_control;
+pub(super) use control::view_capture;
+mod placement;
+pub(super) use placement::view_cutout;
+pub(super) use placement::view_focus;
+pub(super) use placement::view_layout;
 pub(super) mod view_lifecycle;
 pub(super) mod view_probe;

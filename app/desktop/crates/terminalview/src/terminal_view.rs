@@ -2,10 +2,7 @@ mod api;
 mod event;
 mod input;
 mod paint;
-mod scroll_facts;
-mod search;
-mod session;
-mod theming;
+mod state;
 
 pub use event::Event;
 

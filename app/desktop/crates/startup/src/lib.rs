@@ -1,13 +1,15 @@
-mod actions;
-mod command;
-mod content;
+mod model;
+use model::actions;
+use model::command;
+use model::content;
+use model::report;
 mod flip_board;
-mod halt_panel;
-mod report;
-mod stage;
-mod starting;
+mod panel;
+use panel::halt_panel;
+use panel::stage;
+use panel::starting;
+use panel::upgrade_panel;
 mod test_support;
-mod upgrade_panel;
 mod view;
 
 pub use actions::Actions;

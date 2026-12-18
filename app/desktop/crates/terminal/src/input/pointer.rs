@@ -1,10 +1,11 @@
 mod click_tracker;
-mod mouse_action;
-mod mouse_button;
+mod mouse;
+use mouse::mouse_action;
+use mouse::mouse_button;
+use mouse::mouse_encoding;
+use mouse::mouse_event;
+use mouse::mouse_tracking;
 mod mouse_encoder;
-mod mouse_encoding;
-mod mouse_event;
-mod mouse_tracking;
 mod selection_kind;
 
 pub use click_tracker::ClickTracker;
