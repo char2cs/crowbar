@@ -1,4 +1,4 @@
-package search
+package walk
 
 import (
 	"io/fs"
@@ -8,6 +8,13 @@ import (
 type exclusion struct {
 	names []string
 	next  Skipper
+}
+
+func Exclude(
+	names []string,
+	next Skipper,
+) Skipper {
+	return exclusion{names: names, next: next}
 }
 
 func (e exclusion) Skip(

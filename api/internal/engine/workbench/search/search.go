@@ -33,7 +33,7 @@ func (e *Engine) Search(
 	ctx context.Context,
 	root string,
 	req Request,
-	skipper Skipper,
+	skipper walk.Skipper,
 ) (
 	resp Response,
 	err error,
@@ -47,7 +47,7 @@ func (e *Engine) Search(
 		return Response{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
 
-	paths, err := walk.Walk(ctx, root, exclusion{names: e.exclude, next: skipper}, req.Include, req.Exclude)
+	paths, err := walk.Walk(ctx, root, walk.Exclude(e.exclude, skipper), req.Include, req.Exclude)
 	if errors.Is(err, walk.ErrBadGlob) {
 		return Response{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
@@ -62,7 +62,7 @@ func (e *Engine) Replace(
 	ctx context.Context,
 	root string,
 	req ReplaceRequest,
-	skipper Skipper,
+	skipper walk.Skipper,
 ) error {
 	re, err := match.BuildPattern(req.Query, match.PatternOptions{
 		CaseSensitive: req.CaseSensitive,
@@ -194,7 +194,7 @@ func (e *Engine) replaceTargets(
 	ctx context.Context,
 	root string,
 	req ReplaceRequest,
-	skipper Skipper,
+	skipper walk.Skipper,
 ) (
 	targets []string,
 	err error,
@@ -203,7 +203,7 @@ func (e *Engine) replaceTargets(
 		return fileTarget(root, strings.TrimPrefix(req.Scope, fileScopePrefix))
 	}
 
-	paths, err := walk.Walk(ctx, root, exclusion{names: e.exclude, next: skipper}, nil, nil)
+	paths, err := walk.Walk(ctx, root, walk.Exclude(e.exclude, skipper), nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("search: walk: %w", err)
 	}

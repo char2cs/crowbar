@@ -452,3 +452,14 @@ func TestReplace_Errors(
 		t.Run(tt.name, tt.run)
 	}
 }
+
+func TestEngine_Replace_SkipsExcludedNames(t *testing.T) {
+	root := buildRepo(t, map[string]string{"a.txt": "old\n", ".git/b.txt": "old\n"})
+
+	err := search.New([]string{".git"}, limit).Replace(context.Background(), root, search.ReplaceRequest{Query: "old", Replacement: "new"}, nameSkipper{})
+
+	require.NoError(t, err)
+	resp, err := search.New(nil, limit).Search(context.Background(), root, search.Request{Query: "new"}, nameSkipper{})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a.txt"}, paths(resp.Results))
+}
