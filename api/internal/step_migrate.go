@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+	"github.com/char2cs/crowbar/api/internal/app/repository/space/importer"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -58,7 +58,7 @@ func importArgs(
 	args migration.ImplArgs,
 	err error,
 ) {
-	spaces, err := repospace.NewImporter(in.adapters.Store(adapter.Space))
+	spaces, err := importer.New(in.adapters.Store(adapter.Space))
 	if err != nil {
 		return args, err
 	}

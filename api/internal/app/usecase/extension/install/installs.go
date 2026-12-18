@@ -3,8 +3,12 @@ package install
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+
 	"github.com/char2cs/crowbar/api/internal/app/model"
 )
+
+var ErrPathNotAbsolute = problem.New(problem.InvalidArgument, "extension package path must be absolute")
 
 type Installs interface {
 	List(

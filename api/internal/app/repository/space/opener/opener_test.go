@@ -1,4 +1,4 @@
-package space_test
+package opener_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	repo "github.com/char2cs/crowbar/api/internal/app/repository/space"
+	opener "github.com/char2cs/crowbar/api/internal/app/repository/space/opener"
 )
 
 func TestOpener_OpenListsSpaceIDs(t *testing.T) {
@@ -23,9 +24,9 @@ func TestOpener_OpenListsSpaceIDs(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
-			opener := openerWith(t, tc.created)
+			found := openerWith(t, tc.created)
 
-			ids, err := opener.Open(ctx)
+			ids, err := found.Open(ctx)
 
 			require.NoError(t, err)
 			assert.ElementsMatch(t, tc.created, ids)
@@ -36,18 +37,18 @@ func TestOpener_OpenListsSpaceIDs(t *testing.T) {
 func openerWith(
 	t *testing.T,
 	ids []string,
-) *repo.Opener {
+) opener.Opener {
 	t.Helper()
 	ctx := context.Background()
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "space.db"))
 	require.NoError(t, err)
 	_, creator, _, _, _, err := repo.New(db)
 	require.NoError(t, err)
-	opener, err := repo.NewOpener(db)
+	found, err := opener.New(db)
 	require.NoError(t, err)
 	for _, id := range ids {
 		_, err := creator.Create(ctx, id, id, "/"+id)
 		require.NoError(t, err)
 	}
-	return opener
+	return found
 }

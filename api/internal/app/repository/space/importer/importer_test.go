@@ -1,4 +1,4 @@
-package space_test
+package importer_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	repo "github.com/char2cs/crowbar/api/internal/app/repository/space"
+	importer "github.com/char2cs/crowbar/api/internal/app/repository/space/importer"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
@@ -42,7 +43,7 @@ func (c importCase) check(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, sqlDB.Close())
 	})
-	importer, err := repo.NewImporter(db)
+	importer, err := importer.New(db)
 	require.NoError(t, err)
 	reader, _, _, _, _, err := repo.New(db)
 	require.NoError(t, err)
@@ -56,4 +57,13 @@ func (c importCase) check(t *testing.T) {
 	listed, err := reader.List(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, c.want, listed)
+}
+
+func codeOf(
+	err error,
+) problem.Code {
+	if err == nil {
+		return ""
+	}
+	return problem.CodeOf(err)
 }

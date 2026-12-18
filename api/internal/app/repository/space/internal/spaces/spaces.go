@@ -1,4 +1,4 @@
-package space
+package spaces
 
 import (
 	"context"
@@ -10,12 +10,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-type spaces struct {
+type Spaces struct {
 	store    *store.Store
 	commands *command.Executor[store.Tx]
 }
 
-func (r spaces) List(
+func New(
+	rows *store.Store,
+	commands *command.Executor[store.Tx],
+) Spaces {
+	return Spaces{store: rows, commands: commands}
+}
+
+func (r Spaces) List(
 	ctx context.Context,
 ) (
 	[]space.Space,
@@ -28,7 +35,7 @@ func (r spaces) List(
 	return listed, nil
 }
 
-func (r spaces) Get(
+func (r Spaces) Get(
 	ctx context.Context,
 	id string,
 ) (
@@ -45,7 +52,7 @@ func (r spaces) Get(
 	return found, nil
 }
 
-func (r spaces) Create(
+func (r Spaces) Create(
 	ctx context.Context,
 	id string,
 	name string,
@@ -57,7 +64,7 @@ func (r spaces) Create(
 	return r.commands.Create(ctx, id, name, root)
 }
 
-func (r spaces) Rename(
+func (r Spaces) Rename(
 	ctx context.Context,
 	id string,
 	name string,
@@ -68,7 +75,7 @@ func (r spaces) Rename(
 	return r.commands.Rename(ctx, id, name)
 }
 
-func (r spaces) Reorder(
+func (r Spaces) Reorder(
 	ctx context.Context,
 	id string,
 	order int,
@@ -79,7 +86,7 @@ func (r spaces) Reorder(
 	return r.commands.Reorder(ctx, id, order)
 }
 
-func (r spaces) SetImage(
+func (r Spaces) SetImage(
 	ctx context.Context,
 	id string,
 ) (
@@ -89,7 +96,7 @@ func (r spaces) SetImage(
 	return r.commands.SetImage(ctx, id)
 }
 
-func (r spaces) SetEmoji(
+func (r Spaces) SetEmoji(
 	ctx context.Context,
 	id string,
 	emoji string,
@@ -100,7 +107,7 @@ func (r spaces) SetEmoji(
 	return r.commands.SetEmoji(ctx, id, emoji)
 }
 
-func (r spaces) ClearIcon(
+func (r Spaces) ClearIcon(
 	ctx context.Context,
 	id string,
 ) (
@@ -110,7 +117,7 @@ func (r spaces) ClearIcon(
 	return r.commands.ClearIcon(ctx, id)
 }
 
-func (r spaces) Delete(
+func (r Spaces) Delete(
 	ctx context.Context,
 	id string,
 ) error {

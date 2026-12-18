@@ -5,14 +5,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+	"github.com/char2cs/crowbar/api/internal/app/repository/space/importer"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
 type migrateSpaces struct {
-	spaces  *repospace.Importer
+	spaces  importer.Importer
 	folders *folder.Importer
 }
 
