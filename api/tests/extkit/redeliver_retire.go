@@ -18,15 +18,6 @@ const (
 	operationSucceeded = "succeeded"
 )
 
-type operationState struct {
-	ID    string `json:"id"`
-	State string `json:"state"`
-}
-
-func (o operationState) open() bool {
-	return o.State == operationAccepted || o.State == operationRunning
-}
-
 func (s *HarnessSession) retireSpaces(
 	ctx context.Context,
 	keep []string,

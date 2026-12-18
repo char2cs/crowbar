@@ -46,21 +46,16 @@ func RunBootMigration(
 	return fmt.Errorf("kill write %q: %w", PointBootMigration, ErrUnbounded)
 }
 
-type bootOutcome struct {
-	commits int
-	totals  Totals
-	end     bootEnd
-	err     error
-}
-
 func bootBatch(
 	ctx context.Context,
 	config Config,
 	dir string,
 	first int,
 	size int,
-) []bootOutcome {
-	outcomes := make([]bootOutcome, size)
+) (
+	outcomes []bootOutcome,
+) {
+	outcomes = make([]bootOutcome, size)
 	var group sync.WaitGroup
 	for i := range outcomes {
 		commits := first + i

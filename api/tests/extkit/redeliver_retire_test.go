@@ -45,16 +45,25 @@ func TestRedeliverRetiresTheSpacesItOpened(t *testing.T) {
 			subject.Events = []string{"space.opened"}
 			window, cancel := context.WithTimeout(ctx, tt.window)
 			defer cancel()
-			err := session.Redeliver(window, subject)
-			switch {
-			case tt.wantErr != nil:
-				require.ErrorIs(t, err, tt.wantErr)
-			case tt.wantMessage != "":
-				require.ErrorContains(t, err, tt.wantMessage)
-			default:
-				require.NoError(t, err)
-			}
+			requireRedeliverOutcome(t, session.Redeliver(window, subject), tt.wantErr, tt.wantMessage)
 			require.Equal(t, tt.wantSpaces, len(readWorld(t, session).Spaces) > 0)
 		})
+	}
+}
+
+func requireRedeliverOutcome(
+	t *testing.T,
+	err error,
+	wantErr error,
+	wantMessage string,
+) {
+	t.Helper()
+	switch {
+	case wantErr != nil:
+		require.ErrorIs(t, err, wantErr)
+	case wantMessage != "":
+		require.ErrorContains(t, err, wantMessage)
+	default:
+		require.NoError(t, err)
 	}
 }
