@@ -1,8 +1,8 @@
-package fakedaemon
+package wire
 
 import "net/http"
 
-type fakeHandler func(
+type Handler func(
 	http.ResponseWriter,
 	*http.Request,
 ) error

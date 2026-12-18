@@ -1,4 +1,4 @@
-package fakedaemon
+package wire
 
 import (
 	"encoding/json"
@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-func reply(
+func Reply(
 	w http.ResponseWriter,
 	data any,
 ) error {
@@ -16,13 +16,13 @@ func reply(
 	return nil
 }
 
-func ack(
+func Ack(
 	w http.ResponseWriter,
 ) error {
-	return reply(w, map[string]bool{"ok": true})
+	return Reply(w, map[string]bool{"ok": true})
 }
 
-func decode[T any](
+func Decode[T any](
 	r *http.Request,
 ) (
 	body T,

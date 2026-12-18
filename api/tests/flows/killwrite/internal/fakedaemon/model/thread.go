@@ -1,6 +1,6 @@
-package fakedaemon
+package model
 
-type fakeThread struct {
+type Thread struct {
 	Thread string `json:"thread"`
 	Folder string `json:"folderId"`
 }

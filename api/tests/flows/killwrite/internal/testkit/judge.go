@@ -3,10 +3,11 @@ package testkit
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/tests/extkit"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
-	"github.com/stretchr/testify/require"
 )
 
 func Judge(

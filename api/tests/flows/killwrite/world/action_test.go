@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/session"
@@ -13,5 +13,5 @@ import (
 
 func TestAct_ReportsARefusedAction(t *testing.T) {
 	t.Parallel()
-	require.ErrorIs(t, testkit.RunPoint(t, point.NewOwnedThread, fakedaemon.FlagRefuse), session.ErrStatus)
+	require.ErrorIs(t, testkit.RunPoint(t, point.NewOwnedThread, flags.Refuse), session.ErrStatus)
 }

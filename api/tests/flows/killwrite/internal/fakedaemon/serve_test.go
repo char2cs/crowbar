@@ -6,10 +6,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/flags"
 )
 
 func TestServeRejectsAnUnknownBehaviourFlag(t *testing.T) {
-	err := fakedaemon.Serve(fakedaemon.ScriptName + fakedaemon.ScriptSplit + "nonsense")
+	err := fakedaemon.Serve(flags.ScriptName + flags.ScriptSplit + "nonsense")
 
 	require.ErrorContains(t, err, "unknown behaviour flag")
 }

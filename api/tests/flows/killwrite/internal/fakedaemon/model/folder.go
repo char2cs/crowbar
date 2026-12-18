@@ -1,6 +1,6 @@
-package fakedaemon
+package model
 
-type fakeFolder struct {
+type Folder struct {
 	ID       string `json:"id"`
 	Owner    string `json:"owner"`
 	OwnerKey string `json:"ownerKey"`
@@ -10,9 +10,9 @@ type fakeFolder struct {
 	} `json:"state"`
 }
 
-func extensionFolder(
+func ExtensionFolder(
 	extension string,
 	space string,
-) fakeFolder {
-	return fakeFolder{ID: extension + "-" + space, Owner: extension, OwnerKey: space}
+) Folder {
+	return Folder{ID: extension + "-" + space, Owner: extension, OwnerKey: space}
 }

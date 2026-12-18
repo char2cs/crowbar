@@ -4,8 +4,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
 )
 
 func TestSocketDir(t *testing.T) {

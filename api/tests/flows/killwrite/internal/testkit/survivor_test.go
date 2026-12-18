@@ -3,8 +3,9 @@ package testkit_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
 )
 
 func TestSurvivor(t *testing.T) {
