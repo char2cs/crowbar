@@ -11,19 +11,25 @@ import (
 )
 
 type ConstraintRig struct {
-	Store   *MemoryConstraints
-	Folders *MemoryFolders
-	Cover   *FakeCover
-	Imports *constrainthost.Constraints
+	Store   *memoryConstraints
+	Folders *memoryFolders
+	Cover   *fakeCover
+	Imports constrainthost.Constraints
 }
 
-type FakeCover struct {
+func NewCover(
+	paths map[string]bool,
+) *fakeCover {
+	return &fakeCover{Paths: paths}
+}
+
+type fakeCover struct {
 	Paths   map[string]bool
 	Failure error
 	Asked   []string
 }
 
-func (f *FakeCover) Covers(
+func (f *fakeCover) Covers(
 	_ context.Context,
 	_ domain.ExtensionID,
 	_ string,
@@ -36,11 +42,11 @@ func (f *FakeCover) Covers(
 	return f.Paths[path], f.Failure
 }
 
-type MemoryConstraints struct {
+type memoryConstraints struct {
 	Rules map[string][]ruleset.Rule
 }
 
-func (m *MemoryConstraints) Set(
+func (m *memoryConstraints) Set(
 	_ context.Context,
 	extension string,
 	folder string,
@@ -50,7 +56,7 @@ func (m *MemoryConstraints) Set(
 	return nil
 }
 
-func (m *MemoryConstraints) Clear(
+func (m *memoryConstraints) Clear(
 	_ context.Context,
 	extension string,
 	folder string,
@@ -59,13 +65,19 @@ func (m *MemoryConstraints) Clear(
 	return nil
 }
 
-type MemoryFolders struct {
+func NewFolders(
+	owned []folder.Folder,
+) *memoryFolders {
+	return &memoryFolders{Owned: owned}
+}
+
+type memoryFolders struct {
 	Owned   []folder.Folder
 	Failure error
 	Asked   []string
 }
 
-func (m *MemoryFolders) List(
+func (m *memoryFolders) List(
 	_ context.Context,
 	extension domain.ExtensionID,
 	spaceID string,
@@ -81,12 +93,12 @@ func NewConstraintRig() (
 	rig *ConstraintRig,
 ) {
 	rig = &ConstraintRig{
-		Store: &MemoryConstraints{Rules: map[string][]ruleset.Rule{}},
-		Folders: &MemoryFolders{Owned: []folder.Folder{
+		Store: &memoryConstraints{Rules: map[string][]ruleset.Rule{}},
+		Folders: NewFolders([]folder.Folder{
 			{ID: "wt-1", Path: "/home/u/.crowbar/spaces/s/git/feat"},
 			{ID: "repo-1"},
-		}},
-		Cover: &FakeCover{Paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
+		}),
+		Cover: NewCover(map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}),
 	}
 	rig.Imports = constrainthost.New(storagetest.Owner, constrainthost.Ports{Store: rig.Store, Folders: rig.Folders, Cover: rig.Cover})
 	return rig

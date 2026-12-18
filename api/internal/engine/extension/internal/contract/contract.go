@@ -11,8 +11,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-type Contract struct {
-	*scope.Builder
+type Contract interface {
+	scope.Builder
+	KeyedWrites(
+		call domain.IdempotencyKey,
+	) keyed.Writes
+	CallState(
+		built model.Context,
+	) callstate.State
+	PrepareState(
+		built model.Context,
+	) callstate.State
+	Exports(
+		instance runtime.Instance,
+	) export.Exports
+	Migrator(
+		pool migrator.Pool,
+		storage migrator.Storage,
+		swap migrator.Swap,
+	) migrator.Migrator
+	Imports(
+		owner domain.ExtensionID,
+		ports ImportPorts,
+	) (
+		host runtime.Host,
+	)
+}
+type contract struct {
+	scope.Builder
 	clock  scope.Clock
 	ledger keyed.Ledger
 }
@@ -20,38 +46,38 @@ type Contract struct {
 func New(
 	clock scope.Clock,
 	ledger keyed.Ledger,
-) *Contract {
-	return &Contract{Builder: scope.New(clock), clock: clock, ledger: ledger}
+) Contract {
+	return &contract{Builder: scope.New(clock), clock: clock, ledger: ledger}
 }
 
-func (c *Contract) KeyedWrites(
+func (c *contract) KeyedWrites(
 	call domain.IdempotencyKey,
-) *keyed.Writes {
+) keyed.Writes {
 	return keyed.NewWrites(c.ledger, call)
 }
 
-func (c *Contract) CallState(
+func (c *contract) CallState(
 	built model.Context,
-) *callstate.State {
+) callstate.State {
 	return callstate.New(c.KeyedWrites(built.IdempotencyKey), built.Operation)
 }
 
-func (c *Contract) PrepareState(
+func (c *contract) PrepareState(
 	built model.Context,
-) *callstate.State {
+) callstate.State {
 	return callstate.NewPrepared(c.KeyedWrites(built.IdempotencyKey), built.Operation)
 }
 
-func (c *Contract) Exports(
+func (c *contract) Exports(
 	instance runtime.Instance,
-) *export.Exports {
+) export.Exports {
 	return export.New(instance, c, c.clock)
 }
 
-func (c *Contract) Migrator(
+func (c *contract) Migrator(
 	pool migrator.Pool,
 	storage migrator.Storage,
 	swap migrator.Swap,
-) *migrator.Migrator {
+) migrator.Migrator {
 	return migrator.New(c, pool, storage, swap)
 }

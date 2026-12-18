@@ -46,7 +46,7 @@ func (f *FakeInstance) Close(context.Context) error { return nil }
 
 func NewExports(
 	instance *FakeInstance,
-) *export.Exports {
+) export.Exports {
 	return scopetest.NewContract().Exports(instance)
 }
 

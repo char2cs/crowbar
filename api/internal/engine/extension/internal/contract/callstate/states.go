@@ -8,18 +8,58 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type States struct {
-	unkeyed *keyed.Writes
+type States interface {
+	Writes(
+		ctx context.Context,
+	) (
+		writes keyed.Writes,
+	)
+	OpenOperation(
+		ctx context.Context,
+	) (
+		id string,
+	)
+	RecordOperation(
+		ctx context.Context,
+		id string,
+	)
+	InPrepare(
+		ctx context.Context,
+	) bool
+	CreatedThread(
+		ctx context.Context,
+		id domain.ThreadID,
+	) bool
+	RecordThread(
+		ctx context.Context,
+		id domain.ThreadID,
+	)
+	CreatedFolder(
+		ctx context.Context,
+		key model.FolderKey,
+	) bool
+	RecordFolder(
+		ctx context.Context,
+		key model.FolderKey,
+	)
+	NextOrdinal(
+		ctx context.Context,
+	) (
+		ordinal int,
+	)
+}
+type states struct {
+	unkeyed keyed.Writes
 }
 
-func NewStates() *States {
-	return &States{unkeyed: &keyed.Writes{}}
+func NewStates() *states {
+	return &states{unkeyed: keyed.NewWrites(nil, "")}
 }
 
-func (c *States) Writes(
+func (c *states) Writes(
 	ctx context.Context,
 ) (
-	writes *keyed.Writes,
+	writes keyed.Writes,
 ) {
 	state, bound := stateOf(ctx)
 	if !bound {
@@ -28,7 +68,7 @@ func (c *States) Writes(
 	return state.writes
 }
 
-func (c *States) OpenOperation(
+func (c *states) OpenOperation(
 	ctx context.Context,
 ) (
 	id string,
@@ -40,7 +80,7 @@ func (c *States) OpenOperation(
 	return state.openOperation()
 }
 
-func (c *States) RecordOperation(
+func (c *states) RecordOperation(
 	ctx context.Context,
 	id string,
 ) {
@@ -49,14 +89,14 @@ func (c *States) RecordOperation(
 	}
 }
 
-func (c *States) InPrepare(
+func (c *states) InPrepare(
 	ctx context.Context,
 ) bool {
 	state, bound := stateOf(ctx)
 	return bound && state.prepare
 }
 
-func (c *States) CreatedThread(
+func (c *states) CreatedThread(
 	ctx context.Context,
 	id domain.ThreadID,
 ) bool {
@@ -64,7 +104,7 @@ func (c *States) CreatedThread(
 	return bound && state.createdThread(id)
 }
 
-func (c *States) RecordThread(
+func (c *states) RecordThread(
 	ctx context.Context,
 	id domain.ThreadID,
 ) {
@@ -73,7 +113,7 @@ func (c *States) RecordThread(
 	}
 }
 
-func (c *States) CreatedFolder(
+func (c *states) CreatedFolder(
 	ctx context.Context,
 	key model.FolderKey,
 ) bool {
@@ -81,7 +121,7 @@ func (c *States) CreatedFolder(
 	return bound && state.createdFolder(key)
 }
 
-func (c *States) RecordFolder(
+func (c *states) RecordFolder(
 	ctx context.Context,
 	key model.FolderKey,
 ) {
@@ -90,7 +130,7 @@ func (c *States) RecordFolder(
 	}
 }
 
-func (c *States) NextOrdinal(
+func (c *states) NextOrdinal(
 	ctx context.Context,
 ) (
 	ordinal int,
@@ -104,7 +144,7 @@ func (c *States) NextOrdinal(
 
 func WithState(
 	ctx context.Context,
-	state *State,
+	state State,
 ) (
 	bound context.Context,
 ) {
@@ -114,9 +154,9 @@ func WithState(
 func stateOf(
 	ctx context.Context,
 ) (
-	state *State,
+	current *state,
 	bound bool,
 ) {
-	state, bound = ctx.Value(callStateKey{}).(*State)
-	return state, bound
+	current, bound = ctx.Value(callStateKey{}).(*state)
+	return current, bound
 }

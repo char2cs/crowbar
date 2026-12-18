@@ -20,7 +20,7 @@ func (a *announcements) add(
 	})
 }
 
-func (s *Store) transact(
+func (s *store) transact(
 	ctx context.Context,
 	fn func(session persistport.Session, announced *announcements) error,
 ) error {

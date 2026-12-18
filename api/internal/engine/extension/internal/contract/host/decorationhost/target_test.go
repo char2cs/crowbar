@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/decorationhost/decorationtest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -37,17 +38,17 @@ func TestDecorationsTargetKinds(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
 			require.Equal(t, !tt.failed, len(rig.Store.Items) == 1)
-			require.Equal(t, tt.want, firstKey(rig.Store).Target)
+			require.Equal(t, tt.want, firstKey(rig.Store.Items).Target)
 		})
 	}
 }
 
 func firstKey(
-	store *decorationtest.MemoryDecorations,
+	items map[subject.Key][]facet.Item,
 ) (
 	key subject.Key,
 ) {
-	for stored := range store.Items {
+	for stored := range items {
 		return stored
 	}
 	return key

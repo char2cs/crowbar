@@ -6,12 +6,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
 )
 
-type MemoryRecords struct {
+type memoryRecords struct {
 	Records map[string]migrationhost.Record
 	Failure error
 }
 
-func (m *MemoryRecords) FindByKey(
+func (m *memoryRecords) FindByKey(
 	_ context.Context,
 	id string,
 ) (
@@ -25,7 +25,7 @@ func (m *MemoryRecords) FindByKey(
 	return &record, m.Failure
 }
 
-func (m *MemoryRecords) Save(
+func (m *memoryRecords) Save(
 	_ context.Context,
 	item migrationhost.Record,
 ) error {
@@ -33,7 +33,7 @@ func (m *MemoryRecords) Save(
 	return m.Failure
 }
 
-func (m *MemoryRecords) Delete(
+func (m *memoryRecords) Delete(
 	_ context.Context,
 	id string,
 ) error {
@@ -41,6 +41,6 @@ func (m *MemoryRecords) Delete(
 	return m.Failure
 }
 
-func NewMemoryRecords() *MemoryRecords {
-	return &MemoryRecords{Records: map[string]migrationhost.Record{}}
+func NewMemoryRecords() *memoryRecords {
+	return &memoryRecords{Records: map[string]migrationhost.Record{}}
 }

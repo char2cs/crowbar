@@ -11,16 +11,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-func Approved() FakeGrants {
-	return FakeGrants{Verdicts: map[string]error{}}
+func Approved() interopport.Grants {
+	return NewGrants(map[string]error{})
 }
 
-type FakeDirectory struct {
+func NewDirectory(
+	provisions []registry.Provision,
+	listed map[domain.ExtensionID][]string,
+) interopport.Directory {
+	return fakeDirectory{Provisions: provisions, Listed: listed}
+}
+
+type fakeDirectory struct {
 	Provisions []registry.Provision
 	Listed     map[domain.ExtensionID][]string
 }
 
-func (d FakeDirectory) Route(
+func (d fakeDirectory) Route(
 	requested string,
 ) (
 	registry.Provision,
@@ -38,21 +45,27 @@ func (d FakeDirectory) Route(
 	return registry.Provision{}, fault.NotFound{What: requested}
 }
 
-func (d FakeDirectory) Uses(
+func (d fakeDirectory) Uses(
 	id domain.ExtensionID,
 ) []string {
 	return d.Listed[id]
 }
 
-func (d FakeDirectory) Catalogue() registry.Catalogue {
+func (d fakeDirectory) Catalogue() registry.Catalogue {
 	return registry.Catalogue{Interfaces: d.Provisions}
 }
 
-type FakeGrants struct {
+func NewGrants(
+	verdicts map[string]error,
+) interopport.Grants {
+	return fakeGrants{Verdicts: verdicts}
+}
+
+type fakeGrants struct {
 	Verdicts map[string]error
 }
 
-func (g FakeGrants) Check(
+func (g fakeGrants) Check(
 	_ context.Context,
 	_ domain.ExtensionID,
 	capability registry.Capability,
@@ -60,13 +73,29 @@ func (g FakeGrants) Check(
 	return g.Verdicts[string(capability)]
 }
 
-type FakeProviders struct {
-	Result string
-	Err    error
-	Served []ServedCall
+type Providers interface {
+	interopport.Providers
+	Served() []ServedCall
 }
 
-func (p *FakeProviders) Serve(
+func NewProviders(
+	result string,
+	err error,
+) Providers {
+	return &fakeProviders{result: result, err: err}
+}
+
+type fakeProviders struct {
+	result string
+	err    error
+	served []ServedCall
+}
+
+func (p *fakeProviders) Served() []ServedCall {
+	return p.served
+}
+
+func (p *fakeProviders) Serve(
 	_ context.Context,
 	provider domain.ExtensionID,
 	lane interopport.Lane,
@@ -79,17 +108,28 @@ func (p *FakeProviders) Serve(
 	result string,
 	err error,
 ) {
-	p.Served = append(p.Served, ServedCall{provider, lane, iface, function, args, built, chain})
-	return p.Result, p.Err
+	p.served = append(p.served, ServedCall{provider, lane, iface, function, args, built, chain})
+	return p.result, p.err
 }
 
 const Forge = "crowbar:forge/hosting"
 
-func ForgeDirectory() FakeDirectory {
-	return FakeDirectory{
-		Provisions: []registry.Provision{ForgeProvision()},
-		Listed:     map[domain.ExtensionID][]string{"deploy": {Forge + "@1.2.0"}},
-	}
+func ForgeDirectory() interopport.Directory {
+	return NewDirectory(
+		[]registry.Provision{ForgeProvision()},
+		map[domain.ExtensionID][]string{"deploy": {Forge + "@1.2.0"}},
+	)
+}
+
+func ForgeDirectoryWith(
+	functions []registry.Function,
+) interopport.Directory {
+	provision := ForgeProvision()
+	provision.Functions = functions
+	return NewDirectory(
+		[]registry.Provision{provision},
+		map[domain.ExtensionID][]string{"deploy": {Forge + "@1.2.0"}},
+	)
 }
 
 func ForgeProvision() registry.Provision {
@@ -103,10 +143,13 @@ func ForgeProvision() registry.Provision {
 	}
 }
 
-func OffDirectory() FakeDirectory {
-	off := ForgeDirectory()
-	off.Provisions[0].Available = false
-	return off
+func OffDirectory() interopport.Directory {
+	provision := ForgeProvision()
+	provision.Available = false
+	return NewDirectory(
+		[]registry.Provision{provision},
+		map[domain.ExtensionID][]string{"deploy": {Forge + "@1.2.0"}},
+	)
 }
 
 type ServedCall struct {

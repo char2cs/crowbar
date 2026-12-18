@@ -11,7 +11,7 @@ func (h *Harness) Files(
 	grants gate.Grants,
 	allocated ...string,
 ) (
-	files *filesystemhost.Filesystem,
+	files filesystemhost.Filesystem,
 ) {
 	return filesystemhost.New(h.Gate(grants), h.Roots(allocated...), h.Broker)
 }

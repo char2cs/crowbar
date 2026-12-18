@@ -20,7 +20,24 @@ const (
 	writeNotCovered  = "file-write deny needs an allocated path or an approved fs grant"
 )
 
-type Constraints struct {
+type Constraints interface {
+	Set(
+		ctx context.Context,
+		target runtime.Target,
+		rules []runtime.Constraint,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	Clear(
+		ctx context.Context,
+		target runtime.Target,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+}
+type constraints struct {
 	owner domain.ExtensionID
 	ports Ports
 }
@@ -28,11 +45,11 @@ type Constraints struct {
 func New(
 	owner domain.ExtensionID,
 	ports Ports,
-) *Constraints {
-	return &Constraints{owner: owner, ports: ports}
+) Constraints {
+	return &constraints{owner: owner, ports: ports}
 }
 
-func (c *Constraints) Set(
+func (c *constraints) Set(
 	ctx context.Context,
 	target runtime.Target,
 	rules []runtime.Constraint,
@@ -43,7 +60,7 @@ func (c *Constraints) Set(
 	return outcome.SettledUnit(c.set(ctx, target, rules)), nil
 }
 
-func (c *Constraints) Clear(
+func (c *constraints) Clear(
 	ctx context.Context,
 	target runtime.Target,
 ) (
@@ -53,7 +70,7 @@ func (c *Constraints) Clear(
 	return outcome.SettledUnit(c.clear(ctx, target)), nil
 }
 
-func (c *Constraints) set(
+func (c *constraints) set(
 	ctx context.Context,
 	target runtime.Target,
 	rules []runtime.Constraint,
@@ -75,7 +92,7 @@ func (c *Constraints) set(
 	return c.ports.Store.Set(ctx, c.owner.String(), owned.ID, converted)
 }
 
-func (c *Constraints) clear(
+func (c *constraints) clear(
 	ctx context.Context,
 	target runtime.Target,
 ) (
@@ -88,7 +105,7 @@ func (c *Constraints) clear(
 	return c.ports.Store.Clear(ctx, c.owner.String(), owned.ID)
 }
 
-func (c *Constraints) owned(
+func (c *constraints) owned(
 	ctx context.Context,
 	target runtime.Target,
 ) (
@@ -108,7 +125,7 @@ func (c *Constraints) owned(
 	return owned, built, err
 }
 
-func (c *Constraints) admitWrite(
+func (c *constraints) admitWrite(
 	ctx context.Context,
 	built model.Context,
 	owned folder.Folder,

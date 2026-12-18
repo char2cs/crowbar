@@ -9,17 +9,30 @@ import (
 
 const threadDepthCapacity = 4096
 
-type Depths struct {
+type Depths interface {
+	Depth(
+		_ context.Context,
+		thread domain.ThreadID,
+	) (
+		depth int,
+	)
+	Carry(
+		_ context.Context,
+		thread domain.ThreadID,
+		depth int,
+	)
+}
+type depths struct {
 	mu     sync.Mutex
 	depths map[domain.ThreadID]int
 	order  []domain.ThreadID
 }
 
-func NewThreadDepths() *Depths {
-	return &Depths{depths: map[domain.ThreadID]int{}}
+func NewThreadDepths() *depths {
+	return &depths{depths: map[domain.ThreadID]int{}}
 }
 
-func (d *Depths) Depth(
+func (d *depths) Depth(
 	_ context.Context,
 	thread domain.ThreadID,
 ) (
@@ -30,7 +43,7 @@ func (d *Depths) Depth(
 	return d.depths[thread]
 }
 
-func (d *Depths) Carry(
+func (d *depths) Carry(
 	_ context.Context,
 	thread domain.ThreadID,
 	depth int,
@@ -43,7 +56,7 @@ func (d *Depths) Carry(
 	d.depths[thread] = depth
 }
 
-func (d *Depths) admit(
+func (d *depths) admit(
 	thread domain.ThreadID,
 ) {
 	if len(d.order) >= threadDepthCapacity {

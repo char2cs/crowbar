@@ -10,11 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/loghost"
 )
 
-var _ loghost.Status = (*loghost.Statuses)(nil)
-
 func replaceAll(
 	t *testing.T,
-	statuses *loghost.Statuses,
+	statuses loghost.Statuses,
 	steps [][]loghost.StatusLine,
 ) {
 	t.Helper()

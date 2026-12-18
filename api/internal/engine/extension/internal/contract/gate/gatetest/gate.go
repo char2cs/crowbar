@@ -24,12 +24,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-type AllocatedDirs struct {
+func NewAllocatedDirs(
+	dirs []string,
+	err error,
+) allocatedDirs {
+	return allocatedDirs{Dirs: dirs, Err: err}
+}
+
+type allocatedDirs struct {
 	Dirs []string
 	Err  error
 }
 
-func (a AllocatedDirs) Allocated(
+func (a allocatedDirs) Allocated(
 	_ context.Context,
 	_ domain.ExtensionID,
 	_ string,
@@ -40,13 +47,17 @@ func (a AllocatedDirs) Allocated(
 	return a.Dirs, a.Err
 }
 
-type FailedCalls struct {
+func NewFailedCalls() *failedCalls {
+	return &failedCalls{}
+}
+
+type failedCalls struct {
 	Traces  []domain.TraceID
 	Reasons []string
 	Err     error
 }
 
-func (f *FailedCalls) FailCall(
+func (f *failedCalls) FailCall(
 	_ context.Context,
 	trace domain.TraceID,
 	reason string,
@@ -56,11 +67,17 @@ func (f *FailedCalls) FailCall(
 	return f.Err
 }
 
-type FailingGrants struct {
+func NewFailingGrants(
+	err error,
+) failingGrants {
+	return failingGrants{Err: err}
+}
+
+type failingGrants struct {
 	Err error
 }
 
-func (f FailingGrants) Check(
+func (f failingGrants) Check(
 	_ context.Context,
 	_ domain.ExtensionID,
 	_ registry.Capability,
@@ -86,7 +103,7 @@ type Harness struct {
 	Space  string
 	Home   string
 	Broker *broker.Broker
-	Leases *FailedCalls
+	Leases *failedCalls
 	Built  model.Context
 }
 
@@ -97,7 +114,7 @@ func (h *Harness) Ctx() (bounded context.Context) {
 func (h *Harness) Gate(
 	grants gate.Grants,
 ) (
-	built *gate.Gate,
+	built gate.Gate,
 ) {
 	return gate.New(ImportOwner, grants, h.Leases)
 }
@@ -105,9 +122,9 @@ func (h *Harness) Gate(
 func (h *Harness) Roots(
 	allocated ...string,
 ) (
-	roots *boundary.Roots,
+	roots boundary.Roots,
 ) {
-	return boundary.New(ImportOwner, AllocatedDirs{Dirs: allocated})
+	return boundary.New(ImportOwner, NewAllocatedDirs(allocated, nil))
 }
 
 type HostList []string
@@ -205,7 +222,7 @@ func NewHarness(
 		Space:  space,
 		Home:   home,
 		Broker: host,
-		Leases: &FailedCalls{},
+		Leases: NewFailedCalls(),
 		Built:  built,
 	}
 }

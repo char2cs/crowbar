@@ -49,9 +49,9 @@ func NewThreadsRig() *ThreadsRig {
 
 const RigFolderKey = "wt:/a"
 
-type RigFolders struct{ Rig *ThreadsRig }
+type rigFolders struct{ Rig *ThreadsRig }
 
-func (r RigFolders) List(
+func (r rigFolders) List(
 	_ context.Context,
 	_ domain.ExtensionID,
 	_ string,
@@ -78,7 +78,7 @@ const RigThread domain.ThreadID = "thread-9"
 const RigUserDir = "user-dir"
 
 type ThreadsRig struct {
-	Contract    *contract.Contract
+	Contract    contract.Contract
 	Folders     []folder.Folder
 	Held        map[model.FolderKey][]threadview.ThreadInfo
 	Infos       map[domain.ThreadID]threadview.ThreadInfo
@@ -93,7 +93,7 @@ type ThreadsRig struct {
 	Failure     error
 	ListFailure error
 	Grants      map[string]error
-	writes      *keyed.Writes
+	writes      keyed.Writes
 }
 
 func (r *ThreadsRig) Get(
@@ -165,7 +165,7 @@ func (r *ThreadsRig) Delete(
 
 func (r *ThreadsRig) Writes(
 	_ context.Context,
-) *keyed.Writes {
+) keyed.Writes {
 	return r.writes
 }
 
@@ -206,11 +206,11 @@ func (r *ThreadsRig) Names(
 	return r.Handoffs[thread]
 }
 
-func (r *ThreadsRig) Api() *threadhost.Threads {
+func (r *ThreadsRig) Api() threadhost.Threads {
 	r.writes = r.Contract.KeyedWrites(foldertest.CallKey)
-	gate := gate.New(foldertest.GitOwner, gatetest.GrantBook(r.Grants), &gatetest.FailedCalls{})
+	gate := gate.New(foldertest.GitOwner, gatetest.GrantBook(r.Grants), gatetest.NewFailedCalls())
 	return threadhost.New(foldertest.GitOwner, gate, threadport.Ports{
-		Lister: RigFolders{Rig: r}, Reader: r, Creator: r, Poster: r, Mover: r, Deleter: r,
+		Lister: rigFolders{Rig: r}, Reader: r, Creator: r, Poster: r, Mover: r, Deleter: r,
 		Call: r, Creations: r, Chain: r, Handoffs: r,
 	})
 }

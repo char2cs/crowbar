@@ -11,17 +11,32 @@ import (
 
 const spacesListFailure = "contract: list spaces: %w"
 
-type Spaces struct {
+type Spaces interface {
+	Get(
+		ctx context.Context,
+		id string,
+	) (
+		result runtime.Result[runtime.SpaceInfo, runtime.Error],
+		err error,
+	)
+	List(
+		ctx context.Context,
+	) (
+		listed []runtime.SpaceInfo,
+		err error,
+	)
+}
+type spaces struct {
 	reader port.SpaceReader
 }
 
 func New(
 	reader port.SpaceReader,
-) *Spaces {
-	return &Spaces{reader: reader}
+) Spaces {
+	return &spaces{reader: reader}
 }
 
-func (s *Spaces) Get(
+func (s *spaces) Get(
 	ctx context.Context,
 	id string,
 ) (
@@ -35,7 +50,7 @@ func (s *Spaces) Get(
 	return runtime.Result[runtime.SpaceInfo, runtime.Error]{Ok: wireSpace(stored)}, nil
 }
 
-func (s *Spaces) List(
+func (s *spaces) List(
 	ctx context.Context,
 ) (
 	listed []runtime.SpaceInfo,

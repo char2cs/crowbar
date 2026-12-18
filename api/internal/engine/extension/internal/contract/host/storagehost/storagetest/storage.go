@@ -198,7 +198,7 @@ func NewMemoryStorage() *MemoryStorage {
 
 func NewStorage(
 	memory *MemoryStorage,
-) *storagehost.Storage {
+) storagehost.Storage {
 	return storagehost.New(Owner, memory.Ports())
 }
 

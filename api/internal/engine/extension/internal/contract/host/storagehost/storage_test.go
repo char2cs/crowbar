@@ -34,7 +34,7 @@ func TestImportsFillTheRuntimeHost(t *testing.T) {
 
 	host := runtime.Host{
 		Storage:     storagetest.NewStorage(memory),
-		Settings:    settinghost.New(storagetest.Owner, &settingtest.FakeSettings{}),
+		Settings:    settinghost.New(storagetest.Owner, settingtest.NewSettings(nil, nil)),
 		Events:      eventtest.NewEvents(&eventtest.RecordedFacts{}, &eventtest.SteppingClock{Current: scopetest.Epoch()}),
 		Calls:       calltest.NewCalls(storagetest.Owner, table),
 		Log:         logtest.NewLog(&bytes.Buffer{}, &eventtest.SteppingClock{Current: scopetest.Epoch()}, &logtest.RecordedStatus{}),
@@ -214,7 +214,7 @@ func TestStorageBlobDeleteAndList(t *testing.T) {
 
 func failedSet(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 ) bool {
 	result, _ := storage.Set(ctx, "k", []byte("v"), nil)
 	return result.Failed
@@ -222,7 +222,7 @@ func failedSet(
 
 func failedDelete(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 ) bool {
 	result, _ := storage.Delete(ctx, "k", nil)
 	return result.Failed
@@ -230,7 +230,7 @@ func failedDelete(
 
 func failedBlobPut(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 ) bool {
 	result, _ := storage.BlobPut(ctx, "k", []byte("v"))
 	return result.Failed
@@ -238,7 +238,7 @@ func failedBlobPut(
 
 func failedBlobDelete(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 ) bool {
 	result, _ := storage.BlobDelete(ctx, "k")
 	return result.Failed
@@ -247,7 +247,7 @@ func failedBlobDelete(
 func TestStorageRememberReadsBeforeAnyWrite(t *testing.T) {
 	tests := []struct {
 		name string
-		call func(ctx context.Context, storage *storagehost.Storage) bool
+		call func(ctx context.Context, storage storagehost.Storage) bool
 	}{
 		{name: "set", call: failedSet},
 		{name: "delete", call: failedDelete},

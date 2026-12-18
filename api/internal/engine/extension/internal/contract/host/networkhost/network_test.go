@@ -94,7 +94,7 @@ func networkOf(
 	grants gatetest.GrantBook,
 	hosts ...string,
 ) (
-	network *networkhost.Network,
+	network networkhost.Network,
 ) {
 	return networkhost.New(gatetest.ImportOwner, h.Gate(grants), gatetest.HostList(hosts), h.Broker)
 }

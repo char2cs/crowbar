@@ -15,8 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
-var _ persistport.Atomic = (*persist.GormAtomic)(nil)
-
 func fileKey(
 	owner domain.ExtensionID,
 	id string,
@@ -27,7 +25,7 @@ func fileKey(
 func TestGormAtomicRejectsForeignTransactions(t *testing.T) {
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
-	atomic := persist.NewGormAtomic(persisttest.GormTransactions{Db: db, Foreign: true})
+	atomic := persist.NewGormAtomic(persisttest.NewForeignTransactions(db))
 
 	err = atomic.Atomically(context.Background(), func(persistport.Session) error { return nil })
 

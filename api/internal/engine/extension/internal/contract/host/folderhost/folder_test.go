@@ -55,7 +55,7 @@ func withCreatedThread(
 func TestFoldersAreAnImportsMember(t *testing.T) {
 	w := foldertest.NewWorld()
 
-	imports := runtime.Host{Folders: w.Api(), Spaces: spacehost.New(foldertest.SpaceReader{World: w})}
+	imports := runtime.Host{Folders: w.Api(), Spaces: spacehost.New(foldertest.NewSpaceReader(w))}
 
 	require.NotNil(t, imports.Folders)
 	require.NotNil(t, imports.Spaces)

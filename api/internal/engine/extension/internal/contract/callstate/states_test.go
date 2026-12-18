@@ -13,11 +13,11 @@ import (
 )
 
 var (
-	_ threadport.WritesSource = (*callstate.States)(nil)
-	_ operationhost.Call      = (*callstate.States)(nil)
-	_ folderport.Call         = (*callstate.States)(nil)
-	_ folderport.Creations    = (*callstate.States)(nil)
-	_ threadport.Creations    = (*callstate.States)(nil)
+	_ threadport.WritesSource = (callstate.States)(nil)
+	_ operationhost.Call      = (callstate.States)(nil)
+	_ folderport.Call         = (callstate.States)(nil)
+	_ folderport.Creations    = (callstate.States)(nil)
+	_ threadport.Creations    = (callstate.States)(nil)
 )
 
 func TestCallStatesWithoutACallAreInert(t *testing.T) {

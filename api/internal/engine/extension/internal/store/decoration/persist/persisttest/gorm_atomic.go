@@ -26,13 +26,13 @@ func Badge(
 	return decorationtest.KeyOf(owner, decorationtest.SpaceOne, subject.TargetFolder, id, "row.badges")
 }
 
-type ForeignTx struct{ RevisionTx }
+type foreignTx struct{ revisionTx }
 
-func (ForeignTx) Native() any { return "not a gorm handle" }
+func (foreignTx) Native() any { return "not a gorm handle" }
 
 type GormRig struct {
-	Store *decoration.Store
-	Log   *SignalLog
+	Store decoration.Store
+	Log   *signalLog
 	Db    *gorm.DB
 }
 
@@ -59,12 +59,24 @@ func (g GormRig) Keys(
 	return keys
 }
 
-type GormTransactions struct {
+func NewGormTransactions(
+	db *gorm.DB,
+) gormTransactions {
+	return gormTransactions{Db: db}
+}
+
+func NewForeignTransactions(
+	db *gorm.DB,
+) gormTransactions {
+	return gormTransactions{Db: db, Foreign: true}
+}
+
+type gormTransactions struct {
 	Db      *gorm.DB
 	Foreign bool
 }
 
-func (g GormTransactions) Atomically(
+func (g gormTransactions) Atomically(
 	ctx context.Context,
 	fn func(tx port.StoreTx[persisted.RevisionRecord, string]) error,
 ) error {
@@ -73,15 +85,15 @@ func (g GormTransactions) Atomically(
 	})
 }
 
-func (g GormTransactions) Tx(
+func (g gormTransactions) Tx(
 	db *gorm.DB,
 ) (
 	tx port.StoreTx[persisted.RevisionRecord, string],
 ) {
 	if g.Foreign {
-		return ForeignTx{RevisionTx{Db: db}}
+		return foreignTx{revisionTx{Db: db}}
 	}
-	return RevisionTx{Db: db}
+	return revisionTx{Db: db}
 }
 
 func NewGormRig(
@@ -93,16 +105,16 @@ func NewGormRig(
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
 	require.NoError(t, persisted.Migrate(db))
-	log := &SignalLog{}
-	store := decoration.New(persist.NewGormAtomic(GormTransactions{Db: db}), log)
+	log := &signalLog{}
+	store := decoration.New(persist.NewGormAtomic(NewGormTransactions(db)), log)
 	return GormRig{Store: store, Log: log, Db: db}
 }
 
-type RevisionTx struct {
+type revisionTx struct {
 	Db *gorm.DB
 }
 
-func (t RevisionTx) FindByKey(
+func (t revisionTx) FindByKey(
 	ctx context.Context,
 	space string,
 ) (
@@ -117,23 +129,23 @@ func (t RevisionTx) FindByKey(
 	return &records[0], nil
 }
 
-func (t RevisionTx) Save(
+func (t revisionTx) Save(
 	ctx context.Context,
 	record persisted.RevisionRecord,
 ) error {
 	return t.Db.WithContext(ctx).Save(&record).Error
 }
 
-func (t RevisionTx) Delete(
+func (t revisionTx) Delete(
 	ctx context.Context,
 	space string,
 ) error {
 	return t.Db.WithContext(ctx).Delete(&persisted.RevisionRecord{}, "space = ?", space).Error
 }
 
-func (t RevisionTx) Native() any { return t.Db }
+func (t revisionTx) Native() any { return t.Db }
 
-func (t RevisionTx) FindAll(
+func (t revisionTx) FindAll(
 	_ context.Context,
 ) (
 	records []persisted.RevisionRecord,
@@ -143,11 +155,11 @@ func (t RevisionTx) FindAll(
 	return records, err
 }
 
-type SignalLog struct {
+type signalLog struct {
 	Signals []event.Signal
 }
 
-func (l *SignalLog) Signal(
+func (l *signalLog) Signal(
 	sig event.Signal,
 ) {
 	l.Signals = append(l.Signals, sig)

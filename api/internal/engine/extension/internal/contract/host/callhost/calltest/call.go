@@ -12,19 +12,19 @@ import (
 func NewCalls(
 	extension domain.ExtensionID,
 	table *continuation.Table,
-) *callhost.Calls {
+) callhost.Calls {
 	return callhost.New(extension, table, table)
 }
 
 func NewTable() *continuation.Table {
-	return continuation.New(&SteppingContinuationClock{now: scopetest.Epoch()})
+	return continuation.New(&steppingContinuationClock{now: scopetest.Epoch()})
 }
 
-type SteppingContinuationClock struct{ now time.Time }
+type steppingContinuationClock struct{ now time.Time }
 
-func (c *SteppingContinuationClock) Now() time.Time { return c.now }
+func (c *steppingContinuationClock) Now() time.Time { return c.now }
 
-func (c *SteppingContinuationClock) After(
+func (c *steppingContinuationClock) After(
 	time.Duration,
 ) <-chan time.Time {
 	return make(chan time.Time)

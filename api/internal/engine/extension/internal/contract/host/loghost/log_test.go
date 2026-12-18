@@ -19,7 +19,7 @@ import (
 )
 
 func reportAll(
-	log *loghost.Log,
+	log loghost.Log,
 	batches [][]runtime.Tuple2[runtime.Tone, string],
 ) error {
 	for _, lines := range batches {

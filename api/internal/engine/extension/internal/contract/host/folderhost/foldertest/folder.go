@@ -98,9 +98,15 @@ const RepoKey = "repo:/work/a"
 
 const SpaceID = "space-1"
 
-type SpaceReader struct{ World *World }
+func NewSpaceReader(
+	world *World,
+) spaceReader {
+	return spaceReader{World: world}
+}
 
-func (r SpaceReader) Get(
+type spaceReader struct{ World *World }
+
+func (r spaceReader) Get(
 	ctx context.Context,
 	id string,
 ) (
@@ -110,7 +116,7 @@ func (r SpaceReader) Get(
 	return r.World.Get(ctx, id)
 }
 
-func (r SpaceReader) List(
+func (r spaceReader) List(
 	ctx context.Context,
 ) (
 	[]space.Space,
@@ -134,9 +140,15 @@ func StoredFolder(
 
 const ThreadOne domain.ThreadID = "thread-1"
 
-type ThreadReader struct{ World *World }
+func NewThreadReader(
+	world *World,
+) threadReader {
+	return threadReader{World: world}
+}
 
-func (r ThreadReader) Get(
+type threadReader struct{ World *World }
+
+func (r threadReader) Get(
 	_ context.Context,
 	id domain.ThreadID,
 ) (
@@ -146,7 +158,7 @@ func (r ThreadReader) Get(
 	return threadview.ThreadInfo{ID: id}, nil
 }
 
-func (r ThreadReader) List(
+func (r threadReader) List(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	space string,
@@ -215,7 +227,7 @@ type World struct {
 	CreatedThreads map[domain.ThreadID]bool
 	CreatedFolders map[model.FolderKey]bool
 	Recorded       []model.FolderKey
-	Keyed          *keyed.Writes
+	Keyed          keyed.Writes
 }
 
 func (w *World) List(
@@ -388,7 +400,7 @@ func (w *World) CoversPath(
 
 func (w *World) Writes(
 	_ context.Context,
-) *keyed.Writes {
+) keyed.Writes {
 	return w.Keyed
 }
 
@@ -425,16 +437,16 @@ func (w *World) RecordFolder(
 	w.Recorded = append(w.Recorded, key)
 }
 
-func (w *World) Api() *folderhost.Folders {
+func (w *World) Api() folderhost.Folders {
 	return w.ApiWithPaths(w)
 }
 
 func (w *World) ApiWithPaths(
 	paths ownership.Paths,
-) *folderhost.Folders {
+) folderhost.Folders {
 	return folderhost.New(GitOwner, folderport.Ports{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
-		Threads: ThreadReader{World: w}, Mover: w, Spaces: SpaceReader{World: w},
+		Threads: NewThreadReader(w), Mover: w, Spaces: NewSpaceReader(w),
 		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
 	})
 }

@@ -17,7 +17,56 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-type Folders struct {
+type Folders interface {
+	AllocatePath(
+		ctx context.Context,
+		space string,
+		hint string,
+	) (
+		result runtime.Result[string, runtime.Error],
+		err error,
+	)
+	PutIcon(
+		ctx context.Context,
+		image []uint8,
+	) (
+		result runtime.Result[string, runtime.Error],
+		err error,
+	)
+	List(
+		ctx context.Context,
+		space string,
+	) (
+		result runtime.Result[[]runtime.Folder, runtime.Error],
+		err error,
+	)
+	Remove(
+		ctx context.Context,
+		space string,
+		key string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	SetIgnorePatterns(
+		ctx context.Context,
+		space string,
+		key string,
+		patterns []string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	Upsert(
+		ctx context.Context,
+		wired runtime.FolderSpec,
+		expectedRev *uint64,
+	) (
+		result runtime.Result[runtime.Folder, runtime.Error],
+		err error,
+	)
+}
+type folders struct {
 	owner domain.ExtensionID
 	ports folderport.Ports
 }
@@ -25,8 +74,8 @@ type Folders struct {
 func New(
 	owner domain.ExtensionID,
 	ports folderport.Ports,
-) *Folders {
-	return &Folders{owner: owner, ports: ports}
+) Folders {
+	return &folders{owner: owner, ports: ports}
 }
 
 const (
@@ -34,7 +83,7 @@ const (
 	allocateFailure = "contract: folders allocate-path %q: %w"
 )
 
-func (f *Folders) AllocatePath(
+func (f *folders) AllocatePath(
 	ctx context.Context,
 	space string,
 	hint string,
@@ -45,7 +94,7 @@ func (f *Folders) AllocatePath(
 	return outcome.FolderResult(f.allocate(ctx, space, hint)), nil
 }
 
-func (f *Folders) allocate(
+func (f *folders) allocate(
 	ctx context.Context,
 	space string,
 	hint string,
@@ -83,7 +132,7 @@ const (
 	imageType    = "image/"
 )
 
-func (f *Folders) PutIcon(
+func (f *folders) PutIcon(
 	ctx context.Context,
 	image []uint8,
 ) (
@@ -93,7 +142,7 @@ func (f *Folders) PutIcon(
 	return outcome.FolderResult(f.putIcon(ctx, image)), nil
 }
 
-func (f *Folders) putIcon(
+func (f *folders) putIcon(
 	ctx context.Context,
 	image []byte,
 ) (
@@ -115,7 +164,7 @@ func (f *Folders) putIcon(
 
 const listFailure = "contract: folders list %s: %w"
 
-func (f *Folders) List(
+func (f *folders) List(
 	ctx context.Context,
 	space string,
 ) (
@@ -125,7 +174,7 @@ func (f *Folders) List(
 	return outcome.FolderResult(f.list(ctx, space)), nil
 }
 
-func (f *Folders) list(
+func (f *folders) list(
 	ctx context.Context,
 	space string,
 ) (

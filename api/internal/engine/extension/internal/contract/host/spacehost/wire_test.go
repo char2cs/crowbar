@@ -29,7 +29,7 @@ func TestSpacesWireCarriesIdentityNameAndRoot(t *testing.T) {
 			w := foldertest.NewWorld()
 			w.Spaces = []space.Space{tt.stored}
 
-			result, err := spacehost.New(foldertest.SpaceReader{World: w}).Get(context.Background(), tt.stored.ID)
+			result, err := spacehost.New(foldertest.NewSpaceReader(w)).Get(context.Background(), tt.stored.ID)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, result.Ok)

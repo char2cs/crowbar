@@ -16,17 +16,32 @@ const (
 	randomReadFailed = "contract: random: read: %w"
 )
 
-type Import struct {
+type Import interface {
+	GetRandomBytes(
+		_ context.Context,
+		length uint64,
+	) (
+		result []uint8,
+		err error,
+	)
+	GetRandomU64(
+		ctx context.Context,
+	) (
+		result uint64,
+		err error,
+	)
+}
+type random struct {
 	source io.Reader
 }
 
 func New(
 	source io.Reader,
-) *Import {
-	return &Import{source: source}
+) Import {
+	return &random{source: source}
 }
 
-func (r *Import) GetRandomBytes(
+func (r *random) GetRandomBytes(
 	_ context.Context,
 	length uint64,
 ) (
@@ -43,7 +58,7 @@ func (r *Import) GetRandomBytes(
 	return result, nil
 }
 
-func (r *Import) GetRandomU64(
+func (r *random) GetRandomU64(
 	ctx context.Context,
 ) (
 	result uint64,

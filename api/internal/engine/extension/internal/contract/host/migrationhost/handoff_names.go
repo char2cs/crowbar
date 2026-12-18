@@ -6,17 +6,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type HandoffNames struct {
-	store *Store
+type HandoffNames interface {
+	Names(
+		ctx context.Context,
+		owner domain.ExtensionID,
+		thread domain.ThreadID,
+	) bool
+}
+type handoffNames struct {
+	store Store
 }
 
 func NewHandoffNames(
-	store *Store,
-) *HandoffNames {
-	return &HandoffNames{store: store}
+	store Store,
+) HandoffNames {
+	return &handoffNames{store: store}
 }
 
-func (h *HandoffNames) Names(
+func (h *handoffNames) Names(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	thread domain.ThreadID,

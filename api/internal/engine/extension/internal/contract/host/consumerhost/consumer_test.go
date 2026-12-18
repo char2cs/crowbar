@@ -12,15 +12,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/export/exporttest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/consumerhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop/interoptest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func newInteropImport(
-	providers *interoptest.FakeProviders,
-	directory interoptest.FakeDirectory,
-) *consumerhost.Consumer {
+	providers interoptest.Providers,
+	directory interopport.Directory,
+) consumerhost.Consumer {
 	interop := interop.New(scopetest.NewContract(), directory, interoptest.Approved(), providers)
 	return consumerhost.New("deploy", interop, callstate.NewStates())
 }
@@ -47,21 +48,21 @@ func TestInteropImportCall(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			providers := &interoptest.FakeProviders{Result: `{"ok":1}`}
+			providers := interoptest.NewProviders(`{"ok":1}`, nil)
 			imported := newInteropImport(providers, interoptest.ForgeDirectory())
 
 			got, err := imported.Call(tt.ctx(t), interoptest.Forge, tt.function, `{}`)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantFailed, got.Failed)
-			require.Len(t, providers.Served, tt.wantServed)
+			require.Len(t, providers.Served(), tt.wantServed)
 			require.Equal(t, tt.wantOk, got.Ok)
 		})
 	}
 }
 
 func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
-	providers := &interoptest.FakeProviders{Result: `{}`}
+	providers := interoptest.NewProviders(`{}`, nil)
 	imported := newInteropImport(providers, interoptest.ForgeDirectory())
 	var keys []domain.IdempotencyKey
 	instance := &exporttest.FakeInstance{Results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
@@ -75,14 +76,14 @@ func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
 	_, err := exporttest.NewExports(instance).Action(context.Background(), "a", exporttest.UserContext(t), "{}")
 
 	require.NoError(t, err)
-	for _, served := range providers.Served {
+	for _, served := range providers.Served() {
 		keys = append(keys, served.Built.IdempotencyKey)
 	}
 	require.Equal(t, []domain.IdempotencyKey{"key-1/interop-0", "key-1/interop-1"}, keys)
 }
 
 func TestInteropImportCarriesTheBoundChain(t *testing.T) {
-	providers := &interoptest.FakeProviders{Result: `{}`}
+	providers := interoptest.NewProviders(`{}`, nil)
 	imported := newInteropImport(providers, interoptest.ForgeDirectory())
 	chain, err := scopetest.Descend([]domain.ExtensionID{"outer"})
 	require.NoError(t, err)
@@ -90,13 +91,13 @@ func TestInteropImportCarriesTheBoundChain(t *testing.T) {
 	_, err = imported.Call(bound.BindChain(boundCall(t), chain), interoptest.Forge, "pull-request-for", `{}`)
 
 	require.NoError(t, err)
-	require.Equal(t, 3, providers.Served[0].Chain.Depth())
+	require.Equal(t, 3, providers.Served()[0].Chain.Depth())
 }
 
 func TestInteropImportAvailable(t *testing.T) {
 	tests := []struct {
 		name      string
-		directory interoptest.FakeDirectory
+		directory interopport.Directory
 		iface     string
 		want      bool
 	}{
@@ -106,7 +107,7 @@ func TestInteropImportAvailable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			imported := newInteropImport(&interoptest.FakeProviders{}, tt.directory)
+			imported := newInteropImport(interoptest.NewProviders("", nil), tt.directory)
 
 			got, err := imported.Available(context.Background(), tt.iface)
 
@@ -117,7 +118,7 @@ func TestInteropImportAvailable(t *testing.T) {
 }
 
 func TestInteropImportCatalogue(t *testing.T) {
-	imported := newInteropImport(&interoptest.FakeProviders{}, interoptest.ForgeDirectory())
+	imported := newInteropImport(interoptest.NewProviders("", nil), interoptest.ForgeDirectory())
 
 	got, err := imported.Catalogue(context.Background())
 

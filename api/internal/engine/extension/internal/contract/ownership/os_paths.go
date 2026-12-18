@@ -5,16 +5,27 @@ import (
 	"path/filepath"
 )
 
-type OSPaths struct {
+type OSPaths interface {
+	EvalSymlinks(
+		path string,
+	) (
+		resolved string,
+		err error,
+	)
+	Exists(
+		path string,
+	) bool
+}
+type osPaths struct {
 	evalSymlinks func(string) (string, error)
 	stat         func(string) (os.FileInfo, error)
 }
 
-func NewOSPaths() *OSPaths {
-	return &OSPaths{evalSymlinks: filepath.EvalSymlinks, stat: os.Stat}
+func NewOSPaths() *osPaths {
+	return &osPaths{evalSymlinks: filepath.EvalSymlinks, stat: os.Stat}
 }
 
-func (p *OSPaths) EvalSymlinks(
+func (p *osPaths) EvalSymlinks(
 	path string,
 ) (
 	resolved string,
@@ -23,7 +34,7 @@ func (p *OSPaths) EvalSymlinks(
 	return p.evalSymlinks(path)
 }
 
-func (p *OSPaths) Exists(
+func (p *osPaths) Exists(
 	path string,
 ) bool {
 	_, err := p.stat(path)

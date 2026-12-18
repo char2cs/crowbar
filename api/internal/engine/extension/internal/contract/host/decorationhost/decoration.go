@@ -18,7 +18,34 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-type Decorations struct {
+type Decorations interface {
+	Get(
+		ctx context.Context,
+		target runtime.Target,
+		surface string,
+	) (
+		result []runtime.Decoration,
+		err error,
+	)
+	Set(
+		ctx context.Context,
+		target runtime.Target,
+		surface string,
+		items []runtime.Decoration,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	Clear(
+		ctx context.Context,
+		target runtime.Target,
+		surface string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+}
+type decorations struct {
 	owner domain.ExtensionID
 	ports Ports
 }
@@ -26,11 +53,11 @@ type Decorations struct {
 func New(
 	owner domain.ExtensionID,
 	ports Ports,
-) *Decorations {
-	return &Decorations{owner: owner, ports: ports}
+) Decorations {
+	return &decorations{owner: owner, ports: ports}
 }
 
-func (d *Decorations) key(
+func (d *decorations) key(
 	ctx context.Context,
 	target runtime.Target,
 	surface string,
@@ -49,7 +76,7 @@ func (d *Decorations) key(
 	return subject.Key{Owner: d.owner, Space: built.SpaceID, Target: converted, Surface: surface}, nil
 }
 
-func (d *Decorations) Get(
+func (d *decorations) Get(
 	ctx context.Context,
 	target runtime.Target,
 	surface string,
@@ -79,7 +106,7 @@ func (d *Decorations) Get(
 	return result, nil
 }
 
-func (d *Decorations) Set(
+func (d *decorations) Set(
 	ctx context.Context,
 	target runtime.Target,
 	surface string,
@@ -91,7 +118,7 @@ func (d *Decorations) Set(
 	return outcome.SettledUnit(d.set(ctx, target, surface, items)), nil
 }
 
-func (d *Decorations) set(
+func (d *decorations) set(
 	ctx context.Context,
 	target runtime.Target,
 	surface string,
@@ -117,7 +144,7 @@ func (d *Decorations) set(
 	return d.ports.Store.Set(ctx, key, converted)
 }
 
-func (d *Decorations) Clear(
+func (d *decorations) Clear(
 	ctx context.Context,
 	target runtime.Target,
 	surface string,
@@ -138,7 +165,7 @@ const (
 	dimNotCovered = "a dimming badge needs a file under an owned folder with an allocated or granted path"
 )
 
-func (d *Decorations) admit(
+func (d *decorations) admit(
 	ctx context.Context,
 	key subject.Key,
 	items []runtime.Decoration,
@@ -160,7 +187,7 @@ func (d *Decorations) admit(
 	return nil
 }
 
-func (d *Decorations) admitBadge(
+func (d *decorations) admitBadge(
 	ctx context.Context,
 	key subject.Key,
 	badge runtime.Badge,
@@ -177,7 +204,7 @@ func (d *Decorations) admitBadge(
 	return nil
 }
 
-func (d *Decorations) admitLead(
+func (d *decorations) admitLead(
 	ctx context.Context,
 	key subject.Key,
 ) (
@@ -193,7 +220,7 @@ func (d *Decorations) admitLead(
 	return err
 }
 
-func (d *Decorations) admitDim(
+func (d *decorations) admitDim(
 	ctx context.Context,
 	key subject.Key,
 ) (

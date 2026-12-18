@@ -18,17 +18,75 @@ const (
 	MigrateOrigin = "migrate"
 )
 
-type Builder struct {
+type Builder interface {
+	Migrate(
+		key domain.IdempotencyKey,
+	) (
+		built model.Context,
+		err error,
+	)
+	Action(
+		call Call,
+		origin domain.Origin,
+	) (
+		built model.Context,
+	)
+	Event(
+		call Call,
+		name string,
+	) (
+		built model.Context,
+		err error,
+	)
+	Serve(
+		caller model.Context,
+		consumer domain.ExtensionID,
+		ordinal int,
+		chain Chain,
+	) (
+		built model.Context,
+		next Chain,
+		err error,
+	)
+	Signal(
+		call Call,
+		name string,
+	) (
+		built model.Context,
+		err error,
+	)
+	Slot(
+		call Call,
+	) (
+		built model.Context,
+		err error,
+	)
+	Timer(
+		call Call,
+		timerID string,
+	) (
+		built model.Context,
+		err error,
+	)
+	Tool(
+		call Call,
+		provider string,
+	) (
+		built model.Context,
+		err error,
+	)
+}
+type builder struct {
 	clock Clock
 }
 
 func New(
 	clock Clock,
-) *Builder {
-	return &Builder{clock: clock}
+) Builder {
+	return &builder{clock: clock}
 }
 
-func (c *Builder) build(
+func (c *builder) build(
 	call Call,
 	origin domain.Origin,
 	budget time.Duration,
@@ -55,7 +113,7 @@ func (c *Builder) build(
 	}
 }
 
-func (c *Builder) Migrate(
+func (c *builder) Migrate(
 	key domain.IdempotencyKey,
 ) (
 	built model.Context,
@@ -64,7 +122,7 @@ func (c *Builder) Migrate(
 	return c.named(Call{IdempotencyKey: key}, domain.OriginKindEvent, MigrateOrigin, ceiling.MigrateWallClock)
 }
 
-func (c *Builder) named(
+func (c *builder) named(
 	call Call,
 	kind string,
 	name string,
@@ -80,7 +138,7 @@ func (c *Builder) named(
 	return c.build(call, origin, budget), nil
 }
 
-func (c *Builder) Action(
+func (c *builder) Action(
 	call Call,
 	origin domain.Origin,
 ) (
@@ -89,7 +147,7 @@ func (c *Builder) Action(
 	return c.build(call, origin, ceiling.CallWallClock)
 }
 
-func (c *Builder) Event(
+func (c *builder) Event(
 	call Call,
 	name string,
 ) (
@@ -101,7 +159,7 @@ func (c *Builder) Event(
 
 const interopSegment = "/interop-"
 
-func (c *Builder) Serve(
+func (c *builder) Serve(
 	caller model.Context,
 	consumer domain.ExtensionID,
 	ordinal int,
@@ -127,7 +185,7 @@ func (c *Builder) Serve(
 	}, next, nil
 }
 
-func (c *Builder) Signal(
+func (c *builder) Signal(
 	call Call,
 	name string,
 ) (
@@ -137,7 +195,7 @@ func (c *Builder) Signal(
 	return c.named(call, domain.OriginKindEvent, name, ceiling.CallWallClock)
 }
 
-func (c *Builder) Slot(
+func (c *builder) Slot(
 	call Call,
 ) (
 	built model.Context,
@@ -148,7 +206,7 @@ func (c *Builder) Slot(
 
 const timerPrefix = "timer:"
 
-func (c *Builder) Timer(
+func (c *builder) Timer(
 	call Call,
 	timerID string,
 ) (
@@ -158,7 +216,7 @@ func (c *Builder) Timer(
 	return c.named(call, domain.OriginKindEvent, timerPrefix+timerID, ceiling.CallWallClock)
 }
 
-func (c *Builder) Tool(
+func (c *builder) Tool(
 	call Call,
 	provider string,
 ) (

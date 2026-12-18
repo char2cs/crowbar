@@ -44,9 +44,9 @@ func (s *countingStarter) Start(
 type importsRig struct {
 	world    *foldertest.World
 	starter  *countingStarter
-	statuses *loghost.Statuses
+	statuses loghost.Statuses
 	host     runtime.Host
-	contract *contract.Contract
+	contract contract.Contract
 }
 
 func newImportsRig(
@@ -58,14 +58,14 @@ func newImportsRig(
 	rig = &importsRig{world: foldertest.NewWorld(), starter: &countingStarter{}, statuses: loghost.NewStatuses(), contract: scopetest.NewContract()}
 	rig.host = rig.contract.Imports(foldertest.GitOwner, contract.ImportPorts{
 		Folders: folderport.Ports{
-			Lister: rig.world, Threads: foldertest.ThreadReader{World: rig.world}, Spaces: foldertest.SpaceReader{World: rig.world},
+			Lister: rig.world, Threads: foldertest.NewThreadReader(rig.world), Spaces: foldertest.NewSpaceReader(rig.world),
 		},
 		Operations: operationhost.Ports{Starter: rig.starter},
 		Random:     bytes.NewReader([]byte{1, 0, 0, 0, 0, 0, 0, 0}),
 		Status:     rig.statuses,
 		Directory:  interoptest.ForgeDirectory(),
 		Grants:     interoptest.Approved(),
-		Providers:  &interoptest.FakeProviders{},
+		Providers:  interoptest.NewProviders("", nil),
 	})
 	return rig
 }

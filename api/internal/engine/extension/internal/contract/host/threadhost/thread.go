@@ -30,21 +30,69 @@ const (
 	deleteRefusal = "threads.delete needs a call chain rooted in a user action"
 )
 
-type Threads struct {
+type Threads interface {
+	Get(
+		ctx context.Context,
+		id string,
+	) (
+		result runtime.Result[runtime.ThreadInfo, runtime.Error],
+		err error,
+	)
+	List(
+		ctx context.Context,
+		folder string,
+	) (
+		result runtime.Result[[]runtime.ThreadInfo, runtime.Error],
+		err error,
+	)
+	Delete(
+		ctx context.Context,
+		id string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	Post(
+		ctx context.Context,
+		id string,
+		body string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	Create(
+		ctx context.Context,
+		wired runtime.ThreadSpec,
+	) (
+		result runtime.Result[string, runtime.Error],
+		err error,
+	)
+	Move(
+		ctx context.Context,
+		id string,
+		folder string,
+		prepare *string,
+		prepareValues *string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+}
+type threads struct {
 	owner domain.ExtensionID
-	gate  *gate.Gate
+	gate  gate.Gate
 	ports threadport.Ports
 }
 
 func New(
 	owner domain.ExtensionID,
-	gate *gate.Gate,
+	gate gate.Gate,
 	ports threadport.Ports,
-) *Threads {
-	return &Threads{owner: owner, gate: gate, ports: ports}
+) Threads {
+	return &threads{owner: owner, gate: gate, ports: ports}
 }
 
-func (t *Threads) authorize(
+func (t *threads) authorize(
 	ctx context.Context,
 	admits func(model.Context) bool,
 	refusal string,
@@ -63,7 +111,7 @@ func (t *Threads) authorize(
 	return call, err
 }
 
-func (t *Threads) requireOwned(
+func (t *threads) requireOwned(
 	ctx context.Context,
 	space string,
 	key model.FolderKey,
@@ -81,7 +129,7 @@ func (t *Threads) requireOwned(
 	return nil
 }
 
-func (t *Threads) sits(
+func (t *threads) sits(
 	ctx context.Context,
 	info threadview.ThreadInfo,
 ) (
@@ -101,7 +149,7 @@ func (t *Threads) sits(
 	return false, nil
 }
 
-func (t *Threads) holds(
+func (t *threads) holds(
 	ctx context.Context,
 	info threadview.ThreadInfo,
 	key model.FolderKey,
@@ -141,7 +189,7 @@ func movesFrom(
 	return startsFromUserOrAgent(call) || inMigrate(call)
 }
 
-func (t *Threads) Get(
+func (t *threads) Get(
 	ctx context.Context,
 	id string,
 ) (
@@ -151,7 +199,7 @@ func (t *Threads) Get(
 	return wire.ImportResult(t.get(ctx, domain.ThreadID(id))), nil
 }
 
-func (t *Threads) get(
+func (t *threads) get(
 	ctx context.Context,
 	id domain.ThreadID,
 ) (
@@ -176,7 +224,7 @@ func (t *Threads) get(
 	return wire.Thread(info), nil
 }
 
-func (t *Threads) readable(
+func (t *threads) readable(
 	ctx context.Context,
 	call model.Context,
 	info threadview.ThreadInfo,
@@ -191,7 +239,7 @@ func (t *Threads) readable(
 	return t.sits(ctx, info)
 }
 
-func (t *Threads) List(
+func (t *threads) List(
 	ctx context.Context,
 	folder string,
 ) (
@@ -201,7 +249,7 @@ func (t *Threads) List(
 	return wire.ImportResult(t.list(ctx, model.FolderKey(folder))), nil
 }
 
-func (t *Threads) list(
+func (t *threads) list(
 	ctx context.Context,
 	key model.FolderKey,
 ) (
@@ -222,7 +270,7 @@ func (t *Threads) list(
 	return wire.Threads(held), nil
 }
 
-func (t *Threads) Delete(
+func (t *threads) Delete(
 	ctx context.Context,
 	id string,
 ) (
@@ -232,7 +280,7 @@ func (t *Threads) Delete(
 	return wire.ImportResult(runtime.Unit{}, t.delete(ctx, domain.ThreadID(id))), nil
 }
 
-func (t *Threads) delete(
+func (t *threads) delete(
 	ctx context.Context,
 	id domain.ThreadID,
 ) error {
@@ -267,7 +315,7 @@ func deleteFailure(
 
 const notCreated = "only threads this extension created"
 
-func (t *Threads) Post(
+func (t *threads) Post(
 	ctx context.Context,
 	id string,
 	body string,
@@ -278,7 +326,7 @@ func (t *Threads) Post(
 	return wire.ImportResult(runtime.Unit{}, t.post(ctx, domain.ThreadID(id), body)), nil
 }
 
-func (t *Threads) post(
+func (t *threads) post(
 	ctx context.Context,
 	id domain.ThreadID,
 	body string,

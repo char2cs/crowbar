@@ -12,19 +12,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
-type DecorationRig struct {
-	Store   *MemoryDecorations
-	Folders *constrainttest.MemoryFolders
-	Cover   *constrainttest.FakeCover
-	Imports *decorationhost.Decorations
+type decorationRig struct {
+	Store   *memoryDecorations
+	Paths   map[string]bool
+	Imports decorationhost.Decorations
 }
 
-type MemoryDecorations struct {
+type memoryDecorations struct {
 	Items   map[subject.Key][]facet.Item
 	Failure error
 }
 
-func (m *MemoryDecorations) Get(
+func (m *memoryDecorations) Get(
 	_ context.Context,
 	key subject.Key,
 ) (
@@ -34,7 +33,7 @@ func (m *MemoryDecorations) Get(
 	return m.Items[key], m.Failure
 }
 
-func (m *MemoryDecorations) Set(
+func (m *memoryDecorations) Set(
 	_ context.Context,
 	key subject.Key,
 	items []facet.Item,
@@ -43,7 +42,7 @@ func (m *MemoryDecorations) Set(
 	return m.Failure
 }
 
-func (m *MemoryDecorations) Clear(
+func (m *memoryDecorations) Clear(
 	_ context.Context,
 	key subject.Key,
 ) error {
@@ -52,21 +51,21 @@ func (m *MemoryDecorations) Clear(
 }
 
 func NewDecorationRig() (
-	rig *DecorationRig,
+	rig *decorationRig,
 ) {
-	rig = &DecorationRig{
-		Store: &MemoryDecorations{Items: map[subject.Key][]facet.Item{}},
-		Folders: &constrainttest.MemoryFolders{Owned: []folder.Folder{
-			{ID: "repo-1", Path: "/src/crowbar"},
-			{ID: "no-path"},
-		}},
-		Cover: &constrainttest.FakeCover{Paths: map[string]bool{"/src/crowbar": true}},
+	paths := map[string]bool{"/src/crowbar": true}
+	rig = &decorationRig{
+		Store: &memoryDecorations{Items: map[subject.Key][]facet.Item{}},
+		Paths: paths,
 	}
 	rig.Imports = decorationhost.New(storagetest.Owner, decorationhost.Ports{
-		Store:   rig.Store,
-		Folders: rig.Folders,
-		Cover:   rig.Cover,
-		Panels:  OwnedPanels{"changes": true},
+		Store: rig.Store,
+		Folders: constrainttest.NewFolders([]folder.Folder{
+			{ID: "repo-1", Path: "/src/crowbar"},
+			{ID: "no-path"},
+		}),
+		Cover:  constrainttest.NewCover(paths),
+		Panels: OwnedPanels{"changes": true},
 	})
 	return rig
 }

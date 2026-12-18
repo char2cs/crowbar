@@ -10,18 +10,40 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
-type Store struct {
+type Store interface {
+	Put(
+		ctx context.Context,
+		owner domain.ExtensionID,
+		key string,
+		value []byte,
+	) error
+	Read(
+		ctx context.Context,
+		owner domain.ExtensionID,
+	) (
+		kept map[string][]byte,
+		err error,
+	)
+	Discard(
+		ctx context.Context,
+		owner domain.ExtensionID,
+	) error
+	Writer(
+		owner domain.ExtensionID,
+	) Writer
+}
+type store struct {
 	mu      sync.Mutex
 	records port.Store[Record, string]
 }
 
 func NewStore(
 	records port.Store[Record, string],
-) *Store {
-	return &Store{records: records}
+) Store {
+	return &store{records: records}
 }
 
-func (s *Store) Put(
+func (s *store) Put(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	key string,
@@ -44,7 +66,7 @@ func (s *Store) Put(
 	return nil
 }
 
-func (s *Store) Read(
+func (s *store) Read(
 	ctx context.Context,
 	owner domain.ExtensionID,
 ) (
@@ -56,7 +78,7 @@ func (s *Store) Read(
 	return s.load(ctx, owner)
 }
 
-func (s *Store) Discard(
+func (s *store) Discard(
 	ctx context.Context,
 	owner domain.ExtensionID,
 ) error {
@@ -68,7 +90,7 @@ func (s *Store) Discard(
 	return nil
 }
 
-func (s *Store) load(
+func (s *store) load(
 	ctx context.Context,
 	owner domain.ExtensionID,
 ) (

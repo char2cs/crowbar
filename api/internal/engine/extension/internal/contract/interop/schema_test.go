@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop/interoptest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
@@ -20,13 +21,11 @@ const repoSchema = `{"type":"object","required":["repo"],"properties":{"repo":{"
 
 func schemaDirectory(
 	input string,
-) interoptest.FakeDirectory {
-	directory := interoptest.ForgeDirectory()
-	directory.Provisions[0].Functions = []registry.Function{{
+) interopport.Directory {
+	return interoptest.ForgeDirectoryWith([]registry.Function{{
 		Name:  "pull-request-for",
 		Input: json.RawMessage(input),
-	}}
-	return directory
+	}})
 }
 
 func TestInteropCallValidatesPayload(t *testing.T) {
@@ -46,7 +45,7 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			providers := &interoptest.FakeProviders{}
+			providers := interoptest.NewProviders("", nil)
 			c := scopetest.NewContract()
 			svc := interop.New(c, schemaDirectory(tt.input), interoptest.Approved(), providers)
 			caller := c.Action(scopetest.SampleCall(), domain.UserOrigin())
@@ -55,7 +54,7 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 			_, err := svc.Call(context.Background(), caller, scope.Chain{}, request)
 
 			requireOutcome(t, err, tt.wantErr, "")
-			require.Len(t, providers.Served, tt.served)
+			require.Len(t, providers.Served(), tt.served)
 		})
 	}
 }

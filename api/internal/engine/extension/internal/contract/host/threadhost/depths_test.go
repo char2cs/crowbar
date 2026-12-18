@@ -9,10 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/threadhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/threadhost/threadport"
 )
-
-var _ threadport.Chain = (*threadhost.Depths)(nil)
 
 type carried struct {
 	thread domain.ThreadID
@@ -20,7 +17,7 @@ type carried struct {
 }
 
 func carryAll(
-	depths *threadhost.Depths,
+	depths threadhost.Depths,
 	items []carried,
 ) {
 	for _, item := range items {

@@ -8,11 +8,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
-type MemoryLedger struct {
+type memoryLedger struct {
 	Entries map[keyed.Key]Remembered
 }
 
-func (l *MemoryLedger) Replay(
+func (l *memoryLedger) Replay(
 	_ context.Context,
 	key keyed.Key,
 	args []byte,
@@ -31,7 +31,7 @@ func (l *MemoryLedger) Replay(
 	return entry.Result, true, nil
 }
 
-func (l *MemoryLedger) Remember(
+func (l *memoryLedger) Remember(
 	_ context.Context,
 	key keyed.Key,
 	args []byte,
@@ -41,8 +41,8 @@ func (l *MemoryLedger) Remember(
 	return nil
 }
 
-func NewMemoryLedger() *MemoryLedger {
-	return &MemoryLedger{Entries: map[keyed.Key]Remembered{}}
+func NewMemoryLedger() *memoryLedger {
+	return &memoryLedger{Entries: map[keyed.Key]Remembered{}}
 }
 
 type Remembered struct {

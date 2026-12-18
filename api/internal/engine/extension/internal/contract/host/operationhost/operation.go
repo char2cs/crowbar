@@ -21,7 +21,19 @@ const (
 	kindNeedsPrefix = "the kind must be <extension-id>.<name>"
 )
 
-type Operations struct {
+type Operations interface {
+	Start(
+		ctx context.Context,
+		kind string,
+		label string,
+		folder *string,
+		thread *string,
+	) (
+		result runtime.Result[runtime.OperationsOperation, runtime.Error],
+		err error,
+	)
+}
+type operations struct {
 	owner domain.ExtensionID
 	ports Ports
 }
@@ -29,11 +41,11 @@ type Operations struct {
 func New(
 	owner domain.ExtensionID,
 	ports Ports,
-) *Operations {
-	return &Operations{owner: owner, ports: ports}
+) Operations {
+	return &operations{owner: owner, ports: ports}
 }
 
-func (o *Operations) Start(
+func (o *operations) Start(
 	ctx context.Context,
 	kind string,
 	label string,
@@ -52,7 +64,7 @@ func (o *Operations) Start(
 	return wire.ImportResult(started, err), nil
 }
 
-func (o *Operations) start(
+func (o *operations) start(
 	ctx context.Context,
 	args operationsStart,
 ) (

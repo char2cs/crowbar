@@ -15,7 +15,74 @@ import (
 
 const unexpectedResult = "guest returned an unexpected result"
 
-type Exports struct {
+type Exports interface {
+	Action(
+		ctx context.Context,
+		id string,
+		built model.Context,
+		values string,
+	) (
+		result runtime.ActionResult,
+		err error,
+	)
+	Prepare(
+		ctx context.Context,
+		id string,
+		built model.Context,
+		values string,
+	) (
+		result runtime.ActionResult,
+		err error,
+	)
+	OnEvent(
+		ctx context.Context,
+		id string,
+		name string,
+		payload string,
+		built model.Context,
+	) (
+		err error,
+	)
+	Activate(
+		ctx context.Context,
+		built model.Context,
+	) (
+		err error,
+	)
+	Deactivate(
+		ctx context.Context,
+	) (
+		err error,
+	)
+	Serve(
+		ctx context.Context,
+		iface string,
+		function string,
+		args string,
+		built model.Context,
+	) (
+		result string,
+		err error,
+	)
+	Slot(
+		ctx context.Context,
+		surface string,
+		builts []model.Context,
+	) (
+		items [][]runtime.SlotItem,
+		err error,
+	)
+	McpCall(
+		ctx context.Context,
+		name string,
+		args string,
+		built model.Context,
+	) (
+		outcome runtime.ToolOutcome,
+		err error,
+	)
+}
+type exports struct {
 	states   States
 	instance runtime.Instance
 	clock    scope.Clock
@@ -25,11 +92,11 @@ func New(
 	instance runtime.Instance,
 	states States,
 	clock scope.Clock,
-) *Exports {
-	return &Exports{states: states, instance: instance, clock: clock}
+) Exports {
+	return &exports{states: states, instance: instance, clock: clock}
 }
 
-func (e *Exports) enter(
+func (e *exports) enter(
 	ctx context.Context,
 	built model.Context,
 ) (
@@ -41,10 +108,10 @@ func (e *Exports) enter(
 	return e.enterWith(ctx, built, e.states.CallState(built))
 }
 
-func (e *Exports) enterWith(
+func (e *exports) enterWith(
 	ctx context.Context,
 	built model.Context,
-	state *callstate.State,
+	state callstate.State,
 ) (
 	entered context.Context,
 	cancel context.CancelFunc,
@@ -116,7 +183,7 @@ func SettledText(
 
 const exportAction = "action"
 
-func (e *Exports) Action(
+func (e *exports) Action(
 	ctx context.Context,
 	id string,
 	built model.Context,
@@ -128,7 +195,7 @@ func (e *Exports) Action(
 	return e.act(ctx, id, built, values, e.states.CallState(built))
 }
 
-func (e *Exports) Prepare(
+func (e *exports) Prepare(
 	ctx context.Context,
 	id string,
 	built model.Context,
@@ -140,12 +207,12 @@ func (e *Exports) Prepare(
 	return e.act(ctx, id, built, values, e.states.PrepareState(built))
 }
 
-func (e *Exports) act(
+func (e *exports) act(
 	ctx context.Context,
 	id string,
 	built model.Context,
 	values string,
-	state *callstate.State,
+	state callstate.State,
 ) (
 	result runtime.ActionResult,
 	err error,
@@ -160,7 +227,7 @@ func (e *Exports) act(
 
 const exportOnEvent = "on-event"
 
-func (e *Exports) OnEvent(
+func (e *exports) OnEvent(
 	ctx context.Context,
 	id string,
 	name string,
@@ -183,7 +250,7 @@ const (
 	exportDeactivate = "deactivate"
 )
 
-func (e *Exports) Activate(
+func (e *exports) Activate(
 	ctx context.Context,
 	built model.Context,
 ) (
@@ -197,7 +264,7 @@ func (e *Exports) Activate(
 	return SettledText(e.instance.Call(entered, exportActivate, wired))
 }
 
-func (e *Exports) Deactivate(
+func (e *exports) Deactivate(
 	ctx context.Context,
 ) (
 	err error,
@@ -210,7 +277,7 @@ func (e *Exports) Deactivate(
 
 const exportServe = "serve"
 
-func (e *Exports) Serve(
+func (e *exports) Serve(
 	ctx context.Context,
 	iface string,
 	function string,
@@ -233,7 +300,7 @@ const (
 	slotNeedsContext = "slot needs at least one context"
 )
 
-func (e *Exports) Slot(
+func (e *exports) Slot(
 	ctx context.Context,
 	surface string,
 	builts []model.Context,
@@ -263,7 +330,7 @@ func (e *Exports) Slot(
 
 const exportMcpCall = "mcp-call"
 
-func (e *Exports) McpCall(
+func (e *exports) McpCall(
 	ctx context.Context,
 	name string,
 	args string,

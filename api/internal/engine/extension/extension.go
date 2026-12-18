@@ -31,18 +31,18 @@ type Extension struct {
 	incoming      *bundle.Incoming
 	wasm          Wasm
 	broker        *broker.Broker
-	contract      *contract.Contract
+	contract      contract.Contract
 	containment   *containment.Containment
 	inflight      *containment.Inflight
 	safemode      *containment.SafemodeBoot
 	bootBlame     atomic.Pointer[SafeMode]
 	continuations *continuation.Table
 	timers        *schedule.Timers
-	decorations   *decoration.Store
-	constraints   *constraint.Store
+	decorations   decoration.Store
+	constraints   constraint.Store
 	hosts         *hosts
-	handoff       *migrationhost.Store
-	migrations    *migrationhost.Transaction
+	handoff       migrationhost.Store
+	migrations    migrationhost.Transaction
 	operations    *operationLedger
 	opened        *openSpaces
 	imports       contract.ImportPorts

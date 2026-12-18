@@ -15,7 +15,7 @@ func NewLog(
 	out *bytes.Buffer,
 	clock scope.Clock,
 	status loghost.Status,
-) *loghost.Log {
+) loghost.Log {
 	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	return loghost.New(storagetest.Owner, logger, clock, status)
 }

@@ -10,23 +10,23 @@ type storageJournalKey struct{}
 
 func With(
 	ctx context.Context,
-	journal *Journal,
+	held Journal,
 ) (
 	inside context.Context,
 ) {
-	return context.WithValue(ctx, storageJournalKey{}, journal)
+	return context.WithValue(ctx, storageJournalKey{}, held)
 }
 
 func For(
 	ctx context.Context,
 	extension domain.ExtensionID,
 ) (
-	journal *Journal,
+	held Journal,
 	inside bool,
 ) {
-	journal, inside = ctx.Value(storageJournalKey{}).(*Journal)
-	if !inside || journal.extension != extension {
+	current, inside := ctx.Value(storageJournalKey{}).(*journal)
+	if !inside || current.extension != extension {
 		return nil, false
 	}
-	return journal, true
+	return current, true
 }

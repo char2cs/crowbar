@@ -8,7 +8,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type Journal struct {
+type Journal interface {
+	Has(
+		slot string,
+	) bool
+	Note(
+		slot string,
+		undo func(ctx context.Context) error,
+	)
+	Rollback(
+		ctx context.Context,
+	) (
+		err error,
+	)
+}
+type journal struct {
 	extension domain.ExtensionID
 	mu        sync.Mutex
 	seen      map[string]struct{}
@@ -17,11 +31,11 @@ type Journal struct {
 
 func New(
 	extension domain.ExtensionID,
-) *Journal {
-	return &Journal{extension: extension, seen: map[string]struct{}{}}
+) Journal {
+	return &journal{extension: extension, seen: map[string]struct{}{}}
 }
 
-func (j *Journal) Has(
+func (j *journal) Has(
 	slot string,
 ) bool {
 	j.mu.Lock()
@@ -30,7 +44,7 @@ func (j *Journal) Has(
 	return known
 }
 
-func (j *Journal) Note(
+func (j *journal) Note(
 	slot string,
 	undo func(ctx context.Context) error,
 ) {
@@ -43,7 +57,7 @@ func (j *Journal) Note(
 	j.undo = append(j.undo, undo)
 }
 
-func (j *Journal) Rollback(
+func (j *journal) Rollback(
 	ctx context.Context,
 ) (
 	err error,

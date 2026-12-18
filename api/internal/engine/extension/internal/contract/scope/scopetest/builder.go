@@ -16,9 +16,15 @@ func Epoch() time.Time {
 	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 }
 
-type FixedClock struct{ At time.Time }
+func NewFixedClock(
+	at time.Time,
+) fixedClock {
+	return fixedClock{at: at}
+}
 
-func (c FixedClock) Now() time.Time { return c.At }
+type fixedClock struct{ at time.Time }
+
+func (c fixedClock) Now() time.Time { return c.at }
 
 func MustOrigin(
 	t *testing.T,
@@ -31,8 +37,8 @@ func MustOrigin(
 	return origin
 }
 
-func NewContract() *contract.Contract {
-	return contract.New(FixedClock{At: Epoch()}, keyedtest.NewMemoryLedger())
+func NewContract() contract.Contract {
+	return contract.New(NewFixedClock(Epoch()), keyedtest.NewMemoryLedger())
 }
 
 func SampleCall() scope.Call {

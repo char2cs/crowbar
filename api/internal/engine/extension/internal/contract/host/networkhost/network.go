@@ -23,23 +23,32 @@ const (
 	missingHost  = "url has no host"
 )
 
-type Network struct {
+type Network interface {
+	Fetch(
+		ctx context.Context,
+		req runtime.NetRequest,
+	) (
+		result runtime.Result[runtime.NetResponse, runtime.Error],
+		err error,
+	)
+}
+type network struct {
 	owner  domain.ExtensionID
-	gate   *gate.Gate
+	gate   gate.Gate
 	hosts  Hosts
 	broker *broker.Broker
 }
 
 func New(
 	owner domain.ExtensionID,
-	gate *gate.Gate,
+	gate gate.Gate,
 	hosts Hosts,
 	host *broker.Broker,
-) *Network {
-	return &Network{owner: owner, gate: gate, hosts: hosts, broker: host}
+) Network {
+	return &network{owner: owner, gate: gate, hosts: hosts, broker: host}
 }
 
-func (n *Network) Fetch(
+func (n *network) Fetch(
 	ctx context.Context,
 	req runtime.NetRequest,
 ) (
@@ -53,7 +62,7 @@ func (n *Network) Fetch(
 	return outcome.Succeeded(wireResponse(res)), nil
 }
 
-func (n *Network) fetch(
+func (n *network) fetch(
 	ctx context.Context,
 	req runtime.NetRequest,
 ) (

@@ -32,8 +32,8 @@ type startedOp struct {
 }
 
 type opsRig struct {
-	contract  *contract.Contract
-	writes    *keyed.Writes
+	contract  contract.Contract
+	writes    keyed.Writes
 	started   []startedOp
 	recorded  []string
 	startErr  error
@@ -116,7 +116,7 @@ func (r *opsRig) Fail(
 
 func (r *opsRig) Writes(
 	_ context.Context,
-) *keyed.Writes {
+) keyed.Writes {
 	return r.writes
 }
 
@@ -127,7 +127,7 @@ func (r *opsRig) RecordOperation(
 	r.recorded = append(r.recorded, id)
 }
 
-func (r *opsRig) api() *operationhost.Operations {
+func (r *opsRig) api() operationhost.Operations {
 	r.writes = r.contract.KeyedWrites(foldertest.CallKey)
 	return operationhost.New(foldertest.GitOwner, operationhost.Ports{
 		Starter: r, Lease: r, Cancel: r, Finisher: r, Call: r,

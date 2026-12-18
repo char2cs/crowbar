@@ -16,7 +16,23 @@ const (
 	traceAttribute     = "trace"
 )
 
-type Log struct {
+type Log interface {
+	Dropped() uint64
+	Write(
+		ctx context.Context,
+		level runtime.LogLevel,
+		msg string,
+	) (
+		err error,
+	)
+	Status(
+		ctx context.Context,
+		lines []runtime.Tuple2[runtime.Tone, string],
+	) (
+		err error,
+	)
+}
+type log struct {
 	owner  domain.ExtensionID
 	logger *slog.Logger
 	clock  scope.Clock
@@ -29,15 +45,15 @@ func New(
 	logger *slog.Logger,
 	clock scope.Clock,
 	status Status,
-) *Log {
-	return &Log{owner: owner, logger: logger, clock: clock, status: status}
+) Log {
+	return &log{owner: owner, logger: logger, clock: clock, status: status}
 }
 
-func (l *Log) Dropped() uint64 {
+func (l *log) Dropped() uint64 {
 	return l.quota.dropped.Load()
 }
 
-func (l *Log) Write(
+func (l *log) Write(
 	ctx context.Context,
 	level runtime.LogLevel,
 	msg string,
@@ -55,7 +71,7 @@ func (l *Log) Write(
 	return nil
 }
 
-func (l *Log) Status(
+func (l *log) Status(
 	ctx context.Context,
 	lines []runtime.Tuple2[runtime.Tone, string],
 ) (

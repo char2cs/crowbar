@@ -15,7 +15,7 @@ import (
 )
 
 func writeAll(
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
 		if _, err := storage.Set(ctx, "kept", []byte("changed"), nil); err != nil {

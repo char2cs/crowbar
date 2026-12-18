@@ -9,7 +9,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type Roots struct {
+type Roots interface {
+	Scope(
+		ctx context.Context,
+		call model.Context,
+	) (
+		scope broker.Scope,
+		err error,
+	)
+}
+type roots struct {
 	owner       domain.ExtensionID
 	allocations Allocations
 }
@@ -17,11 +26,11 @@ type Roots struct {
 func New(
 	owner domain.ExtensionID,
 	allocations Allocations,
-) *Roots {
-	return &Roots{owner: owner, allocations: allocations}
+) Roots {
+	return &roots{owner: owner, allocations: allocations}
 }
 
-func (r *Roots) Scope(
+func (r *roots) Scope(
 	ctx context.Context,
 	call model.Context,
 ) (

@@ -17,7 +17,16 @@ const (
 	swapFailure   = "contract: migrate: restore previous version: %w"
 )
 
-type Migrator struct {
+type Migrator interface {
+	Migrate(
+		ctx context.Context,
+		request Request,
+	) (
+		restored bool,
+		err error,
+	)
+}
+type migrator struct {
 	origins Origins
 	pool    Pool
 	storage Storage
@@ -29,11 +38,11 @@ func New(
 	pool Pool,
 	storage Storage,
 	swap Swap,
-) *Migrator {
-	return &Migrator{origins: origins, pool: pool, storage: storage, swap: swap}
+) Migrator {
+	return &migrator{origins: origins, pool: pool, storage: storage, swap: swap}
 }
 
-func (m *Migrator) Migrate(
+func (m *migrator) Migrate(
 	ctx context.Context,
 	request Request,
 ) (
@@ -55,7 +64,7 @@ func (m *Migrator) Migrate(
 	return restored, err
 }
 
-func (m *Migrator) run(
+func (m *migrator) run(
 	ctx context.Context,
 	request Request,
 ) (
@@ -70,7 +79,7 @@ func (m *Migrator) run(
 	return export.SettledText(request.Instance.Call(bound.Bind(bounded, built), exportMigrate, request.From))
 }
 
-func (m *Migrator) context(
+func (m *migrator) context(
 	from uint32,
 ) (
 	built model.Context,

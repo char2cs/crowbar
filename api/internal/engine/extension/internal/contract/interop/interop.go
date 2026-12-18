@@ -26,7 +26,35 @@ const (
 	versionSeparator   = "@"
 )
 
-type Interop struct {
+type Interop interface {
+	Call(
+		ctx context.Context,
+		caller model.Context,
+		chain scope.Chain,
+		request Request,
+	) (
+		result string,
+		err error,
+	)
+	Available(
+		consumer domain.ExtensionID,
+		iface string,
+	) (
+		available bool,
+	)
+	Catalogue() (
+		entries []Entry,
+	)
+	Admits(
+		ctx context.Context,
+		subscriber domain.ExtensionID,
+		event string,
+	) (
+		admitted bool,
+		err error,
+	)
+}
+type interop struct {
 	server    Server
 	directory interopport.Directory
 	grants    interopport.Grants
@@ -38,11 +66,11 @@ func New(
 	directory interopport.Directory,
 	grants interopport.Grants,
 	providers interopport.Providers,
-) *Interop {
-	return &Interop{server: server, directory: directory, grants: grants, providers: providers}
+) Interop {
+	return &interop{server: server, directory: directory, grants: grants, providers: providers}
 }
 
-func (i *Interop) Call(
+func (i *interop) Call(
 	ctx context.Context,
 	caller model.Context,
 	chain scope.Chain,
@@ -67,7 +95,7 @@ func (i *Interop) Call(
 	return result, providerFailure(provision.Provider, err)
 }
 
-func (i *Interop) admit(
+func (i *interop) admit(
 	ctx context.Context,
 	request Request,
 ) (
@@ -116,7 +144,7 @@ func providerFailure(
 	return err
 }
 
-func (i *Interop) usedRef(
+func (i *interop) usedRef(
 	consumer domain.ExtensionID,
 	iface string,
 ) (
@@ -132,7 +160,7 @@ func (i *Interop) usedRef(
 	return "", false
 }
 
-func (i *Interop) Available(
+func (i *interop) Available(
 	consumer domain.ExtensionID,
 	iface string,
 ) (
@@ -146,7 +174,7 @@ func (i *Interop) Available(
 	return err == nil
 }
 
-func (i *Interop) Catalogue() (
+func (i *interop) Catalogue() (
 	entries []Entry,
 ) {
 	for _, provision := range i.directory.Catalogue().Interfaces {
@@ -177,7 +205,7 @@ func entryOf(
 	}
 }
 
-func (i *Interop) Admits(
+func (i *interop) Admits(
 	ctx context.Context,
 	subscriber domain.ExtensionID,
 	event string,
@@ -203,7 +231,7 @@ func (i *Interop) Admits(
 	return true, nil
 }
 
-func (i *Interop) providing(
+func (i *interop) providing(
 	event string,
 ) (
 	provision registry.Provision,

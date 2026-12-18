@@ -11,10 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost/migrationtest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/threadhost/threadport"
 )
-
-var _ threadport.Handoffs = (*migrationhost.HandoffNames)(nil)
 
 func TestHandoffNames(t *testing.T) {
 	tests := []struct {

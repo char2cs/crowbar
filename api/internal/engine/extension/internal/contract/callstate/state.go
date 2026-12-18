@@ -8,8 +8,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type State struct {
-	writes  *keyed.Writes
+type State interface {
+	sealed()
+}
+
+type state struct {
+	writes  keyed.Writes
 	prepare bool
 
 	mu      sync.Mutex
@@ -20,10 +24,17 @@ type State struct {
 }
 
 func New(
-	writes *keyed.Writes,
+	writes keyed.Writes,
 	opened string,
-) *State {
-	return &State{
+) State {
+	return newState(writes, opened)
+}
+
+func newState(
+	writes keyed.Writes,
+	opened string,
+) *state {
+	return &state{
 		writes:  writes,
 		opened:  opened,
 		threads: map[domain.ThreadID]struct{}{},
@@ -32,15 +43,15 @@ func New(
 }
 
 func NewPrepared(
-	writes *keyed.Writes,
+	writes keyed.Writes,
 	opened string,
-) *State {
-	state := New(writes, opened)
-	state.prepare = true
-	return state
+) State {
+	prepared := newState(writes, opened)
+	prepared.prepare = true
+	return prepared
 }
 
-func (s *State) recordThread(
+func (s *state) recordThread(
 	id domain.ThreadID,
 ) {
 	s.mu.Lock()
@@ -48,7 +59,7 @@ func (s *State) recordThread(
 	s.threads[id] = struct{}{}
 }
 
-func (s *State) createdThread(
+func (s *state) createdThread(
 	id domain.ThreadID,
 ) bool {
 	s.mu.Lock()
@@ -57,7 +68,7 @@ func (s *State) createdThread(
 	return created
 }
 
-func (s *State) recordFolder(
+func (s *state) recordFolder(
 	key model.FolderKey,
 ) {
 	s.mu.Lock()
@@ -65,7 +76,7 @@ func (s *State) recordFolder(
 	s.folders[key] = struct{}{}
 }
 
-func (s *State) createdFolder(
+func (s *state) createdFolder(
 	key model.FolderKey,
 ) bool {
 	s.mu.Lock()
@@ -74,7 +85,7 @@ func (s *State) createdFolder(
 	return created
 }
 
-func (s *State) nextOrdinal() (ordinal int) {
+func (s *state) nextOrdinal() (ordinal int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ordinal = s.ordinal
@@ -82,16 +93,18 @@ func (s *State) nextOrdinal() (ordinal int) {
 	return ordinal
 }
 
-func (s *State) openOperation() (id string) {
+func (s *state) openOperation() (id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.opened
 }
 
-func (s *State) recordOperation(
+func (s *state) recordOperation(
 	id string,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.opened = id
 }
+
+func (s *state) sealed() {}

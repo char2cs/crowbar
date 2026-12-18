@@ -12,21 +12,45 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-type Consumer struct {
+type Consumer interface {
+	Call(
+		ctx context.Context,
+		iface string,
+		function string,
+		args string,
+	) (
+		result runtime.Result[string, runtime.Error],
+		err error,
+	)
+	Available(
+		_ context.Context,
+		iface string,
+	) (
+		available bool,
+		err error,
+	)
+	Catalogue(
+		_ context.Context,
+	) (
+		entries []runtime.InteropEntry,
+		err error,
+	)
+}
+type consumer struct {
 	owner   domain.ExtensionID
-	interop *interop.Interop
-	states  *callstate.States
+	interop interop.Interop
+	states  callstate.States
 }
 
 func New(
 	owner domain.ExtensionID,
-	interop *interop.Interop,
-	states *callstate.States,
-) *Consumer {
-	return &Consumer{owner: owner, interop: interop, states: states}
+	interop interop.Interop,
+	states callstate.States,
+) Consumer {
+	return &consumer{owner: owner, interop: interop, states: states}
 }
 
-func (i *Consumer) Call(
+func (i *consumer) Call(
 	ctx context.Context,
 	iface string,
 	function string,
@@ -50,7 +74,7 @@ func (i *Consumer) Call(
 	return wire.ImportResult(answered, callErr), nil
 }
 
-func (i *Consumer) Available(
+func (i *consumer) Available(
 	_ context.Context,
 	iface string,
 ) (
@@ -60,7 +84,7 @@ func (i *Consumer) Available(
 	return i.interop.Available(i.owner, iface), nil
 }
 
-func (i *Consumer) Catalogue(
+func (i *consumer) Catalogue(
 	_ context.Context,
 ) (
 	entries []runtime.InteropEntry,

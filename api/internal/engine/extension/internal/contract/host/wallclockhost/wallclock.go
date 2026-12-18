@@ -10,17 +10,31 @@ import (
 
 const resolutionNanoseconds = 1
 
-type Import struct {
+type Import interface {
+	Now(
+		_ context.Context,
+	) (
+		result runtime.WallClockDatetime,
+		err error,
+	)
+	Resolution(
+		_ context.Context,
+	) (
+		result runtime.WallClockDatetime,
+		err error,
+	)
+}
+type wallClock struct {
 	clock scope.Clock
 }
 
 func New(
 	clock scope.Clock,
-) *Import {
-	return &Import{clock: clock}
+) Import {
+	return &wallClock{clock: clock}
 }
 
-func (w *Import) Now(
+func (w *wallClock) Now(
 	_ context.Context,
 ) (
 	result runtime.WallClockDatetime,
@@ -33,7 +47,7 @@ func (w *Import) Now(
 	}, nil
 }
 
-func (w *Import) Resolution(
+func (w *wallClock) Resolution(
 	_ context.Context,
 ) (
 	result runtime.WallClockDatetime,

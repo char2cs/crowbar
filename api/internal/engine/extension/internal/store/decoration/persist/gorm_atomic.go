@@ -11,17 +11,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
-type GormAtomic struct {
+type GormAtomic interface {
+	Atomically(
+		ctx context.Context,
+		fn func(session persistport.Session) error,
+	) error
+}
+type gormAtomic struct {
 	base port.StoreAtomic[persisted.RevisionRecord, string]
 }
 
 func NewGormAtomic(
 	base port.StoreAtomic[persisted.RevisionRecord, string],
-) *GormAtomic {
-	return &GormAtomic{base: base}
+) GormAtomic {
+	return &gormAtomic{base: base}
 }
 
-func (a *GormAtomic) Atomically(
+func (a *gormAtomic) Atomically(
 	ctx context.Context,
 	fn func(session persistport.Session) error,
 ) error {

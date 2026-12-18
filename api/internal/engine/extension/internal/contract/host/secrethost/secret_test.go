@@ -83,7 +83,7 @@ func secretsOf(
 	h *gatetest.Harness,
 	grants gatetest.GrantBook,
 ) (
-	secrets *secrethost.Secret,
+	secrets secrethost.Secret,
 ) {
 	return secrethost.New(gatetest.ImportOwner, h.Gate(grants), h.Broker)
 }

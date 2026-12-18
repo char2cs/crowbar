@@ -8,17 +8,24 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/undolog"
 )
 
-type Transaction struct {
-	handoff *Store
+type Transaction interface {
+	Transact(
+		ctx context.Context,
+		extension domain.ExtensionID,
+		run func(ctx context.Context) error,
+	) error
+}
+type transaction struct {
+	handoff Store
 }
 
 func NewTransaction(
-	handoff *Store,
-) *Transaction {
-	return &Transaction{handoff: handoff}
+	handoff Store,
+) Transaction {
+	return &transaction{handoff: handoff}
 }
 
-func (t *Transaction) Transact(
+func (t *transaction) Transact(
 	ctx context.Context,
 	extension domain.ExtensionID,
 	run func(ctx context.Context) error,

@@ -14,7 +14,7 @@ import (
 )
 
 func putAll(
-	store *migrationhost.Store,
+	store migrationhost.Store,
 	puts map[string]string,
 ) error {
 	for key, value := range puts {

@@ -6,7 +6,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type Writes struct {
+type Writes interface {
+	Create(
+		ctx context.Context,
+		importName string,
+		args []byte,
+		run Run,
+	) (
+		result []byte,
+		err error,
+	)
+}
+type writes struct {
 	ledger   Ledger
 	call     domain.IdempotencyKey
 	ordinals map[string]int
@@ -15,11 +26,11 @@ type Writes struct {
 func NewWrites(
 	ledger Ledger,
 	call domain.IdempotencyKey,
-) *Writes {
-	return &Writes{ledger: ledger, call: call, ordinals: map[string]int{}}
+) Writes {
+	return &writes{ledger: ledger, call: call, ordinals: map[string]int{}}
 }
 
-func (w *Writes) Create(
+func (w *writes) Create(
 	ctx context.Context,
 	importName string,
 	args []byte,

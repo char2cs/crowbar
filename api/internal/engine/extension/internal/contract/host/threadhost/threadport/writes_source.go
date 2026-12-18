@@ -9,5 +9,5 @@ import (
 type WritesSource interface {
 	Writes(
 		ctx context.Context,
-	) *keyed.Writes
+	) keyed.Writes
 }

@@ -14,19 +14,27 @@ import (
 
 const outsideMigrate = "handoff is valid only inside migrate"
 
-type Migration struct {
+type Migration interface {
+	Handoff(
+		ctx context.Context,
+	) (
+		result runtime.Result[[]runtime.Tuple2[string, []uint8], runtime.Error],
+		err error,
+	)
+}
+type migration struct {
 	owner   domain.ExtensionID
-	handoff *Store
+	handoff Store
 }
 
 func New(
 	owner domain.ExtensionID,
-	handoff *Store,
-) *Migration {
-	return &Migration{owner: owner, handoff: handoff}
+	handoff Store,
+) Migration {
+	return &migration{owner: owner, handoff: handoff}
 }
 
-func (m *Migration) Handoff(
+func (m *migration) Handoff(
 	ctx context.Context,
 ) (
 	result runtime.Result[[]runtime.Tuple2[string, []uint8], runtime.Error],

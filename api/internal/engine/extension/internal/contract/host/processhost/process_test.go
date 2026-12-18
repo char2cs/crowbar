@@ -178,7 +178,7 @@ func processOf(
 	grants gatetest.GrantBook,
 	allocated ...string,
 ) (
-	process *processhost.Process,
+	process processhost.Process,
 ) {
 	return processhost.New(gatetest.ImportOwner, h.Gate(grants), h.Roots(allocated...), shellTemplates(), h.Broker)
 }

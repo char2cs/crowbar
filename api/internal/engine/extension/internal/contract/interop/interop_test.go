@@ -25,9 +25,9 @@ func TestInteropCall(t *testing.T) {
 	tests := []struct {
 		name      string
 		origin    domain.Origin
-		directory interoptest.FakeDirectory
-		grants    interoptest.FakeGrants
-		providers *interoptest.FakeProviders
+		directory interopport.Directory
+		grants    interopport.Grants
+		providers interoptest.Providers
 		chain     []domain.ExtensionID
 		request   interop.Request
 		result    string
@@ -41,7 +41,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{Result: `{"ok":1}`},
+			providers: interoptest.NewProviders(`{"ok":1}`, nil),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`, Ordinal: 3},
 			result:    `{"ok":1}`,
 			lane:      interopport.UserLane,
@@ -52,7 +52,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    root,
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			lane:      interopport.UserLane,
 			served:    1,
@@ -62,7 +62,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    scopetest.MustOrigin(t, domain.OriginKindEvent, "thread.opened"),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			lane:      interopport.BackgroundLane,
 			served:    1,
@@ -71,10 +71,10 @@ func TestInteropCall(t *testing.T) {
 			name:      "a use without approval needs approval",
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
-			grants: interoptest.FakeGrants{Verdicts: map[string]error{
+			grants: interoptest.NewGrants(map[string]error{
 				"use:" + interoptest.Forge: verdict.Denied{Denial: verdict.NeedsApproval{Grant: "use:" + interoptest.Forge}},
-			}},
-			providers: &interoptest.FakeProviders{},
+			}),
+			providers: interoptest.NewProviders("", nil),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			wantErr:   verdict.ErrNeedsApproval,
 		},
@@ -83,7 +83,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			request:   interop.Request{Consumer: "stranger", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			wantErr:   verdict.ErrRefused,
 		},
@@ -92,7 +92,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.OffDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			wantErr:   fault.ErrUnavailable,
 			wantText:  "git is off",
@@ -102,7 +102,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "merge", Args: `{}`},
 			wantErr:   fault.ErrNotFound,
 		},
@@ -111,7 +111,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{`},
 			wantErr:   fault.ErrInvalid,
 		},
@@ -120,7 +120,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			chain:     []domain.ExtensionID{"git"},
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			wantErr:   verdict.ErrRefused,
@@ -128,12 +128,12 @@ func TestInteropCall(t *testing.T) {
 		{
 			name:   "a consumer that provides the interface is a loop",
 			origin: domain.UserOrigin(),
-			directory: interoptest.FakeDirectory{
-				Provisions: []registry.Provision{interoptest.ForgeProvision()},
-				Listed:     map[domain.ExtensionID][]string{"git": {interoptest.Forge + "@1.2.0"}},
-			},
+			directory: interoptest.NewDirectory(
+				[]registry.Provision{interoptest.ForgeProvision()},
+				map[domain.ExtensionID][]string{"git": {interoptest.Forge + "@1.2.0"}},
+			),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			request:   interop.Request{Consumer: "git", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			wantErr:   verdict.ErrRefused,
 		},
@@ -142,7 +142,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{},
+			providers: interoptest.NewProviders("", nil),
 			chain:     []domain.ExtensionID{"deploy"},
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			wantErr:   verdict.ErrRefused,
@@ -152,7 +152,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{Err: runtime.ErrCPUBudget},
+			providers: interoptest.NewProviders("", runtime.ErrCPUBudget),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			served:    1,
 			wantErr:   fault.ErrFailed,
@@ -162,7 +162,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: interoptest.ForgeDirectory(),
 			grants:    interoptest.Approved(),
-			providers: &interoptest.FakeProviders{Err: fault.Unavailable{Reason: "busy"}},
+			providers: interoptest.NewProviders("", fault.Unavailable{Reason: "busy"}),
 			request:   interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`},
 			served:    1,
 			wantErr:   fault.ErrUnavailable,
@@ -187,7 +187,7 @@ func TestInteropCall(t *testing.T) {
 
 func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 	c := scopetest.NewContract()
-	providers := &interoptest.FakeProviders{}
+	providers := interoptest.NewProviders("", nil)
 	svc := interop.New(c, interoptest.ForgeDirectory(), interoptest.Approved(), providers)
 	caller := c.Action(scopetest.SampleCall(), domain.UserOrigin())
 	request := interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`, Ordinal: 2}
@@ -195,12 +195,12 @@ func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 	_, err := svc.Call(context.Background(), caller, scope.Chain{}, request)
 
 	require.NoError(t, err)
-	require.Equal(t, domain.IdempotencyKey("key-1/interop-2"), providers.Served[0].Built.IdempotencyKey)
+	require.Equal(t, domain.IdempotencyKey("key-1/interop-2"), providers.Served()[0].Built.IdempotencyKey)
 }
 
 func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
 	c := scopetest.NewContract()
-	providers := &interoptest.FakeProviders{}
+	providers := interoptest.NewProviders("", nil)
 	svc := interop.New(c, interoptest.ForgeDirectory(), interoptest.Approved(), providers)
 	caller := c.Action(scopetest.SampleCall(), domain.UserOrigin())
 	request := interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`}
@@ -208,14 +208,14 @@ func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
 	_, err := svc.Call(context.Background(), caller, chainOf(t, []domain.ExtensionID{"a", "b", "c", "d"}), request)
 
 	require.ErrorIs(t, err, verdict.ErrRefused)
-	require.Empty(t, providers.Served)
+	require.Empty(t, providers.Served())
 }
 
 func TestInteropCallWrapsGrantStoreFailures(t *testing.T) {
 	c := scopetest.NewContract()
 	broken := errors.New("store down")
-	grants := interoptest.FakeGrants{Verdicts: map[string]error{"use:" + interoptest.Forge: broken}}
-	svc := interop.New(c, interoptest.ForgeDirectory(), grants, &interoptest.FakeProviders{})
+	grants := interoptest.NewGrants(map[string]error{"use:" + interoptest.Forge: broken})
+	svc := interop.New(c, interoptest.ForgeDirectory(), grants, interoptest.NewProviders("", nil))
 	caller := c.Action(scopetest.SampleCall(), domain.UserOrigin())
 	request := interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`}
 
@@ -254,7 +254,7 @@ func requireOutcome(
 
 func requireServed(
 	t *testing.T,
-	providers *interoptest.FakeProviders,
+	providers interoptest.Providers,
 	served int,
 	lane interopport.Lane,
 	request interop.Request,
@@ -262,11 +262,11 @@ func requireServed(
 	caller model.Context,
 ) {
 	t.Helper()
-	require.Len(t, providers.Served, served)
+	require.Len(t, providers.Served(), served)
 	if served == 0 {
 		return
 	}
-	call := providers.Served[0]
+	call := providers.Served()[0]
 	require.Equal(t, domain.ExtensionID("git"), call.Provider)
 	require.Equal(t, lane, call.Lane)
 	require.Equal(t, request.Function, call.Function)
@@ -279,7 +279,7 @@ func requireServed(
 
 func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 	c := scopetest.NewContract()
-	providers := &interoptest.FakeProviders{}
+	providers := interoptest.NewProviders("", nil)
 	svc := interop.New(c, interoptest.ForgeDirectory(), interoptest.Approved(), providers)
 	caller := c.Action(scopetest.SampleCall(), domain.UserOrigin())
 	request := interop.Request{Consumer: "deploy", Iface: interoptest.Forge, Function: "pull-request-for", Args: `{}`}
@@ -287,7 +287,7 @@ func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 	_, err := svc.Call(context.Background(), caller, chainOf(t, []domain.ExtensionID{"root"}), request)
 
 	require.NoError(t, err)
-	received := providers.Served[0].Chain
+	received := providers.Served()[0].Chain
 	require.Equal(t, 3, received.Depth())
 	_, err = received.Descend("git")
 	require.ErrorIs(t, err, verdict.ErrRefused)
@@ -300,7 +300,7 @@ func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 func TestInteropAvailable(t *testing.T) {
 	tests := []struct {
 		name      string
-		directory interoptest.FakeDirectory
+		directory interopport.Directory
 		consumer  domain.ExtensionID
 		iface     string
 		want      bool
@@ -312,7 +312,7 @@ func TestInteropAvailable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			svc := interop.New(scopetest.NewContract(), tt.directory, interoptest.Approved(), &interoptest.FakeProviders{})
+			svc := interop.New(scopetest.NewContract(), tt.directory, interoptest.Approved(), interoptest.NewProviders("", nil))
 
 			require.Equal(t, tt.want, svc.Available(tt.consumer, tt.iface))
 		})
@@ -322,7 +322,7 @@ func TestInteropAvailable(t *testing.T) {
 func TestInteropCatalogue(t *testing.T) {
 	tests := []struct {
 		name      string
-		directory interoptest.FakeDirectory
+		directory interopport.Directory
 		available bool
 	}{
 		{name: "enabled provider is listed available", directory: interoptest.ForgeDirectory(), available: true},
@@ -330,7 +330,7 @@ func TestInteropCatalogue(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			svc := interop.New(scopetest.NewContract(), tt.directory, interoptest.Approved(), &interoptest.FakeProviders{})
+			svc := interop.New(scopetest.NewContract(), tt.directory, interoptest.Approved(), interoptest.NewProviders("", nil))
 
 			got := svc.Catalogue()
 
@@ -350,7 +350,7 @@ func TestInteropAdmits(t *testing.T) {
 	needs := verdict.Denied{Denial: verdict.NeedsApproval{Grant: "use:" + interoptest.Forge}}
 	tests := []struct {
 		name       string
-		directory  interoptest.FakeDirectory
+		directory  interopport.Directory
 		subscriber domain.ExtensionID
 		event      string
 		verdict    error
@@ -366,8 +366,8 @@ func TestInteropAdmits(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			grants := interoptest.FakeGrants{Verdicts: map[string]error{"use:" + interoptest.Forge: tt.verdict}}
-			svc := interop.New(scopetest.NewContract(), tt.directory, grants, &interoptest.FakeProviders{})
+			grants := interoptest.NewGrants(map[string]error{"use:" + interoptest.Forge: tt.verdict})
+			svc := interop.New(scopetest.NewContract(), tt.directory, grants, interoptest.NewProviders("", nil))
 
 			got, err := svc.Admits(context.Background(), tt.subscriber, tt.event)
 

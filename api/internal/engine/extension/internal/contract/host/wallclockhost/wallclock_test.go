@@ -24,7 +24,7 @@ func TestWallClockImport(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			clock := wallclockhost.New(scopetest.FixedClock{At: tt.now})
+			clock := wallclockhost.New(scopetest.NewFixedClock(tt.now))
 
 			got, err := clock.Now(context.Background())
 
@@ -35,7 +35,7 @@ func TestWallClockImport(t *testing.T) {
 }
 
 func TestWallClockImportResolutionIsOneNanosecond(t *testing.T) {
-	clock := wallclockhost.New(scopetest.FixedClock{At: scopetest.Epoch()})
+	clock := wallclockhost.New(scopetest.NewFixedClock(scopetest.Epoch()))
 
 	got, err := clock.Resolution(context.Background())
 

@@ -18,7 +18,7 @@ import (
 )
 
 func Fill(
-	backing *Memory,
+	backing *memory,
 	kind subject.TargetKind,
 	surface string,
 	count int,
@@ -53,7 +53,7 @@ func KeyOf(
 	}
 }
 
-type Memory struct {
+type memory struct {
 	Mu        sync.Mutex
 	Entries   map[subject.Key]stored.Entry
 	Revisions map[string]uint64
@@ -62,7 +62,7 @@ type Memory struct {
 	Emitted   int
 }
 
-func (m *Memory) Atomically(
+func (m *memory) Atomically(
 	_ context.Context,
 	fn func(session persistport.Session) error,
 ) error {
@@ -86,7 +86,7 @@ func (m *Memory) Atomically(
 	return err
 }
 
-func (m *Memory) Find(
+func (m *memory) Find(
 	_ context.Context,
 	key subject.Key,
 ) (
@@ -100,7 +100,7 @@ func (m *Memory) Find(
 	return &entry, nil
 }
 
-func (m *Memory) Put(
+func (m *memory) Put(
 	_ context.Context,
 	entry stored.Entry,
 ) error {
@@ -108,7 +108,7 @@ func (m *Memory) Put(
 	return nil
 }
 
-func (m *Memory) Delete(
+func (m *memory) Delete(
 	_ context.Context,
 	key subject.Key,
 ) error {
@@ -116,7 +116,7 @@ func (m *Memory) Delete(
 	return nil
 }
 
-func (m *Memory) Count(
+func (m *memory) Count(
 	_ context.Context,
 	owner domain.ExtensionID,
 	class subject.Class,
@@ -133,7 +133,7 @@ func (m *Memory) Count(
 	return count, nil
 }
 
-func (m *Memory) Scan(
+func (m *memory) Scan(
 	_ context.Context,
 	scope subject.Scope,
 ) (
@@ -148,7 +148,7 @@ func (m *Memory) Scan(
 	return found, nil
 }
 
-func (m *Memory) Current(
+func (m *memory) Current(
 	_ context.Context,
 	space string,
 ) (
@@ -158,7 +158,7 @@ func (m *Memory) Current(
 	return m.Revisions[space], nil
 }
 
-func (m *Memory) Bump(
+func (m *memory) Bump(
 	_ context.Context,
 	space string,
 ) error {
@@ -166,7 +166,7 @@ func (m *Memory) Bump(
 	return nil
 }
 
-func (m *Memory) Signal(
+func (m *memory) Signal(
 	sig event.Signal,
 ) {
 	m.Mu.Lock()
@@ -174,7 +174,7 @@ func (m *Memory) Signal(
 	m.Signals = append(m.Signals, sig)
 }
 
-func (m *Memory) Emit(
+func (m *memory) Emit(
 	_ context.Context,
 	_ any,
 	_ event.Fact,
@@ -185,16 +185,16 @@ func (m *Memory) Emit(
 	return nil
 }
 
-func NewMemory() *Memory {
-	return &Memory{
+func NewMemory() *memory {
+	return &memory{
 		Entries:   map[subject.Key]stored.Entry{},
 		Revisions: map[string]uint64{},
 	}
 }
 
 func NewStore() (
-	*decoration.Store,
-	*Memory,
+	decoration.Store,
+	*memory,
 ) {
 	backing := NewMemory()
 	return decoration.New(backing, backing), backing

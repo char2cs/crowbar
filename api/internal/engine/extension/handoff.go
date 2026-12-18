@@ -8,7 +8,7 @@ import (
 )
 
 type Handoff struct {
-	store *migrationhost.Store
+	store migrationhost.Store
 	owner domain.ExtensionID
 }
 

@@ -8,16 +8,28 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type Statuses struct {
+type Statuses interface {
+	Replace(
+		_ context.Context,
+		owner domain.ExtensionID,
+		lines []StatusLine,
+	) error
+	Lines(
+		owner domain.ExtensionID,
+	) (
+		lines []StatusLine,
+	)
+}
+type statuses struct {
 	mu    sync.Mutex
 	lines map[domain.ExtensionID][]StatusLine
 }
 
-func NewStatuses() *Statuses {
-	return &Statuses{lines: map[domain.ExtensionID][]StatusLine{}}
+func NewStatuses() *statuses {
+	return &statuses{lines: map[domain.ExtensionID][]StatusLine{}}
 }
 
-func (s *Statuses) Replace(
+func (s *statuses) Replace(
 	_ context.Context,
 	owner domain.ExtensionID,
 	lines []StatusLine,
@@ -32,7 +44,7 @@ func (s *Statuses) Replace(
 	return nil
 }
 
-func (s *Statuses) Lines(
+func (s *statuses) Lines(
 	owner domain.ExtensionID,
 ) (
 	lines []StatusLine,

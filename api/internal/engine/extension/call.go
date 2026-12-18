@@ -189,7 +189,7 @@ func (e *Extension) exports(
 	delivery route,
 	run runner,
 ) (
-	exports *export.Exports,
+	exports export.Exports,
 	err error,
 ) {
 	started, err := e.host(ctx, id)

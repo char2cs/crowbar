@@ -18,7 +18,76 @@ const (
 	storageFullShape = "storage: %s: %w"
 )
 
-type Storage struct {
+type Storage interface {
+	Get(
+		ctx context.Context,
+		key string,
+	) (
+		result runtime.Result[*runtime.StorageEntry, runtime.Error],
+		err error,
+	)
+	List(
+		ctx context.Context,
+		prefix string,
+	) (
+		result runtime.Result[[]string, runtime.Error],
+		err error,
+	)
+	Batch(
+		ctx context.Context,
+		ops []runtime.StorageOp,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	BlobPut(
+		ctx context.Context,
+		key string,
+		data []uint8,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	BlobGet(
+		ctx context.Context,
+		key string,
+	) (
+		result runtime.Result[*[]uint8, runtime.Error],
+		err error,
+	)
+	BlobDelete(
+		ctx context.Context,
+		key string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	BlobList(
+		ctx context.Context,
+		prefix string,
+	) (
+		result runtime.Result[[]string, runtime.Error],
+		err error,
+	)
+	Set(
+		ctx context.Context,
+		key string,
+		value []uint8,
+		ifRevision *uint64,
+	) (
+		result runtime.Result[uint64, runtime.Error],
+		err error,
+	)
+	Delete(
+		ctx context.Context,
+		key string,
+		ifRevision *uint64,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+}
+type storage struct {
 	owner domain.ExtensionID
 	ports Ports
 }
@@ -26,8 +95,8 @@ type Storage struct {
 func New(
 	owner domain.ExtensionID,
 	ports Ports,
-) *Storage {
-	return &Storage{owner: owner, ports: ports}
+) Storage {
+	return &storage{owner: owner, ports: ports}
 }
 
 func checkStorageKey(
@@ -39,7 +108,7 @@ func checkStorageKey(
 	return nil
 }
 
-func (s *Storage) admit(
+func (s *storage) admit(
 	ctx context.Context,
 	growth int,
 ) error {
@@ -56,7 +125,7 @@ func (s *Storage) admit(
 	return nil
 }
 
-func (s *Storage) Get(
+func (s *storage) Get(
 	ctx context.Context,
 	key string,
 ) (
@@ -76,7 +145,7 @@ func (s *Storage) Get(
 	return outcome.Succeeded(&runtime.StorageEntry{Value: entry.Value, Revision: entry.Revision}), nil
 }
 
-func (s *Storage) List(
+func (s *storage) List(
 	ctx context.Context,
 	prefix string,
 ) (
@@ -89,7 +158,7 @@ func (s *Storage) List(
 
 const unknownStorageOp = "storage op has an unknown shape"
 
-func (s *Storage) Batch(
+func (s *storage) Batch(
 	ctx context.Context,
 	ops []runtime.StorageOp,
 ) (
@@ -99,7 +168,7 @@ func (s *Storage) Batch(
 	return outcome.SettledUnit(s.batch(ctx, ops)), nil
 }
 
-func (s *Storage) batch(
+func (s *storage) batch(
 	ctx context.Context,
 	ops []runtime.StorageOp,
 ) (
@@ -119,7 +188,7 @@ func (s *Storage) batch(
 	return s.ports.Batches.Batch(ctx, s.owner, converted)
 }
 
-func (s *Storage) batchGrowth(
+func (s *storage) batchGrowth(
 	ctx context.Context,
 	ops []storageop.StorageOp,
 ) (
@@ -137,7 +206,7 @@ func (s *Storage) batchGrowth(
 	return growth, nil
 }
 
-func (s *Storage) opGrowth(
+func (s *storage) opGrowth(
 	ctx context.Context,
 	sizes map[string]int,
 	op storageop.StorageOp,
@@ -195,7 +264,7 @@ func convertStorageOp(
 	return converted, checkStorageKey(converted.Key)
 }
 
-func (s *Storage) BlobPut(
+func (s *storage) BlobPut(
 	ctx context.Context,
 	key string,
 	data []uint8,
@@ -206,7 +275,7 @@ func (s *Storage) BlobPut(
 	return outcome.SettledUnit(s.putBlob(ctx, key, data)), nil
 }
 
-func (s *Storage) putBlob(
+func (s *storage) putBlob(
 	ctx context.Context,
 	key string,
 	data []uint8,
@@ -226,7 +295,7 @@ func (s *Storage) putBlob(
 	return s.ports.Puts.PutBlob(ctx, s.owner, key, data)
 }
 
-func (s *Storage) BlobGet(
+func (s *storage) BlobGet(
 	ctx context.Context,
 	key string,
 ) (
@@ -246,7 +315,7 @@ func (s *Storage) BlobGet(
 	return outcome.Succeeded(&data), nil
 }
 
-func (s *Storage) BlobDelete(
+func (s *storage) BlobDelete(
 	ctx context.Context,
 	key string,
 ) (
@@ -256,7 +325,7 @@ func (s *Storage) BlobDelete(
 	return outcome.SettledUnit(s.dropBlob(ctx, key)), nil
 }
 
-func (s *Storage) dropBlob(
+func (s *storage) dropBlob(
 	ctx context.Context,
 	key string,
 ) (
@@ -271,7 +340,7 @@ func (s *Storage) dropBlob(
 	return s.ports.Puts.DeleteBlob(ctx, s.owner, key)
 }
 
-func (s *Storage) BlobList(
+func (s *storage) BlobList(
 	ctx context.Context,
 	prefix string,
 ) (
@@ -287,7 +356,7 @@ const (
 	blobSlot  = "blob:"
 )
 
-func (s *Storage) remember(
+func (s *storage) remember(
 	ctx context.Context,
 	key string,
 ) (
@@ -312,7 +381,7 @@ func (s *Storage) remember(
 	return entry.Value, nil
 }
 
-func (s *Storage) rememberBlob(
+func (s *storage) rememberBlob(
 	ctx context.Context,
 	key string,
 ) (
@@ -336,7 +405,7 @@ func (s *Storage) rememberBlob(
 	return data, nil
 }
 
-func (s *Storage) Set(
+func (s *storage) Set(
 	ctx context.Context,
 	key string,
 	value []uint8,
@@ -349,7 +418,7 @@ func (s *Storage) Set(
 	return outcome.Settled2(revision, writeErr), nil
 }
 
-func (s *Storage) set(
+func (s *storage) set(
 	ctx context.Context,
 	key string,
 	value []uint8,
@@ -371,7 +440,7 @@ func (s *Storage) set(
 	return s.ports.Writes.Set(ctx, s.owner, key, value, ifRevision)
 }
 
-func (s *Storage) Delete(
+func (s *storage) Delete(
 	ctx context.Context,
 	key string,
 	ifRevision *uint64,
@@ -382,7 +451,7 @@ func (s *Storage) Delete(
 	return outcome.SettledUnit(s.remove(ctx, key, ifRevision)), nil
 }
 
-func (s *Storage) remove(
+func (s *storage) remove(
 	ctx context.Context,
 	key string,
 	ifRevision *uint64,

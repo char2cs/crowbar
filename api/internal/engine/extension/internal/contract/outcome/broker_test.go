@@ -46,7 +46,7 @@ func TestImportsWireEveryFailureKind(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-			gate := h.Gate(gatetest.FailingGrants{Err: tt.err})
+			gate := h.Gate(gatetest.NewFailingGrants(tt.err))
 			files := filesystemhost.New(gate, h.Roots(), h.Broker)
 
 			result, err := files.Stat(h.Ctx(), h.Space)

@@ -6,18 +6,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type Writer struct {
-	store *Store
+type Writer interface {
+	Put(
+		ctx context.Context,
+		key string,
+		value []byte,
+	) error
+}
+type writer struct {
+	store Store
 	owner domain.ExtensionID
 }
 
-func (s *Store) Writer(
+func (s *store) Writer(
 	owner domain.ExtensionID,
-) *Writer {
-	return &Writer{store: s, owner: owner}
+) Writer {
+	return &writer{store: s, owner: owner}
 }
 
-func (w *Writer) Put(
+func (w *writer) Put(
 	ctx context.Context,
 	key string,
 	value []byte,

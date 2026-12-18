@@ -31,7 +31,7 @@ func TestSettingsGet(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reader := &settingtest.FakeSettings{Values: map[setting.Key]string{"git.mode": "squash", "other.mode": "x", "terminal.shell": "zsh"}}
+			reader := settingtest.NewSettings(map[setting.Key]string{"git.mode": "squash", "other.mode": "x", "terminal.shell": "zsh"}, nil)
 
 			got, err := settinghost.New(storagetest.Owner, reader).Get(tt.open(), tt.key)
 
@@ -43,7 +43,7 @@ func TestSettingsGet(t *testing.T) {
 }
 
 func TestSettingsGetSurfacesReadFailures(t *testing.T) {
-	reader := &settingtest.FakeSettings{Failure: errors.New("disk")}
+	reader := settingtest.NewSettings(nil, errors.New("disk"))
 
 	_, err := settinghost.New(storagetest.Owner, reader).Get(storagetest.CallContext(), "git.mode")
 

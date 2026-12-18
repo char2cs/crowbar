@@ -29,7 +29,7 @@ func (c *countingEmitter) Emit(
 }
 
 func emitRepeatedly(
-	events *eventhost.Events,
+	events eventhost.Events,
 	clock *eventtest.SteppingClock,
 	times int,
 	step time.Duration,
@@ -44,7 +44,7 @@ func emitRepeatedly(
 }
 
 func emitCountingRejections(
-	events *eventhost.Events,
+	events eventhost.Events,
 	rejected *atomic.Int64,
 ) {
 	result, err := events.Emit(storagetest.CallContext(), "git.review-changed", `{"thread":"t1"}`)
@@ -80,7 +80,7 @@ func TestEventsEmitRateLimitsPerSecond(t *testing.T) {
 
 func TestEventsEmitRateIsSharedAcrossGoroutines(t *testing.T) {
 	emitter := &countingEmitter{}
-	events := eventhost.New(storagetest.Owner, eventtest.FakeSchemas{"git.review-changed": eventtest.ReviewSchema}, emitter, eventtest.HostAtomic{}, &eventtest.SteppingClock{Current: scopetest.Epoch()})
+	events := eventhost.New(storagetest.Owner, eventtest.FakeSchemas{"git.review-changed": eventtest.ReviewSchema}, emitter, eventtest.NewHostAtomic(), &eventtest.SteppingClock{Current: scopetest.Epoch()})
 	var wait sync.WaitGroup
 	var rejected atomic.Int64
 

@@ -16,7 +16,32 @@ import (
 
 const Retention = 24 * time.Hour
 
-type Store struct {
+type Store interface {
+	Call(
+		ctx context.Context,
+		key domain.IdempotencyKey,
+		run Run,
+	) (
+		[]byte,
+		error,
+	)
+	Replay(
+		ctx context.Context,
+		key WriteKey,
+		args []byte,
+	) (
+		result []byte,
+		found bool,
+		err error,
+	)
+	Remember(
+		ctx context.Context,
+		key WriteKey,
+		args []byte,
+		result []byte,
+	) error
+}
+type store struct {
 	records port.Store[Record, string]
 	clock   Clock
 	flights singleflight.Group
@@ -25,11 +50,11 @@ type Store struct {
 func New(
 	records port.Store[Record, string],
 	clock Clock,
-) *Store {
-	return &Store{records: records, clock: clock}
+) Store {
+	return &store{records: records, clock: clock}
 }
 
-func (s *Store) Call(
+func (s *store) Call(
 	ctx context.Context,
 	key domain.IdempotencyKey,
 	run Run,
@@ -53,7 +78,7 @@ func (s *Store) Call(
 	}
 }
 
-func (s *Store) finish(
+func (s *store) finish(
 	ctx context.Context,
 	recordKey string,
 	run Run,
@@ -78,7 +103,7 @@ func (s *Store) finish(
 	return result, nil
 }
 
-func (s *Store) live(
+func (s *store) live(
 	ctx context.Context,
 	key string,
 ) (
@@ -101,7 +126,7 @@ func (s *Store) live(
 	return nil, nil
 }
 
-func (s *Store) save(
+func (s *store) save(
 	ctx context.Context,
 	key string,
 	digest string,
@@ -121,7 +146,7 @@ func (s *Store) save(
 
 const divergedReason = "replay diverged"
 
-func (s *Store) Replay(
+func (s *store) Replay(
 	ctx context.Context,
 	key WriteKey,
 	args []byte,
@@ -140,7 +165,7 @@ func (s *Store) Replay(
 	return record.Result, true, nil
 }
 
-func (s *Store) Remember(
+func (s *store) Remember(
 	ctx context.Context,
 	key WriteKey,
 	args []byte,

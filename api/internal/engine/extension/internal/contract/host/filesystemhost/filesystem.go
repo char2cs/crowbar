@@ -18,21 +18,77 @@ const (
 	unknownDepth = broker.Depth(-1)
 )
 
-type Filesystem struct {
-	gate   *gate.Gate
-	roots  *boundary.Roots
+type Filesystem interface {
+	Read(
+		ctx context.Context,
+		path string,
+		offset uint64,
+		length uint32,
+	) (
+		result runtime.Result[[]uint8, runtime.Error],
+		err error,
+	)
+	Write(
+		ctx context.Context,
+		path string,
+		data []uint8,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	List(
+		ctx context.Context,
+		path string,
+	) (
+		result runtime.Result[[]runtime.FsEntry, runtime.Error],
+		err error,
+	)
+	Stat(
+		ctx context.Context,
+		path string,
+	) (
+		result runtime.Result[runtime.FsEntry, runtime.Error],
+		err error,
+	)
+	Remove(
+		ctx context.Context,
+		path string,
+		depth runtime.FsDepth,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	Rename(
+		ctx context.Context,
+		from string,
+		to string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+	Mkdir(
+		ctx context.Context,
+		path string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+}
+type filesystem struct {
+	gate   gate.Gate
+	roots  boundary.Roots
 	broker *broker.Broker
 }
 
 func New(
-	gate *gate.Gate,
-	roots *boundary.Roots,
+	gate gate.Gate,
+	roots boundary.Roots,
 	host *broker.Broker,
-) *Filesystem {
-	return &Filesystem{gate: gate, roots: roots, broker: host}
+) Filesystem {
+	return &filesystem{gate: gate, roots: roots, broker: host}
 }
 
-func (f *Filesystem) Read(
+func (f *filesystem) Read(
 	ctx context.Context,
 	path string,
 	offset uint64,
@@ -55,7 +111,7 @@ func (f *Filesystem) Read(
 	return outcome.Succeeded(data), nil
 }
 
-func (f *Filesystem) Write(
+func (f *filesystem) Write(
 	ctx context.Context,
 	path string,
 	data []uint8,
@@ -70,7 +126,7 @@ func (f *Filesystem) Write(
 	return outcome.Unit(f.broker.Write(scope, path, data)), nil
 }
 
-func (f *Filesystem) List(
+func (f *filesystem) List(
 	ctx context.Context,
 	path string,
 ) (
@@ -92,7 +148,7 @@ func (f *Filesystem) List(
 	return outcome.Succeeded(wired), nil
 }
 
-func (f *Filesystem) Stat(
+func (f *filesystem) Stat(
 	ctx context.Context,
 	path string,
 ) (
@@ -110,7 +166,7 @@ func (f *Filesystem) Stat(
 	return outcome.Succeeded(wireEntry(entry)), nil
 }
 
-func (f *Filesystem) Remove(
+func (f *filesystem) Remove(
 	ctx context.Context,
 	path string,
 	depth runtime.FsDepth,
@@ -125,7 +181,7 @@ func (f *Filesystem) Remove(
 	return outcome.Unit(f.broker.Remove(scope, path, brokerDepth(depth))), nil
 }
 
-func (f *Filesystem) Rename(
+func (f *filesystem) Rename(
 	ctx context.Context,
 	from string,
 	to string,
@@ -140,7 +196,7 @@ func (f *Filesystem) Rename(
 	return outcome.Unit(f.broker.Rename(scope, from, to)), nil
 }
 
-func (f *Filesystem) Mkdir(
+func (f *filesystem) Mkdir(
 	ctx context.Context,
 	path string,
 ) (
@@ -154,7 +210,7 @@ func (f *Filesystem) Mkdir(
 	return outcome.Unit(f.broker.Mkdir(scope, path)), nil
 }
 
-func (f *Filesystem) reading(
+func (f *filesystem) reading(
 	ctx context.Context,
 ) (
 	scope broker.Scope,
@@ -163,7 +219,7 @@ func (f *Filesystem) reading(
 	return f.scope(ctx, registry.FSReadCapability, registry.FSReadWriteCapability)
 }
 
-func (f *Filesystem) writing(
+func (f *filesystem) writing(
 	ctx context.Context,
 ) (
 	scope broker.Scope,
@@ -172,7 +228,7 @@ func (f *Filesystem) writing(
 	return f.scope(ctx, registry.FSReadWriteCapability)
 }
 
-func (f *Filesystem) scope(
+func (f *filesystem) scope(
 	ctx context.Context,
 	capabilities ...registry.Capability,
 ) (

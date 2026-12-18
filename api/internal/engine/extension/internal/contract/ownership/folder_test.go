@@ -12,8 +12,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 )
 
-var _ ownership.Cover = (*ownership.Folder)(nil)
-
 type listedFolders struct {
 	folders []folder.Folder
 	err     error

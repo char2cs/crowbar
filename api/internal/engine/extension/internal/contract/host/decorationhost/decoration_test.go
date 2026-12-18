@@ -172,7 +172,7 @@ func TestDecorationsAdmitRules(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rig := decorationtest.NewDecorationRig()
-			rig.Cover.Paths["/src/crowbar"] = !tt.uncovered
+			rig.Paths["/src/crowbar"] = !tt.uncovered
 
 			result, err := rig.Imports.Set(storagetest.CallContext(), tt.target, tt.surface, tt.items)
 

@@ -30,7 +30,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-func (c *Contract) Imports(
+func (c *contract) Imports(
 	owner domain.ExtensionID,
 	ports ImportPorts,
 ) (
@@ -85,7 +85,7 @@ func decorationPorts(
 
 func folderPorts(
 	ports ImportPorts,
-	states *callstate.States,
+	states callstate.States,
 ) (
 	wired folderport.Ports,
 ) {
@@ -97,7 +97,7 @@ func folderPorts(
 
 func operationPorts(
 	ports ImportPorts,
-	states *callstate.States,
+	states callstate.States,
 ) (
 	wired operationhost.Ports,
 ) {
@@ -108,7 +108,7 @@ func operationPorts(
 
 func threadPorts(
 	ports ImportPorts,
-	states *callstate.States,
+	states callstate.States,
 ) (
 	wired threadport.Ports,
 ) {

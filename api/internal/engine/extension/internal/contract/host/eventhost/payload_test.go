@@ -27,7 +27,7 @@ func TestEventsPayloadValidation(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			events := eventhost.New(storagetest.Owner, eventtest.FakeSchemas{"git.e": tt.schema}, &eventtest.RecordedFacts{}, eventtest.HostAtomic{}, &eventtest.SteppingClock{Current: scopetest.Epoch()})
+			events := eventhost.New(storagetest.Owner, eventtest.FakeSchemas{"git.e": tt.schema}, &eventtest.RecordedFacts{}, eventtest.NewHostAtomic(), &eventtest.SteppingClock{Current: scopetest.Epoch()})
 
 			result, err := events.Emit(storagetest.CallContext(), "git.e", tt.payload)
 

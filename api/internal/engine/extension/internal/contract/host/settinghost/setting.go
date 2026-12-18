@@ -10,7 +10,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
-type Settings struct {
+type Settings interface {
+	Get(
+		ctx context.Context,
+		key string,
+	) (
+		result *string,
+		err error,
+	)
+}
+type settings struct {
 	owner  domain.ExtensionID
 	reader port.SettingReader
 }
@@ -18,11 +27,11 @@ type Settings struct {
 func New(
 	owner domain.ExtensionID,
 	reader port.SettingReader,
-) *Settings {
-	return &Settings{owner: owner, reader: reader}
+) Settings {
+	return &settings{owner: owner, reader: reader}
 }
 
-func (s *Settings) Get(
+func (s *settings) Get(
 	ctx context.Context,
 	key string,
 ) (
@@ -47,7 +56,7 @@ func (s *Settings) Get(
 	return &value.Raw, nil
 }
 
-func (s *Settings) ownKey(
+func (s *settings) ownKey(
 	key string,
 ) (
 	parsed setting.Key,

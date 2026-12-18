@@ -19,7 +19,7 @@ type handoffResult = runtime.Result[[]runtime.Tuple2[string, []uint8], runtime.E
 func keptStore(
 	t *testing.T,
 ) (
-	store *migrationhost.Store,
+	store migrationhost.Store,
 ) {
 	t.Helper()
 	store = migrationhost.NewStore(migrationtest.NewMemoryRecords())
@@ -30,14 +30,14 @@ func keptStore(
 
 type handoffRun func(
 	t *testing.T,
-	handoff *migrationhost.Migration,
-	store *migrationhost.Store,
+	handoff migrationhost.Migration,
+	store migrationhost.Store,
 ) handoffResult
 
 func runOutside(
 	_ *testing.T,
-	handoff *migrationhost.Migration,
-	_ *migrationhost.Store,
+	handoff migrationhost.Migration,
+	_ migrationhost.Store,
 ) (
 	result handoffResult,
 ) {
@@ -47,8 +47,8 @@ func runOutside(
 
 func runInsideOwner(
 	t *testing.T,
-	handoff *migrationhost.Migration,
-	store *migrationhost.Store,
+	handoff migrationhost.Migration,
+	store migrationhost.Store,
 ) handoffResult {
 	t.Helper()
 	return handoffInside(t, handoff, store, storagetest.Owner)
@@ -56,8 +56,8 @@ func runInsideOwner(
 
 func runInsideOther(
 	t *testing.T,
-	handoff *migrationhost.Migration,
-	store *migrationhost.Store,
+	handoff migrationhost.Migration,
+	store migrationhost.Store,
 ) handoffResult {
 	t.Helper()
 	return handoffInside(t, handoff, store, "other")
@@ -65,8 +65,8 @@ func runInsideOther(
 
 func handoffInside(
 	t *testing.T,
-	handoff *migrationhost.Migration,
-	store *migrationhost.Store,
+	handoff migrationhost.Migration,
+	store migrationhost.Store,
 	extension domain.ExtensionID,
 ) (
 	result handoffResult,
@@ -78,7 +78,7 @@ func handoffInside(
 }
 
 func captureHandoff(
-	handoff *migrationhost.Migration,
+	handoff migrationhost.Migration,
 	into *handoffResult,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) (err error) {

@@ -21,7 +21,7 @@ type keyedProbe struct {
 
 func (p *keyedProbe) create(
 	t *testing.T,
-	states *callstate.States,
+	states callstate.States,
 ) func(ctx context.Context) {
 	t.Helper()
 	return func(ctx context.Context) {
@@ -46,7 +46,7 @@ type callMarks struct {
 }
 
 func (m *callMarks) read(
-	states *callstate.States,
+	states callstate.States,
 ) func(ctx context.Context) {
 	return func(ctx context.Context) {
 		m.operation = states.OpenOperation(ctx)
@@ -59,7 +59,7 @@ type creations struct {
 }
 
 func (c *creations) record(
-	states *callstate.States,
+	states callstate.States,
 ) func(ctx context.Context) {
 	return func(ctx context.Context) {
 		c.seen = append(c.seen, states.CreatedThread(ctx, "t-1"), states.CreatedFolder(ctx, "wt:/a"))
@@ -74,7 +74,7 @@ type ordinals struct {
 }
 
 func (o *ordinals) take(
-	states *callstate.States,
+	states callstate.States,
 ) func(ctx context.Context) {
 	return func(ctx context.Context) {
 		o.taken = append(o.taken, []int{states.NextOrdinal(ctx), states.NextOrdinal(ctx)})
@@ -86,7 +86,7 @@ func actionInstance() *exporttest.FakeInstance {
 }
 
 func runAction(
-	exports *export.Exports,
+	exports export.Exports,
 	built model.Context,
 ) error {
 	_, err := exports.Action(context.Background(), "git.merge", built, "{}")
@@ -94,7 +94,7 @@ func runAction(
 }
 
 func runPrepare(
-	exports *export.Exports,
+	exports export.Exports,
 	built model.Context,
 ) error {
 	_, err := exports.Prepare(context.Background(), "git.branch-out-cut", built, "{}")
@@ -131,7 +131,7 @@ func TestCallStateReplaysKeyedWritesOnARepeatedCall(t *testing.T) {
 func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 	tests := []struct {
 		name        string
-		run         func(*export.Exports, model.Context) error
+		run         func(export.Exports, model.Context) error
 		wantPrepare bool
 	}{
 		{name: "an action is not a prepare", run: runAction},

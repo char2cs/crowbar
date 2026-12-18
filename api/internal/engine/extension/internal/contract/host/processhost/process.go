@@ -23,25 +23,38 @@ const (
 	pairSeparator    = "="
 )
 
-type Process struct {
+type Process interface {
+	Run(
+		ctx context.Context,
+		cmd runtime.ProcessCommand,
+	) (
+		result runtime.Result[runtime.ProcessChild, runtime.Error],
+		err error,
+	)
+	Drain(
+		ctx context.Context,
+		capability string,
+	)
+}
+type process struct {
 	owner     domain.ExtensionID
-	gate      *gate.Gate
-	roots     *boundary.Roots
+	gate      gate.Gate
+	roots     boundary.Roots
 	templates Templates
 	broker    *broker.Broker
 }
 
 func New(
 	owner domain.ExtensionID,
-	gate *gate.Gate,
-	roots *boundary.Roots,
+	gate gate.Gate,
+	roots boundary.Roots,
 	templates Templates,
 	host *broker.Broker,
-) *Process {
-	return &Process{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}
+) Process {
+	return &process{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}
 }
 
-func (p *Process) Run(
+func (p *process) Run(
 	ctx context.Context,
 	cmd runtime.ProcessCommand,
 ) (
@@ -55,7 +68,7 @@ func (p *Process) Run(
 	return outcome.Succeeded[runtime.ProcessChild](processChild{proc: proc}), nil
 }
 
-func (p *Process) Drain(
+func (p *process) Drain(
 	ctx context.Context,
 	capability string,
 ) {
@@ -66,7 +79,7 @@ func (p *Process) Drain(
 	p.broker.Drain(ctx, broker.StopScope{Owner: p.owner, Template: template})
 }
 
-func (p *Process) start(
+func (p *process) start(
 	ctx context.Context,
 	cmd runtime.ProcessCommand,
 ) (
@@ -91,7 +104,7 @@ func (p *Process) start(
 	return p.broker.Run(ctx, p.spec(call, scope, command, cmd))
 }
 
-func (p *Process) spec(
+func (p *process) spec(
 	call model.Context,
 	scope broker.Scope,
 	command broker.Command,

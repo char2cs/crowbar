@@ -25,9 +25,13 @@ func (f FakeSchemas) Schema(
 	return json.RawMessage(raw), declared
 }
 
-type HostAtomic struct{}
+func NewHostAtomic() hostAtomic {
+	return hostAtomic{}
+}
 
-func (HostAtomic) Atomically(
+type hostAtomic struct{}
+
+func (hostAtomic) Atomically(
 	_ context.Context,
 	fn func(native any) error,
 ) error {
@@ -37,8 +41,8 @@ func (HostAtomic) Atomically(
 func NewEvents(
 	emitted *RecordedFacts,
 	clock scope.Clock,
-) *eventhost.Events {
-	return eventhost.New(storagetest.Owner, FakeSchemas{"git.review-changed": ReviewSchema}, emitted, HostAtomic{}, clock)
+) eventhost.Events {
+	return eventhost.New(storagetest.Owner, FakeSchemas{"git.review-changed": ReviewSchema}, emitted, NewHostAtomic(), clock)
 }
 
 type RecordedFacts struct {

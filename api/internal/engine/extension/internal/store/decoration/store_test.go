@@ -93,7 +93,7 @@ func TestClearRejectsInvalidKey(t *testing.T) {
 
 func seed(
 	t *testing.T,
-	store *decoration.Store,
+	store decoration.Store,
 ) {
 	t.Helper()
 	keys := []subject.Key{
@@ -168,24 +168,24 @@ func TestDeleteRejectsIncompleteInput(t *testing.T) {
 	folder := subject.Target{Kind: subject.TargetFolder, ID: "f1"}
 	tests := []struct {
 		name string
-		call func(*decoration.Store) error
+		call func(decoration.Store) error
 	}{
-		{"target empty space", func(s *decoration.Store) error {
+		{"target empty space", func(s decoration.Store) error {
 			return s.DeleteTarget(context.Background(), "", folder)
 		}},
-		{"target zero", func(s *decoration.Store) error {
+		{"target zero", func(s decoration.Store) error {
 			return s.DeleteTarget(context.Background(), decorationtest.SpaceOne, subject.Target{})
 		}},
-		{"target empty kind", func(s *decoration.Store) error {
+		{"target empty kind", func(s decoration.Store) error {
 			return s.DeleteTarget(context.Background(), decorationtest.SpaceOne, subject.Target{ID: "f1"})
 		}},
-		{"target empty id", func(s *decoration.Store) error {
+		{"target empty id", func(s decoration.Store) error {
 			return s.DeleteTarget(context.Background(), decorationtest.SpaceOne, subject.Target{Kind: subject.TargetFolder})
 		}},
-		{"close empty space", func(s *decoration.Store) error {
+		{"close empty space", func(s decoration.Store) error {
 			return s.CloseSpace(context.Background(), "")
 		}},
-		{"extension empty owner", func(s *decoration.Store) error {
+		{"extension empty owner", func(s decoration.Store) error {
 			return s.DeleteExtension(context.Background(), "")
 		}},
 	}

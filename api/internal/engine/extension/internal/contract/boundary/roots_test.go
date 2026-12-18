@@ -41,7 +41,7 @@ func TestRootsScopeWrapsAnAllocationFailure(t *testing.T) {
 	require.True(t, ok)
 	cause := errors.New("allocation store down")
 
-	_, err := boundary.New(gatetest.ImportOwner, gatetest.AllocatedDirs{Err: cause}).Scope(h.Ctx(), call)
+	_, err := boundary.New(gatetest.ImportOwner, gatetest.NewAllocatedDirs(nil, cause)).Scope(h.Ctx(), call)
 
 	require.ErrorIs(t, err, cause)
 }

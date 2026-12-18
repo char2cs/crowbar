@@ -16,21 +16,21 @@ import (
 func TestChangesAreSignalledOnlyAfterTheyCommit(t *testing.T) {
 	tests := []struct {
 		name string
-		run  func(store *decoration.Store) error
+		run  func(store decoration.Store) error
 	}{
-		{"set", func(store *decoration.Store) error {
+		{"set", func(store decoration.Store) error {
 			return store.Set(context.Background(), decorationtest.KeyOf(decorationtest.Other, decorationtest.SpaceOne, subject.TargetFolder, "f9", "row.badges"), decorationtest.ItemsOf(facet.KindBadge, `{}`))
 		}},
-		{"clear", func(store *decoration.Store) error {
+		{"clear", func(store decoration.Store) error {
 			return store.Clear(context.Background(), decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", "row.badges"))
 		}},
-		{"delete target", func(store *decoration.Store) error {
+		{"delete target", func(store decoration.Store) error {
 			return store.DeleteTarget(context.Background(), decorationtest.SpaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f1"})
 		}},
-		{"close space", func(store *decoration.Store) error {
+		{"close space", func(store decoration.Store) error {
 			return store.CloseSpace(context.Background(), decorationtest.SpaceOne)
 		}},
-		{"delete extension", func(store *decoration.Store) error {
+		{"delete extension", func(store decoration.Store) error {
 			return store.DeleteExtension(context.Background(), decorationtest.GitOwner)
 		}},
 	}

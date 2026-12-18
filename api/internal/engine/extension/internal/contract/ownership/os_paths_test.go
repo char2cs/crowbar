@@ -10,8 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 )
 
-var _ ownership.Paths = (*ownership.OSPaths)(nil)
-
 func TestOSPathsExists(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "a.txt")

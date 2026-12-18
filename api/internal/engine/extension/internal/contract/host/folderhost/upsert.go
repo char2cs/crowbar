@@ -19,7 +19,7 @@ import (
 
 const upsertFailure = "contract: folders upsert %s: %w"
 
-func (f *Folders) Upsert(
+func (f *folders) Upsert(
 	ctx context.Context,
 	wired runtime.FolderSpec,
 	expectedRev *uint64,
@@ -30,7 +30,7 @@ func (f *Folders) Upsert(
 	return outcome.FolderResult(f.upsert(ctx, wired, expectedRev)), nil
 }
 
-func (f *Folders) upsert(
+func (f *folders) upsert(
 	ctx context.Context,
 	wired runtime.FolderSpec,
 	expectedRev *uint64,
@@ -66,7 +66,7 @@ func (f *Folders) upsert(
 	return wire.Folder(stored, wire.FolderKeys(listed)), nil
 }
 
-func (f *Folders) admit(
+func (f *folders) admit(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -90,7 +90,7 @@ func (f *Folders) admit(
 	return revision, f.checkForThread(ctx, call, spec, current)
 }
 
-func (f *Folders) checkChangedPath(
+func (f *folders) checkChangedPath(
 	ctx context.Context,
 	spec model.FolderSpec,
 	current *folder.Folder,
@@ -123,7 +123,7 @@ func checkRevision(
 
 const placeFailure = "contract: move thread %s into %s: %w"
 
-func (f *Folders) placeThreads(
+func (f *folders) placeThreads(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -139,7 +139,7 @@ func (f *Folders) placeThreads(
 	return f.moveHeld(ctx, spec)
 }
 
-func (f *Folders) placeDrawn(
+func (f *folders) placeDrawn(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -154,7 +154,7 @@ func (f *Folders) placeDrawn(
 	return f.move(ctx, spec.ForThread, spec.Key)
 }
 
-func (f *Folders) moveHeld(
+func (f *folders) moveHeld(
 	ctx context.Context,
 	spec model.FolderSpec,
 ) error {
@@ -173,7 +173,7 @@ func (f *Folders) moveHeld(
 	return nil
 }
 
-func (f *Folders) move(
+func (f *folders) move(
 	ctx context.Context,
 	thread domain.ThreadID,
 	key model.FolderKey,
@@ -189,7 +189,7 @@ const (
 	forThreadForeign   = "for-thread names a thread this call may not draw"
 )
 
-func (f *Folders) checkForThread(
+func (f *folders) checkForThread(
 	ctx context.Context,
 	call model.Context,
 	spec model.FolderSpec,
@@ -208,7 +208,7 @@ func (f *Folders) checkForThread(
 	return nil
 }
 
-func (f *Folders) mayDraw(
+func (f *folders) mayDraw(
 	ctx context.Context,
 	call model.Context,
 	thread domain.ThreadID,
@@ -217,7 +217,7 @@ func (f *Folders) mayDraw(
 	return pending || f.ports.Creations.CreatedThread(ctx, thread) || f.preparing(ctx, call, thread)
 }
 
-func (f *Folders) preparing(
+func (f *folders) preparing(
 	ctx context.Context,
 	call model.Context,
 	thread domain.ThreadID,
@@ -231,7 +231,7 @@ const (
 	pathOutside     = "folder path lies outside the Space root and the allocated directories"
 )
 
-func (f *Folders) checkPath(
+func (f *folders) checkPath(
 	ctx context.Context,
 	space string,
 	path string,
@@ -257,7 +257,7 @@ func (f *Folders) checkPath(
 	return nil
 }
 
-func (f *Folders) insideSpace(
+func (f *folders) insideSpace(
 	ctx context.Context,
 	space string,
 	resolved string,
@@ -276,7 +276,7 @@ func (f *Folders) insideSpace(
 	return ownership.Within(root, resolved), nil
 }
 
-func (f *Folders) insideAllocation(
+func (f *folders) insideAllocation(
 	ctx context.Context,
 	space string,
 	resolved string,

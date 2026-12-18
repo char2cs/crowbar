@@ -12,18 +12,48 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
-type Store struct {
+type Store interface {
+	Clear(
+		ctx context.Context,
+		extension string,
+		folder string,
+	) error
+	Constraints(
+		ctx context.Context,
+		extension string,
+		folder string,
+	) (
+		rules []ruleset.Rule,
+		err error,
+	)
+	DropExtension(
+		ctx context.Context,
+		extension string,
+	) error
+	DropFileWrite(
+		ctx context.Context,
+		extension string,
+		covered func(folder string) bool,
+	) error
+	Set(
+		ctx context.Context,
+		extension string,
+		folder string,
+		rules []ruleset.Rule,
+	) error
+}
+type store struct {
 	mu      sync.Mutex
 	records port.Store[Record, string]
 }
 
 func New(
 	records port.Store[Record, string],
-) *Store {
-	return &Store{records: records}
+) Store {
+	return &store{records: records}
 }
 
-func (s *Store) Clear(
+func (s *store) Clear(
 	ctx context.Context,
 	extension string,
 	folder string,
@@ -38,7 +68,7 @@ func (s *Store) Clear(
 	return s.store(ctx, extension, kept)
 }
 
-func (s *Store) Constraints(
+func (s *store) Constraints(
 	ctx context.Context,
 	extension string,
 	folder string,
@@ -55,7 +85,7 @@ func (s *Store) Constraints(
 	return kept[folder], nil
 }
 
-func (s *Store) DropExtension(
+func (s *store) DropExtension(
 	ctx context.Context,
 	extension string,
 ) error {
@@ -64,7 +94,7 @@ func (s *Store) DropExtension(
 	return s.delete(ctx, extension)
 }
 
-func (s *Store) DropFileWrite(
+func (s *store) DropFileWrite(
 	ctx context.Context,
 	extension string,
 	covered func(folder string) bool,
@@ -101,7 +131,7 @@ func withoutFileWrite(
 	kept[folder] = remaining
 }
 
-func (s *Store) Set(
+func (s *store) Set(
 	ctx context.Context,
 	extension string,
 	folder string,

@@ -14,7 +14,16 @@ import (
 
 const unboundReason = "import called outside a call"
 
-type Gate struct {
+type Gate interface {
+	Require(
+		ctx context.Context,
+		capabilities ...registry.Capability,
+	) (
+		call model.Context,
+		err error,
+	)
+}
+type gate struct {
 	owner  domain.ExtensionID
 	grants Grants
 	leases Leases
@@ -24,11 +33,11 @@ func New(
 	owner domain.ExtensionID,
 	grants Grants,
 	leases Leases,
-) *Gate {
-	return &Gate{owner: owner, grants: grants, leases: leases}
+) Gate {
+	return &gate{owner: owner, grants: grants, leases: leases}
 }
 
-func (g *Gate) Require(
+func (g *gate) Require(
 	ctx context.Context,
 	capabilities ...registry.Capability,
 ) (
@@ -53,7 +62,7 @@ func (g *Gate) Require(
 	return call, g.settle(ctx, call, denial)
 }
 
-func (g *Gate) settle(
+func (g *gate) settle(
 	ctx context.Context,
 	call model.Context,
 	denial error,

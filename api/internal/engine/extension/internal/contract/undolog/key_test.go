@@ -14,7 +14,7 @@ import (
 )
 
 func failAfterSetting(
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 	writeOn func(inside context.Context) context.Context,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {

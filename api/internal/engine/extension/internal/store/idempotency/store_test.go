@@ -152,7 +152,7 @@ type callOutcome struct {
 }
 
 func callAsync(
-	store *idempotency.Store,
+	store idempotency.Store,
 	run idempotency.Run,
 	outcomes chan<- callOutcome,
 	wg *sync.WaitGroup,
@@ -310,7 +310,7 @@ func replayKey() idempotency.WriteKey {
 
 func rememberedStore(
 	t *testing.T,
-) *idempotency.Store {
+) idempotency.Store {
 	t.Helper()
 	store := idempotency.New(newMemoryRecords(), newFakeClock())
 	require.NoError(t, store.Remember(context.Background(), replayKey(), []byte("a"), []byte("first")))
@@ -319,7 +319,7 @@ func rememberedStore(
 
 func emptyStore(
 	t *testing.T,
-) *idempotency.Store {
+) idempotency.Store {
 	t.Helper()
 	return idempotency.New(newMemoryRecords(), newFakeClock())
 }
@@ -327,7 +327,7 @@ func emptyStore(
 func TestReplay(t *testing.T) {
 	tests := []struct {
 		name      string
-		store     func(*testing.T) *idempotency.Store
+		store     func(*testing.T) idempotency.Store
 		args      []byte
 		wantFound bool
 		wantGot   []byte

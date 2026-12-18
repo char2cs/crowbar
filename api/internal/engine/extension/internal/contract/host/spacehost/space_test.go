@@ -30,7 +30,7 @@ func TestSpacesGet(t *testing.T) {
 			w := foldertest.NewWorld()
 			w.SpaceErr = tt.spaceE
 
-			result, err := spacehost.New(foldertest.SpaceReader{World: w}).Get(context.Background(), tt.id)
+			result, err := spacehost.New(foldertest.NewSpaceReader(w)).Get(context.Background(), tt.id)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed != nil, result.Failed)
@@ -62,7 +62,7 @@ func TestSpacesList(t *testing.T) {
 			w.Spaces = tt.spaces
 			w.SpaceErr = tt.spaceE
 
-			listed, err := spacehost.New(foldertest.SpaceReader{World: w}).List(context.Background())
+			listed, err := spacehost.New(foldertest.NewSpaceReader(w)).List(context.Background())
 
 			require.Equal(t, tt.wantErr, err != nil)
 			require.Equal(t, tt.want, listed)

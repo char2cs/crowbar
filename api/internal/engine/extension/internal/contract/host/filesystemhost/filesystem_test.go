@@ -52,7 +52,7 @@ func TestFsImportRequiresTheRightGrantPerOperation(t *testing.T) {
 	tests := []struct {
 		name       string
 		grants     gatetest.GrantBook
-		call       func(h *gatetest.Harness, files *filesystemhost.Filesystem) runtime.Error
+		call       func(h *gatetest.Harness, files filesystemhost.Filesystem) runtime.Error
 		want       runtime.Error
 		wantLeases int
 	}{
@@ -126,7 +126,7 @@ const (
 
 func statSpace(
 	h *gatetest.Harness,
-	files *filesystemhost.Filesystem,
+	files filesystemhost.Filesystem,
 ) (
 	failure runtime.Error,
 ) {
@@ -136,7 +136,7 @@ func statSpace(
 
 func mkdirInSpace(
 	h *gatetest.Harness,
-	files *filesystemhost.Filesystem,
+	files filesystemhost.Filesystem,
 ) (
 	failure runtime.Error,
 ) {

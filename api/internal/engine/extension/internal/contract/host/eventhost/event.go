@@ -21,7 +21,17 @@ const (
 	rateLimited = "rate"
 )
 
-type Events struct {
+type Events interface {
+	Emit(
+		ctx context.Context,
+		name string,
+		payload string,
+	) (
+		result runtime.Result[runtime.Unit, runtime.Error],
+		err error,
+	)
+}
+type events struct {
 	owner   domain.ExtensionID
 	schemas Schemas
 	emitter port.Emitter
@@ -36,11 +46,11 @@ func New(
 	emitter port.Emitter,
 	atomic EmitAtomic,
 	clock scope.Clock,
-) *Events {
-	return &Events{owner: owner, schemas: schemas, emitter: emitter, atomic: atomic, clock: clock}
+) Events {
+	return &events{owner: owner, schemas: schemas, emitter: emitter, atomic: atomic, clock: clock}
 }
 
-func (e *Events) Emit(
+func (e *events) Emit(
 	ctx context.Context,
 	name string,
 	payload string,
@@ -51,7 +61,7 @@ func (e *Events) Emit(
 	return outcome.SettledUnit(e.emit(ctx, name, payload)), nil
 }
 
-func (e *Events) emit(
+func (e *events) emit(
 	ctx context.Context,
 	name string,
 	payload string,

@@ -19,7 +19,52 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
-type Store struct {
+type Store interface {
+	Advance(
+		ctx context.Context,
+		space string,
+	) (
+		revision uint64,
+		err error,
+	)
+	Clear(
+		ctx context.Context,
+		key subject.Key,
+	) error
+	DeleteTarget(
+		ctx context.Context,
+		space string,
+		target subject.Target,
+	) error
+	CloseSpace(
+		ctx context.Context,
+		space string,
+	) error
+	DeleteExtension(
+		ctx context.Context,
+		owner domain.ExtensionID,
+	) error
+	Get(
+		ctx context.Context,
+		key subject.Key,
+	) (
+		items []facet.Item,
+		err error,
+	)
+	Set(
+		ctx context.Context,
+		key subject.Key,
+		items []facet.Item,
+	) error
+	Snapshot(
+		ctx context.Context,
+		space string,
+	) (
+		snapshot stored.Snapshot,
+		err error,
+	)
+}
+type store struct {
 	atomic  persistport.Atomic
 	signals port.Signaler
 }
@@ -27,8 +72,8 @@ type Store struct {
 func New(
 	atomic persistport.Atomic,
 	signals port.Signaler,
-) *Store {
-	return &Store{atomic: atomic, signals: signals}
+) Store {
+	return &store{atomic: atomic, signals: signals}
 }
 
 func advanceRevision(
@@ -49,7 +94,7 @@ func advanceRevision(
 	return revision, nil
 }
 
-func (s *Store) Advance(
+func (s *store) Advance(
 	ctx context.Context,
 	space string,
 ) (
@@ -63,7 +108,7 @@ func (s *Store) Advance(
 	return revision, err
 }
 
-func (s *Store) Clear(
+func (s *store) Clear(
 	ctx context.Context,
 	key subject.Key,
 ) error {
@@ -94,7 +139,7 @@ func drop(
 	return removeEntries(ctx, session, announced, key.Space, []stored.Entry{*existing})
 }
 
-func (s *Store) DeleteTarget(
+func (s *store) DeleteTarget(
 	ctx context.Context,
 	space string,
 	target subject.Target,
@@ -106,7 +151,7 @@ func (s *Store) DeleteTarget(
 	return s.removeScope(ctx, subject.Scope{Space: space, Target: target})
 }
 
-func (s *Store) CloseSpace(
+func (s *store) CloseSpace(
 	ctx context.Context,
 	space string,
 ) error {
@@ -116,7 +161,7 @@ func (s *Store) CloseSpace(
 	return s.removeScope(ctx, subject.Scope{Space: space, Target: subject.Target{Kind: subject.TargetFile}})
 }
 
-func (s *Store) DeleteExtension(
+func (s *store) DeleteExtension(
 	ctx context.Context,
 	owner domain.ExtensionID,
 ) error {
@@ -126,7 +171,7 @@ func (s *Store) DeleteExtension(
 	return s.removeScope(ctx, subject.Scope{Owner: owner})
 }
 
-func (s *Store) Get(
+func (s *store) Get(
 	ctx context.Context,
 	key subject.Key,
 ) (
@@ -149,7 +194,7 @@ func (s *Store) Get(
 	return items, err
 }
 
-func (s *Store) removeScope(
+func (s *store) removeScope(
 	ctx context.Context,
 	scope subject.Scope,
 ) error {
@@ -211,7 +256,7 @@ func removeEntries(
 	return nil
 }
 
-func (s *Store) Set(
+func (s *store) Set(
 	ctx context.Context,
 	key subject.Key,
 	items []facet.Item,
@@ -278,7 +323,7 @@ func admit(
 	return nil
 }
 
-func (s *Store) Snapshot(
+func (s *store) Snapshot(
 	ctx context.Context,
 	space string,
 ) (

@@ -6,13 +6,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
-type FakeSettings struct {
+func NewSettings(
+	values map[setting.Key]string,
+	failure error,
+) *fakeSettings {
+	return &fakeSettings{Values: values, Failure: failure}
+}
+
+type fakeSettings struct {
 	Values  map[setting.Key]string
 	Asked   []string
 	Failure error
 }
 
-func (f *FakeSettings) Get(
+func (f *fakeSettings) Get(
 	_ context.Context,
 	key setting.Key,
 	spaceID string,

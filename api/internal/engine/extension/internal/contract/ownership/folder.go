@@ -10,17 +10,28 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
-type Folder struct {
+type Folder interface {
+	Covers(
+		ctx context.Context,
+		owner domain.ExtensionID,
+		spaceID string,
+		path string,
+	) (
+		covered bool,
+		err error,
+	)
+}
+type folderCover struct {
 	lister port.FolderLister
 }
 
 func NewFolder(
 	lister port.FolderLister,
-) *Folder {
-	return &Folder{lister: lister}
+) Folder {
+	return &folderCover{lister: lister}
 }
 
-func (c *Folder) Covers(
+func (c *folderCover) Covers(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	spaceID string,

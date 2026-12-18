@@ -14,7 +14,7 @@ import (
 )
 
 func setThenBreakDisk(
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 	memory *storagetest.MemoryStorage,
 	trapped error,
 	disk error,
@@ -29,7 +29,7 @@ func setThenBreakDisk(
 }
 
 func setRepeatedly(
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 	values []string,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
@@ -42,7 +42,7 @@ func setRepeatedly(
 
 func setEach(
 	ctx context.Context,
-	storage *storagehost.Storage,
+	storage storagehost.Storage,
 	values []string,
 ) error {
 	for _, value := range values {
@@ -53,7 +53,7 @@ func setEach(
 	return nil
 }
 
-func newTransaction() *migrationhost.Transaction {
+func newTransaction() migrationhost.Transaction {
 	return migrationhost.NewTransaction(migrationhost.NewStore(migrationtest.NewMemoryRecords()))
 }
 
