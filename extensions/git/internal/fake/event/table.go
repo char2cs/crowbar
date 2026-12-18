@@ -1,13 +1,12 @@
-package surface
+package event
 
 import (
 	"errors"
 
 	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakeevent "github.com/char2cs/crowbar/extensions/git/internal/fake/event"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	event "github.com/char2cs/crowbar/extensions/git/internal/host/event"
+	hostevent "github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -21,8 +20,8 @@ func teventEncodeFault(err error) types.Error {
 	return types.ErrorFailed(err.Error())
 }
 
-func EventTable(source *fakeevent.Events) event.Imports {
-	return event.Imports{
+func Table(source *Events) hostevent.Imports {
+	return hostevent.Imports{
 		Emit: func(
 			name string,
 			payload witevents.JSON,

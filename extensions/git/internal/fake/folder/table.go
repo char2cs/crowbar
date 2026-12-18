@@ -1,4 +1,4 @@
-package store
+package folder
 
 import (
 	"errors"
@@ -6,8 +6,7 @@ import (
 	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -18,8 +17,8 @@ type (
 	tfolderUnitResult   = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func FolderTable(store *fakefolder.Folders) folder.Imports {
-	return folder.Imports{
+func Table(store *Folders) hostfolder.Imports {
+	return hostfolder.Imports{
 		Upsert: func(
 			spec types.FolderSpec,
 			expectedRev cm.Option[uint64],
@@ -111,8 +110,8 @@ func tfolderToBindingError(err error) types.Error {
 	return types.ErrorFailed(failure.Message)
 }
 
-func tfolderToFakeSpec(spec types.FolderSpec) fakefolder.FolderSpec {
-	return fakefolder.FolderSpec{
+func tfolderToFakeSpec(spec types.FolderSpec) FolderSpec {
+	return FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       string(spec.Key),
 		Parent:    tfolderToFakeKey(spec.Parent),
@@ -132,8 +131,8 @@ func tfolderToFakeKey(key cm.Option[types.FolderKey]) *string {
 	return &tfolderText
 }
 
-func tfolderToFakeStyle(style types.Style) fakefolder.Style {
-	return fakefolder.Style{
+func tfolderToFakeStyle(style types.Style) Style {
+	return Style{
 		Icon:      style.Icon,
 		Font:      style.Font.String(),
 		Label:     style.Label,
@@ -143,17 +142,17 @@ func tfolderToFakeStyle(style types.Style) fakefolder.Style {
 	}
 }
 
-func tfolderToFakeState(state types.FolderState) fakefolder.FolderState {
+func tfolderToFakeState(state types.FolderState) FolderState {
 	if detail := state.Busy(); detail != nil {
-		return fakefolder.FolderState{Phase: fakefolder.PhaseBusy, Detail: *detail}
+		return FolderState{Phase: PhaseBusy, Detail: *detail}
 	}
 	if detail := state.Failed(); detail != nil {
-		return fakefolder.FolderState{Phase: fakefolder.PhaseFailed, Detail: *detail}
+		return FolderState{Phase: PhaseFailed, Detail: *detail}
 	}
-	return fakefolder.FolderState{Phase: fakefolder.PhaseReady}
+	return FolderState{Phase: PhaseReady}
 }
 
-func tfolderToBindingFolder(folder fakefolder.Folder) types.Folder {
+func tfolderToBindingFolder(folder Folder) types.Folder {
 	return types.Folder{
 		Spec:     tfolderToBindingSpec(folder.Spec),
 		ID:       folder.ID,
@@ -162,7 +161,7 @@ func tfolderToBindingFolder(folder fakefolder.Folder) types.Folder {
 	}
 }
 
-func tfolderToBindingSpec(spec fakefolder.FolderSpec) types.FolderSpec {
+func tfolderToBindingSpec(spec FolderSpec) types.FolderSpec {
 	return types.FolderSpec{
 		SpaceID:   spec.SpaceID,
 		Key:       types.FolderKey(spec.Key),
@@ -188,7 +187,7 @@ func tfolderToBindingKey(key *string) cm.Option[types.FolderKey] {
 	return cm.Some(types.FolderKey(*key))
 }
 
-func tfolderToBindingStyle(style fakefolder.Style) types.Style {
+func tfolderToBindingStyle(style Style) types.Style {
 	return types.Style{
 		Icon:      style.Icon,
 		Font:      tfolderToBindingFont(style.Font),
@@ -216,11 +215,11 @@ func tfolderToBindingTitleFrom(source string) types.TitleFrom {
 	return types.TitleFromLabel
 }
 
-func tfolderToBindingState(state fakefolder.FolderState) types.FolderState {
+func tfolderToBindingState(state FolderState) types.FolderState {
 	switch state.Phase {
-	case fakefolder.PhaseBusy:
+	case PhaseBusy:
 		return types.FolderStateBusy(state.Detail)
-	case fakefolder.PhaseFailed:
+	case PhaseFailed:
 		return types.FolderStateFailed(state.Detail)
 	}
 	return types.FolderStateReady()

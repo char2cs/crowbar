@@ -1,14 +1,13 @@
-package surface
+package constraint
 
 import (
 	"errors"
 
 	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakeconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	constraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
+	hostconstraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -42,15 +41,15 @@ func tconstraintTargetOf(target witconstraints.Target) view.Target {
 	return view.Target{}
 }
 
-func tconstraintFakeRulesOf(rules []witconstraints.Constraint) (mapped []fakeconstraint.Constraint) {
+func tconstraintFakeRulesOf(rules []witconstraints.Constraint) (mapped []Constraint) {
 	for _, rule := range rules {
-		mapped = append(mapped, fakeconstraint.Constraint{On: rule.On.String(), Effect: rule.Effect.String(), Reason: rule.Reason, Then: rule.Then.Some()})
+		mapped = append(mapped, Constraint{On: rule.On.String(), Effect: rule.Effect.String(), Reason: rule.Reason, Then: rule.Then.Some()})
 	}
 	return mapped
 }
 
-func ConstraintTable(source *fakeconstraint.Constraints) constraint.Imports {
-	return constraint.Imports{
+func Table(source *Constraints) hostconstraint.Imports {
+	return hostconstraint.Imports{
 		Set: func(
 			target witconstraints.Target,
 			rules cm.List[witconstraints.Constraint],

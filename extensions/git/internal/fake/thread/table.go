@@ -1,4 +1,4 @@
-package store
+package thread
 
 import (
 	"errors"
@@ -6,8 +6,7 @@ import (
 	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -18,10 +17,10 @@ type (
 	tthreadUnitResult   = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func ThreadTable(store *fakethread.Threads) thread.Imports {
-	return thread.Imports{
+func Table(store *Threads) hostthread.Imports {
+	return hostthread.Imports{
 		Create: func(spec types.ThreadSpec) tthreadIdResult {
-			id, err := store.Create(fakethread.ThreadSpec{
+			id, err := store.Create(ThreadSpec{
 				SpaceID:  spec.SpaceID,
 				Folder:   string(spec.Folder),
 				Prompt:   spec.Prompt.Some(),
@@ -110,7 +109,7 @@ func tthreadToBindingError(err error) types.Error {
 	return types.ErrorFailed(failure.Message)
 }
 
-func tthreadToBindingInfo(info fakethread.ThreadInfo) (bound types.ThreadInfo) {
+func tthreadToBindingInfo(info ThreadInfo) (bound types.ThreadInfo) {
 	bound = types.ThreadInfo{
 		ID:         info.ID,
 		SpaceID:    info.SpaceID,

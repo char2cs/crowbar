@@ -1,4 +1,4 @@
-package system
+package process
 
 import (
 	"errors"
@@ -7,8 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
+	hostprocess "github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -19,22 +18,22 @@ type (
 )
 
 type tprocessTable struct {
-	exec     *fakeprocess.Exec
-	children map[uint32]*fakeprocess.Child
+	exec     *Exec
+	children map[uint32]*Child
 	dropped  []uint32
 	next     uint32
 }
 
-func ProcessTable(exec *fakeprocess.Exec) process.Imports {
+func Table(exec *Exec) hostprocess.Imports {
 	table := &tprocessTable{
 		exec:     exec,
-		children: map[uint32]*fakeprocess.Child{},
+		children: map[uint32]*Child{},
 	}
 	return table.imports()
 }
 
-func (tb *tprocessTable) imports() process.Imports {
-	return process.Imports{
+func (tb *tprocessTable) imports() hostprocess.Imports {
+	return hostprocess.Imports{
 		Run:  tb.run,
 		Read: tb.read,
 		Wait: tb.wait,
@@ -74,8 +73,8 @@ func (tb *tprocessTable) wait(handle uint32) (result tprocessWaitResult) {
 	return result
 }
 
-func tprocessFakeCommand(cmd witprocess.Command) (converted fakeprocess.Command) {
-	converted = fakeprocess.Command{
+func tprocessFakeCommand(cmd witprocess.Command) (converted Command) {
+	converted = Command{
 		Template:  cmd.Template,
 		Args:      cmd.Args.Slice(),
 		Cwd:       cmd.CWD,

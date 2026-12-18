@@ -1,14 +1,13 @@
-package surface
+package call
 
 import (
 	"errors"
 
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakecall "github.com/char2cs/crowbar/extensions/git/internal/fake/call"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
-	call "github.com/char2cs/crowbar/extensions/git/internal/host/call"
+	hostcall "github.com/char2cs/crowbar/extensions/git/internal/host/call"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -36,8 +35,8 @@ func tcallEncodeFault(err error) types.Error {
 	return types.ErrorFailed(fault.Message)
 }
 
-func CallTable(source *fakecall.Calls) call.Imports {
-	return call.Imports{
+func Table(source *Calls) hostcall.Imports {
+	return hostcall.Imports{
 		Pending: func(
 			timeoutMs uint64,
 			onTimeout witcalls.ToolResult,

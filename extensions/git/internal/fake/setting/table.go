@@ -1,14 +1,13 @@
-package store
+package setting
 
 import (
 	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
-	fakesetting "github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
-	setting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
+	hostsetting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"go.bytecodealliance.org/cm"
 )
 
-func SettingTable(source *fakesetting.Settings) setting.Imports {
-	return setting.Imports{
+func Table(source *Settings) hostsetting.Imports {
+	return hostsetting.Imports{
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			value, found := source.Get(key)
 			if !found {

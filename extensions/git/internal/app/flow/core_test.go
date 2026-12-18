@@ -1,0 +1,53 @@
+package flow_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
+	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
+
+type stack struct {
+	world *world.World
+	ports port.Ports
+	calls *appsession.Session
+	core  flow.Core
+}
+
+func newStack(t *testing.T) stack {
+	t.Helper()
+	w := world.New(t)
+	calls := &appsession.Session{}
+	calls.Enter(guest.Call{SpaceID: world.Space})
+	p := port.New(world.ImportsOver(w.Host, w.Repo))
+	return stack{world: w, ports: p, calls: calls, core: flow.NewCore(p, calls)}
+}
+
+func TestNewCoreServesTheRepository(t *testing.T) {
+	s := newStack(t)
+	tests := []struct {
+		name  string
+		bound bool
+	}{
+		{name: "git", bound: s.core.Git != nil},
+		{name: "worktrees", bound: s.core.Worktrees != nil},
+		{name: "status", bound: s.core.Status != nil},
+		{name: "diff", bound: s.core.Diff != nil},
+		{name: "search", bound: s.core.Search != nil},
+		{name: "sides", bound: s.core.Sides != nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if !tc.bound {
+				t.Fatalf("%s is not built", tc.name)
+			}
+		})
+	}
+	entries, err := s.core.Worktrees.List(s.world.Repo.Dir())
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("worktrees of the seeded repo = %+v, %v", entries, err)
+	}
+}

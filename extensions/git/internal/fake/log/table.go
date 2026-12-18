@@ -1,25 +1,24 @@
-package surface
+package log
 
 import (
 	witlog "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakelog "github.com/char2cs/crowbar/extensions/git/internal/fake/log"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
+	hostlog "github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	"go.bytecodealliance.org/cm"
 )
 
-func tlogLevelOf(level witlog.Level) fakelog.LogLevel {
+func tlogLevelOf(level witlog.Level) LogLevel {
 	switch level {
 	case witlog.LevelDebug:
-		return fakelog.LevelDebug
+		return LevelDebug
 	case witlog.LevelWarn:
-		return fakelog.LevelWarn
+		return LevelWarn
 	case witlog.LevelError:
-		return fakelog.LevelError
+		return LevelError
 	case witlog.LevelInfo:
-		return fakelog.LevelInfo
+		return LevelInfo
 	}
-	return fakelog.LevelInfo
+	return LevelInfo
 }
 
 func tlogToneNameOf(tone witlog.Tone) string {
@@ -34,8 +33,8 @@ func tlogToneNameOf(tone witlog.Tone) string {
 	return "neutral"
 }
 
-func LogTable(sink *fakelog.Log) log.Imports {
-	return log.Imports{
+func Table(sink *Log) hostlog.Imports {
+	return hostlog.Imports{
 		Write: func(
 			level witlog.Level,
 			msg string,
@@ -43,9 +42,9 @@ func LogTable(sink *fakelog.Log) log.Imports {
 			sink.Write(tlogLevelOf(level), msg)
 		},
 		Status: func(lines cm.List[cm.Tuple[witlog.Tone, string]]) {
-			var mapped []fakelog.StatusLine
+			var mapped []StatusLine
 			for _, line := range lines.Slice() {
-				mapped = append(mapped, fakelog.StatusLine{Tone: tlogToneNameOf(line.F0), Text: line.F1})
+				mapped = append(mapped, StatusLine{Tone: tlogToneNameOf(line.F0), Text: line.F1})
 			}
 			sink.Status(mapped)
 		},

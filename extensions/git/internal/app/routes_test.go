@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
@@ -232,7 +231,7 @@ type rootsCase struct {
 
 func (tc rootsCase) run(t *testing.T) {
 	known := []types.SpaceInfo{{ID: "s1", Name: "One", Root: "/work/one"}, {ID: "s2", Name: "Two", Root: "/work/two"}}
-	roots := app.NewSpaceRoots(store.SpaceTable(known, types.ErrorNotFound("s3")))
+	roots := app.NewSpaceRoots(world.SpaceTable(known, types.ErrorNotFound("s3")))
 	got, err := roots.Roots(tc.space)
 	if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {
 		t.Fatalf("roots = %v, err = %v", got, err)

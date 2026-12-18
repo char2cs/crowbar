@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
@@ -62,8 +62,8 @@ func TestOwnedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRoot(t *testing.T
 				}
 			}
 			roots := space.OwnedRoots{
-				Space:   space.Roots{Spaces: hostspace.New(store.SpaceTable(known, types.ErrorNotFound("s3")))},
-				Folders: hostfolder.New(store.FolderTable(folders)),
+				Space:   space.Roots{Spaces: hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))},
+				Folders: hostfolder.New(fakefolder.Table(folders)),
 			}
 			got, err := roots.Roots(tc.space)
 			if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {

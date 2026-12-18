@@ -1,4 +1,4 @@
-package system
+package fs
 
 import (
 	"errors"
@@ -6,8 +6,7 @@ import (
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakefs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -18,8 +17,8 @@ type (
 	tfsRemoveResult = cm.Result[witfs.Error, struct{}, witfs.Error]
 )
 
-func FsTable(source *fakefs.Fs) fs.Imports {
-	return fs.Imports{
+func Table(source *Fs) hostfs.Imports {
+	return hostfs.Imports{
 		Read:   tfsReadOver(source),
 		List:   tfsListOver(source),
 		Stat:   tfsStatOver(source),
@@ -27,7 +26,7 @@ func FsTable(source *fakefs.Fs) fs.Imports {
 	}
 }
 
-func tfsReadOver(source *fakefs.Fs) func(string, uint64, uint32) tfsReadResult {
+func tfsReadOver(source *Fs) func(string, uint64, uint32) tfsReadResult {
 	return func(
 		path string,
 		offset uint64,
@@ -41,7 +40,7 @@ func tfsReadOver(source *fakefs.Fs) func(string, uint64, uint32) tfsReadResult {
 	}
 }
 
-func tfsListOver(source *fakefs.Fs) func(string) tfsListResult {
+func tfsListOver(source *Fs) func(string) tfsListResult {
 	return func(path string) tfsListResult {
 		entries, err := source.List(path)
 		if err != nil {
@@ -55,7 +54,7 @@ func tfsListOver(source *fakefs.Fs) func(string) tfsListResult {
 	}
 }
 
-func tfsStatOver(source *fakefs.Fs) func(string) tfsStatResult {
+func tfsStatOver(source *Fs) func(string) tfsStatResult {
 	return func(path string) tfsStatResult {
 		entry, err := source.Stat(path)
 		if err != nil {
@@ -65,19 +64,19 @@ func tfsStatOver(source *fakefs.Fs) func(string) tfsStatResult {
 	}
 }
 
-func tfsRemoveOver(source *fakefs.Fs) func(string, witfs.Depth) tfsRemoveResult {
+func tfsRemoveOver(source *Fs) func(string, witfs.Depth) tfsRemoveResult {
 	return func(
 		path string,
 		depth witfs.Depth,
 	) tfsRemoveResult {
-		if err := source.Remove(path, fakefs.Depth(depth)); err != nil {
+		if err := source.Remove(path, Depth(depth)); err != nil {
 			return cm.Err[tfsRemoveResult](tfsWitError(err))
 		}
 		return cm.OK[tfsRemoveResult](struct{}{})
 	}
 }
 
-func tfsWitEntry(entry fakefs.FsEntry) witfs.Entry {
+func tfsWitEntry(entry FsEntry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
 

@@ -1,4 +1,4 @@
-package store
+package migration
 
 import (
 	"errors"
@@ -6,8 +6,7 @@ import (
 	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakemigration "github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
+	hostmigration "github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -37,8 +36,8 @@ func tmigrationEncodeError(failure fakefault.Error) types.Error {
 	return types.ErrorFailed(failure.Message)
 }
 
-func MigrationTable(source *fakemigration.Migration) migration.Imports {
-	return migration.Imports{Handoff: func() tmigrationResult {
+func Table(source *Migration) hostmigration.Imports {
+	return hostmigration.Imports{Handoff: func() tmigrationResult {
 		entries, err := source.Handoff()
 		if err != nil {
 			var failure fakefault.Error

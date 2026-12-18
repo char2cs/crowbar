@@ -1,15 +1,14 @@
-package surface
+package decoration
 
 import (
 	"errors"
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakedecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	hostdecoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -57,25 +56,25 @@ func tdecorationPairsOf(params cm.List[[2]string]) (mapped []fakepair.Pair) {
 	return mapped
 }
 
-func tdecorationFakeOf(item types.Decoration) fakedecoration.Decoration {
+func tdecorationFakeOf(item types.Decoration) Decoration {
 	switch {
 	case item.Subtitle() != nil:
-		return fakedecoration.Decoration{Subtitle: &view.Subtitle{Segments: tdecorationSegmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
+		return Decoration{Subtitle: &view.Subtitle{Segments: tdecorationSegmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
 	case item.Badge() != nil:
 		badge := item.Badge()
-		return fakedecoration.Decoration{Badge: &fakedecoration.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
+		return Decoration{Badge: &Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
 	case item.Chip() != nil:
 		chip := item.Chip()
-		return fakedecoration.Decoration{Chip: &fakedecoration.Chip{Icon: chip.Icon.Some(), Segments: tdecorationSegmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
+		return Decoration{Chip: &Chip{Icon: chip.Icon.Some(), Segments: tdecorationSegmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
 	case item.Notice() != nil:
 		notice := item.Notice()
-		return fakedecoration.Decoration{Notice: &view.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: tdecorationPairsOf(notice.Params)}}
+		return Decoration{Notice: &view.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: tdecorationPairsOf(notice.Params)}}
 	}
-	var states []fakedecoration.ActionState
+	var states []ActionState
 	for _, state := range item.Actions().Slice() {
-		states = append(states, fakedecoration.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: tdecorationPairsOf(state.Params)})
+		states = append(states, ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: tdecorationPairsOf(state.Params)})
 	}
-	return fakedecoration.Decoration{Actions: states}
+	return Decoration{Actions: states}
 }
 
 func tdecorationToneNamed(name string) types.Tone {
@@ -110,7 +109,7 @@ func tdecorationWirePairs(pairs []fakepair.Pair) cm.List[[2]string] {
 	return cm.ToList(mapped)
 }
 
-func tdecorationWireOf(item fakedecoration.Decoration) types.Decoration {
+func tdecorationWireOf(item Decoration) types.Decoration {
 	switch {
 	case item.Chip != nil:
 		chip := item.Chip
@@ -129,8 +128,8 @@ func tdecorationWireOf(item fakedecoration.Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func DecorationTable(source *fakedecoration.Decorations) decoration.Imports {
-	return decoration.Imports{
+func Table(source *Decorations) hostdecoration.Imports {
+	return hostdecoration.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,
@@ -146,7 +145,7 @@ func DecorationTable(source *fakedecoration.Decorations) decoration.Imports {
 			surface string,
 			items cm.List[witdecorations.Decoration],
 		) tdecorationOutcome {
-			var mapped []fakedecoration.Decoration
+			var mapped []Decoration
 			for _, item := range items.Slice() {
 				mapped = append(mapped, tdecorationFakeOf(item))
 			}

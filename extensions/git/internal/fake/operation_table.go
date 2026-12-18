@@ -1,11 +1,10 @@
-package system
+package fake
 
 import (
 	"errors"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakeoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
@@ -18,7 +17,7 @@ type (
 )
 
 type toperationHarness struct {
-	host  *fake.Host
+	host  *Host
 	drops map[witoperations.Operation]int
 }
 
@@ -119,7 +118,7 @@ func toperationToBindingError(err error) types.Error {
 	return types.ErrorFailed(failure.Message)
 }
 
-func OperationTable(host *fake.Host) operation.Imports {
+func OperationTable(host *Host) operation.Imports {
 	harness := &toperationHarness{host: host, drops: map[witoperations.Operation]int{}}
 	return harness.imports()
 }

@@ -4,16 +4,25 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/surface"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/system"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakecall "github.com/char2cs/crowbar/extensions/git/internal/fake/call"
+	fakeclock "github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	fakeconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
+	fakedecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	fakeevent "github.com/char2cs/crowbar/extensions/git/internal/fake/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	fakefs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
+	fakelog "github.com/char2cs/crowbar/extensions/git/internal/fake/log"
+	fakemigration "github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
+	fakenet "github.com/char2cs/crowbar/extensions/git/internal/fake/net"
+	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	fakesetting "github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
 	"go.bytecodealliance.org/cm"
@@ -49,23 +58,23 @@ func ImportsOver(
 ) port.Imports {
 	spaces := []types.SpaceInfo{{ID: Space, Name: "One", Root: filepath.Dir(repo.Dir())}}
 	return port.Imports{
-		Call:       surface.CallTable(host.Calls),
-		Clock:      surface.ClockTable(host.Clock),
-		Constraint: surface.ConstraintTable(host.Constraints),
-		Decoration: surface.DecorationTable(host.Decorations),
-		Event:      surface.EventTable(host.Events),
-		Folder:     store.FolderTable(host.Folders),
-		Fs:         system.FsTable(host.Fs),
-		Log:        surface.LogTable(host.Log),
-		Migration:  store.MigrationTable(host.Migration),
-		Net:        system.NetTable(host.Net),
-		Operation:  system.OperationTable(host),
-		Process:    system.ProcessTable(repo.Process()),
+		Call:       fakecall.Table(host.Calls),
+		Clock:      fakeclock.Table(host.Clock),
+		Constraint: fakeconstraint.Table(host.Constraints),
+		Decoration: fakedecoration.Table(host.Decorations),
+		Event:      fakeevent.Table(host.Events),
+		Folder:     fakefolder.Table(host.Folders),
+		Fs:         fakefs.Table(host.Fs),
+		Log:        fakelog.Table(host.Log),
+		Migration:  fakemigration.Table(host.Migration),
+		Net:        fakenet.Table(host.Net),
+		Operation:  fake.OperationTable(host),
+		Process:    fakeprocess.Table(repo.Process()),
 		Random:     random.Imports{Bytes: randomBytes()},
-		Setting:    store.SettingTable(host.Settings),
-		Space:      store.SpaceTable(spaces, types.ErrorNotFound(Space)),
-		Storage:    store.StorageTable(host.Storage),
-		Thread:     store.ThreadTable(host.Threads),
+		Setting:    fakesetting.Table(host.Settings),
+		Space:      SpaceTable(spaces, types.ErrorNotFound(Space)),
+		Storage:    fakestorage.Table(host.Storage),
+		Thread:     fakethread.Table(host.Threads),
 	}
 }
 

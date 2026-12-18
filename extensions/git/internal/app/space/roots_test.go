@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
@@ -12,7 +12,7 @@ import (
 
 func TestRootsAreTheRootOfTheSpaceAskedFor(t *testing.T) {
 	known := []types.SpaceInfo{{ID: "s1", Root: "/work/one"}, {ID: "s2", Root: "/work/two"}}
-	roots := space.Roots{Spaces: hostspace.New(store.SpaceTable(known, types.ErrorNotFound("s3")))}
+	roots := space.Roots{Spaces: hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))}
 	tests := []struct {
 		name    string
 		space   string
