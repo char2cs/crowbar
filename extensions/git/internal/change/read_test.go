@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
+	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
@@ -17,7 +18,7 @@ func read(
 	t *testing.T,
 	w *world,
 	key string,
-) change.Payload {
+) changepayload.Payload {
 	t.Helper()
 	payload, err := w.service().Read(change.Request{Space: space, Key: key})
 	if err != nil {
@@ -41,20 +42,20 @@ func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 		{Path: "b.ts", Status: diff.StatusAdded, Additions: 4, Uncommitted: true},
 	}
 	payload := read(t, w, childKey)
-	want := change.Payload{
+	want := changepayload.Payload{
 		Branch: childName,
 		Parent: ptr(parentName),
-		Files: []change.File{
+		Files: []changepayload.File{
 			{Path: "a.ts", Status: "modified", Added: 3, Deleted: 1, Signature: "M||3|1"},
 			{Path: "b.ts", Status: "added", Added: 4, Signature: "A||4|0"},
 		},
 		Threads: map[string]int{},
-		Merge: &change.MergeBox{
+		Merge: &changepayload.MergeBox{
 			Parent:      ptr(parentName),
 			Strategy:    lock.StrategySquash,
 			Blocked:     ptr("1 uncommitted change — commit them first."),
 			Uncommitted: []string{"b.ts"},
-			Work:        change.WorkIdle,
+			Work:        changepayload.WorkIdle,
 		},
 	}
 	if !reflect.DeepEqual(payload, want) {
@@ -190,7 +191,7 @@ func TestReadWorkIsMergingWhileTheFolderMerges(t *testing.T) {
 	folder := w.folders[childKey]
 	folder.Merging = true
 	w.folders[childKey] = folder
-	if got := read(t, w, childKey).Merge.Work; got != change.WorkMerging {
+	if got := read(t, w, childKey).Merge.Work; got != changepayload.WorkMerging {
 		t.Fatalf("work = %q", got)
 	}
 }

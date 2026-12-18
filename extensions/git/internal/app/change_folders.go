@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/change"
+	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
@@ -21,13 +21,13 @@ func (f changeFolders) Find(
 	space string,
 	key string,
 ) (
-	found change.Folder,
+	found changefolder.Folder,
 	ok bool,
 	err error,
 ) {
 	listed, err := f.folders.List(space)
 	if err != nil {
-		return change.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
+		return changefolder.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
 	}
 	return f.viewOf(listed, key)
 }
@@ -36,27 +36,27 @@ func (f changeFolders) OwnedParent(
 	space string,
 	key string,
 ) (
-	parent change.Folder,
+	parent changefolder.Folder,
 	ok bool,
 	err error,
 ) {
 	listed, err := f.folders.List(space)
 	if err != nil {
-		return change.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
+		return changefolder.Folder{}, false, fmt.Errorf("app: list folders of %s: %w", space, err)
 	}
 	for _, ancestor := range ancestorsOf(listed, key) {
 		if _, owned := folder.ParseKey(ancestor); owned {
 			return f.viewOf(listed, ancestor)
 		}
 	}
-	return change.Folder{}, false, nil
+	return changefolder.Folder{}, false, nil
 }
 
 func (f changeFolders) viewOf(
 	listed []hostfolder.Folder,
 	key string,
 ) (
-	view change.Folder,
+	view changefolder.Folder,
 	ok bool,
 	err error,
 ) {
@@ -65,22 +65,22 @@ func (f changeFolders) viewOf(
 	})
 	owner, owned := folder.ParseKey(key)
 	if index < 0 || !owned {
-		return change.Folder{}, false, nil
+		return changefolder.Folder{}, false, nil
 	}
 	spec := listed[index].Spec
-	view = change.Folder{
+	view = changefolder.Folder{
 		Key:     key,
-		Kind:    change.Kind(owner.Kind),
+		Kind:    changefolder.Kind(owner.Kind),
 		Merging: spec.State.Phase == hostfolder.PhaseBusy,
 	}
 	if spec.Path != nil {
 		view.Path = *spec.Path
 	}
 	if view.Branch, err = f.branchOf(owner, view.Path); err != nil {
-		return change.Folder{}, false, err
+		return changefolder.Folder{}, false, err
 	}
 	if view.Locked, err = f.locks.Locked(key); err != nil {
-		return change.Folder{}, false, fmt.Errorf("app: lock of %s: %w", key, err)
+		return changefolder.Folder{}, false, fmt.Errorf("app: lock of %s: %w", key, err)
 	}
 	return view, true, nil
 }

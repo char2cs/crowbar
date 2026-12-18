@@ -8,6 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -144,9 +146,9 @@ type screen struct {
 }
 
 func (s screen) Set(
-	target decorate.Target,
+	target target.Target,
 	surface string,
-	items []decorate.Decoration,
+	items []view.Decoration,
 ) error {
 	var shown []fake.Decoration
 	for _, item := range items {
@@ -158,13 +160,13 @@ func (s screen) Set(
 }
 
 func (s screen) Clear(
-	target decorate.Target,
+	target target.Target,
 	surface string,
 ) error {
 	return s.host.Decorations.Clear(fakeTargetOf(target.Kind, target.ID, target.Path), surface)
 }
 
-func chipOf(chip decorate.Chip) (shown *fake.Chip) {
+func chipOf(chip view.Chip) (shown *fake.Chip) {
 	shown = &fake.Chip{Icon: chip.Icon, Tooltip: chip.Tooltip, Action: chip.Action}
 	for _, segment := range chip.Segments {
 		shown.Segments = append(shown.Segments, fake.Segment{Text: segment.Text, Tone: string(segment.Tone), Mono: segment.Mono})

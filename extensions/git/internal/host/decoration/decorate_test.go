@@ -8,6 +8,8 @@ import (
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"go.bytecodealliance.org/cm"
@@ -182,12 +184,12 @@ func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 	text := "M"
 	icon := "git-pull-request"
 	action := "git.openReview"
-	items := []decorate.Decoration{
-		{Subtitle: &decorate.Subtitle{Segments: []decorate.Segment{{Text: "+3", Tone: decorate.TonePositive, Mono: true}}, Priority: 2}},
-		{Badge: &decorate.Badge{Text: &text, Tone: decorate.ToneWarning, Compact: true}},
-		{Chip: &decorate.Chip{Icon: &icon, Segments: []decorate.Segment{{Text: "-1", Tone: decorate.ToneNegative}}, Action: &action}},
+	items := []view.Decoration{
+		{Subtitle: &view.Subtitle{Segments: []view.Segment{{Text: "+3", Tone: view.TonePositive, Mono: true}}, Priority: 2}},
+		{Badge: &view.Badge{Text: &text, Tone: view.ToneWarning, Compact: true}},
+		{Chip: &view.Chip{Icon: &icon, Segments: []view.Segment{{Text: "-1", Tone: view.ToneNegative}}, Action: &action}},
 	}
-	target := decorate.Target{Kind: decorate.TargetFolder, ID: "folder-1"}
+	target := target.Target{Kind: target.TargetFolder, ID: "folder-1"}
 	requireEqual(t, decorations.Set(target, "row.subtitle", items), nil)
 	requireEqual(t, source.Get(fake.Target{Kind: fake.TargetFolder, ID: "folder-1"}, "row.subtitle"), []fake.Decoration{
 		{Subtitle: &fake.Subtitle{Segments: []fake.Segment{{Text: "+3", Tone: "positive", Mono: true}}, Priority: 2}},
@@ -200,7 +202,7 @@ func TestDecorateFullResultMapsToFullError(t *testing.T) {
 	faults := fake.NewFaults()
 	faults.Inject(fake.CallDecorationsSet, fake.NewError(fake.KindFull, "cap"), 1)
 	decorations := decoration.NewDecorate(tableOf(fake.NewDecorations(faults)))
-	target := decorate.Target{Kind: decorate.TargetFile, ID: "space-1", Path: "a.go"}
+	target := target.Target{Kind: target.TargetFile, ID: "space-1", Path: "a.go"}
 	err := decorations.Set(target, "row.badges", nil)
 	var full decorate.FullError
 	requireEqual(t, errors.As(err, &full), true)

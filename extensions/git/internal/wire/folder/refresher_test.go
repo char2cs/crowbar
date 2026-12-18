@@ -5,7 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -30,7 +31,7 @@ type recorder struct {
 	snapshot status.Snapshot
 	threads  map[string][]hostthread.Thread
 	pull     *forge.PRInfo
-	checkout decorate.Checkout
+	checkout checkout.Checkout
 	listed   []string
 	ignored  ignore.Checkout
 	locked   lock.Folder
@@ -51,7 +52,7 @@ func (r *recorder) Read(
 }
 
 func (r *recorder) Refresh(
-	checkout decorate.Checkout,
+	checkout checkout.Checkout,
 	threads []string,
 ) error {
 	r.calls = append(r.calls, "decorate")
@@ -146,14 +147,14 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	if want := []string{"status", "decorate", "ignore", "lock"}; !reflect.DeepEqual(run.calls, want) {
 		t.Fatalf("calls = %v, want %v", run.calls, want)
 	}
-	wantCheckout := decorate.Checkout{
+	wantCheckout := checkout.Checkout{
 		Space:   spaceID,
 		Folder:  "f2",
 		Path:    treePath,
-		Place:   decorate.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Branch: "feat"},
+		Place:   checkout.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Branch: "feat"},
 		Added:   3,
 		Deleted: 1,
-		Entries: []decorate.Entry{{Path: "a.go", Kind: decorate.KindModified}, {Path: "b.go", Kind: decorate.KindModified, Conflicted: true}},
+		Entries: []mark.Entry{{Path: "a.go", Kind: mark.KindModified}, {Path: "b.go", Kind: mark.KindModified, Conflicted: true}},
 	}
 	sameThreads := reflect.DeepEqual(run.listed, []string{"t1", "t2"})
 	sameCheckout := reflect.DeepEqual(run.checkout, wantCheckout) && sameThreads
@@ -290,7 +291,7 @@ type pullCase struct {
 	pull    *forge.PRInfo
 	failure error
 	branch  string
-	want    decorate.Pull
+	want    checkout.Pull
 }
 
 func (tc pullCase) run(t *testing.T) {
@@ -310,13 +311,13 @@ func (tc pullCase) run(t *testing.T) {
 
 func TestRefresherCarriesThePullRequestStateIntoTheCheckout(t *testing.T) {
 	cases := []pullCase{
-		{name: "open", pull: &forge.PRInfo{Status: "open"}, branch: "feat", want: decorate.PullOpen},
-		{name: "merged", pull: &forge.PRInfo{Status: "merged"}, branch: "feat", want: decorate.PullMerged},
-		{name: "closed", pull: &forge.PRInfo{Status: "closed"}, branch: "feat", want: decorate.PullClosed},
-		{name: "unknown status", pull: &forge.PRInfo{Status: "draft"}, branch: "feat", want: decorate.PullNone},
-		{name: "no pull request", branch: "feat", want: decorate.PullNone},
-		{name: "lookup failure", failure: errBoom, branch: "feat", want: decorate.PullNone},
-		{name: "detached head", pull: &forge.PRInfo{Status: "open"}, want: decorate.PullNone},
+		{name: "open", pull: &forge.PRInfo{Status: "open"}, branch: "feat", want: checkout.PullOpen},
+		{name: "merged", pull: &forge.PRInfo{Status: "merged"}, branch: "feat", want: checkout.PullMerged},
+		{name: "closed", pull: &forge.PRInfo{Status: "closed"}, branch: "feat", want: checkout.PullClosed},
+		{name: "unknown status", pull: &forge.PRInfo{Status: "draft"}, branch: "feat", want: checkout.PullNone},
+		{name: "no pull request", branch: "feat", want: checkout.PullNone},
+		{name: "lookup failure", failure: errBoom, branch: "feat", want: checkout.PullNone},
+		{name: "detached head", pull: &forge.PRInfo{Status: "open"}, want: checkout.PullNone},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

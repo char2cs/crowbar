@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
@@ -49,7 +50,7 @@ func (r Refresher) decorate(at target) error {
 	if err != nil {
 		return err
 	}
-	checkout := decorate.Checkout{
+	checkout := checkout.Checkout{
 		Space:   at.space,
 		Folder:  at.stored.ID,
 		Path:    at.path,
@@ -95,19 +96,19 @@ func (r Refresher) present(at target) error {
 func (r Refresher) pullOf(
 	path string,
 	branch string,
-) decorate.Pull {
+) checkout.Pull {
 	if branch == "" {
-		return decorate.PullNone
+		return checkout.PullNone
 	}
 	state, err := r.refreshing.Pulls.PollOnView(path, branch)
 	if err != nil || state.PR == nil {
-		return decorate.PullNone
+		return checkout.PullNone
 	}
-	switch pull := decorate.Pull(state.PR.Status); pull {
-	case decorate.PullOpen, decorate.PullMerged, decorate.PullClosed:
+	switch pull := checkout.Pull(state.PR.Status); pull {
+	case checkout.PullOpen, checkout.PullMerged, checkout.PullClosed:
 		return pull
 	default:
-		return decorate.PullNone
+		return checkout.PullNone
 	}
 }
 
@@ -170,7 +171,7 @@ func userChildren(
 func (r Refresher) placeOf(
 	at target,
 	listed []hostfolder.Folder,
-) (place decorate.Place) {
+) (place checkout.Place) {
 	if repo, found := find(listed, folder.RepoKey(at.owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
 		place.RepoIcon = repo.Spec.Style.Icon
@@ -223,12 +224,12 @@ func find(
 	return hostfolder.Folder{}, false
 }
 
-func entriesOf(snap status.Snapshot) (entries []decorate.Entry) {
-	entries = make([]decorate.Entry, 0, len(snap.Entries))
+func entriesOf(snap status.Snapshot) (entries []mark.Entry) {
+	entries = make([]mark.Entry, 0, len(snap.Entries))
 	for _, entry := range snap.Entries {
-		entries = append(entries, decorate.Entry{
+		entries = append(entries, mark.Entry{
 			Path:       entry.Path,
-			Kind:       decorate.Kind(entry.Kind),
+			Kind:       mark.Kind(entry.Kind),
 			Conflicted: slices.Contains(snap.Conflicts, entry.Path),
 		})
 	}

@@ -3,13 +3,13 @@ package decorate_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
 type subtitleCase struct {
 	name    string
-	place   decorate.Place
+	place   decoratecheckout.Place
 	added   int
 	deleted int
 	want    []fake.Segment
@@ -31,7 +31,7 @@ func TestRefreshSetsTheRowSubtitle(t *testing.T) {
 	cases := []subtitleCase{
 		{
 			name:    "branch with both counts",
-			place:   decorate.Place{Branch: "feat/x"},
+			place:   decoratecheckout.Place{Branch: "feat/x"},
 			added:   12,
 			deleted: 3,
 			want: []fake.Segment{
@@ -42,7 +42,7 @@ func TestRefreshSetsTheRowSubtitle(t *testing.T) {
 		},
 		{
 			name:  "branch alone",
-			place: decorate.Place{Branch: "main"},
+			place: decoratecheckout.Place{Branch: "main"},
 			want:  []fake.Segment{{Text: "main", Tone: "muted", Mono: true}},
 		},
 		{

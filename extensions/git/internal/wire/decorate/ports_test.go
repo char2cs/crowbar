@@ -12,6 +12,8 @@ import (
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
@@ -113,14 +115,14 @@ func settingsOver(values map[string]string) setting.Imports {
 	}
 }
 
-func checkout() decorate.Checkout {
-	return decorate.Checkout{
+func checkout() decoratecheckout.Checkout {
+	return decoratecheckout.Checkout{
 		Space:   "space",
 		Folder:  "f1",
 		Path:    "/w",
-		Place:   decorate.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
+		Place:   decoratecheckout.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
 		Added:   2,
-		Entries: []decorate.Entry{{Path: "a.go", Kind: decorate.KindModified}},
+		Entries: []mark.Entry{{Path: "a.go", Kind: mark.KindModified}},
 	}
 }
 

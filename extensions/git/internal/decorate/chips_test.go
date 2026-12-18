@@ -3,7 +3,7 @@ package decorate_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
@@ -36,7 +36,7 @@ func reviewChip(
 
 type routeCase struct {
 	name  string
-	place decorate.Place
+	place decoratecheckout.Place
 	want  fake.Decoration
 }
 
@@ -52,27 +52,27 @@ func TestChipsShowTheBranchRoute(t *testing.T) {
 	cases := []routeCase{
 		{
 			name:  "repo parent and branch",
-			place: decorate.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
+			place: decoratecheckout.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
 			want:  routeChip("crowbar/main/feat", nil),
 		},
 		{
 			name:  "parent left out when absent",
-			place: decorate.Place{Repo: "crowbar", Branch: "feat"},
+			place: decoratecheckout.Place{Repo: "crowbar", Branch: "feat"},
 			want:  routeChip("crowbar/feat", nil),
 		},
 		{
 			name:  "parent left out when equal to the branch",
-			place: decorate.Place{Repo: "crowbar", Parent: "feat", Branch: "feat"},
+			place: decoratecheckout.Place{Repo: "crowbar", Parent: "feat", Branch: "feat"},
 			want:  routeChip("crowbar/feat", nil),
 		},
 		{
 			name:  "repo lead as the icon",
-			place: decorate.Place{Repo: "crowbar", RepoIcon: "star", Branch: "feat"},
+			place: decoratecheckout.Place{Repo: "crowbar", RepoIcon: "star", Branch: "feat"},
 			want:  routeChip("crowbar/feat", text("star")),
 		},
 		{
 			name:  "unnamed repo",
-			place: decorate.Place{Branch: "feat"},
+			place: decoratecheckout.Place{Branch: "feat"},
 			want:  routeChip("feat", nil),
 		},
 	}
@@ -85,14 +85,14 @@ type reviewCase struct {
 	name    string
 	added   int
 	deleted int
-	pull    decorate.Pull
+	pull    decoratecheckout.Pull
 	want    []fake.Decoration
 }
 
 func (tc reviewCase) run(t *testing.T) {
 	r := newRig(t)
 	c := checkout()
-	c.Place = decorate.Place{Repo: "crowbar", Branch: "feat"}
+	c.Place = decoratecheckout.Place{Repo: "crowbar", Branch: "feat"}
 	c.Added, c.Deleted, c.Pull = tc.added, tc.deleted, tc.pull
 	requireNoError(t, r.service.Chips(c, []string{"t1"}))
 	requireEqual(t, r.chips("t1"), tc.want)
@@ -129,12 +129,12 @@ func TestChipsAddTheReviewChipOnlyWithChangesOrAPullRequest(t *testing.T) {
 		},
 		{
 			name: "a pull request alone",
-			pull: decorate.PullOpen,
+			pull: decoratecheckout.PullOpen,
 			want: []fake.Decoration{route, reviewChip("git-pull-request")},
 		},
 		{
 			name:  "merged icon",
-			pull:  decorate.PullMerged,
+			pull:  decoratecheckout.PullMerged,
 			added: 1,
 			want: []fake.Decoration{
 				route,
@@ -143,7 +143,7 @@ func TestChipsAddTheReviewChipOnlyWithChangesOrAPullRequest(t *testing.T) {
 		},
 		{
 			name: "closed icon",
-			pull: decorate.PullClosed,
+			pull: decoratecheckout.PullClosed,
 			want: []fake.Decoration{route, reviewChip("git-fork")},
 		},
 	}
@@ -155,7 +155,7 @@ func TestChipsAddTheReviewChipOnlyWithChangesOrAPullRequest(t *testing.T) {
 func TestChipsAreClearedWhenTheCheckoutHasNoBranch(t *testing.T) {
 	r := newRig(t)
 	c := checkout()
-	c.Place = decorate.Place{Repo: "crowbar", Branch: "feat"}
+	c.Place = decoratecheckout.Place{Repo: "crowbar", Branch: "feat"}
 	requireNoError(t, r.service.Chips(c, []string{"t1"}))
 	c.Place.Branch = ""
 	requireNoError(t, r.service.Chips(c, []string{"t1"}))
@@ -165,7 +165,7 @@ func TestChipsAreClearedWhenTheCheckoutHasNoBranch(t *testing.T) {
 func TestReleaseClearsAThreadsChips(t *testing.T) {
 	r := newRig(t)
 	c := checkout()
-	c.Place = decorate.Place{Repo: "crowbar", Branch: "feat"}
+	c.Place = decoratecheckout.Place{Repo: "crowbar", Branch: "feat"}
 	requireNoError(t, r.service.Chips(c, []string{"t1", "t2"}))
 	requireNoError(t, r.service.Release("t1"))
 	requireEqual(t, len(r.chips("t1")), 0)
@@ -176,7 +176,7 @@ func TestChipsReportEveryFailedThread(t *testing.T) {
 	r := newRig(t)
 	r.host.Faults.Inject(fake.CallDecorationsSet, fake.NewError(fake.KindFailed, "boom"), 1)
 	c := checkout()
-	c.Place = decorate.Place{Repo: "crowbar", Branch: "feat"}
+	c.Place = decoratecheckout.Place{Repo: "crowbar", Branch: "feat"}
 	if err := r.service.Chips(c, []string{"t1", "t2"}); err == nil {
 		t.Fatal("expected the failed thread to be reported")
 	}

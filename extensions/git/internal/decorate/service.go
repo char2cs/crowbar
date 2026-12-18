@@ -3,6 +3,9 @@ package decorate
 import (
 	"errors"
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 )
 
 type Service struct {
@@ -14,7 +17,7 @@ func New(deps Deps) *Service {
 }
 
 func (s *Service) Refresh(
-	checkout Checkout,
+	checkout checkout.Checkout,
 	threads []string,
 ) error {
 	return errors.Join(
@@ -25,9 +28,9 @@ func (s *Service) Refresh(
 }
 
 func (s *Service) set(
-	target Target,
+	target target.Target,
 	surface string,
-	items []Decoration,
+	items []view.Decoration,
 ) error {
 	if len(items) == 0 {
 		return s.clear(target, surface)
@@ -39,7 +42,7 @@ func (s *Service) set(
 }
 
 func (s *Service) clear(
-	target Target,
+	target target.Target,
 	surface string,
 ) error {
 	if err := s.deps.Decorations.Clear(target, surface); err != nil {

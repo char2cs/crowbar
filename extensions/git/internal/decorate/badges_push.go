@@ -3,6 +3,10 @@ package decorate
 import (
 	"errors"
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	decoratemark "github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -15,7 +19,7 @@ const (
 	settingOn       = "true"
 )
 
-func (s *Service) pushBadges(checkout Checkout) error {
+func (s *Service) pushBadges(checkout checkout.Checkout) error {
 	previous, err := s.deps.Marked.Badged(checkout.Folder)
 	if err != nil {
 		return fmt.Errorf("decorate: badged %s: %w", checkout.Folder, err)
@@ -33,19 +37,19 @@ func (s *Service) pushBadges(checkout Checkout) error {
 	return nil
 }
 
-func (s *Service) badgesOf(checkout Checkout) (badges map[string]Badge) {
-	badges = map[string]Badge{}
+func (s *Service) badgesOf(checkout checkout.Checkout) (badges map[string]view.Badge) {
+	badges = map[string]view.Badge{}
 	for _, entry := range checkout.Entries {
-		if entry.Kind == KindIgnored {
-			badges[absolute(checkout, entry.Path)] = Badge{Tone: ToneMuted}
+		if entry.Kind == decoratemark.KindIgnored {
+			badges[absolute(checkout, entry.Path)] = view.Badge{Tone: view.ToneMuted}
 		}
 	}
 	if s.setting(settingFileTree) == settingOff {
 		return badges
 	}
 	compact := s.setting(settingCompact) == settingOn
-	for rel, status := range marksOf(checkout.Entries) {
-		badge := status.badge()
+	for rel, status := range decoratemark.MarksOf(checkout.Entries) {
+		badge := status.Badge()
 		badge.Compact = compact
 		badges[absolute(checkout, rel)] = badge
 	}
@@ -58,7 +62,7 @@ func (s *Service) setting(key string) string {
 }
 
 func absolute(
-	checkout Checkout,
+	checkout checkout.Checkout,
 	rel string,
 ) string {
 	return filepath.Join(checkout.Path, rel)
@@ -66,14 +70,14 @@ func absolute(
 
 func (s *Service) pushAll(
 	space string,
-	badges map[string]Badge,
+	badges map[string]view.Badge,
 ) (
 	pushed []string,
 	err error,
 ) {
 	for _, file := range slices.Sorted(maps.Keys(badges)) {
 		badge := badges[file]
-		err := s.set(fileTarget(space, file), surfaceBadges, []Decoration{{Badge: &badge}})
+		err := s.set(fileTarget(space, file), target.SurfaceBadges, []view.Decoration{{Badge: &badge}})
 		var full FullError
 		if errors.As(err, &full) {
 			continue
@@ -95,7 +99,7 @@ func (s *Service) clearStale(
 		if slices.Contains(pushed, file) {
 			continue
 		}
-		if err := s.clear(fileTarget(space, file), surfaceBadges); err != nil {
+		if err := s.clear(fileTarget(space, file), target.SurfaceBadges); err != nil {
 			return err
 		}
 	}
@@ -105,6 +109,6 @@ func (s *Service) clearStale(
 func fileTarget(
 	space string,
 	file string,
-) Target {
-	return Target{Kind: TargetFile, ID: space, Path: file}
+) target.Target {
+	return target.Target{Kind: target.TargetFile, ID: space, Path: file}
 }

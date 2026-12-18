@@ -3,7 +3,7 @@ package schedule
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
@@ -51,7 +51,7 @@ func (c chips) Pull(
 	if err != nil || !placed {
 		return err
 	}
-	checkout.Pull = decorate.Pull(pull)
+	checkout.Pull = decoratecheckout.Pull(pull)
 	threads, err := c.threadsUnder(listed, key)
 	if err != nil {
 		return err
@@ -68,24 +68,24 @@ func (c chips) checkoutOf(
 	key string,
 	listed tree,
 ) (
-	checkout decorate.Checkout,
+	checkout decoratecheckout.Checkout,
 	placed bool,
 	err error,
 ) {
 	target, owner, placeable := placement(listed, key)
 	if !placeable {
-		return decorate.Checkout{}, false, nil
+		return decoratecheckout.Checkout{}, false, nil
 	}
 	place, err := c.placeOf(owner, target, listed)
 	if err != nil {
-		return decorate.Checkout{}, false, err
+		return decoratecheckout.Checkout{}, false, err
 	}
 	snap, err := c.statuses.Read(*target.Spec.Path, place.Parent)
 	if err != nil {
-		return decorate.Checkout{}, false, fmt.Errorf("schedule: status %s: %w", *target.Spec.Path, err)
+		return decoratecheckout.Checkout{}, false, fmt.Errorf("schedule: status %s: %w", *target.Spec.Path, err)
 	}
 	place.Branch = snap.Branch
-	checkout = decorate.Checkout{
+	checkout = decoratecheckout.Checkout{
 		Space:   space,
 		Folder:  target.ID,
 		Path:    *target.Spec.Path,
@@ -101,7 +101,7 @@ func (c chips) placeOf(
 	target hostfolder.Folder,
 	listed tree,
 ) (
-	place decorate.Place,
+	place decoratecheckout.Place,
 	err error,
 ) {
 	if repo, found := listed.byKey(folder.RepoKey(owner.Root)); found {
@@ -133,19 +133,19 @@ func (c chips) parentBranch(
 	return c.branches.branchOf(owner, path, map[string][]worktree.Entry{})
 }
 
-func (c chips) pullOf(checkout decorate.Checkout) decorate.Pull {
+func (c chips) pullOf(checkout decoratecheckout.Checkout) decoratecheckout.Pull {
 	if checkout.Place.Branch == "" {
-		return decorate.PullNone
+		return decoratecheckout.PullNone
 	}
 	request, err := c.forge.PollOnView(checkout.Path, checkout.Place.Branch)
 	if err != nil || request == nil {
-		return decorate.PullNone
+		return decoratecheckout.PullNone
 	}
-	switch pull := decorate.Pull(request.Status); pull {
-	case decorate.PullOpen, decorate.PullMerged, decorate.PullClosed:
+	switch pull := decoratecheckout.Pull(request.Status); pull {
+	case decoratecheckout.PullOpen, decoratecheckout.PullMerged, decoratecheckout.PullClosed:
 		return pull
 	default:
-		return decorate.PullNone
+		return decoratecheckout.PullNone
 	}
 }
 
