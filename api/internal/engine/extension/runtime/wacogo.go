@@ -11,8 +11,13 @@ import (
 	partite "github.com/partite-ai/wacogo"
 	"github.com/tetratelabs/wazero"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/compilecache"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/wacogo"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -24,20 +29,20 @@ const (
 	nativeDir     = "native"
 )
 
-type Wacogo struct {
+type wacogo struct {
 	config Config
 	engine *partite.Engine
-	loader *wacogo.Loader
-	cache  *compilecache.Cache
-	memory *wacogo.MemoryBudget
+	loader loader.Loader
+	cache  compilecache.Cache
+	memory memory.Budget
 	native wazero.CompilationCache
 }
 
-func New(
+func open(
 	ctx context.Context,
 	config Config,
 ) (
-	runtime *Wacogo,
+	runtime *wacogo,
 	err error,
 ) {
 	native, err := wazero.NewCompilationCacheWithDir(filepath.Join(config.CacheDir, nativeDir))
@@ -46,37 +51,37 @@ func New(
 	}
 	runtimeConfig := wazero.NewRuntimeConfig().WithCompilationCache(native).WithCloseOnContextDone(true)
 	engine := partite.NewEngine(ctx, partite.WithRuntimeConfig(runtimeConfig))
-	loader, err := wacogo.NewLoader(ctx, engine, config.Log)
+	linker, err := loader.New(ctx, engine, config.Log)
 	if err != nil {
 		err = errors.Join(err, engine.Close(ctx), native.Close(ctx))
 		return nil, fmt.Errorf(loaderFailure, err)
 	}
-	return &Wacogo{
+	return &wacogo{
 		config: config,
 		engine: engine,
-		loader: loader,
+		loader: linker,
 		cache:  compilecache.New(config.CacheDir),
-		memory: wacogo.NewMemoryBudget(config.MemoryBudget),
+		memory: memory.NewBudget(config.MemoryBudget),
 		native: native,
 	}, nil
 }
 
-func (runtime *Wacogo) Close(ctx context.Context) (err error) {
+func (runtime *wacogo) Close(ctx context.Context) (err error) {
 	return errors.Join(runtime.loader.Close(ctx), runtime.engine.Close(ctx), runtime.native.Close(ctx))
 }
 
-func (runtime *Wacogo) CacheEntries() (
+func (runtime *wacogo) CacheEntries() (
 	count int,
 	err error,
 ) {
 	return runtime.cache.Entries()
 }
 
-func (runtime *Wacogo) Compile(
+func (runtime *wacogo) Compile(
 	ctx context.Context,
 	wasm []byte,
 ) (
-	module Module,
+	module loader.Module,
 	err error,
 ) {
 	digest := sha256.Sum256(wasm)
@@ -98,23 +103,23 @@ func (runtime *Wacogo) Compile(
 	return module, nil
 }
 
-func (runtime *Wacogo) Instantiate(
+func (runtime *wacogo) Instantiate(
 	ctx context.Context,
-	module Module,
-	imports Host,
+	module loader.Module,
+	imports wit.Imports,
 ) (
-	instance Instance,
+	built guest.Instance,
 	err error,
 ) {
 	account, err := runtime.memory.Admit(runtime.config.InstanceMemory)
 	if err != nil {
 		return nil, fmt.Errorf(admitFailure, err)
 	}
-	budget := wacogo.NewBudget(runtime.config.Clock)
-	inner, err := runtime.loader.Instantiate(ctx, module, budget.Wrap(imports), account)
+	metered := budget.New(runtime.config.Clock)
+	inner, err := instance.New(ctx, runtime.loader, module, metered.Wrap(imports), account)
 	if err != nil {
 		account.Close()
 		return nil, err
 	}
-	return &guest{inner: inner, budget: budget, limits: runtime.config.Limits, account: account}, nil
+	return guest.New(inner, metered, runtime.config.Limits, account), nil
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
@@ -48,7 +48,7 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			footer := runtime.Footer{Fields: []engine.Field{tc.field}}
+			footer := wit.Footer{Fields: []engine.Field{tc.field}}
 			puller := &fakePuller{answers: []slot.Contribution{{Extension: "git", Status: slot.StatusReady, Footer: footer}}}
 
 			views, err := extension.NewSlots(puller).Slots(context.Background(), "s1", "", "new-thread.footer", "new")
@@ -62,13 +62,13 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 func TestSlotsShowFooterOnlyWhenReady(t *testing.T) {
 	t.Parallel()
 	hint := "branch"
-	footer := runtime.Footer{Submit: "create"}
+	footer := wit.Footer{Submit: "create"}
 	footer.Fields = slices.Grow(footer.Fields, 1)[:1]
 	footer.Fields[0].Id = "b"
 	footer.Fields[0].Label = "Branch"
 	footer.Fields[0].Required = true
 	footer.Fields[0].Placeholder = &hint
-	footer.Fields[0].ShowIf = &runtime.Tuple2[string, string]{F0: "k", F1: "v"}
+	footer.Fields[0].ShowIf = &wit.Tuple2[string, string]{F0: "k", F1: "v"}
 	tests := []struct {
 		name   string
 		answer slot.Contribution

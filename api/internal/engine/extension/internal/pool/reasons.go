@@ -13,7 +13,7 @@ const (
 
 func busy() error { return model.Unavailable{Reason: reasonBusy} }
 
-func memory() error { return model.Unavailable{Reason: reasonMemory} }
+func memoryExhausted() error { return model.Unavailable{Reason: reasonMemory} }
 
 func closed() error { return model.Unavailable{Reason: reasonClosed} }
 

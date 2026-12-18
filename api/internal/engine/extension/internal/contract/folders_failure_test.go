@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestFoldersFailureMapping(t *testing.T) {
@@ -15,28 +15,28 @@ func TestFoldersFailureMapping(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
-		want runtime.Error
+		want wit.Error
 	}{
-		{name: "conflict keeps the revision", err: model.Conflict{Revision: 7}, want: runtime.ErrorConflict{Value: 7}},
+		{name: "conflict keeps the revision", err: model.Conflict{Revision: 7}, want: wit.ErrorConflict{Value: 7}},
 		{
 			name: "needs approval keeps the grant",
 			err:  model.Denied{Denial: model.NeedsApproval{Grant: "fs:read-write"}},
-			want: runtime.ErrorDenied{Value: runtime.DenialNeedsApproval{Value: "fs:read-write"}},
+			want: wit.ErrorDenied{Value: wit.DenialNeedsApproval{Value: "fs:read-write"}},
 		},
 		{
 			name: "refused keeps the reason",
 			err:  model.Denied{Denial: model.Refused{Reason: "loop"}},
 			want: refused("loop"),
 		},
-		{name: "full", err: model.ErrFull, want: runtime.ErrorFull{}},
-		{name: "timeout", err: model.ErrTimeout, want: runtime.ErrorTimeout{}},
-		{name: "cancelled", err: model.ErrCancelled, want: runtime.ErrorCancelled{}},
-		{name: "invalid argument", err: problem.New(problem.InvalidArgument, "stale"), want: runtime.ErrorInvalid{Value: prefix + "stale"}},
-		{name: "not found", err: problem.New(problem.NotFound, "gone"), want: runtime.ErrorNotFound{Value: prefix + "gone"}},
-		{name: "forbidden", err: problem.New(problem.Forbidden, "no"), want: runtime.ErrorDenied{Value: runtime.DenialRefused{Value: prefix + "no"}}},
-		{name: "another call's lease", err: problem.New(problem.OperationRunning, "held"), want: runtime.ErrorDenied{Value: runtime.DenialRefused{Value: prefix + "held"}}},
-		{name: "unavailable", err: problem.New(problem.Unavailable, "down"), want: runtime.ErrorUnavailable{Value: prefix + "down"}},
-		{name: "anything else", err: assertErr("disk"), want: runtime.ErrorFailed{Value: prefix + "disk"}},
+		{name: "full", err: model.ErrFull, want: wit.ErrorFull{}},
+		{name: "timeout", err: model.ErrTimeout, want: wit.ErrorTimeout{}},
+		{name: "cancelled", err: model.ErrCancelled, want: wit.ErrorCancelled{}},
+		{name: "invalid argument", err: problem.New(problem.InvalidArgument, "stale"), want: wit.ErrorInvalid{Value: prefix + "stale"}},
+		{name: "not found", err: problem.New(problem.NotFound, "gone"), want: wit.ErrorNotFound{Value: prefix + "gone"}},
+		{name: "forbidden", err: problem.New(problem.Forbidden, "no"), want: wit.ErrorDenied{Value: wit.DenialRefused{Value: prefix + "no"}}},
+		{name: "another call's lease", err: problem.New(problem.OperationRunning, "held"), want: wit.ErrorDenied{Value: wit.DenialRefused{Value: prefix + "held"}}},
+		{name: "unavailable", err: problem.New(problem.Unavailable, "down"), want: wit.ErrorUnavailable{Value: prefix + "down"}},
+		{name: "anything else", err: assertErr("disk"), want: wit.ErrorFailed{Value: prefix + "disk"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

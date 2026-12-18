@@ -5,7 +5,8 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
 func (p *Pool) Call(
@@ -92,8 +93,8 @@ func crashed(
 ) (
 	ok bool,
 ) {
-	var crash *runtime.CrashError
-	return errors.As(err, &crash) || errors.Is(err, runtime.ErrCPUBudget)
+	var crash *crash.Error
+	return errors.As(err, &crash) || errors.Is(err, budget.ErrCPUBudget)
 }
 
 func (p *Pool) acquireGated(

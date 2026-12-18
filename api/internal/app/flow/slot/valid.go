@@ -4,13 +4,13 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func (s *Slot) valid(
 	ctx context.Context,
 	item planned,
-	footer runtime.Footer,
+	footer wit.Footer,
 ) bool {
 	if !wellFormed(footer) {
 		slog.WarnContext(ctx, "slot: dropped malformed footer", "extension", item.extension)
@@ -26,7 +26,7 @@ func (s *Slot) valid(
 }
 
 func wellFormed(
-	footer runtime.Footer,
+	footer wit.Footer,
 ) bool {
 	if footer.Submit == "" {
 		return false

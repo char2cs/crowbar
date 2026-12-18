@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -29,7 +29,7 @@ func (e *Extension) Action(
 	call CallContext,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wit.ActionResult,
 	err error,
 ) {
 	exports, err := e.exports(ctx, id, callRoute(pool.User), e.standard)
@@ -47,7 +47,7 @@ func (e *Extension) Prepare(
 	call CallContext,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wit.ActionResult,
 	err error,
 ) {
 	exports, err := e.exports(ctx, id, callRoute(pool.User), e.standard)
@@ -63,7 +63,7 @@ func (e *Extension) Slot(
 	surface string,
 	calls []CallContext,
 ) (
-	items [][]runtime.SlotItem,
+	items [][]wit.SlotItem,
 	err error,
 ) {
 	exports, err := e.exports(ctx, id, callRoute(pool.Slot), e.pulled)
@@ -89,7 +89,7 @@ func (e *Extension) Tool(
 	provider string,
 	call CallContext,
 ) (
-	result runtime.ToolResult,
+	result wit.ToolResult,
 	err error,
 ) {
 	exports, err := e.exports(ctx, id, callRoute(pool.User), e.standard)
@@ -151,15 +151,15 @@ func (e *Extension) deliver(
 
 func (e *Extension) settleTool(
 	ctx context.Context,
-	outcome runtime.ToolOutcome,
+	outcome wit.ToolOutcome,
 ) (
-	result runtime.ToolResult,
+	result wit.ToolResult,
 	err error,
 ) {
 	switch settled := outcome.(type) {
-	case runtime.ToolOutcomeDone:
+	case wit.ToolOutcomeDone:
 		return settled.Value, nil
-	case runtime.ToolOutcomePending:
+	case wit.ToolOutcomePending:
 		return e.awaitTool(ctx, settled.Value)
 	}
 	return result, model.Failed{Reason: unexpectedTool}
@@ -169,7 +169,7 @@ func (e *Extension) awaitTool(
 	ctx context.Context,
 	waitID string,
 ) (
-	result runtime.ToolResult,
+	result wit.ToolResult,
 	err error,
 ) {
 	encoded, err := e.continuations.Await(ctx, waitID, maxWait)

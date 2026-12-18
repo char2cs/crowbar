@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type RenameExtensions interface {
@@ -24,7 +24,7 @@ type RenameExtensions interface {
 		call extension.CallContext,
 		values string,
 	) (
-		result runtime.ActionResult,
+		result wit.ActionResult,
 		err error,
 	)
 }

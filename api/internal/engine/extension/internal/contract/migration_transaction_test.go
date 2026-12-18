@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func writeAll(
@@ -28,7 +28,7 @@ func writeAll(
 		if _, err := storage.Delete(ctx, "gone", nil); err != nil {
 			return err
 		}
-		if _, err := storage.Batch(ctx, []runtime.StorageOp{setOp("batched", "b"), deleteOp("kept")}); err != nil {
+		if _, err := storage.Batch(ctx, []wit.StorageOp{setOp("batched", "b"), deleteOp("kept")}); err != nil {
 			return err
 		}
 		if _, err := storage.BlobPut(ctx, "icon", []byte("new icon")); err != nil {

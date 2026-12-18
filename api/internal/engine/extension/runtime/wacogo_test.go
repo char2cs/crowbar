@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -32,7 +35,7 @@ func TestWacogoCompile(t *testing.T) {
 func closeModule(
 	ctx context.Context,
 	t *testing.T,
-	module runtime.Module,
+	module loader.Module,
 ) {
 	t.Helper()
 	if module != nil {
@@ -61,7 +64,7 @@ func TestWacogoInstantiateRefusesWhenBudgetFull(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
 	_, err = engine.Instantiate(ctx, module, benchHost())
-	require.ErrorIs(t, err, runtime.ErrMemoryUnavailable)
+	require.ErrorIs(t, err, memory.ErrUnavailable)
 }
 
 func TestWacogoInstantiateAndClose(t *testing.T) {

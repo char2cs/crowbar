@@ -7,14 +7,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type testOperationHandleFinishCase struct {
 	name      string
-	outcome   runtime.OperationsOutcome
+	outcome   wit.OperationsOutcome
 	finishErr error
-	want      runtime.Error
+	want      wit.Error
 	succeeded []string
 	failed    []string
 }
@@ -22,14 +22,14 @@ type testOperationHandleFinishCase struct {
 func TestOperationHandleFinish(t *testing.T) {
 	text := "Added"
 	tests := []testOperationHandleFinishCase{
-		{name: "succeeded with text", outcome: runtime.OperationsOutcomeSucceeded{Value: &text}, succeeded: []string{"Added"}},
-		{name: "succeeded with none", outcome: runtime.OperationsOutcomeSucceeded{}, succeeded: []string{""}},
-		{name: "failed with a reason", outcome: runtime.OperationsOutcomeFailed{Value: "no space"}, failed: []string{"no space"}},
+		{name: "succeeded with text", outcome: wit.OperationsOutcomeSucceeded{Value: &text}, succeeded: []string{"Added"}},
+		{name: "succeeded with none", outcome: wit.OperationsOutcomeSucceeded{}, succeeded: []string{""}},
+		{name: "failed with a reason", outcome: wit.OperationsOutcomeFailed{Value: "no space"}, failed: []string{"no space"}},
 		{
 			name:      "after the lease lapsed",
-			outcome:   runtime.OperationsOutcomeSucceeded{},
+			outcome:   wit.OperationsOutcomeSucceeded{},
 			finishErr: model.Invalid{Reason: "stale"},
-			want:      runtime.ErrorInvalid{Value: "stale"},
+			want:      wit.ErrorInvalid{Value: "stale"},
 			succeeded: []string{""},
 		},
 	}
@@ -77,7 +77,7 @@ func TestOperationHandleLease(t *testing.T) {
 }
 
 func (tt testOperationHandleLeaseCase) act(
-	handle runtime.OperationsOperation,
+	handle wit.OperationsOperation,
 ) error {
 	if tt.progress {
 		percent := uint8(40)
@@ -139,16 +139,16 @@ func TestOperationHandleDropIsFree(t *testing.T) {
 
 type testOperationHandleCancelledOpsCase struct {
 	name string
-	act  func(runtime.OperationsOperation) error
+	act  func(wit.OperationsOperation) error
 }
 
 func TestOperationHandleRefusesAfterCancel(t *testing.T) {
 	tests := []testOperationHandleCancelledOpsCase{
-		{name: "progress", act: func(h runtime.OperationsOperation) error {
+		{name: "progress", act: func(h wit.OperationsOperation) error {
 			percent := uint8(1)
 			return h.Progress(context.Background(), &percent, "x")
 		}},
-		{name: "save-state", act: func(h runtime.OperationsOperation) error {
+		{name: "save-state", act: func(h wit.OperationsOperation) error {
 			return h.SaveState(context.Background(), "{}")
 		}},
 	}
@@ -172,10 +172,10 @@ func TestOperationHandleFinishAfterCancel(t *testing.T) {
 	handle := rig.open(t)
 	rig.cancelled = true
 
-	result, err := handle.Finish(context.Background(), runtime.OperationsOutcomeSucceeded{})
+	result, err := handle.Finish(context.Background(), wit.OperationsOutcomeSucceeded{})
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorCancelled{}, failedWith(t, result))
+	require.Equal(t, wit.ErrorCancelled{}, failedWith(t, result))
 	require.Empty(t, rig.succeeded)
 	require.Empty(t, rig.failed)
 }

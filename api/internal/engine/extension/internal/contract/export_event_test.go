@@ -8,19 +8,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestOnEvent(t *testing.T) {
 	tests := []struct {
 		name   string
-		result runtime.Result[runtime.Unit, runtime.Error]
+		result wit.Result[wit.Unit, wit.Error]
 		is     error
 	}{
-		{name: "acknowledged", result: runtime.Result[runtime.Unit, runtime.Error]{}},
+		{name: "acknowledged", result: wit.Result[wit.Unit, wit.Error]{}},
 		{
 			name:   "denied counts as an error to the caller",
-			result: runtime.Result[runtime.Unit, runtime.Error]{Err: runtime.ErrorTimeout{}, Failed: true},
+			result: wit.Result[wit.Unit, wit.Error]{Err: wit.ErrorTimeout{}, Failed: true},
 			is:     model.ErrTimeout,
 		},
 	}
@@ -37,7 +37,7 @@ func TestOnEvent(t *testing.T) {
 			call := instance.calls[0]
 			require.Equal(t, "on-event", call.export)
 			require.Equal(t, []any{"evt-1", "fs.changed", "{}"}, call.args[:3])
-			require.Equal(t, runtime.OriginEvent{Value: "fs.changed"}, wiredArg(t, call, 3).Origin)
+			require.Equal(t, wit.OriginEvent{Value: "fs.changed"}, wiredArg(t, call, 3).Origin)
 			require.Equal(t, domain.OriginKindEvent, call.bound.Origin.Kind())
 		})
 	}

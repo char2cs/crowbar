@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 var _ newthread.RetryExtensions = (*extension.Retries)(nil)
@@ -20,10 +20,10 @@ func TestRetriesSubmit(t *testing.T) {
 	tests := []struct {
 		name    string
 		consent operation.DeleteConsent
-		want    runtime.DeleteConsent
+		want    wit.DeleteConsent
 	}{
-		{name: "keeping work at risk", consent: operation.KeepWorkAtRisk, want: runtime.DeleteConsentKeepWorkAtRisk},
-		{name: "discarding work at risk", consent: operation.DiscardWorkAtRisk, want: runtime.DeleteConsentDiscardWorkAtRisk},
+		{name: "keeping work at risk", consent: operation.KeepWorkAtRisk, want: wit.DeleteConsentKeepWorkAtRisk},
+		{name: "discarding work at risk", consent: operation.DiscardWorkAtRisk, want: wit.DeleteConsentDiscardWorkAtRisk},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -50,7 +50,7 @@ func TestRetriesSubmit(t *testing.T) {
 			assert.Equal(t, domain.SubmitResult{Folder: "worktree-a"}, got)
 			calls := r.guest.called("action")
 			require.Len(t, calls, 1)
-			built, isContext := calls[0].args[1].(runtime.Context)
+			built, isContext := calls[0].args[1].(wit.Context)
 			require.True(t, isContext)
 			assert.Equal(t, "worktree-a", *built.RetryOf)
 			assert.JSONEq(t, `{"sha":"abc"}`, *built.RetryState)

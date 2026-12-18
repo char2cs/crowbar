@@ -2,14 +2,14 @@ package contract
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func importResult[O any](
 	ok O,
 	err error,
 ) (
-	result runtime.Result[O, runtime.Error],
+	result wit.Result[O, wit.Error],
 ) {
 	if err != nil {
 		return brokerFailed[O](err)
@@ -18,7 +18,7 @@ func importResult[O any](
 }
 
 func modelThreadSpec(
-	wired runtime.ThreadSpec,
+	wired wit.ThreadSpec,
 ) (
 	spec model.ThreadSpec,
 ) {
@@ -33,9 +33,9 @@ func modelThreadSpec(
 func wireThread(
 	info model.ThreadInfo,
 ) (
-	wired runtime.ThreadInfo,
+	wired wit.ThreadInfo,
 ) {
-	return runtime.ThreadInfo{
+	return wit.ThreadInfo{
 		Id:          info.ID.String(),
 		SpaceId:     info.SpaceID,
 		FolderId:    optional(info.FolderID),
@@ -51,9 +51,9 @@ func wireThread(
 func wireThreads(
 	infos []model.ThreadInfo,
 ) (
-	wired []runtime.ThreadInfo,
+	wired []wit.ThreadInfo,
 ) {
-	wired = make([]runtime.ThreadInfo, 0, len(infos))
+	wired = make([]wit.ThreadInfo, 0, len(infos))
 	for _, info := range infos {
 		wired = append(wired, wireThread(info))
 	}
@@ -63,46 +63,46 @@ func wireThreads(
 func wireThreadState(
 	state model.ThreadState,
 ) (
-	wired runtime.ThreadState,
+	wired wit.ThreadState,
 ) {
 	switch state {
 	case model.ThreadPending:
-		return runtime.ThreadStatePending
+		return wit.ThreadStatePending
 	case model.ThreadReady:
-		return runtime.ThreadStateReady
+		return wit.ThreadStateReady
 	case model.ThreadRunning:
-		return runtime.ThreadStateRunning
+		return wit.ThreadStateRunning
 	case model.ThreadFailed:
-		return runtime.ThreadStateFailed
+		return wit.ThreadStateFailed
 	}
-	return runtime.ThreadStatePending
+	return wit.ThreadStatePending
 }
 
 func wireTurn(
 	turn *model.TurnInfo,
 ) (
-	wired *runtime.TurnInfo,
+	wired *wit.TurnInfo,
 ) {
 	if turn == nil {
 		return nil
 	}
-	return &runtime.TurnInfo{Id: turn.ID, Status: wireTurnStatus(turn.Status), Text: optional(turn.Text)}
+	return &wit.TurnInfo{Id: turn.ID, Status: wireTurnStatus(turn.Status), Text: optional(turn.Text)}
 }
 
 func wireTurnStatus(
 	status model.TurnStatus,
 ) (
-	wired runtime.TurnStatus,
+	wired wit.TurnStatus,
 ) {
 	switch status {
 	case model.TurnRunning:
-		return runtime.TurnStatusRunning
+		return wit.TurnStatusRunning
 	case model.TurnDone:
-		return runtime.TurnStatusDone
+		return wit.TurnStatusDone
 	case model.TurnFailed:
-		return runtime.TurnStatusFailed
+		return wit.TurnStatusFailed
 	case model.TurnCancelled:
-		return runtime.TurnStatusCancelled
+		return wit.TurnStatusCancelled
 	}
-	return runtime.TurnStatusRunning
+	return wit.TurnStatusRunning
 }

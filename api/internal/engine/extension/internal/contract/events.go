@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -41,7 +41,7 @@ func (e *Events) Emit(
 	name string,
 	payload string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	return settledUnit(e.emit(ctx, name, payload)), nil

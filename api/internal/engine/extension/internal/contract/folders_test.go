@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -387,18 +387,18 @@ func storedFolder(
 func readySpec(
 	key string,
 	path string,
-) runtime.FolderSpec {
-	return runtime.FolderSpec{
+) wit.FolderSpec {
+	return wit.FolderSpec{
 		SpaceId: spaceID, Key: key, Path: &path,
-		Style: runtime.Style{Font: runtime.FontText, TitleFrom: runtime.TitleFromLabel, Label: key},
-		State: runtime.FolderStateReady{},
+		Style: wit.Style{Font: wit.FontText, TitleFrom: wit.TitleFromLabel, Label: key},
+		State: wit.FolderStateReady{},
 	}
 }
 
 func wiredError(
 	t *testing.T,
-	err runtime.Error,
-) runtime.Error {
+	err wit.Error,
+) wit.Error {
 	t.Helper()
 	require.NotNil(t, err, "the call should have failed")
 	return err
@@ -459,7 +459,7 @@ func withCreatedThread(
 func TestFoldersAreAnImportsMember(t *testing.T) {
 	w := newWorld()
 
-	imports := runtime.Host{Folders: w.api(), Spaces: contract.NewSpaces(spaceReader{world: w})}
+	imports := wit.Imports{Folders: w.api(), Spaces: contract.NewSpaces(spaceReader{world: w})}
 
 	require.NotNil(t, imports.Folders)
 	require.NotNil(t, imports.Spaces)
@@ -471,7 +471,7 @@ func TestFoldersNeedACallContext(t *testing.T) {
 	result, err := w.api().Remove(context.Background(), spaceID, repoKey)
 
 	require.NoError(t, err)
-	require.IsType(t, runtime.ErrorFailed{}, wiredError(t, result.Err))
+	require.IsType(t, wit.ErrorFailed{}, wiredError(t, result.Err))
 }
 
 func userOrigin(

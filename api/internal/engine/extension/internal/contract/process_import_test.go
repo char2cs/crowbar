@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const processGrant = "process:sh"
@@ -33,9 +33,9 @@ func (h *harness) process(
 func (h *harness) shell(
 	script string,
 ) (
-	cmd runtime.ProcessCommand,
+	cmd wit.ProcessCommand,
 ) {
-	return runtime.ProcessCommand{Template: shellProgram, Args: []string{"-c", script}, Cwd: h.space}
+	return wit.ProcessCommand{Template: shellProgram, Args: []string{"-c", script}, Cwd: h.space}
 }
 
 func TestProcessRunChecksInOrder(t *testing.T) {
@@ -45,19 +45,19 @@ func TestProcessRunChecksInOrder(t *testing.T) {
 		grants     grantBook
 		template   string
 		args       []string
-		want       runtime.Error
+		want       wit.Error
 		wantLeases int
 	}{
 		{name: "undeclared template is refused before the grant", grants: grantBook{"process:make": needsApproval("process:make")}, template: "make", want: refused(`template "make" is not declared by the manifest`)},
 		{name: "missing grant ends the call and fails its leases", grants: grantBook{processGrant: needsApproval(processGrant)}, template: shellProgram, args: denyX, want: needsApprovalWire(processGrant), wantLeases: 1},
 		{name: "unlisted grant is refused", grants: grantBook{}, template: shellProgram, args: denyX, want: refused(notListed)},
-		{name: "arguments failing the template are invalid", grants: grantBook{processGrant: nil}, template: shellProgram, args: denyX, want: runtime.ErrorInvalid{Value: "argument -x is not allowed"}},
+		{name: "arguments failing the template are invalid", grants: grantBook{processGrant: nil}, template: shellProgram, args: denyX, want: wit.ErrorInvalid{Value: "argument -x is not allowed"}},
 		{name: "then the broker runs it", grants: grantBook{processGrant: nil}, template: shellProgram, args: []string{"-c", "exit 0"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t, http.DefaultClient, memoryVault{})
-			cmd := runtime.ProcessCommand{Template: tt.template, Args: tt.args, Cwd: h.space}
+			cmd := wit.ProcessCommand{Template: tt.template, Args: tt.args, Cwd: h.space}
 
 			result, err := h.process(tt.grants).Run(h.ctx(), cmd)
 
@@ -72,7 +72,7 @@ func TestProcessRunChecksInOrder(t *testing.T) {
 func TestProcessRunStreamsOutputAndPassesOnlyTemplateVariables(t *testing.T) {
 	h := newHarness(t, http.DefaultClient, memoryVault{})
 	cmd := h.shell(`echo "$GREETING|$LD_PRELOAD|$OTHER"; echo problem >&2; exit 3`)
-	cmd.Env = []runtime.Tuple2[string, string]{{F0: "GREETING", F1: "hi"}, {F0: "LD_PRELOAD", F1: "x"}, {F0: "OTHER", F1: "y"}}
+	cmd.Env = []wit.Tuple2[string, string]{{F0: "GREETING", F1: "hi"}, {F0: "LD_PRELOAD", F1: "x"}, {F0: "OTHER", F1: "y"}}
 
 	result, err := h.process(grantBook{processGrant: nil}).Run(h.ctx(), cmd)
 
@@ -83,7 +83,7 @@ func TestProcessRunStreamsOutputAndPassesOnlyTemplateVariables(t *testing.T) {
 	require.Equal(t, "problem\n", stderr)
 	code, err := result.Ok.Wait(h.ctx())
 	require.NoError(t, err)
-	require.Equal(t, runtime.Result[int32, runtime.Error]{Ok: 3}, code)
+	require.Equal(t, wit.Result[int32, wit.Error]{Ok: 3}, code)
 }
 
 func TestProcessRunFeedsStdin(t *testing.T) {
@@ -153,7 +153,7 @@ func TestProcessRunPassesTheCallTimeout(t *testing.T) {
 	require.NoError(t, err)
 	waited, err := result.Ok.Wait(h.ctx())
 	require.NoError(t, err)
-	require.Equal(t, runtime.Result[int32, runtime.Error]{Err: runtime.ErrorTimeout{}, Failed: true}, waited)
+	require.Equal(t, wit.Result[int32, wit.Error]{Err: wit.ErrorTimeout{}, Failed: true}, waited)
 }
 
 func TestProcessDrainStopsChildrenStartedUnderTheRevokedGrant(t *testing.T) {
@@ -166,7 +166,7 @@ func TestProcessDrainStopsChildrenStartedUnderTheRevokedGrant(t *testing.T) {
 
 	waited, err := result.Ok.Wait(h.ctx())
 	require.NoError(t, err)
-	require.Equal(t, runtime.Result[int32, runtime.Error]{Err: runtime.ErrorCancelled{}, Failed: true}, waited)
+	require.Equal(t, wit.Result[int32, wit.Error]{Err: wit.ErrorCancelled{}, Failed: true}, waited)
 }
 
 func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
@@ -190,7 +190,7 @@ func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
 			defer cancel()
 			waited, err := result.Ok.Wait(waiting)
 			require.NoError(t, err)
-			require.Equal(t, runtime.Result[int32, runtime.Error]{Err: runtime.ErrorTimeout{}, Failed: true}, waited)
+			require.Equal(t, wit.Result[int32, wit.Error]{Err: wit.ErrorTimeout{}, Failed: true}, waited)
 			require.NoError(t, result.Ok.Kill(h.ctx()))
 		})
 	}
@@ -199,7 +199,7 @@ func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
 func needsApprovalWire(
 	grant string,
 ) (
-	wired runtime.Error,
+	wired wit.Error,
 ) {
-	return runtime.ErrorDenied{Value: runtime.DenialNeedsApproval{Value: grant}}
+	return wit.ErrorDenied{Value: wit.DenialNeedsApproval{Value: grant}}
 }

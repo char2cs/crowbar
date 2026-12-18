@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -121,7 +121,7 @@ type toolCall struct {
 }
 
 type fakeExtensions struct {
-	result runtime.ToolResult
+	result wit.ToolResult
 	err    error
 	calls  []toolCall
 }
@@ -134,7 +134,7 @@ func (f *fakeExtensions) Tool(
 	provider string,
 	call extension.CallContext,
 ) (
-	runtime.ToolResult,
+	wit.ToolResult,
 	error,
 ) {
 	f.calls = append(f.calls, toolCall{id: id, name: name, args: args, provider: provider, call: call})
@@ -188,7 +188,7 @@ func newRigPlaced(
 	r = &rig{
 		runners:    &fakeRunners{caller: mcp.DispatchVerified{ThreadID: threadID, SpaceID: spaceID, ProviderID: "claude"}},
 		core:       &fakeCore{},
-		extensions: &fakeExtensions{result: runtime.ToolResult{Text: "hello"}},
+		extensions: &fakeExtensions{result: wit.ToolResult{Text: "hello"}},
 		bus:        &fakeBus{},
 		standing:   &mcp.ExtcallStanding{Name: "Git", Description: "Branches and reviews", Enabled: true, Granted: true},
 		servers:    &fakeServers{tools: []enginemcp.Tool{{Name: "branch_out", InputSchema: json.RawMessage(`{"type":"object"}`)}}},

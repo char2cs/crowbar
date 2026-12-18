@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestStorageSet(t *testing.T) {
@@ -17,14 +17,14 @@ func TestStorageSet(t *testing.T) {
 		value      string
 		ifRevision *uint64
 		baseline   uint64
-		want       runtime.Error
+		want       wit.Error
 		revision   uint64
 	}{
 		{name: "stores and returns the revision", key: "a", value: "v", revision: 1},
 		{name: "matching revision overwrites", key: "seed", value: "v", ifRevision: ptr(uint64(7)), revision: 1},
-		{name: "stale revision conflicts with the current one", key: "seed", value: "v", ifRevision: ptr(uint64(1)), want: runtime.ErrorConflict{Value: 7}},
-		{name: "empty key is invalid", value: "v", want: runtime.ErrorInvalid{Value: "storage key is empty"}},
-		{name: "over the quota is full", key: "a", value: "12345", baseline: uint64(model.MaxStorageBytes) - 7, want: runtime.ErrorFull{}},
+		{name: "stale revision conflicts with the current one", key: "seed", value: "v", ifRevision: ptr(uint64(1)), want: wit.ErrorConflict{Value: 7}},
+		{name: "empty key is invalid", value: "v", want: wit.ErrorInvalid{Value: "storage key is empty"}},
+		{name: "over the quota is full", key: "a", value: "12345", baseline: uint64(model.MaxStorageBytes) - 7, want: wit.ErrorFull{}},
 		{name: "exactly the quota is allowed", key: "a", value: "1234", baseline: uint64(model.MaxStorageBytes) - 7, revision: 1},
 	}
 	for _, tt := range tests {

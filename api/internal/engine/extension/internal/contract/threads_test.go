@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -233,14 +233,14 @@ func pageOrigin(
 
 func wantRefused(
 	reason string,
-) runtime.Error {
-	return runtime.ErrorDenied{Value: runtime.DenialRefused{Value: reason}}
+) wit.Error {
+	return wit.ErrorDenied{Value: wit.DenialRefused{Value: reason}}
 }
 
 func failedWith[O any](
 	t *testing.T,
-	result runtime.Result[O, runtime.Error],
-) runtime.Error {
+	result wit.Result[O, wit.Error],
+) wit.Error {
 	t.Helper()
 	require.True(t, result.Failed, "the call should have failed")
 	return result.Err
@@ -249,7 +249,7 @@ func failedWith[O any](
 type testThreadsNeedACallContextCase struct {
 	name   string
 	grants map[string]error
-	want   runtime.Error
+	want   wit.Error
 }
 
 func TestThreadsNeedACallContext(t *testing.T) {
@@ -258,13 +258,13 @@ func TestThreadsNeedACallContext(t *testing.T) {
 	result, err := rig.api().Get(context.Background(), string(rigThread))
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorFailed{Value: "the call has no context"}, failedWith(t, result))
+	require.Equal(t, wit.ErrorFailed{Value: "the call has no context"}, failedWith(t, result))
 }
 
 func TestThreadsAreAnImportsMember(t *testing.T) {
 	rig := newThreadsRig()
 
-	imports := runtime.Host{Threads: rig.api()}
+	imports := wit.Imports{Threads: rig.api()}
 
 	require.NotNil(t, imports.Threads)
 }
@@ -275,7 +275,7 @@ func TestThreadsGateOnAgentsStart(t *testing.T) {
 		{
 			name:   "needs approval",
 			grants: map[string]error{"agents:start": needsApproval("agents:start")},
-			want:   runtime.ErrorDenied{Value: runtime.DenialNeedsApproval{Value: "agents:start"}},
+			want:   wit.ErrorDenied{Value: wit.DenialNeedsApproval{Value: "agents:start"}},
 		},
 	}
 	for _, tt := range tests {
@@ -289,7 +289,7 @@ func (tt testThreadsNeedACallContextCase) run(t *testing.T) {
 	api := rig.api()
 	ctx := rig.ctx(domain.UserOrigin(), "")
 
-	created, _ := api.Create(ctx, runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
+	created, _ := api.Create(ctx, wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
 	posted, _ := api.Post(ctx, string(rigThread), "hi")
 	moved, _ := api.Move(ctx, string(rigThread), rigFolderKey, nil, nil)
 	deleted, _ := api.Delete(ctx, string(rigThread))

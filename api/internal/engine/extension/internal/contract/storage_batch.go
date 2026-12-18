@@ -4,16 +4,16 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const unknownStorageOp = "storage op has an unknown shape"
 
 func (s *Storage) Batch(
 	ctx context.Context,
-	ops []runtime.StorageOp,
+	ops []wit.StorageOp,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	return settledUnit(s.batch(ctx, ops)), nil
@@ -21,7 +21,7 @@ func (s *Storage) Batch(
 
 func (s *Storage) batch(
 	ctx context.Context,
-	ops []runtime.StorageOp,
+	ops []wit.StorageOp,
 ) (
 	err error,
 ) {
@@ -82,7 +82,7 @@ func (s *Storage) opGrowth(
 }
 
 func convertStorageOps(
-	ops []runtime.StorageOp,
+	ops []wit.StorageOp,
 ) (
 	converted []model.StorageOp,
 	err error,
@@ -99,15 +99,15 @@ func convertStorageOps(
 }
 
 func convertStorageOp(
-	op runtime.StorageOp,
+	op wit.StorageOp,
 ) (
 	converted model.StorageOp,
 	err error,
 ) {
 	switch value := op.(type) {
-	case runtime.StorageOpSet:
+	case wit.StorageOpSet:
 		converted = model.StorageOp{Kind: model.StorageSet, Key: value.Value.F0, Value: value.Value.F1, IfRevision: value.Value.F2}
-	case runtime.StorageOpDelete:
+	case wit.StorageOpDelete:
 		converted = model.StorageOp{Kind: model.StorageDelete, Key: value.Value.F0, IfRevision: value.Value.F1}
 	default:
 		return converted, model.Invalid{Reason: unknownStorageOp}

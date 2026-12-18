@@ -1,15 +1,15 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 
 func folderResult[O any](
 	ok O,
 	err error,
 ) (
-	result runtime.Result[O, runtime.Error],
+	result wit.Result[O, wit.Error],
 ) {
 	if err != nil {
-		return runtime.Result[O, runtime.Error]{Err: foldersFailure(err), Failed: true}
+		return wit.Result[O, wit.Error]{Err: foldersFailure(err), Failed: true}
 	}
-	return runtime.Result[O, runtime.Error]{Ok: ok}
+	return wit.Result[O, wit.Error]{Ok: ok}
 }

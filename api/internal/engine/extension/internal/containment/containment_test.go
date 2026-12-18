@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
 const (
@@ -70,7 +70,7 @@ func trap(
 	results []any,
 	err error,
 ) {
-	return nil, &runtime.CrashError{Action: "call", Cause: errors.New("unreachable")}
+	return nil, &crash.Error{Action: "call", Cause: errors.New("unreachable")}
 }
 
 func rejectArgument(

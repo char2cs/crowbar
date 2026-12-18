@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type Secretimport struct {
@@ -27,7 +27,7 @@ func (s *Secretimport) Get(
 	ctx context.Context,
 	name string,
 ) (
-	result runtime.Result[*string, runtime.Error],
+	result wit.Result[*string, wit.Error],
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
@@ -48,11 +48,11 @@ func (s *Secretimport) Set(
 	name string,
 	value string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
-		return brokerFailed[runtime.Unit](err), nil
+		return brokerFailed[wit.Unit](err), nil
 	}
 	return unit(s.broker.SecretSet(s.owner.String(), name, value)), nil
 }
@@ -61,11 +61,11 @@ func (s *Secretimport) Delete(
 	ctx context.Context,
 	name string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
-		return brokerFailed[runtime.Unit](err), nil
+		return brokerFailed[wit.Unit](err), nil
 	}
 	return unit(s.broker.SecretDelete(s.owner.String(), name)), nil
 }

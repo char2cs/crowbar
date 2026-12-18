@@ -8,7 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 var (
@@ -17,16 +19,16 @@ var (
 )
 
 type fakeRuntime struct {
-	instance runtime.Instance
+	instance guest.Instance
 	err      error
-	imports  runtime.Host
+	imports  wit.Imports
 }
 
 func (f *fakeRuntime) Compile(
 	context.Context,
 	[]byte,
 ) (
-	runtime.Module,
+	loader.Module,
 	error,
 ) {
 	return nil, nil
@@ -34,10 +36,10 @@ func (f *fakeRuntime) Compile(
 
 func (f *fakeRuntime) Instantiate(
 	_ context.Context,
-	_ runtime.Module,
-	imports runtime.Host,
+	_ loader.Module,
+	imports wit.Imports,
 ) (
-	runtime.Instance,
+	guest.Instance,
 	error,
 ) {
 	f.imports = imports
@@ -49,7 +51,7 @@ type runtimeInstance struct{ instantInstance }
 func TestRuntimeOpenerOpen(t *testing.T) {
 	tests := []struct {
 		name     string
-		instance runtime.Instance
+		instance guest.Instance
 		err      error
 	}{
 		{name: "instantiates the module with its imports", instance: runtimeInstance{}},
@@ -58,7 +60,7 @@ func TestRuntimeOpenerOpen(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			engine := &fakeRuntime{instance: tt.instance, err: tt.err}
-			imports := runtime.Host{}
+			imports := wit.Imports{}
 			opener := pool.NewRuntimeOpener(engine, nil, imports)
 
 			instance, err := opener.Open(context.Background())

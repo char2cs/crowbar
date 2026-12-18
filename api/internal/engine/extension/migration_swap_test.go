@@ -7,13 +7,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestUpdate_FailedMigrateSwapsBack(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	r.guest.migrated = runtime.Result[runtime.Unit, string]{Err: "bad schema", Failed: true}
+	r.guest.migrated = wit.Result[wit.Unit, string]{Err: "bad schema", Failed: true}
 
 	_, err := r.installAt(t, nextVersion, grownStorage)
 
@@ -30,7 +30,7 @@ func TestAccept_FailedMigrateSwapsBack(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	r.stageWidened(t, grownStorage)
-	r.guest.migrated = runtime.Result[runtime.Unit, string]{Err: "bad schema", Failed: true}
+	r.guest.migrated = wit.Result[wit.Unit, string]{Err: "bad schema", Failed: true}
 
 	err := r.ext.Accept(context.Background(), demoID, decision())
 

@@ -7,17 +7,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type testThreadsCreateCase struct {
 	name    string
 	origin  func(*testing.T) domain.Origin
 	thread  domain.ThreadID
-	spec    runtime.ThreadSpec
+	spec    wit.ThreadSpec
 	depth   int
 	failure error
-	want    runtime.Error
+	want    wit.Error
 	carried int
 	made    []model.ThreadSpec
 }
@@ -31,13 +31,13 @@ func TestThreadsCreate(t *testing.T) {
 		{
 			name:   "a user action makes a ready thread with no prompt",
 			origin: userOrigin,
-			spec:   runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
+			spec:   wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
 			made:   []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
 		},
 		{
 			name:   "a prompt and provider reach the Threads port",
 			origin: userOrigin,
-			spec:   runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey, Prompt: &prompt, Provider: &provider},
+			spec:   wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey, Prompt: &prompt, Provider: &provider},
 			made:   []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey, Prompt: prompt, Provider: provider}},
 		},
 		{
@@ -45,7 +45,7 @@ func TestThreadsCreate(t *testing.T) {
 			origin:  agentOrigin,
 			thread:  rigThread,
 			depth:   2,
-			spec:    runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
+			spec:    wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
 			carried: 3,
 			made:    []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
 		},
@@ -54,7 +54,7 @@ func TestThreadsCreate(t *testing.T) {
 			origin:  agentOrigin,
 			thread:  rigThread,
 			depth:   3,
-			spec:    runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
+			spec:    wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
 			carried: 4,
 			made:    []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
 		},
@@ -63,29 +63,29 @@ func TestThreadsCreate(t *testing.T) {
 			origin: agentOrigin,
 			thread: rigThread,
 			depth:  4,
-			spec:   runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
+			spec:   wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
 			want:   loop,
 		},
-		{name: "an event chain is refused", origin: eventOrigin, spec: runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}, want: startsOnly},
-		{name: "a page chain is refused", origin: pageOrigin, spec: runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}, want: startsOnly},
+		{name: "an event chain is refused", origin: eventOrigin, spec: wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}, want: startsOnly},
+		{name: "a page chain is refused", origin: pageOrigin, spec: wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}, want: startsOnly},
 		{
 			name:   "a folder it does not own is invalid",
 			origin: userOrigin,
-			spec:   runtime.ThreadSpec{SpaceId: spaceID, Folder: "wt:/other"},
-			want:   runtime.ErrorInvalid{Value: "the folder is not one this extension owns"},
+			spec:   wit.ThreadSpec{SpaceId: spaceID, Folder: "wt:/other"},
+			want:   wit.ErrorInvalid{Value: "the folder is not one this extension owns"},
 		},
 		{
 			name:   "no Space is invalid",
 			origin: userOrigin,
-			spec:   runtime.ThreadSpec{Folder: rigFolderKey},
-			want:   runtime.ErrorInvalid{Value: "a Space is required"},
+			spec:   wit.ThreadSpec{Folder: rigFolderKey},
+			want:   wit.ErrorInvalid{Value: "a Space is required"},
 		},
 		{
 			name:    "a port failure is the guest's failure",
 			origin:  userOrigin,
-			spec:    runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
+			spec:    wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey},
 			failure: assertErr("runner gone"),
-			want:    runtime.ErrorFailed{Value: "contract: threads create: runner gone"},
+			want:    wit.ErrorFailed{Value: "contract: threads create: runner gone"},
 			made:    []model.ThreadSpec{{SpaceID: spaceID, Folder: rigFolderKey}},
 		},
 	}
@@ -118,7 +118,7 @@ func TestThreadsCreateKeepsTwoCreatesOfOneCall(t *testing.T) {
 	rig := newThreadsRig()
 	api := rig.api()
 	ctx := rig.ctx(domain.UserOrigin(), "")
-	spec := runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}
+	spec := wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}
 
 	first, _ := api.Create(ctx, spec)
 	second, _ := api.Create(ctx, spec)
@@ -131,7 +131,7 @@ func TestThreadsCreateKeepsTwoCreatesOfOneCall(t *testing.T) {
 func TestThreadsCreateReplaysARerunWithTheSameKey(t *testing.T) {
 	rig := newThreadsRig()
 	ctx := rig.ctx(domain.UserOrigin(), "")
-	spec := runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}
+	spec := wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}
 
 	_, _ = rig.api().Create(ctx, spec)
 	again, err := rig.api().Create(ctx, spec)
@@ -144,11 +144,11 @@ func TestThreadsCreateReplaysARerunWithTheSameKey(t *testing.T) {
 func TestThreadsCreateWithADivergingReplayIsInvalid(t *testing.T) {
 	rig := newThreadsRig()
 	ctx := rig.ctx(domain.UserOrigin(), "")
-	_, _ = rig.api().Create(ctx, runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
+	_, _ = rig.api().Create(ctx, wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
 	prompt := "other"
 
-	result, err := rig.api().Create(ctx, runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey, Prompt: &prompt})
+	result, err := rig.api().Create(ctx, wit.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey, Prompt: &prompt})
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorInvalid{Value: "replay diverged"}, failedWith(t, result))
+	require.Equal(t, wit.ErrorInvalid{Value: "replay diverged"}, failedWith(t, result))
 }

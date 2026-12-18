@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestSpacesGet(t *testing.T) {
@@ -17,12 +17,12 @@ func TestSpacesGet(t *testing.T) {
 		name   string
 		id     string
 		spaceE error
-		want   runtime.SpaceInfo
-		failed runtime.Error
+		want   wit.SpaceInfo
+		failed wit.Error
 	}{
-		{name: "known space", id: spaceID, want: runtime.SpaceInfo{Id: spaceID, Name: "Work", Root: spaceRoot}},
-		{name: "unknown space", id: "other", failed: runtime.ErrorNotFound{Value: "not found: space other"}},
-		{name: "reader failure", id: spaceID, spaceE: model.Failed{Reason: "disk"}, failed: runtime.ErrorFailed{Value: "failed: disk"}},
+		{name: "known space", id: spaceID, want: wit.SpaceInfo{Id: spaceID, Name: "Work", Root: spaceRoot}},
+		{name: "unknown space", id: "other", failed: wit.ErrorNotFound{Value: "not found: space other"}},
+		{name: "reader failure", id: spaceID, spaceE: model.Failed{Reason: "disk"}, failed: wit.ErrorFailed{Value: "failed: disk"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -44,14 +44,14 @@ func TestSpacesList(t *testing.T) {
 		name    string
 		spaces  []space.Space
 		spaceE  error
-		want    []runtime.SpaceInfo
+		want    []wit.SpaceInfo
 		wantErr bool
 	}{
-		{name: "none", want: []runtime.SpaceInfo{}},
+		{name: "none", want: []wit.SpaceInfo{}},
 		{
 			name:   "two",
 			spaces: []space.Space{{ID: "a", Name: "A", Root: "/a"}, {ID: "b", Name: "B", Root: "/b"}},
-			want:   []runtime.SpaceInfo{{Id: "a", Name: "A", Root: "/a"}, {Id: "b", Name: "B", Root: "/b"}},
+			want:   []wit.SpaceInfo{{Id: "a", Name: "A", Root: "/a"}, {Id: "b", Name: "B", Root: "/b"}},
 		},
 		{name: "reader failure", spaceE: model.Failed{Reason: "disk"}, wantErr: true},
 	}

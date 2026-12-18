@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 )
 
 const (
@@ -91,8 +91,8 @@ func (i *fakeInstance) Close(
 	return nil
 }
 
-func (i *fakeInstance) Usage() runtime.Usage {
-	return runtime.Usage{Held: i.held.Load(), Memory: i.memory.Load()}
+func (i *fakeInstance) Usage() guest.Usage {
+	return guest.Usage{Held: i.held.Load(), Memory: i.memory.Load()}
 }
 
 type fakeOpener struct {

@@ -3,7 +3,7 @@ package contract
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -12,21 +12,21 @@ const (
 )
 
 func modelState(
-	wired runtime.FolderState,
+	wired wit.FolderState,
 	operation string,
 ) (
 	state folder.State,
 	err error,
 ) {
 	switch value := wired.(type) {
-	case runtime.FolderStateReady:
+	case wit.FolderStateReady:
 		return folder.Ready(), nil
-	case runtime.FolderStateBusy:
+	case wit.FolderStateBusy:
 		if operation == "" {
 			return folder.State{}, model.Invalid{Reason: busyNeedsOperation}
 		}
 		return folder.Busy(operation), nil
-	case runtime.FolderStateFailed:
+	case wit.FolderStateFailed:
 		return folder.Failed(value.Value), nil
 	}
 	return folder.State{}, model.Invalid{Reason: unknownState}
@@ -35,13 +35,13 @@ func modelState(
 func wireState(
 	state folder.State,
 ) (
-	wired runtime.FolderState,
+	wired wit.FolderState,
 ) {
 	if state.Kind == folder.StateBusy {
-		return runtime.FolderStateBusy{}
+		return wit.FolderStateBusy{}
 	}
 	if state.Kind == folder.StateFailed {
-		return runtime.FolderStateFailed{Value: state.Reason}
+		return wit.FolderStateFailed{Value: state.Reason}
 	}
-	return runtime.FolderStateReady{}
+	return wit.FolderStateReady{}
 }

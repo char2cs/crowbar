@@ -6,17 +6,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const upsertFailure = "contract: folders upsert %s: %w"
 
 func (f *Folders) Upsert(
 	ctx context.Context,
-	wired runtime.FolderSpec,
+	wired wit.FolderSpec,
 	expectedRev *uint64,
 ) (
-	result runtime.Result[runtime.Folder, runtime.Error],
+	result wit.Result[wit.Folder, wit.Error],
 	err error,
 ) {
 	return folderResult(f.upsert(ctx, wired, expectedRev)), nil
@@ -24,36 +24,36 @@ func (f *Folders) Upsert(
 
 func (f *Folders) upsert(
 	ctx context.Context,
-	wired runtime.FolderSpec,
+	wired wit.FolderSpec,
 	expectedRev *uint64,
 ) (
-	written runtime.Folder,
+	written wit.Folder,
 	err error,
 ) {
 	call, err := f.call(ctx)
 	if err != nil {
-		return runtime.Folder{}, err
+		return wit.Folder{}, err
 	}
 	listed, err := f.ports.Lister.List(ctx, f.owner, wired.SpaceId)
 	if err != nil {
-		return runtime.Folder{}, fmt.Errorf(upsertFailure, wired.Key, err)
+		return wit.Folder{}, fmt.Errorf(upsertFailure, wired.Key, err)
 	}
 	spec, err := modelSpec(wired, f.ports.Call.OpenOperation(ctx))
 	if err != nil {
-		return runtime.Folder{}, err
+		return wit.Folder{}, err
 	}
 	current := findFolder(listed, spec.Key)
 	revision, err := f.admit(ctx, call, spec, listed, expectedRev)
 	if err != nil {
-		return runtime.Folder{}, err
+		return wit.Folder{}, err
 	}
 	stored, err := f.ports.Writer.Upsert(ctx, f.owner, spec, revision)
 	if err != nil {
-		return runtime.Folder{}, fmt.Errorf(upsertFailure, spec.Key, err)
+		return wit.Folder{}, fmt.Errorf(upsertFailure, spec.Key, err)
 	}
 	f.ports.Creations.RecordFolder(ctx, spec.Key)
 	if err = f.placeThreads(ctx, call, spec, current); err != nil {
-		return runtime.Folder{}, err
+		return wit.Folder{}, err
 	}
 	return wireFolder(stored, folderKeys(listed)), nil
 }

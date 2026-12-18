@@ -12,10 +12,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/check"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/wacogo"
 )
 
 const (
@@ -51,7 +60,7 @@ func sharedCache() (dir string) {
 
 func activateOverflowing() (code int) {
 	ctx := context.Background()
-	engine, err := runtime.New(ctx, benchConfig(sharedCache(), runtime.GlobalMemoryBudget))
+	engine, err := runtime.New(ctx, benchConfig(sharedCache(), memory.GlobalLimit))
 	if err != nil {
 		return 1
 	}
@@ -67,7 +76,7 @@ func activateOverflowing() (code int) {
 	if err != nil {
 		return 1
 	}
-	params := []wacogo.Tuple2[string, string]{{F0: "mode", F1: "stack-overflow"}}
+	params := []wit.Tuple2[string, string]{{F0: "mode", F1: "stack-overflow"}}
 	if _, err = instance.Call(ctx, "activate", guestContext(params)); err != nil {
 		return 3
 	}
@@ -94,11 +103,11 @@ func mustRead(
 }
 
 func guestContext(
-	params []wacogo.Tuple2[string, string],
+	params []wit.Tuple2[string, string],
 ) (
-	value wacogo.Context,
+	value wit.Context,
 ) {
-	return wacogo.Context{SpaceId: testSpace, Origin: wacogo.OriginUser{}, Params: params}
+	return wit.Context{SpaceId: testSpace, Origin: wit.OriginUser{}, Params: params}
 }
 
 type fakeTimer struct {
@@ -138,7 +147,7 @@ func (clock *fakeClock) AfterFunc(
 	delay time.Duration,
 	fire func(),
 ) (
-	timer wacogo.BudgetTimer,
+	timer budget.Timer,
 ) {
 	clock.mu.Lock()
 	defer clock.mu.Unlock()
@@ -170,7 +179,7 @@ func (clock *fakeClock) disarm(timer *fakeTimer) (wasActive bool) {
 }
 
 func (clock *fakeClock) ThreadCPU() (
-	cpu wacogo.ThreadCPU,
+	cpu cpu.Thread,
 	err error,
 ) {
 	return fakeThreadCPU{clock: clock}, nil
@@ -211,8 +220,8 @@ func (clock *fakeClock) AdvanceWall(by time.Duration) {
 }
 
 type checkChild struct {
-	wacogo.ProcessChild
-	chunks  []*wacogo.ProcessChunk
+	wit.ProcessChild
+	chunks  []*wit.ProcessChunk
 	reads   atomic.Int32
 	drops   atomic.Int32
 	blocked chan struct{}
@@ -222,7 +231,7 @@ type checkChild struct {
 func (child *checkChild) Read(
 	context.Context,
 ) (
-	result wacogo.Result[*wacogo.ProcessChunk, wacogo.Error],
+	result wit.Result[*wit.ProcessChunk, wit.Error],
 	err error,
 ) {
 	index := int(child.reads.Add(1)) - 1
@@ -247,9 +256,9 @@ type checkProcess struct {
 
 func (process checkProcess) Run(
 	context.Context,
-	wacogo.ProcessCommand,
+	wit.ProcessCommand,
 ) (
-	result wacogo.Result[wacogo.ProcessChild, wacogo.Error],
+	result wit.Result[wit.ProcessChild, wit.Error],
 	err error,
 ) {
 	result.Ok = process.child
@@ -257,8 +266,8 @@ func (process checkProcess) Run(
 }
 
 type checkFolders struct {
-	wacogo.Folders
-	failure wacogo.Error
+	wit.Folders
+	failure wit.Error
 }
 
 func (folders checkFolders) AllocatePath(
@@ -266,18 +275,18 @@ func (folders checkFolders) AllocatePath(
 	spaceID string,
 	hint string,
 ) (
-	result wacogo.Result[string, wacogo.Error],
+	result wit.Result[string, wit.Error],
 	err error,
 ) {
 	if folders.failure != nil {
-		return wacogo.Result[string, wacogo.Error]{Err: folders.failure, Failed: true}, nil
+		return wit.Result[string, wit.Error]{Err: folders.failure, Failed: true}, nil
 	}
 	result.Ok = spaceID + "/" + hint
 	return result, nil
 }
 
 type checkFs struct {
-	wacogo.Fs
+	wit.Fs
 	approved atomic.Bool
 	reads    atomic.Int32
 }
@@ -288,7 +297,7 @@ func (fs *checkFs) Read(
 	uint64,
 	uint32,
 ) (
-	result wacogo.Result[[]uint8, wacogo.Error],
+	result wit.Result[[]uint8, wit.Error],
 	err error,
 ) {
 	fs.reads.Add(1)
@@ -296,12 +305,12 @@ func (fs *checkFs) Read(
 		result.Ok = []uint8{1}
 		return result, nil
 	}
-	denial := wacogo.ErrorDenied{Value: wacogo.DenialNeedsApproval{Value: denialScope}}
-	return wacogo.Result[[]uint8, wacogo.Error]{Err: denial, Failed: true}, nil
+	denial := wit.ErrorDenied{Value: wit.DenialNeedsApproval{Value: denialScope}}
+	return wit.Result[[]uint8, wit.Error]{Err: denial, Failed: true}, nil
 }
 
 type checkStorage struct {
-	wacogo.Storage
+	wit.Storage
 	revision uint64
 	reads    atomic.Int32
 }
@@ -310,11 +319,11 @@ func (storage *checkStorage) Get(
 	context.Context,
 	string,
 ) (
-	result wacogo.Result[*wacogo.StorageEntry, wacogo.Error],
+	result wit.Result[*wit.StorageEntry, wit.Error],
 	err error,
 ) {
 	storage.reads.Add(1)
-	result.Ok = &wacogo.StorageEntry{Value: []uint8("shared"), Revision: storage.revision}
+	result.Ok = &wit.StorageEntry{Value: []uint8("shared"), Revision: storage.revision}
 	return result, nil
 }
 
@@ -323,7 +332,7 @@ func newEngine(
 	t *testing.T,
 	config runtime.Config,
 ) (
-	engine *runtime.Wacogo,
+	engine runtime.Engine,
 ) {
 	t.Helper()
 	engine, err := runtime.New(ctx, config)
@@ -336,19 +345,19 @@ func defaultEngine(
 	ctx context.Context,
 	t *testing.T,
 ) (
-	engine *runtime.Wacogo,
+	engine runtime.Engine,
 ) {
 	t.Helper()
-	return newEngine(ctx, t, benchConfig(sharedCache(), runtime.GlobalMemoryBudget))
+	return newEngine(ctx, t, benchConfig(sharedCache(), memory.GlobalLimit))
 }
 
 func compileFixture(
 	ctx context.Context,
 	t *testing.T,
-	engine *runtime.Wacogo,
+	engine runtime.Engine,
 	path string,
 ) (
-	module runtime.Module,
+	module loader.Module,
 ) {
 	t.Helper()
 	module, err := engine.Compile(ctx, mustRead(t, path))
@@ -360,11 +369,11 @@ func compileFixture(
 func spawn(
 	ctx context.Context,
 	t *testing.T,
-	engine *runtime.Wacogo,
-	module runtime.Module,
-	host runtime.Host,
+	engine runtime.Engine,
+	module loader.Module,
+	host wit.Imports,
 ) (
-	instance runtime.Instance,
+	instance guest.Instance,
 ) {
 	t.Helper()
 	instance, err := engine.Instantiate(ctx, module, host)
@@ -375,18 +384,18 @@ func spawn(
 
 func act(
 	ctx context.Context,
-	instance runtime.Instance,
+	instance guest.Instance,
 	id string,
 	values string,
 ) (
-	result wacogo.Result[wacogo.ActionResult, wacogo.Error],
+	result wit.Result[wit.ActionResult, wit.Error],
 	err error,
 ) {
 	results, err := instance.Call(ctx, "action", id, guestContext(nil), values)
 	if err != nil {
 		return result, err
 	}
-	result, isAction := results[0].(wacogo.Result[wacogo.ActionResult, wacogo.Error])
+	result, isAction := results[0].(wit.Result[wit.ActionResult, wit.Error])
 	if !isAction {
 		return result, errUnexpectedResult
 	}
@@ -396,7 +405,7 @@ func act(
 func requirePing(
 	ctx context.Context,
 	t *testing.T,
-	instance runtime.Instance,
+	instance guest.Instance,
 ) {
 	t.Helper()
 	result, err := act(ctx, instance, "ping", "")
@@ -407,7 +416,7 @@ func requirePing(
 func requirePings(
 	ctx context.Context,
 	t *testing.T,
-	instance runtime.Instance,
+	instance guest.Instance,
 	count int,
 ) {
 	t.Helper()
@@ -421,12 +430,12 @@ func requireCrash(
 	err error,
 ) {
 	t.Helper()
-	var crash *runtime.CrashError
+	var crash *crash.Error
 	require.ErrorAs(t, err, &crash)
 }
 
 func blockedHost() (
-	host runtime.Host,
+	host wit.Imports,
 	child *checkChild,
 ) {
 	child = &checkChild{blocked: make(chan struct{}, 1), release: make(chan struct{})}
@@ -437,7 +446,7 @@ func blockedHost() (
 
 func startBlocked(
 	ctx context.Context,
-	instance runtime.Instance,
+	instance guest.Instance,
 	child *checkChild,
 ) (
 	finished chan error,
@@ -466,7 +475,7 @@ func guestFixtures() (fixtures []guestFixture) {
 type allocationCase struct {
 	name    string
 	path    string
-	failure wacogo.Error
+	failure wit.Error
 	want    string
 }
 
@@ -477,12 +486,12 @@ func allocationCases() (cases []allocationCase) {
 			allocationCase{
 				name:    fixture.name + " invalid variant",
 				path:    fixture.path,
-				failure: wacogo.ErrorInvalid{Value: "bad hint"},
+				failure: wit.ErrorInvalid{Value: "bad hint"},
 			},
 			allocationCase{
 				name:    fixture.name + " unavailable variant",
 				path:    fixture.path,
-				failure: wacogo.ErrorUnavailable{Value: "folders"},
+				failure: wit.ErrorUnavailable{Value: "folders"},
 			},
 		)
 	}
@@ -500,7 +509,7 @@ func TestCheck1ImportsCarryValuesBothWays(t *testing.T) {
 func requireAllocation(
 	t *testing.T,
 	path string,
-	failure wacogo.Error,
+	failure wit.Error,
 	want string,
 ) {
 	t.Helper()
@@ -532,7 +541,7 @@ func TestGuestsKeepLoweredArgumentsAcrossCollections(t *testing.T) {
 func requireAllocatedRepeatedly(
 	ctx context.Context,
 	t *testing.T,
-	instance runtime.Instance,
+	instance guest.Instance,
 ) {
 	t.Helper()
 	hint := strings.Repeat("h", loweredHintBytes)
@@ -544,7 +553,7 @@ func requireAllocatedRepeatedly(
 func requireAllocated(
 	ctx context.Context,
 	t *testing.T,
-	instance runtime.Instance,
+	instance guest.Instance,
 	hint string,
 	call int,
 ) {
@@ -556,14 +565,14 @@ func requireAllocated(
 }
 
 func TestCheck2ResourceHandlesAreReadAndDropped(t *testing.T) {
-	stdout := wacogo.ProcessChunk(wacogo.ProcessChunkStdout{Value: []uint8("out")})
+	stdout := wit.ProcessChunk(wit.ProcessChunkStdout{Value: []uint8("out")})
 	cases := []struct {
 		name   string
-		chunks []*wacogo.ProcessChunk
+		chunks []*wit.ProcessChunk
 		reads  int32
 	}{
 		{name: "drained at once", reads: 1},
-		{name: "read in a loop", chunks: []*wacogo.ProcessChunk{&stdout, &stdout}, reads: 3},
+		{name: "read in a loop", chunks: []*wit.ProcessChunk{&stdout, &stdout}, reads: 3},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -607,13 +616,13 @@ func TestCheck3BlockedImportLeavesOthersRunning(t *testing.T) {
 
 func cpuConfig(
 	dir string,
-	clock wacogo.BudgetClock,
+	clock budget.Clock,
 ) (
 	config runtime.Config,
 ) {
-	config = benchConfig(dir, runtime.GlobalMemoryBudget)
+	config = benchConfig(dir, memory.GlobalLimit)
 	config.Clock = clock
-	config.Limits = runtime.Limits{CPU: cpuLimit}
+	config.Limits = budget.Limits{CPU: cpuLimit}
 	return config
 }
 
@@ -628,7 +637,7 @@ func TestCheck4CPUBudgetStopsRunawayGuest(t *testing.T) {
 		clock.Advance(cpuLimit)
 	}()
 	_, err := act(ctx, spinner, "spin", "")
-	require.ErrorIs(t, err, runtime.ErrCPUBudget)
+	require.ErrorIs(t, err, budget.ErrCPUBudget)
 	_, err = act(ctx, spinner, "ping", "")
 	require.Error(t, err)
 	requirePing(ctx, t, spawn(ctx, t, engine, module, benchHost()))
@@ -660,7 +669,7 @@ func TestCheck4WallTimeWithoutCPUDoesNotTrap(t *testing.T) {
 
 func TestCheck5LinearMemoryCapTrapsGrowth(t *testing.T) {
 	ctx := context.Background()
-	config := benchConfig(sharedCache(), runtime.GlobalMemoryBudget)
+	config := benchConfig(sharedCache(), memory.GlobalLimit)
 	config.InstanceMemory = capInstance
 	engine := newEngine(ctx, t, config)
 	module := compileFixture(ctx, t, engine, benchFixture)
@@ -682,10 +691,10 @@ func TestCheck6ImportOutsideAllowedSetIsRejected(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			_, err := defaultEngine(ctx, t).Compile(ctx, componentImporting(tc.iface))
-			var rejected *runtime.ImportCheckError
+			var rejected *check.ImportError
 			require.ErrorAs(t, err, &rejected)
 			require.Equal(t, tc.iface, rejected.Name)
-			require.ErrorIs(t, err, runtime.ErrImportNotAllowed)
+			require.ErrorIs(t, err, check.ErrNotAllowed)
 		})
 	}
 }
@@ -729,7 +738,7 @@ func seedCache(
 	entry string,
 ) {
 	t.Helper()
-	module, err := newEngine(ctx, t, benchConfig(dir, runtime.GlobalMemoryBudget)).Compile(ctx, wasm)
+	module, err := newEngine(ctx, t, benchConfig(dir, memory.GlobalLimit)).Compile(ctx, wasm)
 	require.NoError(t, err)
 	require.NoError(t, module.Close(ctx))
 	return cacheEntry(t, dir, wasm)
@@ -742,7 +751,7 @@ func TestCheck7CompileCacheServesWarmLoads(t *testing.T) {
 	entry := seedCache(ctx, t, dir, wasm)
 	before, err := os.Stat(entry)
 	require.NoError(t, err)
-	module, err := newEngine(ctx, t, benchConfig(dir, runtime.GlobalMemoryBudget)).Compile(ctx, wasm)
+	module, err := newEngine(ctx, t, benchConfig(dir, memory.GlobalLimit)).Compile(ctx, wasm)
 	require.NoError(t, err)
 	require.NoError(t, module.Close(ctx))
 	after, err := os.Stat(entry)
@@ -752,7 +761,7 @@ func TestCheck7CompileCacheServesWarmLoads(t *testing.T) {
 
 func TestCacheEntriesCountsCompiledModules(t *testing.T) {
 	ctx := context.Background()
-	engine := newEngine(ctx, t, benchConfig(t.TempDir(), runtime.GlobalMemoryBudget))
+	engine := newEngine(ctx, t, benchConfig(t.TempDir(), memory.GlobalLimit))
 	before, err := engine.CacheEntries()
 	require.NoError(t, err)
 
@@ -800,8 +809,8 @@ func TestInstancesOfOneModuleInstantiateConcurrentlyAndInSequence(t *testing.T) 
 func requireInstantiatesTwice(
 	ctx context.Context,
 	t *testing.T,
-	engine *runtime.Wacogo,
-	module runtime.Module,
+	engine runtime.Engine,
+	module loader.Module,
 ) {
 	t.Helper()
 	for range 2 {
@@ -823,8 +832,8 @@ func requireNoFailures(
 
 func instantiateConcurrently(
 	ctx context.Context,
-	engine *runtime.Wacogo,
-	module runtime.Module,
+	engine runtime.Engine,
+	module loader.Module,
 ) (
 	failures chan error,
 ) {
@@ -840,8 +849,8 @@ func instantiateConcurrently(
 
 func instantiateAndClose(
 	ctx context.Context,
-	engine *runtime.Wacogo,
-	module runtime.Module,
+	engine runtime.Engine,
+	module loader.Module,
 ) (
 	err error,
 ) {
@@ -856,7 +865,7 @@ func TestCheck10PanicInImportIsContained(t *testing.T) {
 	ctx := context.Background()
 	engine := defaultEngine(ctx, t)
 	host := benchHost()
-	host.Storage = struct{ wacogo.Storage }{}
+	host.Storage = struct{ wit.Storage }{}
 	crashing := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), host)
 	_, err := act(ctx, crashing, "panic-import", "")
 	requireCrash(t, err)
@@ -880,7 +889,7 @@ func TestCheck11CorruptCacheEntriesAreRecompiled(t *testing.T) {
 			wasm := mustRead(t, benchFixture)
 			entry := seedCache(ctx, t, dir, wasm)
 			require.NoError(t, os.WriteFile(entry, tc.corrupt(append([]byte(nil), wasm...)), 0o600))
-			config := benchConfig(dir, runtime.GlobalMemoryBudget)
+			config := benchConfig(dir, memory.GlobalLimit)
 			config.Version = tc.version
 			module, err := newEngine(ctx, t, config).Compile(ctx, wasm)
 			require.NoError(t, err)
@@ -907,12 +916,12 @@ func TestCheck12GlobalMemoryBudgetAdmitsFourInstances(t *testing.T) {
 	ctx := context.Background()
 	engine := newEngine(ctx, t, benchConfig(sharedCache(), checkBudget))
 	module := compileFixture(ctx, t, engine, benchFixture)
-	var admitted []runtime.Instance
+	var admitted []guest.Instance
 	for range 4 {
 		admitted = append(admitted, spawn(ctx, t, engine, module, benchHost()))
 	}
 	_, err := engine.Instantiate(ctx, module, benchHost())
-	require.ErrorIs(t, err, runtime.ErrMemoryUnavailable)
+	require.ErrorIs(t, err, memory.ErrUnavailable)
 	_, err = act(ctx, admitted[0], "grow", "")
 	requireCrash(t, err)
 	require.NoError(t, admitted[1].Close(ctx))
@@ -941,7 +950,7 @@ func TestPermissionRoundTrip(t *testing.T) {
 			instance := spawn(ctx, t, engine, compileFixture(ctx, t, engine, fixture.path), host)
 			denied, err := act(ctx, instance, "denied", "")
 			require.NoError(t, err)
-			want := wacogo.ErrorDenied{Value: wacogo.DenialNeedsApproval{Value: denialScope}}
+			want := wit.ErrorDenied{Value: wit.DenialNeedsApproval{Value: denialScope}}
 			require.True(t, denied.Failed)
 			require.Equal(t, want, denied.Err)
 			require.Equal(t, int32(1), fs.reads.Load())
@@ -950,6 +959,78 @@ func TestPermissionRoundTrip(t *testing.T) {
 			require.NoError(t, err)
 			require.False(t, retried.Failed)
 			require.Equal(t, int32(2), fs.reads.Load())
+		})
+	}
+}
+
+func liveInstance(
+	ctx context.Context,
+	t *testing.T,
+) (
+	instance guest.Instance,
+) {
+	t.Helper()
+	engine := benchRuntime(ctx, t, t.TempDir())
+	module, err := engine.Compile(ctx, benchWasm(t))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
+	instance, err = engine.Instantiate(ctx, module, benchHost())
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, instance.Close(ctx)) })
+	return instance
+}
+
+func TestGuestCall(t *testing.T) {
+	cases := []struct {
+		name   string
+		export string
+		args   []any
+		err    error
+	}{
+		{name: "deactivate", export: "deactivate"},
+		{name: "unknown export", export: "nope", err: instance.ErrUnknownExport},
+		{name: "unexpected argument", export: "deactivate", args: []any{1}, err: crash.ErrArgument},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			_, err := liveInstance(ctx, t).Call(ctx, tc.export, tc.args...)
+			require.ErrorIs(t, err, tc.err)
+		})
+	}
+}
+
+func TestGuestUsage(t *testing.T) {
+	ctx := context.Background()
+	instance := liveInstance(ctx, t)
+
+	usage := instance.Usage()
+
+	require.False(t, usage.Held)
+	require.Positive(t, usage.Memory)
+}
+
+func TestWireTypesCarryAnActionCall(t *testing.T) {
+	cases := []struct {
+		name   string
+		origin wit.Origin
+		id     string
+		want   string
+	}{
+		{name: "user origin", origin: wit.OriginUser{}, id: "ping", want: pingResult},
+		{name: "event origin", origin: wit.OriginEvent{Value: "fs.changed"}, id: "ping", want: pingResult},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			instance := liveInstance(ctx, t)
+			value := wit.Context{SpaceId: testSpace, Origin: tc.origin}
+			results, err := instance.Call(ctx, "action", tc.id, value, "")
+			require.NoError(t, err)
+			result, isAction := results[0].(wit.Result[wit.ActionResult, wit.Error])
+			require.True(t, isAction)
+			require.False(t, result.Failed)
+			require.Equal(t, tc.want, result.Ok.Value)
 		})
 	}
 }

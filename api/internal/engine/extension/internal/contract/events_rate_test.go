@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type countingEmitter struct{ count atomic.Int64 }
@@ -31,7 +31,7 @@ func emitRepeatedly(
 	times int,
 	step time.Duration,
 ) (
-	last runtime.Result[runtime.Unit, runtime.Error],
+	last wit.Result[wit.Unit, wit.Error],
 ) {
 	for range times {
 		last, _ = events.Emit(callContext(), "git.review-changed", `{"thread":"t1"}`)
@@ -56,9 +56,9 @@ func TestEventsEmitRateLimitsPerSecond(t *testing.T) {
 		step    time.Duration
 		emits   int
 		allowed int
-		want    runtime.Error
+		want    wit.Error
 	}{
-		{name: "the hundred and first within a second is unavailable", emits: 101, allowed: 100, want: runtime.ErrorUnavailable{Value: "rate"}},
+		{name: "the hundred and first within a second is unavailable", emits: 101, allowed: 100, want: wit.ErrorUnavailable{Value: "rate"}},
 		{name: "a new second starts a new window", step: 10 * time.Millisecond, emits: 150, allowed: 150},
 	}
 	for _, tt := range tests {

@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -14,22 +14,22 @@ const (
 )
 
 func decorationTarget(
-	target runtime.Target,
+	target wit.Target,
 	spaceID string,
 ) (
 	converted decoration.Target,
 	err error,
 ) {
 	switch value := target.(type) {
-	case runtime.TargetFolder:
+	case wit.TargetFolder:
 		return decoration.Target{Kind: decoration.TargetFolder, ID: value.Value}, nil
-	case runtime.TargetThread:
+	case wit.TargetThread:
 		return decoration.Target{Kind: decoration.TargetThread, ID: value.Value}, nil
-	case runtime.TargetSpace:
+	case wit.TargetSpace:
 		return decoration.Target{Kind: decoration.TargetSpace, ID: value.Value}, nil
-	case runtime.TargetPanel:
+	case wit.TargetPanel:
 		return decoration.Target{Kind: decoration.TargetPanel, ID: value.Value}, nil
-	case runtime.TargetFile:
+	case wit.TargetFile:
 		if value.Value.F0 != spaceID {
 			return converted, model.Invalid{Reason: fmt.Sprintf(foreignSpace, value.Value.F0, spaceID)}
 		}

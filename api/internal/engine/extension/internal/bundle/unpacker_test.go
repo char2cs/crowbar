@@ -20,7 +20,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 )
 
 const (
@@ -63,7 +63,7 @@ func (c *fakeCompiler) Compile(
 	_ context.Context,
 	wasm []byte,
 ) (
-	runtime.Module,
+	loader.Module,
 	error,
 ) {
 	c.seen = append(c.seen, wasm)

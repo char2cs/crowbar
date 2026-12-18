@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestServeCarriesTheCallerAndItsKey(t *testing.T) {
@@ -26,7 +26,7 @@ func TestServeCarriesTheCallerAndItsKey(t *testing.T) {
 			caller := c.Action(sampleCall(), domain.UserOrigin())
 			served, _, err := c.Serve(caller, "other", tt.ordinal, contract.ContextChain{})
 			require.NoError(t, err)
-			instance := &fakeInstance{results: []any{runtime.Result[string, runtime.Error]{Ok: `{"ok":true}`}}}
+			instance := &fakeInstance{results: []any{wit.Result[string, wit.Error]{Ok: `{"ok":true}`}}}
 
 			got, err := c.Exports(instance).Serve(context.Background(), "iface", "fn", "{}", served)
 
@@ -35,7 +35,7 @@ func TestServeCarriesTheCallerAndItsKey(t *testing.T) {
 			call := instance.calls[0]
 			require.Equal(t, "serve", call.export)
 			wired := wiredArg(t, call, 3)
-			require.Equal(t, runtime.OriginUser{}, wired.Origin)
+			require.Equal(t, wit.OriginUser{}, wired.Origin)
 			require.Equal(t, "other", *wired.Caller)
 			require.Equal(t, tt.key, *wired.IdempotencyKey)
 		})

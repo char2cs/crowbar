@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type keyedProbe struct {
@@ -79,7 +79,7 @@ func (o *ordinals) take(
 }
 
 func actionInstance() *fakeInstance {
-	return &fakeInstance{results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
+	return &fakeInstance{results: []any{wit.Result[wit.ActionResult, wit.Error]{}}}
 }
 
 func runAction(

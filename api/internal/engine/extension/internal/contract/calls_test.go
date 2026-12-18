@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func newCalls(
@@ -40,7 +40,7 @@ func (c *steppingContinuationClock) After(
 func TestCallsPendingCompleteAndList(t *testing.T) {
 	table := newTable()
 	calls := newCalls(owner, table)
-	timeoutResult := runtime.ToolResult{Text: "timed out", IsError: true}
+	timeoutResult := wit.ToolResult{Text: "timed out", IsError: true}
 
 	id, err := calls.Pending(context.Background(), 60_000, timeoutResult, "ws-1")
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestCallsPendingCompleteAndList(t *testing.T) {
 	require.NoError(t, err)
 	elsewhere, err := calls.List(context.Background(), "ws-2")
 	require.NoError(t, err)
-	completed, err := calls.Complete(context.Background(), id, runtime.ToolResult{Text: "done"})
+	completed, err := calls.Complete(context.Background(), id, wit.ToolResult{Text: "done"})
 	require.NoError(t, err)
 	afterwards, err := calls.List(context.Background(), "ws-1")
 	require.NoError(t, err)
@@ -59,32 +59,32 @@ func TestCallsPendingCompleteAndList(t *testing.T) {
 	require.Empty(t, afterwards)
 	value, awaitErr := table.Await(context.Background(), id, time.Second)
 	require.NoError(t, awaitErr)
-	var decoded runtime.ToolResult
+	var decoded wit.ToolResult
 	require.NoError(t, json.Unmarshal(value, &decoded))
 	require.Equal(t, "done", decoded.Text)
 }
 
 func TestCallsRefuseAnotherExtensionsWaitIds(t *testing.T) {
 	table := newTable()
-	id, err := newCalls("deterministic-workflows", table).Pending(context.Background(), 1000, runtime.ToolResult{}, "t")
+	id, err := newCalls("deterministic-workflows", table).Pending(context.Background(), 1000, wit.ToolResult{}, "t")
 	require.NoError(t, err)
 	calls := newCalls(owner, table)
 
-	completed, completeErr := calls.Complete(context.Background(), id, runtime.ToolResult{})
+	completed, completeErr := calls.Complete(context.Background(), id, wit.ToolResult{})
 	failedWait, failErr := calls.Fail(context.Background(), id, "no")
 
 	require.NoError(t, completeErr)
 	require.NoError(t, failErr)
 	require.True(t, completed.Failed)
-	require.IsType(t, runtime.ErrorInvalid{}, completed.Err)
+	require.IsType(t, wit.ErrorInvalid{}, completed.Err)
 	require.True(t, failedWait.Failed)
-	require.IsType(t, runtime.ErrorInvalid{}, failedWait.Err)
+	require.IsType(t, wit.ErrorInvalid{}, failedWait.Err)
 }
 
 func TestCallsFailEndsTheWaitWithTheReason(t *testing.T) {
 	table := newTable()
 	calls := newCalls(owner, table)
-	id, err := calls.Pending(context.Background(), 1000, runtime.ToolResult{}, "t")
+	id, err := calls.Pending(context.Background(), 1000, wit.ToolResult{}, "t")
 	require.NoError(t, err)
 
 	result, err := calls.Fail(context.Background(), id, "worktree gone")
@@ -99,7 +99,7 @@ func TestCallsPendingClampsAnEnormousTimeout(t *testing.T) {
 	table := newTable()
 	calls := newCalls(owner, table)
 
-	id, err := calls.Pending(context.Background(), math.MaxUint64, runtime.ToolResult{}, "t")
+	id, err := calls.Pending(context.Background(), math.MaxUint64, wit.ToolResult{}, "t")
 
 	require.NoError(t, err)
 	listed, listErr := calls.List(context.Background(), "t")

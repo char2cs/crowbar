@@ -1,14 +1,14 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 
 func unit(
 	err error,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 ) {
 	if err != nil {
-		return brokerFailed[runtime.Unit](err)
+		return brokerFailed[wit.Unit](err)
 	}
-	return succeeded(runtime.Unit{})
+	return succeeded(wit.Unit{})
 }

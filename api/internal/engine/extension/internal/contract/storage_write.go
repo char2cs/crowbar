@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func (s *Storage) Set(
@@ -12,7 +12,7 @@ func (s *Storage) Set(
 	value []uint8,
 	ifRevision *uint64,
 ) (
-	result runtime.Result[uint64, runtime.Error],
+	result wit.Result[uint64, wit.Error],
 	err error,
 ) {
 	revision, writeErr := s.set(ctx, key, value, ifRevision)
@@ -46,7 +46,7 @@ func (s *Storage) Delete(
 	key string,
 	ifRevision *uint64,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	return settledUnit(s.remove(ctx, key, ifRevision)), nil

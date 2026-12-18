@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const exportOnEvent = "on-event"
@@ -23,6 +23,6 @@ func (e *Exports) OnEvent(
 		return err
 	}
 	defer cancel()
-	_, err = settled[runtime.Unit](e.instance.Call(entered, exportOnEvent, id, name, payload, wired))
+	_, err = settled[wit.Unit](e.instance.Call(entered, exportOnEvent, id, name, payload, wired))
 	return err
 }

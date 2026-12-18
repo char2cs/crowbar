@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -37,7 +37,7 @@ func (o *Operations) Start(
 	folder *string,
 	thread *string,
 ) (
-	result runtime.Result[runtime.OperationsOperation, runtime.Error],
+	result wit.Result[wit.OperationsOperation, wit.Error],
 	err error,
 ) {
 	started, err := o.start(ctx, operationsStart{
@@ -53,7 +53,7 @@ func (o *Operations) start(
 	ctx context.Context,
 	args operationsStart,
 ) (
-	started runtime.OperationsOperation,
+	started wit.OperationsOperation,
 	err error,
 ) {
 	call, err := bound(ctx)

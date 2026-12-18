@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -117,7 +117,7 @@ func (t *dueThreads) FailMove(
 }
 
 type dueExtensions struct {
-	result runtime.ActionResult
+	result wit.ActionResult
 	err    error
 	owners []domain.ExtensionID
 	action []string
@@ -134,7 +134,7 @@ func (e *dueExtensions) Prepare(
 	call extension.CallContext,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wit.ActionResult,
 	err error,
 ) {
 	e.owners = append(e.owners, id)
@@ -181,7 +181,7 @@ func newDueRig(
 			},
 		},
 		threads:    &dueThreads{},
-		extensions: &dueExtensions{result: runtime.ActionResult{Value: `{"note":"` + dueNote + `"}`}},
+		extensions: &dueExtensions{result: wit.ActionResult{Value: `{"note":"` + dueNote + `"}`}},
 		folders:    dueFolders(state),
 	}
 }
@@ -252,7 +252,7 @@ func TestDueMoveDue(t *testing.T) {
 		{
 			name:        "action returning nothing applies without a note",
 			state:       domainfolder.Ready(),
-			arrange:     func(r *dueRig) { r.extensions.result = runtime.ActionResult{} },
+			arrange:     func(r *dueRig) { r.extensions.result = wit.ActionResult{} },
 			wantApplied: []string{"t1@m1:"},
 			wantPrepare: 1,
 		},
@@ -266,7 +266,7 @@ func TestDueMoveDue(t *testing.T) {
 		{
 			name:        "unreadable result fails the move",
 			state:       domainfolder.Ready(),
-			arrange:     func(r *dueRig) { r.extensions.result = runtime.ActionResult{Value: "{"} },
+			arrange:     func(r *dueRig) { r.extensions.result = wit.ActionResult{Value: "{"} },
 			wantFailed:  []string{"t1@m1:git.branch-out-cut returned an unreadable result: unexpected end of JSON input"},
 			wantPrepare: 1,
 		},

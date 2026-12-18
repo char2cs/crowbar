@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const maxPendingMs = uint64(math.MaxInt64 / int64(time.Millisecond))
@@ -30,7 +30,7 @@ func NewCalls(
 func (c *Calls) Pending(
 	_ context.Context,
 	timeoutMs uint64,
-	onTimeout runtime.ToolResult,
+	onTimeout wit.ToolResult,
 	topic string,
 ) (
 	result string,
@@ -47,14 +47,14 @@ func (c *Calls) Pending(
 func (c *Calls) Complete(
 	_ context.Context,
 	waitID string,
-	value runtime.ToolResult,
+	value wit.ToolResult,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	encoded, err := json.Marshal(value)
 	if err != nil {
-		return failed[runtime.Unit](fmt.Errorf("calls: encode value: %w", err)), nil
+		return failed[wit.Unit](fmt.Errorf("calls: encode value: %w", err)), nil
 	}
 	return settledUnit(c.settler.Complete(c.owner, waitID, encoded)), nil
 }
@@ -74,7 +74,7 @@ func (c *Calls) Fail(
 	waitID string,
 	reason string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	return settledUnit(c.settler.Fail(c.owner, waitID, reason)), nil

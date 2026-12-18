@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func slotContexts(
@@ -26,13 +26,13 @@ func slotContexts(
 }
 
 func TestSlot(t *testing.T) {
-	footer := runtime.SlotItemFooter{Value: runtime.Footer{}}
-	lists := [][]runtime.SlotItem{{footer}, {}}
+	footer := wit.SlotItemFooter{Value: wit.Footer{}}
+	lists := [][]wit.SlotItem{{footer}, {}}
 	tests := []struct {
 		name    string
 		results []any
 		count   int
-		want    [][]runtime.SlotItem
+		want    [][]wit.SlotItem
 		is      error
 	}{
 		{name: "one list per context", results: []any{lists}, count: 2, want: lists},

@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func (s *Storage) BlobPut(
@@ -11,7 +11,7 @@ func (s *Storage) BlobPut(
 	key string,
 	data []uint8,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	return settledUnit(s.putBlob(ctx, key, data)), nil
@@ -41,7 +41,7 @@ func (s *Storage) BlobGet(
 	ctx context.Context,
 	key string,
 ) (
-	result runtime.Result[*[]uint8, runtime.Error],
+	result wit.Result[*[]uint8, wit.Error],
 	err error,
 ) {
 	if err = checkStorageKey(key); err != nil {
@@ -61,7 +61,7 @@ func (s *Storage) BlobDelete(
 	ctx context.Context,
 	key string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	return settledUnit(s.dropBlob(ctx, key)), nil
@@ -86,7 +86,7 @@ func (s *Storage) BlobList(
 	ctx context.Context,
 	prefix string,
 ) (
-	result runtime.Result[[]string, runtime.Error],
+	result wit.Result[[]string, wit.Error],
 	err error,
 ) {
 	keys, listErr := s.ports.Blobs.ListBlobs(ctx, s.owner, prefix)

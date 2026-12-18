@@ -8,19 +8,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestSpacesWireCarriesIdentityNameAndRoot(t *testing.T) {
 	tests := []struct {
 		name   string
 		stored space.Space
-		want   runtime.SpaceInfo
+		want   wit.SpaceInfo
 	}{
 		{
 			name:   "icon and order stay out of the wire form",
 			stored: space.Space{ID: "s", Name: "Space", Root: "/r", Order: 4, Icon: space.Icon{Emoji: "x"}},
-			want:   runtime.SpaceInfo{Id: "s", Name: "Space", Root: "/r"},
+			want:   wit.SpaceInfo{Id: "s", Name: "Space", Root: "/r"},
 		},
 	}
 	for _, tt := range tests {

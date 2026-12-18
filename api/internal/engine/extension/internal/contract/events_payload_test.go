@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestEventsPayloadValidation(t *testing.T) {
@@ -14,13 +14,13 @@ func TestEventsPayloadValidation(t *testing.T) {
 		name    string
 		schema  string
 		payload string
-		want    runtime.Error
+		want    wit.Error
 	}{
 		{name: "payload matching the schema", schema: reviewSchema, payload: `{"thread":"t"}`},
-		{name: "missing required property", schema: reviewSchema, payload: `{}`, want: runtime.ErrorInvalid{}},
-		{name: "extra property under additionalProperties false", schema: reviewSchema, payload: `{"thread":"t","x":1}`, want: runtime.ErrorInvalid{}},
-		{name: "a schema that is not JSON is a host failure", schema: `{`, payload: `{}`, want: runtime.ErrorFailed{}},
-		{name: "a remote reference is refused", schema: `{"$ref":"https://example.com/s.json"}`, payload: `{}`, want: runtime.ErrorFailed{}},
+		{name: "missing required property", schema: reviewSchema, payload: `{}`, want: wit.ErrorInvalid{}},
+		{name: "extra property under additionalProperties false", schema: reviewSchema, payload: `{"thread":"t","x":1}`, want: wit.ErrorInvalid{}},
+		{name: "a schema that is not JSON is a host failure", schema: `{`, payload: `{}`, want: wit.ErrorFailed{}},
+		{name: "a remote reference is refused", schema: `{"$ref":"https://example.com/s.json"}`, payload: `{}`, want: wit.ErrorFailed{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

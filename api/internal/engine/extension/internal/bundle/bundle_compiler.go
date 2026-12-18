@@ -3,9 +3,9 @@ package bundle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 )
 
 type bundleCompiler interface {
-	Compile(ctx context.Context, wasm []byte) (runtime.Module, error)
+	Compile(ctx context.Context, wasm []byte) (loader.Module, error)
 }

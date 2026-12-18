@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -68,7 +68,7 @@ type actionCall struct {
 }
 
 type fakeActions struct {
-	result runtime.ActionResult
+	result wit.ActionResult
 	err    error
 	calls  []actionCall
 }
@@ -81,7 +81,7 @@ func (f *fakeActions) Action(
 	call extension.CallContext,
 	values string,
 ) (
-	runtime.ActionResult,
+	wit.ActionResult,
 	error,
 ) {
 	f.calls = append(f.calls, actionCall{id: id, action: action, origin: origin, call: call, values: values})
@@ -170,7 +170,7 @@ func newRig(
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, indexPage), []byte("<html></html>"), 0o600))
 	bundles := &fakeBundles{dir: dir, digests: map[string]string{"ui/" + indexPage: indexDigest}}
-	actions := &fakeActions{result: runtime.ActionResult{Value: `{"ok":true}`}}
+	actions := &fakeActions{result: wit.ActionResult{Value: `{"ok":true}`}}
 	offSet := map[domain.ExtensionID]bool{}
 	for _, id := range off {
 		offSet[id] = true

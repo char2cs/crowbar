@@ -9,10 +9,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/wacogo"
 )
 
 const (
@@ -39,16 +44,16 @@ func (systemClock) AfterFunc(
 	delay time.Duration,
 	fire func(),
 ) (
-	timer wacogo.BudgetTimer,
+	timer budget.Timer,
 ) {
 	return time.AfterFunc(delay, fire)
 }
 
 func (systemClock) ThreadCPU() (
-	cpu wacogo.ThreadCPU,
+	thread cpu.Thread,
 	err error,
 ) {
-	return runtime.NewThreadCPU()
+	return cpu.New()
 }
 
 type wallClockFake struct{}
@@ -56,19 +61,19 @@ type wallClockFake struct{}
 func (wallClockFake) Now(
 	context.Context,
 ) (
-	datetime wacogo.WallClockDatetime,
+	datetime wit.WallClockDatetime,
 	err error,
 ) {
-	return wacogo.WallClockDatetime{}, nil
+	return wit.WallClockDatetime{}, nil
 }
 
 func (wallClockFake) Resolution(
 	context.Context,
 ) (
-	datetime wacogo.WallClockDatetime,
+	datetime wit.WallClockDatetime,
 	err error,
 ) {
-	return wacogo.WallClockDatetime{}, nil
+	return wit.WallClockDatetime{}, nil
 }
 
 type randomFake struct{}
@@ -93,28 +98,28 @@ func (randomFake) GetRandomU64(
 }
 
 func benchHost() (
-	host runtime.Host,
+	host wit.Imports,
 ) {
-	return runtime.Host{
+	return wit.Imports{
 		WallClock:   wallClockFake{},
 		Random:      randomFake{},
-		Calls:       struct{ wacogo.Calls }{},
-		Constraints: struct{ wacogo.Constraints }{},
-		Decorations: struct{ wacogo.Decorations }{},
-		Events:      struct{ wacogo.Events }{},
-		Folders:     struct{ wacogo.Folders }{},
-		Fs:          struct{ wacogo.Fs }{},
-		Interop:     struct{ wacogo.Interop }{},
-		Log:         struct{ wacogo.Log }{},
-		Migration:   struct{ wacogo.Migration }{},
-		Net:         struct{ wacogo.Net }{},
-		Operations:  struct{ wacogo.Operations }{},
-		Process:     struct{ wacogo.Process }{},
-		Secret:      struct{ wacogo.Secret }{},
-		Settings:    struct{ wacogo.Settings }{},
-		Spaces:      struct{ wacogo.Spaces }{},
-		Storage:     struct{ wacogo.Storage }{},
-		Threads:     struct{ wacogo.Threads }{},
+		Calls:       struct{ wit.Calls }{},
+		Constraints: struct{ wit.Constraints }{},
+		Decorations: struct{ wit.Decorations }{},
+		Events:      struct{ wit.Events }{},
+		Folders:     struct{ wit.Folders }{},
+		Fs:          struct{ wit.Fs }{},
+		Interop:     struct{ wit.Interop }{},
+		Log:         struct{ wit.Log }{},
+		Migration:   struct{ wit.Migration }{},
+		Net:         struct{ wit.Net }{},
+		Operations:  struct{ wit.Operations }{},
+		Process:     struct{ wit.Process }{},
+		Secret:      struct{ wit.Secret }{},
+		Settings:    struct{ wit.Settings }{},
+		Spaces:      struct{ wit.Spaces }{},
+		Storage:     struct{ wit.Storage }{},
+		Threads:     struct{ wit.Threads }{},
 	}
 }
 
@@ -128,8 +133,8 @@ func benchConfig(
 		CacheDir:       cacheDir,
 		Version:        benchVersion,
 		MemoryBudget:   memoryBudget,
-		InstanceMemory: runtime.DefaultInstanceMemory,
-		Limits:         runtime.Limits{CPU: benchCPU, Wall: benchWall},
+		InstanceMemory: memory.DefaultInstanceLimit,
+		Limits:         budget.Limits{CPU: benchCPU, Wall: benchWall},
 		Clock:          systemClock{},
 		Log:            io.Discard,
 	}
@@ -140,10 +145,10 @@ func benchRuntime(
 	tb testing.TB,
 	cacheDir string,
 ) (
-	engine *runtime.Wacogo,
+	engine runtime.Engine,
 ) {
 	tb.Helper()
-	engine, err := runtime.New(ctx, benchConfig(cacheDir, runtime.GlobalMemoryBudget))
+	engine, err := runtime.New(ctx, benchConfig(cacheDir, memory.GlobalLimit))
 	require.NoError(tb, err)
 	tb.Cleanup(func() { require.NoError(tb, engine.Close(ctx)) })
 	return engine

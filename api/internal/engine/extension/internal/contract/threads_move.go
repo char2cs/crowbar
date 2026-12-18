@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const notMovable = "only the call's own thread or one this extension created"
@@ -19,11 +19,11 @@ func (t *Threads) Move(
 	prepare *string,
 	prepareValues *string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	moved := t.move(ctx, domain.ThreadID(id), model.FolderKey(folder), text(prepare), text(prepareValues))
-	return importResult(runtime.Unit{}, moved), nil
+	return importResult(wit.Unit{}, moved), nil
 }
 
 func (t *Threads) move(

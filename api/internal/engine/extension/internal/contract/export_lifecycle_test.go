@@ -7,17 +7,19 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestActivate(t *testing.T) {
 	tests := []struct {
 		name   string
-		result runtime.Result[runtime.Unit, string]
+		result wit.Result[wit.Unit, string]
 		is     error
 	}{
-		{name: "ok", result: runtime.Result[runtime.Unit, string]{}},
-		{name: "guest says no", result: runtime.Result[runtime.Unit, string]{Err: "no repo", Failed: true}, is: model.ErrFailed},
+		{name: "ok", result: wit.Result[wit.Unit, string]{}},
+		{name: "guest says no", result: wit.Result[wit.Unit, string]{Err: "no repo", Failed: true}, is: model.ErrFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -48,11 +50,11 @@ func TestActivateRefusesAContextWithoutOrigin(t *testing.T) {
 }
 
 func TestActivatePassesTheRuntimeFailure(t *testing.T) {
-	instance := &fakeInstance{err: runtime.ErrArgument}
+	instance := &fakeInstance{err: crash.ErrArgument}
 
 	err := newExports(instance).Activate(context.Background(), userContext(t))
 
-	require.ErrorIs(t, err, runtime.ErrArgument)
+	require.ErrorIs(t, err, crash.ErrArgument)
 }
 
 func TestDeactivate(t *testing.T) {
@@ -61,7 +63,7 @@ func TestDeactivate(t *testing.T) {
 		err  error
 	}{
 		{name: "ok"},
-		{name: "runtime failure", err: runtime.ErrWallClock},
+		{name: "runtime failure", err: budget.ErrWallClock},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

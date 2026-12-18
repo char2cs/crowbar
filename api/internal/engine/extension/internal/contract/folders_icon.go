@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -21,7 +21,7 @@ func (f *Folders) PutIcon(
 	ctx context.Context,
 	image []uint8,
 ) (
-	result runtime.Result[string, runtime.Error],
+	result wit.Result[string, wit.Error],
 	err error,
 ) {
 	return folderResult(f.putIcon(ctx, image)), nil

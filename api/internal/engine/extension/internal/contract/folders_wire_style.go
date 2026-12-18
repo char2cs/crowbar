@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -16,7 +16,7 @@ const (
 )
 
 func modelStyle(
-	wired runtime.Style,
+	wired wit.Style,
 ) (
 	style folder.Style,
 	err error,
@@ -51,32 +51,32 @@ func checkStyleSize(
 }
 
 func modelFont(
-	wired runtime.Font,
+	wired wit.Font,
 ) (
 	font folder.Font,
 	err error,
 ) {
 	switch wired {
-	case runtime.FontHeading:
+	case wit.FontHeading:
 		return folder.FontHeading, nil
-	case runtime.FontMono:
+	case wit.FontMono:
 		return folder.FontMono, nil
-	case runtime.FontText:
+	case wit.FontText:
 		return folder.FontText, nil
 	}
 	return "", model.Invalid{Reason: fmt.Sprintf(unknownEnum, fontName, wired)}
 }
 
 func modelTitleFrom(
-	wired runtime.TitleFrom,
+	wired wit.TitleFrom,
 ) (
 	titleFrom folder.TitleFrom,
 	err error,
 ) {
 	switch wired {
-	case runtime.TitleFromThread:
+	case wit.TitleFromThread:
 		return folder.TitleFromThread, nil
-	case runtime.TitleFromLabel:
+	case wit.TitleFromLabel:
 		return folder.TitleFromLabel, nil
 	}
 	return "", model.Invalid{Reason: fmt.Sprintf(unknownEnum, titleFromName, wired)}
@@ -85,9 +85,9 @@ func modelTitleFrom(
 func wireStyle(
 	style folder.Style,
 ) (
-	wired runtime.Style,
+	wired wit.Style,
 ) {
-	return runtime.Style{
+	return wit.Style{
 		Icon:      style.Icon,
 		Font:      wireFont(style.Font),
 		Label:     style.Label,
@@ -100,26 +100,26 @@ func wireStyle(
 func wireFont(
 	font folder.Font,
 ) (
-	wired runtime.Font,
+	wired wit.Font,
 ) {
 	if font == folder.FontMono {
-		return runtime.FontMono
+		return wit.FontMono
 	}
 	if font == folder.FontText {
-		return runtime.FontText
+		return wit.FontText
 	}
-	return runtime.FontHeading
+	return wit.FontHeading
 }
 
 func wireTitleFrom(
 	titleFrom folder.TitleFrom,
 ) (
-	wired runtime.TitleFrom,
+	wired wit.TitleFrom,
 ) {
 	if titleFrom == folder.TitleFromLabel {
-		return runtime.TitleFromLabel
+		return wit.TitleFromLabel
 	}
-	return runtime.TitleFromThread
+	return wit.TitleFromThread
 }
 
 func text(

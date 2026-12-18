@@ -10,7 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
 const (
@@ -105,8 +106,8 @@ func providerFailure(
 ) (
 	failure error,
 ) {
-	var crash *runtime.CrashError
-	if errors.As(err, &crash) || errors.Is(err, runtime.ErrCPUBudget) {
+	var crash *crash.Error
+	if errors.As(err, &crash) || errors.Is(err, budget.ErrCPUBudget) {
 		return model.Failed{Reason: fmt.Sprintf(reasonProviderDown, provider)}
 	}
 	return err

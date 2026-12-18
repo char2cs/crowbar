@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const secretName = "token"
@@ -28,7 +28,7 @@ func TestSecretImportStoresOnlyItsOwnNames(t *testing.T) {
 
 	missing, err := secrets.Get(h.ctx(), secretName)
 	require.NoError(t, err)
-	require.Equal(t, runtime.Result[*string, runtime.Error]{}, missing)
+	require.Equal(t, wit.Result[*string, wit.Error]{}, missing)
 	set, err := secrets.Set(h.ctx(), secretName, "s3cret")
 	require.NoError(t, err)
 	require.False(t, set.Failed)
@@ -46,7 +46,7 @@ func TestSecretImportChecksTheGrantFirst(t *testing.T) {
 	tests := []struct {
 		name       string
 		grants     grantBook
-		want       runtime.Error
+		want       wit.Error
 		wantLeases int
 	}{
 		{name: "not listed", grants: grantBook{}, want: refused(notListed)},
@@ -81,5 +81,5 @@ func TestSecretImportAnswersUnavailableWithoutAKeychain(t *testing.T) {
 	got, err := secrets.Get(h.ctx(), secretName)
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorUnavailable{Value: "no keychain on this host"}, got.Err)
+	require.Equal(t, wit.ErrorUnavailable{Value: "no keychain on this host"}, got.Err)
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type testThreadsDeleteCase struct {
@@ -16,7 +16,7 @@ type testThreadsDeleteCase struct {
 	origin  func(*testing.T) domain.Origin
 	listed  bool
 	failure error
-	want    runtime.Error
+	want    wit.Error
 	deleted []domain.ThreadID
 }
 
@@ -44,7 +44,7 @@ func TestThreadsDelete(t *testing.T) {
 		{
 			name:   "any other port failure",
 			origin: userOrigin, listed: true, failure: assertErr("db down"),
-			want:    runtime.ErrorFailed{Value: "contract: threads delete: db down"},
+			want:    wit.ErrorFailed{Value: "contract: threads delete: db down"},
 			deleted: []domain.ThreadID{rigThread},
 		},
 	}

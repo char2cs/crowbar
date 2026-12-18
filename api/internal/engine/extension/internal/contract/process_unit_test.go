@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestUnitResultsReportSuccessAndFailure(t *testing.T) {
@@ -28,7 +28,7 @@ func TestUnitResultsReportSuccessAndFailure(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tt.want, result.Failed)
 			require.Equal(t, tt.want, result.Err != nil)
-			require.Equal(t, runtime.Unit{}, result.Ok)
+			require.Equal(t, wit.Unit{}, result.Ok)
 		})
 	}
 }

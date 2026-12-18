@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func (h *harness) network(
@@ -50,10 +50,10 @@ func TestNetImportFetchesGrantedHosts(t *testing.T) {
 	server, host := echoServer(t)
 	h := newHarness(t, server.Client(), memoryVault{})
 	body := []byte("payload")
-	req := runtime.NetRequest{
+	req := wit.NetRequest{
 		Method:  http.MethodPost,
 		Url:     server.URL + "/path",
-		Headers: []runtime.Tuple2[string, string]{{F0: "X-Send", F1: "yes"}},
+		Headers: []wit.Tuple2[string, string]{{F0: "X-Send", F1: "yes"}},
 		Body:    &body,
 	}
 
@@ -63,7 +63,7 @@ func TestNetImportFetchesGrantedHosts(t *testing.T) {
 	require.False(t, result.Failed)
 	require.EqualValues(t, http.StatusTeapot, result.Ok.Status)
 	require.Equal(t, "POST:payload", string(result.Ok.Body))
-	require.Contains(t, result.Ok.Headers, runtime.Tuple2[string, string]{F0: "X-Seen", F1: "yes"})
+	require.Contains(t, result.Ok.Headers, wit.Tuple2[string, string]{F0: "X-Seen", F1: "yes"})
 }
 
 func TestNetImportChecksTheHostGrantBeforeTheBroker(t *testing.T) {
@@ -72,20 +72,20 @@ func TestNetImportChecksTheHostGrantBeforeTheBroker(t *testing.T) {
 		name       string
 		url        string
 		grants     grantBook
-		want       runtime.Error
+		want       wit.Error
 		wantLeases int
 	}{
 		{name: "host not listed", url: server.URL, grants: grantBook{}, want: refused(notListed)},
 		{name: "host waits for approval", url: server.URL, grants: grantBook{"net:" + host: needsApproval("net:" + host)}, want: needsApprovalWire("net:" + host), wantLeases: 1},
-		{name: "malformed url", url: "http://[::1", grants: grantBook{}, want: runtime.ErrorInvalid{Value: "malformed url"}},
-		{name: "no host", url: "https:///path", grants: grantBook{}, want: runtime.ErrorInvalid{Value: "url has no host"}},
-		{name: "plain http is invalid", url: "http://" + host, grants: grantBook{"net:" + host: nil}, want: runtime.ErrorInvalid{Value: "only https is allowed"}},
+		{name: "malformed url", url: "http://[::1", grants: grantBook{}, want: wit.ErrorInvalid{Value: "malformed url"}},
+		{name: "no host", url: "https:///path", grants: grantBook{}, want: wit.ErrorInvalid{Value: "url has no host"}},
+		{name: "plain http is invalid", url: "http://" + host, grants: grantBook{"net:" + host: nil}, want: wit.ErrorInvalid{Value: "only https is allowed"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t, server.Client(), memoryVault{})
 
-			result, err := h.network(tt.grants, host).Fetch(h.ctx(), runtime.NetRequest{Method: http.MethodGet, Url: tt.url})
+			result, err := h.network(tt.grants, host).Fetch(h.ctx(), wit.NetRequest{Method: http.MethodGet, Url: tt.url})
 
 			require.NoError(t, err)
 			require.True(t, result.Failed)

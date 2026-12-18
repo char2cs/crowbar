@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func slotViewOf(
@@ -24,7 +24,7 @@ func slotViewOf(
 }
 
 func footerViewOf(
-	footer runtime.Footer,
+	footer wit.Footer,
 ) (
 	view model.SlotFooterView,
 ) {

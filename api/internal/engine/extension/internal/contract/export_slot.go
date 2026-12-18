@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -17,13 +17,13 @@ func (e *Exports) Slot(
 	surface string,
 	builts []model.Context,
 ) (
-	items [][]runtime.SlotItem,
+	items [][]wit.SlotItem,
 	err error,
 ) {
 	if len(builts) == 0 {
 		return nil, model.Invalid{Reason: slotNeedsContext}
 	}
-	wired := make([]runtime.Context, 0, len(builts))
+	wired := make([]wit.Context, 0, len(builts))
 	for _, built := range builts {
 		one, wireErr := wireContext(built)
 		if wireErr != nil {
@@ -37,5 +37,5 @@ func (e *Exports) Slot(
 	if err != nil {
 		return nil, err
 	}
-	return first[[][]runtime.SlotItem](results)
+	return first[[][]wit.SlotItem](results)
 }

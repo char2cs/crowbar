@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func TestStorageBlobPut(t *testing.T) {
@@ -16,12 +16,12 @@ func TestStorageBlobPut(t *testing.T) {
 		key      string
 		data     string
 		baseline uint64
-		want     runtime.Error
+		want     wit.Error
 		stored   []byte
 	}{
 		{name: "stores the blob", key: "icon", data: "png", stored: []byte("png")},
-		{name: "empty key is invalid", data: "png", want: runtime.ErrorInvalid{Value: "storage key is empty"}},
-		{name: "kv and blobs share one quota", key: "icon", data: "png", baseline: uint64(model.MaxStorageBytes) - 2, want: runtime.ErrorFull{}},
+		{name: "empty key is invalid", data: "png", want: wit.ErrorInvalid{Value: "storage key is empty"}},
+		{name: "kv and blobs share one quota", key: "icon", data: "png", baseline: uint64(model.MaxStorageBytes) - 2, want: wit.ErrorFull{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

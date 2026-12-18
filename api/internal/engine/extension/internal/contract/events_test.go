@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const reviewSchema = `{"type":"object","required":["thread"],"properties":{"thread":{"type":"string"}},"additionalProperties":false}`
@@ -72,14 +72,14 @@ func TestEventsEmit(t *testing.T) {
 		open    func() context.Context
 		event   string
 		payload string
-		want    runtime.Error
+		want    wit.Error
 		emitted int
 	}{
 		{name: "a declared event with a valid payload is emitted", open: callContext, event: "git.review-changed", payload: `{"thread":"t1"}`, emitted: 1},
-		{name: "an undeclared event is refused", open: callContext, event: "git.nope", payload: `{}`, want: runtime.ErrorDenied{Value: runtime.DenialRefused{Value: "event git.nope is not declared"}}},
-		{name: "a payload that breaks the schema is invalid", open: callContext, event: "git.review-changed", payload: `{"thread":1}`, want: runtime.ErrorInvalid{}},
-		{name: "a payload that is not JSON is invalid", open: callContext, event: "git.review-changed", payload: `{`, want: runtime.ErrorInvalid{}},
-		{name: "outside a call it fails", open: context.Background, event: "git.review-changed", payload: `{"thread":"t1"}`, want: runtime.ErrorFailed{}},
+		{name: "an undeclared event is refused", open: callContext, event: "git.nope", payload: `{}`, want: wit.ErrorDenied{Value: wit.DenialRefused{Value: "event git.nope is not declared"}}},
+		{name: "a payload that breaks the schema is invalid", open: callContext, event: "git.review-changed", payload: `{"thread":1}`, want: wit.ErrorInvalid{}},
+		{name: "a payload that is not JSON is invalid", open: callContext, event: "git.review-changed", payload: `{`, want: wit.ErrorInvalid{}},
+		{name: "outside a call it fails", open: context.Background, event: "git.review-changed", payload: `{"thread":"t1"}`, want: wit.ErrorFailed{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -116,7 +116,7 @@ func TestEventsEmitSurfacesBusFailure(t *testing.T) {
 	result, err := newEvents(emitted, &steppingClock{now: epoch()}).Emit(callContext(), "git.review-changed", `{"thread":"t1"}`)
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorFailed{Value: "bus down"}, result.Err)
+	require.Equal(t, wit.ErrorFailed{Value: "bus down"}, result.Err)
 }
 
 func TestEventsEmitRunsInsideTheHostTransaction(t *testing.T) {

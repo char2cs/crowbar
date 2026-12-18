@@ -1,28 +1,28 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 
 func succeeded[O any](
 	ok O,
 ) (
-	result runtime.Result[O, runtime.Error],
+	result wit.Result[O, wit.Error],
 ) {
-	return runtime.Result[O, runtime.Error]{Ok: ok}
+	return wit.Result[O, wit.Error]{Ok: ok}
 }
 
 func failed[O any](
 	cause error,
 ) (
-	result runtime.Result[O, runtime.Error],
+	result wit.Result[O, wit.Error],
 ) {
-	return runtime.Result[O, runtime.Error]{Failed: true, Err: importFailure(cause)}
+	return wit.Result[O, wit.Error]{Failed: true, Err: importFailure(cause)}
 }
 
 func settled2[O any](
 	ok O,
 	cause error,
 ) (
-	result runtime.Result[O, runtime.Error],
+	result wit.Result[O, wit.Error],
 ) {
 	if cause != nil {
 		return failed[O](cause)
@@ -33,7 +33,7 @@ func settled2[O any](
 func settledUnit(
 	cause error,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 ) {
-	return settled2(runtime.Unit{}, cause)
+	return settled2(wit.Unit{}, cause)
 }

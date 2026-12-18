@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 const (
@@ -226,14 +226,14 @@ func (f *extensionsFake) Action(
 	call extension.CallContext,
 	values string,
 ) (
-	result runtime.ActionResult,
+	result wit.ActionResult,
 	err error,
 ) {
 	f.calls = append(f.calls, actionCall{owner: id, action: action, origin: origin, call: call, values: values})
 	if f.onAction != nil {
 		f.onAction()
 	}
-	return runtime.ActionResult{}, f.actionErr
+	return wit.ActionResult{}, f.actionErr
 }
 
 func ownersOn(

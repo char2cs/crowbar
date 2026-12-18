@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 func (h *harness) files(
@@ -35,10 +35,10 @@ func TestFsImportReadsAndWritesInsideTheSpace(t *testing.T) {
 	requireDone(t, written, err)
 	read, err := files.Read(h.ctx(), file, 6, 5)
 	require.NoError(t, err)
-	require.Equal(t, runtime.Result[[]uint8, runtime.Error]{Ok: []byte("world")}, read)
+	require.Equal(t, wit.Result[[]uint8, wit.Error]{Ok: []byte("world")}, read)
 	renamed, err := files.Rename(h.ctx(), file, moved)
 	requireDone(t, renamed, err)
-	removed, err := files.Remove(h.ctx(), dir, runtime.FsDepthTree)
+	removed, err := files.Remove(h.ctx(), dir, wit.FsDepthTree)
 	requireDone(t, removed, err)
 	_, statErr := os.Stat(dir)
 	require.ErrorIs(t, statErr, os.ErrNotExist)
@@ -46,7 +46,7 @@ func TestFsImportReadsAndWritesInsideTheSpace(t *testing.T) {
 
 func requireDone(
 	t *testing.T,
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result wit.Result[wit.Unit, wit.Error],
 	err error,
 ) {
 	t.Helper()
@@ -58,8 +58,8 @@ func TestFsImportRequiresTheRightGrantPerOperation(t *testing.T) {
 	tests := []struct {
 		name       string
 		grants     grantBook
-		call       func(h *harness, files *contract.Fsimport) runtime.Error
-		want       runtime.Error
+		call       func(h *harness, files *contract.Fsimport) wit.Error
+		want       wit.Error
 		wantLeases int
 	}{
 		{name: "read with fs:read", grants: grantBook{capabilityRead: nil}, call: statSpace},
@@ -89,7 +89,7 @@ func TestFsImportRefusesOutsideTheRoots(t *testing.T) {
 
 	require.NoError(t, err)
 	require.True(t, result.Failed)
-	require.IsType(t, runtime.ErrorDenied{}, result.Err)
+	require.IsType(t, wit.ErrorDenied{}, result.Err)
 	_, statErr := os.Stat(outside)
 	require.ErrorIs(t, statErr, os.ErrNotExist)
 }
@@ -112,18 +112,18 @@ func TestFsImportReadRefusesAnOffsetBeyondTheRange(t *testing.T) {
 	result, err := files.Read(h.ctx(), h.space, math.MaxUint64, 1)
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorInvalid{Value: "offset is out of range"}, result.Err)
+	require.Equal(t, wit.ErrorInvalid{Value: "offset is out of range"}, result.Err)
 }
 
 func TestFsImportRemoveRefusesAnUnknownDepth(t *testing.T) {
 	h := newHarness(t, http.DefaultClient, memoryVault{})
 	files := h.files(grantBook{capabilityReadWrite: nil})
 
-	result, err := files.Remove(h.ctx(), filepath.Join(h.space, "x"), runtime.FsDepth(7))
+	result, err := files.Remove(h.ctx(), filepath.Join(h.space, "x"), wit.FsDepth(7))
 
 	require.NoError(t, err)
 	require.True(t, result.Failed)
-	require.IsType(t, runtime.ErrorInvalid{}, result.Err)
+	require.IsType(t, wit.ErrorInvalid{}, result.Err)
 }
 
 const (
@@ -135,7 +135,7 @@ func statSpace(
 	h *harness,
 	files *contract.Fsimport,
 ) (
-	failure runtime.Error,
+	failure wit.Error,
 ) {
 	result, _ := files.Stat(h.ctx(), h.space)
 	return result.Err
@@ -145,7 +145,7 @@ func mkdirInSpace(
 	h *harness,
 	files *contract.Fsimport,
 ) (
-	failure runtime.Error,
+	failure wit.Error,
 ) {
 	result, _ := files.Mkdir(h.ctx(), filepath.Join(h.space, "made"))
 	return result.Err

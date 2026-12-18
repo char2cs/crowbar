@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type memoryFolders struct {
@@ -96,67 +96,67 @@ func newConstraintRig() (
 	return rig
 }
 
-func denyWrite() runtime.Constraint {
-	return runtime.Constraint{On: runtime.ConstrainedOpFileWrite, Effect: runtime.EffectDeny, Reason: "locked"}
+func denyWrite() wit.Constraint {
+	return wit.Constraint{On: wit.ConstrainedOpFileWrite, Effect: wit.EffectDeny, Reason: "locked"}
 }
 
 func TestConstraintsSet(t *testing.T) {
 	tests := []struct {
 		name   string
 		open   func() context.Context
-		target runtime.Target
-		rules  []runtime.Constraint
-		want   runtime.Error
+		target wit.Target
+		rules  []wit.Constraint
+		want   wit.Error
 		stored []constraint.Rule
 	}{
 		{
 			name:   "a move deny on an owned folder is stored",
 			open:   callContext,
-			target: runtime.TargetFolder{Value: "repo-1"},
-			rules:  []runtime.Constraint{{On: runtime.ConstrainedOpMove, Effect: runtime.EffectDeny, Reason: "locked"}},
+			target: wit.TargetFolder{Value: "repo-1"},
+			rules:  []wit.Constraint{{On: wit.ConstrainedOpMove, Effect: wit.EffectDeny, Reason: "locked"}},
 			stored: []constraint.Rule{{On: constraint.Move, Effect: constraint.Deny, Reason: "locked"}},
 		},
 		{
 			name:   "a run move carries its action",
 			open:   callContext,
-			target: runtime.TargetFolder{Value: "repo-1"},
-			rules:  []runtime.Constraint{{On: runtime.ConstrainedOpMove, Effect: runtime.EffectRun, Reason: "reparent", Then: ptr("git.reparent")}},
+			target: wit.TargetFolder{Value: "repo-1"},
+			rules:  []wit.Constraint{{On: wit.ConstrainedOpMove, Effect: wit.EffectRun, Reason: "reparent", Then: ptr("git.reparent")}},
 			stored: []constraint.Rule{{On: constraint.Move, Effect: constraint.Run, Reason: "reparent", Then: "git.reparent"}},
 		},
 		{
 			name:   "a file-write deny on an allocated path is stored",
 			open:   callContext,
-			target: runtime.TargetFolder{Value: "wt-1"},
-			rules:  []runtime.Constraint{denyWrite()},
+			target: wit.TargetFolder{Value: "wt-1"},
+			rules:  []wit.Constraint{denyWrite()},
 			stored: []constraint.Rule{{On: constraint.FileWrite, Effect: constraint.Deny, Reason: "locked"}},
 		},
 		{
 			name:   "a file-write deny on a path nothing covers is refused",
 			open:   callContext,
-			target: runtime.TargetFolder{Value: "repo-1"},
-			rules:  []runtime.Constraint{denyWrite()},
-			want:   runtime.ErrorDenied{Value: runtime.DenialRefused{Value: "file-write deny needs an allocated path or an approved fs grant"}},
+			target: wit.TargetFolder{Value: "repo-1"},
+			rules:  []wit.Constraint{denyWrite()},
+			want:   wit.ErrorDenied{Value: wit.DenialRefused{Value: "file-write deny needs an allocated path or an approved fs grant"}},
 		},
 		{
 			name:   "a folder the extension does not own is invalid",
 			open:   callContext,
-			target: runtime.TargetFolder{Value: "user-folder"},
-			rules:  []runtime.Constraint{denyWrite()},
-			want:   runtime.ErrorInvalid{Value: "folder user-folder is not owned by git"},
+			target: wit.TargetFolder{Value: "user-folder"},
+			rules:  []wit.Constraint{denyWrite()},
+			want:   wit.ErrorInvalid{Value: "folder user-folder is not owned by git"},
 		},
 		{
 			name:   "a target that is not a folder is invalid",
 			open:   callContext,
-			target: runtime.TargetThread{Value: "t1"},
-			rules:  []runtime.Constraint{denyWrite()},
-			want:   runtime.ErrorInvalid{Value: "constraints apply to folder targets only"},
+			target: wit.TargetThread{Value: "t1"},
+			rules:  []wit.Constraint{denyWrite()},
+			want:   wit.ErrorInvalid{Value: "constraints apply to folder targets only"},
 		},
 		{
 			name:   "outside a call it fails",
 			open:   context.Background,
-			target: runtime.TargetFolder{Value: "wt-1"},
-			rules:  []runtime.Constraint{denyWrite()},
-			want:   runtime.ErrorFailed{Value: "the call has no context"},
+			target: wit.TargetFolder{Value: "wt-1"},
+			rules:  []wit.Constraint{denyWrite()},
+			want:   wit.ErrorFailed{Value: "the call has no context"},
 		},
 	}
 	for _, tt := range tests {
@@ -175,9 +175,9 @@ func TestConstraintsSet(t *testing.T) {
 
 func storedRules(
 	rig *constraintRig,
-	target runtime.Target,
+	target wit.Target,
 ) []constraint.Rule {
-	named, isFolder := target.(runtime.TargetFolder)
+	named, isFolder := target.(wit.TargetFolder)
 	if !isFolder {
 		return nil
 	}
@@ -198,7 +198,7 @@ func TestConstraintsSetWithoutAPathChecksTheSpaceRoot(t *testing.T) {
 			rig := newConstraintRig()
 			rig.cover.paths["/work"] = tt.covered
 
-			result, err := rig.imports.Set(callContext(), runtime.TargetFolder{Value: "repo-1"}, []runtime.Constraint{denyWrite()})
+			result, err := rig.imports.Set(callContext(), wit.TargetFolder{Value: "repo-1"}, []wit.Constraint{denyWrite()})
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
@@ -221,10 +221,10 @@ func TestConstraintsSetSurfacesPortFailures(t *testing.T) {
 			rig := newConstraintRig()
 			tt.breakPort(rig)
 
-			result, err := rig.imports.Set(callContext(), runtime.TargetFolder{Value: "wt-1"}, []runtime.Constraint{denyWrite()})
+			result, err := rig.imports.Set(callContext(), wit.TargetFolder{Value: "wt-1"}, []wit.Constraint{denyWrite()})
 
 			require.NoError(t, err)
-			require.IsType(t, runtime.ErrorFailed{}, result.Err)
+			require.IsType(t, wit.ErrorFailed{}, result.Err)
 		})
 	}
 }
@@ -232,13 +232,13 @@ func TestConstraintsSetSurfacesPortFailures(t *testing.T) {
 func TestConstraintsClear(t *testing.T) {
 	tests := []struct {
 		name   string
-		target runtime.Target
+		target wit.Target
 		failed bool
 		left   int
 	}{
-		{name: "drops the folder's list", target: runtime.TargetFolder{Value: "wt-1"}, left: 1},
-		{name: "a foreign folder is invalid", target: runtime.TargetFolder{Value: "user-folder"}, failed: true, left: 2},
-		{name: "a non folder target is invalid", target: runtime.TargetSpace{Value: "s"}, failed: true, left: 2},
+		{name: "drops the folder's list", target: wit.TargetFolder{Value: "wt-1"}, left: 1},
+		{name: "a foreign folder is invalid", target: wit.TargetFolder{Value: "user-folder"}, failed: true, left: 2},
+		{name: "a non folder target is invalid", target: wit.TargetSpace{Value: "s"}, failed: true, left: 2},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

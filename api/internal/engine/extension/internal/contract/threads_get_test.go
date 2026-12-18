@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type testThreadsGetScopeCase struct {
@@ -15,11 +15,11 @@ type testThreadsGetScopeCase struct {
 	origin  func(*testing.T) domain.Origin
 	thread  domain.ThreadID
 	arrange func(*threadsRig)
-	want    runtime.Error
+	want    wit.Error
 }
 
 func TestThreadsGetScope(t *testing.T) {
-	missing := runtime.ErrorNotFound{Value: "thread " + string(rigThread)}
+	missing := wit.ErrorNotFound{Value: "thread " + string(rigThread)}
 	tests := []testThreadsGetScopeCase{
 		{
 			name:    "a thread it created",
@@ -50,7 +50,7 @@ func TestThreadsGetScope(t *testing.T) {
 			arrange: func(r *threadsRig) { r.know(rigThread) },
 			want:    missing,
 		},
-		{name: "a thread that does not exist", origin: userOrigin, arrange: func(*threadsRig) {}, want: runtime.ErrorNotFound{Value: "thread " + string(rigThread)}},
+		{name: "a thread that does not exist", origin: userOrigin, arrange: func(*threadsRig) {}, want: wit.ErrorNotFound{Value: "thread " + string(rigThread)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)

@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type memoryDecorations struct {
@@ -93,23 +93,23 @@ func rowKey(
 
 func subtitle(
 	text string,
-) runtime.Decoration {
-	return runtime.DecorationSubtitle{Value: runtime.Subtitle{Segments: []runtime.Segment{{Text: text, Tone: runtime.ToneMuted}}, Priority: 3}}
+) wit.Decoration {
+	return wit.DecorationSubtitle{Value: wit.Subtitle{Segments: []wit.Segment{{Text: text, Tone: wit.ToneMuted}}, Priority: 3}}
 }
 
 func TestDecorationsSetThenGetRoundTripsEveryKind(t *testing.T) {
 	tests := []struct {
 		name    string
-		target  runtime.Target
+		target  wit.Target
 		surface string
-		items   []runtime.Decoration
+		items   []wit.Decoration
 	}{
-		{name: "subtitle", target: runtime.TargetFolder{Value: "repo-1"}, surface: "row.subtitle", items: []runtime.Decoration{subtitle("main")}},
-		{name: "badge", target: runtime.TargetFolder{Value: "repo-1"}, surface: "row.badges", items: []runtime.Decoration{runtime.DecorationBadge{Value: runtime.Badge{Text: ptr("M"), Tone: runtime.ToneWarning}}}},
-		{name: "chip", target: runtime.TargetThread{Value: "t1"}, surface: "thread-header.chips", items: []runtime.Decoration{runtime.DecorationChip{Value: runtime.Chip{Icon: ptr("pr"), Segments: []runtime.Segment{{Text: "+3"}}}}}},
-		{name: "notice", target: runtime.TargetThread{Value: "t1"}, surface: "thread.notices", items: []runtime.Decoration{runtime.DecorationNotice{Value: runtime.Notice{Text: "Failed", Tone: runtime.ToneNegative, Params: []runtime.Tuple2[string, string]{{F0: "branch", F1: "x"}}}}}},
-		{name: "actions", target: runtime.TargetSpace{Value: "space-1"}, surface: "space.actions", items: []runtime.Decoration{runtime.DecorationActions{Value: []runtime.ActionState{{Id: "import", Enabled: true, Checked: ptr(false)}}}}},
-		{name: "panel", target: runtime.TargetPanel{Value: "changes"}, surface: "row.subtitle", items: []runtime.Decoration{subtitle("x")}},
+		{name: "subtitle", target: wit.TargetFolder{Value: "repo-1"}, surface: "row.subtitle", items: []wit.Decoration{subtitle("main")}},
+		{name: "badge", target: wit.TargetFolder{Value: "repo-1"}, surface: "row.badges", items: []wit.Decoration{wit.DecorationBadge{Value: wit.Badge{Text: ptr("M"), Tone: wit.ToneWarning}}}},
+		{name: "chip", target: wit.TargetThread{Value: "t1"}, surface: "thread-header.chips", items: []wit.Decoration{wit.DecorationChip{Value: wit.Chip{Icon: ptr("pr"), Segments: []wit.Segment{{Text: "+3"}}}}}},
+		{name: "notice", target: wit.TargetThread{Value: "t1"}, surface: "thread.notices", items: []wit.Decoration{wit.DecorationNotice{Value: wit.Notice{Text: "Failed", Tone: wit.ToneNegative, Params: []wit.Tuple2[string, string]{{F0: "branch", F1: "x"}}}}}},
+		{name: "actions", target: wit.TargetSpace{Value: "space-1"}, surface: "space.actions", items: []wit.Decoration{wit.DecorationActions{Value: []wit.ActionState{{Id: "import", Enabled: true, Checked: ptr(false)}}}}},
+		{name: "panel", target: wit.TargetPanel{Value: "changes"}, surface: "row.subtitle", items: []wit.Decoration{subtitle("x")}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -129,7 +129,7 @@ func TestDecorationsSetThenGetRoundTripsEveryKind(t *testing.T) {
 func TestDecorationsSetKeysByOwnerSpaceTargetAndSurface(t *testing.T) {
 	rig := newDecorationRig()
 
-	_, err := rig.imports.Set(callContext(), runtime.TargetFile{Value: runtime.Tuple2[string, string]{F0: "space-1", F1: "/src/a.go"}}, "row.badges", []runtime.Decoration{runtime.DecorationBadge{Value: runtime.Badge{Text: ptr("A")}}})
+	_, err := rig.imports.Set(callContext(), wit.TargetFile{Value: wit.Tuple2[string, string]{F0: "space-1", F1: "/src/a.go"}}, "row.badges", []wit.Decoration{wit.DecorationBadge{Value: wit.Badge{Text: ptr("A")}}})
 
 	require.NoError(t, err)
 	require.Contains(t, rig.store.items, rowKey(decoration.TargetFile, "/src/a.go", "row.badges"))
@@ -150,7 +150,7 @@ func TestDecorationsClear(t *testing.T) {
 			rig := newDecorationRig()
 			rig.store.items[rowKey(decoration.TargetFolder, "repo-1", "row.subtitle")] = []decoration.Item{{Kind: decoration.KindSubtitle, Data: []byte(`{}`)}}
 
-			result, err := rig.imports.Clear(tt.open(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle")
+			result, err := rig.imports.Clear(tt.open(), wit.TargetFolder{Value: "repo-1"}, "row.subtitle")
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
@@ -162,10 +162,10 @@ func TestDecorationsClear(t *testing.T) {
 func TestDecorationsGetOfWhatCannotExistIsEmpty(t *testing.T) {
 	tests := []struct {
 		name   string
-		target runtime.Target
+		target wit.Target
 	}{
-		{name: "a file in another space", target: runtime.TargetFile{Value: runtime.Tuple2[string, string]{F0: "other-space", F1: "/a"}}},
-		{name: "nothing was pushed", target: runtime.TargetFolder{Value: "repo-1"}},
+		{name: "a file in another space", target: wit.TargetFile{Value: wit.Tuple2[string, string]{F0: "other-space", F1: "/a"}}},
+		{name: "nothing was pushed", target: wit.TargetFolder{Value: "repo-1"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -182,9 +182,9 @@ func TestDecorationsSurfaceStoreFailures(t *testing.T) {
 	rig := newDecorationRig()
 	rig.store.failure = boom
 
-	set, setErr := rig.imports.Set(callContext(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle", []runtime.Decoration{subtitle("x")})
-	_, getErr := rig.imports.Get(callContext(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle")
-	cleared, clearErr := rig.imports.Clear(callContext(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle")
+	set, setErr := rig.imports.Set(callContext(), wit.TargetFolder{Value: "repo-1"}, "row.subtitle", []wit.Decoration{subtitle("x")})
+	_, getErr := rig.imports.Get(callContext(), wit.TargetFolder{Value: "repo-1"}, "row.subtitle")
+	cleared, clearErr := rig.imports.Clear(callContext(), wit.TargetFolder{Value: "repo-1"}, "row.subtitle")
 
 	require.NoError(t, setErr)
 	require.True(t, set.Failed)
@@ -197,8 +197,8 @@ func TestDecorationsSetReportsTheStoreQuotaAsFull(t *testing.T) {
 	rig := newDecorationRig()
 	rig.store.failure = model.ErrFull
 
-	result, err := rig.imports.Set(callContext(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle", []runtime.Decoration{subtitle("x")})
+	result, err := rig.imports.Set(callContext(), wit.TargetFolder{Value: "repo-1"}, "row.subtitle", []wit.Decoration{subtitle("x")})
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorFull{}, result.Err)
+	require.Equal(t, wit.ErrorFull{}, result.Err)
 }
