@@ -7,10 +7,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/middleware/auth"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/permission"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 )
@@ -56,7 +57,7 @@ func (f *fakeApprovals) Revoke(
 
 type rig struct {
 	approvals *fakeApprovals
-	paired    *auth.PairedClient
+	paired    *paired.Client
 }
 
 func newRig() *rig {
@@ -75,7 +76,7 @@ func (r *rig) serve(
 	group := engine.Group("/v1")
 	group.Use(func(c *gin.Context) {
 		if r.paired != nil {
-			c.Request = c.Request.WithContext(auth.WithPairedClient(c.Request.Context(), *r.paired))
+			c.Request = c.Request.WithContext(paired.With(c.Request.Context(), *r.paired))
 		}
 		c.Next()
 	})

@@ -1,3 +1,3 @@
-package auth
+package paired
 
 type contextKey struct{}

@@ -1,17 +1,19 @@
-package idempotency
+package capture
 
 import (
 	"encoding/json"
 	"fmt"
 )
 
-type storedResponse struct {
+const ContentTypeHeader = "Content-Type"
+
+type Response struct {
 	Status      int    `json:"status"`
 	ContentType string `json:"contentType"`
 	Body        []byte `json:"body"`
 }
 
-func (r storedResponse) encode() (
+func (r Response) Encode() (
 	[]byte,
 	error,
 ) {
@@ -22,14 +24,14 @@ func (r storedResponse) encode() (
 	return raw, nil
 }
 
-func decodeResponse(
+func Decode(
 	raw []byte,
 ) (
-	stored storedResponse,
+	stored Response,
 	err error,
 ) {
 	if err = json.Unmarshal(raw, &stored); err != nil {
-		return storedResponse{}, fmt.Errorf("idempotency: decode response: %w", err)
+		return Response{}, fmt.Errorf("idempotency: decode response: %w", err)
 	}
 	return stored, nil
 }

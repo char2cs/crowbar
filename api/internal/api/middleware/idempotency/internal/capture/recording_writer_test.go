@@ -1,4 +1,4 @@
-package idempotency
+package capture
 
 import (
 	"net/http"
@@ -13,12 +13,12 @@ import (
 func TestRecordingWriterCapturesWhatItForwards(t *testing.T) {
 	tests := []struct {
 		name  string
-		write func(*recordingWriter) error
+		write func(*Writer) error
 		body  string
 	}{
 		{
 			"write",
-			func(w *recordingWriter) error {
+			func(w *Writer) error {
 				_, err := w.Write([]byte("ab"))
 				return err
 			},
@@ -26,7 +26,7 @@ func TestRecordingWriterCapturesWhatItForwards(t *testing.T) {
 		},
 		{
 			"write string",
-			func(w *recordingWriter) error {
+			func(w *Writer) error {
 				_, err := w.WriteString("cd")
 				return err
 			},
@@ -37,13 +37,13 @@ func TestRecordingWriterCapturesWhatItForwards(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx, _ := gin.CreateTestContext(rec)
-			w := &recordingWriter{ResponseWriter: ctx.Writer}
-			w.Header().Set(contentTypeHeader, "text/plain")
+			w := &Writer{ResponseWriter: ctx.Writer}
+			w.Header().Set(ContentTypeHeader, "text/plain")
 			w.WriteHeader(http.StatusAccepted)
 
 			require.NoError(t, tt.write(w))
 
-			got := w.response()
+			got := w.Response()
 			assert.Equal(t, http.StatusAccepted, got.Status)
 			assert.Equal(t, "text/plain", got.ContentType)
 			assert.Equal(t, tt.body, string(got.Body))

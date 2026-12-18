@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 
@@ -127,10 +129,10 @@ func (tt authCase) run(
 	t *testing.T,
 ) {
 	t.Parallel()
-	var gotClient auth.PairedClient
+	var gotClient paired.Client
 	var gotPaired bool
 	r := newRouter(tt.store, auth.NewConns(), func(c *gin.Context) {
-		gotClient, gotPaired = auth.PairedClientFrom(c.Request.Context())
+		gotClient, gotPaired = paired.From(c.Request.Context())
 		c.Status(http.StatusNoContent)
 	})
 	req := plainRequest(t)
@@ -145,7 +147,7 @@ func (tt authCase) run(
 	assert.Equal(t, tt.wantPaired, gotPaired)
 	assert.Contains(t, rec.Body.String(), tt.wantMessage)
 	if tt.wantPaired {
-		assert.Equal(t, auth.PairedClient{ID: pairedID, Name: pairedName}, gotClient)
+		assert.Equal(t, paired.Client{ID: pairedID, Name: pairedName}, gotClient)
 	}
 }
 

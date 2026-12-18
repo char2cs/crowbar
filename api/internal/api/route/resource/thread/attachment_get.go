@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
+	"github.com/char2cs/crowbar/api/internal/api/route/response/untrusted"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
@@ -23,6 +24,6 @@ func attachment(
 			return
 		}
 		c.Header(headerCacheControl, "no-cache")
-		response.WriteUntrustedFile(c, contentType, data)
+		untrusted.Write(c, contentType, data)
 	}
 }

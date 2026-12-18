@@ -1,4 +1,4 @@
-package idempotency
+package flight
 
 import (
 	"context"
@@ -6,18 +6,18 @@ import (
 	"sync"
 )
 
-type flights struct {
+type Group struct {
 	mu     sync.Mutex
-	active map[flightKey]*flight
+	active map[Key]*flight
 }
 
-func newFlights() *flights {
-	return &flights{active: make(map[flightKey]*flight)}
+func New() *Group {
+	return &Group{active: make(map[Key]*flight)}
 }
 
-func (f *flights) enter(
+func (f *Group) Enter(
 	ctx context.Context,
-	id flightKey,
+	id Key,
 ) (
 	release func(),
 	err error,
@@ -33,8 +33,8 @@ func (f *flights) enter(
 	}
 }
 
-func (f *flights) releaser(
-	id flightKey,
+func (f *Group) releaser(
+	id Key,
 	own *flight,
 ) func() {
 	return func() { f.leave(id, own) }
@@ -52,8 +52,8 @@ func wait(
 	}
 }
 
-func (f *flights) take(
-	id flightKey,
+func (f *Group) take(
+	id Key,
 ) (
 	current *flight,
 	took bool,
@@ -69,8 +69,8 @@ func (f *flights) take(
 	return current, true
 }
 
-func (f *flights) leave(
-	id flightKey,
+func (f *Group) leave(
+	id Key,
 	own *flight,
 ) {
 	f.mu.Lock()

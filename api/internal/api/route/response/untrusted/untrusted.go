@@ -1,4 +1,4 @@
-package response
+package untrusted
 
 import (
 	"mime"
@@ -20,7 +20,7 @@ const (
 	noSniffValue      = "nosniff"
 )
 
-func SetUntrustedFileHeaders(
+func SetHeaders(
 	c *gin.Context,
 	contentType string,
 ) {
@@ -33,12 +33,12 @@ func SetUntrustedFileHeaders(
 	c.Header(headerPolicy, sandboxPolicy)
 }
 
-func WriteUntrustedFile(
+func Write(
 	c *gin.Context,
 	contentType string,
 	data []byte,
 ) {
-	SetUntrustedFileHeaders(c, contentType)
+	SetHeaders(c, contentType)
 	c.Data(http.StatusOK, contentType, data)
 }
 

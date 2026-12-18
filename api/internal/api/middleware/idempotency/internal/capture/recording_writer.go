@@ -1,4 +1,4 @@
-package idempotency
+package capture
 
 import (
 	"bytes"
@@ -7,13 +7,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type recordingWriter struct {
+type Writer struct {
 	gin.ResponseWriter
 
 	body bytes.Buffer
 }
 
-func (w *recordingWriter) Write(
+func (w *Writer) Write(
 	b []byte,
 ) (
 	int,
@@ -23,7 +23,7 @@ func (w *recordingWriter) Write(
 	return w.ResponseWriter.Write(b)
 }
 
-func (w *recordingWriter) WriteString(
+func (w *Writer) WriteString(
 	s string,
 ) (
 	int,
@@ -33,14 +33,14 @@ func (w *recordingWriter) WriteString(
 	return w.ResponseWriter.WriteString(s)
 }
 
-func (w *recordingWriter) Unwrap() http.ResponseWriter {
+func (w *Writer) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
 }
 
-func (w *recordingWriter) response() storedResponse {
-	return storedResponse{
+func (w *Writer) Response() Response {
+	return Response{
 		Status:      w.Status(),
-		ContentType: w.Header().Get(contentTypeHeader),
+		ContentType: w.Header().Get(ContentTypeHeader),
 		Body:        w.body.Bytes(),
 	}
 }

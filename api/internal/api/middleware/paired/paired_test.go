@@ -1,4 +1,4 @@
-package auth_test
+package paired_test
 
 import (
 	"context"
@@ -6,17 +6,17 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/api/middleware/auth"
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 )
 
-func storedClient() auth.PairedClient {
-	return auth.PairedClient{ID: "c1", Name: "phone"}
+func storedClient() paired.Client {
+	return paired.Client{ID: "c1", Name: "phone"}
 }
 
 type pairedClientCase struct {
 	name   string
 	store  bool
-	want   auth.PairedClient
+	want   paired.Client
 	wantOK bool
 }
 
@@ -26,10 +26,10 @@ func (tt pairedClientCase) run(
 	t.Parallel()
 	ctx := context.Background()
 	if tt.store {
-		ctx = auth.WithPairedClient(ctx, storedClient())
+		ctx = paired.With(ctx, storedClient())
 	}
 
-	got, ok := auth.PairedClientFrom(ctx)
+	got, ok := paired.From(ctx)
 
 	assert.Equal(t, tt.wantOK, ok)
 	assert.Equal(t, tt.want, got)

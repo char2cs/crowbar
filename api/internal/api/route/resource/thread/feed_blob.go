@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
+	"github.com/char2cs/crowbar/api/internal/api/route/response/untrusted"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
@@ -22,6 +23,6 @@ func blob(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteUntrustedFile(c, blobContentType, data)
+		untrusted.Write(c, blobContentType, data)
 	}
 }

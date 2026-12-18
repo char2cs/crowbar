@@ -1,4 +1,4 @@
-package middleware
+package timing
 
 import (
 	"net/http"
@@ -16,7 +16,7 @@ func newTimingRouter(
 ) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(Timing(ring))
+	r.Use(Middleware(ring))
 	r.GET("/v0/workspaces/:wsId/review/files", func(c *gin.Context) {
 		c.String(http.StatusOK, "ok")
 	})

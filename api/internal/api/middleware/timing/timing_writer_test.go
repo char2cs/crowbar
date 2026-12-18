@@ -1,4 +1,4 @@
-package middleware
+package timing
 
 import (
 	"io"
@@ -21,7 +21,7 @@ func TestTiming_ConnectionControlsReachThroughTheWrapper(
 	ring.Enable()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(Timing(ring))
+	r.Use(Middleware(ring))
 	r.GET("/x", func(c *gin.Context) {
 		if err := http.NewResponseController(c.Writer).SetReadDeadline(time.Time{}); err != nil {
 			c.String(http.StatusInternalServerError, err.Error())

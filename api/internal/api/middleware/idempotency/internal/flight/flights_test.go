@@ -1,4 +1,4 @@
-package idempotency
+package flight
 
 import (
 	"context"
@@ -11,23 +11,23 @@ import (
 func TestFlightsSerialiseOneKey(t *testing.T) {
 	tests := []struct {
 		name    string
-		second  flightKey
+		second  Key
 		blocked bool
 	}{
-		{"same key waits", flightKey{"c", "k"}, true},
-		{"other key proceeds", flightKey{"c", "other"}, false},
-		{"other client proceeds", flightKey{"d", "k"}, false},
+		{"same key waits", Key{"c", "k"}, true},
+		{"other key proceeds", Key{"c", "other"}, false},
+		{"other client proceeds", Key{"d", "k"}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			f := newFlights()
-			release, err := f.enter(context.Background(), flightKey{"c", "k"})
+			f := New()
+			release, err := f.Enter(context.Background(), Key{"c", "k"})
 			require.NoError(t, err)
 			defer release()
 			cancelled, cancel := context.WithCancel(context.Background())
 			cancel()
 
-			_, err = f.enter(cancelled, tt.second)
+			_, err = f.Enter(cancelled, tt.second)
 
 			assert.Equal(t, tt.blocked, err != nil)
 		})
@@ -35,13 +35,13 @@ func TestFlightsSerialiseOneKey(t *testing.T) {
 }
 
 func TestFlightsReleaseFreesKey(t *testing.T) {
-	f := newFlights()
-	id := flightKey{"c", "k"}
-	release, err := f.enter(context.Background(), id)
+	f := New()
+	id := Key{"c", "k"}
+	release, err := f.Enter(context.Background(), id)
 	require.NoError(t, err)
 	release()
 
-	again, err := f.enter(context.Background(), id)
+	again, err := f.Enter(context.Background(), id)
 
 	require.NoError(t, err)
 	again()

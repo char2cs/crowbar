@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
+	"github.com/char2cs/crowbar/api/internal/api/route/response/untrusted"
 )
 
 const (
@@ -38,7 +39,7 @@ func Respond(
 	data []byte,
 ) {
 	c.Header(headerCacheControl, cacheNoCache)
-	response.WriteUntrustedFile(c, ContentType(data), data)
+	untrusted.Write(c, ContentType(data), data)
 }
 
 func readCapped(

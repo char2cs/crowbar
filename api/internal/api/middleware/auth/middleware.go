@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware"
@@ -46,7 +48,7 @@ func Middleware(
 			reject(c, http.StatusInternalServerError, messageConnUnusable)
 			return
 		}
-		admit(c, clients, conns, PairedClient{ID: client.ID, Name: client.Name}, tokenHash)
+		admit(c, clients, conns, paired.Client{ID: client.ID, Name: client.Name}, tokenHash)
 		c.Next()
 	}
 }
@@ -78,10 +80,10 @@ func admit(
 	c *gin.Context,
 	clients ClientLister,
 	conns *Conns,
-	client PairedClient,
+	client paired.Client,
 	tokenHash string,
 ) {
-	c.Request = c.Request.WithContext(WithPairedClient(c.Request.Context(), client))
+	c.Request = c.Request.WithContext(paired.With(c.Request.Context(), client))
 	c.Writer = &revocableWriter{
 		ResponseWriter: c.Writer,
 		request:        c.Request,

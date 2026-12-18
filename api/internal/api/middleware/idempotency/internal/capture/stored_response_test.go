@@ -1,4 +1,4 @@
-package idempotency
+package capture
 
 import (
 	"net/http"
@@ -11,17 +11,17 @@ import (
 func TestStoredResponseRoundTrip(t *testing.T) {
 	tests := []struct {
 		name string
-		in   storedResponse
+		in   Response
 	}{
-		{"json body", storedResponse{Status: http.StatusCreated, ContentType: "application/json", Body: []byte(`{"a":1}`)}},
-		{"empty body", storedResponse{Status: http.StatusNoContent}},
+		{"json body", Response{Status: http.StatusCreated, ContentType: "application/json", Body: []byte(`{"a":1}`)}},
+		{"empty body", Response{Status: http.StatusNoContent}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			raw, err := tt.in.encode()
+			raw, err := tt.in.Encode()
 			require.NoError(t, err)
 
-			out, err := decodeResponse(raw)
+			out, err := Decode(raw)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.in.Status, out.Status)
@@ -32,7 +32,7 @@ func TestStoredResponseRoundTrip(t *testing.T) {
 }
 
 func TestDecodeResponseRejectsGarbage(t *testing.T) {
-	_, err := decodeResponse([]byte("nope"))
+	_, err := Decode([]byte("nope"))
 
 	assert.Error(t, err)
 }

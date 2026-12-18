@@ -1,4 +1,4 @@
-package middleware
+package timing
 
 import (
 	"fmt"
@@ -11,7 +11,7 @@ import (
 
 const serverTimingHeader = "Server-Timing"
 
-func Timing(
+func Middleware(
 	ring *perf.Ring,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
