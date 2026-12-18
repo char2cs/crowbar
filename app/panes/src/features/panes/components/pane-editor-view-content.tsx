@@ -192,32 +192,35 @@ interface SurfaceListProps {
 }
 
 function TerminalSurfaces({ buffers, paneId, activeBufferId, ...rest }: SurfaceListProps) {
-  return buffers
-    .filter(isTerminal)
-    .map((b) => (
-      <TerminalSurface
-        key={b.id}
-        buffer={b}
-        paneId={paneId}
-        isActive={b.id === activeBufferId && !rest.editorViewHidden}
-        isActivePane={rest.isActivePane}
-        showing={rest.showing}
-      />
-    ))
+  return buffers.flatMap((b) =>
+    isTerminal(b)
+      ? [
+          <TerminalSurface
+            key={b.id}
+            buffer={b}
+            paneId={paneId}
+            isActive={b.id === activeBufferId && !rest.editorViewHidden}
+            isActivePane={rest.isActivePane}
+            showing={rest.showing}
+          />,
+        ]
+      : [],
+  )
 }
 
 function BrowserSurfaces({ buffers, paneId, activeBufferId, ...rest }: SurfaceListProps) {
-  return buffers.filter(isBrowser).map((b) => {
+  return buffers.flatMap((b) => {
+    if (!isBrowser(b)) return []
     const isActive = b.id === activeBufferId && !rest.editorViewHidden
-    return (
+    return [
       <BrowserSurface
         key={b.id}
         buffer={b}
         paneId={paneId}
         isActive={isActive}
         visible={isActive && rest.showing && !rest.dropTargeted}
-      />
-    )
+      />,
+    ]
   })
 }
 

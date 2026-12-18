@@ -1,10 +1,14 @@
+import { useEffect } from 'react'
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ChatHeaderSlot, useChatHeaderSlotElement } from '@/features/agent/hooks/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
 
 function Portaled({ onElement }: { onElement(element: HTMLElement | null): void }) {
-  onElement(useChatHeaderSlotElement())
+  const element = useChatHeaderSlotElement()
+  useEffect(() => {
+    onElement(element)
+  }, [element, onElement])
   return null
 }
 

@@ -187,7 +187,7 @@ export function freshDecorations(editor: PlateEditor, [node, path]: NodeEntry): 
     isHeld(run) ? heldRange : (span) => freshRange(run, span)
   const paintable = (run: FreshRun) =>
     pathEquals(run.path, path) && run.end <= text.length && run.start < run.end
-  return runs.filter(paintable).flatMap((run) => runRanges(run, path, text, rangeMaker(run)))
+  return runs.flatMap((run) => (paintable(run) ? runRanges(run, path, text, rangeMaker(run)) : []))
 }
 
 const knownStablePrefix = new WeakMap<PlateEditor, number>()

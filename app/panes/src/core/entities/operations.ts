@@ -106,10 +106,12 @@ export function putLocalOperation(op: Operation): void {
   })
 }
 
-const ACTIVE_STATES: OperationState[] = ['accepted', 'running']
+const ACTIVE_STATES = new Set<OperationState>(['accepted', 'running'])
 
 export function selectEntityBusy(s: OperationsState, entityId: string): boolean {
   return Object.values(s.ops).some(
-    (op) => ACTIVE_STATES.includes(op.state) && namedIds(op).includes(entityId),
+    (op) =>
+      ACTIVE_STATES.has(op.state) &&
+      (op.subject.id === entityId || op.items.some((item) => item.ref.id === entityId)),
   )
 }

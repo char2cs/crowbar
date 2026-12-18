@@ -325,7 +325,7 @@ export function useTableResizeController(props: ResizeControllerProps) {
   const { getOptions } = useEditorPlugin(TablePlugin)
   const { disableMarginLeft = false } = getOptions()
   const env = useResizeEnv(props)
-  const session = React.useRef(createTableResizeSession())
+  const [session] = React.useState(() => ({ current: createTableResizeSession() }))
   const { clearResizePreview, setResizePreview } = useResizePreview(session, env, props.wrapperRef)
   const startResize = useStartResize(session, env, props)
 

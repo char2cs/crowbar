@@ -227,6 +227,16 @@ describe('useSidebarDrag', () => {
     release(10 + SIDEBAR_DRAG_THRESHOLD_PX + 1, 10)
   })
 
+  it('stops listening to the window once unmounted', () => {
+    const removed = vi.spyOn(window, 'removeEventListener')
+    const { unmount } = renderDrag()
+    unmount()
+    expect(removed.mock.calls.map(([type]) => type)).toEqual(
+      expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel', 'blur']),
+    )
+    removed.mockRestore()
+  })
+
   it('a press past the threshold starts a drag', () => {
     const rowA = makeRow(baseRow, 0)
     const { result } = renderDrag()

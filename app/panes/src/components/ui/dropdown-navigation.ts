@@ -45,7 +45,10 @@ function filterSection(section: DropdownSection, query: string) {
 export function filterSections(sections: DropdownSection[], query: string) {
   if (!hasQuery(query)) return sections
 
-  return sections.map((section) => filterSection(section, query)).filter((s) => s.items.length > 0)
+  return sections.flatMap((section) => {
+    const filtered = filterSection(section, query)
+    return filtered.items.length > 0 ? [filtered] : []
+  })
 }
 
 export function handleMenuKeyDown(event: KeyboardEvent, navigation: KeyboardNavigation) {

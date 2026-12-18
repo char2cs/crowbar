@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { render } from '@testing-library/react'
 import { BlockSelectionKit } from '@/components/editor/plugins/block-selection-kit'
@@ -38,7 +39,9 @@ type Harness = {
 
 function TableHarness({ children, onEditor, readOnly, value = TABLE_VALUE }: Harness) {
   const editor = usePlateEditor({ plugins: [...BlockSelectionKit, ...TableKit], value })
-  onEditor?.(editor)
+  useEffect(() => {
+    onEditor?.(editor)
+  }, [editor, onEditor])
 
   return (
     <TooltipProvider>

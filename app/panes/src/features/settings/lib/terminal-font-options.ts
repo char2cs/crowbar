@@ -17,9 +17,11 @@ export function buildTerminalFontOptions(
     value: font,
     label: `${font} (Nerd Font)`,
   }))
-  const otherOptions = monospaceFonts
-    .filter((font) => !COMMON_TERMINAL_NERD_FONTS.includes(font.family))
-    .map((font) => ({ value: font.family, label: font.family }))
+  const otherOptions = monospaceFonts.flatMap((font) =>
+    COMMON_TERMINAL_NERD_FONTS.includes(font.family)
+      ? []
+      : [{ value: font.family, label: font.family }],
+  )
   const options = [...nerdOptions, ...otherOptions]
 
   if (!currentFamily || options.some((opt) => opt.value === currentFamily)) return options

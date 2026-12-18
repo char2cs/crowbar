@@ -16,12 +16,13 @@ function normalizeSearchPath(path: string): string {
 }
 
 function collectHits(items: FileEntry[], query: string): FileTreeSearchHit[] {
-  return items
-    .filter((item) => !item.isNewItem && !item.isEditing)
-    .flatMap((item) => [
+  return items.flatMap((item) => {
+    if (item.isNewItem || item.isEditing) return []
+    return [
       ...(item.name.toLowerCase().includes(query) ? [{ path: item.path }] : []),
       ...(item.children ? collectHits(item.children, query) : []),
-    ])
+    ]
+  })
 }
 
 export function computeFileTreeSearchHits(files: FileEntry[], query: string): FileTreeSearchHit[] {

@@ -15,10 +15,10 @@ import Section from '@/features/settings/components/settings-section'
 import { SettingSelect } from '@/features/settings/components/setting-select'
 import { KeybindingRow } from '@/features/settings/components/tabs/keybinding-row'
 
-const COMMAND_GROUPS = CATEGORY_ORDER.map((category) => ({
-  category,
-  commands: COMMANDS.filter((command) => command.category === category),
-})).filter((group) => group.commands.length > 0)
+const COMMAND_GROUPS = CATEGORY_ORDER.flatMap((category) => {
+  const commands = COMMANDS.filter((command) => command.category === category)
+  return commands.length > 0 ? [{ category, commands }] : []
+})
 
 function PresetSection() {
   const preset = useKeymapStore.use.preset()

@@ -48,12 +48,11 @@ function clearEditingFlag(items: FileEntry[], path: string): FileEntry[] {
 }
 
 function removeNewItems(items: FileEntry[]): FileEntry[] {
-  return items
-    .filter((item) => !(item.isNewItem && item.isEditing))
-    .map((item) => ({
-      ...item,
-      children: item.children ? removeNewItems(item.children) : undefined,
-    }))
+  return items.flatMap((item) =>
+    item.isNewItem && item.isEditing
+      ? []
+      : [{ ...item, children: item.children ? removeNewItems(item.children) : undefined }],
+  )
 }
 
 function insertIntoItem(item: FileEntry, targetPath: string, newItem: FileEntry): FileEntry {

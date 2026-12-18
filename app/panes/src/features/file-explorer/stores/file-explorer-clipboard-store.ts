@@ -60,15 +60,23 @@ async function pasteEntry(request: PasteRequest, entry: ClipboardEntry): Promise
   }
 }
 
+async function pasteEntries(
+  request: PasteRequest,
+  entries: ClipboardEntry[],
+  done: PastedEntry[],
+): Promise<PastedEntry[]> {
+  const [entry, ...rest] = entries
+  if (!entry) return done
+  const pasted = await pasteEntry(request, entry)
+  return pasteEntries(request, rest, [...done, pasted])
+}
+
 function pasteSequentially(request: PasteRequest): Promise<PastedEntry[]> {
-  return request.clipboard.entries.reduce<Promise<PastedEntry[]>>(
-    async (previous, entry) => [...(await previous), await pasteEntry(request, entry)],
-    Promise.resolve([]),
-  )
+  return pasteEntries(request, request.clipboard.entries, [])
 }
 
 function remainingAfterCut(clipboard: FileClipboardState, results: PastedEntry[]) {
-  const failed = new Set(results.filter((result) => !result.success).map((r) => r.source_path))
+  const failed = new Set(results.flatMap((result) => (result.success ? [] : [result.source_path])))
   const remaining = clipboard.entries.filter((entry) => failed.has(entry.path))
   return remaining.length > 0 ? { ...clipboard, entries: remaining } : null
 }

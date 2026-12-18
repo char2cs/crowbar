@@ -252,10 +252,10 @@ function makeLink(token: LinkToken, range: ILink['range'], context: LinkContext)
 }
 
 function linksOnRow(line: LogicalLine, row: number, context: LinkContext): ILink[] {
-  return tokenizeLinks(line.text)
-    .map((token) => ({ token, range: rangeOf(line.cells, token) }))
-    .filter(({ range }) => range.start.y <= row && range.end.y >= row)
-    .map(({ token, range }) => makeLink(token, range, context))
+  return tokenizeLinks(line.text).flatMap((token) => {
+    const range = rangeOf(line.cells, token)
+    return range.start.y <= row && range.end.y >= row ? [makeLink(token, range, context)] : []
+  })
 }
 
 function provideLinks(

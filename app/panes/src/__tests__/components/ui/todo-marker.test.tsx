@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Plate, PlateContent, usePlateEditor } from 'platejs/react'
 import type { PlateEditor } from 'platejs/react'
@@ -24,7 +25,9 @@ type HarnessProps = {
 
 function Harness({ checked, onEditor, readOnly }: HarnessProps) {
   const editor = usePlateEditor({ plugins: ListKit, value: todo({ checked }) as never })
-  onEditor(editor)
+  useEffect(() => {
+    onEditor(editor)
+  }, [editor, onEditor])
 
   return (
     <Plate editor={editor} readOnly={readOnly}>

@@ -131,7 +131,7 @@ export class SidebarDragSession {
     }
   }
 
-  listen(): () => void {
+  attach(): () => void {
     window.addEventListener('pointermove', this.onPointerMove)
     window.addEventListener('pointerup', this.onPointerUp)
     window.addEventListener('pointercancel', this.endDrag)

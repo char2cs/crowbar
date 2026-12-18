@@ -93,19 +93,19 @@ export function writeLayout(state: ViewState, home: PaneHome, layout: LayoutNode
 export function viewChatIds(state: Panes & Views, viewId: string): string[] {
   const view = state.views[viewId]
   if (!view) return []
-  return getAllLeafIds(view.layout)
-    .map((id) => state.panes[id]?.chatId)
-    .filter((chatId): chatId is string => !!chatId)
+  return getAllLeafIds(view.layout).flatMap((id) => {
+    const chatId = state.panes[id]?.chatId
+    return chatId ? [chatId] : []
+  })
 }
 
 export function viewMembers(state: Panes & Views, viewId: string): ViewMember[] {
   const view = state.views[viewId]
   if (!view) return []
-  return getAllLeafIds(view.layout)
-    .map((id) => state.panes[id])
-    .flatMap((pane) =>
-      pane?.chatId ? [{ chatId: pane.chatId, workspaceId: paneChatWorkspaceId(pane) }] : [],
-    )
+  return getAllLeafIds(view.layout).flatMap((id) => {
+    const pane = state.panes[id]
+    return pane?.chatId ? [{ chatId: pane.chatId, workspaceId: paneChatWorkspaceId(pane) }] : []
+  })
 }
 
 export function chatWorkspaceIn(
