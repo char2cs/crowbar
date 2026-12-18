@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
 )
 
 func TestTurnAsk(t *testing.T) {
@@ -133,12 +133,12 @@ func TestTurnElicit(t *testing.T) {
 func TestAskCall(t *testing.T) {
 	tests := []struct {
 		name string
-		ask  script.Ask
+		ask  inquiry.Ask
 		want string
 	}{
-		{name: "defaults to a shell command", ask: script.Ask{}, want: "Bash"},
-		{name: "named tool", ask: script.Ask{ToolName: "Write"}, want: "Write"},
-		{name: "already qualified mcp name", ask: script.Ask{ToolName: "mcp__a__b", MCPServer: "a"}, want: "mcp__a__b"},
+		{name: "defaults to a shell command", ask: inquiry.Ask{}, want: "Bash"},
+		{name: "named tool", ask: inquiry.Ask{ToolName: "Write"}, want: "Write"},
+		{name: "already qualified mcp name", ask: inquiry.Ask{ToolName: "mcp__a__b", MCPServer: "a"}, want: "mcp__a__b"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

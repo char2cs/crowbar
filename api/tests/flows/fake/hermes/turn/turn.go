@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/session"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
 var ErrTurnEnded = errors.New("hermes: the script ended the turn")
@@ -38,7 +38,7 @@ type Turn struct {
 
 func (t *Turn) Run(
 	ctx context.Context,
-	steps []script.Step,
+	steps []sequence.Step,
 ) {
 	defer t.Session.End()
 	err := t.emit(rpc.EventMessageStart, map[string]any{})

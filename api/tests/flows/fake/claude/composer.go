@@ -5,7 +5,7 @@ import (
 
 	"github.com/rivo/uniseg"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 const (
@@ -20,7 +20,7 @@ const (
 func paintComposer(
 	screen *Screen,
 	ghost string,
-	draft script.Draft,
+	draft utter.Draft,
 ) {
 	if draft.Text != "" {
 		ghost = ""
@@ -37,7 +37,7 @@ func paintComposer(
 
 func composerBack(
 	ghost string,
-	draft script.Draft,
+	draft utter.Draft,
 ) int {
 	back := uniseg.StringWidth(ghost)
 	if draft.CaretHome {

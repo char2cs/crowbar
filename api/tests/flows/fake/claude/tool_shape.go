@@ -5,7 +5,7 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 )
 
 const (
@@ -33,7 +33,7 @@ func toolTargetKeys() map[string]string {
 }
 
 func toolName(
-	action script.Tool,
+	action toolcall.Tool,
 ) string {
 	if action.MCPServer == "" {
 		return action.Name
@@ -46,7 +46,7 @@ func toolName(
 }
 
 func toolInput(
-	action script.Tool,
+	action toolcall.Tool,
 ) (
 	input Payload,
 ) {
@@ -61,7 +61,7 @@ func toolInput(
 }
 
 func editAfterKey(
-	action script.Tool,
+	action toolcall.Tool,
 ) string {
 	if action.EditBefore == "" {
 		return "content"
@@ -83,7 +83,7 @@ func setMissing(
 }
 
 func toolOutput(
-	action script.Tool,
+	action toolcall.Tool,
 ) string {
 	if action.Output != "" || action.OutputLines <= 0 {
 		return action.Output
@@ -96,7 +96,7 @@ func toolOutput(
 }
 
 func toolPatch(
-	action script.Tool,
+	action toolcall.Tool,
 ) []Payload {
 	text := action.Patch
 	if text == "" && action.PatchLines > 0 {
@@ -110,7 +110,7 @@ func toolPatch(
 }
 
 func generatedPatch(
-	action script.Tool,
+	action toolcall.Tool,
 ) string {
 	var patch strings.Builder
 	for line := 1; line <= action.PatchLines; line++ {
@@ -120,7 +120,7 @@ func generatedPatch(
 }
 
 func toolResponse(
-	action script.Tool,
+	action toolcall.Tool,
 	output string,
 ) any {
 	switch {
@@ -138,7 +138,7 @@ func toolResponse(
 }
 
 func shellResponse(
-	action script.Tool,
+	action toolcall.Tool,
 	output string,
 ) (
 	response Payload,

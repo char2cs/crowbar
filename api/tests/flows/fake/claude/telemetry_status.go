@@ -1,6 +1,8 @@
 package main
 
-import "github.com/char2cs/crowbar/api/tests/flows/fake/script"
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
+)
 
 func contextNames() map[string]string {
 	return map[string]string{
@@ -20,7 +22,7 @@ func windowNames() map[string]string {
 }
 
 func statusFields(
-	action script.Telemetry,
+	action progress.Telemetry,
 ) (
 	fields Payload,
 ) {

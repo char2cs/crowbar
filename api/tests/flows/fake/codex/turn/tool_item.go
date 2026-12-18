@@ -7,11 +7,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 )
 
 func ToolItem(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	id string,
 	status string,
 ) map[string]any {
@@ -29,7 +29,7 @@ func ToolItem(
 }
 
 func commandItem(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	id string,
 	status string,
 ) (
@@ -56,7 +56,7 @@ func commandItem(
 }
 
 func fileChangeItem(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	id string,
 	status string,
 ) map[string]any {
@@ -69,7 +69,7 @@ func fileChangeItem(
 }
 
 func mcpItem(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	id string,
 	status string,
 ) (
@@ -102,7 +102,7 @@ func mcpItem(
 }
 
 func collabItem(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	id string,
 	status string,
 ) map[string]any {
@@ -150,7 +150,7 @@ func actionOf(
 }
 
 func outputOf(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 ) string {
 	if tool.Output != "" {
 		return tool.Output
@@ -172,7 +172,7 @@ func generatedOutput(
 }
 
 func exitCodeOf(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	status string,
 ) any {
 	switch {
@@ -187,7 +187,7 @@ func exitCodeOf(
 }
 
 func patchOf(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 ) string {
 	switch {
 	case tool.Patch != "":

@@ -6,15 +6,17 @@ import (
 	"fmt"
 	"io/fs"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+
 	"gopkg.in/yaml.v3"
 )
 
 var ErrEmptyScript = errors.New("script: no steps")
 
 type Script struct {
-	Description string    `yaml:"description"`
-	Composer    *Composer `yaml:"composer"`
-	Steps       []Step    `yaml:"steps"`
+	Description string          `yaml:"description"`
+	Composer    *Composer       `yaml:"composer"`
+	Steps       []sequence.Step `yaml:"steps"`
 }
 
 func Parse(
@@ -56,14 +58,5 @@ func (s Script) Validate() error {
 	if len(s.Steps) == 0 {
 		return fmt.Errorf("validate steps: %w", ErrEmptyScript)
 	}
-	return validateSteps(s.Steps)
-}
-
-func validateSteps(steps []Step) error {
-	for _, step := range steps {
-		if err := step.Validate(); err != nil {
-			return err
-		}
-	}
-	return nil
+	return sequence.ValidateSteps(s.Steps)
 }

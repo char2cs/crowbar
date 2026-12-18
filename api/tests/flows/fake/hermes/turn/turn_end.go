@@ -7,12 +7,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
 func (t *Turn) subagent(
 	ctx context.Context,
-	action *script.Subagent,
+	action *sequence.Subagent,
 ) error {
 	id := cmp.Or(action.ID, t.mint("subagent"))
 	start := map[string]any{"subagent_id": id, "goal": action.Title}
@@ -34,7 +36,7 @@ func (t *Turn) subagent(
 
 func (t *Turn) repeat(
 	ctx context.Context,
-	action *script.Repeat,
+	action *sequence.Repeat,
 ) error {
 	for range action.Times {
 		if err := t.execute(ctx, action.Steps); err != nil {
@@ -46,7 +48,7 @@ func (t *Turn) repeat(
 
 func (t *Turn) telemetry(
 	_ context.Context,
-	action *script.Telemetry,
+	action *progress.Telemetry,
 ) error {
 	usage := map[string]any{
 		"input":           action.InputTokens,
@@ -62,7 +64,7 @@ func (t *Turn) telemetry(
 
 func (t *Turn) stop(
 	_ context.Context,
-	action *script.Stop,
+	action *sequence.Stop,
 ) error {
 	text := ""
 	if action.Message != nil {
@@ -74,7 +76,7 @@ func (t *Turn) stop(
 
 func (t *Turn) fail(
 	_ context.Context,
-	action *script.Fail,
+	action *disrupt.Fail,
 ) error {
 	payload := map[string]any{
 		"status":         rpc.StatusError,
@@ -91,14 +93,14 @@ func (t *Turn) fail(
 
 func (t *Turn) exit(
 	_ context.Context,
-	action *script.Exit,
+	action *disrupt.Exit,
 ) error {
 	return t.leave(action.ExitCode())
 }
 
 func (t *Turn) slowExit(
 	ctx context.Context,
-	action *script.Sleep,
+	action *disrupt.Sleep,
 ) error {
 	if err := t.pause(ctx, action.MS); err != nil {
 		return err

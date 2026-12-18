@@ -4,7 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 const (
@@ -15,10 +18,10 @@ const (
 
 func (t *turn) text(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.Text](step)
+	action := actionOf[utter.Text](step)
 	messageID := action.MessageID
 	if messageID == "" {
 		messageID = fmt.Sprintf("%s-msg-%d", t.id, t.next())
@@ -45,44 +48,44 @@ func (t *turn) text(
 
 func (t *turn) echo(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.Echo](step)
-	spoken := script.Text{
+	action := actionOf[utter.Echo](step)
+	spoken := utter.Text{
 		Text:     action.Prefix + t.prompt,
 		Chunk:    action.Chunk,
 		EveryMS:  action.EveryMS,
 		Stream:   action.Stream,
 		Complete: action.Complete,
 	}
-	return t.text(ctx, script.Step{Kind: script.KindText, Action: &spoken}, scope)
+	return t.text(ctx, sequence.Step{Kind: stepkind.KindText, Action: &spoken}, scope)
 }
 
 func (t *turn) reason(
 	_ context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	t.screen().Line(actionOf[script.Text](step).Text)
+	t.screen().Line(actionOf[utter.Text](step).Text)
 	return nil
 }
 
 func (t *turn) diff(
 	_ context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	t.screen().Line(actionOf[script.Diff](step).Text)
+	t.screen().Line(actionOf[utter.Diff](step).Text)
 	return nil
 }
 
 func (t *turn) plan(
 	_ context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	action := actionOf[script.Plan](step)
+	action := actionOf[progress.Plan](step)
 	t.screen().Line(action.Message)
 	for _, item := range action.Steps {
 		t.screen().Line("- " + item.Text)
@@ -92,10 +95,10 @@ func (t *turn) plan(
 
 func (t *turn) paint(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	action := actionOf[script.Screen](step)
+	action := actionOf[utter.Screen](step)
 	t.screen().Line(action.Text)
 	if !action.Wait {
 		return nil

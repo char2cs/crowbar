@@ -10,13 +10,14 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 )
 
 func PlayAsk(
 	ctx context.Context,
 	t *turn.Turn,
-	ask *script.Ask,
+	ask *inquiry.Ask,
 ) error {
 	count := max(ask.Parallel, 1)
 	group, ctx := errgroup.WithContext(ctx)
@@ -29,27 +30,27 @@ func PlayAsk(
 }
 
 func approvalTool(
-	ask *script.Ask,
+	ask *inquiry.Ask,
 	index int,
 	count int,
-) *script.Tool {
+) *toolcall.Tool {
 	message := ask.Message
 	if count > 1 {
 		message = fmt.Sprintf("%s (%d)", message, index+1)
 	}
-	return &script.Tool{
+	return &toolcall.Tool{
 		Name:    ask.ToolName,
 		Target:  ask.ToolTarget,
 		Input:   ask.ToolInput,
-		ToolMCP: script.ToolMCP{MCPServer: ask.MCPServer},
-		Ask:     &script.Ask{Message: message, Suggestions: ask.Suggestions},
+		ToolMCP: toolcall.ToolMCP{MCPServer: ask.MCPServer},
+		Ask:     &inquiry.Ask{Message: message, Suggestions: ask.Suggestions},
 	}
 }
 
 func PlayElicit(
 	ctx context.Context,
 	t *turn.Turn,
-	elicit *script.Elicit,
+	elicit *inquiry.Elicit,
 ) error {
 	params := t.Scoped(map[string]any{
 		"serverName":      elicit.MCPServer,

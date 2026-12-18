@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 const (
@@ -16,16 +19,16 @@ const (
 
 func (t *turn) sleep(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	t.pause(ctx, orDefault(actionOf[script.Sleep](step).MS, defaultSleepMS))
+	t.pause(ctx, orDefault(actionOf[disrupt.Sleep](step).MS, defaultSleepMS))
 	return nil
 }
 
 func (t *turn) hang(
 	ctx context.Context,
-	_ script.Step,
+	_ sequence.Step,
 	_ Scope,
 ) error {
 	return t.hold(ctx)
@@ -41,10 +44,10 @@ func (t *turn) hold(
 
 func (t *turn) repeat(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.Repeat](step)
+	action := actionOf[sequence.Repeat](step)
 	for range orDefault(action.Times, 1) {
 		if err := t.play(ctx, action.Steps, scope); err != nil {
 			return err
@@ -55,16 +58,16 @@ func (t *turn) repeat(
 
 func (t *turn) slowExit(
 	_ context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	t.session.exitDelayMS = orDefault(actionOf[script.Sleep](step).MS, defaultSlowExitMS)
+	t.session.exitDelayMS = orDefault(actionOf[disrupt.Sleep](step).MS, defaultSlowExitMS)
 	return nil
 }
 
 func (t *turn) loseSession(
 	_ context.Context,
-	_ script.Step,
+	_ sequence.Step,
 	_ Scope,
 ) error {
 	return t.session.config.Home.Refuse(t.session.config.ID)
@@ -72,20 +75,20 @@ func (t *turn) loseSession(
 
 func (t *turn) exit(
 	_ context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	code := actionOf[script.Exit](step).ExitCode()
+	code := actionOf[disrupt.Exit](step).ExitCode()
 	t.screen().Line(fmt.Sprintf("[exiting with %d]", code))
 	return ExitError{Code: code}
 }
 
 func (t *turn) stopStep(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.Stop](step)
+	action := actionOf[sequence.Stop](step)
 	reply := t.lastText
 	if action.Message != nil {
 		reply = *action.Message
@@ -121,10 +124,10 @@ func (t *turn) settle(
 
 func (t *turn) fail(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	action := actionOf[script.Fail](step)
+	action := actionOf[disrupt.Fail](step)
 	failure := action.Kind
 	if failure == "" {
 		failure = action.Reason
@@ -137,20 +140,20 @@ func (t *turn) fail(
 
 func (t *turn) garbage(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	action := actionOf[script.Garbage](step)
+	action := actionOf[disrupt.Garbage](step)
 	t.session.config.Emitter.EmitRoute(ctx, action.Event, []byte(action.Raw))
 	return nil
 }
 
 func (t *turn) post(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	action := actionOf[script.Post](step)
+	action := actionOf[utter.Post](step)
 	frame := Payload{keySessionID: t.wire().SessionID}
 	if action.Turn {
 		frame[keyPromptID] = t.wire().PromptID
@@ -173,10 +176,10 @@ func (t *turn) post(
 
 func (t *turn) draft(
 	_ context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	t.session.drafted = actionOf[script.Draft](step)
+	t.session.drafted = actionOf[utter.Draft](step)
 	if composer := t.session.config.Script.Composer; composer != nil {
 		paintComposer(t.screen(), composer.Ghost, t.session.drafted)
 	}
@@ -185,7 +188,7 @@ func (t *turn) draft(
 
 func (t *turn) join(
 	_ context.Context,
-	_ script.Step,
+	_ sequence.Step,
 	_ Scope,
 ) error {
 	t.session.joining = true
@@ -194,7 +197,7 @@ func (t *turn) join(
 
 func (t *turn) ignore(
 	_ context.Context,
-	_ script.Step,
+	_ sequence.Step,
 	_ Scope,
 ) error {
 	t.ended = true
@@ -203,20 +206,20 @@ func (t *turn) ignore(
 
 func (t *turn) quitStop(
 	_ context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	reply := actionOf[script.QuitStop](step).Message
+	reply := actionOf[inquiry.QuitStop](step).Message
 	t.session.quitReply = &reply
 	return nil
 }
 
 func (t *turn) release(
 	_ context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	for _, id := range actionOf[script.Release](step).Shells {
+	for _, id := range actionOf[disrupt.Release](step).Shells {
 		t.session.background.Finish(id)
 	}
 	return nil

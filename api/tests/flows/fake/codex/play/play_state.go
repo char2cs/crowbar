@@ -6,13 +6,15 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 func PlayPlan(
 	_ context.Context,
 	t *turn.Turn,
-	plan *script.Plan,
+	plan *progress.Plan,
 ) error {
 	steps := make([]any, 0, len(plan.Steps))
 	for _, item := range plan.Steps {
@@ -36,7 +38,7 @@ func planStatus(
 func PlayDiff(
 	_ context.Context,
 	t *turn.Turn,
-	diff *script.Diff,
+	diff *utter.Diff,
 ) error {
 	return t.Send(wire.NotifyDiff, map[string]any{"diff": diff.Text})
 }
@@ -44,7 +46,7 @@ func PlayDiff(
 func PlayTelemetry(
 	_ context.Context,
 	t *turn.Turn,
-	telemetry *script.Telemetry,
+	telemetry *progress.Telemetry,
 ) error {
 	hasTokens := telemetry.InputTokens > 0 || telemetry.OutputTokens > 0
 	if hasTokens || len(telemetry.Context) > 0 {
@@ -59,7 +61,7 @@ func PlayTelemetry(
 }
 
 func tokenUsage(
-	telemetry *script.Telemetry,
+	telemetry *progress.Telemetry,
 ) map[string]any {
 	return map[string]any{
 		"total": map[string]any{
@@ -99,7 +101,7 @@ func rateWindow(
 func PlayCompact(
 	ctx context.Context,
 	t *turn.Turn,
-	compact *script.Compact,
+	compact *disrupt.Compact,
 ) error {
 	item := map[string]any{"type": wire.ItemCompaction, "id": t.NewID()}
 	if err := t.ItemStarted(item); err != nil {

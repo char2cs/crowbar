@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
@@ -85,7 +86,7 @@ func (l Live) assemble(
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if job.Case.Variant == scenario.VariantProviderHang {
-		placement.Provider = providerScript(l.config.Fixtures, string(script.KindHang))
+		placement.Provider = providerScript(l.config.Fixtures, string(stepkind.KindHang))
 	}
 	if placement.Provider != "" {
 		isolated, isolateErr := sandbox.IsolateProvider(workdir, placement.Provider)

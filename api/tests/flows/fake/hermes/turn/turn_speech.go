@@ -5,21 +5,22 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 func (t *Turn) text(
 	ctx context.Context,
-	action *script.Text,
+	action *utter.Text,
 ) error {
 	return t.speak(ctx, *action)
 }
 
 func (t *Turn) echo(
 	ctx context.Context,
-	action *script.Echo,
+	action *utter.Echo,
 ) error {
-	return t.speak(ctx, script.Text{
+	return t.speak(ctx, utter.Text{
 		Text:     action.Prefix + t.Prompt,
 		Chunk:    action.Chunk,
 		EveryMS:  action.EveryMS,
@@ -30,7 +31,7 @@ func (t *Turn) echo(
 
 func (t *Turn) reason(
 	ctx context.Context,
-	action *script.Text,
+	action *utter.Text,
 ) error {
 	if err := t.openStep(); err != nil {
 		return err
@@ -40,7 +41,7 @@ func (t *Turn) reason(
 
 func (t *Turn) speak(
 	ctx context.Context,
-	text script.Text,
+	text utter.Text,
 ) error {
 	if err := t.openStep(); err != nil {
 		return err
@@ -56,7 +57,7 @@ func (t *Turn) speak(
 
 func (t *Turn) deliver(
 	ctx context.Context,
-	text script.Text,
+	text utter.Text,
 ) error {
 	if text.Streams() {
 		return t.stream(ctx, rpc.EventMessageDelta, text)
@@ -70,7 +71,7 @@ func (t *Turn) deliver(
 func (t *Turn) stream(
 	ctx context.Context,
 	kind string,
-	text script.Text,
+	text utter.Text,
 ) error {
 	for index, piece := range chunks(text.Text, text.Chunk) {
 		if err := t.pauseBetween(ctx, index, text.EveryMS); err != nil {
@@ -112,7 +113,7 @@ func chunks(
 
 func (t *Turn) sleep(
 	ctx context.Context,
-	action *script.Sleep,
+	action *disrupt.Sleep,
 ) error {
 	return t.pause(ctx, action.MS)
 }
@@ -124,14 +125,14 @@ func (t *Turn) hang(ctx context.Context) error {
 
 func (t *Turn) garbage(
 	_ context.Context,
-	action *script.Garbage,
+	action *disrupt.Garbage,
 ) error {
 	return t.emit(action.Event, action.Raw)
 }
 
 func (t *Turn) post(
 	_ context.Context,
-	action *script.Post,
+	action *utter.Post,
 ) error {
 	return t.emit(action.Event, action.Body)
 }

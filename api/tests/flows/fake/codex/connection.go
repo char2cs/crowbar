@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
 type connection struct {
@@ -71,7 +71,7 @@ func (c *connection) step(
 func (c *connection) launch(
 	ctx context.Context,
 	t *turn.Turn,
-	steps []script.Step,
+	steps []sequence.Step,
 ) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	c.turns.Add(t.ID, cancel)

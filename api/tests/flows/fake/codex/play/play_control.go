@@ -8,13 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
 func PlaySleep(
 	ctx context.Context,
 	t *turn.Turn,
-	sleep *script.Sleep,
+	sleep *disrupt.Sleep,
 ) error {
 	return t.Pause(ctx, sleep.MS)
 }
@@ -30,7 +31,7 @@ func PlayHang(
 func PlayRepeat(
 	ctx context.Context,
 	t *turn.Turn,
-	repeat *script.Repeat,
+	repeat *sequence.Repeat,
 ) error {
 	for range max(repeat.Times, 1) {
 		if err := t.Env.Play(ctx, t, repeat.Steps); err != nil {
@@ -43,7 +44,7 @@ func PlayRepeat(
 func PlayGarbage(
 	_ context.Context,
 	t *turn.Turn,
-	garbage *script.Garbage,
+	garbage *disrupt.Garbage,
 ) error {
 	if garbage.Raw != "" {
 		return t.Env.Wire.Raw(garbage.Raw)
@@ -61,7 +62,7 @@ func PlayLoseSession(
 func PlaySlowExit(
 	_ context.Context,
 	t *turn.Turn,
-	sleep *script.Sleep,
+	sleep *disrupt.Sleep,
 ) error {
 	t.Env.ExitDelayMS.Store(int64(sleep.MS))
 	return nil
@@ -70,7 +71,7 @@ func PlaySlowExit(
 func PlayStop(
 	_ context.Context,
 	_ *turn.Turn,
-	stop *script.Stop,
+	stop *sequence.Stop,
 ) error {
 	return &turn.TurnEnd{Status: stoppedStatus(stop.Status), Message: stop.Message}
 }
@@ -88,7 +89,7 @@ func stoppedStatus(
 func PlayFail(
 	_ context.Context,
 	_ *turn.Turn,
-	fail *script.Fail,
+	fail *disrupt.Fail,
 ) error {
 	reason := fail.Reason
 	if reason == "" {
@@ -100,7 +101,7 @@ func PlayFail(
 func PlayExit(
 	_ context.Context,
 	_ *turn.Turn,
-	exit *script.Exit,
+	exit *disrupt.Exit,
 ) error {
 	return &port.ExitError{Code: exit.ExitCode()}
 }

@@ -18,6 +18,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/peer"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/session"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 )
@@ -953,7 +956,7 @@ func TestSpeechStepsBecomeWireEvents(t *testing.T) {
 }
 
 func TestAStepWithTheWrongActionFailsTheTurnAndFreesTheSession(t *testing.T) {
-	mismatched := script.Script{Steps: []script.Step{{Kind: script.KindText, Action: &script.Sleep{}}}}
+	mismatched := script.Script{Steps: []sequence.Step{{Kind: stepkind.KindText, Action: &disrupt.Sleep{}}}}
 	r := newRigFor(t, mismatched)
 	session := r.client.create()
 	require.Nil(t, errorOf(r.client.submit(session, "go")))

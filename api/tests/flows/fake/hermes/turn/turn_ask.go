@@ -6,19 +6,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
 )
 
 func (t *Turn) askStep(
 	ctx context.Context,
-	action *script.Ask,
+	action *inquiry.Ask,
 ) error {
 	return t.ask(ctx, *action)
 }
 
 func (t *Turn) ask(
 	ctx context.Context,
-	prompt script.Ask,
+	prompt inquiry.Ask,
 ) (
 	first error,
 ) {
@@ -37,7 +37,7 @@ func (t *Turn) ask(
 
 func (t *Turn) askOnce(
 	ctx context.Context,
-	prompt script.Ask,
+	prompt inquiry.Ask,
 ) error {
 	if len(prompt.Questions) > 0 {
 		return t.Conn.Request(ctx, rpc.MethodClarify, func(id string) any {
@@ -57,7 +57,7 @@ func (t *Turn) askOnce(
 
 func (t *Turn) elicit(
 	ctx context.Context,
-	action *script.Elicit,
+	action *inquiry.Elicit,
 ) error {
 	return t.Conn.Request(ctx, cmp.Or(action.Mode, rpc.MethodSecret), func(id string) any {
 		return map[string]any{"request_id": id, "prompt": action.Message}

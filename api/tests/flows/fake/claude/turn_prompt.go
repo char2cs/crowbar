@@ -6,7 +6,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
 const (
@@ -19,10 +20,10 @@ const (
 
 func (t *turn) ask(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.Ask](step)
+	action := actionOf[inquiry.Ask](step)
 	if action.Parallel <= 0 {
 		t.permission(ctx, askCall(action, scope, ""), action)
 		return nil
@@ -41,7 +42,7 @@ func (t *turn) ask(
 func (t *turn) permission(
 	ctx context.Context,
 	call ToolCall,
-	ask script.Ask,
+	ask inquiry.Ask,
 ) Answer {
 	t.screen().Line(fmt.Sprintf("? %s (answer in Crowbar)", orText(ask.Message, call.Name)))
 	answer := t.emit(ctx, eventPermissionRequest, call.Name, t.wire().Permission(call, ask.Suggestions))
@@ -51,10 +52,10 @@ func (t *turn) permission(
 
 func (t *turn) elicit(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	action := actionOf[script.Elicit](step)
+	action := actionOf[inquiry.Elicit](step)
 	t.screen().Line(fmt.Sprintf("? %s (form in Crowbar)", action.Message))
 	mode := orText(action.Mode, elicitModeForm)
 	t.emit(ctx, eventElicitation, "", t.wire().Elicitation(action.Message, action.MCPServer, mode, action.Schema))
@@ -62,7 +63,7 @@ func (t *turn) elicit(
 }
 
 func askCall(
-	ask script.Ask,
+	ask inquiry.Ask,
 	scope Scope,
 	label string,
 ) (

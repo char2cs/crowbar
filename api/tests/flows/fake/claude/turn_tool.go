@@ -6,7 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 )
 
 const (
@@ -19,10 +20,10 @@ const (
 
 func (t *turn) tool(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.Tool](step)
+	action := actionOf[toolcall.Tool](step)
 	call := toolCallOf(action, scope)
 	t.screen().Line(fmt.Sprintf("* %s %s", action.Name, action.Target))
 	if t.emit(ctx, eventPreToolUse, call.Name, t.wire().PreTool(call)).DeniesTool() {
@@ -40,7 +41,7 @@ func (t *turn) tool(
 }
 
 func toolCallOf(
-	action script.Tool,
+	action toolcall.Tool,
 	scope Scope,
 ) ToolCall {
 	return ToolCall{
@@ -54,10 +55,10 @@ func toolCallOf(
 
 func (t *turn) retry(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.Retry](step)
+	action := actionOf[sequence.Retry](step)
 	call := toolCallOf(action.Tool, scope)
 	t.screen().Line(fmt.Sprintf("* %s %s", action.Name, action.Target))
 	released := make(chan Answer, retryDeliveries)
@@ -79,7 +80,7 @@ func (t *turn) retry(
 func (t *turn) finishTool(
 	ctx context.Context,
 	call ToolCall,
-	action script.Tool,
+	action toolcall.Tool,
 ) {
 	t.screen().Print(action.OutputStream)
 	duration := orDefault(action.MS, defaultToolMS)
@@ -97,7 +98,7 @@ func (t *turn) finishTool(
 }
 
 func (t *turn) track(
-	action script.Tool,
+	action toolcall.Tool,
 ) {
 	background := t.session.background
 	if action.StopsShell != "" {
@@ -116,7 +117,7 @@ func (t *turn) track(
 }
 
 func (t *turn) writeEdit(
-	action script.Tool,
+	action toolcall.Tool,
 ) error {
 	creates := action.Kind == kindEdit && action.Target != "" && action.EditAfter != "" && action.EditBefore == ""
 	if !creates {

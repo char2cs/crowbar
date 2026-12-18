@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 const (
@@ -28,7 +28,7 @@ type Session struct {
 	pending     []string
 	started     bool
 	exitDelayMS int
-	drafted     script.Draft
+	drafted     utter.Draft
 	joining     bool
 	quitReply   *string
 }
@@ -116,7 +116,7 @@ func (s *Session) runTurn(
 	}
 	s.joining = false
 	s.wire.PromptID = uuid.NewString()
-	s.drafted = script.Draft{}
+	s.drafted = utter.Draft{}
 	s.config.Screen.Line("> " + prompt)
 	current := &turn{session: s, id: uuid.NewString(), prompt: prompt}
 	if isCompactCommand(prompt) {

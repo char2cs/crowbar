@@ -7,13 +7,13 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 )
 
 func PlayTool(
 	ctx context.Context,
 	t *turn.Turn,
-	tool *script.Tool,
+	tool *toolcall.Tool,
 ) error {
 	id := cmp.Or(tool.ID, t.NewID())
 	if err := t.ItemStarted(turn.ToolItem(tool, id, wire.StatusInProgress)); err != nil {
@@ -29,7 +29,7 @@ func PlayTool(
 func settle(
 	ctx context.Context,
 	t *turn.Turn,
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	id string,
 ) (
 	status string,
@@ -51,7 +51,7 @@ func settle(
 }
 
 func approvalFor(
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	id string,
 ) turn.Approval {
 	method := wire.AskCommand
@@ -70,7 +70,7 @@ func approvalFor(
 func streamOutput(
 	ctx context.Context,
 	t *turn.Turn,
-	tool *script.Tool,
+	tool *toolcall.Tool,
 	id string,
 ) error {
 	if tool.OutputStream == "" {

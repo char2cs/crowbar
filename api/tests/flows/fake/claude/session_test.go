@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 type recordedSleeper struct {
@@ -378,10 +379,10 @@ func TestSessionPlaysAStepOnlyForItsPrompt(t *testing.T) {
 func TestSessionDraftSurvivesTheTurnItWasLeftIn(t *testing.T) {
 	h := newHarness(t, "composer: {ghost: run}\nsteps:\n  - {do: draft, text: half, caret_home: true, on: leave}\n", nil, "")
 	require.NoError(t, h.session.Prompt(context.Background(), "leave a draft"))
-	require.Equal(t, script.Draft{Text: "half", CaretHome: true}, h.session.drafted)
+	require.Equal(t, utter.Draft{Text: "half", CaretHome: true}, h.session.drafted)
 	require.Contains(t, h.out.String(), "\r\x1b[2K❯\u00a0half\x1b[4D")
 	require.NoError(t, h.session.Prompt(context.Background(), "hello"))
-	require.Equal(t, script.Draft{}, h.session.drafted)
+	require.Equal(t, utter.Draft{}, h.session.drafted)
 }
 
 func TestSessionJoiningHoldsOnlyAfterAJoinStepUntilTheNextPrompt(t *testing.T) {

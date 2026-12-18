@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 )
 
 type turn struct {
@@ -17,7 +18,7 @@ type turn struct {
 }
 
 func actionOf[T any](
-	step script.Step,
+	step sequence.Step,
 ) T {
 	typed, ok := any(step.Action).(*T)
 	if !ok || typed == nil {
@@ -29,7 +30,7 @@ func actionOf[T any](
 
 func (t *turn) play(
 	ctx context.Context,
-	steps []script.Step,
+	steps []sequence.Step,
 	scope Scope,
 ) error {
 	for _, step := range steps {
@@ -48,51 +49,51 @@ func (t *turn) play(
 
 func (t *turn) run(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	if step.Kind == script.KindReceipt || step.Kind == script.KindRefuse {
+	if step.Kind == stepkind.KindReceipt || step.Kind == stepkind.KindRefuse {
 		return nil
 	}
 	handler, known := t.handlers()[step.Kind]
 	if !known {
-		return fmt.Errorf("run step %q: %w", string(step.Kind), script.ErrUnknownKind)
+		return fmt.Errorf("run step %q: %w", string(step.Kind), stepkind.ErrUnknownKind)
 	}
 	return handler(ctx, step, scope)
 }
 
-func (t *turn) handlers() map[script.Kind]stepHandler {
-	return map[script.Kind]stepHandler{
-		script.KindText:        t.text,
-		script.KindEcho:        t.echo,
-		script.KindReason:      t.reason,
-		script.KindSleep:       t.sleep,
-		script.KindHang:        t.hang,
-		script.KindGarbage:     t.garbage,
-		script.KindPost:        t.post,
-		script.KindTool:        t.tool,
-		script.KindAsk:         t.ask,
-		script.KindElicit:      t.elicit,
-		script.KindSubagent:    t.subagent,
-		script.KindPlan:        t.plan,
-		script.KindPlanStep:    t.planStep,
-		script.KindTelemetry:   t.telemetry,
-		script.KindDiff:        t.diff,
-		script.KindCompact:     t.compact,
-		script.KindRepeat:      t.repeat,
-		script.KindSlowExit:    t.slowExit,
-		script.KindLoseSession: t.loseSession,
-		script.KindStop:        t.stopStep,
-		script.KindFail:        t.fail,
-		script.KindScreen:      t.paint,
-		script.KindExit:        t.exit,
-		script.KindMCP:         t.mcp,
-		script.KindDraft:       t.draft,
-		script.KindJoin:        t.join,
-		script.KindIgnore:      t.ignore,
-		script.KindQuitStop:    t.quitStop,
-		script.KindRetry:       t.retry,
-		script.KindRelease:     t.release,
+func (t *turn) handlers() map[stepkind.Kind]stepHandler {
+	return map[stepkind.Kind]stepHandler{
+		stepkind.KindText:        t.text,
+		stepkind.KindEcho:        t.echo,
+		stepkind.KindReason:      t.reason,
+		stepkind.KindSleep:       t.sleep,
+		stepkind.KindHang:        t.hang,
+		stepkind.KindGarbage:     t.garbage,
+		stepkind.KindPost:        t.post,
+		stepkind.KindTool:        t.tool,
+		stepkind.KindAsk:         t.ask,
+		stepkind.KindElicit:      t.elicit,
+		stepkind.KindSubagent:    t.subagent,
+		stepkind.KindPlan:        t.plan,
+		stepkind.KindPlanStep:    t.planStep,
+		stepkind.KindTelemetry:   t.telemetry,
+		stepkind.KindDiff:        t.diff,
+		stepkind.KindCompact:     t.compact,
+		stepkind.KindRepeat:      t.repeat,
+		stepkind.KindSlowExit:    t.slowExit,
+		stepkind.KindLoseSession: t.loseSession,
+		stepkind.KindStop:        t.stopStep,
+		stepkind.KindFail:        t.fail,
+		stepkind.KindScreen:      t.paint,
+		stepkind.KindExit:        t.exit,
+		stepkind.KindMCP:         t.mcp,
+		stepkind.KindDraft:       t.draft,
+		stepkind.KindJoin:        t.join,
+		stepkind.KindIgnore:      t.ignore,
+		stepkind.KindQuitStop:    t.quitStop,
+		stepkind.KindRetry:       t.retry,
+		stepkind.KindRelease:     t.release,
 	}
 }
 

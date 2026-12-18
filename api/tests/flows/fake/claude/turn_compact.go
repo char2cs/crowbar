@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 )
 
 const (
@@ -15,10 +17,10 @@ const (
 
 func (t *turn) compact(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	action := actionOf[script.Compact](step)
+	action := actionOf[disrupt.Compact](step)
 	trigger := action.Trigger
 	if trigger == "" {
 		trigger = triggerManual
@@ -36,5 +38,5 @@ func (t *turn) compact(
 func (t *turn) compactManually(
 	ctx context.Context,
 ) error {
-	return t.compact(ctx, script.Step{Kind: script.KindCompact, Action: &script.Compact{Trigger: triggerManual}}, Scope{})
+	return t.compact(ctx, sequence.Step{Kind: stepkind.KindCompact, Action: &disrupt.Compact{Trigger: triggerManual}}, Scope{})
 }

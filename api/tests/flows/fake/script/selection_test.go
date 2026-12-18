@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
@@ -46,5 +48,33 @@ func envLookup(
 	) {
 		value, set = env[key]
 		return value, set
+	}
+}
+
+func TestScriptSelectsStepsByPrompt(t *testing.T) {
+	parsed, err := script.Parse([]byte(`steps:
+  - {do: receipt, on: rename, prefix: half}
+  - {do: refuse-launch, on: no CLI}
+  - {do: sleep}
+`))
+	require.NoError(t, err)
+	tests := []struct {
+		name        string
+		prompt      string
+		wantReceipt progress.Receipt
+		wantFound   bool
+		wantRefused bool
+	}{
+		{name: "a prompt that is overtaken", prompt: "rename the helper", wantReceipt: progress.Receipt{Prefix: "half"}, wantFound: true},
+		{name: "a launch that is refused", prompt: "a prompt no CLI will see", wantRefused: true},
+		{name: "any other prompt", prompt: "hello"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			receipt, found := parsed.ReceiptFor(tc.prompt)
+			require.Equal(t, tc.wantReceipt, receipt)
+			require.Equal(t, tc.wantFound, found)
+			require.Equal(t, tc.wantRefused, parsed.Refuses(tc.prompt))
+		})
 	}
 }

@@ -6,17 +6,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 )
 
-func CompactionSteps() []script.Step {
-	return []script.Step{{Kind: script.KindCompact, Action: &script.Compact{}}}
+func CompactionSteps() []sequence.Step {
+	return []sequence.Step{{Kind: stepkind.KindCompact, Action: &disrupt.Compact{}}}
 }
 
 func RunTurn(
 	ctx context.Context,
 	t *turn.Turn,
-	steps []script.Step,
+	steps []sequence.Step,
 ) error {
 	if err := t.Begin(); err != nil {
 		return err
@@ -31,7 +33,7 @@ func RunTurn(
 func PlaySteps(
 	ctx context.Context,
 	t *turn.Turn,
-	steps []script.Step,
+	steps []sequence.Step,
 ) error {
 	for _, step := range steps {
 		if ctx.Err() != nil {
@@ -47,7 +49,7 @@ func PlaySteps(
 func playStep(
 	ctx context.Context,
 	t *turn.Turn,
-	step script.Step,
+	step sequence.Step,
 ) error {
 	play, known := HandlerFor(step.Kind)
 	if !known {

@@ -7,13 +7,13 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
 func PlaySubagent(
 	ctx context.Context,
 	t *turn.Turn,
-	sub *script.Subagent,
+	sub *sequence.Subagent,
 ) error {
 	child := t.Child(cmp.Or(sub.ID, t.NewID()), t.NewID())
 	if err := t.ItemStarted(subAgentItem(t.NewID(), child.Thread, sub.Title)); err != nil {
@@ -37,7 +37,7 @@ func PlaySubagent(
 
 func childEnd(
 	nested turn.TurnEnd,
-	sub *script.Subagent,
+	sub *sequence.Subagent,
 ) turn.TurnEnd {
 	if nested.Status != wire.StatusCompleted || sub.Status == "" {
 		return nested

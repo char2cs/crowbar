@@ -10,6 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 	"github.com/stretchr/testify/require"
 )
 
@@ -79,14 +82,14 @@ func TestConnectionSlowExit(t *testing.T) {
 func TestHandlerRefusesAPayloadOfAnotherKind(t *testing.T) {
 	tests := []struct {
 		name string
-		step script.Step
+		step sequence.Step
 	}{
-		{name: "text with an echo payload", step: script.Step{Kind: script.KindText, Action: &script.Echo{}}},
-		{name: "text without a payload", step: script.Step{Kind: script.KindText}},
+		{name: "text with an echo payload", step: sequence.Step{Kind: stepkind.KindText, Action: &utter.Echo{}}},
+		{name: "text without a payload", step: sequence.Step{Kind: stepkind.KindText}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := startPlan(t, script.Script{Steps: []script.Step{tc.step}}, port.NewFileSessions(t.TempDir()))
+			r := startPlan(t, script.Script{Steps: []sequence.Step{tc.step}}, port.NewFileSessions(t.TempDir()))
 			r.begin()
 			r.startTurn("go")
 			require.Error(t, r.waitDone())

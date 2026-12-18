@@ -7,13 +7,13 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/wire"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 func PlayText(
 	ctx context.Context,
 	t *turn.Turn,
-	text *script.Text,
+	text *utter.Text,
 ) error {
 	return turn.Speak(ctx, t, turn.Speech{
 		ID:       text.MessageID,
@@ -29,7 +29,7 @@ func PlayText(
 func PlayEcho(
 	ctx context.Context,
 	t *turn.Turn,
-	echo *script.Echo,
+	echo *utter.Echo,
 ) error {
 	return turn.Speak(ctx, t, turn.Speech{
 		Text:     echo.Prefix + t.Prompt,
@@ -43,7 +43,7 @@ func PlayEcho(
 func PlayReason(
 	ctx context.Context,
 	t *turn.Turn,
-	text *script.Text,
+	text *utter.Text,
 ) error {
 	id := cmp.Or(text.MessageID, t.NewID())
 	if err := t.ItemStarted(reasoningItem(id, nil)); err != nil {
@@ -64,7 +64,7 @@ func streamReasoning(
 	ctx context.Context,
 	t *turn.Turn,
 	id string,
-	text *script.Text,
+	text *utter.Text,
 ) error {
 	part := map[string]any{"itemId": id, "summaryIndex": 0}
 	if err := t.Send(wire.NotifyReasoningPart, part); err != nil {

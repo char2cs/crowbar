@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 const (
@@ -16,10 +19,10 @@ const (
 
 func (t *turn) mcp(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.MCP](step)
+	action := actionOf[toolcall.MCP](step)
 	client := t.session.config.MCP
 	server, tool := splitMCPTool(action.Tool)
 	var err error
@@ -38,7 +41,7 @@ func (t *turn) mcp(
 func (t *turn) reportMCP(
 	ctx context.Context,
 	call ToolCall,
-	action script.MCP,
+	action toolcall.MCP,
 	result json.RawMessage,
 	callErr error,
 ) error {
@@ -51,7 +54,7 @@ func (t *turn) reportMCP(
 		return nil
 	}
 	answer := fmt.Sprintf("`%s` answered:\n\n```json\n%s\n```", action.Tool, truncated(shown, resultPreviewMax))
-	return t.text(ctx, script.Step{Kind: script.KindText, Action: &script.Text{Text: answer}}, call.Scope)
+	return t.text(ctx, sequence.Step{Kind: stepkind.KindText, Action: &utter.Text{Text: answer}}, call.Scope)
 }
 
 func splitMCPTool(

@@ -11,12 +11,13 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/rpc"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/hermes/session"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 )
 
 func (t *Turn) tool(
 	ctx context.Context,
-	call *script.Tool,
+	call *toolcall.Tool,
 ) error {
 	if call.Ask != nil {
 		if err := t.ask(ctx, toolAsk(call)); err != nil {
@@ -43,14 +44,14 @@ func (t *Turn) tool(
 	return t.emit(rpc.EventToolComplete, completion(call, id, name, outcome))
 }
 
-func toolAsk(call *script.Tool) script.Ask {
+func toolAsk(call *toolcall.Tool) inquiry.Ask {
 	prompt := *call.Ask
 	prompt.ToolName = cmp.Or(prompt.ToolName, call.Name)
 	prompt.ToolTarget = cmp.Or(prompt.ToolTarget, call.Target)
 	return prompt
 }
 
-func (t *Turn) toolName(call *script.Tool) string {
+func (t *Turn) toolName(call *toolcall.Tool) string {
 	if call.MCPServer == "" {
 		return call.Name
 	}
@@ -61,7 +62,7 @@ func (t *Turn) toolName(call *script.Tool) string {
 
 func (t *Turn) outcome(
 	ctx context.Context,
-	call *script.Tool,
+	call *toolcall.Tool,
 ) (
 	text string,
 	err error,
@@ -73,7 +74,7 @@ func (t *Turn) outcome(
 }
 
 func completion(
-	call *script.Tool,
+	call *toolcall.Tool,
 	id string,
 	name string,
 	outcome string,
@@ -98,7 +99,7 @@ func completion(
 	return payload
 }
 
-func shellResult(call *script.Tool) string {
+func shellResult(call *toolcall.Tool) string {
 	if call.StopsShell != "" {
 		return fmt.Sprintf(rpc.BackgroundKilled, call.StopsShell)
 	}
@@ -114,7 +115,7 @@ func shellResult(call *script.Tool) string {
 
 func (t *Turn) mcp(
 	ctx context.Context,
-	call *script.MCP,
+	call *toolcall.MCP,
 ) error {
 	server := t.Session.FirstServer()
 	if server == "" {
@@ -124,10 +125,10 @@ func (t *Turn) mcp(
 		_, err := t.relayText(ctx, server, call.Tool, call.Args)
 		return err
 	}
-	return t.tool(ctx, &script.Tool{
+	return t.tool(ctx, &toolcall.Tool{
 		Name:    call.Tool,
 		Input:   call.Args,
-		ToolMCP: script.ToolMCP{MCPServer: server, MCPTool: call.Tool},
+		ToolMCP: toolcall.ToolMCP{MCPServer: server, MCPTool: call.Tool},
 	})
 }
 

@@ -3,7 +3,8 @@ package main
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
 )
 
 const (
@@ -18,10 +19,10 @@ const (
 
 func (t *turn) subagent(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	_ Scope,
 ) error {
-	action := actionOf[script.Subagent](step)
+	action := actionOf[sequence.Subagent](step)
 	inner := Scope{AgentID: orIdentity(action.ID, agentIDPrefix), AgentType: orText(action.Type, defaultAgentType)}
 	t.emit(ctx, eventSubagentStart, "", t.wire().SubagentStart(inner))
 	if err := t.play(ctx, action.Steps, inner); err != nil {
@@ -37,10 +38,10 @@ func (t *turn) subagent(
 
 func (t *turn) planStep(
 	ctx context.Context,
-	step script.Step,
+	step sequence.Step,
 	scope Scope,
 ) error {
-	action := actionOf[script.PlanStep](step)
+	action := actionOf[progress.PlanStep](step)
 	switch action.Status {
 	case "", statusPending:
 		t.emit(ctx, eventTaskCreated, "", t.wire().Task(eventTaskCreated, scope, action.ID, action.Text, action.Detail))
@@ -54,7 +55,7 @@ func (t *turn) planStep(
 
 func (t *turn) updateTask(
 	ctx context.Context,
-	action script.PlanStep,
+	action progress.PlanStep,
 	scope Scope,
 ) {
 	status := map[string]string{statusActive: "in_progress", statusRemoved: "deleted"}[action.Status]

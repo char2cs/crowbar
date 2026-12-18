@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
 const (
@@ -54,7 +54,7 @@ func converse(
 	startSession(ctx, launch)
 	if launch.Typing != nil {
 		screen.Paint(enableBracketed)
-		paintComposer(screen, launch.Typing.Ghost, script.Draft{})
+		paintComposer(screen, launch.Typing.Ghost, utter.Draft{})
 		screen.Mute()
 	}
 	err := serve(ctx, launch, screen)
