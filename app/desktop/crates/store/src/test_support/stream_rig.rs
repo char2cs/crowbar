@@ -4,10 +4,10 @@ use std::sync::{Arc, Mutex};
 use daemonapi::{Connection, Dial, Opening};
 use tokio::sync::{Notify, mpsc};
 
-use crate::live::HostSpec;
-use crate::live::StreamControl;
-use crate::live::fleet::host_stream::HostStream;
-use crate::live::{Hub, State};
+use crate::model::live::HostSpec;
+use crate::model::live::StreamControl;
+use crate::model::live::fleet::host_stream::HostStream;
+use crate::model::live::{Hub, State};
 use crate::test_support::{FakeDaemon, local};
 
 const FRAME_BUFFER: usize = 64;

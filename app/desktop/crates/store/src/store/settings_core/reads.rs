@@ -3,12 +3,12 @@ use std::sync::Arc;
 use daemonapi::Call;
 use settings::{Change, DEVICE_RECORDS, Key, Value};
 
-use crate::live::Outcome;
+use crate::model::live::Outcome;
 use crate::store::settings_core::agents::{PERMISSION, PERMISSION_PATH};
 use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, DESCRIPTORS, SettingsCore, locked};
-use crate::{live::fleet::catalog as providers, store::settings_core::agents::descriptors};
+use crate::{model::live::fleet::catalog as providers, store::settings_core::agents::descriptors};
 
 const LISTS: usize = 3;
 
@@ -120,7 +120,7 @@ mod tests {
     use settings::Records;
 
     use super::*;
-    use crate::live::LinkState;
+    use crate::model::live::LinkState;
     use crate::test_support::{AGENTS, LEVEL_TRUSTED, SettingsRig};
 
     #[tokio::test]

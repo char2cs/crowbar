@@ -2,7 +2,9 @@ use settings::{ExtensionSection, RecordCommand};
 
 use super::source::Source;
 use crate::extensions::Command;
-use crate::extensions::settings_lists::{APPROVE, ENABLED, RESTART, REVOKE, UNINSTALL};
+use crate::extensions::declaration::settings_lists::{
+    APPROVE, ENABLED, RESTART, REVOKE, UNINSTALL,
+};
 
 pub(super) fn extension_command(
     source: &Source<'_>,

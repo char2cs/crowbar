@@ -1,27 +1,27 @@
-mod chat_reads;
+mod chat;
 mod dialogs;
-mod draft_reads;
-mod folder_browse;
-mod footer_follow;
-mod local_link;
-pub(crate) mod pairing;
-mod ports;
-mod projects;
+pub(crate) mod pair;
 mod serving;
 pub(crate) mod settings_core;
-mod space_themes;
+pub(crate) mod spaces;
 
-pub use folder_browse::{BrowseEntry, FolderBrowse, FolderChoice, FolderListing, ROOT_PATH};
-pub use local_link::LocalLink;
-pub use pairing::device_offer::DeviceOffer;
-pub use pairing::offer::Offer;
-pub use pairing::offer_state::OfferState;
-pub use pairing::pairing_session::{PairingPending, PairingSession, PairingStage, PairingState};
-pub use ports::Ports;
-pub use projects::landing::Landing;
-pub use projects::projects_load::ProjectsLoad;
+pub use pair::local_link::LocalLink;
+pub use pair::pairing::device_offer::DeviceOffer;
+pub use pair::pairing::offer::Offer;
+pub use pair::pairing::offer_state::OfferState;
+pub use pair::pairing::pairing_session::{
+    PairingPending, PairingSession, PairingStage, PairingState,
+};
+pub use pair::ports::Ports;
 pub use settings_core::{SettingsAdapter, SystemFonts};
-pub use space_themes::{StoredTheme, remember_space, save_space_theme, space_theme, stored_theme};
+pub use spaces::folder_browse::{
+    BrowseEntry, FolderBrowse, FolderChoice, FolderListing, ROOT_PATH,
+};
+pub use spaces::projects::landing::Landing;
+pub use spaces::projects::projects_load::ProjectsLoad;
+pub use spaces::space_themes::{
+    StoredTheme, remember_space, save_space_theme, space_theme, stored_theme,
+};
 
 use std::sync::Arc;
 
@@ -29,17 +29,17 @@ use protocol::DaemonTransport;
 use sidebar::Command;
 use tokio::runtime::Handle;
 
-use crate::live::DiskFiles;
-use crate::live::Fleet;
-use crate::live::HostDesk;
-use crate::live::HostSpec;
-use crate::live::Hub;
-use crate::live::SettingsSlot;
-use crate::live::State;
-use crate::live::panel_loader;
-use crate::live::{Dialled, SlotWiring, relay_for, slot_for};
-use crate::sidebar_model::sidebar_commands::SidebarCommands;
-use crate::sidebar_model::sidebar_view::SidebarView;
+use crate::model::live::DiskFiles;
+use crate::model::live::Fleet;
+use crate::model::live::HostDesk;
+use crate::model::live::HostSpec;
+use crate::model::live::Hub;
+use crate::model::live::SettingsSlot;
+use crate::model::live::State;
+use crate::model::live::panel_loader;
+use crate::model::live::{Dialled, SlotWiring, relay_for, slot_for};
+use crate::model::sidebar::sidebar_commands::SidebarCommands;
+use crate::model::sidebar::sidebar_view::SidebarView;
 
 pub struct Store {
     pub(crate) hub: Arc<Hub>,
@@ -123,7 +123,7 @@ impl Store {
     }
 
     pub fn workspace_root(&self) -> Option<std::path::PathBuf> {
-        self.hub.read(crate::live::workspace_root::of)
+        self.hub.read(crate::model::live::workspace_root::of)
     }
 
     pub fn commands(&self) -> SidebarCommands {
@@ -141,7 +141,7 @@ impl Store {
         self.hub
             .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
         self.fleet
-            .steer(None, crate::live::StreamControl::FollowScopes);
+            .steer(None, crate::model::live::StreamControl::FollowScopes);
         panel_loader::followed_ask::ask(&self.hub, (&self.commands.handle, &self.commands.outcome));
     }
 
@@ -154,11 +154,14 @@ impl Store {
         }
         self.hub.edit_view(|state| state.watched_chats = chats);
         self.fleet
-            .steer(None, crate::live::StreamControl::FollowScopes);
+            .steer(None, crate::model::live::StreamControl::FollowScopes);
     }
 }
 
-type Held = (Vec<crate::live::HostSlot>, Vec<Arc<dyn daemonapi::Dial>>);
+type Held = (
+    Vec<crate::model::live::HostSlot>,
+    Vec<Arc<dyn daemonapi::Dial>>,
+);
 
 fn slots_for(
     handle: &Handle,
@@ -197,7 +200,7 @@ mod tests {
     use super::*;
     use daemonapi::{Connection, Opening};
 
-    use crate::live::Outcome;
+    use crate::model::live::Outcome;
     use crate::test_support::{FakeDaemon, frames};
 
     fn refused_when_used(taken: Option<Connection>) -> daemonapi::Result<Connection> {

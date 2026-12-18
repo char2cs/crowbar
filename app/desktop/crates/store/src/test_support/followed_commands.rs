@@ -3,10 +3,10 @@ use std::sync::Arc;
 use tokio::runtime::Handle;
 
 use super::{FakeDaemon, FakeFiles, state};
-use crate::live::Fleet;
-use crate::live::Hub;
-use crate::live::OutcomeSink;
-use crate::sidebar_model::sidebar_commands::SidebarCommands;
+use crate::model::live::Fleet;
+use crate::model::live::Hub;
+use crate::model::live::OutcomeSink;
+use crate::model::sidebar::sidebar_commands::SidebarCommands;
 
 pub(crate) fn followed_commands(
     outcome: OutcomeSink,

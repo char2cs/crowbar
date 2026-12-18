@@ -7,10 +7,10 @@ use self::commands::extension_command;
 use self::source::{Source, section_records};
 use self::spec::spec_of;
 use self::values::held_value;
-use crate::extensions::settings_lists;
+use crate::extensions::declaration::settings_lists;
 use crate::extensions::{Command, HostExtensions};
-use crate::live::{Outcome, State};
-use crate::sidebar_model::reads::active_project;
+use crate::model::live::{Outcome, State};
+use crate::model::sidebar::reads::active_project;
 use crate::store::settings_core::SettingsCore;
 
 mod commands;

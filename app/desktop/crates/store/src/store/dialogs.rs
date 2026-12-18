@@ -1,17 +1,17 @@
 use std::sync::Arc;
 
 use crate::error::{Error, Result};
-use crate::live::ChangeSignal;
-use crate::live::State;
+use crate::model::live::ChangeSignal;
+use crate::model::live::State;
 use crate::store::Store;
-use crate::store::folder_browse::FolderBrowse;
-use crate::store::folder_browse::{FolderChoice, folder_choice};
-use crate::store::pairing::device_offer::DeviceOffer;
-use crate::store::pairing::pairing_session::PairingSession;
+use crate::store::pair::pairing::device_offer::DeviceOffer;
+use crate::store::pair::pairing::pairing_session::PairingSession;
 use crate::store::settings_core::JsonFile;
 use crate::store::settings_core::Parts;
 use crate::store::settings_core::SystemFonts;
 use crate::store::settings_core::{SettingsAdapter, SettingsCore};
+use crate::store::spaces::folder_browse::FolderBrowse;
+use crate::store::spaces::folder_browse::{FolderChoice, folder_choice};
 
 const NO_ENGINE_HOST: &str = "the chosen host is not followed";
 
@@ -88,12 +88,12 @@ mod tests {
     #[tokio::test]
     async fn the_dialogs_open_on_a_data_layer_that_follows_a_local_host() {
         let transport: Arc<dyn protocol::DaemonTransport> = FakeDaemon::shared();
-        let spec = crate::live::HostSpec {
+        let spec = crate::model::live::HostSpec {
             id: "local".into(),
             name: "This computer".into(),
             endpoint: None,
         };
-        let wiring = crate::store::ports::Ports {
+        let wiring = crate::store::pair::ports::Ports {
             desk: desk(),
             signal: quiet(),
             outcome: Arc::new(|_| ()),

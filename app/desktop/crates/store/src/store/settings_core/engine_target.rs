@@ -1,7 +1,7 @@
 mod choosing;
 
-use crate::live::LinkState;
-use crate::live::State;
+use crate::model::live::LinkState;
+use crate::model::live::State;
 use crate::store::settings_core::SettingsCore;
 
 #[derive(Debug, Clone)]
@@ -73,7 +73,7 @@ mod tests {
 
     use settings::Records;
 
-    use crate::live::LinkState;
+    use crate::model::live::LinkState;
     use crate::test_support::{
         AGENTS, FakeDaemon, LEVEL_TRUSTED, SettingsRig, SlowDaemon, box_daemon, ids, level,
     };

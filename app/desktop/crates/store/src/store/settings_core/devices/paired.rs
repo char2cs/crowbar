@@ -3,7 +3,7 @@ use std::sync::Arc;
 use daemonapi::Call;
 use settings::{Change, DEVICE_RECORDS};
 
-use crate::live::Outcome;
+use crate::model::live::Outcome;
 use crate::store::settings_core::devices::device::{Device, still_paired};
 use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::{Loadable, SettingsCore, locked};
