@@ -30,12 +30,12 @@ func ReadMarker(
 	marker Marker,
 	err error,
 ) {
-	data, err := root.ReadFile(InflightFile)
+	data, err := root.ReadFile(File)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Marker{Clean: true}, nil
 	}
 	if err != nil {
-		return Marker{}, fmt.Errorf("read marker: %s: %w", InflightFile, err)
+		return Marker{}, fmt.Errorf("read marker: %s: %w", File, err)
 	}
 	fields := strings.Fields(string(data))
 	if len(fields) == 0 {
@@ -61,7 +61,7 @@ func WriteMarker(
 	for _, id := range slices.Sorted(slices.Values(marker.IDs)) {
 		out.WriteString(string(id) + "\n")
 	}
-	return WriteAtomic(root, InflightFile, out.Bytes())
+	return WriteAtomic(root, File, out.Bytes())
 }
 
 func WriteAtomic(

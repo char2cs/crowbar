@@ -13,7 +13,7 @@ import (
 
 const (
 	ExitsFile          = "exits"
-	SafemodeExitWindow = 30 * time.Minute
+	ExitWindow = 30 * time.Minute
 )
 
 type ExitLog struct {
@@ -41,7 +41,7 @@ func (l ExitLog) Recent(
 	}
 	for _, line := range strings.Split(string(data), "\n") {
 		exit, ok := parseSafemodeExit(line)
-		if ok && now.Sub(exit.At) < SafemodeExitWindow {
+		if ok && now.Sub(exit.At) < ExitWindow {
 			exits = append(exits, exit)
 		}
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-const InflightFile = "inflight"
+const File = "inflight"
 
 type Inflight struct {
 	root   *os.Root

@@ -208,7 +208,7 @@ func TestBootIgnoresExitsOlderThanThirtyMinutes(t *testing.T) {
 		f.crashWhileRunning(t, wacogoTrace, git)
 		f.bootOnce(t)
 	}
-	f.clock.advance(safemode.SafemodeExitWindow)
+	f.clock.advance(safemode.ExitWindow)
 	f.crashWhileRunning(t, wacogoTrace, git)
 
 	require.Empty(t, f.bootOnce(t))

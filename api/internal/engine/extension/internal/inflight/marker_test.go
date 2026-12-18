@@ -70,7 +70,7 @@ func TestReadInflightMarkerMissingFileIsClean(t *testing.T) {
 
 func TestReadInflightMarkerEmptyFileIsAbnormal(t *testing.T) {
 	root := openRoot(t)
-	require.NoError(t, root.WriteFile(inflight.InflightFile, nil, 0o600))
+	require.NoError(t, root.WriteFile(inflight.File, nil, 0o600))
 	got, err := inflight.ReadMarker(root)
 	require.NoError(t, err)
 	require.False(t, got.Clean)

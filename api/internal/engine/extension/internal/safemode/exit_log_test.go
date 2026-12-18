@@ -40,7 +40,7 @@ func TestSafemodeExitLogRecentDropsStaleExitsWithoutAppend(t *testing.T) {
 	log := safemode.NewExitLog(openRoot(t))
 	require.NoError(t, log.Append(safemode.Exit{At: start, Blamed: []domain.ExtensionID{git}}))
 
-	got, err := log.Recent(start.Add(safemode.SafemodeExitWindow))
+	got, err := log.Recent(start.Add(safemode.ExitWindow))
 
 	require.NoError(t, err)
 	require.Empty(t, got)

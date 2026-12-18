@@ -32,13 +32,13 @@ func TestInflightRewritesOnlyOnZeroOneTransitions(t *testing.T) {
 	require.NoError(t, flight.Enter(git))
 	require.Equal(t, []domain.ExtensionID{git}, readMarker(t, root).IDs)
 
-	require.NoError(t, root.Remove(inflight.InflightFile))
+	require.NoError(t, root.Remove(inflight.File))
 	require.NoError(t, flight.Enter(git))
-	_, err := root.Stat(inflight.InflightFile)
+	_, err := root.Stat(inflight.File)
 	require.ErrorIs(t, err, os.ErrNotExist)
 
 	require.NoError(t, flight.Leave(git))
-	_, err = root.Stat(inflight.InflightFile)
+	_, err = root.Stat(inflight.File)
 	require.ErrorIs(t, err, os.ErrNotExist)
 
 	require.NoError(t, flight.Leave(git))
@@ -62,7 +62,7 @@ func TestInflightLeaveWithoutEnterWritesNothing(t *testing.T) {
 
 	require.NoError(t, inflight.New(root).Leave(git))
 
-	_, err := root.Stat(inflight.InflightFile)
+	_, err := root.Stat(inflight.File)
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
