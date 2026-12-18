@@ -1,8 +1,8 @@
-import type { ContextMenuItem } from '@/lib/context-menu-item'
+import type { ContextMenuItem } from '@/lib/ui/context-menu-item'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { copyItem, defaultBrowserItem } from '@/components/ui/link-menu'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
-import { refuseRemoteLoopback } from '@/lib/workspace-link'
+import { refuseRemoteLoopback } from '@/lib/workspace/workspace-link'
 import type { TerminalView } from './terminal-view'
 
 function openInCrowbarBrowser(url: string, view: TerminalView): void {

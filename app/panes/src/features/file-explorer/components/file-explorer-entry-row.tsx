@@ -3,7 +3,7 @@ import { useFileClipboardStore } from '@/features/file-explorer/stores/file-expl
 import type { FileEntry } from '@/features/file-system/types/file-entry'
 import { WithTooltip } from '@/components/ui/with-tooltip'
 import { SIDEBAR_FILE_ROW_ICON_SIZE, SidebarFileRow } from '@/components/sidebar/sidebar-file-row'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import type { FileTreeRowState } from '../lib/file-tree-row-state'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { DirectoryChevron } from './directory-chevron'

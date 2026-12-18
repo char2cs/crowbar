@@ -2,7 +2,7 @@ import type React from 'react'
 import Keybinding from '@/components/ui/keybinding'
 import type { TooltipSide } from '@/components/ui/tooltip-side'
 import { WithTooltip } from '@/components/ui/with-tooltip'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 export const tooltipContentPrimary =
   'w-fit text-balance rounded-md bg-primary px-3 py-1.5 text-primary-foreground text-xs'

@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react'
-import { PaneClient } from '@/sdk/pane-client'
-import type { PaneChannel } from '@/sdk/pane-channel'
+import { PaneClient } from '@/sdk/pane/pane-client'
+import type { PaneChannel } from '@/sdk/pane/pane-channel'
 
 export const TYPE = {
   extensionId: 'draw',

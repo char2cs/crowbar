@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
-import { selectAgentChat, useSelect } from '@/core/entities/select'
-import type { SelectState } from '@/core/entities/select-state'
+import { selectAgentChat, useSelect } from '@/core/entities/selection/select'
+import type { SelectState } from '@/core/entities/selection/select-state'
 import type { RecentsChat } from './recents-chat'
 
 function recentsChatOf(s: SelectState, workspaceId: string, chatId: string): RecentsChat | null {

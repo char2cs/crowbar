@@ -1,5 +1,5 @@
-import { ApiError } from '@/lib/errors/api-error'
-import type { ProblemCode } from '@/lib/errors/problem-code'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 
 const HTTP_UNAUTHORIZED = 401
 const HTTP_BAD_GATEWAY = 502

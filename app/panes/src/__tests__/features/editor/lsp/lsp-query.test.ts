@@ -11,7 +11,7 @@ vi.mock('@/features/editor/lsp/lsp-client', () => ({
 
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { query } from '@/features/editor/lsp/lsp-query'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import {
   expectMigratingShown,
   expectReported,

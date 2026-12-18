@@ -4,7 +4,7 @@ import { matchesPromptStashShortcut } from '@/features/agent/composer/lib/prompt
 import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
-import { isImeKey } from '@/lib/is-ime-key'
+import { isImeKey } from '@/lib/keyboard/is-ime-key'
 
 interface ComposerKeyTargets {
   slash: {

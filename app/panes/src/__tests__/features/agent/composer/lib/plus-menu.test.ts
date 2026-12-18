@@ -5,7 +5,7 @@ import {
   PASTE_SHORTCUT_LABEL,
   readClipboardImages,
 } from '@/features/agent/composer/lib/plus-menu'
-import { IS_MAC } from '@/lib/platform'
+import { IS_MAC } from '@/lib/bridge/platform'
 
 const primary = (init: object) => (IS_MAC ? { metaKey: true, ...init } : { ctrlKey: true, ...init })
 const press = (init: object) => ({

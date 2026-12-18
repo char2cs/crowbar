@@ -1,15 +1,15 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/terminal-sessions', () => import('@/__tests__/__fixtures__/terminal-bridge'))
+vi.mock('@/lib/terminal/terminal-sessions', () => import('@/__tests__/__fixtures__/terminal-bridge'))
 
 import { bridge } from '@/__tests__/__fixtures__/terminal-bridge'
 import { useTerminalAttachment } from '@/features/terminal/hooks/use-terminal-attachment'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { toast } from '@/features/window/stores/toast-store'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import { reportChannelOpened, useConnectionStore } from '@/lib/ws/connection-store'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { reportChannelOpened, useConnectionStore } from '@/lib/ws/connection/connection-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
@@ -22,7 +22,7 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { required } from '@/__tests__/__fixtures__/required'
 
 type Props = Parameters<typeof useTerminalAttachment>[0]

@@ -11,7 +11,7 @@ import {
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
 import { useSettingsStore } from '@/features/settings/store'
-import { readNativePalette } from '@/lib/native-palette'
+import { readNativePalette } from '@/lib/native/native-palette'
 
 const WELCOME_LABEL = 'Let’s build together'
 const TAGLINE = 'The IDE where agents do the heavy lifting.'

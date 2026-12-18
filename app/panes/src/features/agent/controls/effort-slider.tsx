@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { effortLabel } from '@/features/agent/controls/agent-selection-efforts'
 
 const PERCENT = 100

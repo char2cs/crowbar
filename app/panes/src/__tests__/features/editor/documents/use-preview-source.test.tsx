@@ -6,7 +6,7 @@ import { replaceDocumentText } from '@/features/editor/documents/document-text'
 import { usePreviewSource } from '@/features/editor/documents/use-preview-source'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 beforeAll(() => loadEditorHost(), MONACO_LOAD_MS)
 

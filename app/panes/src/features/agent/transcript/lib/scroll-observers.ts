@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom'
 import { observeElementOffset, type VirtualItem } from '@tanstack/react-virtual'
-import { layoutHeight } from '@/lib/layout-size'
+import { layoutHeight } from '@/lib/ui/layout-size'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/row-virtualizer'
 
 interface Size {

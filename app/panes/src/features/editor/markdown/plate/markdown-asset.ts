@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { readDocument } from '@/lib/api/documents'
+import { readDocument } from '@/lib/api/document/documents'
 import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/markdown-asset-info'
 import { siblingRef } from '@/features/editor/documents/document-ref'
 import {

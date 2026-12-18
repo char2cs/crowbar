@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { primitiveConfirm } from '@/components/ui/primitive-dialog'
 import { SettingRow } from '@/features/settings/components/setting-row'
 import { toast } from '@/features/window/stores/toast-store'
-import { browserApi } from '@/lib/browser-bridge'
+import { browserApi } from '@/lib/browser/browser-bridge'
 import { report } from '@/lib/errors/report'
 
 const CLEAR_UNAVAILABLE =

@@ -1,8 +1,8 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { followSlotFeed, useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
-import { PaneClient } from '@/sdk/pane-client'
-import type { PaneChannel } from '@/sdk/pane-channel'
+import { PaneClient } from '@/sdk/pane/pane-client'
+import type { PaneChannel } from '@/sdk/pane/pane-channel'
 
 function pane() {
   const posted: string[] = []

@@ -1,6 +1,6 @@
 import { stopShell } from '@/features/agent/api/agent-chat-commands'
 import { toast } from '@/features/window/stores/toast-store'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { report } from '@/lib/errors/report'
 
 function reportStopFailure(error: unknown) {

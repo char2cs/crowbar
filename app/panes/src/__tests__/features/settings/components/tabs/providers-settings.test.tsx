@@ -56,14 +56,14 @@ import {
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/workspace-store-registry'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 interface ProviderState {
   connected: boolean

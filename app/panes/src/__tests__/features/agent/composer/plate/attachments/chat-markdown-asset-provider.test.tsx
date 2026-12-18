@@ -8,7 +8,7 @@ import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdow
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import { toast } from '@/features/window/stores/toast-store'
 import { useMarkdownAsset } from '@/features/editor/markdown/plate/markdown-asset'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/chat-markdown-asset-provider'
 import {
   loadProjects,
@@ -16,7 +16,7 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 
 beforeEach(() => {

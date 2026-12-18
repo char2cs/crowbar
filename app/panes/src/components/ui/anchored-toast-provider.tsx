@@ -9,7 +9,7 @@ import {
 import type React from 'react'
 import type { AnchoredToastProviderProps } from '@/components/ui/anchored-toast-provider-props'
 import { buttonVariants } from '@/components/ui/button-variants'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 const DEFAULT_SIDE_OFFSET = 4
 

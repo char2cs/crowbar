@@ -1,4 +1,4 @@
-import type { ConnectionStatus } from '@/lib/ws/connection-status'
+import type { ConnectionStatus } from '@/lib/ws/connection/connection-status'
 
 export interface ConnectionHealth {
   status: ConnectionStatus

@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { ChatImageLightbox, useChatImageLightbox } from './chat-image-lightbox'
 
 const IMAGE_MAX_HEIGHT_CLASS = 'max-h-80'

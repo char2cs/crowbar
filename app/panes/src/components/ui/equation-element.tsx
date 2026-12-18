@@ -13,7 +13,7 @@ import { EQUATION_KATEX_OPTIONS } from '@/components/ui/equation-katex-options'
 import { EquationPopoverContent } from '@/components/ui/equation-popover-content'
 import { Popover } from '@/components/ui/popover'
 import { PopoverTrigger } from '@/components/ui/popover-trigger'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 const PLACEHOLDER =
   'f(x) = \\begin{cases}\n  x^2, &\\quad x > 0 \\\\\n  0, &\\quad x = 0 \\\\\n  -x^2, &\\quad x < 0\n\\end{cases}'

@@ -1,14 +1,14 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEnvTemplateFile } from '@/features/file-explorer/hooks/use-env-template-file'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 
 const { readDocument, writeDocument } = vi.hoisted(() => ({
   readDocument: vi.fn(),
   writeDocument: vi.fn<(ref: { path: string }, text: string) => Promise<void>>(async () => {}),
 }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
   writeDocument,
 }))

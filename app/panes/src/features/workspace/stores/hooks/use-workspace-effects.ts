@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { holdScope } from '@/core/stream/stream'
-import { useResolvedHost } from '@/lib/host-resolve'
-import { isHomeWorkspace } from '@/lib/workspace-scope-url'
-import { useOwningChatId } from '@/lib/workspace-scope'
+import { useResolvedHost } from '@/lib/host/host-resolve'
+import { isHomeWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
+import { useOwningChatId } from '@/lib/workspace/scope/workspace-scope'
 import { useWorkspaceFileTree } from './use-workspace-file-tree'
 
 interface WorkspaceEffectsOptions {

@@ -17,7 +17,7 @@ import {
   setDeviceAccess,
 } from '@/features/hosts/lib/device-access'
 import { useDeviceAccess } from '@/features/hosts/hooks/use-device-access'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 
 const ACCESS = { enabled: true, address: '0.0.0.0:3737', reachable: [], fingerprint: 'fp' }
 const DEVICE = { id: 'd1', name: 'Phone', pairedAt: '2030-01-01', lastSeen: '2030-01-02' }

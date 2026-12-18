@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ capabilities: vi.fn(), clearData: vi.fn() }))
-vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
+vi.mock('@/lib/browser/browser-bridge', () => ({ browserApi: api }))
 const confirm = vi.hoisted(() => vi.fn())
 vi.mock('@/components/ui/primitive-dialog', () => ({ primitiveConfirm: confirm }))
 vi.mock('@/features/window/stores/toast-store', () => ({ toast: { success: vi.fn() } }))

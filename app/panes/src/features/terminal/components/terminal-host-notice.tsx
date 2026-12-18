@@ -1,9 +1,9 @@
 import { hostDotLabel, hostIsUnreachable } from '@/features/hosts/lib/host-tone'
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import { useResolvedHost } from '@/lib/host-resolve'
-import type { HostUnavailable } from '@/lib/host-unavailable'
-import { useHostUnavailable } from '@/lib/host-unavailability'
+import { useResolvedHost } from '@/lib/host/host-resolve'
+import type { HostUnavailable } from '@/lib/host/availability/host-unavailable'
+import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
 
 function Notice({ title, detail }: { title: string; detail?: string }) {
   return (

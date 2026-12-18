@@ -20,7 +20,7 @@ import {
   threeViewsState,
 } from '@/__tests__/__fixtures__/view-state'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/features/agent/api/agent-chat-commands', () => ({

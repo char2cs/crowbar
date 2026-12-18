@@ -1,4 +1,4 @@
-import { removeLocal } from '@/lib/local-storage'
+import { removeLocal } from '@/lib/persistence/local-storage'
 
 const RETIRED_LOCAL_STORAGE_KEYS = [
   'crowbar:settings:editorEngine',

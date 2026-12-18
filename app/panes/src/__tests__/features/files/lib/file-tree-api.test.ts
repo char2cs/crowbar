@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
-vi.mock('@/lib/workspace-scope-url', () => ({
+vi.mock('@/lib/workspace/scope/workspace-scope-url', () => ({
   filesBaseForWorkspace: (wsId: string) => `/v1/threads/chat-for-${wsId}/files`,
 }))
 

@@ -1,4 +1,4 @@
-import type { ProblemCode } from '@/lib/errors/problem-code'
+import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 
 export interface SendFailure {
   status?: number

@@ -7,10 +7,10 @@ import {
   type Icon,
 } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import type { SlotChip } from '@/sdk/slot-chip'
-import type { SlotSegment } from '@/sdk/slot-segment'
-import type { SlotTone } from '@/sdk/slot-tone'
-import { cn } from '@/lib/class-names'
+import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
+import type { SlotSegment } from '@/sdk/slot/field/slot-segment'
+import type { SlotTone } from '@/sdk/slot/footer/slot-tone'
+import { cn } from '@/lib/ui/class-names'
 
 const CHIP_ICONS: Record<string, Icon> = {
   'git-branch': GitBranchIcon,

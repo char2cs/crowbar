@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { editor, languages, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { langForUri } from '@/features/editor/lib/monaco-adapters'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import { toMonacoLanguageId } from '@/features/editor/monaco/language'
 import { getAllLanguages } from '@/features/editor/lib/language-id'
 

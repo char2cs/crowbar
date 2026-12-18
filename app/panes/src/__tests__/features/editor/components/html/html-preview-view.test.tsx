@@ -2,13 +2,13 @@ import { render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { readDocument } = vi.hoisted(() => ({ readDocument: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
 }))
 
 import { HtmlPreviewView } from '@/features/editor/components/html/html-preview-view'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 
 const WORKSPACE_DOC = workspaceRef('ws-1', 'site/index.html')
 const HOST_DOC: DocumentRef = { authority: 'host', path: '/home/u/index.html' }

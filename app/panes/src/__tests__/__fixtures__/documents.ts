@@ -2,7 +2,7 @@ import { documentUri } from '@/features/editor/documents/document-ref'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { markDocumentClean, markDocumentDirty } from '@/features/editor/lib/buffer-save'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
 
 export const WATCH_LIMIT = {

@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { toast } from '@/features/window/stores/toast-store'
-import { refuseRemoteLoopback } from '@/lib/workspace-link'
+import { refuseRemoteLoopback } from '@/lib/workspace/workspace-link'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 
 let info: ReturnType<typeof vi.spyOn>
 

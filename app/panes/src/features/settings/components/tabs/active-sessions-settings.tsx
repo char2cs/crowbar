@@ -1,11 +1,11 @@
 import { Skull } from '@phosphor-icons/react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { Button } from '@/components/ui/button'
 import { confirmAndKillAgent } from '@/features/agent/lib/kill-agent'
 import { useChatPlace } from '@/features/tabs/hooks/use-chat-thread-header-model'
-import { useActiveSessionList, viewersLabel } from '@/core/entities/active-sessions'
-import { type ActiveSession } from '@/core/entities/active-session'
-import { entityKey } from '@/core/stream/host-scope'
+import { useActiveSessionList, viewersLabel } from '@/core/entities/selection/active-sessions'
+import { type ActiveSession } from '@/core/entities/selection/active-session'
+import { entityKey } from '@/core/stream/scope/host-scope'
 
 const SHORT_ID_LENGTH = 8
 const SECONDARY = 'ui-font ui-text-sm truncate text-muted-foreground'

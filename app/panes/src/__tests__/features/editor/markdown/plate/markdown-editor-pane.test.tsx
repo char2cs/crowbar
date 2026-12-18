@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import type { Value } from 'platejs'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
 import {
@@ -19,15 +19,15 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pa
 import type { EditorContent } from '@/features/panes/types/editor-content'
 import { toast } from '@/features/window/stores/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { bufferSession } from '@/entries/buffer-session'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { bufferSession } from '@/entries/buffer/buffer-session'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const { BUFFER_CONTENT, THROW_SENTINEL } = vi.hoisted(() => {
   InputEvent.prototype.getTargetRanges = () => []
@@ -83,7 +83,7 @@ function openFixtures(): void {
 const isDirty = (bufferId: string) => findDocumentBuffer(docOf(bufferId))?.isDirty
 
 const openExternalUrl = vi.fn()
-vi.mock('@/lib/external-open', () => ({
+vi.mock('@/lib/native/external-open', () => ({
   openExternalUrl: (url: string) => openExternalUrl(url),
 }))
 

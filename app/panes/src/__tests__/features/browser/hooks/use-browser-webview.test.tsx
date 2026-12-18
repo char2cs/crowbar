@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({
   park: vi.fn(),
   unpark: vi.fn(),
 }))
-vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
+vi.mock('@/lib/browser/browser-bridge', () => ({ browserApi: api }))
 
 import { useBrowserWebview } from '@/features/browser/hooks/use-browser-webview'
 import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'

@@ -14,7 +14,7 @@ import { clearDraft } from '@/features/editor/documents/draft-store'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { useMarkdownViewStore } from '@/features/editor/markdown/plate/markdown-view-store'
 import { reportBackground } from '@/lib/errors/report'
-import { browserApi } from '@/lib/browser-bridge'
+import { browserApi } from '@/lib/browser/browser-bridge'
 import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 
 function referencedIds(state: BufferOwnershipState): Set<string> {

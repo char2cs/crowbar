@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { selectProjectsSynced, useSelect } from '@/core/entities/select'
+import { selectProjectsSynced, useSelect } from '@/core/entities/selection/select'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 function loadProvidersOnce(wsId: string) {

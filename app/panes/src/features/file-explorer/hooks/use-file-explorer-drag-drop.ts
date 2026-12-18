@@ -20,8 +20,8 @@ import {
 } from '@/features/panes/stores/drag-store'
 import { openDocument } from '@/features/editor/documents/open-document'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
-import { workspaceRef } from '@/lib/api/documents'
-import { getDirName, getPathSeparator, joinPath } from '@/lib/file-paths'
+import { workspaceRef } from '@/lib/api/document/documents'
+import { getDirName, getPathSeparator, joinPath } from '@/lib/file/file-paths'
 
 const ROOT_DROP = '__ROOT__'
 const AUTO_EXPAND_DELAY_MS = 550

@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import {
   DAEMON_STATE_DOCUMENT_CODE,
   HOST_DOCUMENT_TRANSPORT_CODE,
@@ -8,9 +8,9 @@ import {
   type DocumentRead,
   type DocumentRef,
   type DocumentTarget,
-} from '@/lib/api/documents'
-import { isTauri } from '@/lib/tauri-runtime'
-import { openNativeDialog } from '@/lib/native-dialog'
+} from '@/lib/api/document/documents'
+import { isTauri } from '@/lib/native/tauri-runtime'
+import { openNativeDialog } from '@/lib/native/native-dialog'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { homeOf } from '@/features/panes/lib/view-state'
 import { isEditorContent } from '@/features/panes/types/pane-content'

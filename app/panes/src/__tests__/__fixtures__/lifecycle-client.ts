@@ -1,5 +1,5 @@
-import type { LifecycleMessage } from '@/sdk/lifecycle-message'
-import type { PaneClient } from '@/sdk/pane-client'
+import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
+import type { PaneClient } from '@/sdk/pane/pane-client'
 
 type Listener = (message: LifecycleMessage) => void
 

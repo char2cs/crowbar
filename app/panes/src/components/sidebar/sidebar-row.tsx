@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { ChatsCircle, Folder } from '@phosphor-icons/react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import {
   ROW_BASE,

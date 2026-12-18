@@ -6,7 +6,7 @@ import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import * as openDocumentModule from '@/features/editor/documents/open-document'
 import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const openUntitled = vi.spyOn(openDocumentModule, 'openUntitledDocument').mockResolvedValue('')
 
@@ -18,8 +18,8 @@ vi.mock('@/features/panes/lib/pane-command-actions', async (importOriginal) => (
   ...(await importOriginal<typeof import('@/features/panes/lib/pane-command-actions')>()),
   ensurePaneChatThenOpen,
 }))
-vi.mock('@/lib/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/platform')>()),
+vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

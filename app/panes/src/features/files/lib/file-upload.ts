@@ -1,5 +1,5 @@
-import { workspaceRef, writeDocument } from '@/lib/api/documents'
-import { joinPath } from '@/lib/file-paths'
+import { workspaceRef, writeDocument } from '@/lib/api/document/documents'
+import { joinPath } from '@/lib/file/file-paths'
 import { createFileNode } from './file-tree-api'
 
 function pickFiles(): Promise<File[]> {

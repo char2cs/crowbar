@@ -4,7 +4,7 @@ import { Select as SelectPrimitive } from '@base-ui/react/select'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { CaretUpDownIcon } from '@phosphor-icons/react'
 import type * as React from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 const DEFAULT = 'default'
 

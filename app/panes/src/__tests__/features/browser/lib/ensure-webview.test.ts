@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ open: vi.fn() }))
-vi.mock('@/lib/browser-bridge', () => ({ browserApi: api }))
+vi.mock('@/lib/browser/browser-bridge', () => ({ browserApi: api }))
 
 import { ensureWebview } from '@/features/browser/lib/ensure-webview'
 import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'

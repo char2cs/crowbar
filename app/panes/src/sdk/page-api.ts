@@ -1,6 +1,6 @@
-import { PaneClient } from './pane-client'
-import type { PaneParams } from './pane-params'
-import { shellChannel } from './shell-channel'
+import { PaneClient } from './pane/pane-client'
+import type { PaneParams } from './pane/pane-params'
+import { shellChannel } from './shell/shell-channel'
 
 const shared: { client: PaneClient | null } = { client: null }
 

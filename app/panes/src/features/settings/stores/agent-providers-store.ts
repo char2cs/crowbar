@@ -5,7 +5,7 @@ import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { ProviderRequestSequence } from '@/features/settings/stores/provider-request-sequence'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import { resolvedHostOf } from '@/lib/host-resolve'
+import { resolvedHostOf } from '@/lib/host/host-resolve'
 import {
   STATUS_FAILED,
   STATUS_IDLE,

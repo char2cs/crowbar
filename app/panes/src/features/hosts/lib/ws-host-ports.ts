@@ -1,4 +1,4 @@
-import type { WsHostPorts } from '@/lib/ws/ws-host-ports'
+import type { WsHostPorts } from '@/lib/ws/daemon/ws-host-ports'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { getHostRuntime, subscribeHostStatus } from '@/features/hosts/stores/host-runtime-registry'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'

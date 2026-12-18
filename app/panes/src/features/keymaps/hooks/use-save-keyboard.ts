@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { APPLE_KEYBOARD } from '@/lib/platform'
+import { APPLE_KEYBOARD } from '@/lib/bridge/platform'
 import { saveActiveBuffer, saveAllDirtyBuffers } from '@/features/editor/lib/buffer-save'
 
 interface SaveBinding {

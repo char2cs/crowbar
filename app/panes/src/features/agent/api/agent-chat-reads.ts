@@ -1,6 +1,6 @@
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
-import { isNotFoundError } from '@/lib/errors/api-error'
-import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace-scope-url'
+import { isNotFoundError } from '@/lib/errors/problem/api-error'
+import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
 import type { AgentChat } from '@/features/agent/api/agent-chat'
 import type { AgentChatFolder } from '@/features/agent/api/agent-chat-folder'
 import type { AgentChatFolderWire } from '@/features/agent/api/agent-chat-folder-wire'

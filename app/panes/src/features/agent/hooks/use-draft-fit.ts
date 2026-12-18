@@ -1,5 +1,5 @@
 import { useCallback, useRef, type RefObject } from 'react'
-import { layoutHeight } from '@/lib/layout-size'
+import { layoutHeight } from '@/lib/ui/layout-size'
 
 const CARET_ROOM_PX = 8
 

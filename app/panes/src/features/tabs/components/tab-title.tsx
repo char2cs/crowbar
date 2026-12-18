@@ -1,4 +1,4 @@
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 interface TabTitleProps {
   displayName: string

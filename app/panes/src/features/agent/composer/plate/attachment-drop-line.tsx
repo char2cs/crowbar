@@ -1,5 +1,5 @@
 import { DROP_LINE, type DropLine } from '@/features/agent/composer/plate/drop-line'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 export function AttachmentDropLine({ line }: { line: DropLine | undefined }) {
   if (!line) return null

@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react'
 import { IDBFactory } from 'fake-indexeddb'
-import { getDB } from '@/lib/persistence/idb'
+import { getDB } from '@/lib/persistence/idb/idb'
 
 export async function cacheReadsSettled() {
   await act(async () => {

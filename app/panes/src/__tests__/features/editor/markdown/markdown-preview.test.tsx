@@ -12,14 +12,14 @@ vi.mock('@/features/editor/documents/open-document', async (importOriginal) => (
   openDocument,
 }))
 vi.mock('@/features/file-system/controllers/platform', () => ({ exists }))
-vi.mock('@/lib/external-open', () => ({ openExternalUrl }))
+vi.mock('@/lib/native/external-open', () => ({ openExternalUrl }))
 
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
 import { replaceDocumentText } from '@/features/editor/documents/document-text'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
 import { MarkdownPreview } from '@/features/editor/markdown/markdown-preview'
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import type { EditorContent } from '@/features/panes/types/editor-content'
@@ -31,14 +31,14 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { toast } from '@/features/window/stores/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const MARKDOWN = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nBody ${i}\n`).join('\n')
 

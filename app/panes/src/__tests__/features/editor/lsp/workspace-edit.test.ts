@@ -4,14 +4,14 @@ const { readDocument, writeDocument } = vi.hoisted(() => ({
   readDocument: vi.fn(),
   writeDocument: vi.fn(),
 }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
   writeDocument,
 }))
 
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { documentText } from '@/features/editor/documents/document-text'
 import { findDocumentBuffer, openDocument } from '@/features/editor/documents/open-document'
 import { loadEditorHost } from '@/features/editor/host/editor-host'

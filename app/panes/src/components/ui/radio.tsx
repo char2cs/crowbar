@@ -2,7 +2,7 @@
 
 import { Radio as RadioPrimitive } from '@base-ui/react/radio'
 import type React from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 export function Radio({ className, ...props }: RadioPrimitive.Root.Props): React.ReactElement {
   return (

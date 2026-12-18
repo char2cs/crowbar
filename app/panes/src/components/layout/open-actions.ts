@@ -1,7 +1,7 @@
 import type { NavigateFn } from './navigate-fn'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { openChatInOwnPane } from '@/components/sidebar/lib/pane-drop-actions'
-import { resolveHomeRowScope } from '@/core/entities/home-rows'
+import { resolveHomeRowScope } from '@/core/entities/sidebar/home-rows'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
 
 function paneOpenSubject(chatId: string, workspaceId: string): SidebarRowType {

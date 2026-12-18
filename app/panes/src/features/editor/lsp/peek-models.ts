@@ -1,6 +1,6 @@
 import { editor as monacoEditor, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
-import { PREVIEW_ABSENT, readDocumentFromDisk, workspaceRef } from '@/lib/api/documents'
+import { PREVIEW_ABSENT, readDocumentFromDisk, workspaceRef } from '@/lib/api/document/documents'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { documentUri, refFromUri } from '../documents/document-ref'
 import { langForUri } from '../lib/monaco-adapters'

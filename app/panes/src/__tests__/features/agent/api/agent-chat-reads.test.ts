@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 
 const apiFetch = vi.fn()
 const apiFetchRaw = vi.fn()
@@ -7,7 +7,7 @@ vi.mock('@/lib/api/fetch', () => ({
   apiFetch: (...a: unknown[]) => apiFetch(...a),
   apiFetchRaw: (...a: unknown[]) => apiFetchRaw(...a),
 }))
-vi.mock('@/lib/workspace-scope', () => ({
+vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
   bindActiveWorkspaceId: () => {},
   getWorkspaceScope: (id: string) => {
     if (id === 'w1') return { projectId: 'p1', repoId: 'r1', wsId: 'w1' }

@@ -6,7 +6,7 @@ vi.mock('@/features/window/stores/toast-store', () => ({ toast: { error: toastEr
 import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { UNREACHED } from '@/lib/errors/report'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 

@@ -1,7 +1,7 @@
 import type { LedgerRow } from '@/features/agent/api/ledger-row'
 import { PAGE_BYTES } from '@/features/agent/lib/feed-window'
 import { apiFetch } from '@/lib/api/fetch'
-import { chatBaseOn } from '@/lib/workspace-scope-url'
+import { chatBaseOn } from '@/lib/workspace/scope/workspace-scope-url'
 import type { RowsPage } from '@/features/agent/api/rows-page'
 
 export function readOlderRows(hostId: string, chatId: string, before: number): Promise<RowsPage> {

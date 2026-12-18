@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const install = vi.hoisted(() => ({ localDaemon: true, tauri: false }))
 vi.mock('@/features/hosts/lib/local-daemon', () => ({ hasLocalDaemon: () => install.localDaemon }))
-vi.mock('@/lib/tauri-runtime', () => ({ isTauri: () => install.tauri }))
+vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri: () => install.tauri }))
 
 import { apiBaseFor, apiFetch } from '@/lib/api/fetch'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { reportBackground, UNREACHED, userWords } from '@/lib/errors/report'
 import { noteDaemonChange } from '@/lib/transport/daemon-changes'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
 
 const fastRetry = (attempts: number) => ({

@@ -8,8 +8,8 @@ const { handleSave, handleSaveAll } = vi.hoisted(() => ({
   handleSaveAll: vi.fn().mockResolvedValue(0),
 }))
 
-vi.mock('@/lib/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/platform')>()),
+vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
   IS_MAC: false,
   APPLE_KEYBOARD: false,
 }))

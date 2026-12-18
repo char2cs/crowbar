@@ -5,7 +5,7 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pa
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { useDocumentOpen } from '@/features/editor/documents/use-document-open'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 beforeAll(() => loadEditorHost(), MONACO_LOAD_MS)
 

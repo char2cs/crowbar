@@ -3,7 +3,7 @@ import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { createLeaf } from '@/features/panes/lib/pane-layout'
 import { IDBFactory } from 'fake-indexeddb'
-import { getDB } from '@/lib/persistence/idb'
+import { getDB } from '@/lib/persistence/idb/idb'
 import {
   hydrateHostPlacements,
   startHostPlacementCache,

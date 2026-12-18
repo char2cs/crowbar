@@ -14,7 +14,7 @@ import { useBufferActions, useBufferById } from '@/features/workspace/stores/hoo
 import { useBrowserOccluded } from '@/features/browser/hooks/use-browser-occluded'
 import { usePointerPick } from '@/features/browser/hooks/use-pointer-pick'
 import { useBrowserWebview } from '@/features/browser/hooks/use-browser-webview'
-import { browserApi } from '@/lib/browser-bridge'
+import { browserApi } from '@/lib/browser/browser-bridge'
 import { useBrowserAgentStore } from '@/features/browser/lib/agent-activity-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useEffectiveChordMap } from '@/features/keymaps/hooks/use-effective-keymap'

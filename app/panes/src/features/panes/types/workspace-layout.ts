@@ -1,4 +1,4 @@
-import type { WorkspaceLayoutRecord } from '@/lib/persistence/workspace-layout-record'
+import type { WorkspaceLayoutRecord } from '@/lib/persistence/layout/workspace-layout-record'
 import type { PaneGroup } from '@/features/panes/types/pane-group'
 import type { LayoutNode } from '@/features/panes/types/layout-node'
 import type { ViewRecord } from '@/features/panes/types/view-record'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
 import { noticesByRow } from '@/features/agent/transcript/lib/notices-by-row'
-import type { SlotNotice } from '@/sdk/slot-notice'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 
 const items: Record<string, Partial<TranscriptItem>> = {
   a: { turnId: 't1' },

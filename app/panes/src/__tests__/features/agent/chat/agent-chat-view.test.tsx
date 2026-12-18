@@ -11,7 +11,7 @@ import type { AgentTelemetry } from '@/features/agent/api/agent-telemetry'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { entityStore } from '@/core/entities/entity-store'
+import { entityStore } from '@/core/entities/entity/entity-store'
 import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed-folds'
 import { provider, slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
 import {
@@ -27,8 +27,8 @@ import {
 } from '@/__tests__/__fixtures__/agent-chat-view'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/platform')>()),
+vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

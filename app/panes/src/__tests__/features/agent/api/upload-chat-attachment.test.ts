@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadChatAttachment } from '@/features/agent/api/upload-chat-attachment'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { ApiError } from '@/lib/errors/api-error'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import * as scopeUrl from '@/lib/workspace-scope-url'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import * as scopeUrl from '@/lib/workspace/scope/workspace-scope-url'
 import {
   loadProjects,
   pairRemoteHost,

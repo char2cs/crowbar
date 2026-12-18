@@ -1,16 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { chatSession } from '@/entries/chat-session'
+import { chatSession } from '@/entries/chat-pane/chat-session'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/footer-feed'
 import {
   footerEntries,
   useFooterValues,
 } from '@/features/agent/composer/new-thread-footer/footer-values'
-import type { SlotField } from '@/sdk/slot-field'
-import type { SlotFooter } from '@/sdk/slot-footer'
-import type { SlotFooterState } from '@/sdk/slot-footer-state'
+import type { SlotField } from '@/sdk/slot/field/slot-field'
+import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
+import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
 
 const text = (id: string, label = id): SlotField => ({
   id,

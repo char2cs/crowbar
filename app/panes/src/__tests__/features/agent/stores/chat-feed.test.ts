@@ -10,7 +10,7 @@ import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-
 import { writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
-import { getDB } from '@/lib/persistence/idb'
+import { getDB } from '@/lib/persistence/idb/idb'
 import { forgetFeed, loadFeed, saveFeed } from '@/features/agent/stores/lib/feed-cache'
 import { applyReady } from '@/features/agent/stores/lib/fold-live'
 import { applyRows } from '@/__tests__/__fixtures__/ledger-rows'

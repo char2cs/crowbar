@@ -11,7 +11,7 @@ vi.mock('@/lib/errors/report', () => ({ report }))
 
 import { formatDocumentWithLsp } from '@/features/editor/lsp/format-buffer'
 import { useSettingsStore } from '@/features/settings/store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 const REF = workspaceRef('ws-1', 'a.ts')
 const edit = (newText: string) => ({

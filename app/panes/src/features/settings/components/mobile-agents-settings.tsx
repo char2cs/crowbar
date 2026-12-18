@@ -4,7 +4,7 @@ import { PermissionLevelRow } from '@/features/settings/components/tabs/permissi
 import { ProvidersSettingsView } from '@/features/settings/components/tabs/providers-settings-view'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/native-agents-settings'
 import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
-import { postToShell, receiveShellSnapshots } from '@/lib/shell-page-bridge'
+import { postToShell, receiveShellSnapshots } from '@/lib/bridge/shell-page-bridge'
 
 const send = (intent: PageIntent) => postToShell('agents', intent)
 const setLevel = (level: PermissionLevel | null) => {

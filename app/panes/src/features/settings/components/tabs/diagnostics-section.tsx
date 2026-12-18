@@ -4,7 +4,7 @@ import { SettingRow } from '@/features/settings/components/setting-row'
 import Section from '@/features/settings/components/settings-section'
 import { SettingActionButton } from '@/features/settings/components/tabs/setting-action-button'
 import { toast } from '@/features/window/stores/toast-store'
-import { exportDiagnostics } from '@/lib/diagnostics-export'
+import { exportDiagnostics } from '@/lib/diagnostic/diagnostics-export'
 import { report } from '@/lib/errors/report'
 
 async function runDiagnosticsExport(setExporting: Dispatch<SetStateAction<boolean>>) {

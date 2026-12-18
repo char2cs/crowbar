@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react'
 import { dropdownItemVariants } from '@/components/ui/dropdown-styles'
 import type { MenuItem } from '@/components/ui/menu-item'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 const SEPARATOR_CLASS = 'my-0.5 border-border/70 border-t'
 

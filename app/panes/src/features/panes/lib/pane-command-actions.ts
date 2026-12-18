@@ -1,6 +1,6 @@
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
-import { getOwningChatId } from '@/lib/workspace-scope'
+import { getOwningChatId } from '@/lib/workspace/scope/workspace-scope'
 
 export function ensurePaneChatThenOpen(
   wsId: string,

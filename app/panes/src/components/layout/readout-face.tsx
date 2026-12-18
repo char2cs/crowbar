@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { READOUT_INK } from './readout-ink'
 
 export function ReadoutFace({ className, children }: { className?: string; children: ReactNode }) {

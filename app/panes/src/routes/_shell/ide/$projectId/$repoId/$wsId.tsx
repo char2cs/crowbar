@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { selectProjectsSynced, selectWorkspaces, useSelect } from '@/core/entities/select'
-import { useOperations } from '@/core/entities/operations'
+import { selectProjectsSynced, selectWorkspaces, useSelect } from '@/core/entities/selection/select'
+import { useOperations } from '@/core/entities/operation/list/operations'
 import { mergeRunsOn, shouldRedirectUnknownWorkspace } from '@/lib/store/workspace-route-guard'
 
 export const Route = createFileRoute('/_shell/ide/$projectId/$repoId/$wsId')({

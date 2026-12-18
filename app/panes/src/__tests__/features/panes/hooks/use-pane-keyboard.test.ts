@@ -3,8 +3,8 @@ import { renderHook } from '@testing-library/react'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
-vi.mock('@/lib/platform', async () => {
-  const actual = await vi.importActual<typeof import('@/lib/platform')>('@/lib/platform')
+vi.mock('@/lib/bridge/platform', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/bridge/platform')>('@/lib/bridge/platform')
   return { ...actual, IS_MAC: true, APPLE_KEYBOARD: true }
 })
 
@@ -105,7 +105,7 @@ vi.spyOn(keymap, 'useEffectiveChordMap').mockImplementation(() => ({
   'agent.newChatTerminal': 'mod+alt+n',
 }))
 
-import * as workspaceScope from '@/lib/workspace-scope'
+import * as workspaceScope from '@/lib/workspace/scope/workspace-scope'
 vi.spyOn(workspaceScope, 'getOwningChatId').mockImplementation(getOwningChatId)
 
 import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'

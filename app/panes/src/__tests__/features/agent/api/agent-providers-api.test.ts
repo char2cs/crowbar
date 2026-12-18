@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiFetch = vi.fn()
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
-vi.mock('@/lib/workspace-scope', () => ({
+vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
   bindActiveWorkspaceId: () => {},
   getWorkspaceScope: (id: string) => {
     if (id === 'w1') return { projectId: 'p1', repoId: 'r1', wsId: 'w1' }

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import type { Project } from '@/lib/project'
+import type { Project } from '@/lib/project/project'
 import { RowMetricsContext, TOUCH_ROW_METRICS } from '@/components/sidebar/lib/row-metrics'
 import { SidebarProjectSwitcher } from '@/components/layout/sidebar-project-switcher'
 import { performRenameProject } from '@/components/sidebar/lib/row-actions'
@@ -11,11 +11,11 @@ import {
 } from '@/features/hosts/stores/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/host-status'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection-store'
+import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
 import { loadProjects, pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
 import { projectDTO } from '@/__tests__/__fixtures__/sidebar-entities'
-import { selectProjects, useSelect } from '@/core/entities/select'
+import { selectProjects, useSelect } from '@/core/entities/selection/select'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
 vi.mock('@/components/sidebar/lib/row-actions', async (importOriginal) => ({

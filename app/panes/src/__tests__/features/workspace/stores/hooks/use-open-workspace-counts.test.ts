@@ -12,7 +12,7 @@ import {
 import { forgetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 import { resetChatStore, setChatWorking } from '@/__tests__/__fixtures__/agent-chat'
 
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 afterEach(() => {

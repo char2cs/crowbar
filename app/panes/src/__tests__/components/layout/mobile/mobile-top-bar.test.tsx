@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MobileTopBar } from '@/components/layout/mobile/mobile-top-bar'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { applyEntityFrame } from '@/core/entities/entity-store'
+import { applyEntityFrame } from '@/core/entities/entity/entity-store'
 import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
 
 const titleBox = () => screen.getByRole('banner').firstElementChild as HTMLElement

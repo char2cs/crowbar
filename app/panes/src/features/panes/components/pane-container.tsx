@@ -3,7 +3,7 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-con
 import { useSettingsStore } from '@/features/settings/store'
 import { buildInnerViewStyle, buildPaneContentStyle } from '../lib/pane-border'
 import { useSidebarOptional } from '@/components/ui/sidebar-context'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { ROOT_PANE_POSITION, type PanePosition } from '../types/pane-position'
 import TabBar from '@/features/tabs/components/tab-bar'
 import { ChatOnlyPaneHeader } from '@/features/tabs/components/chat-only-pane-header'

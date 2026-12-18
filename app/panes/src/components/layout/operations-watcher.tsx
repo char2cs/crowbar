@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { toast } from '@/features/window/stores/toast-store'
-import { operationsState, subscribeOperations } from '@/core/entities/operations'
-import { type Operation } from '@/core/entities/operation'
-import { type OperationState } from '@/core/entities/operation-state'
-import { reportDaemonRefusal } from '@/lib/ws/connection-store'
+import { operationsState, subscribeOperations } from '@/core/entities/operation/list/operations'
+import { type Operation } from '@/core/entities/operation/operation'
+import { type OperationState } from '@/core/entities/operation/operation-state'
+import { reportDaemonRefusal } from '@/lib/ws/connection/connection-store'
 
 function reason(op: Operation): string | undefined {
   if (op.error?.code !== 'partial') {

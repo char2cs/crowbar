@@ -1,6 +1,6 @@
 import type React from 'react'
-import { cn } from '@/lib/class-names'
-import { IS_MOBILE } from '@/lib/platform'
+import { cn } from '@/lib/ui/class-names'
+import { IS_MOBILE } from '@/lib/bridge/platform'
 
 interface SettingsCardProps {
   children: React.ReactNode

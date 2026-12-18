@@ -1,12 +1,12 @@
-import { isNotFoundError } from '@/lib/errors/api-error'
+import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import { holding as streamHolds, holdScope, onSignal, watchScope } from '@/core/stream/stream'
 import {
   readDocument,
   readDocumentFromDisk,
   WatchRefusal,
   type DocumentRef,
-} from '@/lib/api/documents'
-import type { Problem } from '@/lib/errors/problem'
+} from '@/lib/api/document/documents'
+import type { Problem } from '@/lib/errors/problem/problem'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {
   documentName,

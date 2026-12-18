@@ -12,7 +12,7 @@ import {
   rect,
 } from '@/__tests__/__fixtures__/transcript-layout'
 import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
-import type { SlotNotice } from '@/sdk/slot-notice'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
 
 const { toolRenders } = vi.hoisted(() => ({ toolRenders: new Map<string, number>() }))
@@ -28,8 +28,8 @@ vi.mock('@/features/agent/transcript/rows/tool-row', async (importOriginal) => {
 })
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/platform')>()),
+vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

@@ -1,7 +1,7 @@
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
 import { readSyntaxPalette, resolveCssVar } from '@/features/editor/theme/resolve-css-color'
-import { withAlpha } from '@/lib/css-color'
+import { withAlpha } from '@/lib/ui/css-color'
 import type { SyntaxTokenKey } from '@/features/editor/theme/syntax-token-key'
 import { SEMANTIC_TOKEN_RULES } from './semantic-tokens-legend'
 

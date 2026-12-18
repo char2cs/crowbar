@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import DOMPurify from 'dompurify'
 import { createPlatePlugin, PlateElement, type PlateElementProps } from 'platejs/react'
-import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/markdown-link'
+import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/file/markdown-link'
 import { loadLocalImage, useMarkdownAsset } from './markdown-asset'
 import type { MarkdownAssetInfo } from './markdown-asset-info'
 

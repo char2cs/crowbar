@@ -1,5 +1,5 @@
 import type { ThemeDefinition } from '@/extensions/themes/theme-definition'
-import { currentPlatform } from '@/lib/platform'
+import { currentPlatform } from '@/lib/bridge/platform'
 import {
   DEFAULT_HEADING_FONT_FAMILY,
   DEFAULT_MONO_FONT_FAMILY,
@@ -8,7 +8,7 @@ import {
 import { normalizeConfiguredFontFamily } from './font-family-resolution'
 import { MARKDOWN_FONT_SIZE_DEFAULT, normalizeMarkdownFontSize } from './markdown-font-size'
 import { getUiFontScale, normalizeUiFontSize, UI_FONT_SIZE_DEFAULT } from './ui-font-size'
-import { readLocal, writeLocal } from '@/lib/local-storage'
+import { readLocal, writeLocal } from '@/lib/persistence/local-storage'
 import type { AppearanceBootstrapCache } from './appearance-bootstrap-cache'
 
 const APPEARANCE_BOOTSTRAP_CACHE_KEY = 'crowbar.bootstrap.appearance.v2'

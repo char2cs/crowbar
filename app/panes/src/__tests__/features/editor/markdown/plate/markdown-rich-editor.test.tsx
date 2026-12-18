@@ -4,7 +4,7 @@ import { MarkdownRichEditor } from '@/features/editor/markdown/plate/markdown-ri
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor-content'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 InputEvent.prototype.getTargetRanges = () => []
 

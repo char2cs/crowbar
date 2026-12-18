@@ -24,11 +24,11 @@ import type { AgentChat } from '@/features/agent/api/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 vi.mock(
-  '@/lib/platform',
+  '@/lib/bridge/platform',
   async () => (await import('@/__tests__/__fixtures__/pane-platform')).platformModule,
 )
 

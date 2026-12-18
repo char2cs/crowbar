@@ -1,5 +1,5 @@
 import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
-import { workspaceRef, writeDocument, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, writeDocument, type DocumentRef } from '@/lib/api/document/documents'
 import {
   documentName,
   documentRefOf,
@@ -25,7 +25,7 @@ import { flagExternalChange } from '@/features/workspace/lib/external-buffer-syn
 import { toast } from '@/features/window/stores/toast-store'
 import type { PathedBuffer } from './pathed-buffer'
 import { report } from '@/lib/errors/report'
-import { problemOf } from '@/lib/errors/problem'
+import { problemOf } from '@/lib/errors/problem/problem'
 
 export const QUIET_PERIOD_MS = 1000
 

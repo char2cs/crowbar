@@ -1,4 +1,4 @@
-import { browserApi } from '@/lib/browser-bridge'
+import { browserApi } from '@/lib/browser/browser-bridge'
 import { domAgentBody } from './dom-agent'
 import type { PickResult } from './pick-result'
 

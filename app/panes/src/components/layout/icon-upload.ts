@@ -1,7 +1,7 @@
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { apiFetch } from '@/lib/api/fetch'
-import { encodeMultipart, readDesktopFile } from '@/lib/desktop-file-upload'
-import { splitHostPath } from '@/lib/host-path'
+import { encodeMultipart, readDesktopFile } from '@/lib/bridge/desktop-file-upload'
+import { splitHostPath } from '@/lib/host/host-path'
 
 const ICON_LIMIT = { bytes: 2 * 1024 * 1024, label: '2 MB icon' }
 

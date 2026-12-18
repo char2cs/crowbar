@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { hostDotLabel, hostTone, type HostTone } from '@/features/hosts/lib/host-tone'
 import type { HostDotState } from '@/features/hosts/types/host-dot-state'
 import { WithTooltip } from '@/components/ui/with-tooltip'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 const DOT_FILL: Record<HostTone, string> = {
   online: 'bg-success',

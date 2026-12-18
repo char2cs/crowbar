@@ -6,12 +6,12 @@ import {
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import {
   reportChannelFailure,
   reportChannelOpened,
   useConnectionStore,
-} from '@/lib/ws/connection-store'
+} from '@/lib/ws/connection/connection-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 
 const STREAM = 'crowbar://h1/v1/projects'

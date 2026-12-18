@@ -8,7 +8,7 @@ import {
   XIcon,
 } from '@phosphor-icons/react'
 import { buttonVariants } from '@/components/ui/button-variants'
-import { toastManager } from '@/lib/toast-manager'
+import { toastManager } from '@/lib/toast/toast-manager'
 
 const TOAST_ICONS = {
   error: WarningCircleIcon,

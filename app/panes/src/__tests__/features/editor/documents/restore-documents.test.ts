@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { readDocument } = vi.hoisted(() => ({ readDocument: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
   readDocumentFromDisk: async (ref: unknown) => (await readDocument(ref).catch(() => null))?.text,
 }))
@@ -19,8 +19,8 @@ import {
   WATCH_LIMIT,
   WATCH_REFUSED,
 } from '@/__tests__/__fixtures__/documents'
-import { ApiError } from '@/lib/errors/api-error'
-import { HOST_DOCUMENT_TRANSPORT_CODE, workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import { HOST_DOCUMENT_TRANSPORT_CODE, workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { documentText, savedDocumentText } from '@/features/editor/documents/document-text'
 import { clearDraft, loadDrafts, putDrafts } from '@/features/editor/documents/draft-store'

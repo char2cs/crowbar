@@ -3,7 +3,7 @@
 import { useContext, type ReactNode } from 'react'
 import { type TCodeBlockElement, NodeApi } from 'platejs'
 import { PlateElement, type PlateElementProps } from 'platejs/react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { CODE_SYNTAX_THEME } from '@/components/ui/code-block-element'
 import { extensionAttachmentRef, parseAttachmentLang } from './attachment-lang'
 import { TextAttachmentPill } from './text-attachment-pill'
@@ -13,7 +13,7 @@ import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { DiagramBlock } from './diagram-block'
 import { DIAGRAM_TARGET, type DiagramTarget } from './diagram-target'
 import { StreamingFenceContext } from '@/features/agent/transcript/plate/streaming-fence'
-import type { SlotBlockRenderer } from '@/sdk/slot-block-renderer'
+import type { SlotBlockRenderer } from '@/sdk/slot/feed/slot-block-renderer'
 import { DIAGRAM_FENCE, type DiagramFence } from '@/features/agent/transcript/plate/diagram-fence'
 
 type CodeBlockProps = PlateElementProps<TCodeBlockElement>

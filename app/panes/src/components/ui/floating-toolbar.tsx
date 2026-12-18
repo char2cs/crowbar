@@ -14,7 +14,7 @@ import { KEYS } from 'platejs'
 import { useComposedRef, useEditorId, useEventEditorValue, usePluginOption } from 'platejs/react'
 
 import { usePageHasKeyboard } from '@/hooks/use-page-has-keyboard'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 import { Toolbar } from './toolbar'
 

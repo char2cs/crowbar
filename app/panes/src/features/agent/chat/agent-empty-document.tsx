@@ -9,7 +9,7 @@ import {
 import type { ReactNode, Ref, RefObject } from 'react'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document-handle'
-import { IS_MOBILE } from '@/lib/platform'
+import { IS_MOBILE } from '@/lib/bridge/platform'
 
 const MOBILE_FIRST_LINE_OFFSET_PX = 68
 const DESKTOP_FIRST_LINE_OFFSET_PX = 88

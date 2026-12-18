@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { getPaneDropZoneFromRect } from '../lib/pane-drop-zones'
 import type { PaneDropZone } from '../types/pane-drop-zone'
 

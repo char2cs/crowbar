@@ -1,4 +1,4 @@
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { resolveAssetPath } from '@/features/editor/lib/asset-data-url'
 import type { EditorContent } from '@/features/panes/types/editor-content'
 

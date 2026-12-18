@@ -2,7 +2,7 @@ import type React from 'react'
 import { Minus, Plus } from '@phosphor-icons/react'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 const MIN_STEP_PRECISION = 6
 const BLANK_ENTRIES = ['', '-']

@@ -11,7 +11,7 @@ import {
   reportChannelOpened,
   reportChannelClosed,
   useConnectionStore,
-} from '@/lib/ws/connection-store'
+} from '@/lib/ws/connection/connection-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 
 const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status

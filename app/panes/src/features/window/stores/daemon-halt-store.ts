@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { onDaemonHalt } from '@/lib/ws/daemon-halt'
+import { onDaemonHalt } from '@/lib/ws/daemon/daemon-halt'
 
 interface DaemonHaltState {
   message: string | null

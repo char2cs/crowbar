@@ -3,8 +3,8 @@ import {
   followFooterFeed,
   useFooterFeed,
 } from '@/features/agent/composer/new-thread-footer/footer-feed'
-import type { SlotFooter } from '@/sdk/slot-footer'
-import type { SlotFooterState } from '@/sdk/slot-footer-state'
+import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
+import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
 
 const footer: SlotFooter = { extensionId: 'git', fields: [], submit: 'git.create' }
 const waiting: SlotFooterState = { waiting: ['git'], didNotAnswer: [] }

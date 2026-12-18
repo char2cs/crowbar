@@ -5,7 +5,7 @@ import { answerChoice } from '@/features/agent/api/agent-chat-commands'
 import type { AgentChoice } from '@/features/agent/api/agent-choice'
 import type { AgentChoiceOption } from '@/features/agent/api/agent-choice-option'
 import { useChoiceCard } from '@/features/agent/composer/use-choice-card'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 
 vi.mock('@/features/agent/api/agent-chat-commands', () => ({ answerChoice: vi.fn() }))
 

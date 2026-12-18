@@ -1,8 +1,8 @@
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { holdShownChatFeeds } from '@/features/panes/lib/shown-chat-feeds'
-import { bootPane } from './pane-boot'
-import { ChatPaneMount } from './chat-pane-mount'
-import { followChatHosts } from './follow-chat-hosts'
+import { bootPane } from './pane/pane-boot'
+import { ChatPaneMount } from './chat-pane/chat-pane-mount'
+import { followChatHosts } from './chat-pane/follow-chat-hosts'
 
 const { client, container } = bootPane('core.chat')
 followChatLifecycle()

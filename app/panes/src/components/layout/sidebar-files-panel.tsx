@@ -12,7 +12,7 @@ import { createFileTreeHandlers, revealInFolder } from '@/features/files/lib/fil
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
 import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/pane-chat-workspace'
 import { pickAndUploadFiles } from '@/features/files/lib/file-upload'
-import { useWorkspaceIsLocal } from '@/lib/host-resolve'
+import { useWorkspaceIsLocal } from '@/lib/host/host-resolve'
 
 type TreeProps = ComponentProps<typeof FileExplorerTree>
 

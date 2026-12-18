@@ -3,7 +3,7 @@ import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
 import type { PaneSwitchManager } from '@/features/editor/lib/pane-switch-manager'
 import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor-registry'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 function fakeManager(closed?: string) {
   let currentUri: string | null = null

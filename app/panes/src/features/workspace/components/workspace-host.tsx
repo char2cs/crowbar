@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { selectWorkspaces, useSelect } from '@/core/entities/select'
+import { selectWorkspaces, useSelect } from '@/core/entities/selection/select'
 import { markEnd, markStart } from '@/lib/perf/instrumentation'
 import { getWorkspaceStore } from '../stores/workspace-store-registry'
 import { WorkspaceStoreContext } from '../stores/workspace-context'

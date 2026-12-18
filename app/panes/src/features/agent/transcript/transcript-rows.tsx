@@ -10,7 +10,7 @@ import { NoticeRow } from '@/features/agent/transcript/rows/notice-row'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
 import type { RowActions } from '@/features/agent/transcript/rows/row-actions'
 import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
-import type { SlotNotice } from '@/sdk/slot-notice'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 
 const NOTICE_GAP = 10
 

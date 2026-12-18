@@ -32,7 +32,7 @@ async function terminalListLive(): Promise<string[]> {
   return [...bridge.live]
 }
 
-vi.mock('@/lib/terminal-sessions', () => ({
+vi.mock('@/lib/terminal/terminal-sessions', () => ({
   openTerminal,
   terminalListLive,
   terminalCreate: async () => 'fresh',
@@ -43,15 +43,15 @@ import type { TerminalFocusHandle } from '@/features/terminal/components/termina
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { hostDotLabel } from '@/features/hosts/lib/host-tone'
 import { getOrCreateHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
-import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection-store'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 beforeEach(() => {
   bridge.opened.length = 0

@@ -7,7 +7,7 @@ import { retryPrompt, sendPrompt } from '@/features/agent/stores/chat-outbox'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame } from '@/features/agent/stores/feed-folds'
 import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import * as errors from '@/lib/errors/report'
 import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
 

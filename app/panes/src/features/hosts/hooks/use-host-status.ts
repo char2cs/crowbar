@@ -4,7 +4,7 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { type HostDotState } from '@/features/hosts/types/host-dot-state'
 import { type HostStatus } from '@/features/hosts/types/host-status'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 function useHostStatus(hostId: string): HostStatus {
   const subscribe = useCallback(

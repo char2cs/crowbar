@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { type PlateElementProps } from 'platejs/react'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 export function TodoLi(props: PlateElementProps & { lineBreakBadge?: ReactNode }) {
   return (

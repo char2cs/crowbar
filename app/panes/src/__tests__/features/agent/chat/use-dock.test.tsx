@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useDock } from '@/features/agent/chat/use-dock'
 
-vi.mock('@/lib/layout-size', () => ({ layoutHeight: (el: HTMLElement) => el.offsetHeight }))
+vi.mock('@/lib/ui/layout-size', () => ({ layoutHeight: (el: HTMLElement) => el.offsetHeight }))
 
 class Observer {
   observe() {}

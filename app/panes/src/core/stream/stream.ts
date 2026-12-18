@@ -2,8 +2,8 @@ import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { hasLocalDaemon } from '@/features/hosts/lib/local-daemon'
 import { HostStream } from '@/core/stream/host-stream'
-import type { ScopeKindHandler } from '@/core/stream/scope-kind-handler'
-import type { ScopeWatch } from '@/core/stream/scope-watch'
+import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
+import type { ScopeWatch } from '@/core/stream/scope/scope-watch'
 
 const handlers = new Map<string, ScopeKindHandler>()
 const streams = new Map<string, HostStream>()

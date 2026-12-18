@@ -1,4 +1,4 @@
-import type { Operation } from '@/core/entities/operation'
+import type { Operation } from '@/core/entities/operation/operation'
 import type { WorkspaceRouteKnowledge } from '@/lib/store/workspace-route-knowledge'
 
 export function shouldRedirectUnknownWorkspace(

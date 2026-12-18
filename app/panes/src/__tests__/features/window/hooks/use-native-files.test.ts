@@ -10,7 +10,7 @@ import { getOrCreateWorkspaceStore } from '@/features/workspace/stores/workspace
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import * as documents from '@/features/editor/documents/open-document'
 import * as editorSurface from '@/features/panes/lib/editor-surface-loader'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import {
   projectDTO,
   resetEntities,

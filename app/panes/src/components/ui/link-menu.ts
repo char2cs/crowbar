@@ -1,8 +1,8 @@
-import type { ContextMenuItem } from '@/lib/context-menu-item'
+import type { ContextMenuItem } from '@/lib/ui/context-menu-item'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 import { toast } from '@/features/window/stores/toast-store'
-import { isExternalUrl, reportLinkFailure } from '@/lib/markdown-link'
-import { isWebLink, openWorkspaceLink, openWorkspaceLinkInBrowserTab } from '@/lib/workspace-link'
+import { isExternalUrl, reportLinkFailure } from '@/lib/file/markdown-link'
+import { isWebLink, openWorkspaceLink, openWorkspaceLinkInBrowserTab } from '@/lib/workspace/workspace-link'
 
 export function defaultBrowserItem(url: string, wsId: string | null): ContextMenuItem {
   return {

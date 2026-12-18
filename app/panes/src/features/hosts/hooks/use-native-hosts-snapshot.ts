@@ -4,7 +4,7 @@ import { revokeHost } from '@/features/hosts/lib/host-revoke'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 import type { HostDotState } from '@/features/hosts/types/host-dot-state'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import type { NativeHostsSettings } from '@/features/window/native-chrome/types/native-hosts-settings'
 
 function useHostStatusVersion(hostIds: readonly string[]): number {

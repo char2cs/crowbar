@@ -4,7 +4,7 @@ import type { PlateElementProps } from 'platejs/react'
 
 import { PlateElement } from 'platejs/react'
 
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 export function ParagraphElement(props: PlateElementProps) {
   return (

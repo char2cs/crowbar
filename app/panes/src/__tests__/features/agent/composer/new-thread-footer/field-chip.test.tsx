@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FieldChip } from '@/features/agent/composer/new-thread-footer/field-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/field-value'
-import type { SlotField } from '@/sdk/slot-field'
+import type { SlotField } from '@/sdk/slot/field/slot-field'
 
 const target = { spaceId: 's1', folderId: 'f1' }
 const field = (over: Partial<SlotField> & Pick<SlotField, 'kind'>): SlotField => ({

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import {
   putEntities,
@@ -8,7 +8,7 @@ import {
   seedProjects,
   workspaceDTO,
 } from '@/__tests__/__fixtures__/sidebar-entities'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 beforeEach(() => {
   resetEntities()

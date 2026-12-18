@@ -5,9 +5,9 @@ import {
   useReadoutLines,
   useResolvedBuildInfo,
 } from '@/components/layout/use-readout-lines'
-import { getBuildInfo, type BuildInfo } from '@/lib/build-info'
+import { getBuildInfo, type BuildInfo } from '@/lib/build/build-info'
 import { useSettingsStore } from '@/features/settings/store'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 const FRAME = { fps: 60, maxDt: 16, drops: 0 }
 const INFO: BuildInfo = { channel: 'release', version: '1.2.3' }

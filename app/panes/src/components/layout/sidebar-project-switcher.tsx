@@ -11,8 +11,8 @@ import { hostDotLabel, hostTone, hostToneText } from '@/features/hosts/lib/host-
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { useRowMetrics } from '@/components/sidebar/lib/row-metrics'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import { cn } from '@/lib/class-names'
-import type { Project } from '@/lib/project'
+import { cn } from '@/lib/ui/class-names'
+import type { Project } from '@/lib/project/project'
 import { EditableProjectIcon } from './editable-project-icon'
 import { ProjectIconMark } from './project-icon-mark'
 

@@ -1,6 +1,6 @@
 import { useParams } from '@tanstack/react-router'
 import { useHomeWorkspaceState } from '@/features/workspace/lib/home-workspace-resolver'
-import { useHostUnavailable } from '@/lib/host-unavailability'
+import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
 
 export function ProjectHomeNotice() {
   const { projectId } = useParams({ from: '/_shell/ide/$projectId/home' })

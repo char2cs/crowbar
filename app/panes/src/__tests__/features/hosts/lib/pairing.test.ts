@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/remote-host-commands', () => ({
+vi.mock('@/lib/host/remote/remote-host-commands', () => ({
   pairRemoteHost: vi.fn(),
 }))
 
-import { pairRemoteHost } from '@/lib/remote-host-commands'
+import { pairRemoteHost } from '@/lib/host/remote/remote-host-commands'
 import {
   alreadyPairedReason,
   pairingFailureText,

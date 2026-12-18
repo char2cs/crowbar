@@ -1,4 +1,4 @@
-import type { ProblemCode } from '@/lib/errors/problem-code'
+import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 import type { ChatFeed } from '@/features/agent/stores/lib/chat-feed'
 import type { TurnFacts } from '@/features/agent/stores/lib/turn-facts'
 import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'

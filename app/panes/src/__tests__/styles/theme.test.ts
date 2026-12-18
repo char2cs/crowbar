@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { cssColorToHex } from '@/lib/css-color'
+import { cssColorToHex } from '@/lib/ui/css-color'
 import { SYNTAX_TOKEN_KEYS } from '@/features/editor/theme/syntax-token-key'
 
 const themeCss = await readFile(join(import.meta.dirname, '../../styles/theme.css'), 'utf8')

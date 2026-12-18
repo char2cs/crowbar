@@ -1,4 +1,4 @@
-import { APPLE_KEYBOARD, normalizeKey } from '@/lib/platform'
+import { APPLE_KEYBOARD, normalizeKey } from '@/lib/bridge/platform'
 
 const CTRL_LABEL = 'Ctrl'
 const CMD = 'cmd'

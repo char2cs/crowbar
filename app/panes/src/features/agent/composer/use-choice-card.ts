@@ -4,7 +4,7 @@ import type { AgentChoice } from '@/features/agent/api/agent-choice'
 import type { AgentChoiceOption } from '@/features/agent/api/agent-choice-option'
 import type { AgentChoiceQuestion } from '@/features/agent/api/agent-choice-question'
 import { choiceQuestions } from '@/features/agent/composer/lib/ask-labels'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import {
   ACCEPT_OPTION,
@@ -17,7 +17,7 @@ import {
 import type { FormField } from '@/features/agent/composer/lib/form-field'
 import type { FormValues } from '@/features/agent/composer/lib/form-values'
 import { digitIndex, toggledPicks } from '@/features/agent/composer/lib/question-picks'
-import { isImeKey } from '@/lib/is-ime-key'
+import { isImeKey } from '@/lib/keyboard/is-ime-key'
 
 const ENTER = 'Enter'
 const ESCAPE = 'Escape'

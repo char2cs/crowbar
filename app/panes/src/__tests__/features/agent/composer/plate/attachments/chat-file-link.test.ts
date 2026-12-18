@@ -5,9 +5,9 @@ import {
 } from '@/features/agent/composer/plate/attachments/chat-file-link'
 import { installPreviewOpener } from '@/features/editor/documents/open-preview'
 import { toast } from '@/features/window/stores/toast-store'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import {
   loadProjects,

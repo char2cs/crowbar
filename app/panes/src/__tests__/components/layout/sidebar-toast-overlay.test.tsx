@@ -1,8 +1,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SidebarToastOverlay } from '@/components/layout/sidebar-toast-overlay'
-import { toastManager } from '@/lib/toast-manager'
-import { ApiError } from '@/lib/errors/api-error'
+import { toastManager } from '@/lib/toast/toast-manager'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { report } from '@/lib/errors/report'
 
 const OUTAGE = 'Backend unavailable'

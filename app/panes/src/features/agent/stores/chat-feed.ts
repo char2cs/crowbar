@@ -1,4 +1,4 @@
-import { applyEntityFrame } from '@/core/entities/entity-store'
+import { applyEntityFrame } from '@/core/entities/entity/entity-store'
 import {
   holdScope,
   registerScopeKind,
@@ -6,7 +6,7 @@ import {
   streamOpened,
   watchScope,
 } from '@/core/stream/stream'
-import type { Frame } from '@/core/stream/frame'
+import type { Frame } from '@/core/stream/frame/frame'
 import type { FeedDelta } from '@/features/agent/api/feed-delta'
 import type { FeedFrame } from '@/features/agent/api/feed-frame'
 import type { LedgerRow } from '@/features/agent/api/ledger-row'
@@ -27,7 +27,7 @@ import type { LiveFrame } from '@/features/agent/stores/lib/live-frame'
 import { PAGE_BYTES, openRows } from '@/features/agent/lib/feed-window'
 import { readOlderRows, readRow } from '@/features/agent/api/chat-rows-reads'
 import { report } from '@/lib/errors/report'
-import type { Problem } from '@/lib/errors/problem'
+import type { Problem } from '@/lib/errors/problem/problem'
 import {
   forgetChatFeeds,
   forgetFeed,

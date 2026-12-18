@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { readBlob } from '@/features/agent/api/agent-chat-reads'
 import { payloadCache } from '@/features/agent/transcript/lib/payload-cache'
 import { payloadText } from '@/features/agent/transcript/lib/payload-text'
-import { useChatHost } from '@/lib/host-resolve'
+import { useChatHost } from '@/lib/host/host-resolve'
 
 type Read = { state: 'loading' } | { state: 'read'; text: string | null } | { state: 'failed' }
 

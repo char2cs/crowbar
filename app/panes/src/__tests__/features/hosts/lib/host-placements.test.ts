@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'
-import { getDB } from '@/lib/persistence/idb'
+import { getDB } from '@/lib/persistence/idb/idb'
 import { abortDuring, watchUnhandled } from '@/__tests__/__fixtures__/aborted-write'
 import {
   hydrateHostPlacements,
@@ -62,7 +62,7 @@ describe('host placements', () => {
     putEntities('chat', [chatEntity({ id: 'c1' })], 'host-1')
     await vi.waitFor(async () => expect(await stored()).toBe(1))
 
-    const { entityStore } = await import('@/core/entities/entity-store')
+    const { entityStore } = await import('@/core/entities/entity/entity-store')
     entityStore.setState((s) => ({ byKind: { ...s.byKind, chat: {} } }))
 
     await vi.waitFor(async () => expect(await stored()).toBe(0))

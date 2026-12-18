@@ -6,9 +6,9 @@ import {
   parseChatAttachmentRef,
 } from '@/features/agent/composer/plate/attachments/chat-asset-resolver'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
-import * as scopeUrl from '@/lib/workspace-scope-url'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import * as scopeUrl from '@/lib/workspace/scope/workspace-scope-url'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 function fetchChatAttachmentDataUrl(wsId: string, ref: string, signal?: AbortSignal) {
   const asset = chatMarkdownAssetInfo(wsId)

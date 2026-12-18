@@ -1,4 +1,4 @@
-import { readDocument } from '@/lib/api/documents'
+import { readDocument } from '@/lib/api/document/documents'
 import { documentRefOf, documentUri, isUntitledRef } from '@/features/editor/documents/document-ref'
 import { applyExternalText, documentText } from '@/features/editor/documents/document-text'
 import { awaitsRetry, retryLoad } from '@/features/editor/documents/open-document'

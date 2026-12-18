@@ -1,7 +1,7 @@
 import type { NativeReadout } from '@/features/window/native-chrome/types/native-readout'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
 import type { HostDotState } from '@/features/hosts/types/host-dot-state'
-import type { Project } from '@/lib/project'
+import type { Project } from '@/lib/project/project'
 
 export type NativeSidebar = {
   focusedChatId: string | null

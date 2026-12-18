@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { tauriInstances } from '@/__tests__/__fixtures__/mock-tauri-websocket'
-import { probeDaemon } from '@/lib/ws/daemon-probe'
+import { probeDaemon } from '@/lib/ws/daemon/daemon-probe'
 
 const isTauri = vi.hoisted(() => vi.fn(() => false))
-vi.mock('@/lib/tauri-runtime', () => ({ isTauri }))
-vi.mock('@/lib/ws/tauri-web-socket', async () => ({
+vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
+vi.mock('@/lib/ws/socket/tauri-web-socket', async () => ({
   TauriWebSocket: (await import('@/__tests__/__fixtures__/mock-tauri-websocket'))
     .MockTauriWebSocket,
 }))
 
-vi.mock('@/lib/ws/daemon-probe', () => ({
+vi.mock('@/lib/ws/daemon/daemon-probe', () => ({
   noteSocketOpened: vi.fn(),
   probeDaemon: vi.fn(() => Promise.resolve()),
 }))
@@ -58,7 +58,7 @@ vi.stubGlobal('WebSocket', MockWebSocket)
 
 const { createWSManager } = await import('@/lib/ws/create-ws-manager')
 const { hostPorts } = await import('@/features/hosts/lib/ws-host-ports')
-const { useConnectionStore } = await import('@/lib/ws/connection-store')
+const { useConnectionStore } = await import('@/lib/ws/connection/connection-store')
 const { pairRemoteHost, resetHostWorld } = await import('@/__tests__/__fixtures__/remote-host')
 
 describe('WSManager with no local daemon', () => {
@@ -366,8 +366,8 @@ describe('WSManager', () => {
   it('opened rejects when the transport cannot carry a socket', async () => {
     vi.resetModules()
     vi.doUnmock('@/core/stream/ws-manager')
-    vi.doMock('@/lib/ws/url', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@/lib/ws/url')>()),
+    vi.doMock('@/lib/ws/socket/url', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/ws/socket/url')>()),
       isWebSocketCapable: () => false,
     }))
     try {
@@ -379,7 +379,7 @@ describe('WSManager', () => {
       await expect(mgr.opened('/v1/chats/c1/ws')).rejects.toThrow()
       expect(MockWebSocket.instances).toHaveLength(0)
     } finally {
-      vi.doUnmock('@/lib/ws/url')
+      vi.doUnmock('@/lib/ws/socket/url')
       vi.resetModules()
     }
   })

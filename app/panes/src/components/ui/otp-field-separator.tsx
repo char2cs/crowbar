@@ -3,7 +3,7 @@
 import { OTPField as OTPFieldPrimitive } from '@base-ui/react/otp-field'
 import type React from 'react'
 import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 const SEPARATOR_CLASS =
   'rounded-full bg-input data-[orientation=horizontal]:h-0.5 data-[orientation=horizontal]:w-3'

@@ -5,25 +5,25 @@ const { readDocument, openNativeDialog, desktop } = vi.hoisted(() => ({
   openNativeDialog: vi.fn(),
   desktop: { value: true },
 }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
 }))
-vi.mock('@/lib/native-dialog', () => ({ openNativeDialog }))
-vi.mock('@/lib/tauri-runtime', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/tauri-runtime')>()),
+vi.mock('@/lib/native/native-dialog', () => ({ openNativeDialog }))
+vi.mock('@/lib/native/tauri-runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/native/tauri-runtime')>()),
   isTauri: () => desktop.value,
 }))
 
 import { MONACO_LOAD_MS, WATCH_LIMIT } from '@/__tests__/__fixtures__/documents'
 import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import {
   HOST_DOCUMENT_TRANSPORT_CODE,
   workspaceRef,
   type DocumentRef,
   type DocumentTarget,
-} from '@/lib/api/documents'
+} from '@/lib/api/document/documents'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { documentText, replaceDocumentText } from '@/features/editor/documents/document-text'
 import {
@@ -44,7 +44,7 @@ import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { toast } from '@/features/window/stores/toast-store'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
-import { setWorkspaceScope } from '@/lib/workspace-scope'
+import { setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,

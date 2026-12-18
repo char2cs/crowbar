@@ -3,7 +3,7 @@ import { FilePlusIcon, GlobeIcon, TerminalWindowIcon } from '@phosphor-icons/rea
 import { Button } from '@/components/ui/button'
 import { CrowbarWordmark } from '@/components/ui/crowbar-wordmark'
 import { usePaneNewTabActions } from '@/features/tabs/hooks/use-pane-new-tab-actions'
-import { IS_MOBILE } from '@/lib/platform'
+import { IS_MOBILE } from '@/lib/bridge/platform'
 
 const VARIANTS = {
   desktop: {

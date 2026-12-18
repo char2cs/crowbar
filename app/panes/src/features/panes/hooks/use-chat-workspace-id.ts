@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { entityStore } from '@/core/entities/entity-store'
+import { entityStore } from '@/core/entities/entity/entity-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { paneChatWorkspaceId } from '@/features/panes/lib/pane-chat-workspace-id'
 

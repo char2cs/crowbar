@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { getBuildInfo } from '@/lib/build-info'
-import type { BuildChannel } from '@/lib/build-channel'
-import type { BuildInfo } from '@/lib/build-info'
+import { getBuildInfo } from '@/lib/build/build-info'
+import type { BuildChannel } from '@/lib/build/build-channel'
+import type { BuildInfo } from '@/lib/build/build-info'
 import { useSettingsStore } from '@/features/settings/store'
-import { useFrameStats, type FrameStats } from '@/lib/frame-stats'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import { useFrameStats, type FrameStats } from '@/lib/perf/frame-stats'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import { useTerminalBufferCount } from '@/features/workspace/stores/hooks/use-buffer-store'
 import {
   useOpenWorkspaceCount,

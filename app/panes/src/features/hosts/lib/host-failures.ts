@@ -3,8 +3,8 @@ import { hostFailureKind } from '@/lib/api/errors'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { getOrCreateHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import type { ApiError } from '@/lib/errors/api-error'
-import { useConnectionStore } from '@/lib/ws/connection-store'
+import type { ApiError } from '@/lib/errors/problem/api-error'
+import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 export function reportHostFailure(err: unknown): void {
   if (hostFailureKind(err) === null) return

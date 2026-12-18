@@ -5,10 +5,10 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pa
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { useMarkdownViewStore } from '@/features/editor/markdown/plate/markdown-view-store'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import * as openDocumentModule from '@/features/editor/documents/open-document'
-import { toastManager } from '@/lib/toast-manager'
-import { ApiError } from '@/lib/errors/api-error'
+import { toastManager } from '@/lib/toast/toast-manager'
+import { ApiError } from '@/lib/errors/problem/api-error'
 
 const { killTerminalSession } = vi.hoisted(() => ({
   killTerminalSession: vi.fn(async () => {}),

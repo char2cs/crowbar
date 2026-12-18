@@ -9,7 +9,7 @@ import type { PermissionTarget } from '@/features/agent/composer/permission-targ
 import { useChatField } from '@/features/agent/hooks/use-chat-entity'
 import { toast } from '@/features/window/stores/toast-store'
 import { toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
-import { useChatHost } from '@/lib/host-resolve'
+import { useChatHost } from '@/lib/host/host-resolve'
 
 interface KnownLevel {
   hostId: string

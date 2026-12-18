@@ -1,14 +1,14 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSidebarHostFilter } from '@/components/layout/use-sidebar-host-filter'
-import type { Project } from '@/lib/project'
+import type { Project } from '@/lib/project/project'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { readSelect, selectProjects } from '@/core/entities/select'
+import { readSelect, selectProjects } from '@/core/entities/selection/select'
 import {
   destroyHostRuntime,
   getHostRuntime,

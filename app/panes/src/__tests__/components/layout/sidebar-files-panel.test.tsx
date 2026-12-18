@@ -13,14 +13,14 @@ vi.mock('@/features/file-explorer/components/file-explorer-tree', () => ({
 
 import { SidebarFilesPanel } from '@/components/layout/sidebar-files-panel'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focused-workspace-context-store'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 function focus(workspaceId: string, projectId: string) {
   recordWorkspaceScope({ projectId, repoId: 'r1', wsId: workspaceId })

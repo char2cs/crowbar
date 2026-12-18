@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '@/lib/errors/api-error'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { showFull } from '@/features/agent/stores/chat-feed'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'

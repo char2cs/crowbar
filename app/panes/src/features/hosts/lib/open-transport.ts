@@ -1,4 +1,4 @@
-import { createTransport } from '@/lib/ws/create-transport'
+import { createTransport } from '@/lib/ws/socket/create-transport'
 import { hostPorts } from '@/features/hosts/lib/ws-host-ports'
 
 export function openTransport(endpoint: string) {

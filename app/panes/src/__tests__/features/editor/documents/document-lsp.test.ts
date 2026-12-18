@@ -15,9 +15,9 @@ import type { LspDiagnostic } from '@/features/editor/lsp/lsp-diagnostic'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
-import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
-import { setWorkspaceScope } from '@/lib/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
+import { setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 type DiagnosticsHandler = (path: string, diagnostics: LspDiagnostic[]) => void
 const { client, handlers, sent } = vi.hoisted(() => {
@@ -50,8 +50,8 @@ vi.mock('@/features/editor/lsp/lsp-client', () => ({
 }))
 
 const { readDocument } = vi.hoisted(() => ({ readDocument: vi.fn() }))
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument,
 }))
 

@@ -1,4 +1,4 @@
-import type { StreamCallback } from './stream-callback'
+import type { StreamCallback } from './waiter/stream-callback'
 
 export interface WsManager {
   subscribe(endpoint: string, cb: StreamCallback): VoidFunction

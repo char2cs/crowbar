@@ -6,7 +6,7 @@ import { DirectoryChevron } from '@/features/file-explorer/components/directory-
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/visible-file-tree-row'
 import type { NativeFilesEntry } from '@/features/window/native-chrome/types/native-files-entry'
 import type { PageIntent } from '@/features/window/native-chrome/types/page-intent'
-import { postToShell } from '@/lib/shell-page-bridge'
+import { postToShell } from '@/lib/bridge/shell-page-bridge'
 
 const M = TOUCH_ROW_METRICS
 

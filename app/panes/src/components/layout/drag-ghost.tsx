@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 import { STACK_STEP_PX } from './drag-ghost-rows'
 import { ROW_HAS_VIEW_IDLE, ROW_INACTIVE, ROW_NEST_TARGET, TAB_IDLE } from './workspace-row-base'
 import type { GrabOffset } from './grab-offset'

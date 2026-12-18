@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { toastManager } from '@/lib/toast-manager'
-import { entityStore } from '@/core/entities/entity-store'
+import { toastManager } from '@/lib/toast/toast-manager'
+import { entityStore } from '@/core/entities/entity/entity-store'
 import {
   holding,
   holdScope,
@@ -9,7 +9,7 @@ import {
   startStream,
   watchScope,
 } from '@/core/stream/stream'
-import type { Frame } from '@/core/stream/frame'
+import type { Frame } from '@/core/stream/frame/frame'
 import * as localDaemon from '@/features/hosts/lib/local-daemon'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'

@@ -10,13 +10,13 @@ import {
   providersOf,
   useAgentProvidersStore,
 } from '@/features/settings/stores/agent-providers-store'
-import { hostUnavailability, resolvedHostOf } from '@/lib/host-resolve'
+import { hostUnavailability, resolvedHostOf } from '@/lib/host/host-resolve'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
-import { runOperation } from '@/core/entities/run-operation'
-import type { EntityRef } from '@/core/entities/entity-ref'
-import type { OperationItem } from '@/core/entities/operation-item'
+import { runOperation } from '@/core/entities/operation/run-operation'
+import type { EntityRef } from '@/core/entities/entity/entity-ref'
+import type { OperationItem } from '@/core/entities/operation/operation-item'
 import { toast } from '@/features/window/stores/toast-store'
 import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/host-failure-notice'
 

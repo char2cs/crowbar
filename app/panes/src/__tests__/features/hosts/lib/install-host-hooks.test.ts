@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { installHostHooks } from '@/features/hosts/lib/install-host-hooks'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { getOrCreateHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
-import { hostSources } from '@/lib/host-sources'
+import { hostSources } from '@/lib/host/host-sources'
 
 const host = {
   id: 'h1',

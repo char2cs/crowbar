@@ -6,7 +6,7 @@ import { loadEditorHost, type EditorHost } from '@/features/editor/host/editor-h
 import { activeEditors } from '@/features/editor/lib/active-editor-registry'
 import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { openUntitledDocument } from '@/features/editor/documents/open-document'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import { applyActiveBuffer } from '@/features/editor/lib/pane-editor-controller'
 import { usePaneEditorSatellites } from '@/features/editor/hooks/use-pane-editor-satellites'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

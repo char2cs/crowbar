@@ -1,6 +1,6 @@
 import { SquareSplitHorizontal } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 interface SplitToggleButtonProps {
   active: boolean

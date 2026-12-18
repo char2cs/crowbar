@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ContextMenuItem } from '@/lib/context-menu-item'
+import type { ContextMenuItem } from '@/lib/ui/context-menu-item'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { showTerminalUrlMenu } from '@/features/terminal/lib/terminal-url-menu'
 import { toast } from '@/features/window/stores/toast-store'
-import { recordWorkspaceScope } from '@/lib/workspace-scope'
+import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const shown = vi.hoisted(() => ({
   items: [] as ContextMenuItem[],
@@ -20,15 +20,15 @@ const shown = vi.hoisted(() => ({
 }))
 const openExternalUrl = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
-vi.mock('@/lib/tauri-runtime', () => ({ isDesktopApp: () => shown.desktop }))
-vi.mock('@/lib/native-context-menu', () => ({
+vi.mock('@/lib/native/tauri-runtime', () => ({ isDesktopApp: () => shown.desktop }))
+vi.mock('@/lib/native/native-context-menu', () => ({
   showNativeContextMenu: vi.fn((items: ContextMenuItem[], position: unknown) => {
     shown.items = items
     shown.position = position
     return Promise.resolve()
   }),
 }))
-vi.mock('@/lib/external-open', () => ({ openExternalUrl }))
+vi.mock('@/lib/native/external-open', () => ({ openExternalUrl }))
 
 const url = 'https://a.test/x'
 const at = { x: 12, y: 34 }

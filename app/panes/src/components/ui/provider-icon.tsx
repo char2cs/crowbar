@@ -1,5 +1,5 @@
 import DOMPurify, { type DOMPurify as Purifier } from 'dompurify'
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/ui/class-names'
 
 interface ProviderIconProps {
   svg: string

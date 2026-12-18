@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react'
-import type { PaneClient } from '@/sdk/pane-client'
-import type { SlotNotice } from '@/sdk/slot-notice'
+import type { PaneClient } from '@/sdk/pane/pane-client'
+import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 
 type NoticeClient = Pick<PaneClient, 'threadNotices' | 'onThreadNotices' | 'slotAction'>
 

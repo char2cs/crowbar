@@ -128,7 +128,7 @@ function collectWorkspaceTextEdits(edit: WorkspaceEdit): Map<string, LspTextEdit
 async function editFile(workspaceId: string, filePath: string, edits: LspTextEdit[]) {
   const [{ readDocument, workspaceRef, writeDocument }, { documentText, replaceDocumentText }] =
     await Promise.all([
-      import('@/lib/api/documents'),
+      import('@/lib/api/document/documents'),
       import('@/features/editor/documents/document-text'),
     ])
   const ref = workspaceRef(workspaceId, filePath)

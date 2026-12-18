@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/native-chrome-intent'
 import type { NativeTabs } from '@/features/window/native-chrome/types/native-tabs'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -19,7 +19,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
     return () => chrome.listeners.delete(cb)
   },
 }))
-vi.mock('@/lib/persistence/workspace-layout', () => ({
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 

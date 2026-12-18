@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { documentUri } from '@/features/editor/documents/document-ref'
-import { workspaceRef } from '@/lib/api/documents'
+import { workspaceRef } from '@/lib/api/document/documents'
 
 vi.mock('monaco-editor/esm/vs/editor/editor.api.js', async () => {
   const { fakeMonacoApi } = await import('@/__tests__/__fixtures__/fake-monaco-api')

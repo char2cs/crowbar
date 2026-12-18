@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChat } from '@/features/agent/api/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/agent-provider'
 import * as readsApi from '@/features/agent/api/agent-chat-reads'
-import { applyEntityFrame } from '@/core/entities/entity-store'
+import { applyEntityFrame } from '@/core/entities/entity/entity-store'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
@@ -32,8 +32,8 @@ import {
 } from '@/__tests__/__fixtures__/agent-chat'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/platform')>()),
+vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

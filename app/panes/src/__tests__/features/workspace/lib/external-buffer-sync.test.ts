@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest'
 import { isEditorContent } from '@/features/panes/types/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor-content'
-import type { DocumentRef } from '@/lib/api/documents'
+import type { DocumentRef } from '@/lib/api/document/documents'
 import { MONACO_LOAD_MS, openTestDocument, WATCH_REFUSED } from '@/__tests__/__fixtures__/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 
 const readDiskMock = vi.fn<(wsId: string, path: string) => Promise<string | null>>()
 const readDocumentMock = vi.fn()
-vi.mock('@/lib/api/documents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/documents')>()),
+vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/document/documents')>()),
   readDocument: (ref: unknown) => readDocumentMock(ref),
   readDocumentFromDisk: (ref: { workspaceId: string; path: string }) =>
     readDiskMock(ref.workspaceId, ref.path),
@@ -26,8 +26,8 @@ vi.mock('@/features/window/stores/toast-store', () => ({
   },
 }))
 
-const { ApiError } = await import('@/lib/errors/api-error')
-const { HOST_DOCUMENT_TRANSPORT_CODE, workspaceRef } = await import('@/lib/api/documents')
+const { ApiError } = await import('@/lib/errors/problem/api-error')
+const { HOST_DOCUMENT_TRANSPORT_CODE, workspaceRef } = await import('@/lib/api/document/documents')
 const { documentText, markDocumentSaved, onExternalText, replaceDocumentText, savedDocumentText } =
   await import('@/features/editor/documents/document-text')
 const { reconcileWorkspaceDocuments, syncBufferWithDisk } =

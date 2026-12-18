@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import type { SlotField } from '@/sdk/slot-field'
-import type { SlotFooter } from '@/sdk/slot-footer'
+import type { SlotField } from '@/sdk/slot/field/slot-field'
+import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { FieldValue } from './field-value'
 import { useFooterFeed } from './footer-feed'
 
