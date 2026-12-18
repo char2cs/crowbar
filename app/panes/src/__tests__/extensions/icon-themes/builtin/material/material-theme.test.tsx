@@ -6,11 +6,11 @@ describe('materialIconTheme', () => {
     expect(materialIconTheme.id).toBe('material')
   })
 
-  it.each([
-    [true, false],
-    [true, true],
-  ])('renders a folder component for isExpanded=%s', (_isDir, isExpanded) => {
-    const result = materialIconTheme.getFileIcon('src', true, isExpanded)
-    expect(result.component).toBeTruthy()
-  })
+  it.each([['folder'], ['folder-open']] as const)(
+    'renders a folder component for kind=%s',
+    (kind) => {
+      const result = materialIconTheme.getFileIcon('src', kind)
+      expect(result.component).toBeTruthy()
+    },
+  )
 })

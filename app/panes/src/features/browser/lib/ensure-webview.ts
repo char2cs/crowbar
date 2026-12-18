@@ -11,7 +11,7 @@ export function ensureWebview(bufferId: string, rect: BrowserRect): Promise<unkn
   const buffer = windowPaneStore.getState().bufferActions.getBufferById(bufferId)
   if (buffer?.type !== 'browser' || buffer.url === '') return undefined
   const zoom = useSettingsStore.getState().settings.browserZoom / 100
-  const created = browserApi.open(bufferId, buffer.url, rect, zoom, false)
+  const created = browserApi.open(bufferId, buffer.url, rect, zoom, 'visible')
   useWebviewRegistryStore.getState().register(bufferId, created)
   void created.catch((err: unknown) => report(err, { action: 'Open the page' }))
   return created

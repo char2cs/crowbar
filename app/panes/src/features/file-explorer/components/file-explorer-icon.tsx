@@ -3,6 +3,7 @@ import { cloneElement, isValidElement } from 'react'
 import { File, Folder, FolderOpen } from '@phosphor-icons/react'
 import { iconThemeRegistry } from '@/extensions/icon-themes/icon-theme-registry'
 import { useIconThemeRegistryVersion } from '@/extensions/icon-themes/use-icon-theme-registry-version'
+import type { FileIconKind } from '@/extensions/icon-themes/icon-theme-definition'
 import type { FileIconResult } from '@/extensions/icon-themes/file-icon-result'
 import { useSettingsStore } from '@/features/settings/store'
 
@@ -21,9 +22,7 @@ interface FileExplorerIconProps {
 interface IconRequest {
   themeId: string
   fileName: string
-  isDir: boolean
-  isExpanded: boolean
-  isSymlink: boolean
+  kind: FileIconKind
 }
 
 interface ThemedIconProps {
@@ -46,17 +45,16 @@ interface SvgIconProps {
   className?: string
 }
 
-function resolveIcon({
-  themeId,
-  fileName,
-  isDir,
-  isExpanded,
-  isSymlink,
-}: IconRequest): FileIconResult | null {
+function iconKind(isDir: boolean, isExpanded: boolean): FileIconKind {
+  if (!isDir) return 'file'
+  return isExpanded ? 'folder-open' : 'folder'
+}
+
+function resolveIcon({ themeId, fileName, kind }: IconRequest): FileIconResult | null {
   const theme = iconThemeRegistry.getTheme(themeId) ?? iconThemeRegistry.getAllThemes()[0]
   if (!theme) return null
   try {
-    return theme.getFileIcon(fileName, isDir, isExpanded, isSymlink)
+    return theme.getFileIcon(fileName, kind)
   } catch {
     return null
   }
@@ -122,7 +120,8 @@ export function FileExplorerIcon({
 }: FileExplorerIconProps) {
   const iconThemeId = useSettingsStore((s) => s.settings.iconTheme)
   useIconThemeRegistryVersion()
-  const request = { themeId: iconThemeId, fileName, isDir, isExpanded, isSymlink }
+  const kind = iconKind(isDir, isExpanded)
+  const request = { themeId: iconThemeId, fileName, kind }
   const icon = (
     <ThemedIcon
       icon={resolveIcon(request)}

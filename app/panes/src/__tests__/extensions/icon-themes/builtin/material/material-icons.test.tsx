@@ -11,13 +11,13 @@ describe('material icon theme, lazily loaded', () => {
     iconThemeRegistry.registerTheme(materialIconTheme)
     useSettingsStore.setState((s) => ({ settings: { ...s.settings, iconTheme: 'material' } }))
 
-    expect(materialIconTheme.getFileIcon('main.go', false)).toEqual({})
+    expect(materialIconTheme.getFileIcon('main.go', 'file')).toEqual({})
     const { container } = render(<FileExplorerIcon fileName="main.go" />)
     const fallback = container.innerHTML
 
     await act(() => nextRegistryChange())
 
-    expect(materialIconTheme.getFileIcon('main.go', false).svg).toContain('<svg')
+    expect(materialIconTheme.getFileIcon('main.go', 'file').svg).toContain('<svg')
     expect(container.innerHTML).not.toBe(fallback)
     expect(container.querySelector('span svg')).not.toBeNull()
   })

@@ -29,7 +29,7 @@ describe('ensureWebview', () => {
       run: () => {
         const id = openBrowser('https://a.test')
         const first = ensureWebview(id, RECT)
-        expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', RECT, 1, false)
+        expect(api.open).toHaveBeenCalledWith(id, 'https://a.test', RECT, 1, 'visible')
         expect(ensureWebview(id, RECT)).toBe(first)
         expect(api.open).toHaveBeenCalledTimes(1)
         expect(useWebviewRegistryStore.getState().get(id)).toBe(first)

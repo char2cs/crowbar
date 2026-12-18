@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe('browserApi', () => {
   it('drives the native webviews in the desktop app', async () => {
-    await browserApi.open('t1', 'https://a.test', rect, 1, true)
+    await browserApi.open('t1', 'https://a.test', rect, 1, 'parked')
     expect(host.invoke).toHaveBeenCalledWith('browser_open', {
       id: 't1',
       url: 'https://a.test',
@@ -30,7 +30,7 @@ describe('browserApi', () => {
   })
 
   it.each([
-    ['open', () => browserApi.open('t1', 'https://a.test', rect, 1, false)],
+    ['open', () => browserApi.open('t1', 'https://a.test', rect, 1, 'visible')],
     ['capabilities', () => browserApi.capabilities()],
     ['close', () => browserApi.close('t1')],
   ])('refuses %s outside the desktop app', async (_name, command) => {

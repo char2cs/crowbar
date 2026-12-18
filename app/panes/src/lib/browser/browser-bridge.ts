@@ -4,6 +4,8 @@ import type { BrowserRect } from '@/lib/browser/browser-rect'
 import type { BrowserScreenshot } from '@/lib/browser/browser-screenshot'
 import { isDesktopApp } from '@/lib/native/tauri-runtime'
 
+export type BrowserPlacement = 'visible' | 'parked'
+
 type TabEvent<K extends string, V> = { id: string } & Record<K, V>
 
 function invoke<T = void>(cmd: string, args?: Record<string, unknown>): Promise<T> {
@@ -18,8 +20,8 @@ async function listenTo<T>(event: string, handler: (payload: T) => void): Promis
 }
 
 export const browserApi = {
-  open: (id: string, url: string, rect: BrowserRect, zoom: number, parked: boolean) =>
-    invoke('browser_open', { id, url, zoom, parked, ...rect }),
+  open: (id: string, url: string, rect: BrowserRect, zoom: number, placement: BrowserPlacement) =>
+    invoke('browser_open', { id, url, zoom, parked: placement === 'parked', ...rect }),
   setBounds: (id: string, rect: BrowserRect) => invoke('browser_set_bounds', { id, ...rect }),
   park: (id: string) => invoke('browser_park', { id }),
   unpark: (id: string, rect: BrowserRect) => invoke('browser_unpark', { id, ...rect }),
