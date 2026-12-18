@@ -27,12 +27,12 @@ package_root() {
 list_files() {
   local pkg=$1 sub=$2 rel
   if git -C "$pkg" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    git -C "$pkg" ls-files -co --exclude-standard -- "$sub" | while IFS= read -r rel; do
-      [[ -f $pkg/$rel ]] && echo "$rel"
-    done | grep -E '\.tsx?$' | grep -vE '(^|/)(node_modules|dist)/' | LC_ALL=C sort
+    git -C "$pkg" -c core.quotePath=false ls-files -co --exclude-standard -z -- "$sub" | while IFS= read -r -d '' rel; do
+      [[ -f $pkg/$rel ]] && printf '%s\0' "$rel"
+    done | grep -zE '\.tsx?$' | grep -zvE '(^|/)(node_modules|dist)/' | LC_ALL=C sort -z
     return 0
   fi
-  (cd "$pkg" && find "$sub" -type f \( -name '*.ts' -o -name '*.tsx' \) -not -path '*/node_modules/*' -not -path '*/dist/*' 2>/dev/null | sed 's#^\./##' | LC_ALL=C sort)
+  (cd "$pkg" && find "$sub" -type f \( -name '*.ts' -o -name '*.tsx' \) -not -path '*/node_modules/*' -not -path '*/dist/*' -print0 2>/dev/null | sed -z 's#^\./##' | LC_ALL=C sort -z)
 }
 
 route_name() {
@@ -103,7 +103,7 @@ scan_root() {
   sub=${root#"$pkg"}
   sub=${sub#/}
   [[ -z $sub ]] && sub=.
-  while IFS= read -r rel; do
+  while IFS= read -r -d '' rel; do
     [[ -z $rel ]] && continue
     case "$rel" in node_modules/*|*.d.ts|*/generated/*|*.config.ts|*.config.js) continue ;; esac
     in_scope "$rel" || continue
