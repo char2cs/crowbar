@@ -49,6 +49,58 @@ func spaceOne() scope.Scope {
 	return scope.Scope{Kind: scope.ScopeSpace, Key: "s1"}
 }
 
+type fakeEmitter struct {
+	mu    sync.Mutex
+	err   error
+	facts []event.Fact
+}
+
+func (f *fakeEmitter) Append(
+	_ context.Context,
+	fact event.Fact,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return f.err
+	}
+	f.facts = append(f.facts, fact)
+	return nil
+}
+
+func (f *fakeEmitter) names() (names []event.Name) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, fact := range f.facts {
+		names = append(names, fact.Name)
+	}
+	return names
+}
+
+type fakeRuns struct {
+	calls []string
+}
+
+func (f *fakeRuns) Viewed(
+	threadID string,
+) {
+	f.calls = append(f.calls, "viewed:"+threadID)
+}
+
+func (f *fakeRuns) Unviewed(
+	ctx context.Context,
+	threadID string,
+) {
+	f.calls = append(f.calls, "unviewed:"+threadID)
+	if ctx.Err() != nil {
+		f.calls = append(f.calls, "cancelled")
+	}
+}
+
+func threadScope(key string) scope.Scope {
+	return scope.Scope{Kind: scope.ScopeChat, Key: key}
+}
+
 func TestPresence_SpaceOpensOnTheFirstSubscriberAndClosesOnTheLast(t *testing.T) {
 	orders := [][3]int{{0, 1, 2}, {2, 1, 0}, {1, 0, 2}, {1, 2, 0}, {0, 2, 1}, {2, 0, 1}}
 	for _, order := range orders {

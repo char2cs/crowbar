@@ -1,4 +1,4 @@
-package conn
+package dispatch
 
 import (
 	"context"

@@ -12,7 +12,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/handler"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/keepalive"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -22,7 +25,7 @@ import (
 func serveWire(
 	t *testing.T,
 	keep keepalive.Keepalive,
-	hub conn.HandlerHub,
+	hub dispatch.HandlerHub,
 ) string {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
@@ -60,6 +63,74 @@ func readEnds(
 			return err
 		}
 	}
+}
+
+const (
+	pingsExpected = 20
+	shortPing     = time.Millisecond
+	shortPong     = 200 * time.Millisecond
+	controlWindow = time.Second
+)
+
+type fakeHub struct {
+	err     error
+	opening []event.Frame
+	conn    chan *conn.Connection
+	session *fakeSession
+}
+
+func newFakeHub() *fakeHub {
+	return &fakeHub{
+		opening: []event.Frame{event.Ready("e1")},
+		conn:    make(chan *conn.Connection, 1),
+		session: &fakeSession{
+			subs:  make(chan event.Request, 8),
+			unsub: make(chan string, 8),
+			shut:  make(chan struct{}),
+		},
+	}
+}
+
+func (h *fakeHub) Open(
+	c *conn.Connection,
+) (
+	dispatch.DispatchSession,
+	error,
+) {
+	if h.err != nil {
+		return nil, h.err
+	}
+	h.session.conn = c
+	h.conn <- c
+	for _, f := range h.opening {
+		c.Push(f)
+	}
+	return h.session, nil
+}
+
+type fakeSession struct {
+	conn  *conn.Connection
+	subs  chan event.Request
+	unsub chan string
+	shut  chan struct{}
+}
+
+func (s *fakeSession) Sub(
+	_ context.Context,
+	req event.Request,
+) {
+	s.subs <- req
+	s.conn.Push(event.Synced(req.Scope))
+}
+
+func (s *fakeSession) Unsub(
+	scope string,
+) {
+	s.unsub <- scope
+}
+
+func (s *fakeSession) Close() {
+	close(s.shut)
 }
 
 func TestHandler_ServesReadyThenASubscribedScope(t *testing.T) {

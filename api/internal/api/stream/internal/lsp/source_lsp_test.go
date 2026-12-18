@@ -8,14 +8,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	domainlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
-type fakeDiagnostics map[string][]lsp.Diagnostic
+type fakeDiagnostics map[string][]domainlsp.Diagnostic
 
 func (f fakeDiagnostics) DiagnosticsSnapshot(
 	cwd string,
-) []lsp.Diagnostic {
+) []domainlsp.Diagnostic {
 	return f[cwd]
 }
 

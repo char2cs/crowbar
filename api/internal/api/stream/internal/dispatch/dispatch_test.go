@@ -1,4 +1,4 @@
-package conn_test
+package dispatch_test
 
 import (
 	"testing"

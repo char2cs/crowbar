@@ -9,7 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
+	"encoding/json"
+
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/doc"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/emitter"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/files"
@@ -29,10 +31,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/viewer"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
+
+	"sync/atomic"
 )
 
 var (
-	_ conn.HandlerHub                = (*hub.Hub)(nil)
+	_ dispatch.HandlerHub            = (*hub.Hub)(nil)
 	_ join.HubBus                    = (*bus.Bus)(nil)
 	_ emitter.PresenceEmitter        = (*bus.Bus)(nil)
 	_ presence.PresenceSink          = (*hub.Sessions)(nil)
@@ -186,7 +190,7 @@ func (r *hubRig) connect(
 	t.Helper()
 	socket := newFakeSocket()
 	result := make(chan error, 1)
-	go func() { result <- conn.Serve(t.Context(), socket, r.hub) }()
+	go func() { result <- dispatch.Serve(t.Context(), socket, r.hub) }()
 	client = &hubClient{socket: socket, done: result}
 	require.Equal(t, event.FrameReady, client.socket.frame(t).T)
 	return client
@@ -227,6 +231,275 @@ func (c *hubClient) leave(
 	t.Helper()
 	c.socket.readErr <- errPeerGone
 	require.ErrorIs(t, <-c.done, errPeerGone)
+}
+
+var errPeerGone = errors.New("peer gone")
+
+type fakeSocket struct {
+	in       chan json.RawMessage
+	readErr  chan error
+	out      chan []byte
+	started  chan struct{}
+	writeErr error
+	closed   chan struct{}
+	code     chan int
+}
+
+func newFakeSocket() *fakeSocket {
+	return &fakeSocket{
+		in:      make(chan json.RawMessage),
+		readErr: make(chan error),
+		out:     make(chan []byte),
+		started: make(chan struct{}, 1),
+		closed:  make(chan struct{}),
+		code:    make(chan int, 1),
+	}
+}
+
+func (f *fakeSocket) ReadJSON(
+	v any,
+) error {
+	select {
+	case raw := <-f.in:
+		return json.Unmarshal(raw, v)
+	case err := <-f.readErr:
+		return err
+	case <-f.closed:
+		return errPeerGone
+	}
+}
+
+func (f *fakeSocket) WriteJSON(
+	v any,
+) error {
+	if f.writeErr != nil {
+		return f.writeErr
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	select {
+	case f.started <- struct{}{}:
+	default:
+	}
+	select {
+	case f.out <- raw:
+		return nil
+	case <-f.closed:
+		return errPeerGone
+	}
+}
+
+func (f *fakeSocket) CloseWith(
+	code int,
+	_ string,
+) error {
+	f.code <- code
+	close(f.closed)
+	return nil
+}
+
+func (f *fakeSocket) request(
+	t testing.TB,
+	req event.Request,
+) {
+	t.Helper()
+	raw, err := json.Marshal(req)
+	require.NoError(t, err)
+	select {
+	case f.in <- raw:
+	case <-f.closed:
+		require.FailNow(t, "closed before the request")
+	}
+}
+
+func (f *fakeSocket) frame(
+	t testing.TB,
+) (
+	frame event.Frame,
+) {
+	t.Helper()
+	require.NoError(t, json.Unmarshal(<-f.out, &frame))
+	return frame
+}
+
+func (f *fakeSocket) discard() {
+	for {
+		select {
+		case <-f.out:
+		case <-f.closed:
+			return
+		}
+	}
+}
+
+type fakeEmitter struct {
+	mu    sync.Mutex
+	err   error
+	facts []event.Fact
+}
+
+func (f *fakeEmitter) Append(
+	_ context.Context,
+	fact event.Fact,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return f.err
+	}
+	f.facts = append(f.facts, fact)
+	return nil
+}
+
+func (f *fakeEmitter) names() (names []event.Name) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, fact := range f.facts {
+		names = append(names, fact.Name)
+	}
+	return names
+}
+
+type fakeRuns struct {
+	calls []string
+}
+
+func (f *fakeRuns) Viewed(
+	threadID string,
+) {
+	f.calls = append(f.calls, "viewed:"+threadID)
+}
+
+func (f *fakeRuns) Unviewed(
+	ctx context.Context,
+	threadID string,
+) {
+	f.calls = append(f.calls, "unviewed:"+threadID)
+	if ctx.Err() != nil {
+		f.calls = append(f.calls, "cancelled")
+	}
+}
+
+type scriptedSource struct {
+	frames []event.Frame
+	err    error
+	since  int64
+	key    string
+	cancel context.CancelFunc
+	panics bool
+}
+
+func (s *scriptedSource) Attach(
+	_ context.Context,
+	key string,
+	since int64,
+	emit func(f event.Frame),
+) error {
+	s.key, s.since = key, since
+	if s.panics {
+		empty := []int{}
+		_ = empty[len(key)]
+	}
+	for _, f := range s.frames {
+		emit(f)
+	}
+	if s.cancel != nil {
+		s.cancel()
+	}
+	return s.err
+}
+
+type recordingPusher struct {
+	mu     sync.Mutex
+	limit  int
+	frames []event.Frame
+	live   []event.Frame
+}
+
+func (p *recordingPusher) Push(
+	f event.Frame,
+) (
+	accepted bool,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
+		return false
+	}
+	p.frames = append(p.frames, f)
+	return true
+}
+
+func (p *recordingPusher) PushLive(
+	f event.Frame,
+) (
+	accepted bool,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
+		return false
+	}
+	p.live = append(p.live, f)
+	return true
+}
+
+func (p *recordingPusher) ids() (ids []string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
+		ids = append(ids, f.T+":"+f.ID)
+	}
+	return ids
+}
+
+func entity(
+	id string,
+) event.Frame {
+	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
+}
+
+func wantedIDs(
+	frames []event.Frame,
+) (
+	ids []string,
+) {
+	for _, f := range frames {
+		ids = append(ids, f.T+":"+f.ID)
+	}
+	return ids
+}
+
+type fakeReader struct {
+	calls   atomic.Int32
+	gate    chan struct{}
+	snap    read.ReadSnapshot
+	err     error
+	panicky bool
+}
+
+func (r *fakeReader) Read(
+	_ context.Context,
+	_ string,
+) (
+	snap read.ReadSnapshot,
+	err error,
+) {
+	r.calls.Add(1)
+	if r.gate != nil {
+		<-r.gate
+	}
+	if r.panicky {
+		empty := []int{}
+		_ = empty[len(r.snap.Unread)]
+	}
+	return r.snap, r.err
+}
+
+func row() event.Frame {
+	return event.Frame{T: event.FrameRow, Kind: "row"}
 }
 
 func TestNewHub_SubscribesToTheBusFromTheLogHead(t *testing.T) {
@@ -270,8 +543,8 @@ func TestNewHub_Failures(t *testing.T) {
 func TestHub_OpenSaysReadyWithOneEpochForEveryClient(t *testing.T) {
 	rig := newHubRig(t, nil)
 	first, second := newFakeSocket(), newFakeSocket()
-	go func() { _ = conn.Serve(t.Context(), first, rig.hub) }()
-	go func() { _ = conn.Serve(t.Context(), second, rig.hub) }()
+	go func() { _ = dispatch.Serve(t.Context(), first, rig.hub) }()
+	go func() { _ = dispatch.Serve(t.Context(), second, rig.hub) }()
 
 	one, two := first.frame(t), second.frame(t)
 
@@ -283,8 +556,8 @@ func TestHub_OpenSaysReadyWithOneEpochForEveryClient(t *testing.T) {
 func TestHub_AnotherHubSaysReadyWithAnotherEpoch(t *testing.T) {
 	first, second := newHubRig(t, nil), newHubRig(t, nil)
 	one, two := newFakeSocket(), newFakeSocket()
-	go func() { _ = conn.Serve(t.Context(), one, first.hub) }()
-	go func() { _ = conn.Serve(t.Context(), two, second.hub) }()
+	go func() { _ = dispatch.Serve(t.Context(), one, first.hub) }()
+	go func() { _ = dispatch.Serve(t.Context(), two, second.hub) }()
 
 	assert.NotEqual(t, one.frame(t).Epoch, two.frame(t).Epoch)
 }
@@ -293,7 +566,7 @@ func TestHub_OpenRefusesAfterShutdown(t *testing.T) {
 	rig := newHubRig(t, nil)
 	rig.cancel()
 
-	err := conn.Serve(t.Context(), newFakeSocket(), rig.hub)
+	err := dispatch.Serve(t.Context(), newFakeSocket(), rig.hub)
 
 	require.ErrorIs(t, err, hub.ErrHubClosed)
 }

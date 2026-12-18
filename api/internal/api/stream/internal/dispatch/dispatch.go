@@ -1,8 +1,9 @@
-package conn
+package dispatch
 
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -10,7 +11,7 @@ import (
 func dispatch(
 	ctx context.Context,
 	session DispatchSession,
-	c *Connection,
+	c *conn.Connection,
 	req event.Request,
 ) {
 	switch req.Op {

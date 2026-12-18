@@ -1,4 +1,4 @@
-package conn
+package dispatch
 
 import (
 	"context"
@@ -6,41 +6,37 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-)
-
-const (
-	CloseGoingAway       = 1001
-	CloseUnsupportedData = 1003
 )
 
 func Serve(
 	ctx context.Context,
-	socket ConnSocket,
+	socket conn.ConnSocket,
 	hub HandlerHub,
 ) (
 	err error,
 ) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	c := newConnection(socket)
-	defer c.wait()
-	defer c.Close(CloseGoingAway, "")
+	c := conn.NewConnection(socket)
+	defer c.Wait()
+	defer c.Close(conn.CloseGoingAway, "")
 	session, err := hub.Open(c)
 	if err != nil {
 		return fmt.Errorf("stream: serve: %w", err)
 	}
 	defer session.Close()
-	c.run()
-	stop := context.AfterFunc(ctx, func() { c.Close(CloseGoingAway, "") })
+	c.Run()
+	stop := context.AfterFunc(ctx, func() { c.Close(conn.CloseGoingAway, "") })
 	defer stop()
 	return readRequests(ctx, socket, c, session)
 }
 
 func readRequests(
 	ctx context.Context,
-	socket ConnSocket,
-	c *Connection,
+	socket conn.ConnSocket,
+	c *conn.Connection,
 	session DispatchSession,
 ) (
 	err error,
@@ -55,13 +51,13 @@ func readRequests(
 }
 
 func endRead(
-	c *Connection,
+	c *conn.Connection,
 	err error,
 ) (
 	ended error,
 ) {
 	if undecodable(err) {
-		c.Close(CloseUnsupportedData, "not a request")
+		c.Close(conn.CloseUnsupportedData, "not a request")
 	}
 	return fmt.Errorf("stream: read: %w", err)
 }

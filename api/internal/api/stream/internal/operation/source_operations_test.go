@@ -9,21 +9,23 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"sync"
+
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 type fakeOperations struct {
-	listed []operation.Operation
+	listed []domainoperation.Operation
 	err    error
 }
 
 func (f fakeOperations) List(
 	context.Context,
 ) (
-	[]operation.Operation,
+	[]domainoperation.Operation,
 	error,
 ) {
 	return f.listed, f.err
@@ -32,14 +34,75 @@ func (f fakeOperations) List(
 func heldOperation(
 	id string,
 	at time.Time,
-) operation.Operation {
-	return operation.Operation{ID: id, Label: id, Space: "s1", CreatedAt: at}
+) domainoperation.Operation {
+	return domainoperation.Operation{ID: id, Label: id, Space: "s1", CreatedAt: at}
+}
+
+type recordingPusher struct {
+	mu     sync.Mutex
+	limit  int
+	frames []event.Frame
+	live   []event.Frame
+}
+
+func (p *recordingPusher) Push(
+	f event.Frame,
+) (
+	accepted bool,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
+		return false
+	}
+	p.frames = append(p.frames, f)
+	return true
+}
+
+func (p *recordingPusher) PushLive(
+	f event.Frame,
+) (
+	accepted bool,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
+		return false
+	}
+	p.live = append(p.live, f)
+	return true
+}
+
+func (p *recordingPusher) ids() (ids []string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
+		ids = append(ids, f.T+":"+f.ID)
+	}
+	return ids
+}
+
+func entity(
+	id string,
+) event.Frame {
+	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
+}
+
+func wantedIDs(
+	frames []event.Frame,
+) (
+	ids []string,
+) {
+	for _, f := range frames {
+		ids = append(ids, f.T+":"+f.ID)
+	}
+	return ids
 }
 
 func TestSourceOperations_ReadSnapshotsEveryOperationWithTheCursor(t *testing.T) {
 	at := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	src := operation.NewSourceOperations(
-		fakeOperations{listed: []operation.Operation{heldOperation("b", at.Add(time.Hour)), heldOperation("a", at)}},
+		fakeOperations{listed: []domainoperation.Operation{heldOperation("b", at.Add(time.Hour)), heldOperation("a", at)}},
 		fakeHead{cursor: read.ReadCursor{"operation": 3}},
 	)
 

@@ -1,4 +1,4 @@
-package conn_test
+package dispatch_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -154,7 +155,7 @@ func newFakeHub() *fakeHub {
 func (h *fakeHub) Open(
 	c *conn.Connection,
 ) (
-	conn.DispatchSession,
+	dispatch.DispatchSession,
 	error,
 ) {
 	if h.err != nil {
@@ -176,7 +177,7 @@ func served(
 	done <-chan error,
 ) {
 	result := make(chan error, 1)
-	go func() { result <- conn.Serve(ctx, socket, hub) }()
+	go func() { result <- dispatch.Serve(ctx, socket, hub) }()
 	return result
 }
 
@@ -257,7 +258,7 @@ func TestServe_AFailedWriteEndsTheConnection(t *testing.T) {
 }
 
 func TestServe_WritesEveryFrameKindWithTheGoldenJSON(t *testing.T) {
-	golden, err := os.ReadFile("../../domain/event/testdata/frames.json")
+	golden, err := os.ReadFile("../../../../domain/event/testdata/frames.json")
 	require.NoError(t, err)
 	var frames []event.Frame
 	require.NoError(t, json.Unmarshal(golden, &frames))

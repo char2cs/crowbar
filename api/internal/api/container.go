@@ -214,7 +214,7 @@ func mountSystem(
 	health.Register(v1, options.Version, options.DeadLetters)
 	console.Register(v1, options.Logs)
 	system.Register(v1, options.Perf)
-	v1.GET(streamPath, stream.NewHandler(hub, stream.DefaultKeepalive()).Stream)
+	v1.GET(streamPath, stream.NewHandler(hub).Stream)
 }
 
 func pairedClient(

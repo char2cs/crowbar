@@ -1,41 +1,63 @@
 package presence_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func TestPresenceReader_SpacesSnapshotCarriesTheViewersOfEveryChat(t *testing.T) {
-	rig := newHubRig(t, &holdingSource{frames: []event.Frame{event.Synced("")}})
-	rig.spaces.snap = read.ReadSnapshot{Frames: []event.Frame{entity("s1")}}
-	viewer := rig.connect(t)
-	viewer.sub(t, "chat:t1")
-	viewer.synced(t, "chat:t1")
-	viewer.sub(t, "chat:t2")
-	viewer.synced(t, "chat:t2")
-	watcher := rig.connect(t)
-
-	watcher.sub(t, "spaces")
-	frames := []event.Frame{watcher.socket.frame(t), watcher.socket.frame(t), watcher.socket.frame(t), watcher.socket.frame(t)}
-
-	assert.Equal(t, []string{"entity:s1", "entity:t1", "entity:t2", "synced:"}, wantedIDs(frames))
-	assert.Equal(t, string(event.KindPresence), frames[1].Kind)
-	assert.JSONEq(t, `{"viewers":1}`, string(frames[1].Data))
+type fakeInner struct {
+	snap read.ReadSnapshot
+	err  error
 }
 
-func TestPresenceReader_AFailedSpacesReadSendsNoRows(t *testing.T) {
-	rig := newHubRig(t, nil)
-	rig.spaces.err = problem.ErrNotFound
-	client := rig.connect(t)
+func (f fakeInner) Read(
+	_ context.Context,
+	_ string,
+) (
+	read.ReadSnapshot,
+	error,
+) {
+	return f.snap, f.err
+}
 
-	client.sub(t, "spaces")
-	frame := client.socket.frame(t)
+func TestPresenceReader_Read(t *testing.T) {
+	tests := []struct {
+		name    string
+		inner   fakeInner
+		chats   []string
+		want    []string
+		wantErr error
+	}{
+		{"the snapshot carries the viewers of every chat", fakeInner{snap: read.ReadSnapshot{Frames: []event.Frame{{Kind: "entity", ID: "s1"}}}}, []string{"t1", "t2"}, []string{"entity", "presence", "presence"}, nil},
+		{"no viewers adds no rows", fakeInner{snap: read.ReadSnapshot{Frames: []event.Frame{{Kind: "entity", ID: "s1"}}}}, nil, []string{"entity"}, nil},
+		{"a failed read sends no rows", fakeInner{err: problem.ErrNotFound}, []string{"t1"}, nil, problem.ErrNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newPresenceRig()
+			for _, chat := range tt.chats {
+				require.NoError(t, rig.presence.Join(t.Context(), threadScope(chat)))
+			}
+			reader := presence.PresenceReader{Inner: tt.inner, Presence: rig.presence}
 
-	assert.Equal(t, event.ReasonRefused, frame.Reason)
-	assert.Equal(t, "spaces", frame.Scope)
+			snap, err := reader.Read(t.Context(), "spaces")
+
+			require.ErrorIs(t, err, tt.wantErr)
+			kinds := []string{}
+			for _, f := range snap.Frames {
+				kinds = append(kinds, f.Kind)
+			}
+			if tt.wantErr == nil {
+				assert.Equal(t, tt.want, kinds)
+			}
+		})
+	}
 }

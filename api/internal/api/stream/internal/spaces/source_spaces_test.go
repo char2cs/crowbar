@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"sync"
+
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
@@ -43,6 +45,67 @@ func (f fakeHead) Head(
 	err error,
 ) {
 	return f.cursor, f.err
+}
+
+type recordingPusher struct {
+	mu     sync.Mutex
+	limit  int
+	frames []event.Frame
+	live   []event.Frame
+}
+
+func (p *recordingPusher) Push(
+	f event.Frame,
+) (
+	accepted bool,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
+		return false
+	}
+	p.frames = append(p.frames, f)
+	return true
+}
+
+func (p *recordingPusher) PushLive(
+	f event.Frame,
+) (
+	accepted bool,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.limit > 0 && len(p.frames)+len(p.live) >= p.limit {
+		return false
+	}
+	p.live = append(p.live, f)
+	return true
+}
+
+func (p *recordingPusher) ids() (ids []string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
+		ids = append(ids, f.T+":"+f.ID)
+	}
+	return ids
+}
+
+func entity(
+	id string,
+) event.Frame {
+	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
+}
+
+func wantedIDs(
+	frames []event.Frame,
+) (
+	ids []string,
+) {
+	for _, f := range frames {
+		ids = append(ids, f.T+":"+f.ID)
+	}
+	return ids
 }
 
 func TestSourceSpaces_ReadSnapshotsEverySpaceWithTheCursor(t *testing.T) {

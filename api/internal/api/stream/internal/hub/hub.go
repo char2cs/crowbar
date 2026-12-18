@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/filter"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
@@ -75,7 +76,7 @@ func NewHub(
 func (h *Hub) Open(
 	c *conn.Connection,
 ) (
-	session conn.DispatchSession,
+	session dispatch.DispatchSession,
 	err error,
 ) {
 	select {

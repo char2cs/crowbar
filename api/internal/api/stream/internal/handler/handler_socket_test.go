@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/keepalive"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
@@ -21,7 +22,7 @@ type closingHub struct {
 func (h closingHub) Open(
 	c *conn.Connection,
 ) (
-	conn.DispatchSession,
+	dispatch.DispatchSession,
 	error,
 ) {
 	c.Push(event.Ready("e1"))

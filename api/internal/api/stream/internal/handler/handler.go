@@ -8,20 +8,20 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/origin"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/keepalive"
 )
 
 const readLimit = 1024
 
 type Handler struct {
-	hub      conn.HandlerHub
+	hub      dispatch.HandlerHub
 	keep     keepalive.Keepalive
 	upgrader websocket.Upgrader
 }
 
 func NewHandler(
-	hub conn.HandlerHub,
+	hub dispatch.HandlerHub,
 	keep keepalive.Keepalive,
 ) *Handler {
 	return &Handler{
@@ -70,7 +70,7 @@ func (h *Handler) serve(
 	}
 	done := make(chan struct{})
 	stopped := h.keep.Pings(socket, done)
-	err := conn.Serve(c.Request.Context(), handlerSocket{Conn: socket, write: h.keep.Write}, h.hub)
+	err := dispatch.Serve(c.Request.Context(), handlerSocket{Conn: socket, write: h.keep.Write}, h.hub)
 	slog.DebugContext(c.Request.Context(), "stream: connection ended", "err", err)
 	close(done)
 	<-stopped

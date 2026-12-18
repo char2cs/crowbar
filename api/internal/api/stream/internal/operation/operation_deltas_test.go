@@ -11,15 +11,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 var _ join.HubDeltas = (*operation.OperationDeltas)(nil)
 
 type fakeOperationReader struct {
-	held operation.Operation
+	held domainoperation.Operation
 	err  error
 }
 
@@ -27,10 +28,24 @@ func (f fakeOperationReader) Get(
 	context.Context,
 	string,
 ) (
-	*operation.Operation,
+	*domainoperation.Operation,
 	error,
 ) {
 	return &f.held, f.err
+}
+
+type fakeHead struct {
+	cursor read.ReadCursor
+	err    error
+}
+
+func (f fakeHead) Head(
+	context.Context,
+) (
+	cursor read.ReadCursor,
+	err error,
+) {
+	return f.cursor, f.err
 }
 
 func TestOperationDeltas_ALapsedOperationIsUpserted(t *testing.T) {

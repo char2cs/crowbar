@@ -14,6 +14,11 @@ const (
 	closeTask = "stream.close"
 )
 
+const (
+	CloseGoingAway       = 1001
+	CloseUnsupportedData = 1003
+)
+
 type Connection struct {
 	socket ConnSocket
 
@@ -30,7 +35,7 @@ type Connection struct {
 	tasks sync.WaitGroup
 }
 
-func newConnection(
+func NewConnection(
 	socket ConnSocket,
 ) *Connection {
 	return &Connection{
@@ -189,7 +194,7 @@ func (c *Connection) EndSnapshot(
 	delete(c.snapshotting, scope)
 }
 
-func (c *Connection) run() {
+func (c *Connection) Run() {
 	c.tasks.Add(1)
 	go func() {
 		defer c.tasks.Done()
@@ -254,7 +259,7 @@ func (c *Connection) closeSocket(
 	}
 }
 
-func (c *Connection) wait() {
+func (c *Connection) Wait() {
 	c.tasks.Wait()
 }
 
