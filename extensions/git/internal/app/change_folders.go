@@ -12,7 +12,7 @@ import (
 )
 
 type changeFolders struct {
-	folders   *hostfolder.Port
+	folders   hostfolder.Port
 	worktrees *worktree.Service
 	locks     wirefolder.Locks
 }

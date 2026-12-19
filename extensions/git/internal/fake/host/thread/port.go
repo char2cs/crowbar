@@ -18,7 +18,7 @@ type (
 )
 
 func NewPort(dir string) (
-	port *thread.Port,
+	port thread.Port,
 	host *fake.Host,
 ) {
 	host = fake.NewHost(dir)

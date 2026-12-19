@@ -5,15 +5,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
-type ReviewReader struct {
+type ReviewReader interface {
+	Get(key string) (entry review.Entry, found bool, err error)
+	List(prefix string) (keys []string, err error)
+}
+
+type reviewReader struct {
 	store kv.Client
 }
 
 func NewReviewReader(imports kv.Imports) ReviewReader {
-	return ReviewReader{store: kv.Client{Imports: imports}}
+	return reviewReader{store: kv.Client{Imports: imports}}
 }
 
-func (r ReviewReader) Get(key string) (
+func (r reviewReader) Get(key string) (
 	entry review.Entry,
 	found bool,
 	err error,
@@ -25,7 +30,7 @@ func (r ReviewReader) Get(key string) (
 	return review.Entry{Value: current.Value, Revision: current.Revision}, true, nil
 }
 
-func (r ReviewReader) List(prefix string) (
+func (r reviewReader) List(prefix string) (
 	keys []string,
 	err error,
 ) {
