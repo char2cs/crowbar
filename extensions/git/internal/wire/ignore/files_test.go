@@ -2,6 +2,7 @@ package ignore_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"io/fs"
 	"reflect"
 	"testing"
@@ -9,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
 
@@ -62,7 +62,7 @@ func TestFilesReadContentAndEntries(t *testing.T) {
 		t.Fatalf("content = %q err = %v", content, err)
 	}
 	entries, err := files.ReadDir("/r")
-	want := []listing.Entry{{Name: "a"}, {Name: "d", Dir: true}}
+	want := []ignore.Entry{{Name: "a"}, {Name: "d", Dir: true}}
 	if err != nil || !reflect.DeepEqual(entries, want) {
 		t.Fatalf("entries = %+v err = %v, want %+v", entries, err, want)
 	}

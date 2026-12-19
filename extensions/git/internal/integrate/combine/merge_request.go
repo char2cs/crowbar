@@ -1,12 +1,12 @@
 package combine
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type MergeRequest struct {
 	Space          string
 	Key            string
-	Strategy       scope.Strategy
+	Strategy       lock.Strategy
 	IdempotencyKey string
 }

@@ -1,12 +1,12 @@
 package decoration
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/option"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 )
 
 const surfaceBadges = "row.badges"
@@ -21,7 +21,7 @@ func NewBadges(imports surface.Imports) Badges {
 
 func (b Badges) Set(
 	folder string,
-	items []badge.Badge,
+	items []lock.Badge,
 ) error {
 	encoded := make([]types.Decoration, 0, len(items))
 	for _, item := range items {

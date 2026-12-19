@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/collect"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/collect"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/listing"
 )
 
 type Syncer struct {

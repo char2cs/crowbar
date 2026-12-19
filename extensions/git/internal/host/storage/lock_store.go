@@ -1,11 +1,10 @@
 package storage
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type LockStore struct {
@@ -17,15 +16,15 @@ func NewLockStore(imports kv.Imports) LockStore {
 }
 
 func (s LockStore) Get(key string) (
-	entry scope.Entry,
+	entry lock.Entry,
 	found bool,
 	err error,
 ) {
 	current, found, err := s.store.Get(key)
 	if err != nil || !found {
-		return scope.Entry{}, false, err
+		return lock.Entry{}, false, err
 	}
-	return scope.Entry{Value: current.Value, Revision: current.Revision}, true, nil
+	return lock.Entry{Value: current.Value, Revision: current.Revision}, true, nil
 }
 
 func (s LockStore) Set(
@@ -35,7 +34,7 @@ func (s LockStore) Set(
 ) error {
 	err := s.store.Set(key, value, cm.Some(ifRevision))
 	if revision, conflicted := kv.ConflictRevision(err); conflicted {
-		return veto.ConflictError{Revision: revision}
+		return lock.ConflictError{Revision: revision}
 	}
 	return err
 }

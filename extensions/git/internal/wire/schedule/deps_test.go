@@ -1,6 +1,7 @@
 package schedule_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -13,8 +14,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule"
@@ -271,13 +270,13 @@ type lockChecker struct {
 
 func (c lockChecker) Check(
 	owner string,
-	operation scope.Operation,
+	operation lock.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
 	if c.refused[owner] {
-		return veto.RefusedError{Operation: operation, Reason: "locked"}
+		return lock.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }

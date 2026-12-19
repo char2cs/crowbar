@@ -2,10 +2,10 @@ package commit
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 const commitLockedRefusal = "workspace locked"
@@ -22,7 +22,7 @@ func (s *Committer) Commit(req Request) error {
 	if folder.Locked {
 		return refuse.LockedError{Reason: commitLockedRefusal}
 	}
-	err = s.Deps.Merging.Commit(save.CommitRequest{
+	err = s.Deps.Merging.Commit(merge.CommitRequest{
 		Dir:     folder.Path,
 		Chosen:  req.Chosen,
 		Staged:  req.Staged,

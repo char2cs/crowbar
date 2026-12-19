@@ -3,16 +3,16 @@ package ignore
 import (
 	"errors"
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"io/fs"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
 type Files struct {
-	files listing.Files
+	files ignore.Files
 }
 
 func NewFiles(files entry.Files) Files {
@@ -28,7 +28,7 @@ func (f Files) ReadFile(path string) (
 }
 
 func (f Files) ReadDir(path string) (
-	entries []listing.Entry,
+	entries []ignore.Entry,
 	err error,
 ) {
 	entries, err = f.files.ReadDir(path)

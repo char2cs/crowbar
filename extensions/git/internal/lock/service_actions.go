@@ -2,7 +2,7 @@ package lock
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/keeper"
 )
 
 func (s *Service) Actions() map[string]route.ActionFunc {

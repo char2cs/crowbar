@@ -2,6 +2,7 @@ package branchout_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -21,8 +22,6 @@ import (
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -289,13 +288,13 @@ type lockChecker struct {
 
 func (c lockChecker) Check(
 	owner string,
-	operation scope.Operation,
+	operation lock.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
 	if c.refused[owner] {
-		return veto.RefusedError{Operation: operation, Reason: "locked"}
+		return lock.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }

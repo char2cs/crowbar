@@ -2,6 +2,7 @@ package change_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"reflect"
 	"testing"
 
@@ -10,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
@@ -36,7 +36,7 @@ func text(value *string) string {
 
 func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 	w := newWorld()
-	w.strategy = scope.StrategySquash
+	w.strategy = lock.StrategySquash
 	w.summaries = []diff.Summary{
 		{Path: "a.ts", Status: diff.StatusModified, Additions: 3, Deletions: 1},
 		{Path: "b.ts", Status: diff.StatusAdded, Additions: 4, Uncommitted: true},
@@ -52,7 +52,7 @@ func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 		Threads: map[string]int{},
 		Merge: &change.MergeBox{
 			Parent:      ptr(parentName),
-			Strategy:    scope.StrategySquash,
+			Strategy:    lock.StrategySquash,
 			Blocked:     ptr("1 uncommitted change — commit them first."),
 			Uncommitted: []string{"b.ts"},
 			Work:        change.WorkIdle,

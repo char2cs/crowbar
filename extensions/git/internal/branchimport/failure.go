@@ -3,11 +3,11 @@ package branchimport
 import (
 	"errors"
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -109,7 +109,7 @@ func (s *Service) offer(
 ) error {
 	kept := slices.DeleteFunc(slices.Clone(s.deps.Actions.Get(folderID)), isRepair)
 	for _, actionValue := range actions {
-		kept = append(kept, action.State{ID: actionValue, Enabled: true})
+		kept = append(kept, lock.State{ID: actionValue, Enabled: true})
 	}
 	if err := s.deps.Actions.Set(folderID, kept); err != nil {
 		return fmt.Errorf("branchimport: offer %s: %w", folderID, err)
@@ -117,6 +117,6 @@ func (s *Service) offer(
 	return nil
 }
 
-func isRepair(state action.State) bool {
+func isRepair(state lock.State) bool {
 	return state.ID == retryAction || state.ID == detachAction
 }

@@ -2,13 +2,13 @@ package storage_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 func TestLockStoreGet(t *testing.T) {
@@ -39,7 +39,7 @@ func lockConflictOf(err error) (
 	revision uint64,
 	conflicted bool,
 ) {
-	var conflict veto.ConflictError
+	var conflict lock.ConflictError
 	conflicted = errors.As(err, &conflict)
 	return conflict.Revision, conflicted
 }

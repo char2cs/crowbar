@@ -2,11 +2,10 @@ package guard
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
 
@@ -91,13 +90,13 @@ func (s *Protector) exists(
 func (s *Protector) place(
 	space string,
 	spec folder.Spec,
-	kind scope.Kind,
+	kind lock.Kind,
 ) error {
 	stored, err := s.Upsert(space, spec, 0)
 	if err != nil {
 		return err
 	}
-	err = s.Deps.Locks.SyncProtected(site.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
+	err = s.Deps.Locks.SyncProtected(lock.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
 	if err != nil {
 		return fmt.Errorf("repoimport: lock %s: %w", spec.Key, err)
 	}

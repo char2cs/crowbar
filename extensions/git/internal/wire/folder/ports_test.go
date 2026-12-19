@@ -30,8 +30,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	decorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
@@ -143,7 +141,7 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 		Files:     files,
 		Runner:    &runner{result: cli.Result{}},
 		Lister:    lister{entries: []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
-		Locks:     checker{failure: veto.RefusedError{Operation: scope.Rename}},
+		Locks:     checker{failure: lock.RefusedError{Operation: lock.Rename}},
 		Refresher: after,
 	})
 	if err := folder.New(deps).Reconcile(spaceID); err != nil {

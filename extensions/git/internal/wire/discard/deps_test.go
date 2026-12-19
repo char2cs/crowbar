@@ -2,6 +2,7 @@ package discard_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"slices"
 	"testing"
 
@@ -10,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -23,7 +23,7 @@ const (
 type scenario struct {
 	folders  *folderSource
 	threads  *threadSource
-	risk     audit.Risk
+	risk     merge.Risk
 	removed  []string
 	git      []string
 	service  *discard.Service
@@ -51,8 +51,8 @@ func (s *scenario) ReattachMain(
 	s.removed = append(s.removed, "reattach "+branch)
 }
 
-func (s *scenario) WorkAtRisk(req audit.RiskRequest) (
-	risk audit.Risk,
+func (s *scenario) WorkAtRisk(req merge.RiskRequest) (
+	risk merge.Risk,
 	err error,
 ) {
 	return s.risk, nil
@@ -121,7 +121,7 @@ func TestDiscardThroughTheServiceRemovesTheSubtree(t *testing.T) {
 
 func TestDiscardThroughTheServiceRefusesWorkAtRisk(t *testing.T) {
 	s := newScenario()
-	s.risk = audit.Risk{UncommittedFiles: 2}
+	s.risk = merge.Risk{UncommittedFiles: 2}
 	err := s.service.Discard(keepRequest(scenarioWtKey))
 	var atRisk discard.WorkAtRiskError
 	if !errors.As(err, &atRisk) || atRisk.Total().UncommittedFiles != 2 {

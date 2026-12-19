@@ -2,6 +2,7 @@ package commit_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"reflect"
 	"testing"
 
@@ -9,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 type commitCase struct {
@@ -69,7 +69,7 @@ func requireCommitted(
 	if len(w.Commits) != 1 {
 		t.Fatalf("commits = %+v, want one", w.Commits)
 	}
-	want := save.CommitRequest{
+	want := merge.CommitRequest{
 		Dir:     "/w/a",
 		Chosen:  []string{"a.txt"},
 		Staged:  []string{"a.txt", "b.txt"},

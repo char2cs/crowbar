@@ -3,13 +3,12 @@ package integrate
 import (
 	"errors"
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -117,8 +116,8 @@ func (v folderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.checker.Check(key, scope.Rename)
-	var refused veto.RefusedError
+	err = v.checker.Check(key, lock.Rename)
+	var refused lock.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}

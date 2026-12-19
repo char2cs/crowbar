@@ -1,18 +1,18 @@
 package view_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
 func TestIgnoreViewListsAndReads(t *testing.T) {
 	view := view.Ignore(rootfix.Seeded(t))
 	got, err := view.ReadDir("/repo")
-	want := []listing.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
+	want := []ignore.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("got %+v, %v; want %+v", got, err, want)
 	}

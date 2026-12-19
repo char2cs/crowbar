@@ -1,11 +1,11 @@
 package decoration
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 )
 
 const surfaceActions = "row.actions"
@@ -18,7 +18,7 @@ func NewActions(imports surface.Imports) Actions {
 	return Actions{store: surface.Client{Imports: imports}}
 }
 
-func (a Actions) Get(folder string) (states []action.State) {
+func (a Actions) Get(folder string) (states []lock.State) {
 	for _, item := range a.store.Get(types.TargetFolder(folder), surfaceActions) {
 		if actions := item.Actions(); actions != nil {
 			states = append(states, decodeStates(actions.Slice())...)
@@ -29,7 +29,7 @@ func (a Actions) Get(folder string) (states []action.State) {
 
 func (a Actions) Set(
 	folder string,
-	items []action.State,
+	items []lock.State,
 ) error {
 	encoded := make([]types.ActionState, 0, len(items))
 	for _, item := range items {
@@ -44,10 +44,10 @@ func (a Actions) Set(
 	return a.store.Set(types.TargetFolder(folder), surfaceActions, []types.Decoration{types.DecorationActions(cm.ToList(encoded))})
 }
 
-func decodeStates(states []types.ActionState) (decoded []action.State) {
-	decoded = make([]action.State, 0, len(states))
+func decodeStates(states []types.ActionState) (decoded []lock.State) {
+	decoded = make([]lock.State, 0, len(states))
 	for _, state := range states {
-		decoded = append(decoded, action.State{ID: state.ID, Enabled: state.Enabled})
+		decoded = append(decoded, lock.State{ID: state.ID, Enabled: state.Enabled})
 	}
 	return decoded
 }

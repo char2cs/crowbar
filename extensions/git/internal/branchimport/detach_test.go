@@ -1,11 +1,11 @@
 package branchimport_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -22,7 +22,7 @@ func (w *world) hold(
 	stored := w.folders[key]
 	stored.Spec.State = state
 	w.folders[key] = stored
-	w.actions[stored.ID] = []action.State{{ID: "git.detach", Enabled: true}, {ID: "git.lock", Enabled: true}}
+	w.actions[stored.ID] = []lock.State{{ID: "git.detach", Enabled: true}, {ID: "git.lock", Enabled: true}}
 }
 
 type detachCase struct {

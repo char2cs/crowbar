@@ -2,6 +2,7 @@ package constraint_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"reflect"
 	"testing"
 
@@ -12,9 +13,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	constraint "github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type outcome = cm.Result[witconstraints.Error, struct{}, witconstraints.Error]
@@ -83,9 +81,9 @@ func TestSetEncodesMoveAndFileWriteRules(t *testing.T) {
 	source := fake.NewConstraints(fake.NewFaults())
 	constraints := constraint.New(tableOf(source))
 	reparent := "git.reparent"
-	rules := []rule.Rule{
-		{On: scope.OnMove, Effect: scope.EffectRun, Then: reparent},
-		{On: scope.OnFileWrite, Effect: scope.EffectDeny, Reason: "Read-only"},
+	rules := []lock.Rule{
+		{On: lock.OnMove, Effect: lock.EffectRun, Then: reparent},
+		{On: lock.OnFileWrite, Effect: lock.EffectDeny, Reason: "Read-only"},
 	}
 	requireEqual(t, constraints.Set("folder-1", rules), nil)
 	requireEqual(t, source.Rules(fake.Target{Kind: fake.TargetFolder, ID: "folder-1"}), []fake.Constraint{
@@ -97,7 +95,7 @@ func TestSetEncodesMoveAndFileWriteRules(t *testing.T) {
 func TestClearDropsTheRules(t *testing.T) {
 	source := fake.NewConstraints(fake.NewFaults())
 	constraints := constraint.New(tableOf(source))
-	requireEqual(t, constraints.Set("folder-1", []rule.Rule{{On: scope.OnMove, Effect: scope.EffectRun}}), nil)
+	requireEqual(t, constraints.Set("folder-1", []lock.Rule{{On: lock.OnMove, Effect: lock.EffectRun}}), nil)
 	requireEqual(t, constraints.Clear("folder-1"), nil)
 	requireEqual(t, len(source.Rules(fake.Target{Kind: fake.TargetFolder, ID: "folder-1"})), 0)
 }
@@ -105,15 +103,15 @@ func TestClearDropsTheRules(t *testing.T) {
 func TestSetRejectsUnknownRulesBeforeTheHostIsCalled(t *testing.T) {
 	cases := []struct {
 		name string
-		rule rule.Rule
+		rule lock.Rule
 	}{
-		{"operation", rule.Rule{On: "copy", Effect: scope.EffectDeny}},
-		{"effect", rule.Rule{On: scope.OnMove, Effect: "warn"}},
+		{"operation", lock.Rule{On: "copy", Effect: lock.EffectDeny}},
+		{"effect", lock.Rule{On: lock.OnMove, Effect: "warn"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source := fake.NewConstraints(fake.NewFaults())
-			err := constraint.New(tableOf(source)).Set("folder-1", []rule.Rule{tc.rule})
+			err := constraint.New(tableOf(source)).Set("folder-1", []lock.Rule{tc.rule})
 			var failure problem.Error
 			requireEqual(t, errors.As(err, &failure), true)
 			requireEqual(t, failure.Kind, problem.KindInvalid)
@@ -125,7 +123,7 @@ func TestRefusedSetBecomesAConstraintRefusal(t *testing.T) {
 	faults := fake.NewFaults()
 	faults.Inject(fake.CallConstraintsSet, fake.NewError(fake.KindDeniedRefused, "no fs grant"), 1)
 	err := constraint.New(tableOf(fake.NewConstraints(faults))).Set("folder-1", nil)
-	var refused veto.ConstraintRefusedError
+	var refused lock.ConstraintRefusedError
 	requireEqual(t, errors.As(err, &refused), true)
 	requireEqual(t, refused.Reason, "no fs grant")
 }

@@ -2,6 +2,7 @@ package branchimport_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"slices"
 	"testing"
 
@@ -19,8 +20,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
@@ -204,25 +203,25 @@ func (f stubForge) OpenPullRequests(string) []forge.PRLink {
 }
 
 type recordingLocks struct {
-	locked []site.Folder
+	locked []lock.Folder
 }
 
-func (l *recordingLocks) Lock(folder site.Folder) error {
+func (l *recordingLocks) Lock(folder lock.Folder) error {
 	l.locked = append(l.locked, folder)
 	return nil
 }
 
 type memoryActions struct {
-	states map[string][]action.State
+	states map[string][]lock.State
 }
 
-func (a memoryActions) Get(folder string) []action.State {
+func (a memoryActions) Get(folder string) []lock.State {
 	return a.states[folder]
 }
 
 func (a memoryActions) Set(
 	folder string,
-	items []action.State,
+	items []lock.State,
 ) error {
 	a.states[folder] = items
 	return nil
@@ -274,7 +273,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]action.State{}},
+		Actions:    memoryActions{states: map[string][]lock.State{}},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})

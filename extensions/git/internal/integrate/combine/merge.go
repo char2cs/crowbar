@@ -2,12 +2,12 @@ package combine
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 const (
@@ -40,7 +40,7 @@ func (s *Merger) Merge(req MergeRequest) (
 	if err != nil {
 		return MergeResult{}, err
 	}
-	if strategy == scope.StrategyRebase && all.HasOwnedChild(child.Key) {
+	if strategy == lock.StrategyRebase && all.HasOwnedChild(child.Key) {
 		return MergeResult{}, refuse.RefusedError{Reason: nonLeafRefusal}
 	}
 	return s.runMerge(req.Space, strategy, child, parent)
@@ -48,7 +48,7 @@ func (s *Merger) Merge(req MergeRequest) (
 
 func (s *Merger) runMerge(
 	space string,
-	strategy scope.Strategy,
+	strategy lock.Strategy,
 	child kind.Folder,
 	parent kind.Folder,
 ) (
@@ -117,7 +117,7 @@ func (s *Merger) strategyOf(
 	req MergeRequest,
 	child kind.Folder,
 ) (
-	strategy scope.Strategy,
+	strategy lock.Strategy,
 	err error,
 ) {
 	if req.Strategy != "" {
@@ -138,12 +138,12 @@ func mergeJob(
 }
 
 func mergeRequest(
-	strategy scope.Strategy,
+	strategy lock.Strategy,
 	child kind.Folder,
 	parent kind.Folder,
-) plan.Request {
-	return plan.Request{
-		Strategy:     plan.Strategy(strategy),
+) merge.Request {
+	return merge.Request{
+		Strategy:     merge.Strategy(strategy),
 		ParentPath:   parent.Path,
 		ParentBranch: parent.Branch,
 		ChildPath:    child.Path,
@@ -152,7 +152,7 @@ func mergeRequest(
 	}
 }
 
-func NoteFor(outcome plan.Outcome) string {
+func NoteFor(outcome merge.Outcome) string {
 	if outcome.ConflictsPending {
 		return conflictsPending
 	}

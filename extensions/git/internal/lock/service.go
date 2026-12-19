@@ -1,9 +1,9 @@
 package lock
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/check"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/toggle"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/check"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/toggle"
 )
 
 type Service struct {

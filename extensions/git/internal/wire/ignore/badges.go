@@ -2,13 +2,13 @@ package ignore
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 )
 
 const surfaceBadges = "row.badges"
@@ -28,7 +28,7 @@ func NewBadges(
 func (b Badges) Set(
 	space string,
 	key string,
-	badge badge.Badge,
+	badge ignore.Badge,
 ) error {
 	id, err := b.idOf(space, key)
 	if err != nil {
@@ -76,7 +76,7 @@ func (b Badges) idOf(
 	return "", fmt.Errorf("ignore: no folder %s in space %s", key, space)
 }
 
-func encode(badge badge.Badge) types.Badge {
+func encode(badge ignore.Badge) types.Badge {
 	return types.Badge{
 		Icon:    cm.Some(badge.Icon),
 		Text:    cm.None[string](),

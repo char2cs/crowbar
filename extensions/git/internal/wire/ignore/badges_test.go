@@ -2,6 +2,7 @@ package ignore_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"reflect"
 	"testing"
 
@@ -12,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
 
@@ -64,7 +64,7 @@ func repoFolders() *folders {
 func TestBadgesSetShowsTheWarningOnTheRepoRow(t *testing.T) {
 	display := &screen{}
 	badges := wire.NewBadges(repoFolders(), display.imports())
-	badge := badge.Badge{Icon: badge.IconWarning, Tone: badge.ToneNegative, Tooltip: "too many patterns"}
+	badge := ignore.Badge{Icon: ignore.IconWarning, Tone: ignore.ToneNegative, Tooltip: "too many patterns"}
 	if err := badges.Set("space", "repo:/r", badge); err != nil {
 		t.Fatalf("set: %v", err)
 	}
@@ -113,7 +113,7 @@ func (tc badgeFailureCase) check(
 
 func (tc badgeFailureCase) run(t *testing.T) {
 	badges := wire.NewBadges(tc.folders, tc.display.imports())
-	tc.check(t, badges.Set("space", "repo:/r", badge.Badge{}))
+	tc.check(t, badges.Set("space", "repo:/r", ignore.Badge{}))
 	tc.check(t, badges.Clear("space", "repo:/r"))
 }
 

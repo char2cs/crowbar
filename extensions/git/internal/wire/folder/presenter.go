@@ -1,9 +1,9 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type Presenter interface {
-	SyncUnprotected(folder site.Folder) error
+	SyncUnprotected(folder lock.Folder) error
 }

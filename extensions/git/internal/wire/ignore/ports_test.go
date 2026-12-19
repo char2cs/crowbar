@@ -8,7 +8,6 @@ import (
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
 
@@ -54,7 +53,7 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 		Git:         &git{},
 		Decorations: (&screen{}).imports(),
 	})
-	checkout := listing.Checkout{Key: "repo:/r", Root: "/r", Kind: listing.KindRepo, BadgeKey: "repo:/r"}
+	checkout := ignore.Checkout{Key: "repo:/r", Root: "/r", Kind: ignore.KindRepo, BadgeKey: "repo:/r"}
 	if err := ignore.New(deps).Sync("space", checkout); err == nil {
 		t.Fatal("sync of a checkout whose directory is missing succeeded")
 	}

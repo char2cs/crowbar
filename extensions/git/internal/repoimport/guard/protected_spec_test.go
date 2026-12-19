@@ -1,11 +1,10 @@
 package guard_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -35,7 +34,7 @@ func (c heldCase) run(t *testing.T) {
 	if spec.Style.Font != folder.FontMono || *spec.Parent != rootfix.RepoKey {
 		t.Fatalf("spec = %+v", spec)
 	}
-	want := site.Folder{ID: stored.ID, Owner: placeholderKey, Kind: scope.KindPlaceholder}
+	want := lock.Folder{ID: stored.ID, Owner: placeholderKey, Kind: lock.KindPlaceholder}
 	if len(w.Locks) != 1 || w.Locks[0] != want {
 		t.Fatalf("locks = %v, want %v", w.Locks, want)
 	}

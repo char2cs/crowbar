@@ -2,6 +2,7 @@ package repoimport_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"reflect"
 	"testing"
 
@@ -11,7 +12,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/reject"
@@ -166,7 +166,7 @@ func (idle) OwnerImage(repo string) (
 	return nil, nil
 }
 
-func (idle) SyncProtected(folder site.Folder) error {
+func (idle) SyncProtected(folder lock.Folder) error {
 	return nil
 }
 

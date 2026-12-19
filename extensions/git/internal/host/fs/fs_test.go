@@ -2,12 +2,12 @@ package fs_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/fixture/rootfix"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
@@ -43,8 +43,8 @@ func TestNewServesTheCliFiles(t *testing.T) {
 func TestNewSatisfiesEveryConsumerPort(t *testing.T) {
 	files, _, _ := rootfix.NewFiles(t)
 	var (
-		forSide  side.Files = files
-		forMerge dep.Files  = files
+		forSide  side.Files  = files
+		forMerge merge.Files = files
 	)
 	if forSide == nil || forMerge == nil {
 		t.Fatal("port not satisfied")

@@ -1,12 +1,12 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
 type Ignores interface {
 	Sync(
 		space string,
-		checkout listing.Checkout,
+		checkout ignore.Checkout,
 	) error
 }

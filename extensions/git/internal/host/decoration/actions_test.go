@@ -1,18 +1,18 @@
 package decoration_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/fixture/rootfix"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 )
 
 func TestActionsSetThenGetRoundTripsTheStates(t *testing.T) {
 	source := fake.NewDecorations(fake.NewFaults())
 	actions := decoration.NewActions(rootfix.TableOf(source))
-	states := []action.State{{ID: "git.lock", Enabled: true}, {ID: "git.unlock"}}
+	states := []lock.State{{ID: "git.lock", Enabled: true}, {ID: "git.unlock"}}
 	rootfix.RequireEqual(t, actions.Set("f1", states), nil)
 	rootfix.RequireEqual(t, actions.Get("f1"), states)
 	rootfix.RequireEqual(t, source.Get(fake.Target{Kind: fake.TargetFolder, ID: "f1"}, "row.actions"), []fake.Decoration{

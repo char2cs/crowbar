@@ -3,14 +3,13 @@ package folder
 import (
 	"errors"
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
@@ -70,14 +69,14 @@ func (r Refresher) sync(at target) error {
 	if at.owner.Kind == folder.KindPlaceholder {
 		return nil
 	}
-	checkout := listing.Checkout{
+	checkout := ignore.Checkout{
 		Key:      at.stored.Spec.Key,
 		Root:     at.path,
-		Kind:     listing.KindWorktree,
+		Kind:     ignore.KindWorktree,
 		BadgeKey: folder.RepoKey(at.owner.Root),
 	}
 	if at.owner.Kind == folder.KindRepo {
-		checkout.Kind = listing.KindRepo
+		checkout.Kind = ignore.KindRepo
 	}
 	if err := r.refreshing.Ignores.Sync(at.space, checkout); err != nil {
 		return fmt.Errorf("folder: sync ignores %s: %w", at.stored.Spec.Key, err)
@@ -86,7 +85,7 @@ func (r Refresher) sync(at target) error {
 }
 
 func (r Refresher) present(at target) error {
-	presented := site.Folder{ID: at.stored.ID, Owner: at.stored.Spec.Key, Kind: scope.Kind(at.owner.Kind)}
+	presented := lock.Folder{ID: at.stored.ID, Owner: at.stored.Spec.Key, Kind: lock.Kind(at.owner.Kind)}
 	if err := r.refreshing.Locks.SyncUnprotected(presented); err != nil {
 		return fmt.Errorf("folder: sync lock %s: %w", at.stored.Spec.Key, err)
 	}
