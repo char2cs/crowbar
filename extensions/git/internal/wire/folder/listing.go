@@ -2,7 +2,7 @@ package folder
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
@@ -16,22 +16,22 @@ func NewListing(index store.Index) Listing {
 }
 
 func (l Listing) List(space string) (
-	stored []store.Stored,
+	stored []folderstore.Stored,
 	err error,
 ) {
 	listed, err := l.index.List(space)
 	if err != nil {
 		return nil, err
 	}
-	stored = make([]store.Stored, 0, len(listed))
+	stored = make([]folderstore.Stored, 0, len(listed))
 	for _, entry := range listed {
 		stored = append(stored, storedOf(entry))
 	}
 	return stored, nil
 }
 
-func storedOf(listed hostfolder.Folder) store.Stored {
-	return store.Stored{
+func storedOf(listed hostfolder.Folder) folderstore.Stored {
+	return folderstore.Stored{
 		ID:       listed.ID,
 		Rev:      listed.Rev,
 		Detached: listed.Detached,

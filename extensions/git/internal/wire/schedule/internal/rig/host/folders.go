@@ -2,6 +2,8 @@ package host
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
@@ -27,14 +29,14 @@ func (h Folders) Move(
 ) error {
 	found, ok := h.Host.Folders.Find(space, key)
 	if !ok {
-		return fake.NewError(fake.KindNotFound, key)
+		return fault.NewError(fault.KindNotFound, key)
 	}
 	found.Spec.Parent = &parent
 	_, err := h.Host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }
 
-func hostFolderOf(entry fake.Folder) hostfolder.Folder {
+func hostFolderOf(entry folder.Folder) hostfolder.Folder {
 	spec := entry.Spec
 	return hostfolder.Folder{
 		ID:  entry.ID,

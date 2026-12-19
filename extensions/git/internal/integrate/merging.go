@@ -1,6 +1,8 @@
 package integrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/merge"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+)
 
 type Merging interface {
 	Merge(req merge.Request) (

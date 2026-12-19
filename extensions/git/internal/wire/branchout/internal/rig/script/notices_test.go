@@ -3,12 +3,12 @@ package script
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 )
 
 func TestRecordedNoticesStoresNoticesPerThread(t *testing.T) {
-	notices := Notices{ByThread: map[string]branchout.Notice{}}
-	if err := notices.Set("t", branchout.Notice{Text: "hi"}); err != nil {
+	notices := Notices{ByThread: map[string]domainnotice.Notice{}}
+	if err := notices.Set("t", domainnotice.Notice{Text: "hi"}); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
 	got, found, err := notices.Get("t")

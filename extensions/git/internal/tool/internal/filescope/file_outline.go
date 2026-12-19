@@ -1,6 +1,8 @@
 package filescope
 
-import "github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+)
 
 type FileOutline struct {
 	Path      string `json:"path"`

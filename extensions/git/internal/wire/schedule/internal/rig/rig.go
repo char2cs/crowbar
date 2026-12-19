@@ -6,7 +6,12 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule"
@@ -52,7 +57,7 @@ func New(t *testing.T) (r *Rig) {
 		log:    log,
 		marked: script.Marked{ByFolder: map[string][]string{}},
 	}
-	service := decorate.New(decorate.Deps{Decorations: host.Screen{Host: h}, Settings: fake.NewSettings(), Marked: r.marked})
+	service := decorate.New(decorate.Deps{Decorations: host.Screen{Host: h}, Settings: setting.NewSettings(), Marked: r.marked})
 	r.ports = wire.Ports{
 		Folders:     host.Folders{Host: h},
 		Lister:      worktree.New(exec.Worktree{Git: git}, r.log, func() []string { return nil }),
@@ -70,7 +75,7 @@ func New(t *testing.T) (r *Rig) {
 	repo.Git("init", "--bare", "--quiet", "--initial-branch="+MainBranch, origin)
 	repo.Git("remote", "add", "origin", origin)
 	repo.Git("push", "--quiet", "origin", MainBranch)
-	r.Seed(folder.RepoKey(repo.Dir()), "", repo.Dir(), "repo")
+	r.Seed(owner.RepoKey(repo.Dir()), "", repo.Dir(), "repo")
 	return r
 }
 
@@ -84,7 +89,7 @@ func (r *Rig) Service() *schedule.Service {
 }
 
 func (r *Rig) RepoKey() string {
-	return folder.RepoKey(r.Repo.Dir())
+	return owner.RepoKey(r.Repo.Dir())
 }
 
 func (r *Rig) Seed(
@@ -94,12 +99,12 @@ func (r *Rig) Seed(
 	label string,
 ) {
 	r.T.Helper()
-	spec := fake.FolderSpec{
+	spec := domainfolder.FolderSpec{
 		SpaceID: SpaceID,
 		Key:     key,
 		Path:    &path,
-		Style:   fake.Style{Label: label},
-		State:   fake.FolderState{Phase: fake.PhaseReady},
+		Style:   domainfolder.Style{Label: label},
+		State:   domainfolder.FolderState{Phase: domainfolder.PhaseReady},
 	}
 	if parent != "" {
 		spec.Parent = &parent
@@ -121,19 +126,19 @@ func (r *Rig) Branch(
 	r.Repo.Git("worktree", "add", "--quiet", path, "-b", name)
 	r.Repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", name)
 	r.Repo.Git("-C", path, "push", "--quiet", "-u", "origin", name)
-	key = folder.WorktreeKey(r.Repo.Dir(), path)
+	key = owner.WorktreeKey(r.Repo.Dir(), path)
 	r.Seed(key, parent, path, name)
 	return key, path
 }
 
 func (r *Rig) Thread(folderKey string) {
 	r.T.Helper()
-	r.Host.Threads.Seed(fake.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle"}, folderKey)
+	r.Host.Threads.Seed(domainthread.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle"}, folderKey)
 }
 
-func (r *Rig) Chips() (shown []fake.Chip) {
+func (r *Rig) Chips() (shown []decoration.Chip) {
 	r.T.Helper()
-	for _, item := range r.Host.Decorations.Get(fake.Target{Kind: fake.TargetThread, ID: ThreadID}, ReviewChip) {
+	for _, item := range r.Host.Decorations.Get(view.Target{Kind: view.TargetThread, ID: ThreadID}, ReviewChip) {
 		shown = append(shown, *item.Chip)
 	}
 	return shown

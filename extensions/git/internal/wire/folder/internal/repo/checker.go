@@ -1,6 +1,8 @@
 package repo
 
-import "github.com/char2cs/crowbar/extensions/git/internal/lock"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+)
 
 type Checker interface {
 	Check(

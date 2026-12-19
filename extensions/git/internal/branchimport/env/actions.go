@@ -1,6 +1,8 @@
 package env
 
-import "github.com/char2cs/crowbar/extensions/git/internal/lock"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+)
 
 type Actions interface {
 	Get(folder string) []lock.ActionState

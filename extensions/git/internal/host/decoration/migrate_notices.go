@@ -1,6 +1,8 @@
 package decoration
 
-import "github.com/char2cs/crowbar/extensions/git/internal/migrate"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+)
 
 type MigrateNotices struct {
 	store client

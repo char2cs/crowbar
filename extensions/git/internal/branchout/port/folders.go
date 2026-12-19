@@ -1,6 +1,8 @@
 package port
 
-import "github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
+)
 
 type Folders interface {
 	List(space string) (

@@ -1,6 +1,8 @@
 package discard
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
 
 const (
 	ActionDiscard     = "git.discard"

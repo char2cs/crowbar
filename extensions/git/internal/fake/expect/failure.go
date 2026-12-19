@@ -12,7 +12,7 @@ func Failure(
 ) (failure fault.Error) {
 	t.Helper()
 	if !errors.As(err, &failure) {
-		t.Fatalf("error %v is not a fake.Error", err)
+		t.Fatalf("error %v is not a fault.Error", err)
 	}
 	return failure
 }

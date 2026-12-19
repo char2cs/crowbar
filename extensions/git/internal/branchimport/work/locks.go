@@ -1,6 +1,8 @@
 package work
 
-import "github.com/char2cs/crowbar/extensions/git/internal/lock"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+)
 
 type Locks interface {
 	Lock(folder lock.Folder) error

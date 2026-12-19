@@ -1,6 +1,8 @@
 package migrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+)
 
 type Threads interface {
 	Get(id string) (

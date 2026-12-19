@@ -3,7 +3,7 @@ package row_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 )
@@ -31,10 +31,10 @@ func TestLookupFindsTheBranchOfACheckoutByPath(t *testing.T) {
 	_, path := r.Branch(rig.FeatBranch, r.RepoKey())
 	cases := []lookupCase{
 		{"repo root", r.RepoKey(), r.Repo.Dir(), rig.MainBranch},
-		{"worktree", folder.WorktreeKey(r.Repo.Dir(), path), path, rig.FeatBranch},
-		{"placeholder", folder.BranchKey(r.Repo.Dir(), "held"), "", "held"},
-		{"no path", folder.WorktreeKey(r.Repo.Dir(), "/unplaced"), "", ""},
-		{"unknown checkout", folder.WorktreeKey(r.Repo.Dir(), "/elsewhere"), "/elsewhere", ""},
+		{"worktree", owner.WorktreeKey(r.Repo.Dir(), path), path, rig.FeatBranch},
+		{"placeholder", owner.BranchKey(r.Repo.Dir(), "held"), "", "held"},
+		{"no path", owner.WorktreeKey(r.Repo.Dir(), "/unplaced"), "", ""},
+		{"unknown checkout", owner.WorktreeKey(r.Repo.Dir(), "/elsewhere"), "/elsewhere", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run(r))
@@ -43,7 +43,7 @@ func TestLookupFindsTheBranchOfACheckoutByPath(t *testing.T) {
 
 func TestLookupFailsWhenTheWorktreesCannotBeListed(t *testing.T) {
 	r := rig.New(t)
-	r.Seed(folder.WorktreeKey("/missing", "/w"), "", "/w", "")
+	r.Seed(owner.WorktreeKey("/missing", "/w"), "", "/w", "")
 	if _, err := r.Deps().Folders.List(rig.SpaceID); err == nil {
 		t.Fatal("List ignored a worktree listing failure")
 	}

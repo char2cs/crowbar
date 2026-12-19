@@ -1,6 +1,8 @@
 package checkout
 
-import decoratemark "github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
+import (
+	decoratemark "github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
+)
 
 type Checkout struct {
 	Space   string

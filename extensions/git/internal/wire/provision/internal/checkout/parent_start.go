@@ -1,6 +1,8 @@
 package checkout
 
-import "github.com/char2cs/crowbar/extensions/git/internal/provision"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+)
 
 type ParentStart struct {
 	Starts ParentStarts

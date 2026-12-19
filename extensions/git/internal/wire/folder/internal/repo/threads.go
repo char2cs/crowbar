@@ -1,6 +1,8 @@
 package repo
 
-import hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+import (
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+)
 
 type Threads interface {
 	List(folder string) (

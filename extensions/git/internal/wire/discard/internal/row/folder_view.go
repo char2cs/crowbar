@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -15,11 +16,11 @@ type FolderView struct {
 	Index  Folders
 	Locks  wirefolder.Locks
 	Lister Lister
-	Logger discard.Logger
+	Logger port.Logger
 }
 
 func (f FolderView) List(space string) (
-	listed []discard.Folder,
+	listed []tree.Folder,
 	err error,
 ) {
 	stored, err := f.Index.List(space)
@@ -74,13 +75,13 @@ func (f FolderView) viewOf(
 	spec hostfolder.Spec,
 	branches map[string][]worktree.Entry,
 ) (
-	view discard.Folder,
+	view tree.Folder,
 	err error,
 ) {
-	view = discard.Folder{
+	view = tree.Folder{
 		Key:   spec.Key,
 		Label: spec.Style.Label,
-		Kind:  discard.KindUser,
+		Kind:  tree.KindUser,
 		Busy:  spec.State.Phase == hostfolder.PhaseBusy,
 	}
 	if spec.Parent != nil {
@@ -89,16 +90,16 @@ func (f FolderView) viewOf(
 	if spec.Path != nil {
 		view.Path = *spec.Path
 	}
-	owner, found := folder.ParseKey(spec.Key)
+	owner, found := domainowner.ParseKey(spec.Key)
 	if !found {
 		return view, nil
 	}
-	view.Kind, view.Root = discard.Kind(owner.Kind), owner.Root
-	if owner.Kind == folder.KindRepo {
+	view.Kind, view.Root = tree.Kind(owner.Kind), owner.Root
+	if owner.Kind == domainowner.KindRepo {
 		return view, nil
 	}
 	view.Branch = owner.Branch
-	if owner.Kind == folder.KindWorktree {
+	if owner.Kind == domainowner.KindWorktree {
 		view.Branch = f.branchAt(owner, branches)
 	}
 	view.Locked, err = f.Locks.Locked(spec.Key)
@@ -106,7 +107,7 @@ func (f FolderView) viewOf(
 }
 
 func (f FolderView) branchAt(
-	owner folder.Owner,
+	owner domainowner.Owner,
 	cache map[string][]worktree.Entry,
 ) string {
 	entries, cached := cache[owner.Root]

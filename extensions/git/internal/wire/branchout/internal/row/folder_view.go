@@ -1,7 +1,7 @@
 package row
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
@@ -10,14 +10,14 @@ type FolderView struct {
 }
 
 func (v FolderView) List(space string) (
-	specs []branchout.Spec,
+	specs []record.Spec,
 	err error,
 ) {
 	listed, err := v.Folders.List(space)
 	if err != nil {
 		return nil, err
 	}
-	specs = make([]branchout.Spec, 0, len(listed))
+	specs = make([]record.Spec, 0, len(listed))
 	for _, entry := range listed {
 		specs = append(specs, specOf(entry.Spec))
 	}
@@ -26,7 +26,7 @@ func (v FolderView) List(space string) (
 
 func (v FolderView) Upsert(
 	space string,
-	spec branchout.Spec,
+	spec record.Spec,
 ) error {
 	_, err := v.Folders.Upsert(hostSpecOf(space, spec), nil)
 	return err
@@ -39,27 +39,27 @@ func (v FolderView) Remove(
 	return v.Folders.Remove(space, key)
 }
 
-func specOf(spec hostfolder.Spec) branchout.Spec {
-	return branchout.Spec{
+func specOf(spec hostfolder.Spec) record.Spec {
+	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
 		Path:   spec.Path,
-		Style: branchout.Style{
+		Style: record.Style{
 			Icon:      spec.Style.Icon,
-			Font:      branchout.Font(spec.Style.Font),
+			Font:      record.Font(spec.Style.Font),
 			Label:     spec.Style.Label,
 			Subtext:   spec.Style.Subtext,
-			TitleFrom: branchout.TitleFrom(spec.Style.TitleFrom),
+			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     branchout.State{Phase: branchout.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
 
 func hostSpecOf(
 	space string,
-	spec branchout.Spec,
+	spec record.Spec,
 ) hostfolder.Spec {
 	return hostfolder.Spec{
 		SpaceID: space,

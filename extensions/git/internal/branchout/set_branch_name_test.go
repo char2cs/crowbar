@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
@@ -185,13 +185,13 @@ func TestSetBranchNameNeedsAName(t *testing.T) {
 }
 
 func TestNameCodec(t *testing.T) {
-	name, err := branchout.DecodeName(`{"name":"  fix-login "}`)
+	name, err := rename.DecodeName(`{"name":"  fix-login "}`)
 	if err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	requireEqual(t, name, "fix-login")
 	for _, raw := range []string{`{"name":`, `[]`, `{"name":3}`} {
-		_, err = branchout.DecodeName(raw)
+		_, err = rename.DecodeName(raw)
 		requireKind(t, err, guest.KindInvalid)
 	}
 }

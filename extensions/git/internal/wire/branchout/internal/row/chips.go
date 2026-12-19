@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type Chips struct {
-	Listing   folder.Listing
-	Refresher folder.Refresher
+	Listing   store.Listing
+	Refresher store.Refresher
 }
 
 func (c Chips) Refresh(
@@ -20,7 +20,7 @@ func (c Chips) Refresh(
 	if err != nil {
 		return fmt.Errorf("branchout: list %s: %w", space, err)
 	}
-	at := slices.IndexFunc(listed, func(stored folder.Stored) bool { return stored.Spec.Key == key })
+	at := slices.IndexFunc(listed, func(stored store.Stored) bool { return stored.Spec.Key == key })
 	if at < 0 {
 		return nil
 	}

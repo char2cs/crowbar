@@ -1,6 +1,8 @@
 package value
 
-import "github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
+)
 
 type ViewedValues struct {
 	Target

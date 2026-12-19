@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainfailure "github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
@@ -30,7 +30,7 @@ type refusalCase struct {
 
 func (tc refusalCase) run(t *testing.T) {
 	err := exclusion.NewPatterns(&folders{failure: tc.failure}).SetIgnorePatterns("space", "k", nil)
-	var refusal folder.RefusedError
+	var refusal domainfailure.RefusedError
 	if err == nil || errors.As(err, &refusal) != tc.refused {
 		t.Fatalf("err = %v, refused want %v", err, tc.refused)
 	}

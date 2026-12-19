@@ -1,6 +1,8 @@
 package repoimport
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
 
 func (s *Service) changeIconAction(
 	call guest.Call,

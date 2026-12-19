@@ -1,6 +1,8 @@
 package thread
 
-import "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
+)
 
 type ThreadInfo struct {
 	ID          string

@@ -1,6 +1,8 @@
 package port
 
-import "github.com/char2cs/crowbar/extensions/git/internal/review"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/review"
+)
 
 type Threads interface {
 	List(owner string) (

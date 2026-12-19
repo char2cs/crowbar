@@ -1,6 +1,8 @@
 package fault
 
-import "github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
+)
 
 const workAtRiskReason = "work-at-risk"
 

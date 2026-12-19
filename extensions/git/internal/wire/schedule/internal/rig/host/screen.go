@@ -1,8 +1,11 @@
 package host
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	domainview "github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	domainviewx "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 )
 
 type Screen struct {
@@ -10,30 +13,30 @@ type Screen struct {
 }
 
 func (s Screen) Set(
-	target decorate.Target,
+	target domaintarget.Target,
 	surface string,
-	items []decorate.Decoration,
+	items []domainview.Decoration,
 ) error {
-	var shown []fake.Decoration
+	var shown []decoration.Decoration
 	for _, item := range items {
 		if item.Chip != nil {
-			shown = append(shown, fake.Decoration{Chip: chipOf(*item.Chip)})
+			shown = append(shown, decoration.Decoration{Chip: chipOf(*item.Chip)})
 		}
 	}
 	return s.Host.Decorations.Set(fakeTargetOf(target.Kind, target.ID, target.Path), surface, shown)
 }
 
 func (s Screen) Clear(
-	target decorate.Target,
+	target domaintarget.Target,
 	surface string,
 ) error {
 	return s.Host.Decorations.Clear(fakeTargetOf(target.Kind, target.ID, target.Path), surface)
 }
 
-func chipOf(chip decorate.Chip) (shown *fake.Chip) {
-	shown = &fake.Chip{Icon: chip.Icon, Tooltip: chip.Tooltip, Action: chip.Action}
+func chipOf(chip domainview.Chip) (shown *decoration.Chip) {
+	shown = &decoration.Chip{Icon: chip.Icon, Tooltip: chip.Tooltip, Action: chip.Action}
 	for _, segment := range chip.Segments {
-		shown.Segments = append(shown.Segments, fake.Segment{Text: segment.Text, Tone: string(segment.Tone), Mono: segment.Mono})
+		shown.Segments = append(shown.Segments, domainviewx.Segment{Text: segment.Text, Tone: string(segment.Tone), Mono: segment.Mono})
 	}
 	return shown
 }
@@ -42,6 +45,6 @@ func fakeTargetOf[K ~string](
 	kind K,
 	id string,
 	path string,
-) fake.Target {
-	return fake.Target{Kind: fake.TargetKind(kind), ID: id, Path: path}
+) domainviewx.Target {
+	return domainviewx.Target{Kind: domainviewx.TargetKind(kind), ID: id, Path: path}
 }

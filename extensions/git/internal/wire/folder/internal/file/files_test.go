@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	clifile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
@@ -45,10 +45,10 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	entry file.Entry,
+	entry clifile.Entry,
 	err error,
 ) {
-	return file.Entry{}, d.failure
+	return clifile.Entry{}, d.failure
 }
 
 func (d disk) Remove(path string) error {

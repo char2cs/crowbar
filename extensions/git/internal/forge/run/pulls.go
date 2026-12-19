@@ -1,6 +1,8 @@
 package run
 
-import forgepull "github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
+import (
+	forgepull "github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
+)
 
 func bestPull(pulls []forgepull.Pull) (
 	best forgepull.Pull,

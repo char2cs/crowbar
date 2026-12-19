@@ -1,6 +1,8 @@
 package operation
 
-import hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
+import (
+	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
+)
 
 type Starter interface {
 	Start(

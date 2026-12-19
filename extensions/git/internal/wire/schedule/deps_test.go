@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 )
@@ -60,7 +60,7 @@ func TestOriginSyncTimerFetchesTheBranchOfEachRootWorktree(t *testing.T) {
 		t.Fatalf("Timer: %v", err)
 	}
 	rig.RequireEqual(t, r.Repo.Git("-C", path, "rev-parse", "origin/"+rig.FeatBranch), r.Repo.Git("-C", path, "rev-parse", "HEAD"))
-	rig.RequireEqual(t, slices.ContainsFunc(r.Repo.Process().Commands(), func(command fake.Command) bool {
+	rig.RequireEqual(t, slices.ContainsFunc(r.Repo.Process().Commands(), func(command process.Command) bool {
 		return strings.Join(command.Args, " ") == "fetch origin "+rig.FeatBranch
 	}), true)
 }

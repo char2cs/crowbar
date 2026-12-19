@@ -1,6 +1,8 @@
 package port
 
-import "github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
+)
 
 type Deps struct {
 	Reader  record.Reader

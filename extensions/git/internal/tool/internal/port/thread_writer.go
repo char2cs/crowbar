@@ -1,6 +1,8 @@
 package port
 
-import "github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+)
 
 type ThreadWriter interface {
 	Post(

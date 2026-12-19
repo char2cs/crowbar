@@ -1,6 +1,8 @@
 package view
 
-import "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+)
 
 type Notice struct {
 	Text   string

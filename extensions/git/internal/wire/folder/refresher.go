@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domaincheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
@@ -24,9 +26,9 @@ func NewRefresher(refreshing refresh.Refreshing) Refresher {
 
 func (r Refresher) Refresh(
 	space string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
-	owner, owned := folder.ParseKey(stored.Spec.Key)
+	owner, owned := domainowner.ParseKey(stored.Spec.Key)
 	placed := stored.Spec.Path != nil && *stored.Spec.Path != ""
 	if !owned || !placed {
 		return nil
@@ -50,7 +52,7 @@ func (r Refresher) decorate(at refresh.Target) error {
 	if err != nil {
 		return err
 	}
-	checkout := decorate.Checkout{
+	checkout := domaincheckout.Checkout{
 		Space:   at.Space,
 		Folder:  at.Stored.ID,
 		Path:    at.Path,
@@ -67,16 +69,16 @@ func (r Refresher) decorate(at refresh.Target) error {
 }
 
 func (r Refresher) sync(at refresh.Target) error {
-	if at.Owner.Kind == folder.KindPlaceholder {
+	if at.Owner.Kind == domainowner.KindPlaceholder {
 		return nil
 	}
 	checkout := ignore.Checkout{
 		Key:      at.Stored.Spec.Key,
 		Root:     at.Path,
 		Kind:     ignore.KindWorktree,
-		BadgeKey: folder.RepoKey(at.Owner.Root),
+		BadgeKey: domainowner.RepoKey(at.Owner.Root),
 	}
-	if at.Owner.Kind == folder.KindRepo {
+	if at.Owner.Kind == domainowner.KindRepo {
 		checkout.Kind = ignore.KindRepo
 	}
 	if err := r.refreshing.Ignores.Sync(at.Space, checkout); err != nil {
@@ -96,19 +98,19 @@ func (r Refresher) present(at refresh.Target) error {
 func (r Refresher) pullOf(
 	path string,
 	branch string,
-) decorate.Pull {
+) domaincheckout.Pull {
 	if branch == "" {
-		return decorate.PullNone
+		return domaincheckout.PullNone
 	}
 	state, err := r.refreshing.Pulls.PollOnView(path, branch)
 	if err != nil || state.PR == nil {
-		return decorate.PullNone
+		return domaincheckout.PullNone
 	}
-	switch pull := decorate.Pull(state.PR.Status); pull {
-	case decorate.PullOpen, decorate.PullMerged, decorate.PullClosed:
+	switch pull := domaincheckout.Pull(state.PR.Status); pull {
+	case domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
 		return pull
 	default:
-		return decorate.PullNone
+		return domaincheckout.PullNone
 	}
 }
 
@@ -159,7 +161,7 @@ func userChildren(
 	parent string,
 ) (keys []string) {
 	for _, candidate := range listed {
-		_, isOwned := folder.ParseKey(candidate.Spec.Key)
+		_, isOwned := domainowner.ParseKey(candidate.Spec.Key)
 		child := candidate.Spec.Parent != nil && *candidate.Spec.Parent == parent
 		if child && !isOwned {
 			keys = append(keys, candidate.Spec.Key)
@@ -171,8 +173,8 @@ func userChildren(
 func (r Refresher) placeOf(
 	at refresh.Target,
 	listed []hostfolder.Folder,
-) (place decorate.Place) {
-	if repo, found := find(listed, folder.RepoKey(at.Owner.Root)); found {
+) (place domaincheckout.Place) {
+	if repo, found := find(listed, domainowner.RepoKey(at.Owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
@@ -187,11 +189,11 @@ func (r Refresher) branchOf(
 	key string,
 ) string {
 	parent, found := find(listed, key)
-	owner, owned := folder.ParseKey(key)
+	owner, owned := domainowner.ParseKey(key)
 	if !found || !owned {
 		return ""
 	}
-	if owner.Kind == folder.KindPlaceholder {
+	if owner.Kind == domainowner.KindPlaceholder {
 		return owner.Branch
 	}
 	if parent.Spec.Path == nil {
@@ -224,12 +226,12 @@ func find(
 	return hostfolder.Folder{}, false
 }
 
-func entriesOf(snap status.Snapshot) (entries []decorate.Entry) {
-	entries = make([]decorate.Entry, 0, len(snap.Entries))
+func entriesOf(snap status.Snapshot) (entries []mark.Entry) {
+	entries = make([]mark.Entry, 0, len(snap.Entries))
 	for _, entry := range snap.Entries {
-		entries = append(entries, decorate.Entry{
+		entries = append(entries, mark.Entry{
 			Path:       entry.Path,
-			Kind:       decorate.Kind(entry.Kind),
+			Kind:       mark.Kind(entry.Kind),
 			Conflicted: slices.Contains(snap.Conflicts, entry.Path),
 		})
 	}

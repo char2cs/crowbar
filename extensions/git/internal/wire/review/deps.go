@@ -1,6 +1,8 @@
 package review
 
-import "github.com/char2cs/crowbar/extensions/git/internal/review"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/review"
+)
 
 func NewDeps(ports Ports) review.Deps {
 	return review.Deps{

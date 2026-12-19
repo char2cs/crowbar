@@ -1,6 +1,8 @@
 package integrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
 
 func (s *Service) retryAction(
 	call guest.Call,

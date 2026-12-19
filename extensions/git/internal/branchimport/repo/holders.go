@@ -1,6 +1,8 @@
 package repo
 
-import "github.com/char2cs/crowbar/extensions/git/internal/worktree"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+)
 
 type Holders interface {
 	ResolveHolder(

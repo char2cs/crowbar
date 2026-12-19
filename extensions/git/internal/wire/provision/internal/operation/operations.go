@@ -1,6 +1,8 @@
 package operation
 
-import "github.com/char2cs/crowbar/extensions/git/internal/provision"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+)
 
 type Operations struct {
 	Starter Starter

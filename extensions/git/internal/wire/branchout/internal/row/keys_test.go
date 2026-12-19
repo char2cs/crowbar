@@ -3,8 +3,8 @@ package row_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
+	domainownerx "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
 )
 
@@ -13,13 +13,13 @@ func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
 	cases := []struct {
 		name  string
 		key   string
-		want  branchout.Owner
+		want  domainowner.Owner
 		found bool
 	}{
-		{"repo", folder.RepoKey("/r"), branchout.Owner{Kind: branchout.KindRepo, Root: "/r"}, true},
-		{"worktree", folder.WorktreeKey("/r", "/w"), branchout.Owner{Kind: branchout.KindWorktree, Root: "/r", Path: "/w"}, true},
-		{"placeholder", folder.BranchKey("/r", "main"), branchout.Owner{Kind: branchout.KindPlaceholder, Root: "/r"}, true},
-		{"user folder", "user:1", branchout.Owner{}, false},
+		{"repo", domainownerx.RepoKey("/r"), domainowner.Owner{Kind: domainowner.KindRepo, Root: "/r"}, true},
+		{"worktree", domainownerx.WorktreeKey("/r", "/w"), domainowner.Owner{Kind: domainowner.KindWorktree, Root: "/r", Path: "/w"}, true},
+		{"placeholder", domainownerx.BranchKey("/r", "main"), domainowner.Owner{Kind: domainowner.KindPlaceholder, Root: "/r"}, true},
+		{"user folder", "user:1", domainowner.Owner{}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -28,5 +28,5 @@ func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
 			rig.RequireEqual(t, found, tc.found)
 		})
 	}
-	rig.RequireEqual(t, keys.Worktree("/r", "/w"), folder.WorktreeKey("/r", "/w"))
+	rig.RequireEqual(t, keys.Worktree("/r", "/w"), domainownerx.WorktreeKey("/r", "/w"))
 }

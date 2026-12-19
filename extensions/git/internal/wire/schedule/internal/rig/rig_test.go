@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 )
@@ -12,7 +12,7 @@ import (
 func TestRigSeedsTheRepoFolderAndExposesItsBranches(t *testing.T) {
 	r := rig.New(t)
 	key, path := r.Branch(rig.FeatBranch, r.RepoKey())
-	rig.RequireEqual(t, key, folder.WorktreeKey(r.Repo.Dir(), path))
+	rig.RequireEqual(t, key, owner.WorktreeKey(r.Repo.Dir(), path))
 	listed, err := r.Deps().Folders.List(rig.SpaceID)
 	if err != nil {
 		t.Fatalf("List: %v", err)

@@ -1,6 +1,8 @@
 package store
 
-import "github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+)
 
 type Upserts interface {
 	Upsert(

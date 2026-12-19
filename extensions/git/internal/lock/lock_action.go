@@ -1,6 +1,8 @@
 package lock
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
 
 func (s *Service) lockAction(
 	call guest.Call,

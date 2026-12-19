@@ -2,6 +2,7 @@ package folder
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
@@ -18,7 +19,7 @@ type Ports struct {
 	Runner    repo.Runner
 	Lister    repo.Lister
 	Locks     repo.Checker
-	Refresher folder.Refresher
+	Refresher domainstore.Refresher
 }
 
 func NewDeps(ports Ports) folder.Deps {

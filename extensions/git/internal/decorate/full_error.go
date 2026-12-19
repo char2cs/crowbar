@@ -1,6 +1,8 @@
 package decorate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+)
 
 type FullError struct {
 	Target target.Target

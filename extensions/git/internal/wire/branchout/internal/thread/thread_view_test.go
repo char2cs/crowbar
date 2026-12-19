@@ -3,13 +3,14 @@ package thread_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
 )
 
 type getCase struct {
 	name string
-	info fake.ThreadInfo
+	info domainthread.ThreadInfo
 	want [3]string
 }
 
@@ -27,11 +28,11 @@ func (tc getCase) run() func(t *testing.T) {
 
 func TestThreadViewGetFlattensTheHostThread(t *testing.T) {
 	pending, failed := "repo:/r/wt:/w", "boom"
-	turn := fake.TurnInfo{ID: rig.TurnID}
+	turn := domainturn.TurnInfo{ID: rig.TurnID}
 	cases := []getCase{
-		{"bare", fake.ThreadInfo{ID: "a", SpaceID: rig.SpaceID}, [3]string{}},
-		{"turn", fake.ThreadInfo{ID: "b", SpaceID: rig.SpaceID, LastTurn: &turn}, [3]string{rig.TurnID, "", ""}},
-		{"move and failure", fake.ThreadInfo{ID: "c", SpaceID: rig.SpaceID, PendingMove: &pending, MoveFailed: &failed}, [3]string{"", pending, failed}},
+		{"bare", domainthread.ThreadInfo{ID: "a", SpaceID: rig.SpaceID}, [3]string{}},
+		{"turn", domainthread.ThreadInfo{ID: "b", SpaceID: rig.SpaceID, LastTurn: &turn}, [3]string{rig.TurnID, "", ""}},
+		{"move and failure", domainthread.ThreadInfo{ID: "c", SpaceID: rig.SpaceID, PendingMove: &pending, MoveFailed: &failed}, [3]string{"", pending, failed}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run())

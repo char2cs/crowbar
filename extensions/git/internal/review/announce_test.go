@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/event"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
@@ -95,7 +96,7 @@ func TestAnAnswerIsDeliveredOnlyOnce(t *testing.T) {
 func TestWakeFailuresAreAnnouncedAfterTheCommit(t *testing.T) {
 	r := newRig(t)
 	r.openWaits(ownerOne, 1)
-	r.host.Faults.Inject(fake.CallCallsComplete, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(domainfault.CallCallsComplete, domainfault.NewError(domainfault.KindFailed, "boom"), 1)
 	thread, err := r.service.Post(ownerOne, lineComment("hello"))
 	requireKind[fault.AnnounceError](t, err)
 	requireContains(t, err, "boom")
@@ -112,7 +113,7 @@ type announceCase struct {
 func (c announceCase) run(t *testing.T) {
 	r := newRig(t)
 	posted := r.post(t, ownerOne, lineComment("root"))
-	r.host.Faults.Inject(fake.CallEventsEmit, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(domainfault.CallEventsEmit, domainfault.NewError(domainfault.KindFailed, "boom"), 1)
 	r.id = posted.ID
 	requireKind[fault.AnnounceError](t, c.call(r))
 }
@@ -138,7 +139,7 @@ func TestAnUnreadableViewedRecordStillWakesAndSurfaces(t *testing.T) {
 	requireKind[fault.AnnounceError](t, err)
 	requireContains(t, err, "decode review/o1/viewed")
 	requireEqual(t, len(r.host.Calls.Completions()), 1)
-	requireEqual(t, r.host.Events.Emitted(), []fake.Event(nil))
+	requireEqual(t, r.host.Events.Emitted(), []event.Event(nil))
 }
 
 func TestReviewChangedEventCarriesTheViewedMarks(t *testing.T) {
@@ -146,15 +147,15 @@ func TestReviewChangedEventCarriesTheViewedMarks(t *testing.T) {
 	_, err := r.service.MarkViewed(ownerOne, []change.ViewedMark{{Path: "a.go", Signature: "M||1|0"}})
 	requireNoError(t, err)
 	r.post(t, ownerOne, lineComment("hello"))
-	want := fake.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{"a.go":"M||1|0"}}`}
-	requireEqual(t, r.host.Events.Emitted(), []fake.Event{want, want})
+	want := event.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{"a.go":"M||1|0"}}`}
+	requireEqual(t, r.host.Events.Emitted(), []event.Event{want, want})
 }
 
 func TestReviewChangedEventWithoutMarksCarriesAnEmptyObject(t *testing.T) {
 	r := newRig(t)
 	r.post(t, ownerOne, lineComment("hello"))
-	want := fake.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{}}`}
-	requireEqual(t, r.host.Events.Emitted(), []fake.Event{want})
+	want := event.Event{Name: "git.review-changed", Payload: `{"workspace":"o1","viewed":{}}`}
+	requireEqual(t, r.host.Events.Emitted(), []event.Event{want})
 }
 
 const anaAvatar = "data:image/png;base64,AAA"

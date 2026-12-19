@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -13,14 +13,14 @@ type Lookup struct {
 }
 
 func (l Lookup) BranchOf(
-	owner folder.Owner,
+	owner domainowner.Owner,
 	path string,
 	listed map[string][]worktree.Entry,
 ) (
 	branch string,
 	err error,
 ) {
-	if owner.Kind == folder.KindPlaceholder {
+	if owner.Kind == domainowner.KindPlaceholder {
 		return owner.Branch, nil
 	}
 	if path == "" {

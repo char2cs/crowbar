@@ -1,6 +1,8 @@
 package resolve
 
-import "github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
+)
 
 type Resolver struct {
 	deps port.Deps

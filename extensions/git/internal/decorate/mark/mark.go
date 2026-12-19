@@ -1,6 +1,8 @@
 package mark
 
-import "github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
+)
 
 const (
 	rankNone = iota

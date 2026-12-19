@@ -5,8 +5,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/exec"
@@ -39,13 +42,13 @@ func New(t *testing.T) (r *Rig) {
 	repo := fake.NewRepo(t)
 	h := fake.NewHost(t.TempDir())
 	git := exec.Git{Exec: repo.Process()}
-	turn := fake.TurnInfo{ID: TurnID}
-	h.Threads.Seed(fake.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn}, "")
+	turn := domainturn.TurnInfo{ID: TurnID}
+	h.Threads.Seed(domainthread.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn}, "")
 	r = &Rig{
 		T:         t,
 		Repo:      repo,
 		Host:      h,
-		Notices:   script.Notices{ByThread: map[string]branchout.Notice{}},
+		Notices:   script.Notices{ByThread: map[string]notice.Notice{}},
 		Locks:     script.Lock{Refused: map[string]bool{}},
 		Refresher: &script.Refresh{},
 		Log:       &script.Logger{},
@@ -74,7 +77,7 @@ func (r *Rig) Deps() branchout.Deps {
 }
 
 func (r *Rig) RepoKey() string {
-	return folder.RepoKey(r.Repo.Dir())
+	return owner.RepoKey(r.Repo.Dir())
 }
 
 func (r *Rig) Call() guest.Call {
@@ -87,9 +90,9 @@ func (r *Rig) Queue() (
 ) {
 	r.T.Helper()
 	path = filepath.Join(r.T.TempDir(), "feat")
-	key = folder.WorktreeKey(r.Repo.Dir(), path)
-	turn := fake.TurnInfo{ID: TurnID}
-	r.Host.Threads.Seed(fake.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn, PendingMove: &key}, "")
+	key = owner.WorktreeKey(r.Repo.Dir(), path)
+	turn := domainturn.TurnInfo{ID: TurnID}
+	r.Host.Threads.Seed(domainthread.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn, PendingMove: &key}, "")
 	return key, path
 }
 

@@ -1,6 +1,8 @@
 package migrate
 
-import "github.com/char2cs/crowbar/extensions/git/internal/migrate"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+)
 
 type Ports struct {
 	Handoff   migrate.Handoff

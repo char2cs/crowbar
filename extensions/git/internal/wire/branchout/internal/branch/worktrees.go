@@ -1,6 +1,8 @@
 package branch
 
-import "github.com/char2cs/crowbar/extensions/git/internal/worktree"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+)
 
 type Worktrees interface {
 	AddBranch(

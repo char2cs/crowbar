@@ -3,8 +3,8 @@ package chip
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domaincheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
@@ -53,7 +53,7 @@ func (c Chips) Pull(
 	if err != nil || !placed {
 		return err
 	}
-	checkout.Pull = decorate.Pull(pull)
+	checkout.Pull = domaincheckout.Pull(pull)
 	threads, err := c.threadsUnder(listed, key)
 	if err != nil {
 		return err
@@ -70,24 +70,24 @@ func (c Chips) checkoutOf(
 	key string,
 	listed row.Tree,
 ) (
-	checkout decorate.Checkout,
+	checkout domaincheckout.Checkout,
 	placed bool,
 	err error,
 ) {
 	target, owner, placeable := placement(listed, key)
 	if !placeable {
-		return decorate.Checkout{}, false, nil
+		return domaincheckout.Checkout{}, false, nil
 	}
 	place, err := c.placeOf(owner, target, listed)
 	if err != nil {
-		return decorate.Checkout{}, false, err
+		return domaincheckout.Checkout{}, false, err
 	}
 	snap, err := c.Statuses.Read(*target.Spec.Path, place.Parent)
 	if err != nil {
-		return decorate.Checkout{}, false, fmt.Errorf("schedule: status %s: %w", *target.Spec.Path, err)
+		return domaincheckout.Checkout{}, false, fmt.Errorf("schedule: status %s: %w", *target.Spec.Path, err)
 	}
 	place.Branch = snap.Branch
-	checkout = decorate.Checkout{
+	checkout = domaincheckout.Checkout{
 		Space:   space,
 		Folder:  target.ID,
 		Path:    *target.Spec.Path,
@@ -99,14 +99,14 @@ func (c Chips) checkoutOf(
 }
 
 func (c Chips) placeOf(
-	owner folder.Owner,
+	owner domainowner.Owner,
 	target hostfolder.Folder,
 	listed row.Tree,
 ) (
-	place decorate.Place,
+	place domaincheckout.Place,
 	err error,
 ) {
-	if repo, found := listed.ByKey(folder.RepoKey(owner.Root)); found {
+	if repo, found := listed.ByKey(domainowner.RepoKey(owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
@@ -124,7 +124,7 @@ func (c Chips) parentBranch(
 	err error,
 ) {
 	parent, found := listed.ByKey(key)
-	owner, owned := folder.ParseKey(key)
+	owner, owned := domainowner.ParseKey(key)
 	if !found || !owned {
 		return "", nil
 	}
@@ -135,19 +135,19 @@ func (c Chips) parentBranch(
 	return c.Branches.BranchOf(owner, path, map[string][]worktree.Entry{})
 }
 
-func (c Chips) pullOf(checkout decorate.Checkout) decorate.Pull {
+func (c Chips) pullOf(checkout domaincheckout.Checkout) domaincheckout.Pull {
 	if checkout.Place.Branch == "" {
-		return decorate.PullNone
+		return domaincheckout.PullNone
 	}
 	request, err := c.Forge.PollOnView(checkout.Path, checkout.Place.Branch)
 	if err != nil || request == nil {
-		return decorate.PullNone
+		return domaincheckout.PullNone
 	}
-	switch pull := decorate.Pull(request.Status); pull {
-	case decorate.PullOpen, decorate.PullMerged, decorate.PullClosed:
+	switch pull := domaincheckout.Pull(request.Status); pull {
+	case domaincheckout.PullOpen, domaincheckout.PullMerged, domaincheckout.PullClosed:
 		return pull
 	default:
-		return decorate.PullNone
+		return domaincheckout.PullNone
 	}
 }
 

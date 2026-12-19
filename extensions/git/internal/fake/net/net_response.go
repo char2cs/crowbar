@@ -1,6 +1,8 @@
 package net
 
-import "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+)
 
 type NetResponse struct {
 	Status  uint16

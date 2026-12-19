@@ -2,6 +2,7 @@ package host
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
@@ -48,7 +49,7 @@ func (h Folders) AllocatePath(
 	return h.Host.Folders.AllocatePath(space, hint)
 }
 
-func hostFolderOf(entry fake.Folder) hostfolder.Folder {
+func hostFolderOf(entry folder.Folder) hostfolder.Folder {
 	spec := entry.Spec
 	return hostfolder.Folder{
 		ID:  entry.ID,
@@ -72,13 +73,13 @@ func hostFolderOf(entry fake.Folder) hostfolder.Folder {
 	}
 }
 
-func fakeSpecOf(spec hostfolder.Spec) fake.FolderSpec {
-	return fake.FolderSpec{
+func fakeSpecOf(spec hostfolder.Spec) folder.FolderSpec {
+	return folder.FolderSpec{
 		SpaceID: spec.SpaceID,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: fake.Style{
+		Style: folder.Style{
 			Icon:      spec.Style.Icon,
 			Font:      string(spec.Style.Font),
 			Label:     spec.Style.Label,
@@ -86,7 +87,7 @@ func fakeSpecOf(spec hostfolder.Spec) fake.FolderSpec {
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     fake.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

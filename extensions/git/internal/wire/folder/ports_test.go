@@ -12,12 +12,13 @@ import (
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	domainfile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
@@ -116,12 +117,12 @@ func pointerTo[T any](value T) *T {
 }
 
 type refreshed struct {
-	stored []store.Stored
+	stored []folderstore.Stored
 }
 
 func (r *refreshed) Refresh(
 	space string,
-	stored store.Stored,
+	stored folderstore.Stored,
 ) error {
 	r.stored = append(r.stored, stored)
 	return nil
@@ -393,10 +394,10 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	entry cli.Entry,
+	entry domainfile.Entry,
 	err error,
 ) {
-	return cli.Entry{}, d.failure
+	return domainfile.Entry{}, d.failure
 }
 
 func (d disk) Remove(path string) error {

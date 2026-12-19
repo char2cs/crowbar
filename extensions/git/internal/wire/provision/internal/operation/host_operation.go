@@ -1,6 +1,8 @@
 package operation
 
-import hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
+import (
+	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
+)
 
 type hostOperation struct {
 	started *hostoperation.Operation

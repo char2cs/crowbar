@@ -8,8 +8,14 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
@@ -64,7 +70,7 @@ type rig struct {
 }
 
 func (r *rig) call() guest.Call {
-	return guest.Call{SpaceID: spaceID, FolderKey: folder.RepoKey(r.repo.Dir()), PendingThreadID: pendingID}
+	return guest.Call{SpaceID: spaceID, FolderKey: owner.RepoKey(r.repo.Dir()), PendingThreadID: pendingID}
 }
 
 func newRig(t *testing.T) (r *rig) {
@@ -100,7 +106,7 @@ func newRig(t *testing.T) (r *rig) {
 		Logger:     log,
 	})
 	r.service = branchimport.New(r.deps)
-	if _, err := folders.Upsert(spaceID, folder.Spec{Key: folder.RepoKey(repo.Dir())}, 0); err != nil {
+	if _, err := folders.Upsert(spaceID, record.Spec{Key: owner.RepoKey(repo.Dir())}, 0); err != nil {
 		t.Fatalf("seed repo: %v", err)
 	}
 	return r
@@ -130,14 +136,14 @@ const pendingID = "thread-pending"
 const remoteTip = "feat"
 
 type execRunner struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func (r execRunner) Run(req cli.Request) (
 	result cli.Result,
 	err error,
 ) {
-	child, err := r.exec.Run(fake.Command{Template: "git", Args: req.Args, Cwd: req.Cwd})
+	child, err := r.exec.Run(process.Command{Template: "git", Args: req.Args, Cwd: req.Cwd})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -151,29 +157,29 @@ type hostFolders struct {
 }
 
 func (f hostFolders) List(space string) (
-	stored []folder.Stored,
+	stored []store.Stored,
 	err error,
 ) {
 	listed, err := f.host.Folders.List(space)
 	for _, entry := range listed {
-		stored = append(stored, folder.Stored{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
+		stored = append(stored, store.Stored{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
 	}
 	return stored, err
 }
 
 func (f hostFolders) Upsert(
 	space string,
-	spec folder.Spec,
+	spec record.Spec,
 	rev uint64,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
 	upserted, err := f.host.Folders.Upsert(fakeSpec(space, spec), &rev)
 	if err != nil {
-		return folder.Stored{}, err
+		return store.Stored{}, err
 	}
-	return folder.Stored{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
+	return store.Stored{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
 }
 
 func (f hostFolders) AllocatePath(
@@ -194,7 +200,7 @@ func (h hostThreads) Create(spec hostthread.Spec) (
 	id string,
 	err error,
 ) {
-	return h.host.Threads.Create(fake.ThreadSpec{SpaceID: spec.SpaceID, Folder: spec.Folder})
+	return h.host.Threads.Create(domainthread.ThreadSpec{SpaceID: spec.SpaceID, Folder: spec.Folder})
 }
 
 func operationPort(host *fake.Host) *hostoperation.Port {
@@ -228,7 +234,7 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 			handle witoperations.Operation,
 			outcome witoperations.Outcome,
 		) unitResult {
-			finished := fake.Outcome{Succeeded: outcome.Failed() == nil}
+			finished := operation.Outcome{Succeeded: outcome.Failed() == nil}
 			if failed := outcome.Failed(); failed != nil {
 				finished.Text = *failed
 			}
@@ -243,14 +249,14 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 
 type stubForge struct {
 	protected []string
-	links     []forge.PRLink
+	links     []pull.PRLink
 }
 
 func (f stubForge) ProtectedBranches(string) []string {
 	return f.protected
 }
 
-func (f stubForge) OpenPullRequests(string) []forge.PRLink {
+func (f stubForge) OpenPullRequests(string) []pull.PRLink {
 	return f.links
 }
 
@@ -270,34 +276,34 @@ func (a memoryActions) Set(
 	return nil
 }
 
-func folderSpec(spec fake.FolderSpec) folder.Spec {
-	return folder.Spec{
+func folderSpec(spec domainfolder.FolderSpec) record.Spec {
+	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
 		Path:   spec.Path,
-		Style: folder.Style{
+		Style: record.Style{
 			Icon:      spec.Style.Icon,
-			Font:      folder.Font(spec.Style.Font),
+			Font:      record.Font(spec.Style.Font),
 			Label:     spec.Style.Label,
 			Subtext:   spec.Style.Subtext,
-			TitleFrom: folder.TitleFrom(spec.Style.TitleFrom),
+			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     folder.State{Phase: folder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
 
 func fakeSpec(
 	space string,
-	spec folder.Spec,
-) fake.FolderSpec {
-	return fake.FolderSpec{
+	spec record.Spec,
+) domainfolder.FolderSpec {
+	return domainfolder.FolderSpec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: fake.Style{
+		Style: domainfolder.Style{
 			Icon:      spec.Style.Icon,
 			Font:      string(spec.Style.Font),
 			Label:     spec.Style.Label,
@@ -305,7 +311,7 @@ func fakeSpec(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     fake.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     domainfolder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

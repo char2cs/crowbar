@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
@@ -74,7 +75,7 @@ func TestChipsPullPushesTheStateToEveryThreadUnderTheFolder(t *testing.T) {
 	r := rig.New(t)
 	key, _ := r.Branch(rig.FeatBranch, r.RepoKey())
 	r.Seed("user:1", key, "/u1", "")
-	r.Host.Threads.Seed(fake.ThreadInfo{ID: rig.ThreadID, SpaceID: rig.SpaceID}, "user:1")
+	r.Host.Threads.Seed(thread.ThreadInfo{ID: rig.ThreadID, SpaceID: rig.SpaceID}, "user:1")
 	cases := []pullCase{
 		{schedule.PullOpen, "git-pull-request"},
 		{schedule.PullMerged, "git-merge"},
@@ -89,13 +90,13 @@ func TestChipsPullReportsHostFailures(t *testing.T) {
 	r := rig.New(t)
 	key, _ := r.Branch(rig.FeatBranch, r.RepoKey())
 	r.Thread(key)
-	for _, call := range []fake.CallName{fake.CallFoldersList, fake.CallThreadsList, fake.CallDecorationsSet} {
-		r.Host.Faults.Inject(call, fake.NewError(fake.KindFailed, "boom"), 1)
+	for _, call := range []fault.CallName{fault.CallFoldersList, fault.CallThreadsList, fault.CallDecorationsSet} {
+		r.Host.Faults.Inject(call, fault.NewError(fault.KindFailed, "boom"), 1)
 		if err := r.Deps().Chips.Pull(rig.SpaceID, key, schedule.PullOpen); err == nil {
 			t.Fatalf("Pull ignored a %s failure", call)
 		}
 	}
-	r.Host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.Host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindFailed, "boom"), 1)
 	if err := r.Deps().Chips.Set(rig.SpaceID, key, nil); err == nil {
 		t.Fatal("Set ignored a folder listing failure")
 	}

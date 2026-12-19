@@ -2,13 +2,13 @@ package exec
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 )
 
 const Template = "git"
 
 type Git struct {
-	Exec *fake.Exec
+	Exec *process.Exec
 }
 
 func (g Git) Run(
@@ -18,7 +18,7 @@ func (g Git) Run(
 	result cli.Result,
 	err error,
 ) {
-	child, err := g.Exec.Run(fake.Command{Template: Template, Args: args, Cwd: dir})
+	child, err := g.Exec.Run(process.Command{Template: Template, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
@@ -69,7 +69,7 @@ func (v FolderView) viewOf(
 	if spec.Path != nil {
 		view.Path = *spec.Path
 	}
-	owner, owned := folder.ParseKey(spec.Key)
+	owner, owned := domainowner.ParseKey(spec.Key)
 	if !owned {
 		return view, nil
 	}
@@ -84,14 +84,14 @@ func (v FolderView) viewOf(
 }
 
 func (v FolderView) branchOf(
-	owner folder.Owner,
+	owner domainowner.Owner,
 	path string,
 	branches map[string][]worktree.Entry,
 ) (
 	branch string,
 	err error,
 ) {
-	if owner.Kind == folder.KindPlaceholder {
+	if owner.Kind == domainowner.KindPlaceholder {
 		return owner.Branch, nil
 	}
 	if path == "" {

@@ -1,6 +1,8 @@
 package change
 
-import "github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
+)
 
 type ThreadChange func(
 	thread discussion.Thread,

@@ -1,6 +1,8 @@
 package port
 
-import "github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
+)
 
 type Deps struct {
 	BranchOut BranchOuter

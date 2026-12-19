@@ -3,7 +3,7 @@ package operation_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
 )
 
@@ -25,7 +25,7 @@ func TestStarterStartsAnOperationOnTheFolderAndThread(t *testing.T) {
 
 func TestStarterReportsAHostFailure(t *testing.T) {
 	r := rig.New(t)
-	r.Host.Faults.Inject(fake.CallOperationsStart, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.Host.Faults.Inject(fault.CallOperationsStart, fault.NewError(fault.KindFailed, "boom"), 1)
 	operation, err := r.Deps().Operations.Start("git.kind", "Working", nil, nil)
 	if err == nil || operation != nil {
 		t.Fatalf("Start = %v, %v, want a failure and no operation", operation, err)

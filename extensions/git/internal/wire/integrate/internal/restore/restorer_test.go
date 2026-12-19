@@ -11,8 +11,14 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
@@ -52,13 +58,13 @@ type markerFiles struct {
 }
 
 func (f markerFiles) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
 	if slices.Contains(f.present, path) {
-		return cli.Entry{}, nil
+		return file.Entry{}, nil
 	}
-	return cli.Entry{}, errors.New("missing")
+	return file.Entry{}, errors.New("missing")
 }
 
 func TestRestorerAbortsWhatWasLeftInProgress(t *testing.T) {
@@ -183,7 +189,7 @@ func (r *rig) deps() integrate.Deps {
 }
 
 func (r *rig) repoKey() string {
-	return folder.RepoKey(r.repo.Dir())
+	return domainowner.RepoKey(r.repo.Dir())
 }
 
 func (r *rig) seed(
@@ -192,7 +198,7 @@ func (r *rig) seed(
 	path string,
 ) {
 	r.t.Helper()
-	spec := fake.FolderSpec{SpaceID: spaceID, Key: key, Path: &path, State: fake.FolderState{Phase: fake.PhaseReady}}
+	spec := domainfolder.FolderSpec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.FolderState{Phase: domainfolder.PhaseReady}}
 	if parent != "" {
 		spec.Parent = &parent
 	}
@@ -212,7 +218,7 @@ func (r *rig) branch(
 	path = filepath.Join(r.t.TempDir(), name)
 	r.repo.Git("worktree", "add", path, "-b", name)
 	r.repo.Git("-C", path, "commit", "--allow-empty", "-m", name)
-	key = folder.WorktreeKey(r.repo.Dir(), path)
+	key = domainowner.WorktreeKey(r.repo.Dir(), path)
 	r.seed(key, parent, path)
 	return key, path
 }
@@ -223,7 +229,7 @@ func (r *rig) setup() {
 }
 
 type execGit struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func (g execGit) Run(
@@ -233,7 +239,7 @@ func (g execGit) Run(
 	result cli.Result,
 	err error,
 ) {
-	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -286,7 +292,7 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	r.keys = append(r.keys, stored.Spec.Key)
 	return r.failure
@@ -314,9 +320,9 @@ func (h hostFolders) SetState(
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
-		return fake.NewError(fake.KindNotFound, key)
+		return fault.NewError(fault.KindNotFound, key)
 	}
-	found.Spec.State = fake.FolderState{Phase: string(state.Phase), Detail: state.Detail}
+	found.Spec.State = domainfolder.FolderState{Phase: string(state.Phase), Detail: state.Detail}
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }
@@ -328,7 +334,7 @@ func (h hostFolders) Move(
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
-		return fake.NewError(fake.KindNotFound, key)
+		return fault.NewError(fault.KindNotFound, key)
 	}
 	found.Spec.Parent = &parent
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
@@ -403,18 +409,18 @@ func (h hostOperations) imports() hostoperation.Imports {
 	}
 }
 
-func (h hostOperations) started(handle witoperations.Operation) *fake.Operation {
+func (h hostOperations) started(handle witoperations.Operation) *domainoperation.Operation {
 	return h.host.Operations.Started()[int(handle)-1]
 }
 
 type diskFiles struct{}
 
 func (diskFiles) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
 	_, err = os.Stat(path)
-	return cli.Entry{}, err
+	return file.Entry{}, err
 }
 
 type fixedStrategy struct{}
@@ -434,12 +440,12 @@ func (fixedStrategy) SetStrategy(
 }
 
 type storedFolders struct {
-	stored  []folder.Stored
+	stored  []store.Stored
 	failure error
 }
 
 func (s storedFolders) List(string) (
-	folders []folder.Stored,
+	folders []store.Stored,
 	err error,
 ) {
 	return s.stored, s.failure
@@ -449,7 +455,7 @@ const spaceID = "space-1"
 
 const gitTemplate = "git"
 
-func hostFolderOf(entry fake.Folder) hostfolder.Folder {
+func hostFolderOf(entry domainfolder.Folder) hostfolder.Folder {
 	spec := entry.Spec
 	return hostfolder.Folder{
 		ID:  entry.ID,
@@ -468,12 +474,12 @@ type startResult = cm.Result[witoperations.ErrorShape, witoperations.Operation, 
 
 type unitResult = cm.Result[types.Error, struct{}, types.Error]
 
-func outcomeOf(outcome witoperations.Outcome) fake.Outcome {
+func outcomeOf(outcome witoperations.Outcome) domainoperation.Outcome {
 	if failed := outcome.Failed(); failed != nil {
-		return fake.Outcome{Text: *failed}
+		return domainoperation.Outcome{Text: *failed}
 	}
 	if note := outcome.Succeeded().Some(); note != nil {
-		return fake.Outcome{Succeeded: true, Text: *note}
+		return domainoperation.Outcome{Succeeded: true, Text: *note}
 	}
-	return fake.Outcome{Succeeded: true}
+	return domainoperation.Outcome{Succeeded: true}
 }

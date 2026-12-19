@@ -4,7 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 )
 
@@ -20,7 +21,7 @@ func TestThreadViewListReturnsTheIDsInAFolder(t *testing.T) {
 	if err != nil || len(ids) != 0 {
 		t.Fatalf("List of an empty folder = %v, %v", ids, err)
 	}
-	r.Host.Faults.Inject(fake.CallThreadsList, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.Host.Faults.Inject(fault.CallThreadsList, fault.NewError(fault.KindFailed, "boom"), 1)
 	if _, err = r.Deps().Threads.List(key); err == nil {
 		t.Fatal("List ignored a host failure")
 	}
@@ -34,7 +35,7 @@ type ownedCase struct {
 
 func (tc ownedCase) run(r *rig.Rig) func(t *testing.T) {
 	return func(t *testing.T) {
-		r.Host.Threads.Seed(fake.ThreadInfo{ID: rig.ThreadID, SpaceID: rig.SpaceID}, tc.folder)
+		r.Host.Threads.Seed(domainthread.ThreadInfo{ID: rig.ThreadID, SpaceID: rig.SpaceID}, tc.folder)
 		got, err := r.Deps().Threads.Get(rig.ThreadID)
 		if err != nil {
 			t.Fatalf("Get: %v", err)
@@ -69,7 +70,7 @@ func TestThreadViewGetReportsFailures(t *testing.T) {
 		t.Fatal("Get of a missing thread succeeded")
 	}
 	r.Thread(r.RepoKey())
-	r.Host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.Host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindFailed, "boom"), 1)
 	if _, err := r.Deps().Threads.Get(rig.ThreadID); err == nil {
 		t.Fatal("Get ignored a folder listing failure")
 	}

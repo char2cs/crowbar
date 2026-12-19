@@ -1,6 +1,8 @@
 package row
 
-import hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+import (
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+)
 
 type Folders interface {
 	List(space string) (

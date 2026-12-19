@@ -1,7 +1,7 @@
 package risk
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	domainrisk "github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
@@ -9,8 +9,8 @@ type Risks struct {
 	Merge Merge
 }
 
-func (r Risks) Assess(query discard.RiskQuery) (
-	risk discard.Risk,
+func (r Risks) Assess(query domainrisk.RiskQuery) (
+	risk domainrisk.Risk,
 	err error,
 ) {
 	removal := merge.RemovalPlain
@@ -24,7 +24,7 @@ func (r Risks) Assess(query discard.RiskQuery) (
 		DropBranch: query.DropBranch,
 	})
 	if err != nil {
-		return discard.Risk{}, err
+		return domainrisk.Risk{}, err
 	}
-	return discard.Risk{UncommittedFiles: found.UncommittedFiles, UnmergedCommits: found.UnmergedCommits}, nil
+	return domainrisk.Risk{UncommittedFiles: found.UncommittedFiles, UnmergedCommits: found.UnmergedCommits}, nil
 }

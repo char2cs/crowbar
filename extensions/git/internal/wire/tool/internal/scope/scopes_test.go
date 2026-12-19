@@ -110,8 +110,8 @@ func TestScopeWrapsEachFailure(t *testing.T) {
 }
 
 type scriptedDiff struct {
-	files   []diff.Summary
-	outline []diff.FileOutline
+	files   []summary.Summary
+	outline []scan.FileOutline
 	err     error
 	dirs    []string
 	refs    []string
@@ -121,7 +121,7 @@ func (d *scriptedDiff) Files(
 	dir string,
 	ref string,
 ) (
-	files []diff.Summary,
+	files []summary.Summary,
 	err error,
 ) {
 	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
@@ -132,7 +132,7 @@ func (d *scriptedDiff) Outline(
 	dir string,
 	ref string,
 ) (
-	files []diff.FileOutline,
+	files []scan.FileOutline,
 	err error,
 ) {
 	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)

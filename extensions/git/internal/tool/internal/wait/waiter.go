@@ -1,6 +1,8 @@
 package wait
 
-import "github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
+)
 
 type Waiter struct {
 	deps port.Deps

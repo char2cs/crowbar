@@ -6,7 +6,7 @@ import (
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	domainfile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -110,10 +110,10 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	entry cli.Entry,
+	entry domainfile.Entry,
 	err error,
 ) {
-	return cli.Entry{}, d.failure
+	return domainfile.Entry{}, d.failure
 }
 
 func (d disk) Remove(path string) error {

@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
 )
 
 func TestAnnounceErrorWrapsTheHostFailure(t *testing.T) {
 	r := newRig(t)
-	boom := fake.NewError(fake.KindFailed, "boom")
-	r.host.Faults.Inject(fake.CallEventsEmit, boom, 1)
+	boom := domainfault.NewError(domainfault.KindFailed, "boom")
+	r.host.Faults.Inject(domainfault.CallEventsEmit, boom, 1)
 	err := errOnly(r.service.Post(ownerOne, lineComment("hi")))
 	requireKind[fault.AnnounceError](t, err)
 	requireContains(t, err, "review: announce")

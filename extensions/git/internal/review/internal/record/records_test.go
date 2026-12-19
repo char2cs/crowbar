@@ -4,37 +4,36 @@ import (
 	"strings"
 	"testing"
 
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
 type failureCase struct {
 	name  string
-	fault fake.CallName
+	fault domainfault.CallName
 	call  func(r *rig) error
 }
 
 func (c failureCase) run(t *testing.T) {
 	r := newRig(t)
 	posted := r.post(t, ownerOne, lineComment("root"))
-	r.host.Faults.Inject(c.fault, fake.NewError(fake.KindFailed, "boom"), 1)
+	r.host.Faults.Inject(c.fault, domainfault.NewError(domainfault.KindFailed, "boom"), 1)
 	r.id = posted.ID
 	requireContains(t, c.call(r), "boom")
 }
 
 func TestStorageFailuresSurface(t *testing.T) {
 	cases := []failureCase{
-		{name: "list", fault: fake.CallStorageList, call: func(r *rig) error { return errOnly(r.service.List(ownerOne)) }},
-		{name: "get while listing", fault: fake.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.List(ownerOne)) }},
-		{name: "set while posting", fault: fake.CallStorageSet, call: func(r *rig) error { return errOnly(r.service.Post(ownerOne, lineComment("x"))) }},
-		{name: "get while replying", fault: fake.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.Reply(ownerOne, r.id, userComment("x"))) }},
-		{name: "delete", fault: fake.CallStorageDelete, call: func(r *rig) error { return r.service.DeleteThread(ownerOne, r.id) }},
-		{name: "get while deleting", fault: fake.CallStorageGet, call: func(r *rig) error { return r.service.DeleteThread(ownerOne, r.id) }},
-		{name: "get viewed", fault: fake.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.Viewed(ownerOne)) }},
-		{name: "set viewed", fault: fake.CallStorageSet, call: func(r *rig) error { return errOnly(r.service.MarkViewed(ownerOne, nil)) }},
+		{name: "list", fault: domainfault.CallStorageList, call: func(r *rig) error { return errOnly(r.service.List(ownerOne)) }},
+		{name: "get while listing", fault: domainfault.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.List(ownerOne)) }},
+		{name: "set while posting", fault: domainfault.CallStorageSet, call: func(r *rig) error { return errOnly(r.service.Post(ownerOne, lineComment("x"))) }},
+		{name: "get while replying", fault: domainfault.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.Reply(ownerOne, r.id, userComment("x"))) }},
+		{name: "delete", fault: domainfault.CallStorageDelete, call: func(r *rig) error { return r.service.DeleteThread(ownerOne, r.id) }},
+		{name: "get while deleting", fault: domainfault.CallStorageGet, call: func(r *rig) error { return r.service.DeleteThread(ownerOne, r.id) }},
+		{name: "get viewed", fault: domainfault.CallStorageGet, call: func(r *rig) error { return errOnly(r.service.Viewed(ownerOne)) }},
+		{name: "set viewed", fault: domainfault.CallStorageSet, call: func(r *rig) error { return errOnly(r.service.MarkViewed(ownerOne, nil)) }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -86,7 +85,7 @@ func TestConflictRereadsAndReappliesSoNoReplyIsLost(t *testing.T) {
 func TestPersistentConflictFailsAfterBoundedRetries(t *testing.T) {
 	r := newRig(t)
 	posted := r.post(t, ownerOne, lineComment("root"))
-	r.host.Faults.Inject(fake.CallStorageSet, fake.Conflict(9), 100)
+	r.host.Faults.Inject(domainfault.CallStorageSet, domainfault.Conflict(9), 100)
 	err := errOnly(r.service.Reply(ownerOne, posted.ID, userComment("x")))
 	requireKind[fault.ConflictError](t, err)
 	requireContains(t, err, "review: modify review/o1/"+posted.ID)
@@ -95,7 +94,7 @@ func TestPersistentConflictFailsAfterBoundedRetries(t *testing.T) {
 func TestConflictOnDeleteRetries(t *testing.T) {
 	r := newRig(t)
 	posted := r.post(t, ownerOne, lineComment("root"))
-	r.host.Faults.Inject(fake.CallStorageDelete, fake.Conflict(1), 1)
+	r.host.Faults.Inject(domainfault.CallStorageDelete, domainfault.Conflict(1), 1)
 	requireNoError(t, r.service.DeleteThread(ownerOne, posted.ID))
 	listed, err := r.service.List(ownerOne)
 	requireNoError(t, err)
@@ -105,7 +104,7 @@ func TestConflictOnDeleteRetries(t *testing.T) {
 func TestPersistentConflictOnDeleteFails(t *testing.T) {
 	r := newRig(t)
 	posted := r.post(t, ownerOne, lineComment("root"))
-	r.host.Faults.Inject(fake.CallStorageDelete, fake.Conflict(1), 100)
+	r.host.Faults.Inject(domainfault.CallStorageDelete, domainfault.Conflict(1), 100)
 	err := r.service.DeleteThread(ownerOne, posted.ID)
 	requireKind[fault.ConflictError](t, err)
 	requireContains(t, err, "review: remove review/o1/"+posted.ID)

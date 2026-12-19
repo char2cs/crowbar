@@ -4,7 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/script"
 )
@@ -30,8 +31,8 @@ func (tc refreshCase) run() func(t *testing.T) {
 	}
 }
 
-func refreshable() []folder.Stored {
-	return []folder.Stored{{Spec: folder.Spec{Key: "a"}}, {Spec: folder.Spec{Key: "b"}}}
+func refreshable() []store.Stored {
+	return []store.Stored{{Spec: record.Spec{Key: "a"}}, {Spec: record.Spec{Key: "b"}}}
 }
 
 func requireKeys(

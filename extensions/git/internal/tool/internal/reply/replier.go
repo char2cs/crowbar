@@ -1,6 +1,8 @@
 package reply
 
-import "github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
+)
 
 type Replier struct {
 	deps port.Deps

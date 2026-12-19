@@ -1,6 +1,8 @@
 package filescope
 
-import "github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+)
 
 type Hunk struct {
 	OldStart int `json:"oldStart"`

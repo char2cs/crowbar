@@ -1,6 +1,8 @@
 package plan
 
-import "github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+)
 
 type walk struct {
 	children map[string][]tree.Folder

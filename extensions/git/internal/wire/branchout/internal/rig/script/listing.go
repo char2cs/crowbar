@@ -1,16 +1,16 @@
 package script
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type Listing struct {
-	Stored  []folder.Stored
+	Stored  []store.Stored
 	Failure error
 }
 
 func (s Listing) List(string) (
-	folders []folder.Stored,
+	folders []store.Stored,
 	err error,
 ) {
 	return s.Stored, s.Failure

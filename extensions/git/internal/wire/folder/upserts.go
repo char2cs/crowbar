@@ -2,7 +2,7 @@ package folder
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
@@ -20,12 +20,12 @@ func (u Upserts) Upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored store.Stored,
+	stored folderstore.Stored,
 	err error,
 ) {
 	upserted, err := u.upserter.Upsert(hostSpecOf(space, spec), expectedRev(rev))
 	if err != nil {
-		return store.Stored{}, err
+		return folderstore.Stored{}, err
 	}
 	return storedOf(upserted), nil
 }

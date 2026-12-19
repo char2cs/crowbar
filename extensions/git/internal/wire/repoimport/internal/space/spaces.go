@@ -1,6 +1,8 @@
 package space
 
-import hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
+import (
+	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
+)
 
 type Spaces interface {
 	Get(id string) (

@@ -1,23 +1,23 @@
 package script
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 )
 
 type Notices struct {
-	ByThread map[string]branchout.Notice
+	ByThread map[string]domainnotice.Notice
 }
 
 func (n Notices) Set(
 	thread string,
-	notice branchout.Notice,
+	notice domainnotice.Notice,
 ) error {
 	n.ByThread[thread] = notice
 	return nil
 }
 
 func (n Notices) Get(thread string) (
-	notice branchout.Notice,
+	notice domainnotice.Notice,
 	found bool,
 	err error,
 ) {

@@ -3,7 +3,7 @@ package chip_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 )
 
@@ -32,7 +32,7 @@ func TestPlacementShowsChipsOnlyForOwnedFoldersWithAPath(t *testing.T) {
 			return "user:1"
 		}, 0},
 		{"owned without a path", func(r *rig.Rig) string {
-			key := folder.WorktreeKey(r.Repo.Dir(), "/unplaced")
+			key := owner.WorktreeKey(r.Repo.Dir(), "/unplaced")
 			r.Seed(key, "", "", "")
 			return key
 		}, 0},

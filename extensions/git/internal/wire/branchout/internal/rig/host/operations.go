@@ -4,6 +4,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"go.bytecodealliance.org/cm"
 )
@@ -58,13 +59,13 @@ func (h Operations) imports() hostoperation.Imports {
 	}
 }
 
-func (h Operations) started(handle witoperations.Operation) *fake.Operation {
+func (h Operations) started(handle witoperations.Operation) *domainoperation.Operation {
 	return h.Host.Operations.Started()[int(handle)-1]
 }
 
-func outcomeOf(outcome witoperations.Outcome) fake.Outcome {
+func outcomeOf(outcome witoperations.Outcome) domainoperation.Outcome {
 	if failed := outcome.Failed(); failed != nil {
-		return fake.Outcome{Text: *failed}
+		return domainoperation.Outcome{Text: *failed}
 	}
-	return fake.Outcome{Succeeded: true}
+	return domainoperation.Outcome{Succeeded: true}
 }

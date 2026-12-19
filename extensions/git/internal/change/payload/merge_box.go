@@ -1,6 +1,8 @@
 package payload
 
-import "github.com/char2cs/crowbar/extensions/git/internal/lock"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+)
 
 type MergeBox struct {
 	Parent      *string       `json:"parent"`

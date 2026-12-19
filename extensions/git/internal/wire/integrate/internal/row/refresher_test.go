@@ -58,12 +58,12 @@ func TestRefresherRefreshesTheNamedFolder(t *testing.T) {
 }
 
 type storedFolders struct {
-	stored  []folder.Stored
+	stored  []store.Stored
 	failure error
 }
 
 func (s storedFolders) List(string) (
-	folders []folder.Stored,
+	folders []store.Stored,
 	err error,
 ) {
 	return s.stored, s.failure

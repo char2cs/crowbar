@@ -1,6 +1,8 @@
 package chip
 
-import "github.com/char2cs/crowbar/extensions/git/internal/status"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
+)
 
 type Statuses interface {
 	Read(

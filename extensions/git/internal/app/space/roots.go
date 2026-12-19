@@ -1,6 +1,8 @@
 package space
 
-import "github.com/char2cs/crowbar/extensions/git/internal/host/space"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
+)
 
 type Roots struct {
 	Spaces *space.Port

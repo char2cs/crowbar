@@ -1,26 +1,28 @@
 package branchimport
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/env"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/branch"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport/internal/thread"
 )
 
 type Ports struct {
-	Listing    folder.Listing
-	Upserts    folder.Upserts
-	Allocator  branchimport.Allocator
+	Listing    store.Listing
+	Upserts    store.Upserts
+	Allocator  work.Allocator
 	Threads    thread.Threads
 	Operations operation.Starter
-	Checkouts  branchimport.Checkouts
-	Holders    branchimport.Holders
-	Detacher   branchimport.Detacher
-	Remotes    branchimport.Remotes
-	Forge      branchimport.Forge
-	Locks      branchimport.Locks
-	Actions    branchimport.Actions
+	Checkouts  repo.Checkouts
+	Holders    repo.Holders
+	Detacher   repo.Detacher
+	Remotes    repo.Remotes
+	Forge      repo.Forge
+	Locks      work.Locks
+	Actions    env.Actions
 	Git        branch.Git
-	Logger     branchimport.Logger
+	Logger     env.Logger
 }

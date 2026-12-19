@@ -1,6 +1,8 @@
 package session
 
-import "github.com/char2cs/crowbar/extensions/git/internal/guest"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
 
 type Session struct {
 	call guest.Call

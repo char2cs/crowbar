@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainfailure "github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
+	domainrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -64,8 +65,8 @@ func TestGitVerifyClassifiesTheOutcome(t *testing.T) {
 	boom := errors.New("boom")
 	cases := []verifyCase{
 		{"repository", &runner{}, nil},
-		{"not a repository", &runner{result: cli.Result{ExitCode: 128}}, folder.NotRepositoryError{Dir: "/r"}},
-		{"process denied", &runner{failure: denied(guest.KindNeedsApproval)}, folder.DeniedError{Op: "process"}},
+		{"not a repository", &runner{result: cli.Result{ExitCode: 128}}, domainfailure.NotRepositoryError{Dir: "/r"}},
+		{"process denied", &runner{failure: denied(guest.KindNeedsApproval)}, domainfailure.DeniedError{Op: "process"}},
 		{"other failure", &runner{failure: boom}, boom},
 	}
 	for _, tc := range cases {
@@ -89,7 +90,7 @@ func (tc worktreesCase) run(t *testing.T) {
 func TestGitWorktreesListsPathAndBranch(t *testing.T) {
 	entries := []worktree.Entry{{Path: "/r", Branch: "main", Head: "abc"}, {Path: "/w", Branch: "feat", Prunable: true}}
 	got, err := repo.NewGit(&runner{}, lister{entries: entries}).Worktrees("/r")
-	want := []folder.Worktree{{Path: "/r", Branch: "main"}, {Path: "/w", Branch: "feat"}}
+	want := []domainrepo.Worktree{{Path: "/r", Branch: "main"}, {Path: "/w", Branch: "feat"}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v err=%v, want %+v", got, err, want)
 	}
@@ -98,7 +99,7 @@ func TestGitWorktreesListsPathAndBranch(t *testing.T) {
 func TestGitWorktreesClassifyFailures(t *testing.T) {
 	boom := errors.New("boom")
 	cases := []worktreesCase{
-		{"denied", denied(guest.KindNeedsApproval), folder.DeniedError{Op: "process"}},
+		{"denied", denied(guest.KindNeedsApproval), domainfailure.DeniedError{Op: "process"}},
 		{"other", boom, boom},
 	}
 	for _, tc := range cases {

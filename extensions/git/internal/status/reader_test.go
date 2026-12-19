@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	"github.com/char2cs/crowbar/extensions/git/internal/status/internal/porcelain"
 )
@@ -123,7 +124,7 @@ func TestReadReportsUnmergedPathsAsConflicts(t *testing.T) {
 	repo.Git("checkout", "--quiet", "main")
 	repo.Write("a.txt", "main\n")
 	repo.Git("commit", "--quiet", "-am", "main")
-	child, err := repo.Process().Run(fake.Command{Template: "git", Args: []string{"merge", "other"}, Cwd: repo.Dir()})
+	child, err := repo.Process().Run(process.Command{Template: "git", Args: []string{"merge", "other"}, Cwd: repo.Dir()})
 	if err != nil {
 		t.Fatalf("merge: %v", err)
 	}

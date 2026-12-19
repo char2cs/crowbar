@@ -3,8 +3,10 @@ package scope
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 )
@@ -18,7 +20,7 @@ const (
 
 type Scopes struct {
 	Diff Diff
-	Refs diff.Refs
+	Refs arg.Refs
 }
 
 func (s Scopes) Scope(owner string) (
@@ -48,17 +50,17 @@ func checkoutOf(owner string) (
 	dir string,
 	err error,
 ) {
-	parsed, found := folder.ParseKey(owner)
+	parsed, found := domainowner.ParseKey(owner)
 	switch {
-	case found && parsed.Kind == folder.KindWorktree:
+	case found && parsed.Kind == domainowner.KindWorktree:
 		return parsed.Path, nil
-	case found && parsed.Kind == folder.KindRepo:
+	case found && parsed.Kind == domainowner.KindRepo:
 		return parsed.Root, nil
 	}
 	return "", guest.Invalid(fmt.Sprintf(notCheckout, owner))
 }
 
-func scopeFiles(files []diff.Summary) (
+func scopeFiles(files []summary.Summary) (
 	out []tool.ScopeFile,
 ) {
 	out = make([]tool.ScopeFile, 0, len(files))
@@ -74,7 +76,7 @@ func scopeFiles(files []diff.Summary) (
 	return out
 }
 
-func scopeOutline(files []diff.FileOutline) (
+func scopeOutline(files []scan.FileOutline) (
 	out []tool.FileOutline,
 ) {
 	out = make([]tool.FileOutline, 0, len(files))
