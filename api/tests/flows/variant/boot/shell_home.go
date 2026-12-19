@@ -1,11 +1,11 @@
 package boot
 
 import (
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 )
 
 type ShellHome struct {
-	Host *fault.Host
-	Home engine.Home
+	Host *domainboot.Host
+	Home sandbox.Home
 }

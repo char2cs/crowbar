@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
@@ -20,7 +20,7 @@ func TestRunnerMCPStepTakesTheSpaceFromItsArgument(t *testing.T) {
 	step := runnerStep(mcpAction, map[string]any{"chat": "c1", "space": "sp-9", "method": "tools/list"})
 	job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 
-	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 
 	require.Len(t, r.Requests, 2)
 	require.Equal(t, "/v1/spaces/sp-9/threads/c1", r.Requests[0].Query.Get("chat"))

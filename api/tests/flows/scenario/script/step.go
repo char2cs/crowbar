@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/gesture"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/inspect"
@@ -45,7 +45,7 @@ type Step struct {
 	PaneCheck    *inspect.PaneCheck `yaml:"pane.check"`
 	ShellWait    *gesture.ShellWait `yaml:"shell-wait"`
 
-	Versions map[engine.APIVersion]StepVersion `yaml:"versions"`
+	Versions map[daemon.APIVersion]StepVersion `yaml:"versions"`
 }
 
 func (s Step) Validate(declared []kind.Surface) error {

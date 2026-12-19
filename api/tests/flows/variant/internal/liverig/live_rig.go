@@ -8,7 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	domainstage "github.com/char2cs/crowbar/api/tests/flows/engine/stage"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/starter"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/stubserver"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
@@ -91,7 +93,7 @@ func (r *LiveRig) Start(
 	ctx context.Context,
 	spec engine.Spec,
 ) (
-	fault.Engine,
+	boot.Engine,
 	error,
 ) {
 	address := r.Address
@@ -105,13 +107,13 @@ func (r *LiveRig) Config() live.Config {
 	binary := filepath.Join(r.T.TempDir(), "crowbar")
 	r.write(binary, []byte(CliScript), execPerm)
 	return live.Config{
-		Binary:    engine.Binary{Path: binary},
-		Version:   engine.V1,
+		Binary:    daemon.Binary{Path: binary},
+		Version:   daemon.V1,
 		Timeouts:  engine.DefaultTimeouts(),
 		Scratch:   r.Scratch,
 		Fixtures:  r.Fixtures,
 		Testdata:  r.Testdata,
-		Artifacts: engine.Artifacts{Dir: r.Artifact},
+		Artifacts: domainstage.Artifacts{Dir: r.Artifact},
 		Resolver:  binding.New(Tables()),
 		Start:     r.Start,
 		Launch:    NoLauncher,

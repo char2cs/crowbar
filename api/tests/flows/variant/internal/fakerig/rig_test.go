@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
@@ -32,7 +32,7 @@ func TestRigOpenWiresTheSessionAndRecordsIt(t *testing.T) {
 			r.Engineless = tc.engineless
 			session, err := r.Open(context.Background(), playbook.Job(condition.VariantSteady, nil, nil))
 			require.NoError(t, err)
-			require.Equal(t, engine.V1, session.Version)
+			require.Equal(t, daemon.V1, session.Version)
 			require.Equal(t, tc.wantShell, session.Shell.Keys != nil)
 			require.Equal(t, tc.wantEngineClk, session.Engine != nil)
 			require.NoError(t, session.Keep())

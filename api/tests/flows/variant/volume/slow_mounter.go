@@ -5,18 +5,18 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	domainslow "github.com/char2cs/crowbar/api/tests/flows/fault/slow"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
 )
 
 const BackingSuffix = ".backing"
 
 type slowMounter struct {
-	pause fault.Pause
+	pause domainslow.Pause
 }
 
 func NewSlowMounter(
-	pause fault.Pause,
+	pause domainslow.Pause,
 ) Mounter {
 	return slowMounter{pause: pause}
 }
@@ -32,7 +32,7 @@ func (m slowMounter) Mount(
 	if err = os.MkdirAll(backing, bundled.FileDirMode); err != nil {
 		return nil, fmt.Errorf("mount slow-fs volume: %w", err)
 	}
-	mounted, err := fault.NewSlowFS(backing, m.pause).Mount(ctx, dir)
+	mounted, err := domainslow.NewFS(backing, m.pause).Mount(ctx, dir)
 	if err != nil {
 		return nil, skipWhenUnavailable(fmt.Errorf("mount slow-fs volume: %w", err))
 	}

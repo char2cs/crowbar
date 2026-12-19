@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/gesture"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
@@ -50,7 +50,7 @@ func TestShellChecks(t *testing.T) {
 			steps := []script.Step{{Get: &invoke.Call{Action: "label"}, Capture: map[string]string{"label": "/label"}}}
 			r.Body = `{"data":{"label":"Chat"}}`
 			job := playbook.Job(condition.VariantSteady, steps, []script.Check{{Shell: &tc.check}})
-			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -59,14 +59,14 @@ func TestShellChecksNeedAShellAndASnapshot(t *testing.T) {
 	r := fakerig.New()
 	r.Shellless = true
 	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
-	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), desk.ErrNoShell)
+	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), desk.ErrNoShell)
 }
 
 func TestShellChecksReportASnapshotFailure(t *testing.T) {
 	r := fakerig.New()
 	r.FailOn["snapshot"] = boom.Err
 	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Shell: &gesture.ShellCheck{ID: "x"}}})
-	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), boom.Err)
+	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), boom.Err)
 }
 
 func TestShellChecksWaitForTheElementUntilTheDeadline(t *testing.T) {
@@ -87,7 +87,7 @@ func TestShellChecksWaitForTheElementUntilTheDeadline(t *testing.T) {
 			r := fakerig.New()
 			r.Elements, r.Late = element, tc.late
 			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{Shell: &tc.check}})
-			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }

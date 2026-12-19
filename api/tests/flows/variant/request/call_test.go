@@ -9,8 +9,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	domaincli "github.com/char2cs/crowbar/api/tests/flows/client/cli"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
@@ -26,24 +26,24 @@ import (
 func TestCLICallExpectations(t *testing.T) {
 	tests := []struct {
 		name    string
-		result  client.CLIResult
+		result  domaincli.CLIResult
 		call    invoke.CLICall
 		wantErr error
 	}{
 		{name: "exit zero and no stdout expectation", call: invoke.CLICall{Args: []string{"pair"}}},
-		{name: "stdout contains", result: client.CLIResult{Stdout: "Pairing code 123"}, call: invoke.CLICall{Args: []string{"pair"}, Stdout: "code 123"}},
-		{name: "expected non-zero exit", result: client.CLIResult{Exit: 2}, call: invoke.CLICall{Args: []string{"x"}, Exit: 2}},
-		{name: "wrong exit", result: client.CLIResult{Exit: 1, Stderr: "bad"}, call: invoke.CLICall{Args: []string{"x"}}, wantErr: ledger.ErrUnexpected},
-		{name: "stderr contains", result: client.CLIResult{Stderr: "needs approval"}, call: invoke.CLICall{Args: []string{"x"}, Stderr: "approval"}},
-		{name: "missing stderr", result: client.CLIResult{Stderr: "other"}, call: invoke.CLICall{Args: []string{"x"}, Stderr: "approval"}, wantErr: ledger.ErrUnexpected},
-		{name: "missing stdout", result: client.CLIResult{Stdout: "other"}, call: invoke.CLICall{Args: []string{"x"}, Stdout: "needle"}, wantErr: ledger.ErrUnexpected},
+		{name: "stdout contains", result: domaincli.CLIResult{Stdout: "Pairing code 123"}, call: invoke.CLICall{Args: []string{"pair"}, Stdout: "code 123"}},
+		{name: "expected non-zero exit", result: domaincli.CLIResult{Exit: 2}, call: invoke.CLICall{Args: []string{"x"}, Exit: 2}},
+		{name: "wrong exit", result: domaincli.CLIResult{Exit: 1, Stderr: "bad"}, call: invoke.CLICall{Args: []string{"x"}}, wantErr: ledger.ErrUnexpected},
+		{name: "stderr contains", result: domaincli.CLIResult{Stderr: "needs approval"}, call: invoke.CLICall{Args: []string{"x"}, Stderr: "approval"}},
+		{name: "missing stderr", result: domaincli.CLIResult{Stderr: "other"}, call: invoke.CLICall{Args: []string{"x"}, Stderr: "approval"}, wantErr: ledger.ErrUnexpected},
+		{name: "missing stdout", result: domaincli.CLIResult{Stdout: "other"}, call: invoke.CLICall{Args: []string{"x"}, Stdout: "needle"}, wantErr: ledger.ErrUnexpected},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
 			r.Result = tc.result
 			job := playbook.Job(condition.VariantSteady, []script.Step{{CLI: &tc.call}}, []script.Check{{Stream: "x"}})
-			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -52,7 +52,7 @@ func TestCLICallRunFailure(t *testing.T) {
 	r := fakerig.New()
 	r.FailOn["cli:pair"] = boom.Err
 	job := playbook.Job(condition.VariantSteady, []script.Step{{CLI: &invoke.CLICall{Args: []string{"pair"}}}}, nil)
-	require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), boom.Err)
+	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), boom.Err)
 }
 
 func TestAPICallExpectations(t *testing.T) {
@@ -78,7 +78,7 @@ func TestAPICallExpectations(t *testing.T) {
 			r.Status, r.Body = tc.status, tc.body
 			step := script.Step{Get: &invoke.Call{Action: "thread.get", Expect: tc.expect}}
 			job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
-			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
+			err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -90,7 +90,7 @@ func TestAPICallRefusesABodyThatIsNotJSON(t *testing.T) {
 	step := script.Step{Get: &invoke.Call{Action: "thread.get", Expect: map[string]any{"id": "a"}}}
 	job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 	var syntax *json.SyntaxError
-	require.ErrorAs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), &syntax)
+	require.ErrorAs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), &syntax)
 }
 
 func TestCapturedValuesFlowIntoLaterStepsAndChecks(t *testing.T) {
@@ -134,7 +134,7 @@ func TestCLIStdoutIsCapturedAndStdinIsFed(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
 			r.Testdata = testdata
-			r.Result = client.CLIResult{Stdout: `{"id":"abc"}`}
+			r.Result = domaincli.CLIResult{Stdout: `{"id":"abc"}`}
 			steps := []script.Step{
 				{CLI: &invoke.CLICall{Args: []string{"made"}, Stdout: "abc"}, Capture: map[string]string{"made": "/id"}},
 				{CLI: &invoke.CLICall{Args: []string{"mcp", "${made}"}, Stdin: tc.stdin, Stdout: "abc"}},
@@ -156,7 +156,7 @@ func TestAStdinFixtureThatIsMissingFailsTheStep(t *testing.T) {
 func TestAStepTargetsTheHostItNames(t *testing.T) {
 	r := fakerig.New()
 	far := fakerig.New()
-	far.Result = client.CLIResult{Stdout: "far"}
+	far.Result = domaincli.CLIResult{Stdout: "far"}
 	r.Hosts = map[string]endpoint.Host{"far": {Link: far, Commands: far}}
 	steps := []script.Step{
 		{Host: "far", Post: &invoke.Call{Action: "remote"}},

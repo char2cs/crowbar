@@ -5,20 +5,21 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	domainmount "github.com/char2cs/crowbar/api/tests/flows/fault/mount"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
 type tmpfsMounter struct {
 	size    int64
-	mount   fault.CommandFunc
-	unmount fault.CommandFunc
+	mount   domainmount.CommandFunc
+	unmount domainmount.CommandFunc
 }
 
 func NewTmpfsMounter(
 	sizeBytes int64,
-	mount fault.CommandFunc,
-	unmount fault.CommandFunc,
+	mount domainmount.CommandFunc,
+	unmount domainmount.CommandFunc,
 ) Mounter {
 	return tmpfsMounter{size: sizeBytes, mount: mount, unmount: unmount}
 }
@@ -30,7 +31,7 @@ func (m tmpfsMounter) Mount(
 	release func(ctx context.Context) error,
 	err error,
 ) {
-	volume := fault.NewTmpfs(dir, m.size, m.mount, m.unmount)
+	volume := domainmount.NewTmpfs(dir, m.size, m.mount, m.unmount)
 	if err = volume.Mount(ctx); err != nil {
 		return nil, skipWhenUnavailable(fmt.Errorf("mount disk-full volume: %w", err))
 	}
@@ -40,7 +41,7 @@ func (m tmpfsMounter) Mount(
 func skipWhenUnavailable(
 	err error,
 ) error {
-	unavailable := errors.Is(err, fault.ErrMountDenied) || errors.Is(err, fault.ErrFuseUnavailable)
+	unavailable := errors.Is(err, domainmount.ErrMountDenied) || errors.Is(err, slow.ErrFuseUnavailable)
 	if unavailable {
 		return errors.Join(verdict.ErrSkipped, err)
 	}

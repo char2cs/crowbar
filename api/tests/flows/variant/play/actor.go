@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/stage"
@@ -17,12 +17,12 @@ import (
 var ErrNeedsExtensions = errors.New("variant: the baseline engine has no extensions")
 
 type Actor struct {
-	version     engine.APIVersion
+	version     daemon.APIVersion
 	provisioner stage.Provisioner
 }
 
 func NewActor(
-	version engine.APIVersion,
+	version daemon.APIVersion,
 	provisioner stage.Provisioner,
 ) Actor {
 	return Actor{version: version, provisioner: provisioner}
@@ -34,7 +34,7 @@ func (p Actor) Execute(
 ) (
 	err error,
 ) {
-	if p.version == engine.V0 && needsExtensions(job.Case.Variant) {
+	if p.version == daemon.V0 && needsExtensions(job.Case.Variant) {
 		return fmt.Errorf("execute %s %s: %w: %w", job.Case.ID, job.Case.Name(), verdict.ErrSkipped, ErrNeedsExtensions)
 	}
 	session, err := p.provisioner.Open(ctx, job)
@@ -49,7 +49,7 @@ func play(
 	ctx context.Context,
 	session stage.Session,
 	job verdict.Job,
-	version engine.APIVersion,
+	version daemon.APIVersion,
 ) error {
 	declared := job.Scenario.ForVariant(job.Case.Variant, version)
 	treatment := treat.For(session, job)

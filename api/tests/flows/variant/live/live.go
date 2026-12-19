@@ -9,10 +9,17 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
+	domaincli "github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	domainstage "github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
+	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
@@ -73,7 +80,7 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, err
 	}
-	home, err := engine.NewHome(workdir)
+	home, err := sandbox.NewHome(workdir)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -81,7 +88,7 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
-	if err = engine.InstallDescriptors(home, placement.Descriptors); err != nil {
+	if err = domainstage.InstallDescriptors(home, placement.Descriptors); err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if placement.Host, placement.DeviceURL, err = l.mainDevice(ctx, job.Scenario.Given); err != nil {
@@ -91,17 +98,17 @@ func (l Live) assemble(
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if job.Case.Variant == condition.VariantProviderHang {
-		placement.Provider = bundled.ProviderScript(l.config.Fixtures, string(script.KindHang))
+		placement.Provider = bundled.ProviderScript(l.config.Fixtures, string(stepkind.KindHang))
 	}
 	if placement.Provider != "" {
-		isolated, isolateErr := engine.IsolateProvider(workdir, placement.Provider)
+		isolated, isolateErr := sandbox.IsolateProvider(workdir, placement.Provider)
 		if isolateErr != nil {
 			return stage.Session{}, fmt.Errorf("assemble: %w", isolateErr)
 		}
 		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
 	}
 	spec := l.specFor(home, placement, job.Scenario)
-	host := fault.NewHost(spec, l.config.Start)
+	host := domainboot.NewHost(spec, l.config.Start)
 	if err = host.Boot(ctx); err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -138,15 +145,15 @@ func (l Live) attachShell(
 func (l Live) connect(
 	ctx context.Context,
 	job verdict.Job,
-	host *fault.Host,
-	home engine.Home,
+	host *domainboot.Host,
+	home sandbox.Home,
 	placement bundled.Placement,
 	stack *Cleanups,
 ) (
 	session stage.Session,
 	err error,
 ) {
-	cli := client.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
+	cli := domaincli.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
 	locate, drop, err := l.routeLink(ctx, job, host, stack)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
@@ -164,8 +171,8 @@ func (l Live) connect(
 	if drop != nil {
 		drop.streams = link
 	}
-	restart := &channel.ReopenAfter{Fault: fault.NewRestart(host), Streams: link}
-	corrupt := &channel.ReopenAfter{Fault: fault.NewCorruptLedger(host, home.Root), Streams: link}
+	restart := &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link}
+	corrupt := &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Root), Streams: link}
 	control := refuse.ExtensionControl{
 		Resolver: l.config.Resolver,
 		Link:     link,
@@ -185,8 +192,8 @@ func (l Live) connect(
 		Device:     device,
 		Streams:    link,
 		Commands:   cli,
-		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, fault.NewEngineError(locateEngine(host))),
-		Engine:     fault.NewEngineClock(locateEngine(host)),
+		Faults:     fault.NewInjector(crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, arm.NewEngineError(locateEngine(host))),
+		Engine:     arm.NewEngineClock(locateEngine(host)),
 		Health:     boot.HostHealth{Host: host},
 		Extensions: operator.Extensions{Toggler: control, Crasher: control, Reinstaller: control, Approver: control},
 	}, nil
@@ -238,16 +245,16 @@ func isolatedPath(
 	err error,
 ) {
 	if !declared.Real() {
-		return engine.IsolatePath(workdir, missing)
+		return provider.IsolatePath(workdir, missing)
 	}
 	if len(missing) == 0 {
 		return "", nil
 	}
-	return engine.PrunePath(workdir, missing)
+	return provider.PrunePath(workdir, missing)
 }
 
 func (l Live) specFor(
-	home engine.Home,
+	home sandbox.Home,
 	placement bundled.Placement,
 	declared scenario.Scenario,
 ) (
@@ -256,10 +263,10 @@ func (l Live) specFor(
 	env := map[string]string{}
 	if placement.Provider != "" {
 		env[script.EnvScript] = placement.Provider
-		env[engine.EnvClaudeConfig] = placement.ClaudeConfig
+		env[sandbox.EnvClaudeConfig] = placement.ClaudeConfig
 	}
 	if placement.Path != "" {
-		env[engine.EnvPath] = placement.Path
+		env[sandbox.EnvPath] = placement.Path
 	}
 	spec = engine.Spec{
 		Binary:   l.config.Binary,
@@ -270,7 +277,7 @@ func (l Live) specFor(
 		Host:     placement.Host,
 	}
 	if !declared.Real() {
-		spec.Fakes = engine.FakesDir()
+		spec.Fakes = provider.FakesDir()
 	}
 	return spec
 }
@@ -278,8 +285,8 @@ func (l Live) specFor(
 func (l Live) launchShell(
 	ctx context.Context,
 	job verdict.Job,
-	host *fault.Host,
-	home engine.Home,
+	host *domainboot.Host,
+	home sandbox.Home,
 	stack *Cleanups,
 ) (
 	shell desk.Shell,
@@ -303,10 +310,10 @@ func (l Live) launchShell(
 func (l Live) keeper(
 	ctx context.Context,
 	job verdict.Job,
-	home engine.Home,
+	home sandbox.Home,
 	shell desk.Shell,
 ) func() error {
-	artifacts := engine.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
+	artifacts := domainstage.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
 	return func() error {
 		return errors.Join(
 			artifacts.KeepFile(engineLogName, home.LogPath()),
@@ -323,7 +330,7 @@ func jobDirName(
 }
 
 func stopper(
-	host *fault.Host,
+	host *domainboot.Host,
 ) func(ctx context.Context) error {
 	return host.Stop
 }

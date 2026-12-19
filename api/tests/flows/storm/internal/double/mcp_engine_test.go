@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 )
 
@@ -21,7 +21,7 @@ func TestMcpEngineAnswersTheThreadWithItsRunner(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.action, func(t *testing.T) {
 			stub := double.McpEngine{Runner: "seg-9"}
-			request, err := stub.Resolve(engine.V1, tc.action, nil)
+			request, err := stub.Resolve(daemon.V1, tc.action, nil)
 			require.NoError(t, err)
 			require.Equal(t, "GET", request.Method)
 			response, err := stub.Do(context.Background(), request)

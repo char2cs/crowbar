@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/choice"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
@@ -22,7 +22,7 @@ var ErrNotInBaseline = errors.New("flow: n/a in the develop baseline, its surfac
 func Baseline(
 	settings choice.Settings,
 ) choice.Settings {
-	settings.Version = engine.V0
+	settings.Version = daemon.V0
 	return settings
 }
 

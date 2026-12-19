@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
 type PutEngine struct {
@@ -16,7 +16,7 @@ type PutEngine struct {
 }
 
 func (e *PutEngine) Resolve(
-	_ engine.APIVersion,
+	_ daemon.APIVersion,
 	action string,
 	_ map[string]any,
 ) (

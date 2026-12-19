@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 )
@@ -33,7 +34,7 @@ const (
 
 func LinesOf(
 	t Reporter,
-	home engine.Home,
+	home sandbox.Home,
 	name string,
 ) []string {
 	t.Helper()
@@ -59,11 +60,11 @@ func LaunchStub(
 	config shell.Config,
 ) (
 	desk.Shell,
-	engine.Home,
+	sandbox.Home,
 	func(context.Context) error,
 ) {
 	t.Helper()
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	if err != nil {
 		t.Fatalf("new home: %v", err)
 	}

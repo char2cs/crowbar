@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
@@ -18,7 +18,7 @@ func TestRigAnswersHealthAndSurvivesAKill(t *testing.T) {
 	rig := double.StartRig(t, rig.Config{})
 	ctx, cancel := context.WithTimeout(context.Background(), double.BootDeadline)
 	defer cancel()
-	health, err := rig.Resolve(engine.V1, "health.get", nil)
+	health, err := rig.Resolve(daemon.V1, "health.get", nil)
 	require.NoError(t, err)
 
 	answer, err := rig.Do(ctx, health)

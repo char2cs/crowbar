@@ -19,7 +19,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 )
@@ -99,7 +101,7 @@ func openDevices(
 	scene.World,
 	error,
 ) {
-	port, err := engine.FreePort(ctx)
+	port, err := sandbox.FreePort(ctx)
 	if err != nil {
 		return scene.World{}, fmt.Errorf("open devices: %w", err)
 	}
@@ -162,7 +164,7 @@ func seedRepo(
 	scene.World,
 	error,
 ) {
-	repo, err := engine.BuildRepo(ctx, world.SpareDir, engine.RepoSpec{Commits: 1})
+	repo, err := stage.BuildRepo(ctx, world.SpareDir, stage.RepoSpec{Commits: 1})
 	if err != nil {
 		return scene.World{}, fmt.Errorf("seed repo: %w", err)
 	}
@@ -394,7 +396,7 @@ func until(
 	args map[string]any,
 	ready func(body []byte) bool,
 ) error {
-	request, err := env.Resolver.Resolve(engine.V1, action, args)
+	request, err := env.Resolver.Resolve(daemon.V1, action, args)
 	if err != nil {
 		return fmt.Errorf("wait for %s: %w", action, err)
 	}

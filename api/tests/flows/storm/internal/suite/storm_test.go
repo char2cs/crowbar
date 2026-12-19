@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
@@ -28,7 +28,7 @@ type stubEngine struct {
 }
 
 func (e *stubEngine) Resolve(
-	_ engine.APIVersion,
+	_ daemon.APIVersion,
 	action string,
 	_ map[string]any,
 ) (

@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	domaincli "github.com/char2cs/crowbar/api/tests/flows/client/cli"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
 )
 
@@ -16,7 +17,7 @@ type Endpoint struct {
 	*journal.Log
 	Status   int
 	Body     string
-	Result   client.CLIResult
+	Result   domaincli.CLIResult
 	Args     map[string]map[string]any
 	Stdin    string
 	Frames   map[string][]string
@@ -27,7 +28,7 @@ type Endpoint struct {
 }
 
 func (e *Endpoint) Resolve(
-	_ engine.APIVersion,
+	_ daemon.APIVersion,
 	action string,
 	args map[string]any,
 ) (
@@ -117,7 +118,7 @@ func (e *Endpoint) Run(
 	stdin string,
 	args ...string,
 ) (
-	client.CLIResult,
+	domaincli.CLIResult,
 	error,
 ) {
 	e.Mu.Lock()

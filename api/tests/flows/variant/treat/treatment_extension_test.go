@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
@@ -28,7 +28,7 @@ func TestExtensionTreatmentsTargetTheFixtureExtensionOrBundledGit(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
 			job := playbook.Job(condition.VariantExtOff, []script.Step{playbook.Post("a")}, []script.Check{{Stream: "x"}}, tc.given...)
-			require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
+			require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 			require.Contains(t, r.Ops(), tc.want)
 		})
 	}

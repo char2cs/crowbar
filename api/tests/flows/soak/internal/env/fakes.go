@@ -3,13 +3,13 @@ package env
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	domainprovider "github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 )
 
 var ErrNoFakes = errors.New("soak: set CROWBAR_FLOWS_FAKES, the soak never drives a real provider CLI")
 
 func RequireFakes() error {
-	if engine.FakesDir() == "" {
+	if domainprovider.FakesDir() == "" {
 		return ErrNoFakes
 	}
 	return nil

@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 )
@@ -24,7 +24,7 @@ func Find(
 	runner scene.Runner,
 	err error,
 ) {
-	request, err := env.Resolver.Resolve(engine.V1, "home.thread.get", map[string]any{"projectId": world.SpaceID, "id": world.ThreadID})
+	request, err := env.Resolver.Resolve(daemon.V1, "home.thread.get", map[string]any{"projectId": world.SpaceID, "id": world.ThreadID})
 	if err != nil {
 		return runner, fmt.Errorf("find runner: %w", err)
 	}

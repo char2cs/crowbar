@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
@@ -86,7 +86,7 @@ func (r *Rig) Open(
 	}
 	return stage.Session{
 		Engine:   engineClock,
-		Version:  engine.V1,
+		Version:  daemon.V1,
 		Root:     r.Root,
 		Resolver: r,
 		Scope:    ledger.NewScope(r.Testdata),

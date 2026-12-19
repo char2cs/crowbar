@@ -13,7 +13,7 @@ import (
 
 	flow "github.com/char2cs/crowbar/api/tests/flows"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/choice"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
@@ -57,7 +57,7 @@ func TestBaselineSelectsV0(t *testing.T) {
 	for _, requested := range []string{"", "v0", "v1"} {
 		t.Run("requested "+requested, func(t *testing.T) {
 			chosen := flow.Baseline(settings(t, map[string]string{choice.EnvAPI: requested}))
-			require.Equal(t, engine.V0, chosen.Version)
+			require.Equal(t, daemon.V0, chosen.Version)
 		})
 	}
 }
@@ -120,14 +120,14 @@ func TestBaselineBindingSpeaksV0(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			request, resolveErr := tables.Resolve(engine.V0, tc.action, tc.args)
+			request, resolveErr := tables.Resolve(daemon.V0, tc.action, tc.args)
 			require.NoError(t, resolveErr)
 			require.Equal(t, tc.method, request.Method)
 			require.Equal(t, tc.path, request.Path)
 		})
 	}
 	for _, action := range []string{refuse.ActionExtensionDisable, refuse.ActionExtensionEnable, refuse.ActionExtensionCrash} {
-		_, resolveErr := tables.Resolve(engine.V0, action, nil)
+		_, resolveErr := tables.Resolve(daemon.V0, action, nil)
 		require.ErrorIs(t, resolveErr, binding.ErrUnknownAction, action)
 	}
 }
@@ -153,7 +153,7 @@ func TestBaseline(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), buildDeadline)
 	defer cancel()
-	binary, err := engine.Builder{APIDir: apiDir, OutDir: t.TempDir()}.Build(ctx)
+	binary, err := daemon.Builder{APIDir: apiDir, OutDir: t.TempDir()}.Build(ctx)
 	require.NoError(t, err)
 	config, err := choice.SettingsFromEnv(os.Getenv)
 	require.NoError(t, err)

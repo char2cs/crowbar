@@ -6,7 +6,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
@@ -43,7 +44,7 @@ func StartRig(
 	config rig.Config,
 ) *rig.Rig {
 	t.Helper()
-	binary, err := engine.LocateBinary(os.Getenv)
+	binary, err := daemon.LocateBinary(os.Getenv)
 	if err != nil {
 		t.Skipf("the storm suite drives a built crowbar: %v", err)
 	}
@@ -94,7 +95,7 @@ func SpaceDir(
 ) {
 	t.Helper()
 	dir = filepath.Join(Workdir(t), "space")
-	return dir, engine.CopyFixture(FixtureSpace(), dir)
+	return dir, stage.CopyFixture(FixtureSpace(), dir)
 }
 
 func RigConfig(

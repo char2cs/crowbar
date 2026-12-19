@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+	domainproxy "github.com/char2cs/crowbar/api/tests/flows/fault/proxy"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
@@ -14,7 +16,7 @@ import (
 const proxyScheme = "http://"
 
 type linkDrop struct {
-	proxy   *fault.Proxy
+	proxy   *domainproxy.Proxy
 	streams endpoint.Streams
 }
 
@@ -46,7 +48,7 @@ func dropHandler(
 func (l Live) routeLink(
 	ctx context.Context,
 	job verdict.Job,
-	host *fault.Host,
+	host *domainboot.Host,
 	stack *Cleanups,
 ) (
 	locate func() (string, error),
@@ -60,7 +62,7 @@ func (l Live) routeLink(
 	if err != nil {
 		return nil, nil, fmt.Errorf("route link: %w", err)
 	}
-	proxy, err := fault.StartProxy(ctx, target)
+	proxy, err := domainproxy.StartProxy(ctx, target)
 	if err != nil {
 		return nil, nil, fmt.Errorf("route link: %w", err)
 	}
@@ -69,7 +71,7 @@ func (l Live) routeLink(
 }
 
 func locateEngine(
-	host *fault.Host,
+	host *domainboot.Host,
 ) func() (string, error) {
 	return func() (
 		address string,
@@ -80,7 +82,7 @@ func locateEngine(
 }
 
 func locateProxy(
-	proxy *fault.Proxy,
+	proxy *domainproxy.Proxy,
 ) func() (string, error) {
 	return func() (
 		address string,

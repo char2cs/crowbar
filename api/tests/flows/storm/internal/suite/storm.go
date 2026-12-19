@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/prepare"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
@@ -38,7 +38,7 @@ func Storm(
 	if err != nil {
 		return fmt.Errorf("storm %s: %w", route.Action, err)
 	}
-	request, err := env.Resolver.Resolve(engine.V1, route.Action, build(world))
+	request, err := env.Resolver.Resolve(daemon.V1, route.Action, build(world))
 	if err != nil {
 		return fmt.Errorf("storm %s: %w", route.Action, err)
 	}
@@ -150,7 +150,7 @@ func callOK(
 	response client.Response,
 	err error,
 ) {
-	request, err := env.Resolver.Resolve(engine.V1, action, args)
+	request, err := env.Resolver.Resolve(daemon.V1, action, args)
 	if err != nil {
 		return response, fmt.Errorf("seed %s: %w", action, err)
 	}

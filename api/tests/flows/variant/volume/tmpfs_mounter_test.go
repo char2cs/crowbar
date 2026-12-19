@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	domainmount "github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/volume"
@@ -47,7 +47,7 @@ func TestTmpfsMounterFailures(t *testing.T) {
 		skipped  bool
 		wantSent error
 	}{
-		{name: "not permitted skips", output: "mount: permission denied", skipped: true, wantSent: fault.ErrMountDenied},
+		{name: "not permitted skips", output: "mount: permission denied", skipped: true, wantSent: domainmount.ErrMountDenied},
 		{name: "other failure fails", output: "no such device", wantSent: boom.Err},
 	}
 	for _, tc := range tests {

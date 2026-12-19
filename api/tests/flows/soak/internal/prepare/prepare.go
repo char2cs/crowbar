@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
 )
 
@@ -28,13 +28,13 @@ func Targets(
 	err error,
 ) {
 	dir := filepath.Join(workdir, spaceDirName)
-	if err = engine.CopyFixture(fixture, dir); err != nil {
+	if err = stage.CopyFixture(fixture, dir); err != nil {
 		return harness.Targets{}, fmt.Errorf("prepare: %w", err)
 	}
 	if targets.Space, err = createSpace(ctx, flow.Caller, dir); err != nil {
 		return harness.Targets{}, err
 	}
-	repo, err := engine.BuildRepo(ctx, filepath.Join(workdir, repoDirName), engine.RepoSpec{Commits: 1})
+	repo, err := stage.BuildRepo(ctx, filepath.Join(workdir, repoDirName), stage.RepoSpec{Commits: 1})
 	if err != nil {
 		return harness.Targets{}, fmt.Errorf("prepare: %w", err)
 	}

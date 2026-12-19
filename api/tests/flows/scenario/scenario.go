@@ -10,7 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
@@ -176,7 +176,7 @@ func (s Scenario) validateOverrides() error {
 
 func (s Scenario) ForVariant(
 	variant condition.Variant,
-	version engine.APIVersion,
+	version daemon.APIVersion,
 ) Scenario {
 	s.When = slices.Clone(s.When)
 	for index := range s.When {

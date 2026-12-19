@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
@@ -129,7 +129,7 @@ func awaitSpace(
 	ctx context.Context,
 	session stage.Session,
 ) error {
-	if session.Version != engine.V0 {
+	if session.Version != daemon.V0 {
 		return nil
 	}
 	if _, err := session.Link.ReadUntil(ctx, developSpaceEvent, time.Now().Add(spaceReadyDeadline)); err != nil {
@@ -139,9 +139,9 @@ func awaitSpace(
 }
 
 func spaceIDPointerFor(
-	version engine.APIVersion,
+	version daemon.APIVersion,
 ) string {
-	if version == engine.V0 {
+	if version == daemon.V0 {
 		return spaceIDPointerV0
 	}
 	return spaceIDPointer

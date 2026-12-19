@@ -1,4 +1,4 @@
-package fault_test
+package arm_test
 
 import (
 	"encoding/json"
@@ -8,11 +8,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 )
 
@@ -87,7 +90,7 @@ func checkEngineError(
 	armed := condition.Fault{Kind: condition.FaultEngineError, Op: "POST /v0/projects", Status: 503, Times: 2}
 	var heard map[string]any
 	address := serveArm(t, tc.status, &heard)
-	err := fault.NewEngineError(placed(address, tc).locate).Arm(t.Context(), armed)
+	err := arm.NewEngineError(placed(address, tc).locate).Arm(t.Context(), armed)
 	require.ErrorIs(t, err, tc.wantErr)
 	if tc.wantErr == nil {
 		require.Equal(t, map[string]any{"op": "POST /v0/projects", "status": float64(503), "times": float64(2)}, heard)
@@ -97,8 +100,8 @@ func checkEngineError(
 func TestEngineError_Arm(t *testing.T) {
 	tests := []engineErrorCase{
 		{name: "accepted", status: http.StatusNoContent},
-		{name: "refused", status: http.StatusBadRequest, wantErr: fault.ErrNotArmed},
-		{name: "engine not located", forced: true, forcedErr: errBoom, wantErr: errBoom},
+		{name: "refused", status: http.StatusBadRequest, wantErr: arm.ErrNotArmed},
+		{name: "engine not located", forced: true, forcedErr: testkit.ErrBoom, wantErr: testkit.ErrBoom},
 		{name: "address of no scheme", forced: true, forcedTo: "bad", wantErr: client.ErrUnsupportedAddress},
 	}
 	for _, tc := range tests {

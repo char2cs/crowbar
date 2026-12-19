@@ -8,13 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/starter"
 )
 
 func newSpec(t *testing.T) engine.Spec {
 	t.Helper()
-	home, err := engine.NewHome(t.TempDir())
+	home, err := sandbox.NewHome(t.TempDir())
 	require.NoError(t, err)
 	return engine.Spec{Home: home}
 }

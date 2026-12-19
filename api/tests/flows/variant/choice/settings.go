@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
@@ -33,7 +33,7 @@ type Settings struct {
 	Shard     Shard
 	Repeat    int
 	Workers   int
-	Version   engine.APIVersion
+	Version   daemon.APIVersion
 	JUnit     string
 	Artifacts string
 	IDs       []kind.ID
@@ -51,7 +51,7 @@ func SettingsFromEnv(
 	settings = Settings{
 		Repeat:    1,
 		Workers:   defaultWorkers,
-		Version:   engine.V0,
+		Version:   daemon.V0,
 		JUnit:     lookup(EnvJUnit),
 		Artifacts: lookup(EnvArtifacts),
 	}
@@ -126,14 +126,14 @@ func modeOrDefault(
 func versionOrDefault(
 	text string,
 ) (
-	engine.APIVersion,
+	daemon.APIVersion,
 	error,
 ) {
-	version := engine.APIVersion(text)
+	version := daemon.APIVersion(text)
 	switch version {
 	case "":
-		return engine.V0, nil
-	case engine.V0, engine.V1:
+		return daemon.V0, nil
+	case daemon.V0, daemon.V1:
 		return version, nil
 	default:
 		return "", fmt.Errorf("setting %s: %q: %w", EnvAPI, text, ErrInvalidSetting)

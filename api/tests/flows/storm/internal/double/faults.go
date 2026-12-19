@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
@@ -22,7 +22,7 @@ func Attempt(
 	answer client.Response,
 	err error,
 ) {
-	request, err := rig.Resolve(engine.V1, action, args)
+	request, err := rig.Resolve(daemon.V1, action, args)
 	if err != nil {
 		return answer, err
 	}

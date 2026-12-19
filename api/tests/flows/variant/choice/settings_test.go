@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/choice"
 )
@@ -30,7 +30,7 @@ func TestSettingsFromEnv(t *testing.T) {
 	}{
 		{
 			name: "defaults",
-			want: choice.Settings{Mode: choice.ModePullRequest, Shard: choice.WholeSuite(), Repeat: 1, Workers: 4, Version: engine.V0, Smoke: smoke, Deadline: 12 * time.Minute},
+			want: choice.Settings{Mode: choice.ModePullRequest, Shard: choice.WholeSuite(), Repeat: 1, Workers: 4, Version: daemon.V0, Smoke: smoke, Deadline: 12 * time.Minute},
 		},
 		{
 			name: "everything set",
@@ -41,7 +41,7 @@ func TestSettingsFromEnv(t *testing.T) {
 			},
 			want: choice.Settings{
 				Mode: choice.ModeNightly, Shard: choice.Shard{Index: 2, Total: 3}, Repeat: 20, Workers: 8,
-				Version: engine.V1, JUnit: "out.xml", Artifacts: "art",
+				Version: daemon.V1, JUnit: "out.xml", Artifacts: "art",
 				IDs: []kind.ID{"UF-THR-01", "UF-THR-03"}, Tags: []kind.Tag{kind.TagReal},
 				Smoke: []kind.ID{"UF-SPC-01"}, Deadline: 90 * time.Second,
 			},
@@ -49,7 +49,7 @@ func TestSettingsFromEnv(t *testing.T) {
 		{
 			name: "nightly deadline default",
 			env:  map[string]string{choice.EnvMode: "nightly"},
-			want: choice.Settings{Mode: choice.ModeNightly, Shard: choice.WholeSuite(), Repeat: 1, Workers: 4, Version: engine.V0, Smoke: smoke, Deadline: 40 * time.Minute},
+			want: choice.Settings{Mode: choice.ModeNightly, Shard: choice.WholeSuite(), Repeat: 1, Workers: 4, Version: daemon.V0, Smoke: smoke, Deadline: 40 * time.Minute},
 		},
 		{name: "bad mode", env: map[string]string{choice.EnvMode: "x"}, wantErr: choice.ErrUnknownMode},
 		{name: "bad shard", env: map[string]string{choice.EnvShard: "9/3"}, wantErr: choice.ErrInvalidShard},

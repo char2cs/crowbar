@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
@@ -16,7 +16,7 @@ import (
 var ErrUnknownHost = errors.New("variant: no such host in this session")
 
 type Session struct {
-	Version    engine.APIVersion
+	Version    daemon.APIVersion
 	Root       string
 	Scope      *ledger.Scope
 	Resolver   endpoint.Resolver

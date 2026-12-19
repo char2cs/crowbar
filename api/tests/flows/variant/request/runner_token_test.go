@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
@@ -35,7 +35,7 @@ func TestRunnerStepCarriesTheIssuedToken(t *testing.T) {
 	step := runnerStep(runnerAction, map[string]any{"chat": "c1", "event": "stop"})
 	job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 
-	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 
 	require.Len(t, r.Requests, 2)
 	issue, call := r.Requests[0], r.Requests[1]
@@ -68,7 +68,7 @@ func TestRunnerStepFailures(t *testing.T) {
 			r := fakerig.New()
 			r.Status, r.Body = tc.status, tc.body
 			job := playbook.Job(condition.VariantSteady, []script.Step{runnerStep(tc.action, tc.args)}, []script.Check{{Stream: "x"}})
-			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -77,7 +77,7 @@ func TestStepsWithoutAsKeepTheDefaultTransport(t *testing.T) {
 	r := fakerig.New()
 	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("space.create")}, []script.Check{{Stream: "x"}})
 
-	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 
 	require.Len(t, r.Requests, 1)
 	require.Empty(t, r.Requests[0].Header.Get("X-Crowbar-Runner-Token"))
@@ -91,7 +91,7 @@ func TestRunnerStepOffTheRunnerRoutesSendsTheTokenAsBearerOverTheDeviceLink(t *t
 	step := runnerStep("permission.approve", map[string]any{"chat": "c1", "space": "sp-1"})
 	job := playbook.Job(condition.VariantSteady, []script.Step{step}, []script.Check{{Stream: "x"}})
 
-	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
+	require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 
 	require.Len(t, r.Requests, 1)
 	require.Equal(t, "/testhooks/token", r.Requests[0].Path)

@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
@@ -24,7 +24,7 @@ func runKill9(
 ) error {
 	steps := []script.Step{{ID: "send", Post: &invoke.Call{Action: "send"}}, playbook.Post("after")}
 	job := playbook.Job(killVariant, steps, []script.Check{{Stream: "turn.finished"}})
-	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
+	return play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 }
 
 func TestKill9FiresAfterTheNamedStepThenRestarts(t *testing.T) {

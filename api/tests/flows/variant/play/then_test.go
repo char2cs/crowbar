@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
@@ -39,7 +39,7 @@ func TestThenFileChecks(t *testing.T) {
 			r := fakerig.New()
 			r.Root = tc.root
 			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{File: &tc.check}})
-			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
+			err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -53,7 +53,7 @@ func TestThenChecksRunInOrderAndNameTheFailingOne(t *testing.T) {
 		{Stream: "second"},
 		{Get: &invoke.Call{Action: "thread.get"}},
 	}
-	err := play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then))
+	err := play.NewActor(daemon.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then))
 	require.ErrorIs(t, err, client.ErrEventNotSeen)
 	require.ErrorContains(t, err, "then check 2")
 	require.NotContains(t, r.Ops(), "do:/thread.get")
@@ -66,7 +66,7 @@ func TestThenGetAndCLIChecks(t *testing.T) {
 		{Get: &invoke.Call{Action: "thread.get", Expect: map[string]any{"state": "idle"}}},
 		{CLI: &invoke.CLICall{Args: []string{"ext", "list"}}},
 	}
-	require.NoError(t, play.NewActor(engine.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then)))
+	require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then)))
 	require.Contains(t, r.Ops(), "cli:ext list")
 }
 
@@ -76,5 +76,5 @@ func TestThenFileCheckStaysInsideTheRoot(t *testing.T) {
 	r := fakerig.New()
 	r.Root = root
 	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{File: &invoke.FileCheck{Path: "../outside"}}})
-	require.Error(t, play.NewActor(engine.V1, r).Execute(context.Background(), job))
+	require.Error(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 }

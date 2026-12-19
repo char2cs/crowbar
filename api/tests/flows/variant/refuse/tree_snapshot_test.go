@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
@@ -79,7 +79,7 @@ func (tc treeCase) run(t *testing.T) {
 		r.Replies["/git.a"] = client.Response{Status: 503, Body: []byte(`{"success":false,"error":"git is off","code":"unavailable"}`)}
 	}
 	job := playbook.Job(tc.variant, []script.Step{playbook.Post(action)}, []script.Check{{Stream: "x"}})
-	err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
+	err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, tc.wantErr)
 	require.Subset(t, r.Ops(), tc.wantOps)
 }

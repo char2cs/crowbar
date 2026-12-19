@@ -7,8 +7,11 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	domaincli "github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/boot"
@@ -24,8 +27,8 @@ var ErrNoBuild = errors.New("variant: no develop build is configured for the hos
 func (l Live) hostRuntime(
 	remote arrange.HostFixture,
 ) (
-	binary engine.Binary,
-	version engine.APIVersion,
+	binary daemon.Binary,
+	version daemon.APIVersion,
 	err error,
 ) {
 	if remote.Build == "" {
@@ -33,9 +36,9 @@ func (l Live) hostRuntime(
 	}
 	binary, found := l.config.Builds[remote.Build]
 	if !found {
-		return engine.Binary{}, "", fmt.Errorf("host build %q: %w", string(remote.Build), ErrNoBuild)
+		return daemon.Binary{}, "", fmt.Errorf("host build %q: %w", string(remote.Build), ErrNoBuild)
 	}
-	return binary, engine.V0, nil
+	return binary, daemon.V0, nil
 }
 
 func (l Live) startHosts(
@@ -67,7 +70,7 @@ func (l Live) startHost(
 	started endpoint.Host,
 	err error,
 ) {
-	home, err := engine.NewHome(filepath.Join(workdir, hostsDirName, remote.Name))
+	home, err := sandbox.NewHome(filepath.Join(workdir, hostsDirName, remote.Name))
 	if err != nil {
 		return endpoint.Host{}, err
 	}
@@ -80,7 +83,7 @@ func (l Live) startHost(
 	if err != nil {
 		return endpoint.Host{}, err
 	}
-	engineHost := fault.NewHost(spec, l.config.Start)
+	engineHost := domainboot.NewHost(spec, l.config.Start)
 	if err = engineHost.Boot(ctx); err != nil {
 		return endpoint.Host{}, err
 	}
@@ -104,7 +107,7 @@ func (l Live) pairHost(
 	err error,
 ) {
 	home := boot.Home
-	cli := client.CLI{Binary: boot.Binary.Path, Dir: home.Root, Env: home.Env(nil)}
+	cli := domaincli.CLI{Binary: boot.Binary.Path, Dir: home.Root, Env: home.Env(nil)}
 	code, err := mintFor(ctx, cli, boot.Url)
 	if err != nil {
 		return endpoint.Host{}, err
@@ -123,7 +126,7 @@ func (l Live) pairHost(
 
 func mintFor(
 	ctx context.Context,
-	cli client.CLI,
+	cli domaincli.CLI,
 	address string,
 ) (
 	code string,
@@ -132,7 +135,7 @@ func mintFor(
 	if client.IsUnixAddress(address) {
 		return "", nil
 	}
-	return client.MintCode(ctx, cli)
+	return domaincli.MintCode(ctx, cli)
 }
 
 func (l Live) hostEndpoint(
@@ -171,11 +174,11 @@ func deviceListener(
 	url string,
 	err error,
 ) {
-	port, err := engine.FreePort(ctx)
+	port, err := sandbox.FreePort(ctx)
 	if err != nil {
 		return "", "", err
 	}
-	flag, url = engine.DeviceListener(port)
+	flag, url = sandbox.DeviceListener(port)
 	return flag, url, nil
 }
 

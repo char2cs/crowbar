@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/inspect"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
@@ -38,7 +38,7 @@ func TestPaneQueryExpectations(t *testing.T) {
 			maps.Copy(r.FailOn, tc.failOn)
 			then := []script.Check{{Pane: &inspect.PaneQuery{Label: "chat", Expect: "done"}}}
 			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then)
-			require.ErrorIs(t, play.NewActor(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), tc.wantErr)
 		})
 	}
 }
@@ -61,7 +61,7 @@ func TestPaneCheckExpectations(t *testing.T) {
 			maps.Copy(r.FailOn, tc.failOn)
 			check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}}
 			job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
-			err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
+			err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -72,7 +72,7 @@ func TestPaneCheckWaitsUntilTheDeadline(t *testing.T) {
 	r.PaneValue = `{"composer":{"text":"later"}}`
 	check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}, Deadline: 50 * time.Millisecond}
 	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
-	err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
+	err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 	require.ErrorIs(t, err, ledger.ErrUnexpected)
 	reads := 0
 	for _, op := range r.Ops() {
@@ -88,7 +88,7 @@ func TestPaneCheckRefusesAReplyThatIsNotJSON(t *testing.T) {
 	r.PaneValue = "undefined"
 	check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}}
 	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
-	err := play.NewActor(engine.V1, r).Execute(context.Background(), job)
+	err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 	var syntax *json.SyntaxError
 	require.ErrorAs(t, err, &syntax)
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
@@ -74,12 +74,12 @@ func developConfig(
 ) live.Config {
 	t.Helper()
 	cfg := rig.Config()
-	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: liverig.Tables()[engine.V1], engine.V1: liverig.Tables()[engine.V1]})
-	cfg.Builds = map[arrange.HostBuild]engine.Binary{}
+	cfg.Resolver = binding.New(map[daemon.APIVersion]binding.Table{daemon.V0: liverig.Tables()[daemon.V1], daemon.V1: liverig.Tables()[daemon.V1]})
+	cfg.Builds = map[arrange.HostBuild]daemon.Binary{}
 	for _, build := range builds {
 		path := filepath.Join(t.TempDir(), string(build))
 		require.NoError(t, os.WriteFile(path, []byte(liverig.CliScript), 0o700))
-		cfg.Builds[build] = engine.Binary{Path: path}
+		cfg.Builds[build] = daemon.Binary{Path: path}
 	}
 	return cfg
 }
@@ -108,9 +108,9 @@ func TestLiveHostBootsTheDevelopBuildItNames(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, rig.Specs, 2)
 			require.Equal(t, cfg.Builds[tc.build].Path, rig.Specs[1].Binary.Path)
-			require.Equal(t, engine.V0, rig.Specs[1].Version)
+			require.Equal(t, daemon.V0, rig.Specs[1].Version)
 			require.Equal(t, cfg.Binary.Path, rig.Specs[0].Binary.Path)
-			require.Equal(t, engine.V1, rig.Specs[0].Version)
+			require.Equal(t, daemon.V1, rig.Specs[0].Version)
 			require.NoError(t, session.Close(context.Background()))
 		})
 	}

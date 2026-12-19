@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 )
@@ -71,7 +71,7 @@ func listed(
 	entries []string,
 	err error,
 ) {
-	request, err := env.Resolver.Resolve(engine.V1, read.Action, read.Args)
+	request, err := env.Resolver.Resolve(daemon.V1, read.Action, read.Args)
 	if err != nil {
 		return nil, fmt.Errorf("list %s: %w", read.Action, err)
 	}

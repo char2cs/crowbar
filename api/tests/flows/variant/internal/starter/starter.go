@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
 )
 
@@ -28,7 +28,7 @@ func (s *Starter) Start(
 	spec engine.Spec,
 	address string,
 ) (
-	started fault.Engine,
+	started boot.Engine,
 	err error,
 ) {
 	s.guard.Lock()

@@ -9,7 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	domaincli "github.com/char2cs/crowbar/api/tests/flows/client/cli"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/traffic"
 )
@@ -28,7 +29,7 @@ func newEndpoint() *traffic.Endpoint {
 
 func TestEndpointResolveRecordsTheArguments(t *testing.T) {
 	e := newEndpoint()
-	request, err := e.Resolve(engine.V1, "space.list", map[string]any{"a": 1})
+	request, err := e.Resolve(daemon.V1, "space.list", map[string]any{"a": 1})
 	require.NoError(t, err)
 	require.Equal(t, binding.Request{Method: "POST", Path: "/space.list"}, request)
 	require.Equal(t, map[string]any{"a": 1}, e.Args["space.list"])
@@ -82,7 +83,7 @@ func TestEndpointReadDrainsTheFeed(t *testing.T) {
 
 func TestEndpointRunKeepsStdinAndReturnsTheResult(t *testing.T) {
 	e := newEndpoint()
-	e.Result = client.CLIResult{Stdout: "out"}
+	e.Result = domaincli.CLIResult{Stdout: "out"}
 	result, err := e.Run(context.Background(), "in", "ext", "enable")
 	require.NoError(t, err)
 	require.Equal(t, "out", result.Stdout)

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
@@ -12,7 +12,7 @@ import (
 func NoLauncher(
 	context.Context,
 	string,
-	engine.Home,
+	sandbox.Home,
 ) (
 	desk.Shell,
 	func(context.Context) error,

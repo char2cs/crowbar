@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	domainprovider "github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/mcp"
@@ -64,7 +64,7 @@ func TestArguments(t *testing.T) {
 }
 
 func TestEveryToolTheRunningEngineListsIsCalledTwiceWithOneRequestID(t *testing.T) {
-	if engine.FakesDir() == "" {
+	if domainprovider.FakesDir() == "" {
 		t.Skip("a live runner needs the fake provider CLIs; set CROWBAR_FLOWS_FAKES")
 	}
 	script, err := filepath.Abs(filepath.Join(double.ProviderScripts(), "hang.yaml"))

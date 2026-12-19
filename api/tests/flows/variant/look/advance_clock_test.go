@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
@@ -49,7 +49,7 @@ func advanceOn(
 	by time.Duration,
 ) error {
 	job := playbook.Job(condition.VariantSteady, []script.Step{{ClockAdvance: &by}}, []script.Check{{Stream: "x"}})
-	return play.NewActor(engine.V1, r).Execute(context.Background(), job)
+	return play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 }
 
 func advances(

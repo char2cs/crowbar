@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
@@ -24,7 +24,7 @@ type ExtensionControl struct {
 	Resolver endpoint.Resolver
 	Link     endpoint.Link
 	Commands endpoint.Commands
-	Version  engine.APIVersion
+	Version  daemon.APIVersion
 	Packages string
 }
 

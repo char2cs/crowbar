@@ -11,7 +11,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	domaincli "github.com/char2cs/crowbar/api/tests/flows/client/cli"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
 )
@@ -25,8 +26,8 @@ const (
 
 type pairedLink struct {
 	resolver endpoint.Resolver
-	cli      client.CLI
-	version  engine.APIVersion
+	cli      domaincli.CLI
+	version  daemon.APIVersion
 	locate   func() (string, error)
 	captures string
 	guard    sync.RWMutex
@@ -38,8 +39,8 @@ type pairedLink struct {
 func DialLink(
 	ctx context.Context,
 	resolver endpoint.Resolver,
-	cli client.CLI,
-	version engine.APIVersion,
+	cli domaincli.CLI,
+	version daemon.APIVersion,
 	locate func() (string, error),
 	captures string,
 ) (
@@ -173,7 +174,7 @@ func (l *pairedLink) subscribed(
 	if stream, err = client.OpenStream(ctx, paired, request, filepath.Join(l.captures, capture)); err != nil {
 		return nil, err
 	}
-	if l.version != engine.V0 {
+	if l.version != daemon.V0 {
 		return stream, nil
 	}
 	if err = stream.Subscribe(developScope); err != nil {
@@ -227,10 +228,10 @@ func (l *pairedLink) open(
 	paired *client.Paired,
 	err error,
 ) {
-	if l.version == engine.V0 || endpoint.IsUnix() {
+	if l.version == daemon.V0 || endpoint.IsUnix() {
 		return client.Local(endpoint), nil
 	}
-	code, err := client.MintCode(ctx, l.cli)
+	code, err := domaincli.MintCode(ctx, l.cli)
 	if err != nil {
 		return nil, fmt.Errorf("connect: %w", err)
 	}

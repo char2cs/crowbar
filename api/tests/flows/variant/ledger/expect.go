@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/client/cli"
 )
 
 const (
@@ -205,7 +206,7 @@ func includedIn(
 }
 
 func ExpectCommand(
-	result client.CLIResult,
+	result cli.CLIResult,
 	exit int,
 	stdout string,
 	stderr string,
