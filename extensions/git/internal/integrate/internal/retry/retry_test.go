@@ -23,26 +23,26 @@ type retryCase struct {
 func (tc retryCase) run(t *testing.T) {
 	w := fake.NewWorld()
 	for name, fault := range tc.Faults {
-		w.Faults[name] = fault
+		w.Fail(name, fault)
 	}
 	err := w.Retrier().Retry(retry.Request{Space: fake.Space, Key: tc.key, RetryState: tc.State})
 	if (err != nil) != tc.Failed {
 		t.Fatalf("err = %v, want failure %v", err, tc.Failed)
 	}
-	if !slices.Equal(w.Restored, tc.Restored) {
-		t.Fatalf("restored = %v, want %v", w.Restored, tc.Restored)
+	if !slices.Equal(w.Restored(), tc.Restored) {
+		t.Fatalf("restored = %v, want %v", w.Restored(), tc.Restored)
 	}
-	if !slices.Equal(w.Refreshed, tc.Refreshed) {
-		t.Fatalf("refreshed = %v, want %v", w.Refreshed, tc.Refreshed)
+	if !slices.Equal(w.Refreshed(), tc.Refreshed) {
+		t.Fatalf("refreshed = %v, want %v", w.Refreshed(), tc.Refreshed)
 	}
-	if !slices.Equal(w.States, tc.States) {
-		t.Fatalf("states = %v, want %v", w.States, tc.States)
+	if !slices.Equal(w.States(), tc.States) {
+		t.Fatalf("states = %v, want %v", w.States(), tc.States)
 	}
-	if (len(w.Warns) > 0) != tc.warned {
-		t.Fatalf("warns = %v, want warned %v", w.Warns, tc.warned)
+	if (len(w.Warns()) > 0) != tc.warned {
+		t.Fatalf("warns = %v, want warned %v", w.Warns(), tc.warned)
 	}
-	if w.Started+len(w.Merges)+len(w.Reparents) != 0 {
-		t.Fatalf("a retry re-ran work: merges=%v reparents=%v ops=%d", w.Merges, w.Reparents, w.Started)
+	if w.Started()+len(w.Merges())+len(w.Reparents()) != 0 {
+		t.Fatalf("a retry re-ran work: merges=%v reparents=%v ops=%d", w.Merges(), w.Reparents(), w.Started())
 	}
 }
 

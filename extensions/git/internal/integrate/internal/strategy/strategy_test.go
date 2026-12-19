@@ -27,12 +27,12 @@ func TestSetMergeStrategy(t *testing.T) {
 
 func (tc strategyCase) run(t *testing.T) {
 	w := fake.NewWorld()
-	w.Faults["set-strategy"] = tc.fault
+	w.Fail("set-strategy", tc.fault)
 	err := w.Strategist().SetMergeStrategy(fake.AKey, scope.StrategyRebase)
 	if !errors.Is(err, tc.fault) {
 		t.Fatalf("err = %v, want %v", err, tc.fault)
 	}
-	if !slices.Equal(w.Stored, tc.want) {
-		t.Fatalf("stored = %v, want %v", w.Stored, tc.want)
+	if !slices.Equal(w.Stored(), tc.want) {
+		t.Fatalf("stored = %v, want %v", w.Stored(), tc.want)
 	}
 }

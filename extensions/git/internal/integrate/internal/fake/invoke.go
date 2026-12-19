@@ -3,7 +3,6 @@ package fake
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func Invoke(
@@ -23,19 +22,4 @@ func Invoke(
 	}
 	call.SpaceID = Space
 	return route(call, values)
-}
-
-func guestKind(err error) problem.ErrorKind {
-	return problem.AsError(err).Kind
-}
-
-func RequireKind(
-	t Reporter,
-	err error,
-	kind problem.ErrorKind,
-) {
-	t.Helper()
-	if err == nil || guestKind(err) != kind {
-		t.Fatalf("err = %v, want kind %q", err, kind)
-	}
 }

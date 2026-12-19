@@ -28,8 +28,8 @@ func (tc retryActionCase) run(t *testing.T) {
 	if err != nil || result.Value != "" {
 		t.Fatalf("result = %+v err = %v", result, err)
 	}
-	if !slices.Equal(w.Restored, tc.Restored) {
-		t.Fatalf("restored = %v, want %v", w.Restored, tc.Restored)
+	if !slices.Equal(w.Restored(), tc.Restored) {
+		t.Fatalf("restored = %v, want %v", w.Restored(), tc.Restored)
 	}
 }
 

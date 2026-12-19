@@ -28,8 +28,8 @@ func (tc reparentActionCase) run(t *testing.T) {
 	if err != nil || result.Value != "" {
 		t.Fatalf("result = %+v err = %v", result, err)
 	}
-	if !slices.Equal(w.Moves, tc.Moves) {
-		t.Fatalf("moves = %v, want %v", w.Moves, tc.Moves)
+	if !slices.Equal(w.Moves(), tc.Moves) {
+		t.Fatalf("moves = %v, want %v", w.Moves(), tc.Moves)
 	}
 }
 

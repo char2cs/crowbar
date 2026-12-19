@@ -20,19 +20,19 @@ type withinCase struct {
 
 func (tc withinCase) run(t *testing.T) {
 	w := fake.NewWorld()
-	w.Faults[tc.fault] = fake.ErrBoom
+	w.Fail(tc.fault, fake.ErrBoom)
 	_, err := w.Service().Merge(combine.MergeRequest{Space: fake.Space, Key: fake.AKey})
 	if errors.Is(err, fake.ErrBoom) != tc.Failed {
 		t.Fatalf("err = %v, want failure %v", err, tc.Failed)
 	}
-	if !slices.Equal(w.States, tc.States) {
-		t.Fatalf("states = %v, want %v", w.States, tc.States)
+	if !slices.Equal(w.States(), tc.States) {
+		t.Fatalf("states = %v, want %v", w.States(), tc.States)
 	}
-	if (len(w.Warns) > 0) != tc.warned {
-		t.Fatalf("warns = %v, want warned %v", w.Warns, tc.warned)
+	if (len(w.Warns()) > 0) != tc.warned {
+		t.Fatalf("warns = %v, want warned %v", w.Warns(), tc.warned)
 	}
-	if (w.Started > 0) != tc.op {
-		t.Fatalf("operations started = %d, want started %v", w.Started, tc.op)
+	if (w.Started() > 0) != tc.op {
+		t.Fatalf("operations started = %d, want started %v", w.Started(), tc.op)
 	}
 }
 

@@ -34,7 +34,7 @@ func (tc reparentRefusal) run(t *testing.T) {
 		t.Fatalf("err = %v, want refusal %q busy %v failure %v", err, tc.refusal, tc.Busy, tc.failure)
 	}
 	if w.DidWork() {
-		t.Fatalf("a refused move did work: ops=%d moves=%v reparents=%v", w.Started, w.Moves, w.Reparents)
+		t.Fatalf("a refused move did work: ops=%d moves=%v reparents=%v", w.Started(), w.Moves(), w.Reparents())
 	}
 }
 
@@ -80,7 +80,7 @@ func TestReparentRefuses(t *testing.T) {
 			to:      fake.AKey,
 			refusal: "workspace has a working chat",
 			setup: func(w *fake.World) {
-				w.Live[fake.CKey] = true
+				w.MarkRunning(fake.CKey)
 			},
 		},
 		{
@@ -89,7 +89,7 @@ func TestReparentRefuses(t *testing.T) {
 			to:      fake.AKey,
 			failure: fake.ErrBoom,
 			setup: func(w *fake.World) {
-				w.Faults["running"] = fake.ErrBoom
+				w.Fail("running", fake.ErrBoom)
 			},
 		},
 		{
@@ -98,7 +98,7 @@ func TestReparentRefuses(t *testing.T) {
 			to:      fake.AKey,
 			failure: fake.ErrBoom,
 			setup: func(w *fake.World) {
-				w.Faults["list"] = fake.ErrBoom
+				w.Fail("list", fake.ErrBoom)
 			},
 		},
 	}
@@ -120,7 +120,7 @@ type reparentCase struct {
 
 func (tc reparentCase) run(t *testing.T) {
 	w := fake.NewWorld()
-	w.Outcome = tc.Outcome
+	w.SetOutcome(tc.Outcome)
 	w.Script("/w/a", "tip-a", "rev-parse", "HEAD")
 	w.Script("/w/c", "base-old", "merge-base", "main", "feat/c")
 	w.Script("/w/c", "base-tip", "merge-base", "tip-a", "feat/c")
@@ -147,7 +147,7 @@ func requireIdle(
 	w *fake.World,
 ) {
 	if w.DidWork() {
-		t.Fatalf("a no-op move did work: ops=%d moves=%v reparents=%v", w.Started, w.Moves, w.Reparents)
+		t.Fatalf("a no-op move did work: ops=%d moves=%v reparents=%v", w.Started(), w.Moves(), w.Reparents())
 	}
 }
 
@@ -156,23 +156,23 @@ func requireReplayed(
 	w *fake.World,
 	tc reparentCase,
 ) {
-	if w.Operation.Kind != "git.reparent" || w.Operation.Folder != tc.key {
-		t.Fatalf("operation = %+v", w.Operation)
+	if w.Operation().Kind() != "git.reparent" || w.Operation().Folder() != tc.key {
+		t.Fatalf("operation = %+v", w.Operation())
 	}
-	if want := fake.Saved(tc.key); w.Operation.State != want {
-		t.Fatalf("saved state = %s, want %s", w.Operation.State, want)
+	if want := fake.Saved(tc.key); w.Operation().State() != want {
+		t.Fatalf("saved state = %s, want %s", w.Operation().State(), want)
 	}
 	fake.RequireFinished(t, w, tc.Note)
-	if want := []string{tc.key + ">" + tc.to}; !slices.Equal(w.Moves, want) {
-		t.Fatalf("moves = %v, want %v", w.Moves, want)
+	if want := []string{tc.key + ">" + tc.to}; !slices.Equal(w.Moves(), want) {
+		t.Fatalf("moves = %v, want %v", w.Moves(), want)
 	}
 	wantStates := []string{tc.key + "=busy:Moving", tc.key + "=ready:"}
-	if !slices.Equal(w.States, wantStates) {
-		t.Fatalf("states = %v, want %v", w.States, wantStates)
+	if !slices.Equal(w.States(), wantStates) {
+		t.Fatalf("states = %v, want %v", w.States(), wantStates)
 	}
 	want := []move.ReparentRequest{{Dir: "/w/c", NewTip: "tip-a", Base: tc.base, Branch: "feat/c"}}
-	if !reflect.DeepEqual(w.Reparents, want) {
-		t.Fatalf("reparents = %+v, want %+v", w.Reparents, want)
+	if !reflect.DeepEqual(w.Reparents(), want) {
+		t.Fatalf("reparents = %+v, want %+v", w.Reparents(), want)
 	}
 }
 
@@ -186,7 +186,7 @@ func TestReparent(t *testing.T) {
 			moved: true,
 			base:  "base-tip",
 			setup: func(w *fake.World) {
-				delete(w.Scripts, "/w/c merge-base main feat/c")
+				w.Unscript("/w/c", "merge-base", "main", "feat/c")
 			},
 		},
 		{
@@ -215,27 +215,27 @@ func (tc reparentFault) run(t *testing.T) {
 	w := fake.NewWorld()
 	w.Script("/w/a", "tip-a", "rev-parse", "HEAD")
 	w.Script("/w/c", "base-old", "merge-base", "main", "feat/c")
-	w.Faults[tc.fault] = fake.ErrBoom
+	w.Fail(tc.fault, fake.ErrBoom)
 	if tc.fault == "tip" {
-		delete(w.Faults, tc.fault)
-		delete(w.Scripts, "/w/a rev-parse HEAD")
+		w.Heal(tc.fault)
+		w.Unscript("/w/a", "rev-parse", "HEAD")
 	}
 	if tc.fault == "base" {
-		delete(w.Faults, tc.fault)
-		delete(w.Scripts, "/w/c merge-base main feat/c")
+		w.Heal(tc.fault)
+		w.Unscript("/w/c", "merge-base", "main", "feat/c")
 	}
 	_, err := w.Service().Reparent(reparent.Request{Space: fake.Space, Key: fake.CKey, ToOwnedKey: fake.AKey})
 	if err == nil {
 		t.Fatalf("reparent: want a failure")
 	}
-	if !w.Operation.Failed {
-		t.Fatalf("operation = %+v, want failed", w.Operation)
+	if !w.Operation().Failed() {
+		t.Fatalf("operation = %+v, want failed", w.Operation())
 	}
-	if want := []string{"wt:c=busy:Moving", "wt:c=ready:"}; !slices.Equal(w.States, want) {
-		t.Fatalf("states = %v, want %v", w.States, want)
+	if want := []string{"wt:c=busy:Moving", "wt:c=ready:"}; !slices.Equal(w.States(), want) {
+		t.Fatalf("states = %v, want %v", w.States(), want)
 	}
-	if len(w.Moves) != 0 {
-		t.Fatalf("moves = %v, want none", w.Moves)
+	if len(w.Moves()) != 0 {
+		t.Fatalf("moves = %v, want none", w.Moves())
 	}
 }
 
@@ -255,9 +255,9 @@ func TestReparentFailsWhenThePlacementCannotBeStored(t *testing.T) {
 	w := fake.NewWorld()
 	w.Script("/w/a", "tip-a", "rev-parse", "HEAD")
 	w.Script("/w/c", "base-old", "merge-base", "main", "feat/c")
-	w.Faults["move"] = fake.ErrBoom
+	w.Fail("move", fake.ErrBoom)
 	_, err := w.Service().Reparent(reparent.Request{Space: fake.Space, Key: fake.CKey, ToOwnedKey: fake.AKey})
-	if !errors.Is(err, fake.ErrBoom) || !w.Operation.Failed {
-		t.Fatalf("err = %v, operation = %+v", err, w.Operation)
+	if !errors.Is(err, fake.ErrBoom) || !w.Operation().Failed() {
+		t.Fatalf("err = %v, operation = %+v", err, w.Operation())
 	}
 }

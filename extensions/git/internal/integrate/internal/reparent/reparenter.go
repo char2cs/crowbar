@@ -5,5 +5,9 @@ import (
 )
 
 type Reparenter struct {
-	*lifecycle.Session
+	session *lifecycle.Session
+}
+
+func New(session *lifecycle.Session) *Reparenter {
+	return &Reparenter{session: session}
 }

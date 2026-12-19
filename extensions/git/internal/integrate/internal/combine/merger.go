@@ -5,5 +5,9 @@ import (
 )
 
 type Merger struct {
-	*lifecycle.Session
+	session *lifecycle.Session
+}
+
+func New(session *lifecycle.Session) *Merger {
+	return &Merger{session: session}
 }

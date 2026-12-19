@@ -20,7 +20,7 @@ type strategyActionCase struct {
 func (tc strategyActionCase) run(t *testing.T) {
 	w := fake.NewWorld()
 	if tc.fault {
-		w.Faults["set-strategy"] = fake.ErrBoom
+		w.Fail("set-strategy", fake.ErrBoom)
 	}
 	result, err := fake.Invoke(t, w, "git.set-merge-strategy", invocation.Call{FolderKey: fake.AKey}, tc.values)
 	if tc.Kind != "" {
@@ -34,8 +34,8 @@ func (tc strategyActionCase) run(t *testing.T) {
 	if err != nil || result.Value != "" {
 		t.Fatalf("result = %+v err = %v", result, err)
 	}
-	if !slices.Equal(tc.Stored, w.Stored) {
-		t.Fatalf("stored = %v, want %v", w.Stored, tc.Stored)
+	if !slices.Equal(tc.Stored, w.Stored()) {
+		t.Fatalf("stored = %v, want %v", w.Stored(), tc.Stored)
 	}
 }
 

@@ -28,7 +28,7 @@ func (s *Merger) Merge(req MergeRequest) (
 	result MergeResult,
 	err error,
 ) {
-	all, err := s.Tree(req.Space)
+	all, err := s.session.Tree(req.Space)
 	if err != nil {
 		return MergeResult{}, err
 	}
@@ -56,12 +56,12 @@ func (s *Merger) runMerge(
 	err error,
 ) {
 	j := mergeJob(child, parent)
-	operation, err := s.Open(space, j)
+	operation, err := s.session.Open(space, j)
 	if err != nil {
 		return MergeResult{}, err
 	}
-	outcome, err := s.Deps.Merging.Merge(mergeRequest(strategy, child, parent))
-	err = s.Finish(space, j, operation, NoteFor(outcome), lifecycle.Failed("merge "+child.Key, err))
+	outcome, err := s.session.Deps().Merging.Merge(mergeRequest(strategy, child, parent))
+	err = s.session.Finish(space, j, operation, NoteFor(outcome), lifecycle.Failed("merge "+child.Key, err))
 	if err != nil {
 		return MergeResult{}, err
 	}
@@ -123,7 +123,7 @@ func (s *Merger) strategyOf(
 	if req.Strategy != "" {
 		return req.Strategy, nil
 	}
-	strategy, err = s.Deps.Strategies.Strategy(child.Key)
+	strategy, err = s.session.Deps().Strategies.Strategy(child.Key)
 	if err != nil {
 		return "", fmt.Errorf("integrate: merge strategy: %w", err)
 	}

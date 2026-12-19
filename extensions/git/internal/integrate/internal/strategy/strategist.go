@@ -5,5 +5,9 @@ import (
 )
 
 type Strategist struct {
-	*lifecycle.Session
+	session *lifecycle.Session
+}
+
+func New(session *lifecycle.Session) *Strategist {
+	return &Strategist{session: session}
 }

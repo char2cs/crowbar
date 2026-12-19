@@ -11,7 +11,7 @@ import (
 const commitLockedRefusal = "workspace locked"
 
 func (s *Committer) Commit(req Request) error {
-	all, err := s.Tree(req.Space)
+	all, err := s.session.Tree(req.Space)
 	if err != nil {
 		return err
 	}
@@ -22,7 +22,7 @@ func (s *Committer) Commit(req Request) error {
 	if folder.Locked {
 		return refuse.LockedError{Reason: commitLockedRefusal}
 	}
-	err = s.Deps.Merging.Commit(save.CommitRequest{
+	err = s.session.Deps().Merging.Commit(save.CommitRequest{
 		Dir:     folder.Path,
 		Chosen:  req.Chosen,
 		Staged:  req.Staged,

@@ -4,7 +4,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/combine"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/parent"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/reparent"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
@@ -16,18 +15,16 @@ type Service struct {
 	reparenter *reparent.Reparenter
 	retrier    *retry.Retrier
 	strategist *strategy.Strategist
-	parenter   *parent.Parenter
 }
 
 func New(deps Deps) *Service {
 	session := lifecycle.NewSession(deps)
 	return &Service{
-		committer:  &commit.Committer{Session: session},
-		merger:     &combine.Merger{Session: session},
-		reparenter: &reparent.Reparenter{Session: session},
-		retrier:    &retry.Retrier{Session: session},
-		strategist: &strategy.Strategist{Session: session},
-		parenter:   &parent.Parenter{Session: session},
+		committer:  commit.New(session),
+		merger:     combine.New(session),
+		reparenter: reparent.New(session),
+		retrier:    retry.New(session),
+		strategist: strategy.New(session),
 	}
 }
 

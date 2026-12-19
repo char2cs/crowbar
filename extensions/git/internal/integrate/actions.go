@@ -16,7 +16,7 @@ const (
 
 func (s *Service) Actions() (
 	routes map[string]route.ActionFunc,
-	retry retry.Func,
+	retryFunc retry.Func,
 ) {
 	routes = map[string]route.ActionFunc{
 		ActionMerge:    s.merger.MergeAction,

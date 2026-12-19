@@ -21,7 +21,7 @@ type mergeActionCase struct {
 
 func (tc mergeActionCase) run(t *testing.T) {
 	w := fake.NewWorld()
-	w.Outcome.ConflictsPending = tc.conflict
+	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict})
 	result, err := fake.Invoke(t, w, "git.merge", tc.call, tc.values)
 	if tc.Kind != "" {
 		fake.RequireKind(t, err, tc.Kind)
@@ -33,8 +33,8 @@ func (tc mergeActionCase) run(t *testing.T) {
 	if result.Value != tc.reply {
 		t.Fatalf("reply = %q, want %q", result.Value, tc.reply)
 	}
-	if len(w.Merges) != 1 || w.Merges[0].Strategy != tc.Chosen {
-		t.Fatalf("merges = %+v, want one with strategy %q", w.Merges, tc.Chosen)
+	if len(w.Merges()) != 1 || w.Merges()[0].Strategy != tc.Chosen {
+		t.Fatalf("merges = %+v, want one with strategy %q", w.Merges(), tc.Chosen)
 	}
 }
 

@@ -28,8 +28,8 @@ func (tc commitActionCase) run(t *testing.T) {
 	if err != nil || result.Value != "" {
 		t.Fatalf("result = %+v err = %v", result, err)
 	}
-	if !reflect.DeepEqual(w.Commits, tc.want) {
-		t.Fatalf("commits = %+v, want %+v", w.Commits, tc.want)
+	if !reflect.DeepEqual(w.Commits(), tc.want) {
+		t.Fatalf("commits = %+v, want %+v", w.Commits(), tc.want)
 	}
 }
 

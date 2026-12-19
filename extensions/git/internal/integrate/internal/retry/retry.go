@@ -16,7 +16,7 @@ func (s *Retrier) Retry(req Request) error {
 	if len(keys) == 0 {
 		keys = []string{req.Key}
 	}
-	all, err := s.Tree(req.Space)
+	all, err := s.session.Tree(req.Space)
 	if err != nil {
 		return err
 	}
@@ -26,7 +26,7 @@ func (s *Retrier) Retry(req Request) error {
 	for _, key := range keys {
 		s.refresh(req.Space, key)
 	}
-	return s.Ready(req.Space, keys)
+	return s.session.Ready(req.Space, keys)
 }
 
 func (s *Retrier) restore(
@@ -39,7 +39,7 @@ func (s *Retrier) restore(
 		if !found || folder.Path == "" {
 			continue
 		}
-		if err := s.Deps.Restorer.LeaveAsFound(folder.Path); err != nil {
+		if err := s.session.Deps().Restorer.LeaveAsFound(folder.Path); err != nil {
 			failures = append(failures, fmt.Errorf("integrate: restore %s: %w", key, err))
 		}
 	}
@@ -50,7 +50,7 @@ func (s *Retrier) refresh(
 	space string,
 	key string,
 ) {
-	if err := s.Deps.Refresher.Refresh(space, key); err != nil {
-		s.Deps.Logger.Warn("integrate: refresh " + key + " (continuing): " + err.Error())
+	if err := s.session.Deps().Refresher.Refresh(space, key); err != nil {
+		s.session.Deps().Logger.Warn("integrate: refresh " + key + " (continuing): " + err.Error())
 	}
 }

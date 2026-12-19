@@ -33,7 +33,7 @@ func (tc mergeRefusal) run(t *testing.T) {
 		t.Fatalf("err = %v, want refusal %q busy %v failure %v", err, tc.refusal, tc.Busy, tc.failure)
 	}
 	if w.DidWork() {
-		t.Fatalf("a refused merge did work: ops=%d states=%v", w.Started, w.States)
+		t.Fatalf("a refused merge did work: ops=%d states=%v", w.Started(), w.States())
 	}
 }
 
@@ -97,9 +97,9 @@ type mergeCase struct {
 
 func (tc mergeCase) run(t *testing.T) {
 	w := fake.NewWorld()
-	w.Outcome = tc.Outcome
+	w.SetOutcome(tc.Outcome)
 	if tc.Stored != "" {
-		w.Chosen = tc.Stored
+		w.SetChosen(tc.Stored)
 	}
 	result, err := w.Service().Merge(combine.MergeRequest{Space: fake.Space, Key: tc.key, Strategy: tc.Chosen})
 	if err != nil {
@@ -109,19 +109,19 @@ func (tc mergeCase) run(t *testing.T) {
 	if result != want {
 		t.Fatalf("result = %+v, want %+v", result, want)
 	}
-	if w.Operation.Kind != "git.merge" || w.Operation.Folder != tc.key {
-		t.Fatalf("operation = %+v", w.Operation)
+	if w.Operation().Kind() != "git.merge" || w.Operation().Folder() != tc.key {
+		t.Fatalf("operation = %+v", w.Operation())
 	}
-	if want := fake.Saved(tc.key, tc.parent); w.Operation.State != want {
-		t.Fatalf("saved state = %s, want %s", w.Operation.State, want)
+	if want := fake.Saved(tc.key, tc.parent); w.Operation().State() != want {
+		t.Fatalf("saved state = %s, want %s", w.Operation().State(), want)
 	}
 	fake.RequireFinished(t, w, tc.Note)
 	wantStates := []string{tc.key + "=busy:Merging", tc.parent + "=busy:Merging", tc.key + "=ready:", tc.parent + "=ready:"}
-	if !slices.Equal(w.States, wantStates) {
-		t.Fatalf("states = %v, want %v", w.States, wantStates)
+	if !slices.Equal(w.States(), wantStates) {
+		t.Fatalf("states = %v, want %v", w.States(), wantStates)
 	}
-	if len(w.Merges) != 1 || w.Merges[0].Strategy != tc.want {
-		t.Fatalf("merges = %+v, want strategy %s", w.Merges, tc.want)
+	if len(w.Merges()) != 1 || w.Merges()[0].Strategy != tc.want {
+		t.Fatalf("merges = %+v, want strategy %s", w.Merges(), tc.want)
 	}
 }
 
@@ -177,23 +177,23 @@ func TestMergeRequestsTheChildAndParentPaths(t *testing.T) {
 		ChildBranch:  "feat/a",
 		Subject:      "Squash merge feat/a",
 	}}
-	if !reflect.DeepEqual(w.Merges, want) {
-		t.Fatalf("merges = %+v, want %+v", w.Merges, want)
+	if !reflect.DeepEqual(w.Merges(), want) {
+		t.Fatalf("merges = %+v, want %+v", w.Merges(), want)
 	}
 }
 
 func TestMergeReleasesBothFoldersWhenItFails(t *testing.T) {
 	w := fake.NewWorld()
-	w.Faults["merge"] = fake.ErrBoom
+	w.Fail("merge", fake.ErrBoom)
 	_, err := w.Service().Merge(combine.MergeRequest{Space: fake.Space, Key: fake.AKey})
 	if !errors.Is(err, fake.ErrBoom) {
 		t.Fatalf("err = %v, want boom", err)
 	}
-	if !w.Operation.Failed {
-		t.Fatalf("operation = %+v, want failed", w.Operation)
+	if !w.Operation().Failed() {
+		t.Fatalf("operation = %+v, want failed", w.Operation())
 	}
 	want := []string{"wt:a=busy:Merging", "repo:/r=busy:Merging", "wt:a=ready:", "repo:/r=ready:"}
-	if !slices.Equal(w.States, want) {
-		t.Fatalf("states = %v, want %v", w.States, want)
+	if !slices.Equal(w.States(), want) {
+		t.Fatalf("states = %v, want %v", w.States(), want)
 	}
 }

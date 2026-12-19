@@ -76,7 +76,7 @@ func (s *Session) Tree(space string) (
 	folders Tree,
 	err error,
 ) {
-	listed, err := s.Deps.Folders.List(space)
+	listed, err := s.deps.Folders.List(space)
 	if err != nil {
 		return nil, fmt.Errorf("integrate: list folders: %w", err)
 	}

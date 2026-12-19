@@ -5,5 +5,9 @@ import (
 )
 
 type Committer struct {
-	*lifecycle.Session
+	session *lifecycle.Session
+}
+
+func New(session *lifecycle.Session) *Committer {
+	return &Committer{session: session}
 }

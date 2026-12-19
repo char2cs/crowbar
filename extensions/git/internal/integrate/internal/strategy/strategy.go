@@ -10,7 +10,7 @@ func (s *Strategist) SetMergeStrategy(
 	key string,
 	strategy scope.Strategy,
 ) error {
-	if err := s.Deps.Strategies.SetStrategy(key, strategy); err != nil {
+	if err := s.session.Deps().Strategies.SetStrategy(key, strategy); err != nil {
 		return fmt.Errorf("integrate: set merge strategy: %w", err)
 	}
 	return nil

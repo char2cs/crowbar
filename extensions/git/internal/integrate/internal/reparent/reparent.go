@@ -31,7 +31,7 @@ func (s *Reparenter) Reparent(req Request) (
 	result Result,
 	err error,
 ) {
-	all, err := s.Tree(req.Space)
+	all, err := s.session.Tree(req.Space)
 	if err != nil {
 		return Result{}, err
 	}
@@ -63,12 +63,12 @@ func (s *Reparenter) runReparent(
 	err error,
 ) {
 	j := reparentJob(child)
-	operation, err := s.Open(space, j)
+	operation, err := s.session.Open(space, j)
 	if err != nil {
 		return Result{}, err
 	}
 	outcome, err := s.replay(space, child, target, current)
-	err = s.Finish(space, j, operation, combine.NoteFor(outcome), err)
+	err = s.session.Finish(space, j, operation, combine.NoteFor(outcome), err)
 	if err != nil {
 		return Result{}, err
 	}
@@ -102,7 +102,7 @@ func (s *Reparenter) refuseMove(
 }
 
 func (s *Reparenter) refuseWorking(child kind.Folder) error {
-	running, err := s.Deps.Threads.Running(child.Key)
+	running, err := s.session.Deps().Threads.Running(child.Key)
 	if err != nil {
 		return fmt.Errorf("integrate: threads of %s: %w", child.Key, err)
 	}
@@ -129,7 +129,7 @@ func (s *Reparenter) replay(
 	if err != nil {
 		return plan.Outcome{}, err
 	}
-	outcome, err = s.Deps.Merging.Reparent(move.ReparentRequest{
+	outcome, err = s.session.Deps().Merging.Reparent(move.ReparentRequest{
 		Dir:    child.Path,
 		NewTip: tip,
 		Base:   base,
@@ -138,7 +138,7 @@ func (s *Reparenter) replay(
 	if err != nil {
 		return plan.Outcome{}, fmt.Errorf("integrate: reparent %s: %w", child.Key, err)
 	}
-	if err = s.Deps.Folders.Move(space, child.Key, target.Key); err != nil {
+	if err = s.session.Deps().Folders.Move(space, child.Key, target.Key); err != nil {
 		return plan.Outcome{}, fmt.Errorf("integrate: move %s: %w", child.Key, err)
 	}
 	return outcome, nil
@@ -175,7 +175,7 @@ func (s *Reparenter) output(
 	text string,
 	err error,
 ) {
-	result, err := s.Deps.Git.Run(dir, args...)
+	result, err := s.session.Deps().Git.Run(dir, args...)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", args[0], err)
 	}

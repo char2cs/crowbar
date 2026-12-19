@@ -5,5 +5,9 @@ import (
 )
 
 type Retrier struct {
-	*lifecycle.Session
+	session *lifecycle.Session
+}
+
+func New(session *lifecycle.Session) *Retrier {
+	return &Retrier{session: session}
 }

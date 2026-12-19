@@ -53,8 +53,8 @@ func requireNoCommit(
 	t *testing.T,
 	w *fake.World,
 ) {
-	if len(w.Commits) != 0 {
-		t.Fatalf("commits = %+v, want none", w.Commits)
+	if len(w.Commits()) != 0 {
+		t.Fatalf("commits = %+v, want none", w.Commits())
 	}
 }
 
@@ -66,8 +66,8 @@ func requireCommitted(
 	if err != nil {
 		t.Fatalf("commit: %v", err)
 	}
-	if len(w.Commits) != 1 {
-		t.Fatalf("commits = %+v, want one", w.Commits)
+	if len(w.Commits()) != 1 {
+		t.Fatalf("commits = %+v, want one", w.Commits())
 	}
 	want := save.CommitRequest{
 		Dir:     "/w/a",
@@ -76,8 +76,8 @@ func requireCommitted(
 		Subject: "subject",
 		Body:    "body",
 	}
-	if !reflect.DeepEqual(w.Commits[0], want) {
-		t.Fatalf("commit = %+v, want %+v", w.Commits[0], want)
+	if !reflect.DeepEqual(w.Commits()[0], want) {
+		t.Fatalf("commit = %+v, want %+v", w.Commits()[0], want)
 	}
 }
 
@@ -95,10 +95,10 @@ func TestCommit(t *testing.T) {
 		{name: "an unknown row refuses", key: "wt:none", refusal: "This row has no branch of its own."},
 		{name: "a placeholder has no checkout to commit in", key: fake.HolderKey, refusal: "This row has no branch of its own."},
 		{name: "a failed commit is reported", key: fake.AKey, failure: fake.ErrBoom, setup: func(w *fake.World) {
-			w.Faults["commit"] = fake.ErrBoom
+			w.Fail("commit", fake.ErrBoom)
 		}},
 		{name: "folders that cannot be listed", key: fake.AKey, failure: fake.ErrBoom, setup: func(w *fake.World) {
-			w.Faults["list"] = fake.ErrBoom
+			w.Fail("list", fake.ErrBoom)
 		}},
 	}
 	for _, tc := range cases {
