@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcwire"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
@@ -34,7 +36,7 @@ func APIFailureReason(err error) (
 	reason string,
 	ok bool,
 ) {
-	var call *JSONRPCCallError
+	var call *jsonrpcwire.CallError
 	if !errors.As(err, &call) {
 		return "", false
 	}

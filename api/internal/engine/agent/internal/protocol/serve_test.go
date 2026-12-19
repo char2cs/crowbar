@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcconn"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,7 +18,7 @@ func TestStartAPIDriver_PropagatesTheUnderlyingStartFailure(t *testing.T) {
 	in, out, peer := testutil.StdioPipe(t)
 	require.NoError(t, peer.Close())
 
-	conn, err := protocol.StartAPIDriver(t.Context(), loadApidriverCodex(t), protocol.JSONRPCStdio{In: in, Out: out}, nil)
+	conn, err := protocol.StartAPIDriver(t.Context(), loadApidriverCodex(t), jsonrpcconn.Stdio{In: in, Out: out}, nil)
 
 	require.Error(t, err)
 	assert.Nil(t, conn)
@@ -26,7 +28,7 @@ func TestStartAPIDriver_HandsBackAConnOverTheStdioPeer(t *testing.T) {
 	in, out, peer := testutil.StdioPipe(t)
 	go answerEveryCall(peer)
 
-	conn, err := protocol.StartAPIDriver(t.Context(), loadApidriverCodex(t), protocol.JSONRPCStdio{In: in, Out: out}, nil)
+	conn, err := protocol.StartAPIDriver(t.Context(), loadApidriverCodex(t), jsonrpcconn.Stdio{In: in, Out: out}, nil)
 
 	require.NoError(t, err)
 	assert.NotNil(t, conn.Events())

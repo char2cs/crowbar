@@ -27,7 +27,7 @@ func newLiveStages(
 	parks := thread.NewLiveParks()
 	return liveStages{
 		table:      thread.NewLiveTable[live.RunnerExit](),
-		conns:      thread.NewLiveConns[*protocol.APIConn, *spawn.AliasDescriptor](),
+		conns:      thread.NewLiveConns[protocol.Conn, *spawn.AliasDescriptor](),
 		attached:   thread.NewLiveAttached[*spawn.AliasDescriptor](),
 		surfaces:   thread.NewLiveSurfaces(),
 		locks:      locks,

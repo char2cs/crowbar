@@ -1,76 +1,106 @@
 package mapping
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/answerrender"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapfield"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapwalk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/outboundmap"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
+)
 
-func resolve(
+func Captured(
 	doc map[string]any,
 	paths descriptor.Expr,
 ) (
-	value any,
-	found bool,
+	string,
+	bool,
+	bool,
 ) {
-	if len(paths) == 1 {
-		return read(paths[0], doc)
-	}
-	for _, branch := range paths {
-		candidate, ok := read(branch, doc)
-		if !ok {
-			continue
-		}
-		if !isEmpty(candidate) {
-			return candidate, true
-		}
-		if !found {
-			value, found = candidate, true
-		}
-	}
-	return value, found
+	return mapfield.Captured(doc, paths)
 }
 
-func isEmpty(value any) bool {
-	switch typed := value.(type) {
-	case nil:
-		return true
-	case string:
-		return typed == ""
-	default:
-		return false
-	}
+func ExpandTree(
+	node any,
+	values map[string]string,
+	literals OutboundLiterals,
+) any {
+	return outboundmap.ExpandTree(node, values, literals)
 }
 
-func Present(
+func Field(
+	row map[string]any,
+	path string,
+) any {
+	return mapwalk.Field(row, path)
+}
+
+func Match(
 	doc map[string]any,
-	paths descriptor.Expr,
+	when map[string][]string,
 ) bool {
-	_, found := resolve(doc, paths)
-	return found
+	return mapfield.Match(doc, when)
 }
 
-func IsNull(
-	doc map[string]any,
-	paths descriptor.Expr,
-) bool {
-	value, found := resolve(doc, paths)
-	return found && value == nil
+func NewAnswerRenderer(
+	d *descriptor.Descriptor,
+) AnswerRenderer {
+	return answerrender.NewRenderer(d)
 }
 
-func String(
+func NewInbound(
+	d *descriptor.Descriptor,
+	origin PromptOrigin,
+) Inbound {
+	return inboundcore.NewCore(d, origin)
+}
+
+func NewOutbound(
+	d *descriptor.Descriptor,
+) Outbound {
+	return outboundmap.NewMap(d)
+}
+
+func NewOutboundRouting(
+	d *descriptor.Descriptor,
+) OutboundRouting {
+	return outboundmap.NewRouting(d)
+}
+
+func NewTelemetryParser(
+	d *descriptor.Descriptor,
+) TelemetryParser {
+	return telemetrymap.NewParser(d)
+}
+
+func Scalar(
 	doc map[string]any,
 	paths descriptor.Expr,
+) (
+	string,
+	bool,
+) {
+	return mapfield.Scalar(doc, paths)
+}
+
+func Select(
+	values []any,
+	path string,
+) []any {
+	return mapwalk.Select(values, path)
+}
+
+func Substitute(
+	template string,
+	values map[string]string,
 ) string {
-	value, _ := resolve(doc, paths)
-	text, _ := value.(string)
-	return text
+	return outboundmap.Substitute(template, values)
 }
 
-func Bool(
-	doc map[string]any,
-	paths descriptor.Expr,
-) (
-	bool,
-	bool,
-) {
-	value, _ := resolve(doc, paths)
-	flag, isBool := value.(bool)
-	return flag, isBool
+func TelemetryOnSurface(
+	d *descriptor.Descriptor,
+	surface string,
+) bool {
+	return telemetrymap.TelemetryOnSurface(d, surface)
 }

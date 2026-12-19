@@ -6,6 +6,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/connectref"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -34,14 +36,14 @@ func websocketEndpointDescriptor(api descriptor.APISpec) *descriptor.Descriptor 
 	return &descriptor.Descriptor{ID: "p", Runtime: descriptor.RuntimeSpec{API: api}}
 }
 
-func printing(out string) protocol.ConnectExec {
+func printing(out string) connectref.Exec {
 	return failing(nil, out)
 }
 
 func failing(
 	err error,
 	out string,
-) protocol.ConnectExec {
+) connectref.Exec {
 	return func(
 		context.Context,
 		[]string,
@@ -57,7 +59,7 @@ func failing(
 func openRun(
 	t *testing.T,
 	d *descriptor.Descriptor,
-	ep protocol.Endpoint,
+	ep connectref.Endpoint,
 	srv *testutil.FakeHTTP,
 ) []testutil.RecordedRequest {
 	t.Helper()
@@ -81,7 +83,7 @@ func TestStartAPIEndpoint_HTTPStaticURLSendsTheBearerFromTheEnv(t *testing.T) {
 	srv := newRunServer(t)
 	d := httpEndpointDescriptor(descriptor.APISpec{StaticURL: srv.URL, Auth: descriptor.AuthSpec{BearerEnv: "SVC_TOKEN"}})
 
-	reqs := openRun(t, d, protocol.Endpoint{Env: []string{"SVC_TOKEN=old", "SVC_TOKEN=secret"}}, srv)
+	reqs := openRun(t, d, connectref.Endpoint{Env: []string{"SVC_TOKEN=old", "SVC_TOKEN=secret"}}, srv)
 
 	require.NotEmpty(t, reqs)
 	assert.True(t, reqs[0].HasAuth)
@@ -94,7 +96,7 @@ func TestStartAPIEndpoint_HTTPTakesURLAndTokenFromTheConnectCommand(t *testing.T
 		ConnectMap: descriptor.ConnectMap{URL: "endpoint.url"},
 		Auth:       descriptor.AuthSpec{BearerPath: "endpoint.token"},
 	})
-	ep := protocol.Endpoint{Argv: []string{"dial"}, Run: printing(`{"endpoint":{"url":"` + srv.URL + `","token":"t"}}`)}
+	ep := connectref.Endpoint{Argv: []string{"dial"}, Run: printing(`{"endpoint":{"url":"` + srv.URL + `","token":"t"}}`)}
 
 	reqs := openRun(t, d, ep, srv)
 
@@ -112,19 +114,19 @@ func TestStartAPIEndpoint_Refusals(t *testing.T) {
 	cases := []struct {
 		name string
 		d    *descriptor.Descriptor
-		ep   protocol.Endpoint
+		ep   connectref.Endpoint
 		want string
 	}{
 		{
 			name: "http with an unset bearer env",
 			d:    httpEndpointDescriptor(descriptor.APISpec{StaticURL: "http://127.0.0.1:1", Auth: descriptor.AuthSpec{BearerEnv: "SVC_TOKEN"}}),
-			ep:   protocol.Endpoint{Env: []string{"OTHER=x"}},
+			ep:   connectref.Endpoint{Env: []string{"OTHER=x"}},
 			want: "auth.bearer_env SVC_TOKEN is not set",
 		},
 		{
 			name: "http with an empty bearer env",
 			d:    httpEndpointDescriptor(descriptor.APISpec{StaticURL: "http://127.0.0.1:1", Auth: descriptor.AuthSpec{BearerEnv: "SVC_TOKEN"}}),
-			ep:   protocol.Endpoint{Env: []string{"SVC_TOKEN="}},
+			ep:   connectref.Endpoint{Env: []string{"SVC_TOKEN="}},
 			want: "auth.bearer_env SVC_TOKEN is not set",
 		},
 		{
@@ -132,7 +134,7 @@ func TestStartAPIEndpoint_Refusals(t *testing.T) {
 			d: httpEndpointDescriptor(descriptor.APISpec{
 				Connect: []string{"dial"}, ConnectMap: descriptor.ConnectMap{URL: "url"},
 			}),
-			ep:   protocol.Endpoint{Argv: []string{"dial"}, Run: printing(`{"url":"ws://host/x"}`)},
+			ep:   connectref.Endpoint{Argv: []string{"dial"}, Run: printing(`{"url":"ws://host/x"}`)},
 			want: "http or https URL",
 		},
 		{
@@ -161,14 +163,14 @@ func TestStartAPIEndpoint_Refusals(t *testing.T) {
 	}
 }
 
-func forbiddenHeaderEndpoint() protocol.Endpoint {
-	return protocol.Endpoint{Argv: []string{"dial"}, Run: printing(`{"url":"ws://127.0.0.1:1","h":"v"}`)}
+func forbiddenHeaderEndpoint() connectref.Endpoint {
+	return connectref.Endpoint{Argv: []string{"dial"}, Run: printing(`{"url":"ws://127.0.0.1:1","h":"v"}`)}
 }
 
 func TestStartAPIEndpoint_WebsocketSurfacesAFailingConnectCommand(t *testing.T) {
 	d := websocketEndpointDescriptor(descriptor.APISpec{Connect: []string{"dial"}, ConnectMap: descriptor.ConnectMap{URL: "url"}})
 	boom := errors.New("boom")
-	ep := protocol.Endpoint{Argv: []string{"dial"}, Run: failing(boom, "")}
+	ep := connectref.Endpoint{Argv: []string{"dial"}, Run: failing(boom, "")}
 
 	_, err := protocol.StartAPIEndpoint(t.Context(), d, ep, nil)
 
@@ -178,7 +180,7 @@ func TestStartAPIEndpoint_WebsocketSurfacesAFailingConnectCommand(t *testing.T) 
 func TestCallOnce_RefusesANonWebsocketDelivery(t *testing.T) {
 	d := httpEndpointDescriptor(descriptor.APISpec{})
 
-	_, err := protocol.CallOnce(t.Context(), d, protocol.Endpoint{}, "list", nil)
+	_, err := protocol.CallOnce(t.Context(), d, connectref.Endpoint{}, "list", nil)
 
 	require.ErrorContains(t, err, "cannot make a one-off call")
 }
@@ -190,7 +192,7 @@ func TestCallOnce_DialsTheStaticURLHandshakesAndReturnsTheResult(t *testing.T) {
 	})
 	go answerListCalls(ws)
 
-	raw, err := protocol.CallOnce(t.Context(), d, protocol.Endpoint{}, "list", map[string]any{})
+	raw, err := protocol.CallOnce(t.Context(), d, connectref.Endpoint{}, "list", map[string]any{})
 
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"n":2}`, string(raw))

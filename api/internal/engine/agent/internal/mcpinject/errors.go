@@ -1,9 +1,11 @@
 package mcpinject
 
-import "errors"
-
-var (
-	ErrUnauthorized = errors.New("mcpinject: token not accepted")
-	ErrNotFound     = errors.New("mcpinject: server not injected for this token")
-	ErrUnsupported  = errors.New("mcpinject: provider has no mcp injection")
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject/internal/spec"
 )
+
+var ErrNotFound = spec.ErrNotFound
+
+var ErrUnauthorized = spec.ErrUnauthorized
+
+var ErrUnsupported = spec.ErrUnsupported

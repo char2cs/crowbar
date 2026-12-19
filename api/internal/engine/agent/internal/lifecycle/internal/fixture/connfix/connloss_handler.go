@@ -14,7 +14,7 @@ import (
 )
 
 func NewConns() *live.RunnerConns {
-	return thread.NewLiveConns[*protocol.APIConn, *spawn.AliasDescriptor]()
+	return thread.NewLiveConns[protocol.Conn, *spawn.AliasDescriptor]()
 }
 
 func NewConn(
@@ -37,7 +37,7 @@ func NewConnServing(
 	}()
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	return thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
+	return thread.NewLiveConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
 }
 
 func serveHandshake(
@@ -67,5 +67,5 @@ func NewFailingConn(
 	}()
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	return thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
+	return thread.NewLiveConn[protocol.Conn, *spawn.AliasDescriptor](driver, func() {}, func() {})
 }

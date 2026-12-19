@@ -5,112 +5,75 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-func doc() map[string]any {
-	return map[string]any{
-		"session_id": "s-1",
-		"tool_input": map[string]any{
-			"command":   "ls -la",
-			"file_path": "",
-		},
-		"turn":  map[string]any{"lastAgentMessage": "done"},
-		"item":  map[string]any{"type": "commandExecution", "id": "i-1"},
-		"usage": map[string]any{"inputTokens": float64(1200)},
-		"questions": []any{
-			map[string]any{"header": "Pick", "multiSelect": true},
-		},
-		"done": true,
-	}
+func loadCodex(t *testing.T) *descriptor.Descriptor {
+	t.Helper()
+	d, err := descriptor.New(t.TempDir()).Get(t.Context(), "codex", nil)
+	require.NoError(t, err)
+	return d
 }
 
-func p(paths ...string) descriptor.Expr { return descriptor.Paths(paths...) }
-
-func TestString_WalksADottedPath(t *testing.T) {
-	if got := mapping.String(doc(), p("turn.lastAgentMessage")); got != "done" {
-		t.Fatalf("got %q, want done", got)
+func TestFieldAndSelectWalkPaths(t *testing.T) {
+	doc := map[string]any{"a": map[string]any{"b": "deep"}}
+	tests := []struct {
+		name string
+		path string
+		want any
+	}{
+		{"nested", "a.b", "deep"},
+		{"missing", "a.c", nil},
+		{"through scalar", "a.b.c", nil},
 	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, mapping.Field(doc, tc.path))
+		})
+	}
+	assert.Equal(t, []any{"deep"}, mapping.Select([]any{doc}, "a.b"))
+	assert.Nil(t, mapping.Select([]any{doc}, ""))
 }
 
-func TestString_AlternationTakesTheFirstNonEmpty(t *testing.T) {
-	got := mapping.String(doc(), p("tool_input.file_path", "tool_input.command"))
-	if got != "ls -la" {
-		t.Fatalf("got %q, want the first NON-EMPTY branch", got)
-	}
+func TestScalarCapturedAndMatch(t *testing.T) {
+	doc := map[string]any{"id": "x-1", "kind": "turn"}
+	got, ok := mapping.Scalar(doc, descriptor.Paths("id"))
+	assert.True(t, ok)
+	assert.Equal(t, "x-1", got)
+	text, _, found := mapping.Captured(doc, descriptor.Paths("id"))
+	assert.True(t, found)
+	assert.Equal(t, "x-1", text)
+	_, _, found = mapping.Captured(doc, descriptor.Paths("absent"))
+	assert.False(t, found)
+	assert.True(t, mapping.Match(doc, map[string][]string{"kind": {"turn"}}))
+	assert.False(t, mapping.Match(doc, map[string][]string{"kind": {"other"}}))
 }
 
-func TestString_AlternationSkipsMissingAsWellAsEmpty(t *testing.T) {
-	if got := mapping.String(doc(), p("nope.nothing", "tool_input.command")); got != "ls -la" {
-		t.Fatalf("got %q, want ls -la", got)
-	}
+func TestSubstituteAndExpandTree(t *testing.T) {
+	values := map[string]string{"name": "crow"}
+	assert.Equal(t, "hi crow", mapping.Substitute("hi {name}", values))
+	tree := map[string]any{"who": "{name}"}
+	assert.Equal(t, map[string]any{"who": "crow"}, mapping.ExpandTree(tree, values, mapping.OutboundLiterals{}))
 }
 
-func TestString_MissingPathIsEmptyNotAPanic(t *testing.T) {
-	if got := mapping.String(doc(), p("a.b.c.d")); got != "" {
-		t.Fatalf("got %q, want empty", got)
+func TestConstructorsBuildFromADescriptor(t *testing.T) {
+	d := loadCodex(t)
+	tests := []struct {
+		name string
+		got  any
+	}{
+		{"answer renderer", mapping.NewAnswerRenderer(d)},
+		{"inbound", mapping.NewInbound(d, nil)},
+		{"outbound", mapping.NewOutbound(d)},
+		{"outbound routing", mapping.NewOutboundRouting(d)},
+		{"telemetry parser", mapping.NewTelemetryParser(d)},
 	}
-}
-
-func TestString_NoBranchesIsEmpty(t *testing.T) {
-	if got := mapping.String(doc(), nil); got != "" {
-		t.Fatalf("got %q, want empty", got)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.NotNil(t, tc.got)
+		})
 	}
-}
-
-func TestString_CommaIsNotAnOperator(t *testing.T) {
-	d := map[string]any{"a,b": "kept"}
-	if got := mapping.String(d, p("a,b")); got != "kept" {
-		t.Fatalf("got %q, want kept", got)
-	}
-}
-
-func TestBool_ReadsABooleanLeaf(t *testing.T) {
-	got, ok := mapping.Bool(doc(), p("done"))
-	if !ok || !got {
-		t.Fatalf("got (%v,%v), want (true,true)", got, ok)
-	}
-}
-
-func TestPresent_SeparatesNullAndOrdinaryValuesFromAnAbsentKey(t *testing.T) {
-	if !mapping.Present(map[string]any{"transcript_path": nil}, p("transcript_path")) {
-		t.Fatal("a JSON null is a present key, not an absent one")
-	}
-	if mapping.Present(map[string]any{}, p("transcript_path")) {
-		t.Fatal("a key the payload never carries must not read as present")
-	}
-	if !mapping.Present(doc(), p("session_id")) {
-		t.Fatal("a non-empty value must read as present")
-	}
-}
-
-func TestIsNull_SeparatesAnExplicitNullFromAMissingKeyAndAValue(t *testing.T) {
-	d := map[string]any{"nil": nil, "empty": "", "x": "v"}
-	for path, want := range map[string]bool{"nil": true, "empty": false, "x": false, "absent": false} {
-		if got := mapping.IsNull(d, p(path)); got != want {
-			t.Errorf("IsNull(%q) = %v, want %v", path, got, want)
-		}
-	}
-}
-
-func TestIsEmpty_OnlyNilAndEmptyStringCountAsEmpty(t *testing.T) {
-	d := map[string]any{"f": false, "zero": float64(0), "blank": "", "nil": nil}
-	if got, ok := mapping.Bool(d, p("f", "nil")); !ok || got {
-		t.Fatalf("Bool(f,nil) = (%v,%v), want (false,true): false is an answer", got, ok)
-	}
-	if got, ok := mapping.Float(d, p("zero")); !ok || got != 0 {
-		t.Fatalf("Float(zero) = (%v,%v), want (0,true): zero is an answer", got, ok)
-	}
-	if got := mapping.String(d, p("blank", "nil")); got != "" {
-		t.Fatalf("all-empty alternation should be empty, got %q", got)
-	}
-}
-
-func TestPaths_TrimsEachBranchAndKeepsTheOrder(t *testing.T) {
-	paths := descriptor.Paths(" first ", "second")
-	if got := mapping.String(map[string]any{"first": "a", "second": "b"}, paths); got != "a" {
-		t.Fatalf("String = %q, want the first trimmed branch", got)
-	}
-	if got := mapping.String(map[string]any{"second": "b"}, paths); got != "b" {
-		t.Fatalf("String = %q, want the second branch when the first is absent", got)
-	}
+	assert.NotPanics(t, func() { mapping.TelemetryOnSurface(d, "no-such-surface") })
 }

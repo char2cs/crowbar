@@ -1,20 +1,100 @@
 package spawn
 
 import (
-	"errors"
-	"fmt"
-	"log/slog"
-	"os"
-	"slices"
-
-	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runproc"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnlaunch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/termscreen"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-const optionsEnd = "--"
+func APIAttachArgv(
+	d *descriptor.Descriptor,
+	ctx model.TemplateCtx,
+	extra []Step,
+) (
+	[]string,
+	bool,
+) {
+	return spawnplan.APIAttachArgv(d, ctx, extra)
+}
 
-var ErrForbiddenFlag = errors.New("agents: forbidden flag")
+func APIServeArgv(
+	d *descriptor.Descriptor,
+	ctx model.TemplateCtx,
+	extra []Step,
+) (
+	[]string,
+	bool,
+) {
+	return spawnplan.APIServeArgv(d, ctx, extra)
+}
+
+func ClearEnv(
+	environ []string,
+	names []string,
+) []string {
+	return procenv.ClearEnv(environ, names)
+}
+
+func Expand(
+	text string,
+	ctx model.TemplateCtx,
+) string {
+	return runstep.Expand(text, ctx)
+}
+
+func FreshPromptSteps(
+	d *descriptor.Descriptor,
+) (
+	[]Step,
+	bool,
+) {
+	return spawnplan.FreshPromptSteps(d)
+}
+
+func MatchTerminalNotice(
+	d *descriptor.Descriptor,
+	screen string,
+) (
+	model.TerminalNotice,
+	bool,
+) {
+	return termscreen.MatchTerminalNotice(d, screen)
+}
+
+func MatchTerminalPrompt(
+	d *descriptor.Descriptor,
+	screen string,
+) (
+	model.TerminalPrompt,
+	bool,
+) {
+	return termscreen.MatchTerminalPrompt(d, screen)
+}
+
+func NewLauncher() port.Launcher {
+	return spawnlaunch.NewLauncher()
+}
+
+func NewProbeExecutor(
+	bin port.BinPath,
+	acquire Acquire,
+	call ProbeCall,
+) *ProbeExecutor {
+	return probeexec.NewExecutor(bin, acquire, call)
+}
+
+func NewRunner(
+	options RunnerOptions,
+) *Runner {
+	return runproc.NewRunner(options)
+}
 
 func Plan(
 	d *descriptor.Descriptor,
@@ -23,55 +103,66 @@ func Plan(
 	injected []string,
 	extra []Step,
 ) (
-	plan *model.SpawnPlan,
-	err error,
+	*model.SpawnPlan,
+	error,
 ) {
-	plan = &model.SpawnPlan{
-		Executable: binpath.Resolve(d.Spawn.Cmd),
-		Cwd:        ctx.Cwd,
-		TmpDir:     ctx.Tmp,
-		Env:        ClearEnv(baseEnv, d.Spawn.Env.Clear),
-		Cleanup:    func() { removeScratch(ctx.Tmp) },
-	}
-	PrependArgs(d, ctx, plan)
-
-	if err := injectWith(d, ctx, plan, injected, extra); err != nil {
-		plan.Cleanup()
-		return nil, err
-	}
-	if err := checkForbidden(d, plan.Argv); err != nil {
-		plan.Cleanup()
-		return nil, err
-	}
-	return plan, nil
+	return spawnplan.Plan(d, ctx, baseEnv, injected, extra)
 }
 
-func checkForbidden(
+func RefusedResume(
 	d *descriptor.Descriptor,
-	argv []string,
-) error {
-	for _, token := range optionTokens(argv) {
-		if slices.Contains(d.Spawn.ForbidFlags, token) {
-			return fmt.Errorf("%w %q for provider %q", ErrForbiddenFlag, token, d.ID)
-		}
-	}
-	return nil
-}
-
-func optionTokens(
-	argv []string,
-) []string {
-	end := slices.Index(argv, optionsEnd)
-	if end < 0 {
-		return argv
-	}
-	return argv[:end]
-}
-
-func removeScratch(
-	dir string,
+	exitCode int,
+	output string,
+) (
+	string,
+	bool,
 ) {
-	if err := os.RemoveAll(dir); err != nil {
-		slog.Warn("agents: spawn: remove the scratch directory", "dir", dir, "err", err)
-	}
+	return spawnplan.RefusedResume(d, exitCode, output)
+}
+
+func ResolveExecutable(
+	name string,
+	environ []string,
+) string {
+	return procenv.ResolveExecutable(name, environ)
+}
+
+func ResumeArg(
+	d *descriptor.Descriptor,
+) (
+	string,
+	bool,
+) {
+	return spawnplan.ResumeArg(d)
+}
+
+func ResumePromptSteps(
+	d *descriptor.Descriptor,
+) (
+	[]Step,
+	bool,
+) {
+	return spawnplan.ResumePromptSteps(d)
+}
+
+func SessionAssignArg(
+	d *descriptor.Descriptor,
+) (
+	string,
+	bool,
+) {
+	return spawnplan.SessionAssignArg(d)
+}
+
+func SessionPinsRelay(
+	d *descriptor.Descriptor,
+) bool {
+	return spawnplan.SessionPinsRelay(d)
+}
+
+func WriteMCPFiles(
+	d *descriptor.Descriptor,
+	ctx model.TemplateCtx,
+) error {
+	return spawnplan.WriteMCPFiles(d, ctx)
 }

@@ -1,0 +1,58 @@
+package provider_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
+	"github.com/char2cs/crowbar/api/internal/testutil"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestNewToolSwitchReadsStoredPreferences(t *testing.T) {
+	tests := []struct {
+		name   string
+		stored []domain.AgentProviderPreference
+		want   bool
+	}{
+		{name: "unset means on", want: true},
+		{name: "switched off", stored: []domain.AgentProviderPreference{{ProviderID: "alpha", MCPDisabled: true}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := provider.NewToolSwitch(testutil.NewProviderPreferences(tc.stored...)).MCPEnabled(t.Context(), "alpha")
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestNewLevelDefaultsToFullAuto(t *testing.T) {
+	store := testutil.NewMemoryStore(func(p domain.AgentPermissionDefault) string { return p.ID })
+
+	got, err := provider.NewLevel(store).Get(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, "full-auto", got)
+}
+
+func TestConstructorsBuild(t *testing.T) {
+	tools := provider.NewToolSwitch(testutil.NewProviderPreferences())
+	tests := []struct {
+		name string
+		got  any
+	}{
+		{"choices", provider.NewChoices(testutil.NewProviderPreferences(), nil, nil, tools)},
+		{"descriptors", provider.NewDescriptors(descriptor.New(t.TempDir()))},
+		{"offers", provider.NewOffers(nil, nil, nil, nil)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.NotNil(t, tc.got)
+		})
+	}
+}
