@@ -1,7 +1,5 @@
-use crate::frontend::Frontend;
-use crate::frontend_asset::FrontendAsset;
-use crate::registration::Registration;
-use crate::swift_plugin::SwiftPlugin as _;
+use crate::frontend::{Asset as FrontendAsset, Source};
+use crate::swift_plugin::{Registration, SwiftPlugin as _};
 use std::error::Error;
 use std::sync::Arc;
 use tauri::plugin::{Builder, PluginApi, TauriPlugin};
@@ -28,7 +26,7 @@ fn attach<R: Runtime>(
         .then(|| app.config().build.dev_url.clone())
         .flatten();
     let resolver = app.asset_resolver();
-    let frontend = Arc::new(Frontend::new(dev_url, move |path| {
+    let frontend = Arc::new(Source::new(dev_url, move |path| {
         resolver.get(path).map(into_frontend_asset)
     }));
     let address = frontend.address();

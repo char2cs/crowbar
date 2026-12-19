@@ -11,12 +11,12 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt, DuplexStream};
 use tokio::sync::{mpsc, oneshot};
 use tokio_rustls::TlsAcceptor;
 
-use crate::api_proxy::PROXY_HEADER;
-use crate::host_error::TokenError;
-use crate::host_tokens::{Credential, TokenStore};
-use crate::hosts::endpoint::parse_endpoint;
-use crate::hosts::HostRegistry;
-use crate::tls_pin::certificate_digest;
+use crate::host::error::TokenError;
+use crate::host::registry::endpoint::parse_endpoint;
+use crate::host::registry::Registry;
+use crate::host::token::{Credential, Store};
+use crate::net::api_proxy::PROXY_HEADER;
+use crate::net::tls_pin::certificate_digest;
 
 pub(crate) const HOST_ID: &str = "host-1";
 
@@ -40,7 +40,7 @@ pub(crate) struct Keychain {
 }
 
 impl Keychain {
-    pub(crate) fn holding(entries: &[(&str, &str)]) -> Arc<dyn TokenStore> {
+    pub(crate) fn holding(entries: &[(&str, &str)]) -> Arc<dyn Store> {
         let tokens = entries
             .iter()
             .map(|(host, token)| (host.to_string(), token.to_string()))
@@ -51,7 +51,7 @@ impl Keychain {
         })
     }
 
-    pub(crate) fn broken(reason: &'static str) -> Arc<dyn TokenStore> {
+    pub(crate) fn broken(reason: &'static str) -> Arc<dyn Store> {
         Arc::new(Self {
             tokens: Mutex::default(),
             broken: Some(reason),
@@ -67,7 +67,7 @@ impl Keychain {
     }
 }
 
-impl TokenStore for Keychain {
+impl Store for Keychain {
     fn get(
         &self,
         host_id: &str,
@@ -108,8 +108,8 @@ pub(crate) fn paired(
     .encode()
 }
 
-pub(crate) fn registry(endpoint: &str) -> HostRegistry {
-    let registry = HostRegistry::default();
+pub(crate) fn registry(endpoint: &str) -> Registry {
+    let registry = Registry::default();
     let endpoint = parse_endpoint(endpoint).unwrap();
     registry.insert(HOST_ID.into(), endpoint).unwrap();
     registry

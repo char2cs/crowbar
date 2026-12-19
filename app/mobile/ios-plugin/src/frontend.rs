@@ -1,18 +1,20 @@
-use crate::frontend_asset::FrontendAsset;
+mod asset;
+
+pub(crate) use asset::Asset;
 use std::ffi::{CStr, CString};
 use tauri::Url;
 
-type Resolve = Box<dyn Fn(String) -> Option<FrontendAsset> + Send + Sync>;
+type Resolve = Box<dyn Fn(String) -> Option<Asset> + Send + Sync>;
 
-pub(crate) struct Frontend {
+pub(crate) struct Source {
     dev_url: Option<CString>,
     resolve: Resolve,
 }
 
-impl Frontend {
+impl Source {
     pub(crate) fn new(
         dev_url: Option<Url>,
-        resolve: impl Fn(String) -> Option<FrontendAsset> + Send + Sync + 'static,
+        resolve: impl Fn(String) -> Option<Asset> + Send + Sync + 'static,
     ) -> Self {
         let dev_url = dev_url.and_then(|url| CString::new(url.as_str().trim_end_matches('/')).ok());
         Self {
@@ -32,7 +34,7 @@ impl Frontend {
     pub(crate) fn resolve(
         &self,
         path: String,
-    ) -> Option<FrontendAsset> {
+    ) -> Option<Asset> {
         (self.resolve)(path)
     }
 }
@@ -41,8 +43,8 @@ impl Frontend {
 mod tests {
     use super::*;
 
-    fn asset(bytes: &[u8]) -> FrontendAsset {
-        FrontendAsset {
+    fn asset(bytes: &[u8]) -> Asset {
+        Asset {
             bytes: bytes.to_vec(),
             mime_type: "text/html".into(),
         }
@@ -56,7 +58,7 @@ mod tests {
         ];
         for (given, expected) in CASES {
             let url = Url::parse(given).expect("test urls parse");
-            let frontend = Frontend::new(Some(url), |_| None);
+            let frontend = Source::new(Some(url), |_| None);
             assert_eq!(
                 frontend.dev_url().map(CStr::to_bytes),
                 Some(expected.as_bytes()),
@@ -67,7 +69,7 @@ mod tests {
 
     #[test]
     fn address_is_where_the_frontend_lives() {
-        let frontend = Frontend::new(None, |_| None);
+        let frontend = Source::new(None, |_| None);
         assert_eq!(
             frontend.address(),
             std::ptr::from_ref(&frontend).expose_provenance(),
@@ -77,7 +79,7 @@ mod tests {
 
     #[test]
     fn embedded_frontend_has_no_dev_url() {
-        let frontend = Frontend::new(None, |_| None);
+        let frontend = Source::new(None, |_| None);
         assert!(
             frontend.dev_url().is_none(),
             "embedded builds have no dev server"
@@ -86,7 +88,7 @@ mod tests {
 
     #[test]
     fn resolve_asks_the_resolver_with_the_path() {
-        let frontend = Frontend::new(None, |path| {
+        let frontend = Source::new(None, |path| {
             (path == "/index.html").then(|| asset(b"<html>"))
         });
         let found = frontend.resolve("/index.html".to_owned());
