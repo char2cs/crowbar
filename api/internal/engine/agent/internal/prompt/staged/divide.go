@@ -1,0 +1,23 @@
+package staged
+
+import (
+	"context"
+	"log/slog"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+)
+
+func (s *Selector) divide(
+	ctx context.Context,
+	threadID string,
+	kind string,
+	detail string,
+) {
+	row, err := transcript.LedgerNewRow(transcript.LedgerKindMarker, "", "", transcript.AliasLedgerMarker{Kind: kind, Detail: detail})
+	if err == nil {
+		_, _, err = s.deps.Ledger.Append(context.WithoutCancel(ctx), threadID, row)
+	}
+	if err != nil {
+		slog.WarnContext(ctx, "prompt: record divider (best-effort, continuing)", "thread_id", threadID, "kind", kind, "err", err)
+	}
+}

@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/session"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/origin"
 )
 
 type conformHooks struct {
@@ -17,7 +17,7 @@ type conformHooks struct {
 
 func newConformHooks(d *descriptor.Descriptor) conformHooks {
 	return conformHooks{
-		inbound:   mapping.NewInbound(d, prompt.NewOrigin(d)),
+		inbound:   mapping.NewInbound(d, origin.NewMatcher(d)),
 		telemetry: mapping.NewTelemetryParser(d),
 	}
 }

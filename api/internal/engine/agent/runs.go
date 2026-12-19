@@ -5,13 +5,15 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Runs struct {
 	prompt     *prompt.Prompt
-	answer     *prompt.AnswerChoice
-	waitAnswer *prompt.TermwaitAnswer
+	answer     *choice.Answerer
+	waitAnswer *termwait.Answerer
 	stop       *lifecycle.StopThread
 	kill       *lifecycle.KillThread
 	shellstop  *lifecycle.ShellstopStopper

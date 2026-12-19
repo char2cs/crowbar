@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
 )
 
 type promptSpawner struct {
@@ -15,7 +15,7 @@ func (p promptSpawner) Spawn(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	in prompt.SpawnInput,
+	in launch.SpawnInput,
 ) (
 	runnerID string,
 	err error,

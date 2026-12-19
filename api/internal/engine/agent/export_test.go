@@ -10,6 +10,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/choice"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/sigil"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -43,11 +52,11 @@ type Stages struct {
 	Payloads       *transcript.Payloads
 	Turns          *transcript.ReadTurns
 	BracketedPaste *lifecycle.StopBracketedPaste
-	Screens        *prompt.TerminalScreens
+	Screens        *screen.Reader
 	Live           Live
-	Desk           *prompt.AnswerDesk
-	Sigils         *prompt.SigilMarks
-	Injections     *prompt.Injections
+	Desk           *desk.Desk
+	Sigils         *sigil.Marks
+	Injections     *injection.Registry
 	Thread         *threadthread.Thread
 	Capabilities   *lifecycle.CapabilitiesContext
 	Telemetry      *snapshot.Telemetry
@@ -58,7 +67,7 @@ type Stages struct {
 	Handoff        *snapshot.Handoff
 	Ingest         *transcript.Ingest
 	Hook           *transcript.IngestHook
-	Termwait       *prompt.Termwait
+	Termwait       *termwait.Watcher
 	Exits          *lifecycle.RunnerExitHandler
 	Ender          *lifecycle.ProcessEnder
 	Stop           *lifecycle.StopThread
@@ -75,10 +84,10 @@ type Stages struct {
 	Reconcile      *lifecycle.ReconcileBoot
 	Unviewed       *lifecycle.UnviewedEnd
 	Prompt         *prompt.Prompt
-	Revive         *lifecycle.ReviveLauncher[prompt.Delivery]
-	Answer         *prompt.AnswerChoice
-	WaitAnswer     *prompt.TermwaitAnswer
-	WaitCommands   *prompt.TermwaitCommands
+	Revive         *lifecycle.ReviveLauncher[delivery.Plan]
+	Answer         *choice.Answerer
+	WaitAnswer     *termwait.Answerer
+	WaitCommands   *termwait.Commands
 	Snapshot       *snapshot.Threads
 	Records        *store.Store
 }
@@ -141,7 +150,7 @@ func NewProbeSlots() interface {
 }
 
 func SpawnInput(
-	in prompt.SpawnInput,
+	in launch.SpawnInput,
 ) lifecycle.SpawnInput {
 	return spawnInput(in)
 }
@@ -317,7 +326,7 @@ func NewTurnTraits(d *descriptor.Descriptor) turnTraits {
 }
 
 func NewPromptTraits(d *descriptor.Descriptor) promptTraits {
-	return promptTraits{descriptor: d, origin: prompt.NewOrigin(d)}
+	return promptTraits{descriptor: d, origin: origin.NewMatcher(d)}
 }
 
 func FollowingRecordsOf(a *Agent) followingRecords {

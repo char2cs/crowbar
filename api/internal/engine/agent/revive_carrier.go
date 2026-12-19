@@ -7,6 +7,7 @@ import (
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	threadhold "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/hold"
 	threadrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/record"
 )
@@ -20,7 +21,7 @@ func (c reviveCarrier) Plan(
 	record threadrecord.Record,
 	providerID string,
 ) (
-	prompt.Delivery,
+	delivery.Plan,
 	error,
 ) {
 	return c.prompt.PlanDelivery(ctx, record.ID, providerID)
@@ -30,7 +31,7 @@ func (c reviveCarrier) Launch(
 	ctx context.Context,
 	hold *threadhold.Hold,
 	record threadrecord.Record,
-	delivery prompt.Delivery,
+	delivery delivery.Plan,
 	request lifecycle.ReviveRequest,
 ) (
 	submission.Submission,

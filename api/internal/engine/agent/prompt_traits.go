@@ -5,12 +5,12 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/origin"
 )
 
 type promptTraits struct {
 	descriptor *descriptor.Descriptor
-	origin     *prompt.Origin
+	origin     *origin.Matcher
 }
 
 func (p promptTraits) PromptIsCommand(

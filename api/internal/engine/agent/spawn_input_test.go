@@ -10,21 +10,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
 )
 
 func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
 	steps := []spawn.Step{{Verb: "pass_arg"}}
 	tests := []struct {
 		name string
-		in   prompt.SpawnInput
+		in   launch.SpawnInput
 		want lifecycle.SpawnInput
 	}{
-		{"empty", prompt.SpawnInput{}, lifecycle.SpawnInput{}},
+		{"empty", launch.SpawnInput{}, lifecycle.SpawnInput{}},
 		{
 			"full",
-			prompt.SpawnInput{
-				RunnerID: "r1", Launch: &prompt.SessionLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
+			launch.SpawnInput{
+				RunnerID: "r1", Launch: &launch.SessionLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
 				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
 				Selection: &domain.ChatSelection{Model: "m1", Effort: "high"},
 			},

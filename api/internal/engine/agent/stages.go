@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	threadthread "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -31,7 +31,7 @@ type stages struct {
 	capabilities capabilityStages
 	feeds        feedStages
 	ingest       ingestStages
-	termwait     *prompt.Termwait
+	termwait     *termwait.Watcher
 	runner       runnerStages
 	stop         stopStages
 	sessions     sessionStages

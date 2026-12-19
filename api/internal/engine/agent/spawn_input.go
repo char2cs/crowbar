@@ -3,11 +3,11 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
 )
 
 func spawnInput(
-	in prompt.SpawnInput,
+	in launch.SpawnInput,
 ) (
 	out lifecycle.SpawnInput,
 ) {

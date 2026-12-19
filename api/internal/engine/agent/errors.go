@@ -3,8 +3,11 @@ package agent
 import (
 	"fmt"
 
+	answerrefusal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/refusal"
+	promptrefusal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/refusal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
+
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -12,18 +15,18 @@ var (
 	ErrUnauthorized      = fmt.Errorf("agent: token not accepted: %w", problem.ErrUnauthorized)
 	ErrServerNotInjected = fmt.Errorf("agent: server not injected for this token: %w", problem.ErrNotFound)
 	ErrUnknownRunner     = transcript.ErrUnknownRunner
-	ErrBusy              = prompt.ErrBusy
-	ErrMoving            = prompt.ErrMoving
-	ErrWithProvider      = prompt.ErrWithProvider
-	ErrSessionLost       = prompt.ErrSessionLost
-	ErrRequestIDInUse    = prompt.ErrRequestIDConflict
-	ErrNotWaiting        = prompt.ErrNotWaiting
-	ErrNotPending        = prompt.ErrNotPending
-	ErrNoPromptWaiting   = prompt.ErrNoPromptWaiting
-	ErrNoSuchAnswer      = prompt.ErrNoSuchAnswer
-	ErrProviderGone      = prompt.ErrProviderGone
-	ErrSessionNotLive    = prompt.ErrSessionUnavailable
-	ErrSubmitUnsupported = prompt.ErrUnsupported
+	ErrBusy              = promptrefusal.ErrBusy
+	ErrMoving            = promptrefusal.ErrMoving
+	ErrWithProvider      = promptrefusal.ErrWithProvider
+	ErrSessionLost       = promptrefusal.ErrSessionLost
+	ErrRequestIDInUse    = promptrefusal.ErrRequestIDConflict
+	ErrNotWaiting        = answerrefusal.ErrNotWaiting
+	ErrNotPending        = answerrefusal.ErrNotPending
+	ErrNoPromptWaiting   = termwait.ErrNoPromptWaiting
+	ErrNoSuchAnswer      = termwait.ErrNoSuchAnswer
+	ErrProviderGone      = termwait.ErrProviderGone
+	ErrSessionNotLive    = promptrefusal.ErrSessionUnavailable
+	ErrSubmitUnsupported = promptrefusal.ErrUnsupported
 )
 
 var (

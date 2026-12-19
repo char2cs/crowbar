@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -15,7 +15,7 @@ import (
 type Runners struct {
 	injector *mcpinject.Injector
 	hook     *transcript.IngestHook
-	desk     *prompt.AnswerDesk
+	desk     *desk.Desk
 	lookup   runnerLookup
 	owners   port.LedgerOwners
 	records  *store.Store

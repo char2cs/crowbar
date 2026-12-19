@@ -1,12 +1,12 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type terminalWaits struct {
-	termwait *prompt.Termwait
+	termwait *termwait.Watcher
 }
 
 func (t terminalWaits) TerminalWait(

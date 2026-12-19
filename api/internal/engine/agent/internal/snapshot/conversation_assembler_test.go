@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/turn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -27,7 +27,7 @@ const (
 )
 
 var (
-	_ prompt.Handoffs               = (*snapshot.ConversationAssembler)(nil)
+	_ store.Handoffs                = (*snapshot.ConversationAssembler)(nil)
 	_ snapshot.Conversations        = (*snapshot.ConversationAssembler)(nil)
 	_ lifecycle.SwitchConversations = (*snapshot.ConversationAssembler)(nil)
 )
