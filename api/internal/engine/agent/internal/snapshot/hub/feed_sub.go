@@ -44,17 +44,6 @@ func (s *feedSub) offer(
 	s.queue = append(s.queue, frameValue)
 }
 
-func (s *feedSub) finish(
-	end frame.Type,
-) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.end == "" {
-		s.end = end
-	}
-	s.notify()
-}
-
 func (s *feedSub) notify() {
 	select {
 	case s.wake <- struct{}{}:
