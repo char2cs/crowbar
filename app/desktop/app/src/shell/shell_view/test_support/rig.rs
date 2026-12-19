@@ -1,0 +1,126 @@
+use gpui::TestAppContext;
+use protocol::PaneId;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use crate::shell::ports::Ports;
+use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
+use crate::shell::shell_view::test_support::opened::Opened;
+use crate::shell::shell_view::test_support::space::SPACE;
+
+pub(in crate::shell::shell_view) struct Rig {
+    pub(in crate::shell::shell_view) parts: ShellParts,
+    mock: Rc<webview::MockPlatform>,
+    pane: PaneId,
+    preferences: Arc<crate::system::test_support::MemoryPreferences>,
+    space: Rc<crate::system::test_support::FakeSpace>,
+    quits: Rc<std::cell::Cell<usize>>,
+    drafts: crate::system::test_support::MemoryDraftFile,
+    streams: tokio::runtime::Runtime,
+}
+
+fn frozen_clock() -> Rc<dyn layoutview::Clock> {
+    let now = std::time::Instant::now();
+    Rc::new(move || now)
+}
+
+fn fake_ports(
+    preferences: &Arc<crate::system::test_support::MemoryPreferences>,
+    (quits, drafts): (
+        &Rc<std::cell::Cell<usize>>,
+        &crate::system::test_support::MemoryDraftFile,
+    ),
+) -> Ports {
+    let file = drafts.clone();
+    let counted = Rc::clone(quits);
+    Ports {
+        clock: Arc::new(crate::system::test_support::FixedClock::at(0)),
+        bytes: Arc::new(crate::system::test_support::MemoryFiles::default()),
+        preferences: Arc::<crate::system::test_support::MemoryPreferences>::clone(preferences),
+        haptics: Rc::new(crate::system::test_support::RecordingHaptics::default()),
+        quit: Rc::new(move |_| counted.set(counted.get() + 1)),
+        drafts: Rc::new(move || Box::new(file.clone())),
+        documents: Rc::new(|data| Rc::new(data.documents())),
+        layout_clock: frozen_clock(),
+    }
+}
+
+fn undriven() -> tokio::runtime::Runtime {
+    let mut runtime = tokio::runtime::Builder::new_current_thread();
+    runtime.enable_all().build().unwrap()
+}
+
+pub(in crate::shell::shell_view) fn shell_rig(cx: &mut TestAppContext) -> Rig {
+    cx.executor().allow_parking();
+    cx.update(|cx| {
+        ui::init(cx).expect("ui installs");
+        ui::testing::open_float_windows(cx);
+    });
+    cx.update(editorview::init);
+    let mut rig = crate::system::test_support::shell_rig();
+    rig.space.select(SPACE);
+    let pane = crate::system::test_support::synced_chat(&mut rig);
+    let preferences = Arc::new(crate::system::test_support::MemoryPreferences::default());
+    let quits = Rc::new(std::cell::Cell::new(0));
+    let drafts = crate::system::test_support::MemoryDraftFile::default();
+    let ports = fake_ports(&preferences, (&quits, &drafts));
+    let link = Rc::new(crate::system::test_support::link_without_daemon());
+    let (requests, queue) = async_channel::unbounded();
+    let streams = undriven();
+    let (data, data_queued) =
+        crate::shell::inbox::signal::data_signal::start_data(&link, streams.handle(), &requests);
+    let parts = ShellParts {
+        state: rig.shell,
+        link,
+        preferences_path: PathBuf::from("/state/sidebar.json"),
+        ports,
+        data,
+        data_queued,
+        requests,
+        queue,
+    };
+    Rig {
+        parts,
+        mock: rig.mock,
+        pane,
+        preferences,
+        space: rig.space,
+        quits,
+        drafts,
+        streams,
+    }
+}
+
+pub(super) fn window_over(
+    rig: Rig,
+    cx: &mut TestAppContext,
+) -> Opened {
+    let Rig {
+        parts,
+        mock,
+        pane,
+        preferences,
+        space,
+        quits,
+        drafts,
+        streams,
+    } = rig;
+    let window = cx.add_window(move |window, cx| ShellView::new(parts, window, cx));
+    let shell = window.entity(cx).expect("the shell view");
+    let owner: gpui::AnyWindowHandle = window.into();
+    let window = gpui::VisualTestContext::from_window(owner, cx);
+    window.run_until_parked();
+    Opened {
+        shell,
+        window,
+        mock,
+        pane,
+        preferences,
+        space,
+        quits,
+        drafts,
+        streams,
+    }
+}

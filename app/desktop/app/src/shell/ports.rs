@@ -1,21 +1,16 @@
-pub(crate) mod byte_source;
-pub(crate) mod clock;
-pub(crate) mod document_sources;
-pub(crate) mod draft_files;
-pub(crate) mod haptics;
-pub(crate) mod preferences_store;
-pub(crate) mod quit;
+pub(crate) mod device;
+pub(crate) mod file;
 
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::shell::ports::byte_source::ByteSource;
-use crate::shell::ports::clock::Clock;
-use crate::shell::ports::document_sources::DocumentSources;
-use crate::shell::ports::draft_files::DraftFiles;
-use crate::shell::ports::haptics::Haptics;
-use crate::shell::ports::preferences_store::PreferencesStore;
-use crate::shell::ports::quit::Quit;
+use crate::shell::ports::device::clock::Clock;
+use crate::shell::ports::device::haptics::Haptics;
+use crate::shell::ports::device::quit::Quit;
+use crate::shell::ports::file::byte_source::ByteSource;
+use crate::shell::ports::file::document_sources::DocumentSources;
+use crate::shell::ports::file::draft_files::DraftFiles;
+use crate::shell::ports::file::preferences_store::PreferencesStore;
 
 pub(crate) struct Ports {
     pub(crate) clock: Arc<dyn Clock>,

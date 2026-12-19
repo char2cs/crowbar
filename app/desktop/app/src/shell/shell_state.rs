@@ -7,32 +7,25 @@ use browseragent::Replies;
 use panehost::PaneHost;
 
 use crate::error::{Error, Result};
-use crate::panes::browser::browser_ids::BrowserIds;
-use crate::panes::browser::browser_pages::BrowserPages;
-use crate::panes::ide::closed_history::ClosedHistory;
-use crate::panes::ide::tab_cap;
-use crate::panes::kinds::serials::Serials;
-use crate::panes::terminals::terminal_ids::TerminalIds;
-use crate::panes::tracking::dirty_panes::DirtyPanes;
-use crate::panes::tracking::titles::Titles;
-use crate::shell::shell_state::active_space::ActiveSpace;
-use crate::shell::shell_state::host::keyboard_owner::KeyboardOwner;
-use crate::shell::shell_state::persistence::layout_store::LayoutStore;
-use crate::shell::shell_state::persistence::layout_writer::LayoutWriter;
-use crate::shell::shell_state::persistence::loaded_layout::{LoadedLayout, notice_for};
+use crate::panes::strip::ide::closed::closed_history::ClosedHistory;
+use crate::panes::strip::ide::tab::tab_cap;
+use crate::panes::strip::tracking::dirty::dirty_panes::DirtyPanes;
+use crate::panes::strip::tracking::dirty::titles::Titles;
+use crate::panes::surface::browser::browser_ids::BrowserIds;
+use crate::panes::surface::browser::browser_pages::BrowserPages;
+use crate::panes::surface::kinds::core::serials::Serials;
+use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
+use crate::shell::shell_state::bridge::host::state::keyboard_owner::KeyboardOwner;
+use crate::shell::shell_state::session::active_space::ActiveSpace;
+use crate::shell::shell_state::session::persistence::disk::layout_store::LayoutStore;
+use crate::shell::shell_state::session::persistence::disk::layout_writer::LayoutWriter;
+use crate::shell::shell_state::session::persistence::disk::loaded_layout::{
+    LoadedLayout, notice_for,
+};
 
-mod accessors;
-pub(crate) mod active_space;
-mod agent;
-mod browsing;
-mod chat_zoom;
-pub(crate) mod host;
-pub(crate) mod persistence;
-mod placing;
-mod renaming;
-pub(crate) mod reopening;
-mod separating;
-pub(crate) mod view_source;
+pub(super) mod bridge;
+mod change;
+pub(crate) mod session;
 
 pub(crate) struct ShellState {
     history: LayoutHistory,
@@ -54,7 +47,7 @@ pub(crate) struct ShellState {
     pub(crate) keyboard: KeyboardOwner,
     pages: BrowserPages,
     replies: Arc<Replies>,
-    pending_loads: agent::pending_loads::PendingLoads,
+    pending_loads: bridge::agent::page::pending_loads::PendingLoads,
     tabs_out: tokio::sync::watch::Sender<Vec<browseragent::TabSummary>>,
 }
 
@@ -110,23 +103,23 @@ impl ShellState {
             keyboard: KeyboardOwner::default(),
             pages: BrowserPages::default(),
             replies: Arc::default(),
-            pending_loads: agent::pending_loads::PendingLoads::default(),
+            pending_loads: bridge::agent::page::pending_loads::PendingLoads::default(),
             tabs_out: tokio::sync::watch::channel(Vec::new()).0,
         })
     }
 
-    pub(crate) fn layout_unread(&self) -> bool {
+    pub(super) fn layout_unread(&self) -> bool {
         self.unread
     }
 
-    pub(crate) fn set_open_limit(
+    pub(super) fn set_open_limit(
         &mut self,
         setting: Option<f64>,
     ) {
         self.open_limit = tab_cap::limit(setting);
     }
 
-    pub(crate) fn take_evicted(&mut self) -> Vec<String> {
+    pub(super) fn take_evicted(&mut self) -> Vec<String> {
         std::mem::take(&mut self.evicted)
     }
 
@@ -160,7 +153,7 @@ impl ShellState {
         self.run(commands);
     }
 
-    pub(crate) fn apply_from_strip(
+    pub(super) fn apply_from_strip(
         &mut self,
         commands: Vec<Command>,
     ) {
@@ -168,7 +161,7 @@ impl ShellState {
         self.keyboard.keep_in_shell();
     }
 
-    pub(crate) fn close_web_views(&mut self) {
+    pub(super) fn close_web_views(&mut self) {
         if let Err(error) = self.host.close_web_views() {
             tracing::warn!(%error, "the web views did not close before their window");
         }
@@ -214,8 +207,8 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
-    use crate::panes::kinds::core_panes::{chat_params, chat_type};
-    use crate::test_support::{ShellRig, open_chat, shell_rig};
+    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
+    use crate::system::test_support::{ShellRig, open_chat, shell_rig};
 
     type Refused = (&'static str, Command);
 
@@ -351,7 +344,7 @@ mod tests {
     fn only_a_strip_or_a_shell_press_keeps_the_keyboard_from_the_page_that_becomes_active() {
         for (name, via, handed) in CASES {
             let mut rig = shell_rig();
-            let pane = crate::test_support::synced_chat(&mut rig);
+            let pane = crate::system::test_support::synced_chat(&mut rig);
             let before = handed_back(&rig);
             focus_via(&mut rig.shell, via, &pane);
             sync_chat(&mut rig, &pane);
@@ -371,9 +364,9 @@ mod tests {
         } = rig;
         drop(shell);
         let again = ShellState::new(
-            crate::test_support::mock_host(&mock),
+            crate::system::test_support::mock_host(&mock),
             files.store(),
-            Rc::new(crate::test_support::FakeSpace::default()),
+            Rc::new(crate::system::test_support::FakeSpace::default()),
         )
         .unwrap();
         assert_eq!(again.layout(), &expected, "same layout after loading");
