@@ -7,8 +7,8 @@ const { createChat, toastError, getHomeWorkspaceId } = vi.hoisted(() => ({
   getHomeWorkspaceId: vi.fn(),
 }))
 
-vi.mock('@/features/agent/api/agent-chat-creates', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/agent/api/agent-chat-creates')>()),
+vi.mock('@/features/agent/api/chat/agent-chat-creates', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/agent/api/chat/agent-chat-creates')>()),
   createChat,
 }))
 vi.mock('@/features/window/stores/notice/toast-store', () => ({
@@ -18,11 +18,11 @@ vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
   getHomeWorkspaceId,
   getHomeOwningChatId: () => null,
 }))
-import * as chatPresentation from '@/features/agent/hooks/use-chat-presentation'
+import * as chatPresentation from '@/features/agent/hooks/chat/use-chat-presentation'
 const presetChatLandingPresentation = vi
   .spyOn(chatPresentation, 'presetChatLandingPresentation')
   .mockImplementation(() => {})
-import * as providersApi from '@/features/agent/api/agent-providers-api'
+import * as providersApi from '@/features/agent/api/provider/agent-providers-api'
 const listGlobalProviders = vi
   .spyOn(providersApi, 'listGlobalProviders')
   .mockImplementation(() => new Promise(() => {}))

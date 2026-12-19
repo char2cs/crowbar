@@ -9,7 +9,7 @@ import { LinkWorkspaceContext } from '@/lib/file/markdown-link'
 import { openWorkspaceLink } from '@/lib/workspace/workspace-link'
 import { useSettingsStore } from '@/features/settings/store'
 import { logger } from '../lib/logger'
-import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
+import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { splitFrontmatter } from './plate/source/markdown-frontmatter'
 
 const LOG_SCOPE = 'MarkdownPreview'

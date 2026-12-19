@@ -18,19 +18,34 @@ import { PANE_DROP_ATTR } from '@/components/sidebar/drag/sidebar-drag-hover'
 import { SplitDropOverlay } from '../split/split-drop-overlay'
 import { PaneSash } from '../split/pane-sash'
 import { PaneAccentRing } from './pane-accent-ring'
+<<<<<<< HEAD:app/panes/src/features/panes/components/frame/pane-container.tsx
 import { PaneHandle } from '../split/pane-handle'
-import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot-provider'
+import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
 import { PaneChatView } from '../content/pane-chat-view'
 import { PaneEditorViewContent } from '../editor/pane-editor-view-content'
+=======
+import { PaneHandle } from './pane-handle'
+import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
+import { PaneChatView } from './pane-chat-view'
+import { PaneEditorViewContent } from './pane-editor-view-content'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/panes/components/pane-container.tsx
 import {
   SPLIT_DEFAULT_SIZES,
   SPLIT_MIN_HALF_PX,
   SPLIT_MIN_STACKED_PX,
-} from '@/features/agent/hooks/use-chat-presentation'
+<<<<<<< HEAD:app/panes/src/features/panes/components/frame/pane-container.tsx
+} from '@/features/agent/hooks/chat/use-chat-presentation'
 import { usePaneWorkspace } from '../../hooks/view/use-pane-workspace'
 import { usePaneDropHandlers } from '../../hooks/input/use-pane-drop-handlers'
 import { usePanePresentation } from '../../hooks/view/use-pane-presentation'
 import { usePaneActivation } from '../../hooks/input/use-pane-activation'
+=======
+} from '@/features/agent/hooks/chat/use-chat-presentation'
+import { usePaneWorkspace } from '../hooks/use-pane-workspace'
+import { usePaneDropHandlers } from '../hooks/use-pane-drop-handlers'
+import { usePanePresentation } from '../hooks/use-pane-presentation'
+import { usePaneActivation } from '../hooks/use-pane-activation'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/panes/components/pane-container.tsx
 
 const TABS = 'tabs'
 const STACKED = 'stacked'

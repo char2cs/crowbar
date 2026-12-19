@@ -3,8 +3,8 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox-item'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
+import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import {
   layOut,
   measureRows,
@@ -16,8 +16,8 @@ import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
 
 const { toolRenders } = vi.hoisted(() => ({ toolRenders: new Map<string, number>() }))
-vi.mock('@/features/agent/transcript/rows/tool-row', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/agent/transcript/rows/tool-row')>()
+vi.mock('@/features/agent/transcript/rows/work/tool-row', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/agent/transcript/rows/work/tool-row')>()
   const { memo } = await import('react')
   type Props = ComponentProps<typeof actual.ToolRow>
   const Counted = (props: Props) => {

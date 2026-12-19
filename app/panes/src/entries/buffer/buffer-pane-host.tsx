@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
-import { useChatField } from '@/features/agent/hooks/use-chat-entity'
+<<<<<<< HEAD:app/panes/src/entries/buffer/buffer-pane-host.tsx
+import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { PaneEditorViewContent } from '@/features/panes/components/editor/pane-editor-view-content'
+=======
+import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
+import { PaneEditorViewContent } from '@/features/panes/components/editor/pane-editor-view-content'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/entries/buffer-pane-host.tsx
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useBuffersByIds } from '@/features/workspace/stores/hooks/use-buffer-store'

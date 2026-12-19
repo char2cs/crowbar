@@ -3,11 +3,11 @@ import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
-import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-file'
-import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
-import { ChatMarkdownEditor } from '@/features/agent/composer/plate/chat-markdown-editor'
-import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor-handle'
+import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/draft/persist/draft-file'
+import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/draft/persist/draft-pick'
+import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { toastManager } from '@/lib/toast/toast-manager'
 
@@ -16,9 +16,9 @@ const { sendPrompt, setChatPermissionLevel, uploadDraftFiles } = vi.hoisted(() =
   setChatPermissionLevel: vi.fn(),
   uploadDraftFiles: vi.fn(),
 }))
-vi.mock('@/features/agent/stores/chat-outbox', () => ({ sendPrompt }))
-vi.mock('@/features/agent/api/agent-chat-commands', () => ({ setChatPermissionLevel }))
-vi.mock('@/features/agent/composer/lib/upload-draft-files', () => ({ uploadDraftFiles }))
+vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({ sendPrompt }))
+vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ setChatPermissionLevel }))
+vi.mock('@/features/agent/composer/attach/upload/upload-draft-files', () => ({ uploadDraftFiles }))
 
 import { chatSession } from '@/entries/chat-pane/chat-session'
 import {

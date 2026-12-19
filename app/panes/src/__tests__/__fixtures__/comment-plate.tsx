@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
-import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
+import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 
 const cell = (type: 'td' | 'th', text: string) => ({
   type,

@@ -33,7 +33,7 @@ const { killChat, deleteChat } = vi.hoisted(() => ({
   deleteChat: vi.fn(async () => {}),
 }))
 
-vi.mock('@/features/agent/api/agent-chat-commands', () => ({
+vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({
   killChat,
   deleteChat,
 }))

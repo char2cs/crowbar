@@ -1,7 +1,13 @@
 import { arrayMove } from '@dnd-kit/sortable'
+<<<<<<< HEAD:app/panes/src/features/settings/components/tabs/provider/provider-preferences.ts
 import type { ProviderFlags } from '@/features/settings/components/tabs/provider/provider-flags'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
-import type { ProviderPreference } from '@/features/agent/api/provider-preference'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import type { ProviderPreference } from '@/features/agent/api/provider/provider-preference'
+=======
+import type { ProviderFlags } from '@/features/settings/components/tabs/provider/provider-flags'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import type { ProviderPreference } from '@/features/agent/api/provider/provider-preference'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/settings/components/tabs/provider-preferences.ts
 
 const NOT_FOUND = -1
 

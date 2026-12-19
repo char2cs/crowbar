@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { copyWithoutAnchors } from '@/features/agent/transcript/lib/plain-copy'
-import type { useTranscriptScroll } from '@/features/agent/transcript/hooks/use-transcript-scroll'
+import { copyWithoutAnchors } from '@/features/agent/transcript/lib/payload/plain-copy'
+import type { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-transcript-scroll'
 
 interface ScrollFrameProps {
   anchor: ReturnType<typeof useTranscriptScroll>['anchor']

@@ -7,8 +7,13 @@ import {
   seedHomeTree,
   seedProjects,
 } from '@/__tests__/__fixtures__/sidebar-entities'
-import type { AgentChat } from '@/features/agent/api/agent-chat'
+<<<<<<< HEAD:app/panes/src/__tests__/features/tabs/hooks/header/use-chat-thread-header-model.test.tsx
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
+=======
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/tabs/hooks/use-chat-thread-header-model.test.tsx
 
 function seedChat(title: string) {
   resetChatStore()

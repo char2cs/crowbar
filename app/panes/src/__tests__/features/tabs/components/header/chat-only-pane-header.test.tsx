@@ -2,8 +2,13 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import type { AgentChat } from '@/features/agent/api/agent-chat'
+<<<<<<< HEAD:app/panes/src/__tests__/features/tabs/components/header/chat-only-pane-header.test.tsx
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { ChatOnlyPaneHeader } from '@/features/tabs/components/header/chat-only-pane-header'
+=======
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import { ChatOnlyPaneHeader } from '@/features/tabs/components/header/chat-only-pane-header'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/tabs/components/chat-only-pane-header.test.tsx
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

@@ -5,7 +5,7 @@ import { recentsRowOf, registerRecentsRow } from '@/components/sidebar/recents/r
 import { RecentsViewRow } from '@/components/sidebar/recents/recents-view-row'
 import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'

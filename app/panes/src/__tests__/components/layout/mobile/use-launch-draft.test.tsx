@@ -2,13 +2,13 @@ import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { createChat } = vi.hoisted(() => ({ createChat: vi.fn(() => Promise.resolve('chat-1')) }))
-vi.mock('@/features/agent/api/agent-chat-creates', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/agent/api/agent-chat-creates')>()),
+vi.mock('@/features/agent/api/chat/agent-chat-creates', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/agent/api/chat/agent-chat-creates')>()),
   createChat,
 }))
 
 import { useLaunchDraft } from '@/components/layout/mobile/use-launch-draft'
-import { isDraftChatId } from '@/features/agent/lib/draft-chat'
+import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 

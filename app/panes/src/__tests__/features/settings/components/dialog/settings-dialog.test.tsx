@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   updateProviderPreferences: vi.fn(),
   listProviders: vi.fn().mockResolvedValue([]),
   getDefaultPermissionLevel: vi.fn().mockResolvedValue('guarded'),
@@ -22,8 +22,13 @@ import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
+<<<<<<< HEAD:app/panes/src/__tests__/features/settings/components/dialog/settings-dialog.test.tsx
 } from '@/features/workspace/stores/registry/workspace-store-registry'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+=======
+} from '@/features/workspace/stores/registry/workspace-store-registry'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/components/settings-dialog.test.tsx
 
 const CLAUDE: AgentProvider = {
   id: 'claude',

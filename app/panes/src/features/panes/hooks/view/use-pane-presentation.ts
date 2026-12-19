@@ -1,6 +1,11 @@
 import type { RefObject } from 'react'
-import { usePaneViewPresentation } from '@/features/agent/hooks/use-chat-presentation'
+<<<<<<< HEAD:app/panes/src/features/panes/hooks/view/use-pane-presentation.ts
+import { usePaneViewPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
+=======
+import { usePaneViewPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
+import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/panes/hooks/use-pane-presentation.ts
 
 const TABS = 'tabs'
 const STACKED = 'stacked'

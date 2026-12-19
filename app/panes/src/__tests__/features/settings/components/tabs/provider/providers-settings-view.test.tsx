@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+<<<<<<< HEAD:app/panes/src/__tests__/features/settings/components/tabs/provider/providers-settings-view.test.tsx
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { ProvidersSettingsView } from '@/features/settings/components/tabs/provider/providers-settings-view'
+=======
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import { ProvidersSettingsView } from '@/features/settings/components/tabs/provider/providers-settings-view'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/components/tabs/providers-settings-view.test.tsx
 
 const provider: AgentProvider = {
   id: 'codex',

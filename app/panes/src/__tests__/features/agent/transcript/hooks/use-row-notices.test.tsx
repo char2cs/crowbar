@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-item'
+import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import { useRowNotices } from '@/features/agent/transcript/hooks/use-row-notices'
 import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
 import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'

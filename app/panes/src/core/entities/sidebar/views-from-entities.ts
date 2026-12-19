@@ -1,10 +1,20 @@
+<<<<<<< HEAD:app/panes/src/core/entities/sidebar/views-from-entities.ts
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { ChatEntity } from '@/core/entities/chat/chat-entity'
 import type { Chat } from '@/core/entities/chat/chat'
 import { EMPTY_HOME_TREE, type HomeTree } from '@/core/entities/sidebar/home-tree'
 import type { SidebarViews } from '@/core/entities/sidebar/sidebar-views'
-import { mapChat } from '@/features/agent/api/agent-chat-reads'
-import type { AgentChat } from '@/features/agent/api/agent-chat'
+import { mapChat } from '@/features/agent/api/chat/agent-chat-reads'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+=======
+import type { EntityState } from '@/core/entities/entity/entity-state'
+import type { ChatEntity } from '@/core/entities/chat/chat-entity'
+import type { Chat } from '@/core/entities/chat/chat'
+import { EMPTY_HOME_TREE, type HomeTree } from '@/core/entities/sidebar/home-tree'
+import type { SidebarViews } from '@/core/entities/sidebar/sidebar-views'
+import { mapChat } from '@/features/agent/api/chat/agent-chat-reads'
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/core/entities/views-from-entities.ts
 import { sortByPlacement, toSidebarChat, toSidebarFolder } from '@/lib/store/sidebar-rows'
 import type { Project } from '@/lib/project/project'
 import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'

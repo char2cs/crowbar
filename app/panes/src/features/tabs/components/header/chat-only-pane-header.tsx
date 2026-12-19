@@ -1,8 +1,13 @@
 import { BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { usePaneTopRowEdges } from '../../hooks/bar/use-pane-top-row-edges'
 import { useSettingsStore } from '@/features/settings/store'
+<<<<<<< HEAD:app/panes/src/features/tabs/components/header/chat-only-pane-header.tsx
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
-import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
+import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
+=======
+import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
+import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/tabs/components/chat-only-pane-header.tsx
 import { ChatThreadHeader } from './chat-thread-header'
 import { togglePaneEditor } from '@/features/panes/lib/action/pane-command-actions'
 import { OpenEditorButton } from '../control/open-editor-button'

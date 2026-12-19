@@ -1,8 +1,16 @@
+<<<<<<< HEAD:app/panes/src/components/sidebar/row/row-actions.ts
 import { readSelect, selectHomeTrees } from '@/core/entities/selection/select'
 import { resolveHomeRowScope } from '@/core/entities/sidebar/home-rows'
 import { renameProject } from '@/lib/project/api'
-import { renameChat } from '@/features/agent/api/agent-chat-commands'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
+import { renameChat } from '@/features/agent/api/chat/agent-chat-commands'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+=======
+import { readSelect, selectHomeTrees } from '@/core/entities/selection/select'
+import { resolveHomeRowScope } from '@/core/entities/sidebar/home-rows'
+import { renameProject } from '@/lib/project/api'
+import { renameChat } from '@/features/agent/api/chat/agent-chat-commands'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/components/sidebar/lib/row-actions.ts
 import { report } from '@/lib/errors/report'
 
 export async function performRenameChat(chatId: string, title: string): Promise<void> {

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
-import { summarizeRows, windowRows } from '@/features/agent/trays/lib/tray-rows'
-import { TrayRowView } from '@/features/agent/trays/tray-row-view'
-import { useWorkRows } from '@/features/agent/trays/use-work-rows'
+import { summarizeRows, windowRows } from '@/features/agent/trays/row/tray-rows'
+import { TrayRowView } from '@/features/agent/trays/row/tray-row-view'
+import { useWorkRows } from '@/features/agent/trays/row/use-work-rows'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 
 const CARET_PX = 12

@@ -1,10 +1,10 @@
-import { createChat } from '@/features/agent/api/agent-chat-creates'
+import { createChat } from '@/features/agent/api/chat/agent-chat-creates'
 import {
   createSurfaceFor,
   defaultProvider,
   listGlobalProviders,
-} from '@/features/agent/api/agent-providers-api'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+} from '@/features/agent/api/provider/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {
   providersOf,
@@ -12,7 +12,8 @@ import {
 } from '@/features/settings/stores/agent-providers-store'
 import { hostUnavailability, resolvedHostOf } from '@/lib/host/host-resolve'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-presentation'
+<<<<<<< HEAD:app/panes/src/components/layout/action/thread-create.ts
+import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import { runOperation } from '@/core/entities/operation/run-operation'
 import type { EntityRef } from '@/core/entities/entity/entity-ref'
@@ -22,6 +23,15 @@ import {
   toastHostFailure,
   toastUnresolvedHost,
 } from '@/features/hosts/lib/failure/host-failure-notice'
+=======
+import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+import { runOperation } from '@/core/entities/operation/run-operation'
+import type { EntityRef } from '@/core/entities/entity/entity-ref'
+import type { OperationItem } from '@/core/entities/operation/operation-item'
+import { toast } from '@/features/window/stores/notice/toast-store'
+import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/failure/host-failure-notice'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/components/layout/thread-create.ts
 
 const createInFlight = new Set<string>()
 

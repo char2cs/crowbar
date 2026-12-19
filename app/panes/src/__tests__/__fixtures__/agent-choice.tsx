@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import type { AgentChoice } from '@/features/agent/api/agent-choice'
-import { ComposerChoice } from '@/features/agent/composer/composer-choice'
+import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
+import { ComposerChoice } from '@/features/agent/composer/choice/composer-choice'
 
 export function choice(overrides: Partial<AgentChoice> = {}): AgentChoice {
   return {

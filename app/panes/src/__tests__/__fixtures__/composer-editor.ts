@@ -1,7 +1,7 @@
 import { createElement, useImperativeHandle, useRef } from 'react'
-import type { ChatMarkdownEditorProps } from '@/features/agent/composer/plate/chat-markdown-editor-props'
-import type { ShapeOrigin } from '@/features/agent/composer/plate/shape-origin'
-import type { ComposerShape } from '@/features/agent/composer/plate/composer-shape'
+import type { ChatMarkdownEditorProps } from '@/features/agent/composer/plate/editor/chat-markdown-editor-props'
+import type { ShapeOrigin } from '@/features/agent/composer/plate/shape/shape-origin'
+import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 
 const shapeOf = (text: string): ComposerShape => ({
   empty: text.trim() === '',

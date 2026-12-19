@@ -10,7 +10,7 @@ vi.mock('@/features/workspace/stores/hooks/use-workspace-effects', () => ({
   useWorkspaceEffects: activeEffectsSpy,
 }))
 
-vi.mock('@/features/agent/hooks/use-chat-providers', () => ({
+vi.mock('@/features/agent/hooks/chat/use-chat-providers', () => ({
   useChatProviders: (wsId: string) => providersSpy(wsId),
 }))
 

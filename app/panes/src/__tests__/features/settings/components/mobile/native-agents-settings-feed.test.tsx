@@ -1,8 +1,14 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+<<<<<<< HEAD:app/panes/src/__tests__/features/settings/components/mobile/native-agents-settings-feed.test.tsx
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+=======
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/components/native-agents-settings-feed.test.tsx
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
@@ -23,8 +29,8 @@ const api = vi.hoisted(() => ({
   getLevel: vi.fn(),
   putLevel: vi.fn(),
 }))
-vi.mock('@/features/agent/api/agent-providers-api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/agent/api/agent-providers-api')>()),
+vi.mock('@/features/agent/api/provider/agent-providers-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/agent/api/provider/agent-providers-api')>()),
   listGlobalProviders: api.list,
   updateProviderPreferences: api.put,
   getDefaultPermissionLevel: api.getLevel,

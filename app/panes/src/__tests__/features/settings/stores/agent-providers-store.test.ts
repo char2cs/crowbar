@@ -5,7 +5,7 @@ const { listProvidersFn, listGlobalProvidersFn } = vi.hoisted(() => ({
   listGlobalProvidersFn: vi.fn(),
 }))
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   listProviders: (...a: unknown[]) => listProvidersFn(...a),
   listGlobalProviders: (...a: unknown[]) => listGlobalProvidersFn(...a),
 }))
@@ -14,7 +14,7 @@ import {
   providersOf,
   useAgentProvidersStore,
 } from '@/features/settings/stores/agent-providers-store'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {

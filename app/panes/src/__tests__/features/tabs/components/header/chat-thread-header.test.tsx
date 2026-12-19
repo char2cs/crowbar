@@ -1,10 +1,17 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AgentChat } from '@/features/agent/api/agent-chat'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
+<<<<<<< HEAD:app/panes/src/__tests__/features/tabs/components/header/chat-thread-header.test.tsx
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 import { ChatThreadHeader } from '@/features/tabs/components/header/chat-thread-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
+=======
+import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+import { ChatThreadHeader } from '@/features/tabs/components/header/chat-thread-header'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/tabs/components/chat-thread-header.test.tsx
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import type { Project } from '@/lib/project/project'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'

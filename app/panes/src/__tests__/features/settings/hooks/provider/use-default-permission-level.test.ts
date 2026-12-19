@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   getDefaultPermissionLevel: vi.fn(),
   updateDefaultPermissionLevel: vi.fn(),
 }))
@@ -10,9 +10,15 @@ vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: { error: 
 import {
   getDefaultPermissionLevel,
   updateDefaultPermissionLevel,
-} from '@/features/agent/api/agent-providers-api'
+<<<<<<< HEAD:app/panes/src/__tests__/features/settings/hooks/provider/use-default-permission-level.test.ts
+} from '@/features/agent/api/provider/agent-providers-api'
 import { useDefaultPermissionLevel } from '@/features/settings/hooks/provider/use-default-permission-level'
 import { toast } from '@/features/window/stores/notice/toast-store'
+=======
+} from '@/features/agent/api/provider/agent-providers-api'
+import { useDefaultPermissionLevel } from '@/features/settings/hooks/provider/use-default-permission-level'
+import { toast } from '@/features/window/stores/notice/toast-store'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/hooks/use-default-permission-level.test.ts
 
 beforeEach(() => {
   vi.mocked(getDefaultPermissionLevel).mockReset().mockResolvedValue('trusted')

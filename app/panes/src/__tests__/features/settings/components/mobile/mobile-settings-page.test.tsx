@@ -1,8 +1,14 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+<<<<<<< HEAD:app/panes/src/__tests__/features/settings/components/mobile/mobile-settings-page.test.tsx
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'
 import { MobileSettingsPage } from '@/features/settings/components/mobile/mobile-settings-page'
+=======
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'
+import { MobileSettingsPage } from '@/features/settings/components/mobile/mobile-settings-page'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/components/mobile-settings-page.test.tsx
 import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'
 
 await Promise.all([

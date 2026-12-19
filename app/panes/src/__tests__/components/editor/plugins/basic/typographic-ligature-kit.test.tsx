@@ -1,8 +1,8 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
-import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
+import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
+import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 
 afterEach(cleanup)
 

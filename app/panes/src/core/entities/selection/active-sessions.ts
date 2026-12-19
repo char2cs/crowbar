@@ -1,9 +1,16 @@
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
+<<<<<<< HEAD:app/panes/src/core/entities/selection/active-sessions.ts
 import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { splitHostKey } from '@/core/stream/scope/host-scope'
 import type { ActiveSession } from '@/core/entities/selection/active-session'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat-label'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+=======
+import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
+import { splitHostKey } from '@/core/stream/scope/host-scope'
+import type { ActiveSession } from '@/core/entities/selection/active-session'
+import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/core/entities/active-sessions.ts
 
 type Chats = EntityState['byKind']['chat']
 type Chat = Chats[string]['data']

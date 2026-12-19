@@ -2,8 +2,8 @@
 
 import type { PlateElementProps } from 'platejs/react'
 import { PlateElement, useComposedRef, useReadOnly } from 'platejs/react'
-import { useAttachmentDropTarget } from '@/features/agent/composer/plate/attachment-drag-handle'
-import { AttachmentDropLine } from '@/features/agent/composer/plate/attachment-drop-line'
+import { useAttachmentDropTarget } from '@/features/agent/composer/plate/drag/attachment-drag-handle'
+import { AttachmentDropLine } from '@/features/agent/composer/plate/drag/attachment-drop-line'
 
 const PARAGRAPH_CLASS = 'group/attachment-drop relative m-0 px-0 py-1'
 

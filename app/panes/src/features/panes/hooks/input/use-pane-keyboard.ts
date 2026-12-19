@@ -7,15 +7,15 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { showingLayout } from '@/features/panes/lib/view/view-state'
 import { useEffectiveChordMap } from '@/features/keymaps/hooks/use-effective-keymap'
 import { eventMatchesChord } from '@/features/keymaps/lib/chord'
-import { createChat } from '@/features/agent/api/agent-chat-creates'
+import { createChat } from '@/features/agent/api/chat/agent-chat-creates'
 import {
   createSurfaceFor,
   defaultProvider,
   providerCanStartOnTerminal,
-} from '@/features/agent/api/agent-providers-api'
+} from '@/features/agent/api/provider/agent-providers-api'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
-import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
-import { presetChatLandingPresentation } from '@/features/agent/hooks/use-chat-presentation'
+import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
+import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import {
   openDocumentFromDialog,
   openUntitledDocument,

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bufferSession } from '@/entries/buffer/buffer-session'
 import { documentSession } from '@/entries/document/document-session'
 
-vi.mock('@/features/agent/hooks/use-chat-entity', () => ({
+vi.mock('@/features/agent/hooks/chat/use-chat-entity', () => ({
   useChatField: (_chatId: string, pick: (chat: unknown) => unknown) => pick({ workspaceId: 'ws1' }),
 }))
 

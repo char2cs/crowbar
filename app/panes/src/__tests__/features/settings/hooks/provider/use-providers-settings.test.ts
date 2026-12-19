@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/agent/api/agent-providers-api', () => ({
+vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   updateProviderPreferences: vi.fn(),
   listGlobalProviders: vi.fn(),
 }))
@@ -10,9 +10,15 @@ vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: { error: 
 import {
   listGlobalProviders,
   updateProviderPreferences,
-} from '@/features/agent/api/agent-providers-api'
-import type { AgentProvider } from '@/features/agent/api/agent-provider'
+<<<<<<< HEAD:app/panes/src/__tests__/features/settings/hooks/provider/use-providers-settings.test.ts
+} from '@/features/agent/api/provider/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useProvidersSettings } from '@/features/settings/hooks/provider/use-providers-settings'
+=======
+} from '@/features/agent/api/provider/agent-providers-api'
+import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import { useProvidersSettings } from '@/features/settings/hooks/provider/use-providers-settings'
+>>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/hooks/use-providers-settings.test.ts
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 
