@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
 
 type repoImportView struct {
@@ -31,6 +31,6 @@ func (v repoImportView) Read(path string) (
 	return v.files.ReadFile(path)
 }
 
-func RepoImport(files entry.Files) port.Files {
+func RepoImport(files entry.Files) repoimport.Files {
 	return repoImportView{files: files}
 }

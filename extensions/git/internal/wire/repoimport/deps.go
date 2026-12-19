@@ -2,11 +2,11 @@ package repoimport
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
 
-func NewDeps(ports Ports) setup.Deps {
-	return setup.Deps{
+func NewDeps(ports Ports) repoimport.Deps {
+	return repoimport.Deps{
 		Spaces:     spaceView{source: ports.Spaces},
 		Listing:    ports.Listing,
 		Upserts:    ports.Upserts,

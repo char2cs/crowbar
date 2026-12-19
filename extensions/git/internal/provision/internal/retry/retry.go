@@ -1,0 +1,104 @@
+package retry
+
+import (
+	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
+)
+
+func (s *Retrier) Retry(
+	call invocation.Call,
+	_ string,
+) (
+	result answer.ActionResult,
+	err error,
+) {
+	if call.RetryOf == "" {
+		return answer.ActionResult{}, problem.Invalid("retry needs the folder to repair")
+	}
+	stored, err := s.stored(call.SpaceID, call.RetryOf)
+	if err != nil {
+		return answer.ActionResult{}, err
+	}
+	state, err := trial.DecodeRetryState(call.RetryState)
+	if err != nil {
+		return answer.ActionResult{}, err
+	}
+	prepared, err := s.prepare(stored, state)
+	if err != nil {
+		return answer.ActionResult{}, err
+	}
+	prepared.Space = call.SpaceID
+	path, err := s.Deps.Allocator.AllocatePath(call.SpaceID, setup.HintOf(prepared.Branch))
+	if err != nil {
+		return answer.ActionResult{}, fmt.Errorf("provision: allocate path: %w", err)
+	}
+	prepared.Spec.Path = &path
+	if err = s.Execute(prepared); err != nil {
+		return answer.ActionResult{}, err
+	}
+	return where.FolderResult(stored.Key)
+}
+
+func (s *Retrier) prepare(
+	stored spec.Spec,
+	state trial.RetryState,
+) (
+	prepared trial.Attempt,
+	err error,
+) {
+	owner, found := s.Owner(stored.Key)
+	if !found || owner.Kind == lineage.KindRepo {
+		return trial.Attempt{}, problem.Invalid("this row cannot be retried")
+	}
+	prepared = trial.Attempt{Repo: owner.Root, Spec: stored, State: state, Strategy: trial.StrategyConverge, Branch: state.Branch}
+	if owner.Kind == lineage.KindPlaceholder {
+		prepared.Strategy = trial.StrategyExisting
+		prepared.Branch = owner.Branch
+	}
+	if prepared.Branch == "" {
+		return trial.Attempt{}, problem.Invalid("no branch recorded for this retry")
+	}
+	prepared.Parent, err = s.parentOf(stored.Parent)
+	return prepared, err
+}
+
+func (s *Retrier) parentOf(key *string) (
+	parent lineage.Parent,
+	err error,
+) {
+	if key == nil {
+		return lineage.Parent{}, nil
+	}
+	owner, found := s.Owner(*key)
+	if !found || owner.Kind == lineage.KindPlaceholder {
+		return lineage.Parent{}, nil
+	}
+	return s.ParentAt(setup.DirOf(owner))
+}
+
+func (s *Retrier) stored(
+	space string,
+	key string,
+) (
+	specValue spec.Spec,
+	err error,
+) {
+	specs, err := s.Deps.Listing.List(space)
+	if err != nil {
+		return spec.Spec{}, fmt.Errorf("provision: list folders: %w", err)
+	}
+	for _, listed := range specs {
+		if listed.Key == key {
+			return listed, nil
+		}
+	}
+	return spec.Spec{}, problem.Error{Kind: problem.KindNotFound, Message: "no folder " + key}
+}

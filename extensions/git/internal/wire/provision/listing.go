@@ -2,8 +2,7 @@ package provision
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type listing struct {
@@ -11,34 +10,34 @@ type listing struct {
 }
 
 func (l listing) List(space string) (
-	specs []spec.Spec,
+	specs []provision.Spec,
 	err error,
 ) {
 	stored, err := l.listing.List(space)
 	if err != nil {
 		return nil, err
 	}
-	specs = make([]spec.Spec, 0, len(stored))
+	specs = make([]provision.Spec, 0, len(stored))
 	for _, entry := range stored {
 		specs = append(specs, specOf(entry.Spec))
 	}
 	return specs, nil
 }
 
-func specOf(specValue folder.Spec) spec.Spec {
-	return spec.Spec{
+func specOf(specValue folder.Spec) provision.Spec {
+	return provision.Spec{
 		Key:    specValue.Key,
 		Parent: specValue.Parent,
 		Path:   specValue.Path,
-		Style: style.Style{
+		Style: provision.Style{
 			Icon:      specValue.Style.Icon,
-			Font:      style.Font(specValue.Style.Font),
+			Font:      provision.Font(specValue.Style.Font),
 			Label:     specValue.Style.Label,
 			Subtext:   specValue.Style.Subtext,
-			TitleFrom: style.TitleFrom(specValue.Style.TitleFrom),
+			TitleFrom: provision.TitleFrom(specValue.Style.TitleFrom),
 			View:      specValue.Style.View,
 		},
-		State:     spec.State{Phase: spec.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
+		State:     provision.State{Phase: provision.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
 		ForThread: specValue.ForThread,
 	}
 }

@@ -7,11 +7,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 var (
-	_ port.Names      = (*random.Names)(nil)
+	_ provision.Names = (*random.Names)(nil)
 	_ branchout.Names = (*random.Names)(nil)
 )
 

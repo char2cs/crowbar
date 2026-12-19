@@ -12,8 +12,8 @@ const (
 
 func (s *Service) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
-		ActionAddRepo:    s.AddAction,
-		ActionRename:     s.RenameAction,
-		ActionChangeIcon: s.ChangeIconAction,
+		ActionAddRepo:    s.adder.AddAction,
+		ActionRename:     s.renamer.RenameAction,
+		ActionChangeIcon: s.changer.ChangeIconAction,
 	}
 }

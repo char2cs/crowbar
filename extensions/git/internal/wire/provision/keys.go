@@ -2,11 +2,11 @@ package provision
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type keys struct {
-	parse    func(key string) (owner lineage.Owner, found bool)
+	parse    func(key string) (owner provision.Owner, found bool)
 	worktree func(root string, path string) string
 }
 
@@ -15,7 +15,7 @@ func ownerKeys() keys {
 }
 
 func (k keys) Parse(key string) (
-	owner lineage.Owner,
+	owner provision.Owner,
 	found bool,
 ) {
 	return k.parse(key)
@@ -29,15 +29,15 @@ func (k keys) Worktree(
 }
 
 func ownerOf(key string) (
-	owner lineage.Owner,
+	owner provision.Owner,
 	found bool,
 ) {
 	parsed, found := folder.ParseKey(key)
 	if !found {
-		return lineage.Owner{}, false
+		return provision.Owner{}, false
 	}
-	return lineage.Owner{
-		Kind:   lineage.Kind(parsed.Kind),
+	return provision.Owner{
+		Kind:   provision.Kind(parsed.Kind),
 		Root:   parsed.Root,
 		Path:   parsed.Path,
 		Branch: parsed.Branch,

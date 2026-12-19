@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -23,7 +23,7 @@ func (c failureCase) run(t *testing.T) {
 	w.createErr[feature] = c.cause
 	w.holders[feature] = c.holder
 	key := worktreeKey(feature)
-	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
 	requireKind(t, err, c.wantKind)
 	stored := w.get(key)
 	expect(t, "phase", stored.Spec.State.Phase, folder.PhaseFailed)
@@ -96,11 +96,11 @@ func TestImportRetryClearsTheRepairActions(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	key := worktreeKey(feature)
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err == nil {
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err == nil {
 		t.Fatal("first import succeeded")
 	}
 	delete(w.createErr, feature)
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err != nil {
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 	expect(t, "pushed actions", len(w.pushed(key)), 0)
@@ -111,7 +111,7 @@ func TestImportLocksAFailedHeldBranch(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"}
-	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature, Lock: true})
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature, Lock: true})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "locks", len(w.locks), 1)
 	expect(t, "locked owner", w.locks[0].Owner, worktreeKey(feature))
@@ -121,7 +121,7 @@ func TestImportKeepsTheFailureWhenTheFailedRowCannotBeSaved(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	w.upsertFailAt = map[string]bool{"failed": true}
-	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "warnings", len(w.warnings) > 0, true)
 }

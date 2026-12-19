@@ -2,7 +2,7 @@ package provision
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type upserts struct {
@@ -12,13 +12,13 @@ type upserts struct {
 
 func (u upserts) Upsert(
 	space string,
-	spec spec.Spec,
+	value provision.Spec,
 ) error {
-	rev, err := u.revisionOf(space, spec.Key)
+	rev, err := u.revisionOf(space, value.Key)
 	if err != nil {
 		return err
 	}
-	_, err = u.upserts.Upsert(space, folderSpecOf(spec), rev)
+	_, err = u.upserts.Upsert(space, folderSpecOf(value), rev)
 	return err
 }
 
@@ -41,20 +41,20 @@ func (u upserts) revisionOf(
 	return 0, nil
 }
 
-func folderSpecOf(spec spec.Spec) folder.Spec {
+func folderSpecOf(value provision.Spec) folder.Spec {
 	return folder.Spec{
-		Key:    spec.Key,
-		Parent: spec.Parent,
-		Path:   spec.Path,
+		Key:    value.Key,
+		Parent: value.Parent,
+		Path:   value.Path,
 		Style: folder.Style{
-			Icon:      spec.Style.Icon,
-			Font:      folder.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: folder.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      value.Style.Icon,
+			Font:      folder.Font(value.Style.Font),
+			Label:     value.Style.Label,
+			Subtext:   value.Style.Subtext,
+			TitleFrom: folder.TitleFrom(value.Style.TitleFrom),
+			View:      value.Style.View,
 		},
-		State:     folder.State{Phase: folder.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     folder.State{Phase: folder.Phase(value.State.Phase), Detail: value.State.Detail},
+		ForThread: value.ForThread,
 	}
 }

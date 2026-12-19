@@ -1,7 +1,7 @@
 package provision
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type parentStart struct {
@@ -10,7 +10,7 @@ type parentStart struct {
 
 func (p parentStart) ParentStart(
 	repo string,
-	parent lineage.Parent,
+	parent provision.Parent,
 ) string {
 	return p.starts.ParentStart(repo, parentOf(parent))
 }

@@ -1,11 +1,11 @@
 package provision
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
-func NewDeps(ports Ports) setup.Deps {
-	return setup.Deps{
+func NewDeps(ports Ports) provision.Deps {
+	return provision.Deps{
 		Allocator:    ports.Allocator,
 		Git:          ports.Git,
 		Importer:     ports.Importer,

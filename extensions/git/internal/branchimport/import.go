@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 
 func (s *Service) Import(
 	call invocation.Call,
-	request intake.ImportRequest,
+	request provision.ImportRequest,
 ) (
 	key string,
 	err error,
@@ -97,7 +97,7 @@ func (s *Service) settle(t target) (
 }
 
 func (s *Service) lockRequested(
-	request intake.ImportRequest,
+	request provision.ImportRequest,
 	stored folder.Stored,
 ) error {
 	if !request.Lock || stored.ID == "" {

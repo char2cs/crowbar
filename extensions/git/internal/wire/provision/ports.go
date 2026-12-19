@@ -2,19 +2,18 @@ package provision
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type Ports struct {
-	Allocator    port.Allocator
-	Git          port.Git
-	Importer     intake.Importer
+	Allocator    provision.Allocator
+	Git          provision.Git
+	Importer     provision.Importer
 	Listing      folder.Listing
 	Upserts      folder.Upserts
 	Checkouts    Checkouts
 	ParentStarts ParentStarts
 	Operations   Starter
-	Names        port.Names
-	Logger       port.Logger
+	Names        provision.Names
+	Logger       provision.Logger
 }

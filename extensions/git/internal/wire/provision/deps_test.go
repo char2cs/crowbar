@@ -19,7 +19,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -179,12 +178,12 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 }
 
 type recordingImporter struct {
-	requests []intake.ImportRequest
+	requests []provision.ImportRequest
 }
 
 func (i *recordingImporter) Import(
 	_ invocation.Call,
-	request intake.ImportRequest,
+	request provision.ImportRequest,
 ) (
 	key string,
 	err error,
@@ -325,7 +324,7 @@ func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
-	if len(r.importer.requests) != 1 || r.importer.requests[0] != (intake.ImportRequest{Branch: "feature/tax", Lock: true}) {
+	if len(r.importer.requests) != 1 || r.importer.requests[0] != (provision.ImportRequest{Branch: "feature/tax", Lock: true}) {
 		t.Fatalf("requests = %+v", r.importer.requests)
 	}
 	if result.Value != `{"folder":"imported"}` {
