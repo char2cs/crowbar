@@ -3,16 +3,16 @@ package folder
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Orphans interface {
 	RowsWithoutThread(
 		ctx context.Context,
 		space string,
-		known []domain.ThreadID,
+		known []thread.ID,
 	) (
-		[]domain.ThreadID,
+		[]thread.ID,
 		error,
 	)
 }

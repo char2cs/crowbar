@@ -1,6 +1,8 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Statuses struct {
 	extension *Extension
@@ -13,16 +15,16 @@ func NewStatuses(
 }
 
 func (s *Statuses) Status(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
-	view domain.ExtensionStatus,
+	view extension.Status,
 	err error,
 ) {
 	status, err := s.extension.Status(id)
 	if err != nil {
 		return view, err
 	}
-	return domain.ExtensionStatus{
+	return extension.Status{
 		Instances:    status.Instances,
 		MemoryBytes:  status.Memory,
 		Calls:        status.Calls,

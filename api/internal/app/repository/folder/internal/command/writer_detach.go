@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func (w *Writer) Detach(
@@ -11,7 +13,7 @@ func (w *Writer) Detach(
 	space string,
 	id string,
 ) (
-	folder.Tree,
+	tree.Tree,
 	error,
 ) {
 	return w.tree(ctx, DetachFolder{Space: space, ID: id})
@@ -22,7 +24,7 @@ func (w *Writer) DetachAllOf(
 	space string,
 	owner folder.Owner,
 ) (
-	folder.Tree,
+	tree.Tree,
 	error,
 ) {
 	return w.tree(ctx, DetachAll{Space: space, Owner: owner})
@@ -34,7 +36,7 @@ func (w *Writer) Reattach(
 	owner folder.Owner,
 	key string,
 ) (
-	folder.Tree,
+	tree.Tree,
 	error,
 ) {
 	return w.tree(ctx, DetachReattach{Space: space, Owner: owner, Key: key})
@@ -44,9 +46,9 @@ func (w *Writer) DeleteEmptyOf(
 	ctx context.Context,
 	space string,
 	owner folder.Owner,
-	working folder.Working,
+	working threadview.Working,
 ) (
-	folder.Tree,
+	tree.Tree,
 	error,
 ) {
 	return w.tree(ctx, DetachDeleteEmpty{Space: space, Owner: owner, Working: working})

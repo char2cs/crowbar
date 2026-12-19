@@ -3,7 +3,7 @@ package grant
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const idSeparator = ":"
@@ -13,17 +13,17 @@ func (g Grant) ID() string {
 }
 
 func ParseID(id string) (
-	extension domain.ExtensionID,
+	parsed extension.ID,
 	capability Capability,
 	err error,
 ) {
-	owner, rest, found := strings.Cut(id, idSeparator)
+	raw, rest, found := strings.Cut(id, idSeparator)
 	if !found || rest == "" {
 		return "", "", Unknown{ID: id}
 	}
-	extension, err = domain.NewExtensionID(owner)
+	parsed, err = extension.NewID(raw)
 	if err != nil {
 		return "", "", Unknown{ID: id}
 	}
-	return extension, Capability(rest), nil
+	return parsed, Capability(rest), nil
 }

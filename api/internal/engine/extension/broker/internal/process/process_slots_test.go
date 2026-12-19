@@ -4,11 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -27,7 +29,7 @@ type slotCase struct {
 	name     string
 	perOwner int
 	total    int
-	second   domain.ExtensionID
+	second   extension.ID
 }
 
 func checkWait(
@@ -77,9 +79,9 @@ func TestRunOtherExtensionHasItsOwnSlots(t *testing.T) {
 func enqueue(
 	t *testing.T,
 	fx fixture,
-	owner domain.ExtensionID,
-	origin domain.Origin,
-	admitted chan<- domain.ExtensionID,
+	owner extension.ID,
+	origin origin.Origin,
+	admitted chan<- extension.ID,
 ) {
 	t.Helper()
 	spec := fx.shell(owner, `exit 0`)
@@ -98,13 +100,13 @@ func TestRunForegroundTakesTheNextSlot(t *testing.T) {
 	fx := newFixture(t, slotLimits(8, 1))
 	gate := newGate(t)
 	holder := fx.run(t, fx.shell(ownerA, holdScript, gate))
-	background, err := domain.NewOrigin(domain.OriginKindEvent, "tick")
+	background, err := origin.New(origin.KindEvent, "tick")
 	require.NoError(t, err)
-	admitted := make(chan domain.ExtensionID, 2)
+	admitted := make(chan extension.ID, 2)
 
 	enqueue(t, fx, ownerA, background, admitted)
 	require.Eventually(t, func() bool { return fx.runner.Waiting() == 1 }, waitDeadline, waitInterval)
-	enqueue(t, fx, ownerB, domain.UserOrigin(), admitted)
+	enqueue(t, fx, ownerB, origin.User(), admitted)
 	require.Eventually(t, func() bool { return fx.runner.Waiting() == 2 }, waitDeadline, waitInterval)
 
 	openGate(t, gate)

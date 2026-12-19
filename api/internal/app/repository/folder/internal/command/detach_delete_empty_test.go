@@ -3,11 +3,12 @@ package command_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -29,7 +30,7 @@ func TestDeleteEmptyOf_DeletesDetachedEmptyFoldersChildrenFirst(t *testing.T) {
 func TestDeleteEmptyOf_KeepsAFolderThatHoldsAThreadAndItsAncestors(t *testing.T) {
 	base := twoOwners(t)
 	tree := treeOf(t, base)
-	tree, err := tree.InsertThread(domain.ThreadID("t1"), folder.Placement{Folder: "wt"}, endOfLevel)
+	tree, err := tree.InsertThread(thread.ID("t1"), folder.Placement{Folder: "wt"}, endOfLevel)
 	require.NoError(t, err)
 	current := base.WithTree(tree)
 	owner := extensionOwner(t, "git")

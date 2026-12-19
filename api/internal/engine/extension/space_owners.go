@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -27,10 +27,10 @@ func NewSpaceOwners(
 }
 
 func (o *SpaceOwners) Owners() (
-	owners []folder.SpaceOwner,
+	owners []owned.Owner,
 ) {
 	for _, held := range o.extension.registry.FolderOwners() {
-		owners = append(owners, folder.SpaceOwner{
+		owners = append(owners, owned.Owner{
 			ID:      held.ID,
 			Name:    held.Name,
 			Enabled: held.Enabled,
@@ -42,7 +42,7 @@ func (o *SpaceOwners) Owners() (
 
 func (o *SpaceOwners) Remove(
 	ctx context.Context,
-	removal folder.SpaceRemoval,
+	removal owned.Removal,
 ) error {
 	owners := o.extension.registry.FolderOwners()
 	index := slices.IndexFunc(owners, func(held registry.FolderOwner) bool { return held.ID == removal.Owner })
@@ -65,7 +65,7 @@ func (o *SpaceOwners) Remove(
 
 func (o *SpaceOwners) Act(
 	ctx context.Context,
-	act folder.SpaceAction,
+	act owned.Action,
 ) error {
 	call, err := o.extension.callIn(ctx, act.Folder.Space)
 	if err != nil {

@@ -11,13 +11,14 @@ import (
 	"sync"
 	"syscall"
 
+	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/hijack"
+	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/lan"
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
 )
 
 const (
 	DefaultAddress  = "0.0.0.0:3737"
-	tcpScheme       = "tcp://"
 	identityDirName = "tls"
 )
 
@@ -28,7 +29,7 @@ type Exposure struct {
 	identity *tlsid.Identity
 	saved    choice
 	srv      *http.Server
-	streams  *hijacked
+	streams  *hijack.Streams
 	ln       net.Listener
 	openAddr string
 	lastErr  string
@@ -63,7 +64,7 @@ func (e *Exposure) Start(
 	e.saved = e.loadSaved()
 	address, open := e.saved.Address, e.saved.Enabled
 	if bootAddress != "" {
-		address, open = strings.TrimPrefix(bootAddress, tcpScheme), true
+		address, open = strings.TrimPrefix(bootAddress, lan.Scheme), true
 	}
 	if !open {
 		return nil
@@ -187,7 +188,7 @@ func (e *Exposure) statusLocked() (
 	st.Enabled = true
 	st.Address = e.openAddr
 	st.Bound = e.ln.Addr().String()
-	st.Reachable = reachable(st.Bound, e.cfg.Interfaces)
+	st.Reachable = lan.Reachable(st.Bound, e.cfg.Interfaces)
 	return st
 }
 
@@ -213,7 +214,7 @@ func (e *Exposure) open(
 	if err != nil {
 		return err
 	}
-	ln, err := e.cfg.Listen(tcpScheme+address, id)
+	ln, err := e.cfg.Listen(lan.Scheme+address, id)
 	if errors.Is(err, syscall.EADDRINUSE) {
 		slog.Warn("exposure: port in use", "component", "exposure", "address", address, "err", err)
 		return ErrPortInUse
@@ -222,8 +223,8 @@ func (e *Exposure) open(
 		return err
 	}
 	srv := e.cfg.NewServer()
-	streams := &hijacked{}
-	streams.watch(srv)
+	streams := &hijack.Streams{}
+	streams.Watch(srv)
 	e.srv, e.streams, e.ln, e.openAddr, e.lastErr = srv, streams, ln, address, ""
 	e.serving.Go(func() {
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -240,7 +241,7 @@ func (e *Exposure) closeLocked() {
 	if err := e.srv.Close(); err != nil {
 		slog.Warn("exposure: close", "component", "exposure", "err", err)
 	}
-	e.streams.closeAll()
+	e.streams.CloseAll()
 	e.serving.Wait()
 	e.srv, e.streams, e.ln, e.openAddr = nil, nil, nil, ""
 }

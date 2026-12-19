@@ -1,11 +1,13 @@
 package registry
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Provision struct {
 	Interface string
 	Version   string
-	Provider  domain.ExtensionID
+	Provider  extension.ID
 	Available bool
 	Functions []Function
 	Events    []Event

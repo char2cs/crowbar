@@ -3,9 +3,10 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -21,7 +22,7 @@ func TestToolContext(t *testing.T) {
 			built, err := newContract().Tool(sampleCall(), tt.provider)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, domain.OriginKindAgent, tt.provider), built.Origin)
+			require.Equal(t, mustOrigin(t, origin.KindAgent, tt.provider), built.Origin)
 			require.Equal(t, epoch().Add(model.CallWallClock), built.Deadline)
 		})
 	}

@@ -1,5 +1,7 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+)
 
-type Caller = domain.AgentCaller
+type Caller = agent.Caller

@@ -7,9 +7,10 @@ import (
 	"log/slog"
 	"unicode/utf8"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -39,7 +40,7 @@ func NewBlobs(
 
 func (b *Blobs) GetBlob(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	key string,
 ) (
 	data []byte,
@@ -66,7 +67,7 @@ func (b *Blobs) GetBlob(
 
 func (b *Blobs) ListBlobs(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	prefix string,
 ) (
 	keys []string,
@@ -85,7 +86,7 @@ func (b *Blobs) ListBlobs(
 
 func (b *Blobs) PutBlob(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	key string,
 	data []byte,
 ) error {
@@ -102,7 +103,7 @@ func (b *Blobs) PutBlob(
 
 func (b *Blobs) DeleteBlob(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	key string,
 ) error {
 	prior, err := b.remove(ctx, string(owner), key)
@@ -173,7 +174,7 @@ func priorRef(
 
 func (b *Blobs) Purge(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) error {
 	refs, err := b.removeOwned(ctx, string(owner))
 	if err != nil {

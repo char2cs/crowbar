@@ -5,12 +5,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type DetachDeleteEmpty struct {
 	Space   string
 	Owner   folder.Owner
-	Working folder.Working
+	Working threadview.Working
 }
 
 func (c DetachDeleteEmpty) AggregateID() string {
@@ -48,14 +50,14 @@ func (c DetachDeleteEmpty) next(
 	next store.Aggregate,
 	err error,
 ) {
-	aggregate, tree, err := load(current, c.Space)
+	aggregate, layout, err := load(current, c.Space)
 	if err != nil {
 		return store.Aggregate{}, err
 	}
 	if c.Owner.IsUser() {
 		return store.Aggregate{}, fmt.Errorf("folder: delete empty of %s: %w", c.Owner, ErrUserOwner)
 	}
-	swept, err := c.sweep(tree)
+	swept, err := c.sweep(layout)
 	if err != nil {
 		return store.Aggregate{}, fmt.Errorf("folder: delete empty of %s: %w", c.Owner, err)
 	}
@@ -63,31 +65,31 @@ func (c DetachDeleteEmpty) next(
 }
 
 func (c DetachDeleteEmpty) sweep(
-	tree folder.Tree,
+	layout tree.Tree,
 ) (
-	swept folder.Tree,
+	swept tree.Tree,
 	err error,
 ) {
-	swept = tree
+	swept = layout
 	for {
 		leaf, found := c.emptyLeaf(swept)
 		if !found {
 			return swept, nil
 		}
 		if swept, err = swept.RemoveFolder(leaf, c.Working); err != nil {
-			return folder.Tree{}, err
+			return tree.Tree{}, err
 		}
 	}
 }
 
 func (c DetachDeleteEmpty) emptyLeaf(
-	tree folder.Tree,
+	layout tree.Tree,
 ) (
 	id string,
 	found bool,
 ) {
-	for _, stored := range tree.Folders() {
-		empty := len(tree.Children(stored.ID)) == 0
+	for _, stored := range layout.Folders() {
+		empty := len(layout.Children(stored.ID)) == 0
 		detachedOfOwner := stored.Owner() == c.Owner && stored.Detached
 		if detachedOfOwner && empty {
 			return stored.ID, true

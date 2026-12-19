@@ -1,5 +1,5 @@
 package newthread
 
-import domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+import "github.com/char2cs/crowbar/api/internal/domain/operation/call"
 
-type RetryCall = domainoperation.RetryCall
+type RetryCall = call.RetryCall

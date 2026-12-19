@@ -8,9 +8,10 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
@@ -38,7 +39,7 @@ type Registry struct {
 	tools    *tool.Catalogue
 	writer   sync.Mutex
 	mu       sync.RWMutex
-	declared map[domain.ExtensionID]declaration
+	declared map[extension.ID]declaration
 }
 
 func New(
@@ -51,7 +52,7 @@ func New(
 		grants:   grant.New(grants, grants),
 		catalog:  contribution.NewCatalog(),
 		tools:    tool.NewCatalogue(),
-		declared: make(map[domain.ExtensionID]declaration),
+		declared: make(map[extension.ID]declaration),
 	}
 }
 
@@ -102,7 +103,7 @@ func (r *Registry) validate(
 
 func (r *Registry) Enable(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
@@ -136,7 +137,7 @@ func (r *Registry) Enable(
 
 func (r *Registry) Disable(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
@@ -154,7 +155,7 @@ func (r *Registry) Disable(
 
 func (r *Registry) BeginRemoval(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
@@ -163,7 +164,7 @@ func (r *Registry) BeginRemoval(
 
 func (r *Registry) Remove(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
@@ -180,7 +181,7 @@ func (r *Registry) Remove(
 
 func (r *Registry) Find(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	*Record,
 	error,
@@ -193,14 +194,14 @@ func (r *Registry) Contributions() Snapshot {
 }
 
 func (r *Registry) Settings(
-	id domain.ExtensionID,
+	id extension.ID,
 ) []Setting {
 	held, _ := r.lookup(id)
 	return slices.Clone(held.offer.Entry.Contributions.Settings)
 }
 
 func (r *Registry) Uses(
-	id domain.ExtensionID,
+	id extension.ID,
 ) []string {
 	held, _ := r.lookup(id)
 	return slices.Clone(held.offer.Uses)
@@ -237,7 +238,7 @@ func (r *Registry) Route(
 }
 
 func (r *Registry) lookup(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	held declaration,
 	ok bool,
@@ -249,7 +250,7 @@ func (r *Registry) lookup(
 }
 
 func (r *Registry) amend(
-	id domain.ExtensionID,
+	id extension.ID,
 	change func(declaration) declaration,
 ) {
 	r.mu.Lock()

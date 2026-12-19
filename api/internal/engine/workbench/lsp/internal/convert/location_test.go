@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
 )
 
@@ -30,9 +30,9 @@ func TestLocationsFromLSPConvertsEachLocation(t *testing.T) {
 	locs := convert.LocationsFromLSP(raw)
 	require.Len(t, locs, 2)
 	assert.Equal(t, "/project/a.go", locs[0].FilePath)
-	assert.Equal(t, lsp.Position{Line: 1, Character: 0}, locs[0].Range.Start)
+	assert.Equal(t, span.Position{Line: 1, Character: 0}, locs[0].Range.Start)
 	assert.Equal(t, "/project/b.go", locs[1].FilePath)
-	assert.Equal(t, lsp.Position{Line: 10, Character: 2}, locs[1].Range.Start)
+	assert.Equal(t, span.Position{Line: 10, Character: 2}, locs[1].Range.Start)
 }
 
 func TestLocationsFromLSPReturnsNilWithoutLocations(t *testing.T) {

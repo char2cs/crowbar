@@ -3,7 +3,7 @@ package contract
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -13,7 +13,7 @@ type CallState struct {
 
 	mu      sync.Mutex
 	opened  string
-	threads map[domain.ThreadID]struct{}
+	threads map[thread.ID]struct{}
 	folders map[model.FolderKey]struct{}
 	ordinal int
 }
@@ -24,7 +24,7 @@ func (c *Contract) callState(
 	return &CallState{
 		writes:  c.KeyedWrites(built.IdempotencyKey),
 		opened:  built.Operation,
-		threads: map[domain.ThreadID]struct{}{},
+		threads: map[thread.ID]struct{}{},
 		folders: map[model.FolderKey]struct{}{},
 	}
 }
@@ -38,7 +38,7 @@ func (c *Contract) prepareState(
 }
 
 func (s *CallState) recordThread(
-	id domain.ThreadID,
+	id thread.ID,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -46,7 +46,7 @@ func (s *CallState) recordThread(
 }
 
 func (s *CallState) createdThread(
-	id domain.ThreadID,
+	id thread.ID,
 ) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

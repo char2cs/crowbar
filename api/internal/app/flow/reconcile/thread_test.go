@@ -4,10 +4,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -31,7 +32,7 @@ func TestThreadDeletedCancelsItsOpenOperations(t *testing.T) {
 
 	assert.Equal(t, []string{"create", "owner"}, r.operations.cancelled)
 	assert.Equal(t, []string{spaceID + "/thread/t1"}, r.decorations.deleted)
-	assert.Equal(t, []domain.ThreadID{"t1"}, r.folders.dropped)
+	assert.Equal(t, []thread.ID{"t1"}, r.folders.dropped)
 }
 
 func TestThreadDeletedToleratesAnOperationSettledMeanwhile(t *testing.T) {

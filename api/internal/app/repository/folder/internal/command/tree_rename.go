@@ -4,7 +4,7 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func RenameFolder(
@@ -16,12 +16,12 @@ func RenameFolder(
 		space: space,
 		name:  "renamed",
 		apply: func(
-			tree folder.Tree,
+			layout tree.Tree,
 		) (
-			folder.Tree,
+			tree.Tree,
 			error,
 		) {
-			return tree.Rename(id, label)
+			return layout.Rename(id, label)
 		},
 	}
 }

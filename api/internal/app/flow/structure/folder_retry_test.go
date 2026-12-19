@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -34,7 +37,7 @@ func TestFolderRetry_Run(t *testing.T) {
 			extensions := newExtensions()
 			extensions.retryAction = tt.action
 			extensions.actionErr = tt.actionErr
-			task := domainfolder.Task{Folder: failedFolder(), Origin: domain.UserOrigin()}
+			task := owned.Task{Folder: failedFolder(), Origin: origin.User()}
 
 			err := structure.NewFolderRetry(extensions).Run(context.Background(), task)
 
@@ -47,11 +50,11 @@ func TestFolderRetry_Run(t *testing.T) {
 func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	extensions := newExtensions()
 	extensions.retryAction = retryAction
-	task := domainfolder.Task{
+	task := owned.Task{
 		Operation: domainoperation.Operation{ID: "op"},
 		Folder:    failedFolder(),
-		Origin:    domain.UserOrigin(),
-		Key:       domain.AttemptKey("op", 2),
+		Origin:    origin.User(),
+		Key:       idempotency.AttemptKey("op", 2),
 		State:     json.RawMessage(`{"step":"rebase"}`),
 	}
 
@@ -61,11 +64,11 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	call := extensions.calls[0]
 	assert.Equal(t, gitOwner, call.owner)
 	assert.Equal(t, retryAction, call.action)
-	assert.Equal(t, domain.UserOrigin(), call.origin)
+	assert.Equal(t, origin.User(), call.origin)
 	assert.Equal(t, spaceID, call.call.SpaceID)
 	assert.Equal(t, "wt", call.call.FolderID)
 	assert.Equal(t, extension.FolderKey("wt:wt"), call.call.RetryOf)
-	assert.Equal(t, domain.AttemptKey("op", 2), call.call.IdempotencyKey)
+	assert.Equal(t, idempotency.AttemptKey("op", 2), call.call.IdempotencyKey)
 	assert.JSONEq(t, `{"step":"rebase"}`, string(call.call.RetryState))
 	assert.Equal(t, "op", call.call.Operation)
 }

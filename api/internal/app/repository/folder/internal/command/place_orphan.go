@@ -4,15 +4,15 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func RowsWithoutThread(
-	tree folder.Tree,
-	known []domain.ThreadID,
-) []domain.ThreadID {
-	return slices.DeleteFunc(slices.Sorted(maps.Keys(tree.Placements())), func(row domain.ThreadID) bool {
+	layout tree.Tree,
+	known []thread.ID,
+) []thread.ID {
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(layout.Placements())), func(row thread.ID) bool {
 		return slices.Contains(known, row)
 	})
 }

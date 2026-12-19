@@ -3,12 +3,12 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func (e *Extension) Tools(
-	id domain.ExtensionID,
+	id extension.ID,
 ) []registry.ToolDefinition {
 	return e.registry.Tools(id)
 }
@@ -29,7 +29,7 @@ func (e *Extension) Decorations(
 
 func (e *Extension) Constraints(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	folder string,
 ) (
 	rules []ConstraintRule,

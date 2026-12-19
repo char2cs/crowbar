@@ -6,13 +6,15 @@ import (
 	"fmt"
 	"net/http"
 
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
+
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/core/config"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/paths"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -149,15 +151,15 @@ func agentStores(
 	err error,
 ) {
 	db := in.adapters.Store(adapter.Agents)
-	if ports.ProviderPreferences, err = openRows[domain.AgentProviderPreference](db); err != nil {
+	if ports.ProviderPreferences, err = openRows[domainagent.ProviderPreference](db); err != nil {
 		return err
 	}
-	if ports.ManifestFetch, err = openRows[domain.AgentModelManifestFetch](db); err != nil {
+	if ports.ManifestFetch, err = openRows[domainagent.ModelManifestFetch](db); err != nil {
 		return err
 	}
-	if ports.PermissionDefaults, err = openRows[domain.AgentPermissionDefault](db); err != nil {
+	if ports.PermissionDefaults, err = openRows[permission.Default](db); err != nil {
 		return err
 	}
-	ports.ChatTelemetry, err = openRows[domain.AgentChatTelemetry](db)
+	ports.ChatTelemetry, err = openRows[domainagent.ChatTelemetry](db)
 	return err
 }

@@ -7,10 +7,15 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -67,13 +72,13 @@ func (s *StoredRemovals) Resume(
 
 func storedConsent(
 	op domainoperation.Operation,
-) domainoperation.DeleteConsent {
+) consent.DeleteConsent {
 	return op.Consent
 }
 
 func resumeConsent(
 	op domainoperation.Operation,
-) domainoperation.DeleteConsent {
+) consent.DeleteConsent {
 	return op.ResumeConsent
 }
 
@@ -86,7 +91,7 @@ func isRemoval(
 func (s *StoredRemovals) sweep(
 	ctx context.Context,
 	waiting domainoperation.State,
-	consent func(op domainoperation.Operation) domainoperation.DeleteConsent,
+	consent func(op domainoperation.Operation) consent.DeleteConsent,
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -106,7 +111,7 @@ func (s *StoredRemovals) sweep(
 func (s *StoredRemovals) settle(
 	ctx context.Context,
 	op domainoperation.Operation,
-	consent func(op domainoperation.Operation) domainoperation.DeleteConsent,
+	consent func(op domainoperation.Operation) consent.DeleteConsent,
 	unfinished []domainoperation.Operation,
 ) error {
 	snapshot, err := s.folders.Tree(ctx, op.Space)
@@ -121,7 +126,7 @@ func (s *StoredRemovals) settle(
 	if err != nil {
 		return fmt.Errorf("reconcile: stored %s: begin attempt: %w", op.ID, err)
 	}
-	run := domainfolder.Task{Operation: op, Key: key, Consent: consent(op), State: carriedState(snapshot.Tree, op, unfinished)}
+	run := owned.Task{Operation: op, Key: key, Consent: consent(op), State: carriedState(snapshot.Tree, op, unfinished)}
 	return s.conclude(ctx, op.ID, s.runner.Run(ctx, run))
 }
 
@@ -140,7 +145,7 @@ func (s *StoredRemovals) conclude(
 }
 
 func carriedState(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	op domainoperation.Operation,
 	unfinished []domainoperation.Operation,
 ) json.RawMessage {
@@ -169,7 +174,7 @@ func (s *StoredRemovals) refuse(
 func (s *StoredRemovals) release(
 	ctx context.Context,
 	op domainoperation.Operation,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 ) (
 	blocked bool,
 	err error,
@@ -208,7 +213,7 @@ func (s *StoredRemovals) cancelSetup(
 }
 
 func busyUnderOthers(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	op domainoperation.Operation,
 ) (
 	busy []domainfolder.Folder,
@@ -225,7 +230,7 @@ func busyUnderOthers(
 }
 
 func within(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	held domainfolder.Folder,
 	root string,
 ) bool {
@@ -247,7 +252,7 @@ func within(
 
 func (s *StoredRemovals) Hold(
 	ctx context.Context,
-	req domainoperation.HoldRequest,
+	req call.HoldRequest,
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -256,7 +261,7 @@ func (s *StoredRemovals) Hold(
 		Kind:    domainoperation.Kind(req.Action),
 		Label:   req.Action,
 		Subject: operation.Subject{Space: req.Space, Folder: req.Folder},
-		Origin:  domain.UserOrigin(),
+		Origin:  origin.User(),
 	})
 	if err != nil {
 		return fmt.Errorf("reconcile: hold %s: start: %w", req.Action, err)
@@ -280,7 +285,7 @@ func (s *StoredRemovals) Hold(
 func (s *StoredRemovals) attempt(
 	ctx context.Context,
 	op domainoperation.Operation,
-	consent domainoperation.DeleteConsent,
+	consent consent.DeleteConsent,
 ) error {
 	snapshot, err := s.folders.Tree(ctx, op.Space)
 	if err != nil {
@@ -293,7 +298,7 @@ func (s *StoredRemovals) attempt(
 	if blocked {
 		return problem.New(problem.Conflict, busyMessage)
 	}
-	runErr := s.runner.Run(ctx, domainfolder.Task{Operation: op, Key: op.AttemptKey(), Consent: consent})
+	runErr := s.runner.Run(ctx, owned.Task{Operation: op, Key: op.AttemptKey(), Consent: consent})
 	return errors.Join(runErr, s.conclude(ctx, op.ID, runErr))
 }
 
@@ -306,7 +311,7 @@ func (s *StoredRemovals) abandon(
 }
 
 func savedInside(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	root domainoperation.Operation,
 	candidate domainoperation.Operation,
 ) bool {

@@ -6,8 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
@@ -194,7 +195,7 @@ func (b *Broker) SecretDelete(
 
 func (b *Broker) Purge(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := ctx.Err(); err != nil {
 		return err

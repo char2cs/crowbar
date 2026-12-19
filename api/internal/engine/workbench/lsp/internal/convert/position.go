@@ -1,12 +1,14 @@
 package convert
 
-import "github.com/char2cs/crowbar/api/internal/domain/lsp"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
+)
 
 func PositionFromLSP(
 	line int,
 	character int,
-) lsp.Position {
-	return lsp.Position{
+) span.Position {
+	return span.Position{
 		Line:      line,
 		Character: character,
 	}
@@ -14,8 +16,8 @@ func PositionFromLSP(
 
 func rangeFromLSP(
 	raw LSPRange,
-) lsp.Range {
-	return lsp.Range{
+) span.Range {
+	return span.Range{
 		Start: PositionFromLSP(raw.Start.Line, raw.Start.Character),
 		End:   PositionFromLSP(raw.End.Line, raw.End.Character),
 	}

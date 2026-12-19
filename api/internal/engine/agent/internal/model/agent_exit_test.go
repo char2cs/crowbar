@@ -3,9 +3,10 @@ package model_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -15,18 +16,18 @@ func TestAgentExitConstants(t *testing.T) {
 		got  string
 		want string
 	}{
-		{"stopped", model.AgentExitStopped, domain.AgentExitStopped},
-		{"exited", model.AgentExitExited, domain.AgentExitExited},
-		{"connection lost", model.AgentExitConnectionLost, domain.AgentExitConnectionLost},
-		{"transport overflow", model.AgentExitTransportOverflow, domain.AgentExitTransportOverflow},
-		{"daemon restart", model.AgentExitDaemonRestart, domain.AgentExitDaemonRestart},
-		{"resume failed", model.AgentExitResumeFailed, domain.AgentExitResumeFailed},
-		{"spawn failed", model.AgentExitSpawnFailed, domain.AgentExitSpawnFailed},
-		{"displaced", model.AgentExitDisplaced, domain.AgentExitDisplaced},
-		{"retracted", model.AgentExitRetracted, domain.AgentExitRetracted},
-		{"moved", model.AgentExitMoved, domain.AgentExitMoved},
-		{"rebound", model.AgentExitRebound, domain.AgentExitRebound},
-		{"unviewed", model.AgentExitUnviewed, domain.AgentExitUnviewed},
+		{"stopped", model.AgentExitStopped, agent.ExitStopped},
+		{"exited", model.AgentExitExited, agent.ExitExited},
+		{"connection lost", model.AgentExitConnectionLost, agent.ExitConnectionLost},
+		{"transport overflow", model.AgentExitTransportOverflow, agent.ExitTransportOverflow},
+		{"daemon restart", model.AgentExitDaemonRestart, agent.ExitDaemonRestart},
+		{"resume failed", model.AgentExitResumeFailed, agent.ExitResumeFailed},
+		{"spawn failed", model.AgentExitSpawnFailed, agent.ExitSpawnFailed},
+		{"displaced", model.AgentExitDisplaced, agent.ExitDisplaced},
+		{"retracted", model.AgentExitRetracted, agent.ExitRetracted},
+		{"moved", model.AgentExitMoved, agent.ExitMoved},
+		{"rebound", model.AgentExitRebound, agent.ExitRebound},
+		{"unviewed", model.AgentExitUnviewed, agent.ExitUnviewed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

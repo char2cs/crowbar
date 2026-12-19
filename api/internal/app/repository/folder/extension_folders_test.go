@@ -4,12 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
@@ -44,13 +46,13 @@ func keysOf(
 func TestExtensionFolders_List(t *testing.T) {
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner extension.ID
 		space string
 		want  []string
 	}{
-		{"the owner's folders", extension, space, []string{repoKey}},
+		{"the owner's folders", extensionName, space, []string{repoKey}},
 		{"another extension", "flow", space, nil},
-		{"another space", extension, other, nil},
+		{"another space", extensionName, other, nil},
 	}
 	folders := folder.NewExtensionFolders(seeded(t))
 	for _, tc := range tests {
@@ -66,16 +68,16 @@ func TestExtensionFolders_List(t *testing.T) {
 func TestExtensionFolders_Upsert(t *testing.T) {
 	tests := []struct {
 		name       string
-		spec       domainfolder.Spec
+		spec       owned.Spec
 		wantParent string
 	}{
 		{
 			name: "a new root folder",
-			spec: domainfolder.Spec{SpaceID: space, Key: "wt", Path: worktreePath, State: domainfolder.Ready()},
+			spec: owned.Spec{SpaceID: space, Key: "wt", Path: worktreePath, State: domainfolder.Ready()},
 		},
 		{
 			name:       "a new folder under an owned one",
-			spec:       domainfolder.Spec{SpaceID: space, Key: "wt", Parent: repoKey, Path: worktreePath, State: domainfolder.Ready()},
+			spec:       owned.Spec{SpaceID: space, Key: "wt", Parent: repoKey, Path: worktreePath, State: domainfolder.Ready()},
 			wantParent: "repo",
 		},
 	}
@@ -83,7 +85,7 @@ func TestExtensionFolders_Upsert(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			folders := folder.NewExtensionFolders(seeded(t))
 
-			written, err := folders.Upsert(context.Background(), extension, tc.spec, 0)
+			written, err := folders.Upsert(context.Background(), extensionName, tc.spec, 0)
 
 			require.NoError(t, err)
 			assert.Equal(t, string(tc.spec.Key), written.OwnerKey)
@@ -95,9 +97,9 @@ func TestExtensionFolders_Upsert(t *testing.T) {
 
 func TestExtensionFolders_UpsertKeepsTheIdentityOfAnExistingFolder(t *testing.T) {
 	folders := folder.NewExtensionFolders(seeded(t))
-	spec := domainfolder.Spec{SpaceID: space, Key: repoKey, Path: repoPath, State: domainfolder.Ready()}
+	spec := owned.Spec{SpaceID: space, Key: repoKey, Path: repoPath, State: domainfolder.Ready()}
 
-	written, err := folders.Upsert(context.Background(), extension, spec, 0)
+	written, err := folders.Upsert(context.Background(), extensionName, spec, 0)
 
 	require.NoError(t, err)
 	assert.Equal(t, "repo", written.ID)
@@ -105,9 +107,9 @@ func TestExtensionFolders_UpsertKeepsTheIdentityOfAnExistingFolder(t *testing.T)
 
 func TestExtensionFolders_UpsertRefusesAParentTheOwnerDoesNotHold(t *testing.T) {
 	folders := folder.NewExtensionFolders(seeded(t))
-	spec := domainfolder.Spec{SpaceID: space, Key: "wt", Parent: "ghost", Path: worktreePath}
+	spec := owned.Spec{SpaceID: space, Key: "wt", Parent: "ghost", Path: worktreePath}
 
-	_, err := folders.Upsert(context.Background(), extension, spec, 0)
+	_, err := folders.Upsert(context.Background(), extensionName, spec, 0)
 
 	require.ErrorIs(t, err, folder.ErrUnknownParent)
 }
@@ -124,9 +126,9 @@ func TestExtensionFolders_UpsertChecksTheExpectedRevision(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			folders := folder.NewExtensionFolders(seeded(t))
-			spec := domainfolder.Spec{SpaceID: space, Key: repoKey, Path: repoPath, State: domainfolder.Failed("boom")}
+			spec := owned.Spec{SpaceID: space, Key: repoKey, Path: repoPath, State: domainfolder.Failed("boom")}
 
-			_, err := folders.Upsert(context.Background(), extension, spec, tc.rev)
+			_, err := folders.Upsert(context.Background(), extensionName, spec, tc.rev)
 
 			tc.wantErr(t, err)
 		})
@@ -148,14 +150,14 @@ func TestExtensionFolders_Remove(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			folders := folder.NewExtensionFolders(seeded(t))
-			spec := domainfolder.Spec{SpaceID: space, Key: "wt", Path: tc.path(t), State: domainfolder.Ready()}
-			_, err := folders.Upsert(ctx, extension, spec, 0)
+			spec := owned.Spec{SpaceID: space, Key: "wt", Path: tc.path(t), State: domainfolder.Ready()}
+			_, err := folders.Upsert(ctx, extensionName, spec, 0)
 			require.NoError(t, err)
 
-			err = folders.Remove(ctx, extension, space, tc.key)
+			err = folders.Remove(ctx, extensionName, space, tc.key)
 
 			require.NoError(t, err)
-			listed, err := folders.List(ctx, extension, space)
+			listed, err := folders.List(ctx, extensionName, space)
 			require.NoError(t, err)
 			assert.ElementsMatch(t, tc.wantK, keysOf(listed))
 		})

@@ -4,9 +4,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
 
@@ -47,8 +48,8 @@ func TestInflightMarkerRoundTrip(t *testing.T) {
 		},
 		{
 			name:   "running ids are sorted",
-			marker: containment.InflightMarker{IDs: []domain.ExtensionID{other, git}},
-			expect: containment.InflightMarker{IDs: []domain.ExtensionID{git, other}},
+			marker: containment.InflightMarker{IDs: []extension.ID{other, git}},
+			expect: containment.InflightMarker{IDs: []extension.ID{git, other}},
 		},
 	}
 	for _, tt := range tests {

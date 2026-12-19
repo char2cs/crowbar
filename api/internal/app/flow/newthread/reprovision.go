@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Reprovision struct {
@@ -24,7 +24,7 @@ func NewReprovision(
 
 func (r *Reprovision) Retry(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) error {
 	id := thread.String()
 	op, err := r.reader.Get(ctx, id)

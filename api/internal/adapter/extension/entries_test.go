@@ -5,11 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
@@ -44,7 +45,7 @@ func TestEntries_SetIncrementsTheRevisionAndGetReturnsIt(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner domainextension.ID
 		key   string
 		want  engine.Entry
 		found bool

@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestIconRow_ListsEachImageOnceAndForgetsReplacedIcons(t *testing.T) {
 	f := open(t)
 	ctx := context.Background()
-	tree := folder.Empty(testSpace)
+	tree := tree.Empty(testSpace)
 	for name, icon := range map[string]string{"a": "image:sha-b", "b": "image:sha-b", "c": "image:sha-a", "d": "folder"} {
 		created := userFolder(t, name)
 		created.Style.Icon = icon

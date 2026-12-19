@@ -4,16 +4,16 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type ToolSwitch struct {
-	prefs port.Store[domain.AgentProviderPreference, string]
+	prefs port.Store[agent.ProviderPreference, string]
 }
 
 func NewToolSwitch(
-	prefs port.Store[domain.AgentProviderPreference, string],
+	prefs port.Store[agent.ProviderPreference, string],
 ) *ToolSwitch {
 	return &ToolSwitch{prefs: prefs}
 }

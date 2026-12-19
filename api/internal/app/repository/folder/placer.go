@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type placer struct {
@@ -15,7 +16,7 @@ type placer struct {
 
 func (p placer) of(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) (
 	found placed,
 	err error,

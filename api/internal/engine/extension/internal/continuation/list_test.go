@@ -4,16 +4,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 )
 
 func TestListReturnsOpenWaitsOfTheOwnerOnTheTopic(t *testing.T) {
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner extension.ID
 		topic string
 		want  []string
 	}{

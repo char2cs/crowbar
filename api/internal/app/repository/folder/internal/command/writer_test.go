@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/asynx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,8 +20,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 const (
@@ -30,7 +33,7 @@ const (
 type idleThreads struct{}
 
 func (idleThreads) IsWorking(
-	_ domain.ThreadID,
+	_ thread.ID,
 ) bool {
 	return false
 }
@@ -100,7 +103,7 @@ func closeOne(
 func (w writing) tree(
 	t *testing.T,
 	space string,
-) folder.Tree {
+) tree.Tree {
 	t.Helper()
 	held, err := w.rows.Get(context.Background(), space)
 	require.NoError(t, err)
@@ -112,17 +115,17 @@ func (w writing) upsertOwned(
 	space string,
 	id string,
 	key string,
-) folder.Tree {
+) tree.Tree {
 	t.Helper()
-	tree, err := w.writer.Upsert(context.Background(), command.OwnerUpsert{
+	layout, err := w.writer.Upsert(context.Background(), command.OwnerUpsert{
 		Space: space,
 		Owner: extensionOwner(t, gitOwner),
 		Key:   key,
 		ID:    id,
-		Spec:  command.OwnerSpec{Style: folder.Style{Label: id}, State: folder.Ready()},
+		Spec:  command.OwnerSpec{Style: style.Style{Label: id}, State: folder.Ready()},
 	})
 	require.NoError(t, err)
-	return tree
+	return layout
 }
 
 func launch(
@@ -173,7 +176,7 @@ func (w writing) everyCommand(
 			return err
 		},
 		func(i int) error {
-			thread := domain.ThreadID(fmt.Sprintf("t-%d", i))
+			thread := thread.ID(fmt.Sprintf("t-%d", i))
 			return w.writer.Place(ctx, testSpace, thread, folder.Placement{Folder: "home", Order: endOfLevel}, workingSet{})
 		},
 		func(i int) error {
@@ -201,10 +204,10 @@ func TestWriter_SerializesEveryCommandOfOneSpace(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	tree := w.tree(t, testSpace)
-	assert.Len(t, tree.Placements(), crowd)
-	assert.Len(t, tree.Folders(), 2+2*crowd)
-	gapFree(t, tree)
+	layout := w.tree(t, testSpace)
+	assert.Len(t, layout.Placements(), crowd)
+	assert.Len(t, layout.Folders(), 2+2*crowd)
+	gapFree(t, layout)
 	held, err := w.rows.Get(ctx, testSpace)
 	require.NoError(t, err)
 	assert.Len(t, held.Allocations, 2*crowd)
@@ -230,8 +233,8 @@ func TestWriter_SpacesDoNotShareState(t *testing.T) {
 	}
 
 	for _, space := range spaces {
-		tree := w.tree(t, space)
-		assert.Len(t, tree.Folders(), crowd)
-		gapFree(t, tree)
+		layout := w.tree(t, space)
+		assert.Len(t, layout.Folders(), crowd)
+		gapFree(t, layout)
 	}
 }

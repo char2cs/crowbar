@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 type Outline interface {
@@ -18,7 +18,7 @@ type Outline interface {
 		ctx context.Context,
 		threadID string,
 		filePath string,
-		rng domlsp.Range,
+		rng span.Range,
 	) (json.RawMessage, error)
 	DocumentSymbol(
 		ctx context.Context,

@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (a *Approvals) List(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	grants []Grant,
 	err error,

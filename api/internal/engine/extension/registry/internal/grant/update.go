@@ -3,12 +3,12 @@ package grant
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (a *Approvals) Update(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	next Ask,
 ) (
 	verdict Verdict,
@@ -29,7 +29,7 @@ func (a *Approvals) Update(
 
 func (a *Approvals) Accept(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	next Ask,
 	decision Decision,
 ) error {

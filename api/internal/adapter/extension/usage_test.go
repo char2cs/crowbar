@@ -4,15 +4,16 @@ import (
 	"context"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type storageUsage interface {
-	Used(ctx context.Context, owner domain.ExtensionID) (bytes uint64, err error)
+	Used(ctx context.Context, owner domainextension.ID) (bytes uint64, err error)
 }
 
 var _ storageUsage = (*extension.Usage)(nil)
@@ -31,7 +32,7 @@ func TestUsage_CountsEntryValuesAndBlobsPerOwner(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner domainextension.ID
 		want  uint64
 	}{
 		{"entries and blobs", git, 12},

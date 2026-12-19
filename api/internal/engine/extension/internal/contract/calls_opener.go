@@ -3,18 +3,18 @@ package contract
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type CallsOpener interface {
 	Pending(
-		owner domain.ExtensionID,
+		owner extension.ID,
 		timeout time.Duration,
 		onTimeout []byte,
 		topic string,
 	) string
 	List(
-		owner domain.ExtensionID,
+		owner extension.ID,
 		topic string,
 	) []string
 }

@@ -3,7 +3,7 @@ package contribution
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const (
@@ -13,7 +13,7 @@ const (
 )
 
 func (r *Reader) emits(
-	id domain.ExtensionID,
+	id extension.ID,
 	names []string,
 ) (
 	emits []Event,

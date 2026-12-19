@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -64,8 +65,8 @@ func TestHubSession_AResyncFactClosesTheSpaceScopeForTheClient(t *testing.T) {
 	client.sub(t, "space:s1")
 	client.synced(t, "space:s1")
 
-	assert.Equal(t, event.FrameClosed, frame.T)
-	assert.Equal(t, event.ReasonResync, frame.Reason)
+	assert.Equal(t, wire.FrameClosed, frame.T)
+	assert.Equal(t, wire.ReasonResync, frame.Reason)
 	assert.Equal(t, "space:s1", frame.Scope)
 	assert.Equal(t, []event.Name{event.SpaceOpened}, rig.emitter.names())
 }
@@ -79,12 +80,12 @@ func TestHubSession_AFactTheSourceCannotTurnIntoDeltasEndsTheConnection(t *testi
 
 	require.NoError(t, rig.bus.fire(t.Context(), event.Fact{Name: event.FolderChanged, Space: "s1"}))
 
-	assert.Equal(t, event.CloseResync, <-client.socket.code)
+	assert.Equal(t, wire.CloseResync, <-client.socket.code)
 	<-client.done
 }
 
 func TestHubSession_AFactOfAScopeWithoutDeltasOrAJoinIsIgnored(t *testing.T) {
-	rig := newHubRig(t, &holdingSource{frames: []event.Frame{event.Synced("")}})
+	rig := newHubRig(t, &holdingSource{frames: []wire.Frame{wire.Synced("")}})
 	client := rig.connect(t)
 	client.sub(t, "chat:t1")
 	client.synced(t, "chat:t1")

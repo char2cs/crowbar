@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -12,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/repository/setting"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
@@ -151,7 +152,7 @@ func TestListByPrefix(t *testing.T) {
 	})
 	tests := []struct {
 		name string
-		id   domain.ExtensionID
+		id   extension.ID
 		want []string
 	}{
 		{"extension", "git", []string{"3", "1", "2"}},

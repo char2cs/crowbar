@@ -1,5 +1,7 @@
 package document
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/place"
+)
 
-type Place = folder.DocumentPlace
+type Place = place.Document

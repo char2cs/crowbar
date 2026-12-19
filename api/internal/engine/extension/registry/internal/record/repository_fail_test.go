@@ -3,10 +3,11 @@ package record_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
@@ -35,7 +36,7 @@ func (c failCase) check(t *testing.T) {
 
 	require.NoError(t, repo.Fail(t.Context(), "quill", "bad digest"))
 
-	found, err := repo.Find(t.Context(), domain.ExtensionID("quill"))
+	found, err := repo.Find(t.Context(), extension.ID("quill"))
 	require.NoError(t, err)
 	require.NotNil(t, found)
 	assert.Equal(t, c.want, found.State)

@@ -1,6 +1,8 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+)
 
 type ThreadTerminalWaitView struct {
 	Kind    string                     `json:"kind,omitempty"`
@@ -8,7 +10,7 @@ type ThreadTerminalWaitView struct {
 }
 
 func ThreadTerminalWaitViewOf(
-	source domain.AgentTerminalWait,
+	source terminal.Wait,
 ) (
 	view *ThreadTerminalWaitView,
 ) {

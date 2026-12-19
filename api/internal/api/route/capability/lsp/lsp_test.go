@@ -14,6 +14,8 @@ import (
 
 	lsproute "github.com/char2cs/crowbar/api/internal/api/route/capability/lsp"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 const (
@@ -28,8 +30,8 @@ type fakeAccess struct {
 	threadID string
 	filePath string
 	raw      json.RawMessage
-	locs     []domlsp.Location
-	edit     domlsp.WorkspaceEdit
+	locs     []span.Location
+	edit     edit.WorkspaceEdit
 	result   domlsp.CommandResult
 	status   domlsp.ServerStatus
 	diags    []domlsp.Diagnostic
@@ -48,7 +50,7 @@ func (f *fakeAccess) Completion(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Position,
+	_ span.Position,
 ) (
 	json.RawMessage,
 	error,
@@ -61,7 +63,7 @@ func (f *fakeAccess) Hover(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Position,
+	_ span.Position,
 ) (
 	json.RawMessage,
 	error,
@@ -74,7 +76,7 @@ func (f *fakeAccess) SignatureHelp(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Position,
+	_ span.Position,
 ) (
 	json.RawMessage,
 	error,
@@ -87,9 +89,9 @@ func (f *fakeAccess) Definition(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Position,
+	_ span.Position,
 ) (
-	[]domlsp.Location,
+	[]span.Location,
 	error,
 ) {
 	f.note(threadID, filePath)
@@ -100,9 +102,9 @@ func (f *fakeAccess) References(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Position,
+	_ span.Position,
 ) (
-	[]domlsp.Location,
+	[]span.Location,
 	error,
 ) {
 	f.note(threadID, filePath)
@@ -113,10 +115,10 @@ func (f *fakeAccess) Rename(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Position,
+	_ span.Position,
 	_ string,
 ) (
-	domlsp.WorkspaceEdit,
+	edit.WorkspaceEdit,
 	error,
 ) {
 	f.note(threadID, filePath)
@@ -127,7 +129,7 @@ func (f *fakeAccess) CodeAction(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Range,
+	_ span.Range,
 	_ json.RawMessage,
 ) (
 	json.RawMessage,
@@ -179,7 +181,7 @@ func (f *fakeAccess) SemanticTokensRange(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Range,
+	_ span.Range,
 ) (
 	json.RawMessage,
 	error,

@@ -4,23 +4,26 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestAggregate_SurvivesASnapshotRoundTrip(t *testing.T) {
-	owned, err := folder.New("wt", testSpace, folder.ExtensionOwner(domain.ExtensionID("git")), "key:wt")
+	owned, err := folder.New("wt", testSpace, folder.ExtensionOwner(extension.ID("git")), "key:wt")
 	require.NoError(t, err)
 	owned.Path = "/work/wt"
 	owned.State = folder.Busy("op-1")
 	owned.Style.Icon = "image:abc"
-	tree, err := folder.Empty(testSpace).InsertFolder(owned, 0)
+	tree, err := tree.Empty(testSpace).InsertFolder(owned, 0)
 	require.NoError(t, err)
-	tree, err = tree.InsertThread(domain.ThreadID("t1"), folder.Placement{Folder: "wt"}, 0)
+	tree, err = tree.InsertThread(thread.ID("t1"), folder.Placement{Folder: "wt"}, 0)
 	require.NoError(t, err)
 	original := store.NewAggregate(testSpace).WithTree(tree)
 	original.Ignore = map[string][]string{"wt": {"dist"}}
@@ -46,7 +49,7 @@ func TestAggregate_WithTreeDropsPatternsOfRemovedFolders(t *testing.T) {
 	gone := userFolder(t, "gone")
 	full := aggregateOf(t, kept, gone)
 	full.Ignore = map[string][]string{"kept": {"a"}, "gone": {"b"}}
-	smaller, err := folder.Empty(testSpace).InsertFolder(kept, 0)
+	smaller, err := tree.Empty(testSpace).InsertFolder(kept, 0)
 	require.NoError(t, err)
 
 	got := full.WithTree(smaller)

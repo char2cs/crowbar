@@ -1,5 +1,7 @@
 package port
 
-import "github.com/char2cs/crowbar/api/internal/domain/event"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+)
 
-var ErrBehindRetention = event.ErrBehindRetention
+var ErrBehindRetention = journal.ErrBehindRetention

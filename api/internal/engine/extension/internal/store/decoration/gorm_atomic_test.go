@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
@@ -121,14 +122,14 @@ func newGormRig(
 }
 
 func badge(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	id string,
 ) decoration.Key {
 	return keyOf(owner, spaceOne, decoration.TargetFolder, id, "row.badges")
 }
 
 func fileKey(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	id string,
 ) decoration.Key {
 	return keyOf(owner, spaceOne, decoration.TargetFile, id, "row.badges")

@@ -6,7 +6,8 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -15,22 +16,22 @@ var ErrOwnedFolder = problem.New(problem.Forbidden, "only the owner removes an o
 func DeleteFolder(
 	space string,
 	id string,
-	working folder.Working,
+	working threadview.Working,
 ) asynxModels.Command[store.Aggregate] {
 	return treeEdit{
 		space: space,
 		name:  "deleted",
 		apply: func(
-			tree folder.Tree,
+			layout tree.Tree,
 		) (
-			folder.Tree,
+			tree.Tree,
 			error,
 		) {
-			stored, found := tree.Folder(id)
+			stored, found := layout.Folder(id)
 			if found && !stored.Owner().IsUser() {
-				return folder.Tree{}, fmt.Errorf("folder: delete %s: %w", id, ErrOwnedFolder)
+				return tree.Tree{}, fmt.Errorf("folder: delete %s: %w", id, ErrOwnedFolder)
 			}
-			return tree.RemoveFolder(id, working)
+			return layout.RemoveFolder(id, working)
 		},
 	}
 }

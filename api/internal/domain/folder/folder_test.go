@@ -3,10 +3,11 @@ package folder_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -49,7 +50,8 @@ func TestNew_Invalid(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := folder.New(tc.id, tc.space, tc.owner, tc.key)
-			requireCode(t, problem.InvalidArgument, err)
+			require.Error(t, err)
+			assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
 		})
 	}
 }
@@ -57,10 +59,10 @@ func TestNew_Invalid(t *testing.T) {
 func TestRestore(t *testing.T) {
 	fields := folder.Folder{ID: "f1", Space: "s1", Parent: "p", Order: 3, Rev: 7, Path: "/a"}
 
-	got := folder.Restore(fields, folder.ExtensionOwner("git"), domain.ThreadID("t1"))
+	got := folder.Restore(fields, folder.ExtensionOwner("git"), thread.ID("t1"))
 
 	assert.Equal(t, folder.ExtensionOwner("git"), got.Owner())
-	assert.Equal(t, domain.ThreadID("t1"), got.ForThread())
+	assert.Equal(t, thread.ID("t1"), got.ForThread())
 	assert.Equal(t, "/a", got.Path)
 	assert.Equal(t, uint64(7), got.Rev)
 	assert.Equal(t, 3, got.Order)

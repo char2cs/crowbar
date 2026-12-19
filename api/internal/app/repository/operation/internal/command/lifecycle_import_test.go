@@ -5,10 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -43,10 +44,10 @@ func TestImport(t *testing.T) {
 	open.State = domainoperation.Running
 	lapsed := carriedFailure(otherID)
 	lapsed.State = domainoperation.Lapsed
-	lapsed.Origin = domain.UserOrigin()
+	lapsed.Origin = origin.User()
 	lapsed.Action = &domainoperation.Action{ID: "space.delete", Target: "s1"}
 	unattributed := lapsed
-	unattributed.Origin = domain.Origin{}
+	unattributed.Origin = origin.Origin{}
 	actionless := lapsed
 	actionless.Action = nil
 	tests := []importCase{

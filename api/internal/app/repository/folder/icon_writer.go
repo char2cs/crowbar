@@ -4,6 +4,7 @@ import (
 	"context"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type IconWriter interface {
@@ -14,7 +15,7 @@ type IconWriter interface {
 		id string,
 		image []byte,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

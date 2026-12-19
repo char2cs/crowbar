@@ -3,11 +3,11 @@ package continuation
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type wait struct {
-	owner     domain.ExtensionID
+	owner     extension.ID
 	topic     string
 	onTimeout []byte
 	deadline  time.Time

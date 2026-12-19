@@ -8,27 +8,31 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type retryFake struct {
 	held      []domainoperation.Operation
-	tree      domainfolder.Tree
+	tree      tree.Tree
 	treeErr   error
 	listErr   error
 	beginErr  error
 	runErr    error
 	finishErr error
 	failErr   error
-	runs      []domainfolder.Task
+	runs      []owned.Task
 	finished  []string
 	failed    map[string]error
 }
@@ -56,10 +60,10 @@ func (f *retryFake) BeginAttempt(
 	_ context.Context,
 	id string,
 ) (
-	domain.IdempotencyKey,
+	idempotency.Key,
 	error,
 ) {
-	return domain.AttemptKey(id, 2), f.beginErr
+	return idempotency.AttemptKey(id, 2), f.beginErr
 }
 
 func (f *retryFake) Finish(
@@ -90,7 +94,7 @@ func (f *retryFake) Fail(
 
 func (f *retryFake) Run(
 	_ context.Context,
-	run domainfolder.Task,
+	run owned.Task,
 ) error {
 	f.runs = append(f.runs, run)
 	return f.runErr
@@ -102,7 +106,7 @@ func (f *retryFake) retry() *reconcile.Retry {
 
 func failedTree(
 	t *testing.T,
-) domainfolder.Tree {
+) tree.Tree {
 	t.Helper()
 	return treeOf(withThread(ownedFolder(t, "wt", "/work/wt", domainfolder.Failed("timed out")), "t1"))
 }
@@ -117,7 +121,7 @@ func attemptOf(
 		Kind:       "git.merge",
 		Folder:     "wt",
 		State:      state,
-		Origin:     domain.UserOrigin(),
+		Origin:     origin.User(),
 		RetryState: []byte(`{"branch":"b"}`),
 		UpdatedAt:  time.Unix(0, 0).Add(age),
 	}
@@ -133,12 +137,12 @@ func TestRetryRefusals(t *testing.T) {
 	ready := treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()))
 	tests := []struct {
 		name string
-		tree func(t *testing.T) domainfolder.Tree
+		tree func(t *testing.T) tree.Tree
 		held []domainoperation.Operation
 		want error
 	}{
-		{name: "a ready folder", tree: func(*testing.T) domainfolder.Tree { return ready }, want: reconcile.ErrRetryNotFailed},
-		{name: "a missing folder", tree: func(*testing.T) domainfolder.Tree { return treeOf() }, want: problem.ErrNotFound},
+		{name: "a ready folder", tree: func(*testing.T) tree.Tree { return ready }, want: reconcile.ErrRetryNotFailed},
+		{name: "a missing folder", tree: func(*testing.T) tree.Tree { return treeOf() }, want: problem.ErrNotFound},
 		{name: "a failed removal", tree: failedTree, held: []domainoperation.Operation{removal}, want: reconcile.ErrRetryRemoval},
 		{name: "a cancelled setup", tree: failedTree, held: []domainoperation.Operation{attemptOf("c", domainoperation.Cancelled, 0)}, want: reconcile.ErrRetryCancelled},
 		{name: "an attempt still running", tree: failedTree, held: []domainoperation.Operation{attemptOf("r", domainoperation.Running, 0)}, want: reconcile.ErrRetryRunning},
@@ -168,9 +172,9 @@ func TestRetryRunsTheDeclaredActionWithTheSavedState(t *testing.T) {
 
 	require.Len(t, fake.runs, 1)
 	assert.Equal(t, "wt", fake.runs[0].Folder.ID)
-	assert.Equal(t, domain.AttemptKey("new", 2), fake.runs[0].Key)
+	assert.Equal(t, idempotency.AttemptKey("new", 2), fake.runs[0].Key)
 	assert.JSONEq(t, `{"branch":"b"}`, string(fake.runs[0].State))
-	assert.Equal(t, domain.UserOrigin(), fake.runs[0].Origin)
+	assert.Equal(t, origin.User(), fake.runs[0].Origin)
 	assert.Equal(t, []string{"new"}, fake.finished)
 }
 
@@ -183,7 +187,7 @@ func TestRetryWithoutAFailingOperationRunsWithUserOrigin(t *testing.T) {
 	require.NoError(t, fake.retry().Run(t.Context(), spaceID, "wt"))
 
 	require.Len(t, fake.runs, 1)
-	assert.Equal(t, domain.UserOrigin(), fake.runs[0].Origin)
+	assert.Equal(t, origin.User(), fake.runs[0].Origin)
 	assert.Empty(t, fake.runs[0].Key)
 	assert.Empty(t, fake.runs[0].State)
 	assert.Empty(t, fake.finished)
@@ -241,7 +245,7 @@ type gatedRetry struct {
 
 func (g *gatedRetry) Run(
 	ctx context.Context,
-	run domainfolder.Task,
+	run owned.Task,
 ) error {
 	if g.active.Add(1) > 1 {
 		g.overlap.Store(true)

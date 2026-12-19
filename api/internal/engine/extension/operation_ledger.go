@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
@@ -18,25 +20,25 @@ type operationLedger struct {
 	starter  port.OperationStarter
 	finisher port.OperationFinisher
 	mu       sync.Mutex
-	active   map[string]domain.ExtensionID
+	active   map[string]extension.ID
 }
 
 func newOperationLedger(
 	starter port.OperationStarter,
 	finisher port.OperationFinisher,
 ) *operationLedger {
-	return &operationLedger{starter: starter, finisher: finisher, active: map[string]domain.ExtensionID{}}
+	return &operationLedger{starter: starter, finisher: finisher, active: map[string]extension.ID{}}
 }
 
 func (l *operationLedger) Start(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	kind operation.Kind,
 	label string,
 	folder model.FolderKey,
-	thread domain.ThreadID,
-	origin domain.Origin,
+	thread thread.ID,
+	origin origin.Origin,
 ) (
 	id string,
 	err error,
@@ -71,7 +73,7 @@ func (l *operationLedger) Fail(
 
 func (l *operationLedger) end(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	name string,
 ) error {
 	var failures []error
@@ -84,7 +86,7 @@ func (l *operationLedger) end(
 }
 
 func (l *operationLedger) take(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	ids []string,
 ) {

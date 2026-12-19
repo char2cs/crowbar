@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -82,7 +83,7 @@ func (m *BootMoves) reissueIn(
 
 func (m *BootMoves) reissueFor(
 	ctx context.Context,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	owned domainfolder.Folder,
 ) error {
 	id := owned.ForThread().String()

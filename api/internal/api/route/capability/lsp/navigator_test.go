@@ -4,13 +4,14 @@ import (
 	"net/http"
 	"testing"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 func TestNavigatorRoutes(t *testing.T) {
 	t.Parallel()
-	locs := []domlsp.Location{{FilePath: "b.go"}}
-	edit := domlsp.WorkspaceEdit{Changes: map[string][]domlsp.TextEdit{}}
+	locs := []span.Location{{FilePath: "b.go"}}
+	edit := edit.WorkspaceEdit{Changes: map[string][]edit.TextEdit{}}
 	runRoutes(t, []routeCase{
 		{name: "definition", method: http.MethodPost, path: "/definition", body: positionBody, fake: fakeAccess{locs: locs}, status: http.StatusOK, data: mustJSON(t, locs)},
 		{name: "references without locations", method: http.MethodPost, path: "/references", body: positionBody, status: http.StatusOK, data: "[]"},

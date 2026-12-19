@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type MigrationTransaction struct {
@@ -19,7 +19,7 @@ func NewMigrationTransaction(
 
 func (t *MigrationTransaction) Transact(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	run func(ctx context.Context) error,
 ) error {
 	journal := newStorageJournal(extension)

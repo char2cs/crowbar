@@ -4,13 +4,13 @@ import (
 	"context"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
 func (r *Registry) DeclaresSubmit(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	submit string,
 ) (
 	declared bool,

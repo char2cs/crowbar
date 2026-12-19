@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -57,7 +57,7 @@ func refuseUnreadable(
 	scope coreScope,
 	chatID string,
 ) error {
-	placement, placed := scope.tree.Placement(domain.ThreadID(chatID))
+	placement, placed := scope.tree.Placement(thread.ID(chatID))
 	if !placed {
 		return fmt.Errorf("chat %s: %w", chatID, problem.ErrNotFound)
 	}

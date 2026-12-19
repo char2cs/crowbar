@@ -3,10 +3,11 @@ package transcript_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
@@ -24,6 +25,6 @@ func TestReadsTurnsAReplyIsSaidWhereItBeganWithItsTurnsEffort(t *testing.T) {
 	require.Len(t, got, 3)
 	assert.Equal(t, []string{"go", "partial", "and then"}, []string{got[0].Text, got[1].Text, got[2].Text})
 	assert.Equal(t, "msg-m1", got[1].ID)
-	assert.Equal(t, domain.TurnRoleAssistant, got[1].Role)
+	assert.Equal(t, chat.TurnRoleAssistant, got[1].Role)
 	assert.Equal(t, "high", got[1].Effort)
 }

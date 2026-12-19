@@ -3,7 +3,7 @@ package stream
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -29,7 +29,7 @@ func (s *hubSession) failRead(
 	err error,
 ) {
 	if problem.CodeOf(err) != problem.NotFound {
-		s.conn.Close(event.CloseResync, closeReasonResync)
+		s.conn.Close(wire.CloseResync, closeReasonResync)
 		return
 	}
 	s.release(ctx, scope)

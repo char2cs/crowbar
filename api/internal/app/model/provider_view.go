@@ -1,6 +1,8 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+)
 
 type ProviderView struct {
 	ID                  string              `json:"id"`
@@ -27,7 +29,7 @@ type ProviderView struct {
 }
 
 func ProviderViewOf(
-	source domain.AgentProvider,
+	source agent.Provider,
 ) ProviderView {
 	return ProviderView{
 		ID:                  source.ID,

@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -88,7 +89,7 @@ func TestDisable(t *testing.T) {
 			r.turnOn(t)
 			require.NoError(t, r.ext.Disable(context.Background(), demoID))
 
-			_, err := r.ext.Action(context.Background(), demoID, "act", domain.UserOrigin(), extension.CallContext{}, "{}")
+			_, err := r.ext.Action(context.Background(), demoID, "act", origin.User(), extension.CallContext{}, "{}")
 
 			require.ErrorIs(t, err, model.ErrUnavailable)
 			require.ErrorContains(t, err, "demo is off")

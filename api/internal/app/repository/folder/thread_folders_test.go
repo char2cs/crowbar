@@ -4,11 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -18,7 +20,7 @@ var _ agentport.ThreadFolders = (*folder.ThreadFolders)(nil)
 func TestThreadFolders_FolderOf(t *testing.T) {
 	tests := []struct {
 		name   string
-		thread domain.ThreadID
+		thread thread.ID
 		want   string
 	}{
 		{"a thread in a folder", "t1", insideRepo},
@@ -39,15 +41,15 @@ func TestThreadFolders_FolderOf(t *testing.T) {
 func TestThreadFolders_ThreadsIn(t *testing.T) {
 	tests := []struct {
 		name    string
-		owner   domain.ExtensionID
+		owner   extension.ID
 		key     domainfolder.Key
-		want    []domain.ThreadID
+		want    []thread.ID
 		wantErr error
 	}{
-		{"an owned folder's threads in order", extension, repoKey, []domain.ThreadID{"t7", "t8"}, nil},
-		{"an owned folder with none", extension, "empty-key", nil, nil},
+		{"an owned folder's threads in order", extensionName, repoKey, []thread.ID{"t7", "t8"}, nil},
+		{"an owned folder with none", extensionName, "empty-key", nil, nil},
 		{"another extension", "flow", repoKey, nil, folder.ErrUnknownFolder},
-		{"an unknown key", extension, "ghost", nil, folder.ErrUnknownFolder},
+		{"an unknown key", extensionName, "ghost", nil, folder.ErrUnknownFolder},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

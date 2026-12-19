@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
@@ -12,7 +12,7 @@ func (r *Repository) IdentifyAll(
 	ctx context.Context,
 ) error {
 	err := r.writes.Atomically(ctx, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx port.StoreTx[Record, extension.ID],
 	) error {
 		return r.identifyEach(ctx, tx)
 	})
@@ -24,7 +24,7 @@ func (r *Repository) IdentifyAll(
 
 func (r *Repository) identifyEach(
 	ctx context.Context,
-	tx port.StoreTx[Record, domain.ExtensionID],
+	tx port.StoreTx[Record, extension.ID],
 ) error {
 	all, err := tx.FindAll(ctx)
 	if err != nil {
@@ -40,7 +40,7 @@ func (r *Repository) identifyEach(
 
 func (r *Repository) identify(
 	ctx context.Context,
-	tx port.StoreTx[Record, domain.ExtensionID],
+	tx port.StoreTx[Record, extension.ID],
 	held Record,
 ) error {
 	if held.InstallID != "" || !held.hasRelease() {

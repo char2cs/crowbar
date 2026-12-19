@@ -8,23 +8,24 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-const gitID = domain.ExtensionID("git")
+const gitID = extension.ID("git")
 
 func TestBoot(t *testing.T) {
 	blamedExits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3)
 	tests := []struct {
 		name  string
 		exits string
-		want  []domain.ExtensionID
+		want  []extension.ID
 	}{
 		{"blames nobody after a clean history", "", nil},
-		{"blames the extension three exits have in common", blamedExits, []domain.ExtensionID{demoID}},
+		{"blames the extension three exits have in common", blamedExits, []extension.ID{demoID}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

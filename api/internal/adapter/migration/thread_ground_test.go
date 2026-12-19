@@ -4,9 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -17,7 +18,7 @@ func TestThreadsImpl_KeepsEachThreadsFolderParentAndOrder(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		id        domain.ThreadID
+		id        thread.ID
 		placement folder.Placement
 	}{
 		{"the main checkout's thread sits in the repo folder", "c1", folder.Placement{Folder: "r1", Order: 0}},

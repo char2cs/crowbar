@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 )
 
@@ -149,7 +149,7 @@ func TestSemanticTokens_UnsupportedAnswersNil(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, got)
 
-	got, err = r.tokens.SemanticTokensRange(context.Background(), cwd, tree, goFile, domlsp.Range{})
+	got, err = r.tokens.SemanticTokensRange(context.Background(), cwd, tree, goFile, span.Range{})
 	require.NoError(t, err)
 	assert.Nil(t, got)
 	assert.Empty(t, fake.requests())
@@ -160,7 +160,7 @@ func TestSemanticTokensRange_ForwardsTheRange(t *testing.T) {
 	fake.semTok = supportFor(t, `"range":true`)
 	r := newRig(fake)
 
-	rng := domlsp.Range{Start: domlsp.Position{Line: 2}, End: domlsp.Position{Line: 40}}
+	rng := span.Range{Start: span.Position{Line: 2}, End: span.Position{Line: 40}}
 	got, err := r.tokens.SemanticTokensRange(context.Background(), cwd, tree, goFile, rng)
 
 	require.NoError(t, err)
@@ -176,7 +176,7 @@ func TestSemanticTokensRange_ServerErrorPropagates(t *testing.T) {
 	fake.semTok = supportFor(t, `"range":true`)
 	r := newRig(fake)
 
-	_, err := r.tokens.SemanticTokensRange(context.Background(), cwd, tree, goFile, domlsp.Range{})
+	_, err := r.tokens.SemanticTokensRange(context.Background(), cwd, tree, goFile, span.Range{})
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "lsp: semantic tokens range")

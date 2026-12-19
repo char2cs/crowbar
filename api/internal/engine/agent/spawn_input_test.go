@@ -3,9 +3,10 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -25,7 +26,7 @@ func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
 			prompt.SpawnInput{
 				RunnerID: "r1", Launch: &prompt.SessionLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
 				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
-				Selection: &domain.ChatSelection{Model: "m1", Effort: "high"},
+				Selection: &chat.Selection{Model: "m1", Effort: "high"},
 			},
 			lifecycle.SpawnInput{
 				RunnerID: "r1", Launch: &lifecycle.SpawnLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},

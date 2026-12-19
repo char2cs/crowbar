@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type storageJournalKey struct{}
@@ -19,7 +19,7 @@ func withJournal(
 
 func journalFor(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	journal *storageJournal,
 	inside bool,

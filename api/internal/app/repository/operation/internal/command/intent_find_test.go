@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestOpenByThread(t *testing.T) {
@@ -24,7 +24,7 @@ func TestOpenByThread(t *testing.T) {
 
 type openByThreadCase struct {
 	name   string
-	thread domain.ThreadID
+	thread thread.ID
 	want   []string
 }
 

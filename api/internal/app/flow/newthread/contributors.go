@@ -1,9 +1,11 @@
 package newthread
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Contributors struct {
-	Owner    domain.ExtensionID
+	Owner    extension.ID
 	OwnerKey string
-	Declared []domain.ExtensionID
+	Declared []extension.ID
 }

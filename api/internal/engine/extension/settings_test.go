@@ -5,10 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -37,14 +38,14 @@ func TestInstalledAndSettings(t *testing.T) {
 	tests := []struct {
 		name          string
 		edit          func(manifest string) string
-		wantInstalled []domain.ExtensionID
+		wantInstalled []extension.ID
 		wantSettings  []registry.Setting
 	}{
 		{"nothing installed lists nothing", nil, nil, nil},
 		{
 			"an installed extension lists its declared settings",
 			withSettings,
-			[]domain.ExtensionID{demoID},
+			[]extension.ID{demoID},
 			[]registry.Setting{{Key: "demo.compact", Section: "Demo", Title: "Compact", Description: "Denser rows", Type: "boolean", Default: false, Scope: "global"}},
 		},
 	}

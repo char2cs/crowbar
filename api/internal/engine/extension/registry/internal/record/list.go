@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
@@ -15,7 +15,7 @@ func (r *Repository) List(
 	err error,
 ) {
 	err = r.writes.Atomically(ctx, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx port.StoreTx[Record, extension.ID],
 	) error {
 		all, findErr := tx.FindAll(ctx)
 		if findErr != nil {

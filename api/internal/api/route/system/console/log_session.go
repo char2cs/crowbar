@@ -8,7 +8,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/core/logring"
+	"github.com/char2cs/crowbar/api/internal/core/logring/stream"
 )
 
 const (
@@ -20,15 +20,15 @@ const (
 )
 
 type logSession struct {
-	conn   *websocket.Conn
-	stream logring.Stream
+	conn *websocket.Conn
+	feed stream.Stream
 }
 
 func newLogSession(
 	conn *websocket.Conn,
-	stream logring.Stream,
+	feed stream.Stream,
 ) *logSession {
-	return &logSession{conn: conn, stream: stream}
+	return &logSession{conn: conn, feed: feed}
 }
 
 func (s *logSession) run() {
@@ -43,27 +43,27 @@ func (s *logSession) run() {
 }
 
 func (s *logSession) release() {
-	s.stream.Close()
+	s.feed.Close()
 	response.CloseLogged(context.Background(), closeMessage, s.conn)
 }
 
 func (s *logSession) replay() error {
-	if err := s.sendAll(s.stream.Replay()); err != nil {
+	if err := s.sendAll(s.feed.Replay()); err != nil {
 		return err
 	}
 	return s.send(s.readyFrame())
 }
 
 func (s *logSession) readyFrame() (ready map[string]any) {
-	ready = map[string]any{"type": readyType, "seq": s.stream.Seq()}
-	if s.stream.Reset() {
+	ready = map[string]any{"type": readyType, "seq": s.feed.Seq()}
+	if s.feed.Reset() {
 		ready[resetKey] = true
 	}
 	return ready
 }
 
 func (s *logSession) sendAll(
-	records []logring.Record,
+	records []stream.Record,
 ) error {
 	for _, rec := range records {
 		if err := s.send(rec); err != nil {
@@ -77,7 +77,7 @@ func (s *logSession) follow(
 	gone <-chan struct{},
 ) bool {
 	select {
-	case rec, open := <-s.stream.Live():
+	case rec, open := <-s.feed.Live():
 		return open && s.send(rec) == nil
 	case <-gone:
 		return false

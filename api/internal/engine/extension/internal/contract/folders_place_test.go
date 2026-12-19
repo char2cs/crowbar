@@ -4,16 +4,18 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func pendingThread(
-	thread domain.ThreadID,
+	thread thread.ID,
 ) func(*model.Context) {
 	return func(built *model.Context) { built.PendingThreadID = thread }
 }
@@ -23,7 +25,7 @@ func TestFoldersUpsertPlacesThreads(t *testing.T) {
 	both := withThreads(model.ThreadInfo{ID: threadOne}, model.ThreadInfo{ID: threadTwo})
 	tests := []struct {
 		name    string
-		thread  domain.ThreadID
+		thread  thread.ID
 		arrange []func(*world)
 		context func(*model.Context)
 		want    []moveCall
@@ -67,7 +69,7 @@ func TestFoldersUpsertPlacesThreads(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld().arrange(tt.arrange...)
 
-			result, err := w.api().Upsert(w.ctx(t, domain.UserOrigin(), tt.context), drawing(tt.thread), nil)
+			result, err := w.api().Upsert(w.ctx(t, origin.User(), tt.context), drawing(tt.thread), nil)
 
 			require.NoError(t, err)
 			require.False(t, result.Failed)

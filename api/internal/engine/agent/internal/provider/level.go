@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -13,11 +13,11 @@ import (
 const unsetLevel = "full-auto"
 
 type Level struct {
-	store port.Store[domain.AgentPermissionDefault, string]
+	store port.Store[permission.Default, string]
 }
 
 func NewLevel(
-	store port.Store[domain.AgentPermissionDefault, string],
+	store port.Store[permission.Default, string],
 ) *Level {
 	return &Level{store: store}
 }
@@ -28,7 +28,7 @@ func (l *Level) Get(
 	level string,
 	err error,
 ) {
-	row, err := l.store.FindByKey(ctx, domain.DefaultPermissionLevelKey)
+	row, err := l.store.FindByKey(ctx, permission.DefaultLevelKey)
 	if err != nil {
 		return "", fmt.Errorf("agent: default permission level: %w", err)
 	}
@@ -42,10 +42,10 @@ func (l *Level) Set(
 	ctx context.Context,
 	level string,
 ) error {
-	if !slices.Contains(domain.PermissionLevels(), level) {
+	if !slices.Contains(permission.Levels(), level) {
 		return fmt.Errorf("%w: unknown permission level %q", problem.ErrInvalidArgument, level)
 	}
-	row := domain.AgentPermissionDefault{ID: domain.DefaultPermissionLevelKey, Level: level}
+	row := permission.Default{ID: permission.DefaultLevelKey, Level: level}
 	if err := l.store.Save(ctx, row); err != nil {
 		return fmt.Errorf("agent: set default permission level: %w", err)
 	}

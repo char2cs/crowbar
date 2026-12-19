@@ -1,10 +1,12 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/storage"
+)
 
-type StorageOpKind = domain.StorageOpKind
+type StorageOpKind = storage.OpKind
 
 const (
-	StorageSet    = domain.StorageSet
-	StorageDelete = domain.StorageDelete
+	StorageSet    = storage.Set
+	StorageDelete = storage.Delete
 )

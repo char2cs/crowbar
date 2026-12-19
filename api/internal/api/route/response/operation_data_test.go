@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
 func TestWriteOperation(t *testing.T) {
@@ -18,7 +19,7 @@ func TestWriteOperation(t *testing.T) {
 		op   operation.Operation
 	}{
 		{name: "minimal", op: operation.Operation{ID: "o1", Version: 1}},
-		{name: "with consent and attempt", op: operation.Operation{ID: "o2", Consent: operation.DiscardWorkAtRisk, Attempt: 3}},
+		{name: "with consent and attempt", op: operation.Operation{ID: "o2", Consent: consent.DiscardWorkAtRisk, Attempt: 3}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

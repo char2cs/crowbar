@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
@@ -22,7 +23,7 @@ type service struct {
 func (s *service) List(
 	ctx context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 	err error,
 ) {
 	providers, err = s.offers.List(ctx)
@@ -41,7 +42,7 @@ func (s *service) Models(
 func (s *service) Choices(
 	ctx context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 	err error,
 ) {
 	providers, err = s.choices.Choices(ctx)
@@ -53,9 +54,9 @@ func (s *service) Choices(
 
 func (s *service) ReplaceChoices(
 	ctx context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []agent.ProviderPreference,
 ) (
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 	err error,
 ) {
 	if err = checkPreferences(prefs); err != nil {

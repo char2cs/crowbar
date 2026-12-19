@@ -6,18 +6,21 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 const (
-	otherExt    = domain.ExtensionID("lint")
+	otherExt    = extension.ID("lint")
 	otherSubmit = "lint.new-thread"
 	placedID    = "wt-placed"
 )
@@ -30,13 +33,13 @@ type submitRig struct {
 	stored     []operation.Intent
 	items      []domainoperation.Item
 	failed     []string
-	failing    map[domain.ExtensionID]error
+	failing    map[extension.ID]error
 	placeErr   error
 	pullErr    error
 	storeErr   error
 	failErr    error
 	returned   string
-	pulledWith map[domain.ExtensionID]newthread.CreateFooter
+	pulledWith map[extension.ID]newthread.CreateFooter
 }
 
 func (r *submitRig) Submit(
@@ -116,8 +119,8 @@ func (r *submitRig) Fail(
 
 type submitCase struct {
 	name       string
-	owner      domain.ExtensionID
-	declared   []domain.ExtensionID
+	owner      extension.ID
+	declared   []extension.ID
 	footer     []newthread.CreateFooter
 	configure  func(*submitRig)
 	wantLog    []string
@@ -157,7 +160,7 @@ func TestSubmitRun(t *testing.T) {
 		{
 			name:       "a declared contributor without an answer is pulled after the owner",
 			owner:      gitExt,
-			declared:   []domain.ExtensionID{gitExt, otherExt},
+			declared:   []extension.ID{gitExt, otherExt},
 			footer:     []newthread.CreateFooter{owned},
 			configure:  func(r *submitRig) { r.pulledWith[otherExt] = other },
 			wantLog:    []string{"submit:git", "progress:git/git.new-thread", "place:git", "pull:lint", "store", "submit:lint", "progress:lint/lint.new-thread"},
@@ -232,7 +235,7 @@ func TestSubmitRun(t *testing.T) {
 func (c submitCase) check(t *testing.T) {
 	t.Parallel()
 
-	rig := &submitRig{failing: map[domain.ExtensionID]error{}, pulledWith: map[domain.ExtensionID]newthread.CreateFooter{}}
+	rig := &submitRig{failing: map[extension.ID]error{}, pulledWith: map[extension.ID]newthread.CreateFooter{}}
 	if c.configure != nil {
 		c.configure(rig)
 	}
@@ -259,8 +262,8 @@ func (c submitCase) check(t *testing.T) {
 		assert.Equal(t, c.wantKeyOf(pull.Ext), pull.OwnerKey)
 	}
 	for _, call := range rig.calls {
-		assert.Equal(t, domain.AttemptKey(threadID, 1), call.Key)
-		assert.Equal(t, domain.ThreadID(threadID), call.Thread)
+		assert.Equal(t, idempotency.AttemptKey(threadID, 1), call.Key)
+		assert.Equal(t, thread.ID(threadID), call.Thread)
 		assert.Equal(t, userDir, call.Folder)
 		assert.Equal(t, c.wantKeyOf(call.Ext), call.OwnerKey)
 	}
@@ -269,7 +272,7 @@ func (c submitCase) check(t *testing.T) {
 var errOther = errors.New("fail thread failed")
 
 func (c submitCase) wantKeyOf(
-	ext domain.ExtensionID,
+	ext extension.ID,
 ) string {
 	if c.owner != "" && ext == c.owner {
 		return ownerKey

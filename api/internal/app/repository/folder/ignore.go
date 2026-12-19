@@ -3,7 +3,7 @@ package folder
 import (
 	"context"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Ignore interface {
@@ -11,7 +11,7 @@ type Ignore interface {
 		ctx context.Context,
 		cmd IgnoreSet,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 	IgnorePatterns(

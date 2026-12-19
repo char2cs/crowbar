@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
 )
 
@@ -19,10 +20,10 @@ const emitBound = 10 * time.Second
 func followFile(
 	t *testing.T,
 	path string,
-) (changes chan domain.FileChangeType) {
+) (changes chan filechange.Type) {
 	t.Helper()
-	changes = make(chan domain.FileChangeType, 64)
-	w := watch.NewFileWatcher(path, func(change domain.FileChangeType) { changes <- change })
+	changes = make(chan filechange.Type, 64)
+	w := watch.NewFileWatcher(path, func(change filechange.Type) { changes <- change })
 	require.NoError(t, w.Start(t.Context()))
 	t.Cleanup(w.Stop)
 	return changes
@@ -30,8 +31,8 @@ func followFile(
 
 func nextChange(
 	t *testing.T,
-	changes <-chan domain.FileChangeType,
-) domain.FileChangeType {
+	changes <-chan filechange.Type,
+) filechange.Type {
 	t.Helper()
 	select {
 	case change := <-changes:
@@ -62,7 +63,7 @@ func TestFileWatcher_ReportsAnInPlaceWrite(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, f.Close())
 
-	assert.Equal(t, domain.FileChangeModified, nextChange(t, changes))
+	assert.Equal(t, filechange.Modified, nextChange(t, changes))
 }
 
 func TestFileWatcher_AtomicReplaceIsCreated(t *testing.T) {
@@ -75,7 +76,7 @@ func TestFileWatcher_AtomicReplaceIsCreated(t *testing.T) {
 	writeFile(t, tmp, "v2\n")
 	require.NoError(t, os.Rename(tmp, a))
 
-	assert.Equal(t, domain.FileChangeCreated, nextChange(t, changes))
+	assert.Equal(t, filechange.Created, nextChange(t, changes))
 }
 
 func TestFileWatcher_DeleteThenRecreate(t *testing.T) {
@@ -84,10 +85,10 @@ func TestFileWatcher_DeleteThenRecreate(t *testing.T) {
 	changes := followFile(t, a)
 
 	require.NoError(t, os.Remove(a))
-	assert.Equal(t, domain.FileChangeDeleted, nextChange(t, changes))
+	assert.Equal(t, filechange.Deleted, nextChange(t, changes))
 
 	writeFile(t, a, "back\n")
-	assert.Equal(t, domain.FileChangeCreated, nextChange(t, changes))
+	assert.Equal(t, filechange.Created, nextChange(t, changes))
 }
 
 func TestFileWatcher_IgnoresSiblingsAndSubdirectories(t *testing.T) {
@@ -102,7 +103,7 @@ func TestFileWatcher_IgnoresSiblingsAndSubdirectories(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "sub", "c.md"), "c\n")
 	writeFile(t, a, "v2\n")
 
-	assert.Equal(t, domain.FileChangeModified, nextChange(t, changes), "the first change reported is a.md's own")
+	assert.Equal(t, filechange.Modified, nextChange(t, changes), "the first change reported is a.md's own")
 }
 
 func TestFileWatcher_WatchesAPathThatDoesNotExistYet(t *testing.T) {
@@ -111,7 +112,7 @@ func TestFileWatcher_WatchesAPathThatDoesNotExistYet(t *testing.T) {
 
 	writeFile(t, a, "new\n")
 
-	assert.Equal(t, domain.FileChangeCreated, nextChange(t, changes))
+	assert.Equal(t, filechange.Created, nextChange(t, changes))
 }
 
 func TestFileWatcher_FollowsTheFileAcrossItsDirectoryBeingRecreated(t *testing.T) {
@@ -126,17 +127,17 @@ func TestFileWatcher_FollowsTheFileAcrossItsDirectoryBeingRecreated(t *testing.T
 	writeFile(t, a, "back\n")
 
 	change := nextChange(t, changes)
-	for change == domain.FileChangeDeleted {
+	for change == filechange.Deleted {
 		change = nextChange(t, changes)
 	}
-	assert.Equal(t, domain.FileChangeCreated, change)
+	assert.Equal(t, filechange.Created, change)
 }
 
 func TestFileWatcher_EmitsNothingAfterStop(t *testing.T) {
 	a := filepath.Join(t.TempDir(), "a.md")
 	writeFile(t, a, "v1\n")
 	stopped := make(chan struct{})
-	w := watch.NewFileWatcher(a, func(domain.FileChangeType) {
+	w := watch.NewFileWatcher(a, func(filechange.Type) {
 		select {
 		case <-stopped:
 			t.Error("emit after Stop returned")
@@ -166,7 +167,7 @@ func TestFileWatcher_SiblingChurnHoldsDescriptorsAndEmitsNothing(t *testing.T) {
 	}
 	writeFile(t, a, "v2\n")
 
-	assert.Equal(t, domain.FileChangeModified, nextChange(t, changes), "the first change reported is a.md's own")
+	assert.Equal(t, filechange.Modified, nextChange(t, changes), "the first change reported is a.md's own")
 	assert.Equal(t, before, openDescriptors(t))
 }
 

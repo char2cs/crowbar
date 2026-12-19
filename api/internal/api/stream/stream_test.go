@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -85,7 +85,7 @@ func (f *fakeSocket) CloseWith(
 
 func (f *fakeSocket) request(
 	t testing.TB,
-	req event.Request,
+	req wire.Request,
 ) {
 	t.Helper()
 	raw, err := json.Marshal(req)
@@ -100,7 +100,7 @@ func (f *fakeSocket) request(
 func (f *fakeSocket) frame(
 	t testing.TB,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 ) {
 	t.Helper()
 	require.NoError(t, json.Unmarshal(<-f.out, &frame))
@@ -109,17 +109,17 @@ func (f *fakeSocket) frame(
 
 type fakeSession struct {
 	conn  *stream.Connection
-	subs  chan event.Request
+	subs  chan wire.Request
 	unsub chan string
 	shut  chan struct{}
 }
 
 func (s *fakeSession) Sub(
 	_ context.Context,
-	req event.Request,
+	req wire.Request,
 ) {
 	s.subs <- req
-	s.conn.Push(event.Synced(req.Scope))
+	s.conn.Push(wire.Synced(req.Scope))
 }
 
 func (s *fakeSession) Unsub(
@@ -134,17 +134,17 @@ func (s *fakeSession) Close() {
 
 type fakeHub struct {
 	err     error
-	opening []event.Frame
+	opening []wire.Frame
 	conn    chan *stream.Connection
 	session *fakeSession
 }
 
 func newFakeHub() *fakeHub {
 	return &fakeHub{
-		opening: []event.Frame{event.Ready("e1")},
+		opening: []wire.Frame{wire.Ready("e1")},
 		conn:    make(chan *stream.Connection, 1),
 		session: &fakeSession{
-			subs:  make(chan event.Request, 8),
+			subs:  make(chan wire.Request, 8),
 			unsub: make(chan string, 8),
 			shut:  make(chan struct{}),
 		},
@@ -186,11 +186,11 @@ func TestServe_ReadyThenSubscribedScopeThenUnsub(t *testing.T) {
 	defer cancel()
 	done := served(ctx, socket, hub)
 
-	assert.Equal(t, event.Ready("e1"), socket.frame(t))
-	socket.request(t, event.Request{Op: event.OpSub, Scope: "projects"})
-	assert.Equal(t, event.Synced("projects"), socket.frame(t))
+	assert.Equal(t, wire.Ready("e1"), socket.frame(t))
+	socket.request(t, wire.Request{Op: wire.OpSub, Scope: "projects"})
+	assert.Equal(t, wire.Synced("projects"), socket.frame(t))
 	assert.Equal(t, "projects", (<-hub.session.subs).Scope)
-	socket.request(t, event.Request{Op: event.OpUnsub, Scope: "projects"})
+	socket.request(t, wire.Request{Op: wire.OpUnsub, Scope: "projects"})
 	assert.Equal(t, "projects", <-hub.session.unsub)
 
 	cancel()
@@ -204,10 +204,10 @@ func TestServe_AnUnknownOpAnswersWithAnErrorFrame(t *testing.T) {
 	done := served(t.Context(), socket, hub)
 	socket.frame(t)
 
-	socket.request(t, event.Request{Op: "gossip", Scope: "projects"})
+	socket.request(t, wire.Request{Op: "gossip", Scope: "projects"})
 	frame := socket.frame(t)
 
-	assert.Equal(t, event.FrameError, frame.T)
+	assert.Equal(t, wire.FrameError, frame.T)
 	assert.Equal(t, problem.InvalidArgument, frame.Problem.Code)
 	socket.readErr <- errPeerGone
 	require.ErrorIs(t, <-done, errPeerGone)
@@ -259,7 +259,7 @@ func TestServe_AFailedWriteEndsTheConnection(t *testing.T) {
 func TestServe_WritesEveryFrameKindWithTheGoldenJSON(t *testing.T) {
 	golden, err := os.ReadFile("../../domain/event/testdata/frames.json")
 	require.NoError(t, err)
-	var frames []event.Frame
+	var frames []wire.Frame
 	require.NoError(t, json.Unmarshal(golden, &frames))
 	var want []json.RawMessage
 	require.NoError(t, json.Unmarshal(golden, &want))
@@ -281,7 +281,7 @@ func TestServe_LeavesNoGoroutineBehind(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		done := served(ctx, socket, hub)
 		socket.frame(t)
-		socket.request(t, event.Request{Op: event.OpSub, Scope: "projects"})
+		socket.request(t, wire.Request{Op: wire.OpSub, Scope: "projects"})
 		socket.frame(t)
 
 		cancel()

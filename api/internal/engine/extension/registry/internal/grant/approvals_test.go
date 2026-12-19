@@ -7,16 +7,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 )
 
 const (
-	gitID       = domain.ExtensionID("git")
-	workflowsID = domain.ExtensionID("workflows")
+	gitID       = extension.ID("git")
+	workflowsID = extension.ID("workflows")
 	clientA     = "client-a"
 	clientB     = "client-b"
 )
@@ -30,16 +31,16 @@ func later() time.Time {
 }
 
 type memory struct {
-	items map[domain.ExtensionID]grant.Book
+	items map[extension.ID]grant.Book
 }
 
 func newMemory() *memory {
-	return &memory{items: map[domain.ExtensionID]grant.Book{}}
+	return &memory{items: map[extension.ID]grant.Book{}}
 }
 
 func (m *memory) FindByKey(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	*grant.Book,
 	error,
@@ -54,7 +55,7 @@ func (m *memory) FindByKey(
 
 func (m *memory) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[grant.Book, domain.ExtensionID]) error,
+	fn func(tx port.StoreTx[grant.Book, extension.ID]) error,
 ) error {
 	snapshot := maps.Clone(m.items)
 	if err := fn(memoryTx{memory: m}); err != nil {
@@ -70,7 +71,7 @@ type memoryTx struct {
 
 func (t memoryTx) FindByKey(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	*grant.Book,
 	error,
@@ -88,7 +89,7 @@ func (t memoryTx) Save(
 
 func (t memoryTx) Delete(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	delete(t.memory.items, id)
 	return nil

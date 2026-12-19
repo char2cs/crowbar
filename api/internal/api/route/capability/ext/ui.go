@@ -6,10 +6,11 @@ import (
 	"path"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -27,7 +28,7 @@ func serveUI(
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		id, err := domain.NewExtensionID(c.Param(idParam))
+		id, err := extension.NewID(c.Param(idParam))
 		if err != nil {
 			response.Fail(c, err)
 			return

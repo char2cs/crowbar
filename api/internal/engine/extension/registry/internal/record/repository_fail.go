@@ -3,17 +3,17 @@ package record
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
 func (r *Repository) Fail(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	reason string,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx port.StoreTx[Record, extension.ID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {

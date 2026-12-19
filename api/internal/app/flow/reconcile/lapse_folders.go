@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type LapseFolders interface {
@@ -19,7 +19,7 @@ type LapseFolders interface {
 		ctx context.Context,
 		cmd folder.OwnerUpsert,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

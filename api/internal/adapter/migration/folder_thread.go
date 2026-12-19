@@ -1,9 +1,11 @@
 package migration
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
 type FolderThread struct {
-	ID     domain.ThreadID
+	ID     thread.ID
 	Space  string
 	Folder string
 	Cwd    string

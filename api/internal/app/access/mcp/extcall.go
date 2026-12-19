@@ -10,8 +10,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
@@ -91,25 +95,25 @@ func (d *Dispatch) instructions(
 }
 
 func (d *Dispatch) callContext(
-	id domain.ExtensionID,
+	id domainextension.ID,
 	call dispatchCall,
 	found dispatchLocation,
 ) (
 	built extension.CallContext,
 	err error,
 ) {
-	key, err := domain.NewIdempotencyKey(fmt.Sprintf("%s/%s/%s", call.owner, call.session, call.rpcID))
+	key, err := idempotency.NewKey(fmt.Sprintf("%s/%s/%s", call.owner, call.session, call.rpcID))
 	if err != nil {
 		return built, fmt.Errorf("mcp: idempotency key: %w", err)
 	}
-	trace, err := domain.NewTraceID(d.identifiers.New())
+	trace, err := trace.NewID(d.identifiers.New())
 	if err != nil {
 		return built, fmt.Errorf("mcp: trace id: %w", err)
 	}
 	built.SpaceID = found.caller.SpaceID
 	built.SpaceRoot = found.spaceRoot
 	built.FolderID = found.caller.Folder.ID
-	built.ThreadID = domain.ThreadID(found.caller.ThreadID)
+	built.ThreadID = thread.ID(found.caller.ThreadID)
 	built.Cwd = found.caller.Folder.Path
 	built.TraceID = trace
 	built.IdempotencyKey = key
@@ -122,7 +126,7 @@ func (d *Dispatch) callContext(
 
 func nearestOwned(
 	found dispatchLocation,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) extension.FolderKey {
 	current := found.caller.Folder
 	for range len(found.tree.Folders()) {
@@ -153,14 +157,14 @@ func refusalOf(
 func extensionID(
 	server string,
 ) (
-	id domain.ExtensionID,
+	id domainextension.ID,
 	err error,
 ) {
 	raw, ok := strings.CutPrefix(server, toolset.CoreServer+"_")
 	if !ok {
 		return "", fmt.Errorf("mcp: server %q: %w", server, toolset.ErrUnknownServer)
 	}
-	return domain.NewExtensionID(raw)
+	return domainextension.NewID(raw)
 }
 
 func argumentsOf(

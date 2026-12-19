@@ -3,7 +3,7 @@ package registry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type CallDirectory struct {
@@ -18,16 +18,16 @@ func NewCallDirectory(
 
 func (d *CallDirectory) Standing(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
-	domain.ExtcallStanding,
+	extension.ExtcallStanding,
 	error,
 ) {
 	held, err := d.registry.standingOf(ctx, id)
 	if err != nil {
-		return domain.ExtcallStanding{}, err
+		return extension.ExtcallStanding{}, err
 	}
-	return domain.ExtcallStanding{
+	return extension.ExtcallStanding{
 		Name:        held.name,
 		Description: held.description,
 		Enabled:     held.on,

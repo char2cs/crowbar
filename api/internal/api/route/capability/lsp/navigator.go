@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 const (
@@ -29,8 +29,8 @@ func positionLocations(
 		ctx context.Context,
 		threadID string,
 		filePath string,
-		pos domlsp.Position,
-	) ([]domlsp.Location, error),
+		pos span.Position,
+	) ([]span.Location, error),
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := bindRequest[positionRequest](c)

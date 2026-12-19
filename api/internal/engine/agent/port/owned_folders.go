@@ -3,14 +3,14 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 type OwnedFolders interface {
 	FolderID(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		space string,
 		key folder.Key,
 	) (
@@ -19,7 +19,7 @@ type OwnedFolders interface {
 	)
 	TargetID(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		space string,
 		key folder.Key,
 	) (

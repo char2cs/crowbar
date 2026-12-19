@@ -3,15 +3,15 @@ package terminal
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
-var ErrSessionNotFound = domain.ErrTerminalSessionNotFound
+var ErrSessionNotFound = terminal.ErrSessionNotFound
 
 var ErrShuttingDown = errors.New("terminal: engine is shutting down")
 
-var ErrCommandNotFound = domain.ErrTerminalCommandNotFound
+var ErrCommandNotFound = terminal.ErrCommandNotFound
 
 var ErrScreenStateUnavailable = errors.New("terminal: screen state unavailable")
 

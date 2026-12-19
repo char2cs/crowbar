@@ -6,27 +6,28 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 var errThreadRefused = errors.New("destination refused the thread")
 
 type recordedThreads struct {
-	threads  map[domain.ThreadID]ThreadWrite
+	threads  map[thread.ID]ThreadWrite
 	puts     []string
-	failAt   domain.ThreadID
+	failAt   thread.ID
 	failOnce bool
 	closed   int
 }
 
 func newRecordedThreads() *recordedThreads {
-	return &recordedThreads{threads: map[domain.ThreadID]ThreadWrite{}}
+	return &recordedThreads{threads: map[thread.ID]ThreadWrite{}}
 }
 
 func (r *recordedThreads) Open(
@@ -170,7 +171,7 @@ func TestThreadsImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 		assert.Equal(t, 1, n, put)
 	}
 	assert.Greater(t, len(written.puts), first)
-	assert.Contains(t, written.threads, domain.ThreadID("c3"))
+	assert.Contains(t, written.threads, thread.ID("c3"))
 	assert.Equal(t, 2, written.closed)
 }
 

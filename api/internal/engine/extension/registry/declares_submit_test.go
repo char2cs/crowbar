@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
@@ -18,7 +19,7 @@ var _ newthread.CreateExtensions = (*registry.Registry)(nil)
 type declaresSubmitCase struct {
 	name      string
 	disabled  bool
-	extension domain.ExtensionID
+	extension extension.ID
 	submit    string
 	want      bool
 }

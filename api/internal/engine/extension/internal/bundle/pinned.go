@@ -1,6 +1,8 @@
 package bundle
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Pinned struct {
 	versions *bundleVersions
@@ -14,7 +16,7 @@ func (v *bundleVersions) Pinned(
 }
 
 func (p Pinned) Manifest(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	[]byte,
 	error,
@@ -23,7 +25,7 @@ func (p Pinned) Manifest(
 }
 
 func (p Pinned) File(
-	id domain.ExtensionID,
+	id extension.ID,
 	name string,
 ) (
 	[]byte,

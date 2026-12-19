@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"gorm.io/gorm"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"gorm.io/gorm"
 )
 
 type gormCounter struct {
@@ -15,7 +15,7 @@ type gormCounter struct {
 
 func (c gormCounter) Count(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	class Class,
 ) (
 	count int,

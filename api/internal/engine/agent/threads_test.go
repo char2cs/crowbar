@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -11,8 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/lsp"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -22,7 +24,7 @@ import (
 )
 
 var (
-	_ folder.Working        = (*agent.Threads)(nil)
+	_ threadview.Working    = (*agent.Threads)(nil)
 	_ structure.ReadThreads = (*agent.Threads)(nil)
 	_ lsp.Threads           = (*agent.Threads)(nil)
 
@@ -240,7 +242,7 @@ func TestThreadsFailAndRetry_MoveAThreadThroughFailedAndBackToPending(t *testing
 
 func TestThreadsCreate_RefusesAProviderTheUserDisabled(t *testing.T) {
 	w := newWorld(t)
-	require.NoError(t, w.preferences.Save(t.Context(), domain.AgentProviderPreference{ProviderID: claude, Disabled: true}))
+	require.NoError(t, w.preferences.Save(t.Context(), domainagent.ProviderPreference{ProviderID: claude, Disabled: true}))
 
 	_, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
 		ID: "t1", SpaceID: spaceID, Folder: folderKey, ProviderID: claude, Surface: agent.SurfaceChat,
@@ -340,7 +342,7 @@ func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
 type creatingStarter interface {
 	Create(ctx context.Context, spec agent.ThreadSpec) (agent.Thread, error)
 	Start(ctx context.Context, id string) (agent.Thread, error)
-	Fail(ctx context.Context, id string, reason string) (agent.Thread, error)
+	Fail(ctx context.Context, id, reason string) (agent.Thread, error)
 }
 
 type retrier interface {
@@ -353,8 +355,8 @@ type deleterMover interface {
 }
 
 type moveEnder interface {
-	ApplyMove(ctx context.Context, id string, requestID string, note string) error
-	FailMove(ctx context.Context, id string, requestID string, reason string) error
+	ApplyMove(ctx context.Context, id, requestID, note string) error
+	FailMove(ctx context.Context, id, requestID, reason string) error
 }
 
 func TestThreads_SatisfyTheConsumerSideInterfacesOfTheFlows(t *testing.T) {
@@ -505,7 +507,7 @@ func TestThreadsState_ReadsThePhaseOfAThreadAndRefusesOneThatIsGone(t *testing.T
 func TestThreadsState_ReportsAThreadWithARunningTurnAsRunning(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()
-	record, err := w.agent.ExtensionThreads().Create(t.Context(), owner, folder.ThreadSpec{SpaceID: spaceID, Folder: ownedKey})
+	record, err := w.agent.ExtensionThreads().Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
 	require.NoError(t, err)
 	w.busy(t, record.String())
 

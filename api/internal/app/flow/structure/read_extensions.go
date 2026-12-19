@@ -3,7 +3,7 @@ package structure
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -11,7 +11,7 @@ type ReadExtensions interface {
 	ruleOwners
 	Constraints(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner domainextension.ID,
 		folder string,
 	) (
 		rules []extension.ConstraintRule,

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func TestFilter_HoldReleaseAndLen(t *testing.T) {
@@ -28,12 +28,12 @@ func TestFilter_WantsOnlyFramesOfHeldScopes(t *testing.T) {
 	f.Hold(stream.Scope{Kind: stream.ScopeSpace, Key: "s1"})
 	tests := []struct {
 		name  string
-		frame event.Frame
+		frame wire.Frame
 		want  bool
 	}{
-		{"held scope", event.Frame{T: event.FrameEntity, Scope: "space:s1"}, true},
-		{"other space", event.Frame{T: event.FrameEntity, Scope: "space:s2"}, false},
-		{"unscoped", event.Frame{T: event.FrameReady}, false},
+		{"held scope", wire.Frame{T: wire.FrameEntity, Scope: "space:s1"}, true},
+		{"other space", wire.Frame{T: wire.FrameEntity, Scope: "space:s2"}, false},
+		{"unscoped", wire.Frame{T: wire.FrameReady}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

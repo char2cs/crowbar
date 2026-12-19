@@ -3,7 +3,7 @@ package registry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
@@ -28,7 +28,7 @@ func (r *Registry) Stage(
 
 func (r *Registry) Accept(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	storageVersion int,
 ) error {
 	return r.records.Change(ctx, id, func(held *Record) error {
@@ -42,7 +42,7 @@ func (r *Registry) Accept(
 
 func (r *Registry) Unstage(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	return r.records.Change(ctx, id, func(held *Record) error {
 		held.Staged = nil

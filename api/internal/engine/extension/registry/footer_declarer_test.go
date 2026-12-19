@@ -4,10 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -18,14 +19,14 @@ func TestDeclaresFooter(t *testing.T) {
 	tests := []struct {
 		name      string
 		slots     []string
-		enable    []domain.ExtensionID
-		extension domain.ExtensionID
+		enable    []extension.ID
+		extension extension.ID
 		want      bool
 	}{
-		{"an enabled extension declaring the slot", []string{"new-thread.footer"}, []domain.ExtensionID{"alpha"}, "alpha", true},
-		{"an enabled extension without the slot", nil, []domain.ExtensionID{"alpha"}, "alpha", false},
+		{"an enabled extension declaring the slot", []string{"new-thread.footer"}, []extension.ID{"alpha"}, "alpha", true},
+		{"an enabled extension without the slot", nil, []extension.ID{"alpha"}, "alpha", false},
 		{"a disabled extension declaring the slot", []string{"new-thread.footer"}, nil, "alpha", false},
-		{"an unknown extension", []string{"new-thread.footer"}, []domain.ExtensionID{"alpha"}, "ghost", false},
+		{"an unknown extension", []string{"new-thread.footer"}, []extension.ID{"alpha"}, "ghost", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -48,7 +49,7 @@ func enableAll(
 	ctx context.Context,
 	t *testing.T,
 	reg *registry.Registry,
-	ids []domain.ExtensionID,
+	ids []extension.ID,
 ) {
 	t.Helper()
 	for _, id := range ids {

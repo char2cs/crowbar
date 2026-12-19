@@ -3,11 +3,12 @@ package command_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -51,7 +52,7 @@ func TestDeleteFolder_Refusals(t *testing.T) {
 	}{
 		{"unknown folder", "nowhere", workingSet{}, problem.NotFound},
 		{"owned folder", "repo", workingSet{}, problem.Forbidden},
-		{"working subtree", "u-a", workingSet{domain.ThreadID("t-a"): true}, problem.TreeSubtreeWorking},
+		{"working subtree", "u-a", workingSet{thread.ID("t-a"): true}, problem.TreeSubtreeWorking},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

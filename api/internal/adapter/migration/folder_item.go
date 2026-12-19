@@ -2,8 +2,8 @@ package migration
 
 import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type folderItem struct {
@@ -12,6 +12,6 @@ type folderItem struct {
 	folder     folder.Folder
 	icon       []byte
 	allocation string
-	mint       domain.ThreadID
+	mint       thread.ID
 	flattened  bool
 }

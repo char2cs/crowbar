@@ -7,8 +7,12 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -114,7 +118,7 @@ func (s *Submit) submit(
 	ctx context.Context,
 	in SubmitInput,
 	req CreateRequest,
-	ext domain.ExtensionID,
+	ext extension.ID,
 ) (
 	result SubmitResult,
 	next CreateRequest,
@@ -139,7 +143,7 @@ func (s *Submit) answer(
 	ctx context.Context,
 	in SubmitInput,
 	req CreateRequest,
-	ext domain.ExtensionID,
+	ext extension.ID,
 ) (
 	entry CreateFooter,
 	next CreateRequest,
@@ -170,7 +174,7 @@ func (s *Submit) store(
 		return fmt.Errorf("newthread: submit %s: intent: %w", req.ID, err)
 	}
 	action := &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: req.ID, Values: intent}
-	if err := s.intents.Store(ctx, req.ID, operation.Intent{Origin: domain.UserOrigin(), Action: action}); err != nil {
+	if err := s.intents.Store(ctx, req.ID, operation.Intent{Origin: origin.User(), Action: action}); err != nil {
 		return fmt.Errorf("newthread: submit %s: store intent: %w", req.ID, err)
 	}
 	return nil
@@ -180,7 +184,7 @@ func othersOf(
 	in SubmitInput,
 	req CreateRequest,
 ) (
-	others []domain.ExtensionID,
+	others []extension.ID,
 ) {
 	for _, ext := range in.Declared {
 		others = appendOther(others, ext, in.Owner)
@@ -192,10 +196,10 @@ func othersOf(
 }
 
 func appendOther(
-	others []domain.ExtensionID,
-	ext domain.ExtensionID,
-	owner domain.ExtensionID,
-) []domain.ExtensionID {
+	others []extension.ID,
+	ext extension.ID,
+	owner extension.ID,
+) []extension.ID {
 	if ext == owner || slices.Contains(others, ext) {
 		return others
 	}
@@ -218,15 +222,15 @@ func submitCall(
 		Space:     req.Space,
 		Folder:    req.Folder,
 		OwnerKey:  ownerKeyOf(in, entry.Ext),
-		Thread:    domain.ThreadID(req.ID),
-		Key:       domain.AttemptKey(req.ID, in.Attempt),
+		Thread:    thread.ID(req.ID),
+		Key:       idempotency.AttemptKey(req.ID, in.Attempt),
 		Operation: req.ID,
 	}
 }
 
 func ownerKeyOf(
 	in SubmitInput,
-	ext domain.ExtensionID,
+	ext extension.ID,
 ) string {
 	if ext == in.Owner {
 		return in.OwnerKey

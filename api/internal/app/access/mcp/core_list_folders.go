@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -44,10 +44,10 @@ func chatsByFolder(
 	out map[string][]CoreThread,
 ) {
 	out = map[string][]CoreThread{}
-	for _, thread := range threads {
-		placement, placed := scope.tree.Placement(domain.ThreadID(thread.ID))
+	for _, member := range threads {
+		placement, placed := scope.tree.Placement(thread.ID(member.ID))
 		if placed && scope.sees(placement.Folder) {
-			out[placement.Folder] = append(out[placement.Folder], thread)
+			out[placement.Folder] = append(out[placement.Folder], member)
 		}
 	}
 	return out

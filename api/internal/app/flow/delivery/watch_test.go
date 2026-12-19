@@ -4,13 +4,15 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func started(
@@ -136,7 +138,7 @@ func TestStartReadFailures(t *testing.T) {
 		folders delivery.WatchFolders
 	}{
 		{name: "spaces cannot be listed", spaces: fakeSpaces{err: boom}, folders: fakeFolders{}},
-		{name: "the tree cannot be read", spaces: fakeSpaces{ids: []string{spaceID}}, folders: fakeFolders{err: boom}},
+		{name: "the layout cannot be read", spaces: fakeSpaces{ids: []string{spaceID}}, folders: fakeFolders{err: boom}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -151,8 +153,8 @@ func TestWatchOnFolderFactReadsTheSpaceOnce(t *testing.T) {
 	var reads int
 	files := &fakeFiles{}
 	bus := &fakeBus{}
-	tree := domainfolder.Load(spaceID, []domainfolder.Folder{owned(t, "repo", gitOwner, "/work/repo")}, map[domain.ThreadID]domainfolder.Placement{})
-	held := fakeFolders{trees: map[string]domainfolder.Tree{spaceID: tree}, reads: &reads}
+	layout := tree.Load(spaceID, []domainfolder.Folder{owned(t, "repo", gitOwner, "/work/repo")}, map[thread.ID]domainfolder.Placement{})
+	held := fakeFolders{trees: map[string]tree.Tree{spaceID: layout}, reads: &reads}
 	flow := delivery.New(bus, files, fakeSpaces{ids: []string{spaceID}}, held, fakeOwners{gitOwner: nil})
 	require.NoError(t, flow.Start(t.Context()))
 	reads = 0

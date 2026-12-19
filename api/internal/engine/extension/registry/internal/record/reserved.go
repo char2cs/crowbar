@@ -1,18 +1,18 @@
 package record
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const ExitReserved = 11
 
-const ReservedID domain.ExtensionID = "git"
+const ReservedID extension.ID = "git"
 
 var ErrReserved = problem.New(problem.Forbidden, "id is reserved")
 
 type Reserved struct {
-	ID domain.ExtensionID
+	ID extension.ID
 }
 
 func (e Reserved) Error() string { return ErrReserved.Error() + ": " + e.ID.String() }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
@@ -17,7 +17,7 @@ func (a assistantAccessor) Completion(
 	ctx context.Context,
 	threadID string,
 	filePath string,
-	pos domlsp.Position,
+	pos span.Position,
 ) (
 	raw json.RawMessage,
 	err error,
@@ -33,7 +33,7 @@ func (a assistantAccessor) Hover(
 	ctx context.Context,
 	threadID string,
 	filePath string,
-	pos domlsp.Position,
+	pos span.Position,
 ) (
 	raw json.RawMessage,
 	err error,
@@ -49,7 +49,7 @@ func (a assistantAccessor) SignatureHelp(
 	ctx context.Context,
 	threadID string,
 	filePath string,
-	pos domlsp.Position,
+	pos span.Position,
 ) (
 	raw json.RawMessage,
 	err error,

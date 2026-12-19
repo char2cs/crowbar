@@ -5,11 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -48,7 +49,7 @@ func TestMoveFolder_RunEffectCallsOnlyTheThenAction(t *testing.T) {
 			call := w.extensions.calls[0]
 			assert.Equal(t, gitOwner, call.owner)
 			assert.Equal(t, reparentRule, call.action)
-			assert.Equal(t, domain.UserOrigin(), call.origin)
+			assert.Equal(t, origin.User(), call.origin)
 			assert.Equal(t, spaceID, call.call.SpaceID)
 			assert.Equal(t, "wt", call.call.FolderID)
 			assert.Equal(t, extension.FolderKey("wt:/w"), call.call.FolderKey)

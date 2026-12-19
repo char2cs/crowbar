@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
 )
 
@@ -43,7 +43,7 @@ func TestLocationsFromResultDecodesArraysAndSingleObjects(t *testing.T) {
 }
 
 func filePaths(
-	locs []lsp.Location,
+	locs []span.Location,
 ) (paths []string) {
 	paths = make([]string, 0, len(locs))
 	for _, loc := range locs {

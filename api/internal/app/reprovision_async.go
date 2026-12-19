@@ -5,8 +5,9 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type reprovisionAsync struct {
@@ -16,7 +17,7 @@ type reprovisionAsync struct {
 
 func (r *reprovisionAsync) Retry(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) error {
 	r.running.Go(func() {
 		if err := r.flow.Retry(context.WithoutCancel(ctx), thread); err != nil {

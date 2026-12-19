@@ -3,14 +3,14 @@ package slot
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/slot"
 )
 
-type Mode = domain.SlotMode
+type Mode = slot.Mode
 
 const (
-	ModeNew    = domain.SlotModeNew
-	ModeImport = domain.SlotModeImport
+	ModeNew    = slot.ModeNew
+	ModeImport = slot.ModeImport
 )
 
 func parseMode(

@@ -3,11 +3,12 @@ package provider
 import (
 	"net/http"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func replace(
@@ -33,11 +34,11 @@ func replace(
 func preferencesOf(
 	in []preferenceBody,
 ) (
-	prefs []domain.AgentProviderPreference,
+	prefs []agent.ProviderPreference,
 ) {
-	prefs = make([]domain.AgentProviderPreference, len(in))
+	prefs = make([]agent.ProviderPreference, len(in))
 	for i, p := range in {
-		prefs[i] = domain.AgentProviderPreference{
+		prefs[i] = agent.ProviderPreference{
 			ProviderID:  p.ID,
 			Priority:    i,
 			Disabled:    p.Disabled,

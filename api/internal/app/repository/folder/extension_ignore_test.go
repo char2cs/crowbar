@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
@@ -29,7 +30,7 @@ func TestExtensionIgnore_SetIgnorePatterns(t *testing.T) {
 			ctx := context.Background()
 			repo := seeded(t)
 
-			err := folder.NewExtensionIgnore(repo).SetIgnorePatterns(ctx, extension, space, repoKey, tc.patterns)
+			err := folder.NewExtensionIgnore(repo).SetIgnorePatterns(ctx, extensionName, space, repoKey, tc.patterns)
 
 			require.NoError(t, err)
 			got, err := repo.IgnorePatterns(ctx, space)
@@ -43,10 +44,10 @@ func TestExtensionIgnore_SetIgnorePatterns(t *testing.T) {
 func TestExtensionIgnore_SetIgnorePatternsNeedsAFolderTheOwnerHolds(t *testing.T) {
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner extension.ID
 		key   domainfolder.Key
 	}{
-		{"a key the owner does not hold", extension, "ghost"},
+		{"a key the owner does not hold", extensionName, "ghost"},
 		{"a folder of another extension", "flow", repoKey},
 	}
 	for _, tc := range tests {

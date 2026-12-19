@@ -5,13 +5,13 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
 func (l *Extensionlife) deleteSettings(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	values, err := l.settings.ListByPrefix(ctx, id)
 	if err != nil {
@@ -26,7 +26,7 @@ func (l *Extensionlife) deleteSettings(
 
 func ownedKeys(
 	values []domainsetting.Value,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	keys []domainsetting.Key,
 ) {

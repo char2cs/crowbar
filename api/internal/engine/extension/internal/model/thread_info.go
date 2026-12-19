@@ -1,5 +1,7 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+)
 
-type ThreadInfo = folder.ThreadInfo
+type ThreadInfo = threadview.Info

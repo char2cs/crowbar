@@ -3,7 +3,7 @@ package reconcile
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 )
 
 type RetryAttempts interface {
@@ -11,7 +11,7 @@ type RetryAttempts interface {
 		ctx context.Context,
 		id string,
 	) (
-		domain.IdempotencyKey,
+		idempotency.Key,
 		error,
 	)
 }

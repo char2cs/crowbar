@@ -3,10 +3,11 @@ package ledger_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/activity"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
@@ -136,12 +137,12 @@ func TestState_OpenAsksListsAsksWithNoResolution(t *testing.T) {
 	st := ledger.Fold("c1", sequenced(t,
 		turnStart(t, "T1"),
 		ask(t, ledger.Ask{
-			AskID: "choice-1", Kind: domain.ChoiceKindPermission, ToolID: "tool-1", ToolName: "Bash",
+			AskID: "choice-1", Kind: activity.ChoiceKindPermission, ToolID: "tool-1", ToolName: "Bash",
 			Question: "Run it?", Options: options,
 		}),
 		ask(t, ledger.Ask{AskID: "note", Event: "notification"}),
-		ask(t, ledger.Ask{AskID: "choice-2", Kind: domain.ChoiceKindPermission, Options: []byte(`{"not":"a list"}`)}),
-		ask(t, ledger.Ask{AskID: "choice-3", Kind: domain.ChoiceKindPermission}),
+		ask(t, ledger.Ask{AskID: "choice-2", Kind: activity.ChoiceKindPermission, Options: []byte(`{"not":"a list"}`)}),
+		ask(t, ledger.Ask{AskID: "choice-3", Kind: activity.ChoiceKindPermission}),
 	))
 	resolved, err := ledger.ResolveAsk(st, "choice-3", ledger.ResolutionAnswered, []string{"allow"})
 	require.NoError(t, err)
@@ -158,7 +159,7 @@ func TestState_OpenAsksListsAsksWithNoResolution(t *testing.T) {
 	assert.Equal(t, "tool-1", got[0].ToolID)
 	assert.Equal(t, "Bash", got[0].ToolName)
 	assert.Equal(t, "Run it?", got[0].Question)
-	assert.Equal(t, []domain.ActivityChoiceOption{{ID: "allow", Kind: "allow_once", Label: "Allow"}}, got[0].Options)
+	assert.Equal(t, []activity.ChoiceOption{{ID: "allow", Kind: "allow_once", Label: "Allow"}}, got[0].Options)
 	assert.Equal(t, "choice-2", got[1].ID)
 	assert.Empty(t, got[1].Options, "options that do not decode leave the question without them")
 }

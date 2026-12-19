@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
@@ -49,7 +50,7 @@ func TestLogStatusesReplace(t *testing.T) {
 func TestLogStatusesKeepOwnersApartAndCopyTheirInput(t *testing.T) {
 	statuses := contract.NewLogStatuses()
 	lines := []contract.LogStatusLine{{Text: "a"}}
-	require.NoError(t, statuses.Replace(context.Background(), domain.ExtensionID("git"), lines))
+	require.NoError(t, statuses.Replace(context.Background(), extension.ID("git"), lines))
 	lines[0].Text = "changed"
 
 	require.Equal(t, []contract.LogStatusLine{{Text: "a"}}, statuses.Lines("git"))

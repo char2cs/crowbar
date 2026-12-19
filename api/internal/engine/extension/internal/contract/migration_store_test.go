@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
@@ -66,7 +67,7 @@ func TestMigrationStore(t *testing.T) {
 	tests := []struct {
 		name      string
 		puts      map[string]string
-		discarded domain.ExtensionID
+		discarded extension.ID
 		want      map[string][]byte
 	}{
 		{name: "nothing kept reads empty", want: map[string][]byte{}},

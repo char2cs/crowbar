@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -36,7 +37,7 @@ func (s Store) SpaceOfFolder(
 
 func (s Store) SpaceOfThread(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) (
 	space string,
 	err error,

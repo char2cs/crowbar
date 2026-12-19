@@ -3,35 +3,38 @@ package command
 import (
 	asynxModels "github.com/char2cs/asynx/models"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func PlaceThread(
 	space string,
-	thread domain.ThreadID,
+	thread thread.ID,
 	at folder.Placement,
-	working folder.Working,
+	working threadview.Working,
 ) asynxModels.Command[store.Aggregate] {
 	return treeEdit{
 		space: space,
 		name:  "placed",
 		apply: func(
-			tree folder.Tree,
+			layout tree.Tree,
 		) (
-			folder.Tree,
+			tree.Tree,
 			error,
 		) {
-			current, placed := tree.Placement(thread)
+			current, placed := layout.Placement(thread)
 			if !placed {
-				return tree.InsertThread(thread, at, at.Order)
+				return layout.InsertThread(thread, at, at.Order)
 			}
 			at = keepingParent(current, at)
 			if current == at {
-				return tree, nil
+				return layout, nil
 			}
-			return tree.MoveThread(thread, at, at.Order, working)
+			return layout.MoveThread(thread, at, at.Order, working)
 		},
 	}
 }

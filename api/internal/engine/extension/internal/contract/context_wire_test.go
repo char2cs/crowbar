@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -25,13 +25,13 @@ func wireOf(
 func TestWireOrigin(t *testing.T) {
 	tests := []struct {
 		name   string
-		origin domain.Origin
+		origin origin.Origin
 		want   runtime.Origin
 	}{
-		{name: "user", origin: domain.UserOrigin(), want: runtime.OriginUser{}},
-		{name: "agent", origin: mustOrigin(t, domain.OriginKindAgent, "claude"), want: runtime.OriginAgent{Value: "claude"}},
-		{name: "event", origin: mustOrigin(t, domain.OriginKindEvent, "slot"), want: runtime.OriginEvent{Value: "slot"}},
-		{name: "page", origin: mustOrigin(t, domain.OriginKindPage, "review"), want: runtime.OriginPage{Value: "review"}},
+		{name: "user", origin: origin.User(), want: runtime.OriginUser{}},
+		{name: "agent", origin: mustOrigin(t, origin.KindAgent, "claude"), want: runtime.OriginAgent{Value: "claude"}},
+		{name: "event", origin: mustOrigin(t, origin.KindEvent, "slot"), want: runtime.OriginEvent{Value: "slot"}},
+		{name: "page", origin: mustOrigin(t, origin.KindPage, "review"), want: runtime.OriginPage{Value: "review"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,11 +43,11 @@ func TestWireOrigin(t *testing.T) {
 }
 
 func TestWireContextFields(t *testing.T) {
-	discard := operation.DiscardWorkAtRisk
-	keep := operation.KeepWorkAtRisk
+	discard := consent.DiscardWorkAtRisk
+	keep := consent.KeepWorkAtRisk
 	tests := []struct {
 		name    string
-		consent *operation.DeleteConsent
+		consent *consent.DeleteConsent
 		want    *runtime.DeleteConsent
 	}{
 		{name: "no consent", consent: nil, want: nil},
@@ -60,7 +60,7 @@ func TestWireContextFields(t *testing.T) {
 			call.Consent = tt.consent
 			call.Params = []model.Param{{Name: "mode", Value: "x"}}
 			call.RetryState = []byte(`{"n":1}`)
-			built := newContract().Action(call, domain.UserOrigin())
+			built := newContract().Action(call, origin.User())
 
 			wired := wireOf(t, built)
 

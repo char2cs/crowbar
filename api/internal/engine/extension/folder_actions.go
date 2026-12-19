@@ -1,9 +1,11 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 func (e *Extension) RenameAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -12,7 +14,7 @@ func (e *Extension) RenameAction(
 }
 
 func (e *Extension) IconAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -21,7 +23,7 @@ func (e *Extension) IconAction(
 }
 
 func (e *Extension) RetryAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -30,7 +32,7 @@ func (e *Extension) RetryAction(
 }
 
 func (e *Extension) HeldAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	action string,
 ) bool {
 	return e.registry.HeldAction(owner, action)

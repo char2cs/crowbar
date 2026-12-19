@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/activity"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
@@ -88,11 +88,11 @@ func askInput(
 func choiceQuestions(
 	in []model.PromptQuestion,
 ) (
-	out []domain.ActivityChoiceQuestion,
+	out []activity.ChoiceQuestion,
 ) {
-	out = make([]domain.ActivityChoiceQuestion, 0, len(in))
+	out = make([]activity.ChoiceQuestion, 0, len(in))
 	for _, question := range in {
-		out = append(out, domain.ActivityChoiceQuestion{
+		out = append(out, activity.ChoiceQuestion{
 			ID: question.ID, Title: question.Title, Text: question.Text,
 			Multi: question.Multi, Options: choiceOptions(question.Options),
 		})
@@ -103,14 +103,14 @@ func choiceQuestions(
 func choiceOptions(
 	in []model.ChoiceOption,
 ) (
-	out []domain.ActivityChoiceOption,
+	out []activity.ChoiceOption,
 ) {
 	if len(in) == 0 {
 		return nil
 	}
-	out = make([]domain.ActivityChoiceOption, 0, len(in))
+	out = make([]activity.ChoiceOption, 0, len(in))
 	for _, option := range in {
-		out = append(out, domain.ActivityChoiceOption{
+		out = append(out, activity.ChoiceOption{
 			ID: option.ID, Kind: option.Kind, Label: option.Label,
 			Description: option.Description, Reason: option.Reason,
 		})

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const (
@@ -16,7 +16,7 @@ const (
 func (q *Queue) route(
 	ctx context.Context,
 	entry QueueEntry,
-	packaged map[domain.ExtensionID]struct{},
+	packaged map[extension.ID]struct{},
 ) error {
 	_, packagedID := packaged[entry.ID]
 	superseded := entry.Kind == QueuedUninstall && entry.Invalid == nil && packagedID

@@ -4,12 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -39,7 +41,7 @@ func dragWorld() *moveWorld {
 			ownedBy("repo2", "plain", gitOwner, "repo:/r2"),
 			ownedBy("other", "", otherOwner, "other:/o"),
 		},
-		map[domain.ThreadID]domainfolder.Placement{"t1": {Folder: ""}},
+		map[thread.ID]domainfolder.Placement{"t1": {Folder: ""}},
 	)
 	w.extensions.rules["wt"] = reparentOnMove()
 	return w
@@ -116,7 +118,7 @@ func TestMoveFolder_ReorderInTheSameParentIsNeverConstrained(t *testing.T) {
 
 func TestMoveFolder_WorkingThreadRefusesTheDrag(t *testing.T) {
 	w := dragWorld()
-	w.repo.tree = domainfolder.Load(spaceID, w.repo.tree.Folders(), map[domain.ThreadID]domainfolder.Placement{"busy": {Folder: "ufolder"}})
+	w.repo.tree = tree.Load(spaceID, w.repo.tree.Folders(), map[thread.ID]domainfolder.Placement{"busy": {Folder: "ufolder"}})
 	w.working["busy"] = true
 
 	_, err := w.mover().MoveFolder(context.Background(), structure.MoveFolderRequest{Space: spaceID, ID: "ufolder", Parent: "ufolder2"})

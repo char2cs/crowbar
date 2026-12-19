@@ -5,11 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
@@ -17,22 +18,22 @@ import (
 var errEngine = errors.New("engine failed")
 
 type fakeEngine struct {
-	providers []domain.AgentProvider
-	choices   []domain.AgentProvider
+	providers []domainagent.Provider
+	choices   []domainagent.Provider
 	models    map[string][]string
 	level     string
 	manifest  bool
 	reports   []descriptor.Report
 	uploaded  []byte
 	catalog   agent.SlashCatalog
-	saved     []domain.AgentProviderPreference
+	saved     []domainagent.ProviderPreference
 	err       error
 }
 
 func (f *fakeEngine) List(
 	_ context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []domainagent.Provider,
 	err error,
 ) {
 	return f.providers, f.err
@@ -47,7 +48,7 @@ func (f *fakeEngine) Models(
 func (f *fakeEngine) Choices(
 	_ context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []domainagent.Provider,
 	err error,
 ) {
 	return f.choices, f.err
@@ -55,7 +56,7 @@ func (f *fakeEngine) Choices(
 
 func (f *fakeEngine) SetChoices(
 	_ context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []domainagent.ProviderPreference,
 ) error {
 	f.saved = prefs
 	return f.err
@@ -136,10 +137,10 @@ func TestNewServesTheEngineProviders(t *testing.T) {
 
 	tests := []struct {
 		name string
-		want []domain.AgentProvider
+		want []domainagent.Provider
 	}{
 		{name: "none offered", want: nil},
-		{name: "one offered", want: []domain.AgentProvider{{ID: "claude"}}},
+		{name: "one offered", want: []domainagent.Provider{{ID: "claude"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

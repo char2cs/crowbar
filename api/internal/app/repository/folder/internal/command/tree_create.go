@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func CreateFolder(
@@ -18,18 +19,18 @@ func CreateFolder(
 		space: space,
 		name:  "created",
 		apply: func(
-			tree folder.Tree,
+			layout tree.Tree,
 		) (
-			folder.Tree,
+			tree.Tree,
 			error,
 		) {
 			created, err := folder.New(id, space, folder.UserOwner(), "")
 			if err != nil {
-				return folder.Tree{}, err
+				return tree.Tree{}, err
 			}
 			created.Parent = parent
 			created.Style.Label = label
-			return tree.InsertFolder(created, index)
+			return layout.InsertFolder(created, index)
 		},
 	}
 }

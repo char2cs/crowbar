@@ -4,11 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -92,10 +94,10 @@ func TestStartWithAnIntentStoresItInTheSameWrite(t *testing.T) {
 	ops, db := newOps(t)
 	spec := testSpec(id)
 	spec.Intent = &Intent{
-		Origin:        domain.UserOrigin(),
+		Origin:        origin.User(),
 		Action:        &domainoperation.Action{ID: "thread.create", Target: id, Values: []byte(`{"prompt":"hi"}`)},
-		Consent:       domainoperation.DiscardWorkAtRisk,
-		ResumeConsent: domainoperation.DiscardWorkAtRisk,
+		Consent:       consent.DiscardWorkAtRisk,
+		ResumeConsent: consent.DiscardWorkAtRisk,
 	}
 
 	op, err := Start(context.Background(), ops, newClock(), spec)
@@ -106,8 +108,8 @@ func TestStartWithAnIntentStoresItInTheSameWrite(t *testing.T) {
 	assert.Equal(t, op, found)
 	assert.True(t, found.Origin.IsUser())
 	assert.Equal(t, spec.Intent.Action, found.Action)
-	assert.Equal(t, domainoperation.DiscardWorkAtRisk, found.Consent)
-	assert.Equal(t, domainoperation.DiscardWorkAtRisk, found.ResumeConsent)
+	assert.Equal(t, consent.DiscardWorkAtRisk, found.Consent)
+	assert.Equal(t, consent.DiscardWorkAtRisk, found.ResumeConsent)
 }
 
 func withID(

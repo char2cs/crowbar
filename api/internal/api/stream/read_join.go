@@ -3,7 +3,7 @@ package stream
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type ReadJoin struct {
@@ -37,7 +37,7 @@ func (j *ReadJoin) Offer(
 	if j.open {
 		return j.forward(d)
 	}
-	if len(j.held) >= event.QueueSize {
+	if len(j.held) >= wire.QueueSize {
 		j.fail()
 		return false
 	}
@@ -82,7 +82,7 @@ func (j *ReadJoin) send(
 			return false
 		}
 	}
-	return j.out.Push(event.Synced(j.scope, snap.Unread...))
+	return j.out.Push(wire.Synced(j.scope, snap.Unread...))
 }
 
 func (j *ReadJoin) forward(

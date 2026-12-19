@@ -3,10 +3,12 @@ package migration
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -17,7 +19,7 @@ func TestDropImpl_KeepsTheKindOpaqueAndTheLabelAndError(t *testing.T) {
 		label string
 		kind  operation.Kind
 		space string
-		chat  domain.ThreadID
+		chat  thread.ID
 	}{
 		{"a git kind", "Push feat", "git.push", "p1", "c1"},
 		{"a kind the Engine does not know", "Merge", "forge.merge", "p2", ""},
@@ -34,7 +36,7 @@ func TestDropImpl_KeepsTheKindOpaqueAndTheLabelAndError(t *testing.T) {
 			assert.Equal(t, tt.space, op.Space)
 			assert.Equal(t, tt.chat, op.Thread)
 			assert.Equal(t, dropFailure(), op.Error)
-			assert.Equal(t, domain.UserOrigin(), op.Origin)
+			assert.Equal(t, origin.User(), op.Origin)
 		})
 	}
 }

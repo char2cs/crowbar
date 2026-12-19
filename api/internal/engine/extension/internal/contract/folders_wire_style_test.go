@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -14,11 +14,11 @@ func TestFoldersWireStyleEnums(t *testing.T) {
 		name      string
 		font      runtime.Font
 		titleFrom runtime.TitleFrom
-		stored    folder.Style
+		stored    style.Style
 	}{
-		{name: "heading and thread", font: runtime.FontHeading, titleFrom: runtime.TitleFromThread, stored: folder.Style{Font: folder.FontHeading, TitleFrom: folder.TitleFromThread}},
-		{name: "mono and label", font: runtime.FontMono, titleFrom: runtime.TitleFromLabel, stored: folder.Style{Font: folder.FontMono, TitleFrom: folder.TitleFromLabel}},
-		{name: "text", font: runtime.FontText, stored: folder.Style{Font: folder.FontText, TitleFrom: folder.TitleFromThread}},
+		{name: "heading and thread", font: runtime.FontHeading, titleFrom: runtime.TitleFromThread, stored: style.Style{Font: style.FontHeading, TitleFrom: style.TitleFromThread}},
+		{name: "mono and label", font: runtime.FontMono, titleFrom: runtime.TitleFromLabel, stored: style.Style{Font: style.FontMono, TitleFrom: style.TitleFromLabel}},
+		{name: "text", font: runtime.FontText, stored: style.Style{Font: style.FontText, TitleFrom: style.TitleFromThread}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -5,11 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -37,7 +38,7 @@ func (f *fakeLife) Install(
 
 func (f *fakeLife) Uninstall(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	f.steps = append(f.steps, "uninstall "+id.String())
 	return f.fail
@@ -45,7 +46,7 @@ func (f *fakeLife) Uninstall(
 
 func (f *fakeLife) Enable(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	f.steps = append(f.steps, "enable "+id.String())
 	return f.fail
@@ -53,14 +54,14 @@ func (f *fakeLife) Enable(
 
 func (f *fakeLife) Disable(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	f.steps = append(f.steps, "disable "+id.String())
 	return f.fail
 }
 
 func (f *fakeLife) Restart(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) {
 	f.steps = append(f.steps, "restart "+id.String())
 }
@@ -75,7 +76,7 @@ func (f *fakeLife) List(
 }
 
 func (f *fakeLife) Entry(
-	domain.ExtensionID,
+	domainextension.ID,
 ) (
 	registry.Entry,
 	bool,

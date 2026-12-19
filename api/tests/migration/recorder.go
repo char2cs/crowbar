@@ -5,8 +5,9 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -58,7 +59,7 @@ func (r *Recorder) Put(
 
 func (r *Recorder) Move(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 	_ string,
 ) error {
 	return r.put("move:" + thread.String())

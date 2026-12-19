@@ -3,14 +3,15 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type ThreadReader interface {
 	Get(
 		ctx context.Context,
-		id domain.ThreadID,
+		id thread.ID,
 	) (
 		model.ThreadInfo,
 		error,
@@ -18,7 +19,7 @@ type ThreadReader interface {
 
 	List(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		spaceID string,
 		folder model.FolderKey,
 	) (

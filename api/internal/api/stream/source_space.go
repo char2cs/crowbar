@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 const (
@@ -40,7 +41,7 @@ func (s *SourceSpace) Read(
 		return ReadSnapshot{}, fmt.Errorf("stream: space %s tree: %w", space, err)
 	}
 	for _, view := range read.Tree.Folders {
-		frame, err := entityFrame(string(event.KindFolder), view.ID, view)
+		frame, err := entityFrame(string(wire.KindFolder), view.ID, view)
 		if err != nil {
 			return ReadSnapshot{}, err
 		}
@@ -64,7 +65,7 @@ func (s *SourceSpace) FolderUpserted(
 	delta ReadDelta,
 	err error,
 ) {
-	frame, err := entityFrame(string(event.KindFolder), view.ID, view)
+	frame, err := entityFrame(string(wire.KindFolder), view.ID, view)
 	if err != nil {
 		return ReadDelta{}, err
 	}
@@ -77,7 +78,7 @@ func (s *SourceSpace) FolderRemoved(
 ) (
 	delta ReadDelta,
 ) {
-	return ReadDelta{Source: folderSource, Seq: seq, Frame: goneFrame(string(event.KindFolder), id)}
+	return ReadDelta{Source: folderSource, Seq: seq, Frame: goneFrame(string(wire.KindFolder), id)}
 }
 
 func (s *SourceSpace) ThreadPlaced(
@@ -109,8 +110,8 @@ func (s *SourceSpace) Signalled(
 ) (
 	delta ReadDelta,
 ) {
-	return ReadDelta{Frame: event.Frame{
-		T:    event.FrameSignal,
+	return ReadDelta{Frame: wire.Frame{
+		T:    wire.FrameSignal,
 		Kind: string(fact.Name),
 		ID:   fact.Target,
 		Data: fact.Payload,
@@ -122,21 +123,21 @@ func entityFrame(
 	id string,
 	view any,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 	err error,
 ) {
 	data, err := json.Marshal(view)
 	if err != nil {
-		return event.Frame{}, fmt.Errorf("stream: encode %s %s: %w", kind, id, err)
+		return wire.Frame{}, fmt.Errorf("stream: encode %s %s: %w", kind, id, err)
 	}
-	return event.Frame{T: event.FrameEntity, Kind: kind, ID: id, Data: data}, nil
+	return wire.Frame{T: wire.FrameEntity, Kind: kind, ID: id, Data: data}, nil
 }
 
 func goneFrame(
 	kind string,
 	id string,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 ) {
-	return event.Frame{T: event.FrameEntity, Kind: kind, ID: id, Gone: true}
+	return wire.Frame{T: wire.FrameEntity, Kind: kind, ID: id, Gone: true}
 }

@@ -4,9 +4,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
@@ -43,9 +45,9 @@ func mustOrigin(
 	t *testing.T,
 	kind string,
 	name string,
-) domain.Origin {
+) origin.Origin {
 	t.Helper()
-	origin, err := domain.NewOrigin(kind, name)
+	origin, err := origin.New(kind, name)
 	require.NoError(t, err)
 	return origin
 }
@@ -53,7 +55,7 @@ func mustOrigin(
 func TestNewBuildsAContractThatKeysWrites(t *testing.T) {
 	tests := []struct {
 		name string
-		key  domain.IdempotencyKey
+		key  idempotency.Key
 	}{
 		{name: "call key", key: "key-1"},
 	}

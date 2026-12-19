@@ -5,13 +5,17 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -22,7 +26,7 @@ type bootOpFake struct {
 	finals     map[string]domainoperation.Operation
 	deleted    map[string]bool
 	threads    map[string]agent.Thread
-	tree       domainfolder.Tree
+	tree       tree.Tree
 	standing   reconcile.BootOpStanding
 
 	listErr     error
@@ -74,11 +78,11 @@ func (f *bootOpFake) BeginAttempt(
 	_ context.Context,
 	id string,
 ) (
-	domain.IdempotencyKey,
+	idempotency.Key,
 	error,
 ) {
 	f.begun = append(f.begun, id)
-	return domain.AttemptKey(id, len(f.begun)), f.beginErr
+	return idempotency.AttemptKey(id, len(f.begun)), f.beginErr
 }
 
 func (f *bootOpFake) Finish(
@@ -167,7 +171,7 @@ func (f *bootOpFake) Tree(
 
 func (f *bootOpFake) Standing(
 	context.Context,
-	domain.ExtensionID,
+	extension.ID,
 ) (
 	reconcile.BootOpStanding,
 	error,
@@ -238,7 +242,7 @@ func createOperation(
 		Kind:   domainoperation.ThreadCreate,
 		Space:  spaceID,
 		Folder: "wt",
-		Thread: domain.ThreadID(id),
+		Thread: thread.ID(id),
 		State:  domainoperation.Lapsed,
 		Action: &domainoperation.Action{
 			ID:     domainoperation.ThreadCreate.String(),
@@ -319,7 +323,7 @@ func TestBootOperationsResumesConfirmedDeletes(t *testing.T) {
 	tests := []struct {
 		name       string
 		folder     string
-		tree       domainfolder.Tree
+		tree       tree.Tree
 		standing   reconcile.BootOpStanding
 		wantFailed map[string]string
 	}{

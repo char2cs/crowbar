@@ -3,12 +3,12 @@ package record
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type Record struct {
-	ID             domain.ExtensionID
+	ID             extension.ID
 	Desired        Desired
 	State          State
 	Reason         string
@@ -32,7 +32,7 @@ func New(
 }
 
 func Failed(
-	id domain.ExtensionID,
+	id extension.ID,
 	reason string,
 ) Record {
 	return Record{

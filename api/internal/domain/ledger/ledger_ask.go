@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/activity"
 )
 
 const (
@@ -29,18 +29,18 @@ func (s State) PendingAsks() (out []PendingAsk) {
 	return out
 }
 
-func (s State) OpenAsks() (out []domain.ActivityChoice) {
+func (s State) OpenAsks() (out []activity.Choice) {
 	for _, p := range s.PendingAsks() {
 		if p.Kind == "" {
 			continue
 		}
-		c := domain.ActivityChoice{
+		c := activity.Choice{
 			ID: p.AskID, TurnID: p.TurnID, ChatID: s.ChatID, Seq: p.Seq, Kind: p.Kind,
 			PromptID: p.PromptID, ToolID: p.ToolID, ToolName: p.ToolName, Title: p.Title,
 			ToolTarget: p.ToolTarget, MCPServer: p.MCPServer,
 			Question: p.Question, Mode: p.Mode, Multi: p.Multi, At: p.At,
-			Options:   decoded[[]domain.ActivityChoiceOption](p.Options),
-			Questions: decoded[[]domain.ActivityChoiceQuestion](p.Questions),
+			Options:   decoded[[]activity.ChoiceOption](p.Options),
+			Questions: decoded[[]activity.ChoiceQuestion](p.Questions),
 		}
 		if len(p.Schema) > 0 {
 			c.Schema = string(p.Schema)

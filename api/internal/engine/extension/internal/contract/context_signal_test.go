@@ -3,9 +3,9 @@ package contract_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/stretchr/testify/require"
 )
 
 func TestSignalContext(t *testing.T) {
@@ -20,7 +20,7 @@ func TestSignalContext(t *testing.T) {
 			built, err := newContract().Signal(sampleCall(), tt.signal)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, domain.OriginKindEvent, tt.signal), built.Origin)
+			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.signal), built.Origin)
 			require.False(t, built.Origin.IsUser())
 		})
 	}

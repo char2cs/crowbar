@@ -4,40 +4,40 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
 )
 
 func WorkspaceEditFromResult(
 	raw json.RawMessage,
 ) (
-	result lsp.WorkspaceEdit,
+	result edit.WorkspaceEdit,
 	err error,
 ) {
 	if isNull(raw) {
-		return lsp.WorkspaceEdit{}, nil
+		return edit.WorkspaceEdit{}, nil
 	}
-	var edit LSPWorkspaceEdit
-	if err := json.Unmarshal(raw, &edit); err != nil {
-		return lsp.WorkspaceEdit{}, fmt.Errorf("convert: workspace edit: %w", err)
+	var lspEdit LSPWorkspaceEdit
+	if err := json.Unmarshal(raw, &lspEdit); err != nil {
+		return edit.WorkspaceEdit{}, fmt.Errorf("convert: workspace lspEdit: %w", err)
 	}
-	return WorkspaceEditFromLSP(edit), nil
+	return WorkspaceEditFromLSP(lspEdit), nil
 }
 
 func RelWorkspaceEdit(
 	worktreePath string,
 	raw json.RawMessage,
 ) json.RawMessage {
-	var edit map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &edit); err != nil {
+	var lspEdit map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &lspEdit); err != nil {
 		return raw
 	}
-	if changes, ok := edit["changes"]; ok {
-		edit["changes"] = relChanges(worktreePath, changes)
+	if changes, ok := lspEdit["changes"]; ok {
+		lspEdit["changes"] = relChanges(worktreePath, changes)
 	}
-	if docChanges, ok := edit["documentChanges"]; ok {
-		edit["documentChanges"] = relDocumentChanges(worktreePath, docChanges)
+	if docChanges, ok := lspEdit["documentChanges"]; ok {
+		lspEdit["documentChanges"] = relDocumentChanges(worktreePath, docChanges)
 	}
-	return marshalOr(edit, raw)
+	return marshalOr(lspEdit, raw)
 }
 
 func relChanges(

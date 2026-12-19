@@ -3,12 +3,12 @@ package registry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (r *Registry) Fail(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	reason string,
 ) error {
 	r.writer.Lock()

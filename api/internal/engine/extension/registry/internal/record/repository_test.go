@@ -9,10 +9,11 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
@@ -24,14 +25,14 @@ const writesPerChange = 2
 var errCrash = errors.New("killed")
 
 type fakeBackend struct {
-	rows    map[domain.ExtensionID]record.Record
+	rows    map[extension.ID]record.Record
 	facts   []event.Fact
 	writes  int
 	crashAt int
 }
 
 func newBackend() *fakeBackend {
-	return &fakeBackend{rows: map[domain.ExtensionID]record.Record{}}
+	return &fakeBackend{rows: map[extension.ID]record.Record{}}
 }
 
 func (b *fakeBackend) crashNow() error {
@@ -44,7 +45,7 @@ func (b *fakeBackend) crashNow() error {
 
 func (b *fakeBackend) FindByKey(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	*record.Record,
 	error,
@@ -69,7 +70,7 @@ func (b *fakeBackend) Save(
 
 func (b *fakeBackend) Delete(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := b.crashNow(); err != nil {
 		return err
@@ -103,9 +104,9 @@ func (b *fakeBackend) Emit(
 
 func (b *fakeBackend) Atomically(
 	ctx context.Context,
-	fn func(tx port.StoreTx[record.Record, domain.ExtensionID]) error,
+	fn func(tx port.StoreTx[record.Record, extension.ID]) error,
 ) error {
-	rows := map[domain.ExtensionID]record.Record{}
+	rows := map[extension.ID]record.Record{}
 	for id, row := range b.rows {
 		rows[id] = row
 	}
@@ -342,7 +343,7 @@ type failingReads struct{}
 
 func (failingReads) FindByKey(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) (
 	*record.Record,
 	error,
@@ -359,7 +360,7 @@ func (failingReads) Save(
 
 func (failingReads) Delete(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) error {
 	return errCrash
 }

@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"gorm.io/gorm"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"gorm.io/gorm"
 )
 
 type Usage struct {
@@ -21,7 +21,7 @@ func NewUsage(
 
 func (u *Usage) Used(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	bytes uint64,
 	err error,

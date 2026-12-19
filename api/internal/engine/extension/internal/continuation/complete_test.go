@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -14,7 +15,7 @@ import (
 func TestCompleteAndFailRefuseWhatTheCallerDoesNotOwn(t *testing.T) {
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner extension.ID
 		id    string
 	}{
 		{name: "another extension", owner: other, id: "git/w-1"},

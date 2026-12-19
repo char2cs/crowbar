@@ -5,18 +5,18 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type storageJournal struct {
-	extension domain.ExtensionID
+	extension extension.ID
 	mu        sync.Mutex
 	seen      map[string]struct{}
 	undo      []func(ctx context.Context) error
 }
 
 func newStorageJournal(
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) *storageJournal {
 	return &storageJournal{extension: extension, seen: map[string]struct{}{}}
 }

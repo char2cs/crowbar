@@ -1,5 +1,7 @@
 package search
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+)
 
-type Matcher = folder.Matcher
+type Matcher = ignore.Matcher

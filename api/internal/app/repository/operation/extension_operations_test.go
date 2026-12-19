@@ -6,12 +6,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
@@ -23,7 +25,7 @@ var (
 	_ extensionport.OperationFinisher = (*operation.ExtensionOperations)(nil)
 )
 
-const gitExtension = domain.ExtensionID("git")
+const gitExtension = extension.ID("git")
 
 func startedExtension(
 	t *testing.T,
@@ -38,7 +40,7 @@ func startedExtension(
 	at := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
 	extension, err := operation.NewExtensionOperations(ctx, db, stepClock{at: &at})
 	require.NoError(t, err)
-	id, err = extension.Start(ctx, gitExtension, "space-1", kind, "Adding worktree", "wt-key", threadID, domain.UserOrigin())
+	id, err = extension.Start(ctx, gitExtension, "space-1", kind, "Adding worktree", "wt-key", threadID, origin.User())
 	require.NoError(t, err)
 	return repo, extension, id
 }
@@ -65,7 +67,7 @@ func TestExtensionOperationsStartRefusesTheSameWorkTwice(t *testing.T) {
 
 	_, extension, _ := startedExtension(t)
 
-	_, err := extension.Start(context.Background(), gitExtension, "space-1", kind, "again", "wt-key", threadID, domain.UserOrigin())
+	_, err := extension.Start(context.Background(), gitExtension, "space-1", kind, "again", "wt-key", threadID, origin.User())
 
 	require.Error(t, err)
 }

@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -53,7 +55,7 @@ func newFolderPlan(
 	plan folderPlan,
 	err error,
 ) {
-	extension, err := domain.NewExtensionID(gitExtension)
+	extension, err := extension.NewID(gitExtension)
 	if err != nil {
 		return folderPlan{}, fmt.Errorf("migration: folders: owner: %w", err)
 	}
@@ -251,8 +253,8 @@ func (p folderPlan) repoItem(
 func (p folderPlan) repoThreads(
 	r legacyRepository,
 ) (
-	owner domain.ThreadID,
-	mint domain.ThreadID,
+	owner thread.ID,
+	mint thread.ID,
 ) {
 	checkout, found := p.checkouts[r.ID]
 	if !found {
@@ -306,8 +308,8 @@ func (p folderPlan) placement(
 
 func (p folderPlan) ownedItem(
 	f folder.Folder,
-	owner domain.ThreadID,
-	mint domain.ThreadID,
+	owner thread.ID,
+	mint thread.ID,
 ) (
 	item folderItem,
 ) {

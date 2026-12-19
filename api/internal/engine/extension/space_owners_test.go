@@ -5,13 +5,15 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -21,12 +23,12 @@ var _ structure.SpaceExtensions = (*extension.SpaceOwners)(nil)
 type spaceOwnersCase struct {
 	name string
 	edit func(manifest string) string
-	want []folder.SpaceOwner
+	want []owned.Owner
 }
 
 func TestSpaceOwnersOwners(t *testing.T) {
 	tests := []spaceOwnersCase{
-		{name: "an owner that declares a remove", edit: owning, want: []folder.SpaceOwner{{ID: demoID, Name: "Demo", Enabled: true, Removes: true}}},
+		{name: "an owner that declares a remove", edit: owning, want: []owned.Owner{{ID: demoID, Name: "Demo", Enabled: true, Removes: true}}},
 		{name: "an extension that owns no folder", edit: identity},
 	}
 	for _, tc := range tests {
@@ -60,12 +62,12 @@ func TestSpaceOwnersRemove(t *testing.T) {
 func (c removeCase) check(t *testing.T) {
 	r := newRig(t)
 	r.turnOnEdited(t, c.edit)
-	removal := folder.SpaceRemoval{
+	removal := owned.Removal{
 		Owner:   demoID,
 		Folder:  folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
-		Origin:  domain.UserOrigin(),
+		Origin:  origin.User(),
 		Key:     "key/folder-1",
-		Consent: operation.DiscardWorkAtRisk,
+		Consent: consent.DiscardWorkAtRisk,
 	}
 
 	err := extension.NewSpaceOwners(r.ext).Remove(t.Context(), removal)
@@ -89,14 +91,14 @@ func TestSpaceOwnersActRunsTheDeclaredActionWithTheStoredCall(t *testing.T) {
 	r := newRig(t)
 	r.turnOnEdited(t, owning)
 
-	err := extension.NewSpaceOwners(r.ext).Act(t.Context(), folder.SpaceAction{
+	err := extension.NewSpaceOwners(r.ext).Act(t.Context(), owned.Action{
 		Owner:     demoID,
 		Folder:    folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
 		Action:    "demo.discard",
 		Values:    `{"a":1}`,
-		Origin:    domain.UserOrigin(),
+		Origin:    origin.User(),
 		Key:       "key/folder-1",
-		Consent:   operation.DiscardWorkAtRisk,
+		Consent:   consent.DiscardWorkAtRisk,
 		Operation: "op-1",
 		State:     []byte(`{"checked":true}`),
 	})

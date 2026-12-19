@@ -5,35 +5,38 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Operation struct {
-	ID            string           `json:"id"`
-	Kind          Kind             `json:"kind"`
-	Label         string           `json:"label"`
-	Space         string           `json:"space"`
-	Folder        string           `json:"folder,omitempty"`
-	Thread        domain.ThreadID  `json:"thread,omitempty"`
-	State         State            `json:"state"`
-	Items         []Item           `json:"items"`
-	Error         *problem.Problem `json:"error,omitempty"`
-	Lease         Lease            `json:"lease"`
-	Dismissed     bool             `json:"dismissed"`
-	Version       int              `json:"version"`
-	Origin        domain.Origin    `json:"origin"`
-	Action        *Action          `json:"action,omitempty"`
-	Consent       DeleteConsent    `json:"consent"`
-	ResumeConsent DeleteConsent    `json:"resumeConsent"`
-	RetryState    json.RawMessage  `json:"retryState,omitempty"`
-	Attempt       int              `json:"attempt"`
-	CreatedAt     time.Time        `json:"createdAt"`
-	UpdatedAt     time.Time        `json:"updatedAt"`
+	ID            string                `json:"id"`
+	Kind          Kind                  `json:"kind"`
+	Label         string                `json:"label"`
+	Space         string                `json:"space"`
+	Folder        string                `json:"folder,omitempty"`
+	Thread        thread.ID             `json:"thread,omitempty"`
+	State         State                 `json:"state"`
+	Items         []Item                `json:"items"`
+	Error         *problem.Problem      `json:"error,omitempty"`
+	Lease         Lease                 `json:"lease"`
+	Dismissed     bool                  `json:"dismissed"`
+	Version       int                   `json:"version"`
+	Origin        origin.Origin         `json:"origin"`
+	Action        *Action               `json:"action,omitempty"`
+	Consent       consent.DeleteConsent `json:"consent"`
+	ResumeConsent consent.DeleteConsent `json:"resumeConsent"`
+	RetryState    json.RawMessage       `json:"retryState,omitempty"`
+	Attempt       int                   `json:"attempt"`
+	CreatedAt     time.Time             `json:"createdAt"`
+	UpdatedAt     time.Time             `json:"updatedAt"`
 }
 
-func (o Operation) AttemptKey() domain.IdempotencyKey {
-	return domain.AttemptKey(o.ID, o.Attempt)
+func (o Operation) AttemptKey() idempotency.Key {
+	return idempotency.AttemptKey(o.ID, o.Attempt)
 }
 
 func (o Operation) Start(

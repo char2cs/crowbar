@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
@@ -36,7 +36,7 @@ func newProviders(
 func (p *Providers) List(
 	ctx context.Context,
 ) (
-	[]domain.AgentProvider,
+	[]agent.Provider,
 	error,
 ) {
 	return p.offers.Providers(ctx)
@@ -51,7 +51,7 @@ func (p *Providers) Models(
 func (p *Providers) Choices(
 	ctx context.Context,
 ) (
-	[]domain.AgentProvider,
+	[]agent.Provider,
 	error,
 ) {
 	return p.choices.List(ctx)
@@ -59,7 +59,7 @@ func (p *Providers) Choices(
 
 func (p *Providers) SetChoices(
 	ctx context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []agent.ProviderPreference,
 ) error {
 	return p.choices.Replace(ctx, prefs)
 }

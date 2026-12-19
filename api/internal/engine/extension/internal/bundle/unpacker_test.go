@@ -16,9 +16,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -224,7 +225,7 @@ func TestInstall(t *testing.T) {
 	got, err := unpacker.Install(context.Background(), path)
 
 	require.NoError(t, err)
-	require.Equal(t, domain.ExtensionID("demo"), got.ID)
+	require.Equal(t, extension.ID("demo"), got.ID)
 	require.Equal(t, "1.0.0", got.Version)
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
@@ -470,7 +471,7 @@ func TestInstall_ReservedID(t *testing.T) {
 		name  string
 		build func(home string) *bundle.Unpacker
 		id    string
-		check func(t *testing.T, err error, home string, id string)
+		check func(t *testing.T, err error, home, id string)
 	}{
 		{name: "user package with the reserved id is refused", build: user, id: "git", check: requireRefused},
 		{name: "user package with another id installs", build: user, id: "demo", check: requireAdmitted},

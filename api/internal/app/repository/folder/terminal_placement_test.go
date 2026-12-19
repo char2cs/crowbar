@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/terminal"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/place"
 )
 
 var _ terminal.Placement = (*folder.TerminalPlacement)(nil)
@@ -18,12 +18,12 @@ func TestTerminalPlacement_ThreadPlace(t *testing.T) {
 	tests := []struct {
 		name    string
 		thread  string
-		want    domainfolder.TerminalPlace
+		want    place.Terminal
 		wantErr error
 	}{
-		{"inside an owned folder", "t1", domainfolder.TerminalPlace{SpaceID: space, FolderID: insideRepo, Cwd: repoPath}, nil},
-		{"in a user folder with no path above", "t3", domainfolder.TerminalPlace{SpaceID: space, FolderID: loose, Cwd: spaceRoot}, nil},
-		{"a thread nobody placed", "ghost", domainfolder.TerminalPlace{}, folder.ErrUnknownThread},
+		{"inside an owned folder", "t1", place.Terminal{SpaceID: space, FolderID: insideRepo, Cwd: repoPath}, nil},
+		{"in a user folder with no path above", "t3", place.Terminal{SpaceID: space, FolderID: loose, Cwd: spaceRoot}, nil},
+		{"a thread nobody placed", "ghost", place.Terminal{}, folder.ErrUnknownThread},
 	}
 	placement := folder.NewTerminalPlacement(seeded(t), fakeRoots{space: spaceRoot})
 	for _, tc := range tests {

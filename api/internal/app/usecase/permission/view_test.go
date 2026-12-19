@@ -4,16 +4,17 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func TestListMapsEveryGrant(t *testing.T) {
 	t.Parallel()
-	held := &fake{grants: map[domain.ExtensionID][]registry.Grant{
+	held := &fake{grants: map[extension.ID][]registry.Grant{
 		"demo": {
 			{Extension: "demo", Capability: "process:ls", State: "approved", Basis: "turn-on", Decision: registry.Decision{Client: "app", At: moment()}},
 			{Extension: "demo", Capability: "net:example.com", State: "revoked"},

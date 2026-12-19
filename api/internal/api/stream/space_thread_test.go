@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 )
 
 func TestSpaceDeltas_ATurnReachesTheSpaceAsThreadInfo(t *testing.T) {
@@ -19,11 +19,11 @@ func TestSpaceDeltas_ATurnReachesTheSpaceAsThreadInfo(t *testing.T) {
 	fact := event.Fact{Name: event.ThreadChanged, Space: "s1", Target: "t1", Seq: 12}
 	turn := []struct {
 		name string
-		info folder.ThreadInfo
+		info threadview.Info
 		want string
 	}{
-		{"the turn starts", folder.ThreadInfo{SpaceID: "s1", FolderID: "f1", Title: "count to ten", State: folder.ThreadRunning, LastTurn: &folder.TurnInfo{ID: "T-1", Status: folder.TurnRunning}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running","lastTurn":{"id":"T-1","status":"running"}}`},
-		{"the turn ends", folder.ThreadInfo{SpaceID: "s1", FolderID: "f1", Title: "count to ten", State: folder.ThreadReady, LastTurn: &folder.TurnInfo{ID: "T-1", Status: folder.TurnDone, Text: "done"}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"ready","lastTurn":{"id":"T-1","status":"done","text":"done"}}`},
+		{"the turn starts", threadview.Info{SpaceID: "s1", FolderID: "f1", Title: "count to ten", State: threadview.Running, LastTurn: &threadview.Turn{ID: "T-1", Status: threadview.TurnRunning}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running","lastTurn":{"id":"T-1","status":"running"}}`},
+		{"the turn ends", threadview.Info{SpaceID: "s1", FolderID: "f1", Title: "count to ten", State: threadview.Ready, LastTurn: &threadview.Turn{ID: "T-1", Status: threadview.TurnDone, Text: "done"}}, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"ready","lastTurn":{"id":"T-1","status":"done","text":"done"}}`},
 	}
 	for _, step := range turn {
 		t.Run(step.name, func(t *testing.T) {

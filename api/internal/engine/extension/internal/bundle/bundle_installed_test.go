@@ -5,9 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 )
 
@@ -30,6 +31,6 @@ func TestInstalled(t *testing.T) {
 		ids, err := stage.Installed()
 
 		require.NoError(t, err)
-		require.Equal(t, []domain.ExtensionID{"demo"}, ids)
+		require.Equal(t, []extension.ID{"demo"}, ids)
 	})
 }

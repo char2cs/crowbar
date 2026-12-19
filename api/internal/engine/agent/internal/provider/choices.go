@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -28,7 +28,7 @@ func NewChoices(
 func (c *Choices) List(
 	ctx context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 	err error,
 ) {
 	offered, err := c.catalog.Providers(ctx)
@@ -43,7 +43,7 @@ func (c *Choices) List(
 	if err != nil {
 		return nil, fmt.Errorf("agent: list providers: gate: %w", err)
 	}
-	providers = make([]domain.AgentProvider, 0, len(offered))
+	providers = make([]agent.Provider, 0, len(offered))
 	for _, candidate := range offered {
 		if blocked[candidate.ID] == nil {
 			providers = append(providers, withPreference(candidate, stored[candidate.ID]))
@@ -104,7 +104,7 @@ func (c *Choices) MCPEnabled(
 
 func (c *Choices) Replace(
 	ctx context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []agent.ProviderPreference,
 ) error {
 	if err := c.requireKnown(ctx, prefs); err != nil {
 		return err
@@ -135,7 +135,7 @@ func (c *Choices) Replace(
 
 func (c *Choices) requireKnown(
 	ctx context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []agent.ProviderPreference,
 ) error {
 	offered, err := c.catalog.Providers(ctx)
 	if err != nil {
@@ -157,14 +157,14 @@ func (c *Choices) requireKnown(
 func (c *Choices) stored(
 	ctx context.Context,
 ) (
-	byID map[string]domain.AgentProviderPreference,
+	byID map[string]agent.ProviderPreference,
 	err error,
 ) {
 	prefs, err := c.prefs.FindAll(ctx)
 	if err != nil {
 		return nil, err
 	}
-	byID = make(map[string]domain.AgentProviderPreference, len(prefs))
+	byID = make(map[string]agent.ProviderPreference, len(prefs))
 	for _, pref := range prefs {
 		byID[pref.ProviderID] = pref
 	}
@@ -172,9 +172,9 @@ func (c *Choices) stored(
 }
 
 func withPreference(
-	provider domain.AgentProvider,
-	pref domain.AgentProviderPreference,
-) domain.AgentProvider {
+	provider agent.Provider,
+	pref agent.ProviderPreference,
+) agent.Provider {
 	provider.Enabled = !pref.Disabled
 	provider.MCPEnabled = !pref.MCPDisabled
 	return provider

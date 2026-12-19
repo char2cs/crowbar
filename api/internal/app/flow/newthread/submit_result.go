@@ -1,5 +1,7 @@
 package newthread
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/submit"
+)
 
-type SubmitResult = domain.SubmitResult
+type SubmitResult = submit.Result

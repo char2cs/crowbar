@@ -1,16 +1,18 @@
 package extui
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Presence interface {
 	Display(
-		id domain.ExtensionID,
+		id extension.ID,
 	) (
 		name string,
 		enabled bool,
 	)
 	HeldAction(
-		id domain.ExtensionID,
+		id extension.ID,
 		action string,
 	) bool
 }

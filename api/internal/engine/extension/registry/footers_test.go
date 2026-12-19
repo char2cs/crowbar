@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -20,28 +21,28 @@ func footerSlot() []string {
 
 type footersCase struct {
 	name   string
-	slots  map[domain.ExtensionID][]string
-	enable []domain.ExtensionID
-	want   []domain.ExtensionID
+	slots  map[extension.ID][]string
+	enable []extension.ID
+	want   []extension.ID
 }
 
 func TestFooters(t *testing.T) {
 	tests := []footersCase{
 		{
 			name:   "enabled extensions declaring the slot in enable order",
-			slots:  map[domain.ExtensionID][]string{"alpha": footerSlot(), "beta": footerSlot()},
-			enable: []domain.ExtensionID{"beta", "alpha"},
-			want:   []domain.ExtensionID{"beta", "alpha"},
+			slots:  map[extension.ID][]string{"alpha": footerSlot(), "beta": footerSlot()},
+			enable: []extension.ID{"beta", "alpha"},
+			want:   []extension.ID{"beta", "alpha"},
 		},
 		{
 			name:   "an extension without the slot",
-			slots:  map[domain.ExtensionID][]string{"alpha": nil, "beta": footerSlot()},
-			enable: []domain.ExtensionID{"alpha", "beta"},
-			want:   []domain.ExtensionID{"beta"},
+			slots:  map[extension.ID][]string{"alpha": nil, "beta": footerSlot()},
+			enable: []extension.ID{"alpha", "beta"},
+			want:   []extension.ID{"beta"},
 		},
 		{
 			name:  "a disabled extension declaring the slot",
-			slots: map[domain.ExtensionID][]string{"alpha": footerSlot()},
+			slots: map[extension.ID][]string{"alpha": footerSlot()},
 		},
 	}
 	for _, tc := range tests {

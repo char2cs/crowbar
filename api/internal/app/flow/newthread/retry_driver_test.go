@@ -4,12 +4,16 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestRetryDrive_NoFolderYet(t *testing.T) {
@@ -38,8 +42,8 @@ func TestRetryDrive_OnlyUnsuccessfulContributorsRerun(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"begin", "revive", "submit:lint", "progress:lint/lint.new-thread", "start"}, rig.log)
 	call := rig.calls[0]
-	assert.Equal(t, domain.ThreadID(threadID), call.Pending)
-	assert.Equal(t, domain.AttemptKey(threadID, 2), call.Key)
+	assert.Equal(t, thread.ID(threadID), call.Pending)
+	assert.Equal(t, idempotency.AttemptKey(threadID, 2), call.Key)
 	assert.Equal(t, []newthread.StartInput{{Space: spaceID, Thread: threadID, Folder: gitFolder}}, rig.starts)
 }
 
@@ -50,7 +54,7 @@ func TestRetryDrive_PullsADeclaredContributorThatNeverAnswered(t *testing.T) {
 	rig.tree = placeThread(t, rig.tree)
 	rig.pulled[otherExt] = newthread.CreateFooter{Ext: otherExt, Submit: otherSubmit}
 
-	_, err := rig.retry(gitExt, []domain.ExtensionID{gitExt, otherExt})
+	_, err := rig.retry(gitExt, []extension.ID{gitExt, otherExt})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"begin", "revive", "pull:lint", "store", "submit:lint", "progress:lint/lint.new-thread", "start"}, rig.log)
@@ -80,8 +84,8 @@ func TestRetryDrive_AnUnplacedThreadWhoseOwnerAlreadyReturnedFails(t *testing.T)
 
 func placeThread(
 	t *testing.T,
-	tree domainfolder.Tree,
-) domainfolder.Tree {
+	tree tree.Tree,
+) tree.Tree {
 	t.Helper()
 	tree, err := tree.InsertThread(threadID, domainfolder.Placement{Folder: gitFolder}, 0)
 	require.NoError(t, err)

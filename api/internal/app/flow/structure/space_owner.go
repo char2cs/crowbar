@@ -1,5 +1,5 @@
 package structure
 
-import domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+import "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 
-type SpaceOwner = domainfolder.SpaceOwner
+type SpaceOwner = owned.Owner

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -18,7 +18,7 @@ const (
 
 func (e *Extension) Accept(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	decision registry.Decision,
 ) error {
 	staged, err := e.staged(ctx, id)
@@ -40,7 +40,7 @@ func (e *Extension) Accept(
 
 func (e *Extension) staged(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	unpacked bundle.Unpacked,
 	err error,
@@ -97,7 +97,7 @@ func (e *Extension) finish(
 }
 
 func (e *Extension) redeclare(
-	id domain.ExtensionID,
+	id extension.ID,
 	offer registry.Offer,
 ) error {
 	if err := e.registry.Redeclare(offer); err != nil {

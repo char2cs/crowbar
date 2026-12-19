@@ -19,6 +19,8 @@ import (
 	"testing"
 	"time"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -35,7 +37,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
@@ -49,8 +50,8 @@ var (
 	_ busport.Log                                                 = (*buslog.Log)(nil)
 	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
 	_ busport.Source                                              = (*outbox.Outbox)(nil)
-	_ registry.Store                                              = adapterstore.Store[registry.Record, domain.ExtensionID](nil)
-	_ registry.GrantStore                                         = adapterstore.Store[registry.Book, domain.ExtensionID](nil)
+	_ registry.Store                                              = adapterstore.Store[registry.Record, domainextension.ID](nil)
+	_ registry.GrantStore                                         = adapterstore.Store[registry.Book, domainextension.ID](nil)
 	_ extensionport.StoreAtomic[extension.RevisionRecord, string] = adapterstore.Store[extension.RevisionRecord, string](nil)
 	_ terminal.StoreAtomicRows[terminal.StoreSession]             = adapterstore.Store[terminal.StoreSession, string](nil)
 	_ busport.Log                                                 = (*buslog.Log)(nil)

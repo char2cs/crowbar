@@ -5,15 +5,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 )
 
 const (
-	git      = domain.ExtensionID("git")
-	other    = domain.ExtensionID("other")
+	git      = extension.ID("git")
+	other    = extension.ID("other")
 	topic    = "worktree-a"
 	timeout  = 50 * time.Second
 	fallback = "no new comments"

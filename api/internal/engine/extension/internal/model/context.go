@@ -4,8 +4,11 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 )
 
 type Context struct {
@@ -14,16 +17,16 @@ type Context struct {
 	SpaceRoot       string
 	FolderID        string
 	FolderKey       FolderKey
-	ThreadID        domain.ThreadID
+	ThreadID        thread.ID
 	Origin          Origin
-	Caller          domain.ExtensionID
+	Caller          extension.ID
 	Deadline        time.Time
-	TraceID         domain.TraceID
-	IdempotencyKey  domain.IdempotencyKey
+	TraceID         trace.ID
+	IdempotencyKey  idempotency.Key
 	Params          []Param
-	PendingThreadID domain.ThreadID
+	PendingThreadID thread.ID
 	RetryState      json.RawMessage
-	Consent         *operation.DeleteConsent
+	Consent         *consent.DeleteConsent
 	OwnedFolder     FolderKey
 	Cwd             string
 	RetryOf         FolderKey

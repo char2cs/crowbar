@@ -4,11 +4,12 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -32,7 +33,7 @@ func TestSnapshotViewMapsTheFacts(t *testing.T) {
 	busy := idle
 	busy.Ledger.Busy = true
 	busy.Ledger.PendingMove = &ledger.Move{RequestID: "m1", To: "f1"}
-	busy.TerminalWait = domain.AgentTerminalWait{Waiting: true, Kind: "choice"}
+	busy.TerminalWait = terminal.Wait{Waiting: true, Kind: "choice"}
 	live := withLiveRunner(idle, map[string]string{
 		"ID": "r1", "ProviderID": "codex", "LaunchModel": "lm", "ReportedEffort": "max",
 	})

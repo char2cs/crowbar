@@ -12,15 +12,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type fakeSink struct {
 	mu     sync.Mutex
-	frames []event.Frame
+	frames []wire.Frame
 }
 
 func (f *fakeSink) Publish(
-	frame event.Frame,
+	frame wire.Frame,
 ) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -102,8 +103,8 @@ func TestPresence_ChatCountsReachTheSpacesScope(t *testing.T) {
 
 	require.NoError(t, rig.presence.Join(t.Context(), scope))
 	require.NoError(t, rig.presence.Join(t.Context(), scope))
-	assert.Equal(t, []event.Frame{
-		{T: event.FrameEntity, Scope: "spaces", Kind: "presence", ID: "th1", Data: []byte(`{"viewers":2}`)},
+	assert.Equal(t, []wire.Frame{
+		{T: wire.FrameEntity, Scope: "spaces", Kind: "presence", ID: "th1", Data: []byte(`{"viewers":2}`)},
 	}, rig.presence.Rows())
 	rig.presence.Leave(t.Context(), scope)
 	rig.presence.Leave(t.Context(), scope)

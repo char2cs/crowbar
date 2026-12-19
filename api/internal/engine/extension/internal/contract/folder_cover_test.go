@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
@@ -21,7 +22,7 @@ type listedFolders struct {
 
 func (l listedFolders) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 ) (
 	[]folder.Folder,

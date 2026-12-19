@@ -8,15 +8,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-const owner domain.ExtensionID = "git"
+const owner extension.ID = "git"
 
 type memoryStorage struct {
 	entries  map[string]model.Entry
@@ -32,7 +33,7 @@ func newMemoryStorage() *memoryStorage {
 
 func (m *memoryStorage) Get(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	key string,
 ) (
 	entry model.Entry,
@@ -45,7 +46,7 @@ func (m *memoryStorage) Get(
 
 func (m *memoryStorage) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	prefix string,
 ) (
 	keys []string,
@@ -62,7 +63,7 @@ func (m *memoryStorage) List(
 
 func (m *memoryStorage) Set(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	key string,
 	value []byte,
 	ifRevision *uint64,
@@ -81,7 +82,7 @@ func (m *memoryStorage) Set(
 
 func (m *memoryStorage) Delete(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	key string,
 	ifRevision *uint64,
 ) error {
@@ -95,7 +96,7 @@ func (m *memoryStorage) Delete(
 
 func (m *memoryStorage) Batch(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	ops []model.StorageOp,
 ) error {
 	for _, op := range ops {
@@ -108,7 +109,7 @@ func (m *memoryStorage) Batch(
 
 func (m *memoryStorage) apply(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	op model.StorageOp,
 ) (
 	err error,
@@ -122,7 +123,7 @@ func (m *memoryStorage) apply(
 
 func (m *memoryStorage) GetBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	key string,
 ) (
 	data []byte,
@@ -135,7 +136,7 @@ func (m *memoryStorage) GetBlob(
 
 func (m *memoryStorage) ListBlobs(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	prefix string,
 ) (
 	keys []string,
@@ -152,7 +153,7 @@ func (m *memoryStorage) ListBlobs(
 
 func (m *memoryStorage) PutBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	key string,
 	data []byte,
 ) error {
@@ -162,7 +163,7 @@ func (m *memoryStorage) PutBlob(
 
 func (m *memoryStorage) DeleteBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	key string,
 ) error {
 	delete(m.blobs, key)
@@ -171,7 +172,7 @@ func (m *memoryStorage) DeleteBlob(
 
 func (m *memoryStorage) Used(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) (
 	bytes uint64,
 	err error,

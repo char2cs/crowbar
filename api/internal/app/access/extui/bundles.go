@@ -3,19 +3,19 @@ package extui
 import (
 	"os"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Bundles interface {
 	Open(
-		id domain.ExtensionID,
+		id extension.ID,
 		rel string,
 	) (
 		*os.File,
 		error,
 	)
 	UIDigest(
-		id domain.ExtensionID,
+		id extension.ID,
 	) (
 		digest map[string]string,
 		err error,

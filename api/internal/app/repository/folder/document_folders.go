@@ -3,8 +3,8 @@ package folder
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/place"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type DocumentFolders struct {
@@ -22,12 +22,12 @@ func (d *DocumentFolders) Place(
 	ctx context.Context,
 	threadID string,
 ) (
-	place domainfolder.DocumentPlace,
+	spot place.Document,
 	err error,
 ) {
-	found, err := d.places.of(ctx, domain.ThreadID(threadID))
+	found, err := d.places.of(ctx, thread.ID(threadID))
 	if err != nil {
-		return domainfolder.DocumentPlace{}, err
+		return place.Document{}, err
 	}
-	return domainfolder.DocumentPlace{Root: found.root, Owner: found.owner, FolderKey: found.ownerKey}, nil
+	return place.Document{Root: found.root, Owner: found.owner, FolderKey: found.ownerKey}, nil
 }

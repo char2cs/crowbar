@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
@@ -60,7 +60,7 @@ func (s service) ListInstalled(
 
 func (s service) installedEntries(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	space string,
 ) (
 	entries []ExtensionEntry,
@@ -127,7 +127,7 @@ func (s service) resolve(
 	if found, ok := findDeclaration(s.core, key); ok {
 		return found, nil
 	}
-	decls, err := s.extensionDeclarations(domain.ExtensionID(key.Prefix()))
+	decls, err := s.extensionDeclarations(extension.ID(key.Prefix()))
 	if err != nil {
 		return declaration{}, err
 	}
@@ -138,7 +138,7 @@ func (s service) resolve(
 }
 
 func (s service) extensionDeclarations(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	decls []declaration,
 	err error,

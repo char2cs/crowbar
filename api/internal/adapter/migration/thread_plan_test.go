@@ -6,12 +6,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -43,7 +44,7 @@ func TestThreadsImpl_UsesTheWorkspacePathAsTheWorkingDirectory(t *testing.T) {
 
 	tests := []struct {
 		name string
-		id   domain.ThreadID
+		id   thread.ID
 		cwd  string
 	}{
 		{"a worktree thread runs in the worktree", "c2", filepath.Join(corpus.live, "w1")},
@@ -66,7 +67,7 @@ func TestThreadsImpl_PlacesEachThreadInTheSpaceOfItsFolder(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		id    domain.ThreadID
+		id    thread.ID
 		space string
 	}{
 		{"a thread in a project's repo", "c4", "p1"},
@@ -87,7 +88,7 @@ func TestThreadsImpl_SkipsChatsTheTreeNeverShowed(t *testing.T) {
 
 	tests := []struct {
 		name string
-		id   domain.ThreadID
+		id   thread.ID
 	}{
 		{"a chat of a tombstoned workspace", "c8"},
 		{"a chat with no place in the tree", "c13"},
@@ -108,7 +109,7 @@ func TestThreadsImpl_SkipsChatsOfTheUnplacedTree(t *testing.T) {
 
 	written := writeThreads(t, h, corpus)
 
-	assert.NotContains(t, written.threads, domain.ThreadID("c14"))
+	assert.NotContains(t, written.threads, thread.ID("c14"))
 }
 
 type droppingSource struct {
@@ -152,7 +153,7 @@ func TestThreadsImpl_SkipsAndCountsAChatTheSnapshotDropped(t *testing.T) {
 	report, err := migrate.Inspect(context.Background(), h, cat, Implemented, migrate.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
-	assert.NotContains(t, written.threads, domain.ThreadID("c3"))
+	assert.NotContains(t, written.threads, thread.ID("c3"))
 	assert.EqualValues(t, 1, report.Last.Counts["dropped_chats"])
 	assert.EqualValues(t, 10, report.Last.Counts["threads"])
 }

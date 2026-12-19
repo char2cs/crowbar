@@ -47,7 +47,7 @@ func TestImporter_CarriesPlacementAllocationAndImage(t *testing.T) {
 	icon, err := repo.Icon(ctx, space, "wt")
 	require.NoError(t, err)
 	assert.Equal(t, image, icon)
-	allocated, err := repo.Allocated(ctx, space, extension, repoPath)
+	allocated, err := repo.Allocated(ctx, space, extensionName, repoPath)
 	require.NoError(t, err)
 	assert.True(t, allocated)
 }

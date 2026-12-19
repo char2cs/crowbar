@@ -4,9 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -57,7 +59,7 @@ func TestInteropImportCall(t *testing.T) {
 func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
 	providers := &fakeProviders{result: `{}`}
 	imported := newInteropImport(providers, forgeDirectory())
-	var keys []domain.IdempotencyKey
+	var keys []idempotency.Key
 	instance := &fakeInstance{results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
 	instance.inspect = func(ctx context.Context) {
 		for range 2 {
@@ -72,13 +74,13 @@ func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
 	for _, served := range providers.served {
 		keys = append(keys, served.built.IdempotencyKey)
 	}
-	require.Equal(t, []domain.IdempotencyKey{"key-1/interop-0", "key-1/interop-1"}, keys)
+	require.Equal(t, []idempotency.Key{"key-1/interop-0", "key-1/interop-1"}, keys)
 }
 
 func TestInteropImportCarriesTheBoundChain(t *testing.T) {
 	providers := &fakeProviders{result: `{}`}
 	imported := newInteropImport(providers, forgeDirectory())
-	chain, err := descend([]domain.ExtensionID{"outer"})
+	chain, err := descend([]extension.ID{"outer"})
 	require.NoError(t, err)
 
 	_, err = imported.Call(contract.BindChain(boundCall(t), chain), forge, "pull-request-for", `{}`)

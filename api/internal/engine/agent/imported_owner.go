@@ -1,9 +1,11 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
 type ImportedOwner struct {
-	ID     domain.ThreadID
+	ID     thread.ID
 	Space  string
 	Folder string
 }

@@ -1,8 +1,10 @@
 package port
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+)
 
 var (
-	ErrTerminalCommandNotFound = domain.ErrTerminalCommandNotFound
-	ErrTerminalSessionNotFound = domain.ErrTerminalSessionNotFound
+	ErrTerminalCommandNotFound = terminal.ErrCommandNotFound
+	ErrTerminalSessionNotFound = terminal.ErrSessionNotFound
 )

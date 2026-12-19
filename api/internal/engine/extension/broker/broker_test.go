@@ -12,10 +12,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -106,13 +107,13 @@ func (fx fixture) scope() (
 }
 
 func (fx fixture) shell(
-	extension string,
+	extValue string,
 	script string,
 ) (
 	spec broker.Spec,
 ) {
 	return broker.Spec{
-		Owner:    domain.ExtensionID(extension),
+		Owner:    extension.ID(extValue),
 		Template: "sh",
 		Program:  "sh",
 		Args:     []string{"-c", script},

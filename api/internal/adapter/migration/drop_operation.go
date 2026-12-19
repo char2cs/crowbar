@@ -3,9 +3,11 @@ package migration
 import (
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const carriedAttempt = 1
@@ -25,9 +27,9 @@ func carriedOperation(
 		Items:         carriedItems(legacy.Items),
 		Error:         carriedProblem(legacy.Error),
 		Version:       legacy.Version,
-		Origin:        domain.UserOrigin(),
-		Consent:       operation.KeepWorkAtRisk,
-		ResumeConsent: operation.KeepWorkAtRisk,
+		Origin:        origin.User(),
+		Consent:       consent.KeepWorkAtRisk,
+		ResumeConsent: consent.KeepWorkAtRisk,
 		Attempt:       carriedAttempt,
 		CreatedAt:     legacy.CreatedAt,
 		UpdatedAt:     legacy.UpdatedAt,
@@ -37,12 +39,12 @@ func carriedOperation(
 func threadOf(
 	subject legacyEntityRef,
 ) (
-	thread domain.ThreadID,
+	id thread.ID,
 ) {
 	if subject.Kind != legacyEntityChat {
 		return ""
 	}
-	return domain.ThreadID(subject.ID)
+	return thread.ID(subject.ID)
 }
 
 func carriedItems(

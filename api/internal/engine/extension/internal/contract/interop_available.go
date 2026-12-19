@@ -1,9 +1,11 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 func (i *Interop) Available(
-	consumer domain.ExtensionID,
+	consumer extension.ID,
 	iface string,
 ) (
 	available bool,

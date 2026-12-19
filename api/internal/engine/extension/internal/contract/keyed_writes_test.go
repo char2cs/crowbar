@@ -6,9 +6,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -161,9 +162,9 @@ func TestWritesCreate(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newContract()
-			playAll(t, c.KeyedWrites(domain.IdempotencyKey(tt.key)), tt.runs)
+			playAll(t, c.KeyedWrites(idempotency.Key(tt.key)), tt.runs)
 
-			playAll(t, c.KeyedWrites(domain.IdempotencyKey(tt.key)), tt.again)
+			playAll(t, c.KeyedWrites(idempotency.Key(tt.key)), tt.again)
 		})
 	}
 }

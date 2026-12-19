@@ -1,5 +1,7 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/prompt"
+)
 
-type AgentPromptSubmission = domain.AgentPromptSubmission
+type AgentPromptSubmission = prompt.Submission

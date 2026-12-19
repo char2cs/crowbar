@@ -4,10 +4,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -124,14 +125,14 @@ func TestOperation_TransitionsRefused(t *testing.T) {
 
 func TestOperation_Attempts(t *testing.T) {
 	running := inState(t, operation.Running)
-	assert.Equal(t, domain.AttemptKey("op-1", 1), running.AttemptKey())
+	assert.Equal(t, idempotency.AttemptKey("op-1", 1), running.AttemptKey())
 
 	failed, err := running.Fail(epoch(), problem.Problem{Code: problem.Internal, Message: "boom"})
 	require.NoError(t, err)
 	retried, err := failed.Retry(epoch().Add(time.Hour))
 	require.NoError(t, err)
 
-	assert.Equal(t, domain.AttemptKey("op-1", 2), retried.AttemptKey())
+	assert.Equal(t, idempotency.AttemptKey("op-1", 2), retried.AttemptKey())
 	assert.Nil(t, retried.Error)
 	assert.Equal(t, epoch().Add(time.Hour+operation.DefaultLeaseTerm), retried.Lease.Until)
 }

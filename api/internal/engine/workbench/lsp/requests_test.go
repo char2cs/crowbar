@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
@@ -244,8 +245,8 @@ func (r *rig) spawn(
 	return r.fake, nil
 }
 
-func pos() domlsp.Position {
-	return domlsp.Position{Line: 2, Character: 5}
+func pos() span.Position {
+	return span.Position{Line: 2, Character: 5}
 }
 
 func as[T any](
@@ -268,7 +269,7 @@ func methodsOf(
 }
 
 func filePaths(
-	locs []domlsp.Location,
+	locs []span.Location,
 ) (paths []string) {
 	for _, loc := range locs {
 		paths = append(paths, loc.FilePath)
@@ -362,7 +363,7 @@ func TestRequests_AskForTheAbsoluteDocumentURI(t *testing.T) {
 func TestLocations_AreWorkspaceRelativeUnlessOutsideTheWorktree(t *testing.T) {
 	const rangeJSON = `"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":4}}`
 	ctx := context.Background()
-	var got []domlsp.Location
+	var got []span.Location
 	tests := []struct {
 		name   string
 		result string

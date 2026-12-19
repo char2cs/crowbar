@@ -3,10 +3,11 @@ package setting_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 )
@@ -56,7 +57,7 @@ func TestKeyOwnedBy(t *testing.T) {
 	require.NoError(t, err)
 	tests := []struct {
 		name string
-		id   domain.ExtensionID
+		id   extension.ID
 		want bool
 	}{
 		{"owner", "git", true},

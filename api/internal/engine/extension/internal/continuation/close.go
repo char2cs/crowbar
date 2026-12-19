@@ -1,12 +1,12 @@
 package continuation
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (t *Table) Disable(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	name string,
 ) {
 	t.mu.Lock()

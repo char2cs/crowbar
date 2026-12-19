@@ -1,8 +1,8 @@
 package command
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 type Spec struct {
@@ -10,7 +10,7 @@ type Spec struct {
 	Kind    domainoperation.Kind
 	Label   string
 	Subject Subject
-	Origin  domain.Origin
+	Origin  origin.Origin
 	Items   []domainoperation.Item
 	Intent  *Intent
 }

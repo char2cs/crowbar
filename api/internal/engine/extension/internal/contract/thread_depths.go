@@ -4,24 +4,24 @@ import (
 	"context"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const threadDepthCapacity = 4096
 
 type ThreadDepths struct {
 	mu     sync.Mutex
-	depths map[domain.ThreadID]int
-	order  []domain.ThreadID
+	depths map[thread.ID]int
+	order  []thread.ID
 }
 
 func NewThreadDepths() *ThreadDepths {
-	return &ThreadDepths{depths: map[domain.ThreadID]int{}}
+	return &ThreadDepths{depths: map[thread.ID]int{}}
 }
 
 func (d *ThreadDepths) Depth(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) (
 	depth int,
 ) {
@@ -32,7 +32,7 @@ func (d *ThreadDepths) Depth(
 
 func (d *ThreadDepths) Carry(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 	depth int,
 ) {
 	d.mu.Lock()
@@ -44,7 +44,7 @@ func (d *ThreadDepths) Carry(
 }
 
 func (d *ThreadDepths) admit(
-	thread domain.ThreadID,
+	thread thread.ID,
 ) {
 	if len(d.order) >= threadDepthCapacity {
 		delete(d.depths, d.order[0])

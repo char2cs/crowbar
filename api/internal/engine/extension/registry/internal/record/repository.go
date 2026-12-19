@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
@@ -14,15 +14,15 @@ import (
 const factSource = "extension.registry"
 
 type Repository struct {
-	reads   port.Store[Record, domain.ExtensionID]
-	writes  port.StoreAtomic[Record, domain.ExtensionID]
+	reads   port.Store[Record, extension.ID]
+	writes  port.StoreAtomic[Record, extension.ID]
 	emitter port.Emitter
 	ids     func() string
 }
 
 func NewRepository(
-	reads port.Store[Record, domain.ExtensionID],
-	writes port.StoreAtomic[Record, domain.ExtensionID],
+	reads port.Store[Record, extension.ID],
+	writes port.StoreAtomic[Record, extension.ID],
 	emitter port.Emitter,
 	ids func() string,
 ) *Repository {
@@ -31,7 +31,7 @@ func NewRepository(
 
 func (r *Repository) Find(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	found *Record,
 	err error,
@@ -62,7 +62,7 @@ func (r *Repository) Put(
 	next Record,
 ) error {
 	return r.atomically(ctx, next.ID, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx port.StoreTx[Record, extension.ID],
 	) error {
 		return r.write(ctx, tx, next)
 	})
@@ -70,11 +70,11 @@ func (r *Repository) Put(
 
 func (r *Repository) Change(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	mutate func(*Record) error,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx port.StoreTx[Record, extension.ID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -92,10 +92,10 @@ func (r *Repository) Change(
 
 func (r *Repository) Remove(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx port.StoreTx[Record, extension.ID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -122,8 +122,8 @@ func beginUninstall(
 
 func (r *Repository) atomically(
 	ctx context.Context,
-	id domain.ExtensionID,
-	fn func(tx port.StoreTx[Record, domain.ExtensionID]) error,
+	id extension.ID,
+	fn func(tx port.StoreTx[Record, extension.ID]) error,
 ) error {
 	if err := r.writes.Atomically(ctx, fn); err != nil {
 		return fmt.Errorf("record: write %s: %w", id, err)
@@ -133,7 +133,7 @@ func (r *Repository) atomically(
 
 func (r *Repository) write(
 	ctx context.Context,
-	tx port.StoreTx[Record, domain.ExtensionID],
+	tx port.StoreTx[Record, extension.ID],
 	next Record,
 ) error {
 	next.Identify(r.ids)
@@ -145,8 +145,8 @@ func (r *Repository) write(
 
 func (r *Repository) announce(
 	ctx context.Context,
-	tx port.StoreTx[Record, domain.ExtensionID],
-	id domain.ExtensionID,
+	tx port.StoreTx[Record, extension.ID],
+	id extension.ID,
 	state State,
 	version Version,
 ) error {

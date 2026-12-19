@@ -3,8 +3,8 @@ package folder
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/place"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type TerminalPlacement struct {
@@ -22,14 +22,14 @@ func (t *TerminalPlacement) ThreadPlace(
 	ctx context.Context,
 	threadID string,
 ) (
-	place domainfolder.TerminalPlace,
+	spot place.Terminal,
 	err error,
 ) {
-	found, err := t.places.of(ctx, domain.ThreadID(threadID))
+	found, err := t.places.of(ctx, thread.ID(threadID))
 	if err != nil {
-		return domainfolder.TerminalPlace{}, err
+		return place.Terminal{}, err
 	}
-	return domainfolder.TerminalPlace{SpaceID: found.space, FolderID: found.folderID, Cwd: found.root}, nil
+	return place.Terminal{SpaceID: found.space, FolderID: found.folderID, Cwd: found.root}, nil
 }
 
 func (t *TerminalPlacement) SpaceRoot(

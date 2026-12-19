@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type DetachReattach struct {
@@ -48,21 +49,21 @@ func (c DetachReattach) next(
 	next store.Aggregate,
 	err error,
 ) {
-	aggregate, tree, err := load(current, c.Space)
+	aggregate, layout, err := load(current, c.Space)
 	if err != nil {
 		return store.Aggregate{}, err
 	}
 	if c.Owner.IsUser() {
 		return store.Aggregate{}, fmt.Errorf("folder: reattach %s: %w", c.Key, ErrUserOwner)
 	}
-	stored, found := findOwned(tree, c.Owner, c.Key)
+	stored, found := findOwned(layout, c.Owner, c.Key)
 	if !found {
 		return store.Aggregate{}, fmt.Errorf("folder: reattach %s: %w", c.Key, ErrFolderMissing)
 	}
 	if !stored.Detached {
 		return aggregate, nil
 	}
-	drawn, err := tree.Update(stored.ID, folder.Update{
+	drawn, err := layout.Update(stored.ID, tree.Update{
 		Rev:       stored.Rev,
 		Parent:    stored.Parent,
 		Path:      stored.Path,

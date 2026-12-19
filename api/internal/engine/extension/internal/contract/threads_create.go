@@ -5,7 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -64,7 +65,7 @@ func (t *Threads) make(
 	spec model.ThreadSpec,
 	depth int,
 ) (
-	made domain.ThreadID,
+	made thread.ID,
 	err error,
 ) {
 	made, err = t.ports.Creator.Create(ctx, t.owner, spec)
@@ -85,7 +86,7 @@ func (t *Threads) hops(
 	depth int,
 	err error,
 ) {
-	if call.Origin.Kind() != domain.OriginKindAgent {
+	if call.Origin.Kind() != origin.KindAgent {
 		return 0, nil
 	}
 	depth = t.ports.Chain.Depth(ctx, call.ThreadID) + 1

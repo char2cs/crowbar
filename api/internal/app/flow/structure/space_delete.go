@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
 const SpaceDeleteKind domainoperation.Kind = "space.delete"
@@ -23,7 +25,7 @@ func (s *Space) Delete(
 		Kind:    SpaceDeleteKind,
 		Label:   spaceDeleteLabel,
 		Subject: operation.Subject{Space: space},
-		Origin:  domain.UserOrigin(),
+		Origin:  origin.User(),
 	})
 	if err != nil {
 		return fmt.Errorf("structure: delete space %s: start: %w", space, err)
@@ -31,13 +33,13 @@ func (s *Space) Delete(
 	intent := operation.Intent{
 		Origin:        op.Origin,
 		Action:        &domainoperation.Action{ID: SpaceDeleteKind.String(), Target: space},
-		Consent:       domainoperation.KeepWorkAtRisk,
-		ResumeConsent: domainoperation.KeepWorkAtRisk,
+		Consent:       consent.KeepWorkAtRisk,
+		ResumeConsent: consent.KeepWorkAtRisk,
 	}
 	if err = s.intents.Store(ctx, op.ID, intent); err != nil {
 		return s.abandon(ctx, op.ID, fmt.Errorf("structure: delete space %s: store: %w", space, err))
 	}
-	task := domainfolder.Task{Operation: op, Key: op.AttemptKey(), Consent: intent.Consent}
+	task := owned.Task{Operation: op, Key: op.AttemptKey(), Consent: intent.Consent}
 	if err = s.Run(ctx, task); err != nil {
 		return s.abandon(ctx, op.ID, err)
 	}

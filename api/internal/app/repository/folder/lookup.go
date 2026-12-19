@@ -3,8 +3,9 @@ package folder
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 var (
@@ -36,7 +37,7 @@ func (l lookup) ofFolder(
 
 func (l lookup) ofThread(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) (
 	store.Snapshot,
 	error,

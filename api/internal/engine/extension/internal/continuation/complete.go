@@ -1,12 +1,12 @@
 package continuation
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (t *Table) Complete(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	id string,
 	value []byte,
 ) error {
@@ -14,7 +14,7 @@ func (t *Table) Complete(
 }
 
 func (t *Table) Fail(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	id string,
 	reason string,
 ) error {
@@ -22,7 +22,7 @@ func (t *Table) Fail(
 }
 
 func (t *Table) finish(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	id string,
 	result outcome,
 ) error {

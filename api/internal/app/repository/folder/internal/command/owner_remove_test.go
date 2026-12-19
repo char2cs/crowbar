@@ -3,12 +3,13 @@ package command_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -39,7 +40,7 @@ func removeOf(
 		Space:   testSpace,
 		Owner:   extensionOwner(t, "git"),
 		Key:     worktreeKey,
-		Removal: command.OwnerRemoval{Origin: domain.UserOrigin()},
+		Removal: command.OwnerRemoval{Origin: origin.User()},
 		Working: workingSet{},
 	}
 	change(&cmd)
@@ -48,9 +49,9 @@ func removeOf(
 
 func agentOrigin(
 	t *testing.T,
-) domain.Origin {
+) origin.Origin {
 	t.Helper()
-	origin, err := domain.NewOrigin(domain.OriginKindAgent, "claude")
+	origin, err := origin.New(origin.KindAgent, "claude")
 	require.NoError(t, err)
 	return origin
 }
@@ -171,7 +172,8 @@ func TestOwnerRemove_AFolderWithChildrenWhosePathIsGoneStaysDetached(t *testing.
 
 func TestOwnerRemove_UserFoldersInsideMoveUpWithTheRemoval(t *testing.T) {
 	tree, err := treeOf(t, removeFixture(t, folder.Ready())).InsertFolder(
-		ownedFolder(t, "mine", worktreeID, folder.UserOwner(), ""), endOfLevel)
+		ownedFolder(t, "mine", worktreeID, folder.UserOwner(), ""), endOfLevel,
+	)
 	require.NoError(t, err)
 	current := store.NewAggregate(testSpace).WithTree(tree)
 	cmd := removeOf(t, func(c *command.OwnerRemove) { c.Removal.PathExists = true })

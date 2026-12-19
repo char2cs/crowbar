@@ -4,13 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -43,7 +44,7 @@ func threadOrder(
 func TestTree(t *testing.T) {
 	w := newWorld(
 		[]domainfolder.Folder{ownedFolder(), userFolder("group", "repo")},
-		map[domain.ThreadID]domainfolder.Placement{
+		map[thread.ID]domainfolder.Placement{
 			"t2": {Folder: "group", Order: 2},
 			"t1": {Folder: "group", Order: 2},
 			"t0": {Folder: "repo", Order: 1},

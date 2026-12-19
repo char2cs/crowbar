@@ -1,13 +1,13 @@
 package setting
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type Declarations interface {
-	Installed() []domain.ExtensionID
+	Installed() []extension.ID
 	Settings(
-		id domain.ExtensionID,
+		id extension.ID,
 	) []registry.Setting
 }

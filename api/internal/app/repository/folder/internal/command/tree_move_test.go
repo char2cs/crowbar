@@ -3,11 +3,12 @@ package command_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -53,7 +54,7 @@ func TestMoveFolder_Refusals(t *testing.T) {
 		{"inside itself", "u-a", "u-a", workingSet{}, problem.TreeCycle},
 		{"inside a descendant", "u-a", "u-deep", workingSet{}, problem.TreeCycle},
 		{"under a thread", "u-b", "t-a", workingSet{}, problem.TreeNotAContainer},
-		{"working subtree", "u-a", "u-b", workingSet{domain.ThreadID("t-a"): true}, problem.TreeSubtreeWorking},
+		{"working subtree", "u-a", "u-b", workingSet{thread.ID("t-a"): true}, problem.TreeSubtreeWorking},
 		{"user folder into an owned folder", "u-b", "repo", workingSet{}, problem.TreeCrossContext},
 		{"user folder out of an owned folder", "u-in", "", workingSet{}, problem.TreeCrossContext},
 	}

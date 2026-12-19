@@ -1,5 +1,7 @@
 package newthread
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/pull"
+)
 
-type PullField = domain.PullField
+type PullField = pull.Field

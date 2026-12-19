@@ -2,7 +2,7 @@ package thread
 
 import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -14,8 +14,8 @@ func recordView(
 
 func recordChat(
 	record agent.Thread,
-) domain.Chat {
-	return domain.Chat{
+) chat.Chat {
+	return chat.Chat{
 		ID:                      record.ID,
 		Title:                   record.Title,
 		TitleLocked:             record.TitleLocked,

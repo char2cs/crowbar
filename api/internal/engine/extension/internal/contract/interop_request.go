@@ -1,9 +1,11 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type InteropRequest struct {
-	Consumer domain.ExtensionID
+	Consumer extension.ID
 	Iface    string
 	Function string
 	Args     string

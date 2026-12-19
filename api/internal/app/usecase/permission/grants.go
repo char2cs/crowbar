@@ -3,14 +3,14 @@ package permission
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type Grants interface {
 	Grants(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id extension.ID,
 	) (
 		grants []registry.Grant,
 		err error,

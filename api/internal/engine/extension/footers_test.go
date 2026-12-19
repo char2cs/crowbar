@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/pull"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -24,17 +25,17 @@ func TestFootersFooter(t *testing.T) {
 	tests := []struct {
 		name  string
 		items []runtime.SlotItem
-		want  domain.PullAnswer
+		want  pull.Answer
 	}{
 		{
 			name:  "a footer carries its submit action and field defaults",
 			items: []runtime.SlotItem{footer},
-			want: domain.PullAnswer{
+			want: pull.Answer{
 				Submit: "demo.new-thread",
-				Fields: []domain.PullField{{ID: "branch", Default: &branch}, {ID: "name"}},
+				Fields: []pull.Field{{ID: "branch", Default: &branch}, {ID: "name"}},
 			},
 		},
-		{name: "no footer item answers nothing", items: nil, want: domain.PullAnswer{}},
+		{name: "no footer item answers nothing", items: nil, want: pull.Answer{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -42,7 +43,7 @@ func TestFootersFooter(t *testing.T) {
 			r.turnOn(t)
 			r.guest.items = tt.items
 
-			got, err := extension.NewFooters(extension.NewSlotCaller(r.ext)).Footer(t.Context(), domain.PullInput{Ext: demoID, Space: spaceOne, Folder: "folder-1"})
+			got, err := extension.NewFooters(extension.NewSlotCaller(r.ext)).Footer(t.Context(), pull.Input{Ext: demoID, Space: spaceOne, Folder: "folder-1"})
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)

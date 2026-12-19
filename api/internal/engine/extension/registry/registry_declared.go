@@ -5,13 +5,13 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
 func (r *Registry) Template(
-	id domain.ExtensionID,
+	id extension.ID,
 	name string,
 ) (
 	command broker.Command,
@@ -31,7 +31,7 @@ func (r *Registry) Template(
 }
 
 func (r *Registry) OwnsPanel(
-	id domain.ExtensionID,
+	id extension.ID,
 	panel string,
 ) bool {
 	held, _ := r.lookup(id)
@@ -56,7 +56,7 @@ func panelIDs(
 }
 
 func (r *Registry) EventSchema(
-	id domain.ExtensionID,
+	id extension.ID,
 	name string,
 ) (
 	schema json.RawMessage,
@@ -74,14 +74,14 @@ func (r *Registry) EventSchema(
 	return slices.Clone(events[index].Schema), true
 }
 
-func (r *Registry) Installed() []domain.ExtensionID {
+func (r *Registry) Installed() []extension.ID {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return slices.Sorted(maps.Keys(r.declared))
 }
 
 func (r *Registry) Entry(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	entry Entry,
 	declared bool,

@@ -18,7 +18,7 @@ func TestPlacer_ThreadsTakeTheNearestPathAboveThenTheSpaceRoot(t *testing.T) {
 		owner  string
 		key    string
 	}{
-		{"an owned folder's path and owner", "t1", repoPath, extension, repoKey},
+		{"an owned folder's path and owner", "t1", repoPath, extensionName, repoKey},
 		{"a folder with no path above and no owner", "t3", spaceRoot, "", ""},
 	}
 	places := folder.NewAccessFolders(seeded(t), fakeRoots{space: spaceRoot})

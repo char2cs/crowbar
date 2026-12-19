@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -61,7 +62,7 @@ func userContext(
 	t *testing.T,
 ) model.Context {
 	t.Helper()
-	return newContract().Action(sampleCall(), domain.UserOrigin())
+	return newContract().Action(sampleCall(), origin.User())
 }
 
 func wiredArg(

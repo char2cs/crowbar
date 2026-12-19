@@ -3,14 +3,14 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type EntryReader interface {
 	Get(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		key string,
 	) (
 		entry model.Entry,
@@ -20,7 +20,7 @@ type EntryReader interface {
 
 	List(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		prefix string,
 	) (
 		[]string,

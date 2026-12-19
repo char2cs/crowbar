@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -14,17 +16,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 const (
-	space     = "space-1"
-	other     = "space-2"
-	home      = "/h"
-	extension = "git"
-	repoPath  = "/src/crowbar"
-	noParent  = ""
+	space         = "space-1"
+	other         = "space-2"
+	home          = "/h"
+	extensionName = "git"
+	repoPath      = "/src/crowbar"
+	noParent      = ""
 )
 
 type allowed map[string]bool
@@ -38,7 +39,7 @@ func (a allowed) Allows(
 type idle struct{}
 
 func (idle) IsWorking(
-	_ domain.ThreadID,
+	_ thread.ID,
 ) bool {
 	return false
 }
@@ -95,7 +96,7 @@ func owner(
 	t *testing.T,
 ) domainfolder.Owner {
 	t.Helper()
-	parsed, err := domainfolder.ParseOwner(extension)
+	parsed, err := domainfolder.ParseOwner(extensionName)
 	require.NoError(t, err)
 	return parsed
 }
@@ -179,16 +180,16 @@ func TestPlacements_ReadWhatPlaceWrote(t *testing.T) {
 	require.NoError(t, err)
 	_, missing, err := repo.Placement(ctx, space, "t9")
 	require.NoError(t, err)
-	many, err := repo.Placements(ctx, space, []domain.ThreadID{"t1", "t2", "t9"})
+	many, err := repo.Placements(ctx, space, []thread.ID{"t1", "t2", "t9"})
 	require.NoError(t, err)
-	orphans, err := repo.RowsWithoutThread(ctx, space, []domain.ThreadID{"t2"})
+	orphans, err := repo.RowsWithoutThread(ctx, space, []thread.ID{"t2"})
 	require.NoError(t, err)
 
 	assert.True(t, found)
 	assert.Equal(t, "u-a", one.Folder)
 	assert.False(t, missing)
 	assert.Len(t, many, 2)
-	assert.Equal(t, []domain.ThreadID{"t1"}, orphans)
+	assert.Equal(t, []thread.ID{"t1"}, orphans)
 
 	require.NoError(t, repo.Drop(ctx, space, "t1", idle{}))
 	_, found, err = repo.Placement(ctx, space, "t1")
@@ -231,21 +232,21 @@ func TestAllocation_IsDurableIdempotentAndChecked(t *testing.T) {
 	ctx := context.Background()
 	repo := open(t)
 
-	first, err := repo.Allocate(ctx, space, extension, "feat", "call-1")
+	first, err := repo.Allocate(ctx, space, extensionName, "feat", "call-1")
 	require.NoError(t, err)
-	replay, err := repo.Allocate(ctx, space, extension, "feat", "call-1")
+	replay, err := repo.Allocate(ctx, space, extensionName, "feat", "call-1")
 	require.NoError(t, err)
-	require.NoError(t, repo.RegisterAllocation(ctx, space, extension, "/imported/wt"))
+	require.NoError(t, repo.RegisterAllocation(ctx, space, extensionName, "/imported/wt"))
 
-	mine, err := repo.Allocated(ctx, space, extension, first)
+	mine, err := repo.Allocated(ctx, space, extensionName, first)
 	require.NoError(t, err)
-	imported, err := repo.Allocated(ctx, space, extension, "/imported/wt")
+	imported, err := repo.Allocated(ctx, space, extensionName, "/imported/wt")
 	require.NoError(t, err)
 	foreign, err := repo.Allocated(ctx, space, "flow", first)
 	require.NoError(t, err)
 
 	assert.Equal(t, first, replay)
-	assert.Equal(t, filepath.Join(home, "spaces", space, extension)+"/feat.1", first)
+	assert.Equal(t, filepath.Join(home, "spaces", space, extensionName)+"/feat.1", first)
 	assert.True(t, mine)
 	assert.True(t, imported)
 	assert.False(t, foreign)
@@ -281,7 +282,7 @@ func TestForget_RemovesTheSpaceAndKeepsTheOthers(t *testing.T) {
 	for _, name := range []string{space, other} {
 		_, err := repo.Create(ctx, name, name+"-u", noParent, "U", 0)
 		require.NoError(t, err)
-		require.NoError(t, repo.Place(ctx, name, "t-"+domain.ThreadID(name), domainfolder.Placement{Folder: name + "-u"}, idle{}))
+		require.NoError(t, repo.Place(ctx, name, "t-"+thread.ID(name), domainfolder.Placement{Folder: name + "-u"}, idle{}))
 	}
 
 	require.NoError(t, repo.Forget(ctx, space))

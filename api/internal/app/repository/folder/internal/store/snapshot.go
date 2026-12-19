@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 const (
@@ -19,7 +19,7 @@ const (
 )
 
 type Snapshot struct {
-	Tree        folder.Tree
+	Tree        tree.Tree
 	Ignore      map[string][]string
 	Allocations []AllocationRecord
 	Rev         int64

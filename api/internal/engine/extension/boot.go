@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -13,7 +13,7 @@ import (
 func (e *Extension) Boot(
 	ctx context.Context,
 ) (
-	blamed []domain.ExtensionID,
+	blamed []extension.ID,
 	err error,
 ) {
 	seeded := e.seedBundled(ctx)

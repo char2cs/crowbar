@@ -1,9 +1,13 @@
 package command
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+)
 
 func ownedByID(
-	tree folder.Tree,
+	layout tree.Tree,
 	owner folder.Owner,
 	id string,
 ) (
@@ -13,7 +17,7 @@ func ownedByID(
 	if owner.IsUser() {
 		return folder.Folder{}, ErrUserOwner
 	}
-	stored, found := tree.Folder(id)
+	stored, found := layout.Folder(id)
 	if !found {
 		return folder.Folder{}, ErrFolderMissing
 	}

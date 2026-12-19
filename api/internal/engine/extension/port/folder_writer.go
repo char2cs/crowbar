@@ -3,7 +3,7 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -11,7 +11,7 @@ import (
 type FolderWriter interface {
 	Upsert(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		spec model.FolderSpec,
 		expectedRev uint64,
 	) (
@@ -21,7 +21,7 @@ type FolderWriter interface {
 
 	Remove(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		spaceID string,
 		key model.FolderKey,
 	) error

@@ -7,10 +7,12 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+
 	"github.com/bmatcuk/doublestar/v4"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type TreeWatcher struct {
@@ -160,9 +162,9 @@ func (w *TreeWatcher) handle(
 	if w.ignored(evt.Name) {
 		return
 	}
-	w.dispatcher.OnFileChange(ctx, domain.FileChangeEvent{
+	w.dispatcher.OnFileChange(ctx, filechange.Event{
 		Type:      classifyChange(evt.Op),
-		Authority: domain.DocumentAuthorityWorkspace,
+		Authority: document.AuthorityWorkspace,
 		Path:      w.relPath(evt.Name),
 		WsID:      w.key,
 	})

@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type DetachAll struct {
@@ -47,28 +48,28 @@ func (c DetachAll) next(
 	next store.Aggregate,
 	err error,
 ) {
-	aggregate, tree, err := load(current, c.Space)
+	aggregate, layout, err := load(current, c.Space)
 	if err != nil {
 		return store.Aggregate{}, err
 	}
-	detached, err := tree.DetachOwnedBy(c.Owner)
+	detached, err := layout.DetachOwnedBy(c.Owner)
 	if err != nil {
 		return store.Aggregate{}, fmt.Errorf("folder: detach all of %s: %w", c.Owner, err)
 	}
 	next = aggregate.WithTree(detached)
-	for _, id := range ownedIDs(tree, c.Owner) {
+	for _, id := range ownedIDs(layout, c.Owner) {
 		next.Ignore = withoutIgnore(next.Ignore, id)
 	}
 	return next, nil
 }
 
 func ownedIDs(
-	tree folder.Tree,
+	layout tree.Tree,
 	owner folder.Owner,
 ) (
 	ids []string,
 ) {
-	for _, stored := range tree.Folders() {
+	for _, stored := range layout.Folders() {
 		if stored.Owner() == owner {
 			ids = append(ids, stored.ID)
 		}

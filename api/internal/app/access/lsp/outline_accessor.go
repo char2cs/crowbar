@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
@@ -33,7 +33,7 @@ func (a outlineAccessor) SemanticTokensRange(
 	ctx context.Context,
 	threadID string,
 	filePath string,
-	rng domlsp.Range,
+	rng span.Range,
 ) (
 	raw json.RawMessage,
 	err error,

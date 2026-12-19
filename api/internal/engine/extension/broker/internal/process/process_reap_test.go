@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -62,7 +63,7 @@ func TestRunStops(t *testing.T) {
 func TestRunLogLine(t *testing.T) {
 	fx := newFixture(t, testLimits())
 	spec := fx.shell(ownerA, `exit 2`, "ghp_abcdefghijklmnopqrstuvwxyz0123")
-	spec.TraceID = domain.TraceID("trace-1")
+	spec.TraceID = trace.ID("trace-1")
 	proc := fx.run(t, spec)
 	_, err := proc.Wait(context.Background())
 	require.NoError(t, err)

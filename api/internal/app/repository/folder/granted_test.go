@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 )
 
 func TestGranted_PathsTheExtensionEngineAdmittedAreNotCheckedAgain(t *testing.T) {
@@ -23,9 +24,9 @@ func TestGranted_PathsTheExtensionEngineAdmittedAreNotCheckedAgain(t *testing.T)
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			folders := folder.NewExtensionFolders(seeded(t))
-			spec := domainfolder.Spec{SpaceID: space, Key: "wt", Path: tc.path, State: domainfolder.Ready()}
+			spec := owned.Spec{SpaceID: space, Key: "wt", Path: tc.path, State: domainfolder.Ready()}
 
-			written, err := folders.Upsert(ctx, extension, spec, 0)
+			written, err := folders.Upsert(ctx, extensionName, spec, 0)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.path, written.Path)

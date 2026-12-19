@@ -3,11 +3,11 @@ package extension
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (e *Extension) Pending(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	timeout time.Duration,
 	onTimeout []byte,
 	topic string,
@@ -16,7 +16,7 @@ func (e *Extension) Pending(
 }
 
 func (e *Extension) Complete(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	waitID string,
 	value []byte,
 ) error {
@@ -24,7 +24,7 @@ func (e *Extension) Complete(
 }
 
 func (e *Extension) Fail(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	waitID string,
 	reason string,
 ) error {

@@ -9,18 +9,18 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 )
 
 func repoStyle(
 	r legacyRepository,
 ) (
-	style folder.Style,
+	appearance style.Style,
 ) {
-	return folder.Style{
+	return style.Style{
 		Icon:      r.AvatarEmoji,
-		TitleFrom: folder.TitleFromLabel,
-		Font:      folder.FontMono,
+		TitleFrom: style.TitleFromLabel,
+		Font:      style.FontMono,
 		Label:     cmp.Or(r.Name, r.AvatarLabel, r.ID),
 	}
 }
@@ -28,14 +28,14 @@ func repoStyle(
 func worktreeStyle(
 	w legacyWorkspace,
 ) (
-	style folder.Style,
+	appearance style.Style,
 ) {
-	style = folder.Style{TitleFrom: folder.TitleFromThread, Label: cmp.Or(w.RefName, w.ID)}
+	appearance = style.Style{TitleFrom: style.TitleFromThread, Label: cmp.Or(w.RefName, w.ID)}
 	if w.Status == legacyStatusLocked {
-		style.TitleFrom = folder.TitleFromLabel
-		style.Font = folder.FontMono
+		appearance.TitleFrom = style.TitleFromLabel
+		appearance.Font = style.FontMono
 	}
-	return style
+	return appearance
 }
 
 const legacyIconFile = "icon"

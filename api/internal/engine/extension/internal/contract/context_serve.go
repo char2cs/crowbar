@@ -3,7 +3,8 @@ package contract
 import (
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -11,7 +12,7 @@ const interopSegment = "/interop-"
 
 func (c *Contract) Serve(
 	caller model.Context,
-	consumer domain.ExtensionID,
+	consumer extension.ID,
 	ordinal int,
 	chain ContextChain,
 ) (
@@ -31,6 +32,6 @@ func (c *Contract) Serve(
 		Caller:         consumer,
 		Deadline:       caller.Deadline,
 		TraceID:        caller.TraceID,
-		IdempotencyKey: domain.IdempotencyKey(caller.IdempotencyKey.String() + interopSegment + strconv.Itoa(ordinal)),
+		IdempotencyKey: idempotency.Key(caller.IdempotencyKey.String() + interopSegment + strconv.Itoa(ordinal)),
 	}, next, nil
 }

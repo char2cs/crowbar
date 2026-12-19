@@ -1,11 +1,11 @@
 package folder
 
 import (
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Snapshot struct {
-	Tree   domainfolder.Tree
+	Tree   tree.Tree
 	Rev    int64
 	Offset int64
 }

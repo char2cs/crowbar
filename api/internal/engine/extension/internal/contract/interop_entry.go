@@ -1,11 +1,13 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type InteropEntry struct {
 	Iface     string
 	Functions []string
 	Events    []string
-	Provider  domain.ExtensionID
+	Provider  extension.ID
 	Available bool
 }

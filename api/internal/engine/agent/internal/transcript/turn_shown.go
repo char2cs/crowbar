@@ -1,8 +1,10 @@
 package transcript
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+)
 
 type turnShown struct {
 	order, seq int64
-	turn       domain.LedgerTurn
+	turn       chat.LedgerTurn
 }

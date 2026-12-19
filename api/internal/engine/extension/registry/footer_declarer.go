@@ -4,14 +4,14 @@ import (
 	"context"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const slotNewThreadFooter = "new-thread.footer"
 
 func (r *Registry) DeclaresFooter(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	declared bool,
 	err error,

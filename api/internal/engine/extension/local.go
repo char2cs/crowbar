@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -64,7 +64,7 @@ func (l *Local) RequestUninstall(
 }
 
 func (l *Local) Author(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	author string,
 	err error,

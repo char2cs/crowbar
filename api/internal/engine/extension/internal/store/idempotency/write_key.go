@@ -3,7 +3,7 @@ package idempotency
 import (
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 )
 
 const (
@@ -13,7 +13,7 @@ const (
 )
 
 type WriteKey struct {
-	Call    domain.IdempotencyKey
+	Call    idempotency.Key
 	Import  string
 	Ordinal int
 }

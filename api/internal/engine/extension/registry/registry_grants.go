@@ -3,7 +3,7 @@ package registry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (r *Registry) Grants() *Grants {
@@ -12,7 +12,7 @@ func (r *Registry) Grants() *Grants {
 
 func (r *Registry) Hosts(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	[]string,
 	error,

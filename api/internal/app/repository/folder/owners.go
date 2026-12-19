@@ -3,7 +3,7 @@ package folder
 import (
 	"context"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Owners interface {
@@ -11,14 +11,14 @@ type Owners interface {
 		ctx context.Context,
 		cmd OwnerUpsert,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 	Remove(
 		ctx context.Context,
 		cmd OwnerRemove,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

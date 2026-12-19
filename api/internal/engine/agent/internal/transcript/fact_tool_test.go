@@ -4,10 +4,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
@@ -53,13 +54,13 @@ func TestMap_AToolCallRecordsWhatItsPhasesSay(
 	rows, _ = c.mapped(post, hooksSource())
 	body = bodyOf[ledger.ToolCall](t, rows[0])
 	assert.Equal(t, "t1", body.ToolID, "an id-less end closes the open call of its name")
-	assert.Equal(t, domain.ToolStatusOK, body.Status)
+	assert.Equal(t, tool.StatusOK, body.Status)
 }
 
 func TestMap_AFailedToolSaysWhy(
 	t *testing.T,
 ) {
-	for status, want := range map[string]string{"": domain.ToolStatusError, domain.ToolStatusDeclined: domain.ToolStatusDeclined} {
+	for status, want := range map[string]string{"": tool.StatusError, tool.StatusDeclined: tool.StatusDeclined} {
 		c := liveChatRows(t)
 		c.typed("go")
 		ev := toolEvent(model.HookToolFail, "t1", "Bash")

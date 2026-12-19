@@ -3,7 +3,7 @@ package containment
 import (
 	"bytes"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const (
@@ -14,7 +14,7 @@ const (
 func Blame(
 	marker InflightMarker,
 	crash []byte,
-) []domain.ExtensionID {
+) []extension.ID {
 	if marker.Clean {
 		return nil
 	}

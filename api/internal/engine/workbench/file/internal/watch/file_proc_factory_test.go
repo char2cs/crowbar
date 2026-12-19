@@ -5,10 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
 )
 
@@ -23,5 +24,5 @@ func TestNewFileProc_HostFollowsRealFile(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte("b"), 0o600))
 
 	evt := rec.waitFor(pathIs(path))
-	assert.Equal(t, domain.DocumentAuthorityHost, evt.Authority)
+	assert.Equal(t, document.AuthorityHost, evt.Authority)
 }

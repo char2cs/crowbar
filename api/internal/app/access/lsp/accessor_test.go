@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	accesslsp "github.com/char2cs/crowbar/api/internal/app/access/lsp"
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 func TestAccessor_ThreadsInOneDirectoryShareSession(t *testing.T) {
@@ -38,7 +38,7 @@ func TestAccessor_UnknownThreadRefusesWithoutEngineCall(t *testing.T) {
 				engine *fakeEngine,
 				threads accesslsp.Threads,
 			) error {
-				_, err := accesslsp.NewAssistant(engine, threads).Completion(ctx, "missing", file, domlsp.Position{})
+				_, err := accesslsp.NewAssistant(engine, threads).Completion(ctx, "missing", file, span.Position{})
 				return err
 			},
 		},

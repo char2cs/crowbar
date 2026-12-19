@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -26,7 +27,7 @@ func TestHandoff_PutKeepsEntriesPerOwner(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			records := newMemory(recordOwner)
-			handoff := extension.NewHandoff(extension.Stores{Migration: records}, domain.ExtensionID("git"))
+			handoff := extension.NewHandoff(extension.Stores{Migration: records}, domainextension.ID("git"))
 			putAll(t, handoff, tc.puts)
 
 			record, err := records.FindByKey(context.Background(), "git")
@@ -41,7 +42,7 @@ func TestHandoff_PutKeepsEntriesPerOwner(t *testing.T) {
 
 func TestHandoff_PutLatestValueWins(t *testing.T) {
 	records := newMemory(recordOwner)
-	handoff := extension.NewHandoff(extension.Stores{Migration: records}, domain.ExtensionID("git"))
+	handoff := extension.NewHandoff(extension.Stores{Migration: records}, domainextension.ID("git"))
 	require.NoError(t, handoff.Put(context.Background(), "k", []byte("one")))
 	require.NoError(t, handoff.Put(context.Background(), "k", []byte("two")))
 

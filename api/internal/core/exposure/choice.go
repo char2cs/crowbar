@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/lan"
 )
 
 const (
@@ -74,7 +76,7 @@ func validate(
 	if !validPort(port) {
 		return fmt.Errorf("exposure: the port in %q must be a number from 1 to %d", address, maxPort)
 	}
-	if !isExposed(host) {
+	if !lan.IsExposed(host) {
 		return fmt.Errorf("exposure: %q binds loopback only; choose an address other devices can reach", address)
 	}
 	return nil

@@ -1,9 +1,9 @@
 package mcp
 
-import domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+import "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 
 type dispatchLocation struct {
 	caller    DispatchCaller
-	tree      domainfolder.Tree
+	tree      tree.Tree
 	spaceRoot string
 }

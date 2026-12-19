@@ -5,8 +5,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -235,7 +235,7 @@ func (t *Threads) SetSelection(
 }
 
 func (t *Threads) IsWorking(
-	id domain.ThreadID,
+	id domainthread.ID,
 ) bool {
 	return t.live.running.Is(id.String())
 }

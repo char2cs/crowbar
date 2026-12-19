@@ -1,9 +1,11 @@
 package grant
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Grant struct {
-	Extension  domain.ExtensionID
+	Extension  extension.ID
 	Capability Capability
 	State      State
 	Basis      Basis

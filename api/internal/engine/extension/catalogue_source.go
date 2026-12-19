@@ -1,7 +1,7 @@
 package extension
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -16,10 +16,10 @@ func NewCatalogueSource(
 }
 
 func (s *CatalogueSource) Catalogue() (
-	view domain.CatalogueView,
+	view catalogue.View,
 ) {
 	held := s.extension.Catalogue()
-	view = domain.CatalogueView{Revision: held.Revision, Interfaces: make([]domain.CatalogueInterfaceView, 0, len(held.Interfaces))}
+	view = catalogue.View{Revision: held.Revision, Interfaces: make([]catalogue.InterfaceView, 0, len(held.Interfaces))}
 	for _, provision := range held.Interfaces {
 		view.Interfaces = append(view.Interfaces, interfaceView(provision))
 	}
@@ -29,21 +29,21 @@ func (s *CatalogueSource) Catalogue() (
 func interfaceView(
 	provision registry.Provision,
 ) (
-	view domain.CatalogueInterfaceView,
+	view catalogue.InterfaceView,
 ) {
-	view = domain.CatalogueInterfaceView{
+	view = catalogue.InterfaceView{
 		Interface: provision.Interface,
 		Version:   provision.Version,
 		Provider:  provision.Provider.String(),
 		Available: provision.Available,
 		Functions: make([]string, 0, len(provision.Functions)),
-		Events:    make([]domain.CatalogueEventView, 0, len(provision.Events)),
+		Events:    make([]catalogue.EventView, 0, len(provision.Events)),
 	}
 	for _, function := range provision.Functions {
 		view.Functions = append(view.Functions, function.Name)
 	}
 	for _, event := range provision.Events {
-		view.Events = append(view.Events, domain.CatalogueEventView{Name: event.Name, Schema: event.Schema})
+		view.Events = append(view.Events, catalogue.EventView{Name: event.Name, Schema: event.Schema})
 	}
 	return view
 }

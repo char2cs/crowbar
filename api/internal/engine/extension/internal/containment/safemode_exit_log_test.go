@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
 
@@ -38,7 +39,7 @@ func TestSafemodeExitLogKeepsOnlyTheLastThirtyMinutes(t *testing.T) {
 func TestSafemodeExitLogRecentDropsStaleExitsWithoutAppend(t *testing.T) {
 	start := time.Unix(1_000, 0).UTC()
 	log := containment.NewSafemodeExitLog(openRoot(t))
-	require.NoError(t, log.Append(containment.SafemodeExit{At: start, Blamed: []domain.ExtensionID{git}}))
+	require.NoError(t, log.Append(containment.SafemodeExit{At: start, Blamed: []extension.ID{git}}))
 
 	got, err := log.Recent(start.Add(containment.SafemodeExitWindow))
 

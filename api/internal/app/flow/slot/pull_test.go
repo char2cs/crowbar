@@ -4,19 +4,20 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 func holdingAnswers() (
-	answers map[domain.ExtensionID]answer,
+	answers map[extension.ID]answer,
 	release chan struct{},
 ) {
 	release = make(chan struct{})
-	return map[domain.ExtensionID]answer{
+	return map[extension.ID]answer{
 		flowExt:  {release: release},
 		repoExt:  {release: release},
 		otherExt: {release: release},
@@ -30,7 +31,7 @@ func TestPullPublishesLateAnswersAsSignals(t *testing.T) {
 	got, err := r.flow.Pull(t.Context(), slot.Query{Space: spaceID, Folder: repoDir, Mode: "new"})
 
 	require.NoError(t, err)
-	require.Equal(t, []domain.ExtensionID{repoExt, flowExt, otherExt}, extensionsOf(got))
+	require.Equal(t, []extension.ID{repoExt, flowExt, otherExt}, extensionsOf(got))
 	for _, one := range got {
 		require.Equal(t, slot.StatusPending, one.Status)
 	}

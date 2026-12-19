@@ -6,10 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -118,17 +122,17 @@ func TestRunner_ToolsCallContext(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, r.extensions.calls, 1)
 	got := r.extensions.calls[0]
-	require.Equal(t, domain.ExtensionID("git"), got.id)
+	require.Equal(t, domainextension.ID("git"), got.id)
 	require.Equal(t, "branch_out", got.name)
 	require.JSONEq(t, `{"a":1}`, got.args)
 	require.Equal(t, "claude", got.provider)
-	require.Equal(t, domain.IdempotencyKey("run-1/sess-9/7"), got.call.IdempotencyKey)
+	require.Equal(t, idempotency.Key("run-1/sess-9/7"), got.call.IdempotencyKey)
 	require.Equal(t, spaceID, got.call.SpaceID)
 	require.Equal(t, "/spaces/one", got.call.SpaceRoot)
 	require.Equal(t, "wt", got.call.FolderID)
 	require.Equal(t, extension.FolderKey("wt-key"), got.call.FolderKey)
 	require.Equal(t, extension.FolderKey("wt-key"), got.call.OwnedFolder)
-	require.Equal(t, domain.ThreadID(threadID), got.call.ThreadID)
+	require.Equal(t, thread.ID(threadID), got.call.ThreadID)
 	require.Equal(t, "/spaces/one/wt", got.call.Cwd)
-	require.Equal(t, domain.TraceID("id-1"), got.call.TraceID)
+	require.Equal(t, trace.ID("id-1"), got.call.TraceID)
 }

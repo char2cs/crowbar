@@ -3,11 +3,11 @@ package lsp
 import (
 	"encoding/json"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 type rangeRequest struct {
 	Path        string          `json:"path" binding:"required"`
-	Range       domlsp.Range    `json:"range"`
+	Range       span.Range      `json:"range"`
 	Diagnostics json.RawMessage `json:"diagnostics,omitempty"`
 }

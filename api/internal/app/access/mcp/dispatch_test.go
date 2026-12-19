@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -89,7 +90,7 @@ func TestRelay_SharesDispatch(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, r.runners.relay)
 	require.Equal(t, "[from extension git]\nhello", decode(t, resp).Result.Content[0].Text)
-	require.Equal(t, domain.IdempotencyKey("relay-1/sess-9/7"), r.extensions.calls[0].call.IdempotencyKey)
+	require.Equal(t, idempotency.Key("relay-1/sess-9/7"), r.extensions.calls[0].call.IdempotencyKey)
 }
 
 func TestRelay_VerifyFailure(t *testing.T) {

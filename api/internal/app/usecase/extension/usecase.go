@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type usecase struct {
@@ -53,7 +54,7 @@ func (u *usecase) Uninstall(
 	ctx context.Context,
 	id string,
 ) error {
-	parsed, err := domain.NewExtensionID(id)
+	parsed, err := extension.NewID(id)
 	if err != nil {
 		return err
 	}
@@ -64,7 +65,7 @@ func (u *usecase) Enable(
 	ctx context.Context,
 	id string,
 ) error {
-	parsed, err := domain.NewExtensionID(id)
+	parsed, err := extension.NewID(id)
 	if err != nil {
 		return err
 	}
@@ -75,7 +76,7 @@ func (u *usecase) Disable(
 	ctx context.Context,
 	id string,
 ) error {
-	parsed, err := domain.NewExtensionID(id)
+	parsed, err := extension.NewID(id)
 	if err != nil {
 		return err
 	}
@@ -85,7 +86,7 @@ func (u *usecase) Disable(
 func (u *usecase) Restart(
 	id string,
 ) error {
-	parsed, err := domain.NewExtensionID(id)
+	parsed, err := extension.NewID(id)
 	if err != nil {
 		return err
 	}

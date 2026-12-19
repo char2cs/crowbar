@@ -6,11 +6,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/permission"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -21,7 +22,7 @@ func moment() time.Time {
 }
 
 type fake struct {
-	grants      map[domain.ExtensionID][]registry.Grant
+	grants      map[extension.ID][]registry.Grant
 	steps       []string
 	last        registry.Decision
 	fail        error
@@ -31,7 +32,7 @@ type fake struct {
 
 func (f *fake) Grants(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	[]registry.Grant,
 	error,
@@ -94,7 +95,7 @@ func TestListSurfacesFailures(t *testing.T) {
 		held *fake
 	}{
 		{name: "records", held: &fake{failRecords: true}},
-		{name: "grants", held: &fake{failGrants: true, grants: map[domain.ExtensionID][]registry.Grant{"demo": nil}}},
+		{name: "grants", held: &fake{failGrants: true, grants: map[extension.ID][]registry.Grant{"demo": nil}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

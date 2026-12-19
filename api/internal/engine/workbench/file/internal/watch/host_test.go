@@ -6,17 +6,19 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
 )
 
 type hostProc struct {
 	path     string
-	emit     func(domain.FileChangeType)
+	emit     func(filechange.Type)
 	startErr error
 	started  chan struct{}
 	stops    chan struct{}
@@ -54,7 +56,7 @@ func newHostRig(
 
 func (r *hostRig) build(
 	path string,
-	emit func(domain.FileChangeType),
+	emit func(filechange.Type),
 ) (
 	p watch.Proc,
 ) {
@@ -74,11 +76,11 @@ func (r *hostRig) build(
 func TestHost_EmitsHostAuthorityEvents(t *testing.T) {
 	tests := []struct {
 		name   string
-		change domain.FileChangeType
+		change filechange.Type
 	}{
-		{name: "created", change: domain.FileChangeCreated},
-		{name: "modified", change: domain.FileChangeModified},
-		{name: "deleted", change: domain.FileChangeDeleted},
+		{name: "created", change: filechange.Created},
+		{name: "modified", change: filechange.Modified},
+		{name: "deleted", change: filechange.Deleted},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -88,9 +90,9 @@ func TestHost_EmitsHostAuthorityEvents(t *testing.T) {
 
 			proc.emit(tt.change)
 
-			assert.Equal(t, domain.FileChangeEvent{
+			assert.Equal(t, filechange.Event{
 				Type:      tt.change,
-				Authority: domain.DocumentAuthorityHost,
+				Authority: document.AuthorityHost,
 				Path:      "/doc.md",
 			}, rig.rec.waitFor(pathIs("/doc.md")))
 		})
@@ -113,7 +115,7 @@ func TestHost_StaleEmitsAreDropped(t *testing.T) {
 
 			tt.end(rig.host)
 			<-proc.stops
-			proc.emit(domain.FileChangeModified)
+			proc.emit(filechange.Modified)
 
 			assert.Zero(t, rig.rec.count(pathIs("/doc.md")))
 		})
@@ -128,8 +130,8 @@ func TestHost_WatchAgainReplacesPrevious(t *testing.T) {
 	require.NoError(t, rig.host.Watch("/doc.md"))
 	second := <-rig.procs
 	<-first.stops
-	first.emit(domain.FileChangeModified)
-	second.emit(domain.FileChangeModified)
+	first.emit(filechange.Modified)
+	second.emit(filechange.Modified)
 
 	rig.rec.waitFor(pathIs("/doc.md"))
 	assert.Equal(t, 1, rig.rec.count(pathIs("/doc.md")))
@@ -184,7 +186,7 @@ func TestHost_StartFailure(t *testing.T) {
 			require.Error(t, err)
 			tt.check(t, err)
 			proc := <-rig.procs
-			proc.emit(domain.FileChangeModified)
+			proc.emit(filechange.Modified)
 			assert.Zero(t, rig.rec.count(pathIs("/doc.md")))
 		})
 	}

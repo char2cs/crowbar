@@ -4,11 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -24,7 +26,7 @@ func createWorld() *moveWorld {
 			ownedBy("repo", "", gitOwner, "repo:/r"),
 			user("inside", "repo"),
 		},
-		map[domain.ThreadID]domainfolder.Placement{"t1": {Folder: ""}},
+		map[thread.ID]domainfolder.Placement{"t1": {Folder: ""}},
 	)
 }
 
@@ -32,18 +34,18 @@ func TestCreate_NewUserFolder(t *testing.T) {
 	tests := []struct {
 		name      string
 		parent    string
-		on        []domain.ExtensionID
+		on        []extension.ID
 		wantErr   error
 		wantCode  problem.Code
 		wantTrace []string
 	}{
-		{"at Space level", "", []domain.ExtensionID{gitOwner}, nil, "", created()},
-		{"inside a user folder", "plain", []domain.ExtensionID{gitOwner}, nil, "", created()},
-		{"inside an owned folder whose owner is on", "repo", []domain.ExtensionID{gitOwner}, nil, "", created()},
-		{"inside a user folder of an owned folder whose owner is on", "inside", []domain.ExtensionID{gitOwner}, nil, "", created()},
+		{"at Space level", "", []extension.ID{gitOwner}, nil, "", created()},
+		{"inside a user folder", "plain", []extension.ID{gitOwner}, nil, "", created()},
+		{"inside an owned folder whose owner is on", "repo", []extension.ID{gitOwner}, nil, "", created()},
+		{"inside a user folder of an owned folder whose owner is on", "inside", []extension.ID{gitOwner}, nil, "", created()},
 		{"inside an owned folder whose owner is off", "repo", nil, structure.ErrOwnerOff, problem.Unavailable, nil},
 		{"inside a user folder of an owned folder whose owner is off", "inside", nil, structure.ErrOwnerOff, problem.Unavailable, nil},
-		{"under a thread", "t1", []domain.ExtensionID{gitOwner}, nil, problem.TreeNotAContainer, nil},
+		{"under a thread", "t1", []extension.ID{gitOwner}, nil, problem.TreeNotAContainer, nil},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

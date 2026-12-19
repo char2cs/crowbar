@@ -4,12 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func placedFixture(
@@ -17,9 +19,9 @@ func placedFixture(
 ) fixture {
 	t.Helper()
 	f := open(t)
-	tree, err := folder.Empty(testSpace).InsertFolder(userFolder(t, "holder"), 0)
+	tree, err := tree.Empty(testSpace).InsertFolder(userFolder(t, "holder"), 0)
 	require.NoError(t, err)
-	tree, err = tree.InsertThread(domain.ThreadID("t1"), folder.Placement{Folder: "holder"}, 0)
+	tree, err = tree.InsertThread(thread.ID("t1"), folder.Placement{Folder: "holder"}, 0)
 	require.NoError(t, err)
 	placed := store.NewAggregate(testSpace).WithTree(tree)
 	require.NoError(t, f.project(t, store.NewAggregate(testSpace), placed, 1))
@@ -50,7 +52,7 @@ func TestStore_SpaceOfFolder(t *testing.T) {
 func TestStore_SpaceOfThread(t *testing.T) {
 	tests := []struct {
 		name    string
-		thread  domain.ThreadID
+		thread  thread.ID
 		want    string
 		wantErr error
 	}{

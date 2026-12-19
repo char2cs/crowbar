@@ -1,5 +1,5 @@
 package structure
 
-import domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+import "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 
-type SpaceRemoval = domainfolder.SpaceRemoval
+type SpaceRemoval = owned.Removal

@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type IconPut struct {
@@ -49,11 +50,11 @@ func (c IconPut) next(
 	next store.Aggregate,
 	err error,
 ) {
-	aggregate, tree, err := load(current, c.Space)
+	aggregate, layout, err := load(current, c.Space)
 	if err != nil {
 		return store.Aggregate{}, err
 	}
-	updated, err := c.styled(tree)
+	updated, err := c.styled(layout)
 	if err != nil {
 		return store.Aggregate{}, fmt.Errorf("folder: put icon of %s: %w", c.ID, err)
 	}
@@ -61,36 +62,36 @@ func (c IconPut) next(
 }
 
 func (c IconPut) styled(
-	tree folder.Tree,
+	layout tree.Tree,
 ) (
-	updated folder.Tree,
+	updated tree.Tree,
 	err error,
 ) {
-	stored, err := ownedByID(tree, c.Owner, c.ID)
+	stored, err := ownedByID(layout, c.Owner, c.ID)
 	if err != nil {
-		return folder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	if len(c.Image) == 0 {
-		return folder.Tree{}, ErrEmptyImage
+		return tree.Tree{}, ErrEmptyImage
 	}
 	ref := IconRef(c.Image)
 	if stored.Style.Icon == ref {
-		return tree, nil
+		return layout, nil
 	}
-	return restyled(tree, stored, ref)
+	return restyled(layout, stored, ref)
 }
 
 func restyled(
-	tree folder.Tree,
+	layout tree.Tree,
 	stored folder.Folder,
 	ref string,
 ) (
-	updated folder.Tree,
+	updated tree.Tree,
 	err error,
 ) {
 	style := stored.Style
 	style.Icon = ref
-	updated, err = tree.Update(stored.ID, folder.Update{
+	updated, err = layout.Update(stored.ID, tree.Update{
 		Rev:       stored.Rev,
 		Parent:    stored.Parent,
 		Path:      stored.Path,

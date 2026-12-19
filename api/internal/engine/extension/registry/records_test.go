@@ -4,12 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/permission"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -20,13 +21,13 @@ var (
 
 type listCase struct {
 	name      string
-	installed []domain.ExtensionID
+	installed []extension.ID
 }
 
 func TestList(t *testing.T) {
 	tests := []listCase{
 		{name: "no extension"},
-		{name: "every installed extension", installed: []domain.ExtensionID{"alpha", "beta"}},
+		{name: "every installed extension", installed: []extension.ID{"alpha", "beta"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -43,7 +44,7 @@ func (c listCase) check(t *testing.T) {
 	listed, err := reg.List(ctx)
 
 	require.NoError(t, err)
-	var ids []domain.ExtensionID
+	var ids []extension.ID
 	for _, held := range listed {
 		ids = append(ids, held.ID)
 	}

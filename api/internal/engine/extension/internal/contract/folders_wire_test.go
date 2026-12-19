@@ -3,10 +3,12 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -26,7 +28,7 @@ func TestFoldersWireCarriesEveryOptionalField(t *testing.T) {
 			},
 			want: model.FolderSpec{
 				SpaceID: spaceID, Key: worktreeKey, Parent: repoKey, Path: "/work/a/wt",
-				Style:     folder.Style{Icon: "star", Font: folder.FontMono, Label: "wt", Subtext: "sub", TitleFrom: folder.TitleFromThread, View: "v"},
+				Style:     style.Style{Icon: "star", Font: style.FontMono, Label: "wt", Subtext: "sub", TitleFrom: style.TitleFromThread, View: "v"},
 				State:     folder.Failed("boom"),
 				ForThread: threadOne,
 			},
@@ -36,7 +38,7 @@ func TestFoldersWireCarriesEveryOptionalField(t *testing.T) {
 			spec: runtime.FolderSpec{SpaceId: spaceID, Key: repoKey, State: runtime.FolderStateReady{}},
 			want: model.FolderSpec{
 				SpaceID: spaceID, Key: repoKey,
-				Style: folder.Style{Font: folder.FontHeading, TitleFrom: folder.TitleFromThread},
+				Style: style.Style{Font: style.FontHeading, TitleFrom: style.TitleFromThread},
 				State: folder.Ready(),
 			},
 		},
@@ -44,7 +46,7 @@ func TestFoldersWireCarriesEveryOptionalField(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld()
-			w.createdThreads[domain.ThreadID(text(tt.spec.ForThread))] = true
+			w.createdThreads[thread.ID(text(tt.spec.ForThread))] = true
 			w.resolves["/work/a/wt"] = "/work/a/wt"
 
 			result, err := w.api().Upsert(w.userCtx(t), tt.spec, nil)

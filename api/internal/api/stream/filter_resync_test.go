@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func TestFilter_ResyncClosesTheHeldSpaceOnce(t *testing.T) {
@@ -16,7 +17,7 @@ func TestFilter_ResyncClosesTheHeldSpaceOnce(t *testing.T) {
 	first := f.Resync(marker)
 	second := f.Resync(marker)
 
-	assert.Equal(t, []event.Frame{event.Closed("space:s1", event.ReasonResync, nil)}, first)
+	assert.Equal(t, []wire.Frame{wire.Closed("space:s1", wire.ReasonResync, nil)}, first)
 	assert.Empty(t, second)
 	assert.False(t, f.Holds("space:s1"))
 }

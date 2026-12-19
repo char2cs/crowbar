@@ -3,17 +3,19 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type testThreadsCreateCase struct {
 	name    string
-	origin  func(*testing.T) domain.Origin
-	thread  domain.ThreadID
+	origin  func(*testing.T) origin.Origin
+	thread  thread.ID
 	spec    runtime.ThreadSpec
 	depth   int
 	failure error
@@ -117,7 +119,7 @@ func (tt testThreadsCreateCase) run(t *testing.T) {
 func TestThreadsCreateKeepsTwoCreatesOfOneCall(t *testing.T) {
 	rig := newThreadsRig()
 	api := rig.api()
-	ctx := rig.ctx(domain.UserOrigin(), "")
+	ctx := rig.ctx(origin.User(), "")
 	spec := runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}
 
 	first, _ := api.Create(ctx, spec)
@@ -130,7 +132,7 @@ func TestThreadsCreateKeepsTwoCreatesOfOneCall(t *testing.T) {
 
 func TestThreadsCreateReplaysARerunWithTheSameKey(t *testing.T) {
 	rig := newThreadsRig()
-	ctx := rig.ctx(domain.UserOrigin(), "")
+	ctx := rig.ctx(origin.User(), "")
 	spec := runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}
 
 	_, _ = rig.api().Create(ctx, spec)
@@ -143,7 +145,7 @@ func TestThreadsCreateReplaysARerunWithTheSameKey(t *testing.T) {
 
 func TestThreadsCreateWithADivergingReplayIsInvalid(t *testing.T) {
 	rig := newThreadsRig()
-	ctx := rig.ctx(domain.UserOrigin(), "")
+	ctx := rig.ctx(origin.User(), "")
 	_, _ = rig.api().Create(ctx, runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
 	prompt := "other"
 

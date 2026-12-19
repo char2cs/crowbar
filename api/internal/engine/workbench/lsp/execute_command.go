@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
@@ -76,7 +77,7 @@ func (c *executeCommand[S]) CodeAction(
 	cwd string,
 	worktreePath string,
 	filePath string,
-	rng domlsp.Range,
+	rng span.Range,
 	diagnostics json.RawMessage,
 ) (
 	out json.RawMessage,

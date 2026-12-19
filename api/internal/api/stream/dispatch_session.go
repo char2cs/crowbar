@@ -3,13 +3,13 @@ package stream
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type DispatchSession interface {
 	Sub(
 		ctx context.Context,
-		req event.Request,
+		req wire.Request,
 	)
 	Unsub(
 		scope string,

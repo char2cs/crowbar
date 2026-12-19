@@ -4,10 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -20,7 +21,7 @@ func TestTemplate(t *testing.T) {
 	require.NoError(t, e.enroll("1.0.0"))
 	tests := []struct {
 		name     string
-		id       domain.ExtensionID
+		id       extension.ID
 		template string
 		declared bool
 	}{
@@ -55,7 +56,7 @@ func TestOwnsPanel(t *testing.T) {
 	require.NoError(t, e.enroll("1.0.0"))
 	tests := []struct {
 		name  string
-		id    domain.ExtensionID
+		id    extension.ID
 		panel string
 		owns  bool
 	}{
@@ -77,7 +78,7 @@ func TestEventSchema(t *testing.T) {
 	require.NoError(t, e.enroll("1.0.0"))
 	tests := []struct {
 		name     string
-		id       domain.ExtensionID
+		id       extension.ID
 		event    string
 		declared bool
 	}{
@@ -103,9 +104,9 @@ func TestInstalledListsDeclaredIDsSorted(t *testing.T) {
 	installed(ctx, t, reg, offer("beta"))
 	installed(ctx, t, reg, offer("alpha"))
 
-	assert.Equal(t, []domain.ExtensionID{"alpha", "beta"}, reg.Installed())
+	assert.Equal(t, []extension.ID{"alpha", "beta"}, reg.Installed())
 	require.NoError(t, reg.Remove(ctx, "alpha"))
-	assert.Equal(t, []domain.ExtensionID{"beta"}, reg.Installed())
+	assert.Equal(t, []extension.ID{"beta"}, reg.Installed())
 }
 
 func TestEntry(t *testing.T) {
@@ -116,7 +117,7 @@ func TestEntry(t *testing.T) {
 	installed(ctx, t, reg, given)
 	tests := []struct {
 		name     string
-		id       domain.ExtensionID
+		id       extension.ID
 		declared bool
 		author   string
 	}{

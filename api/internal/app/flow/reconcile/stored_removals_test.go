@@ -7,22 +7,29 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type storedFake struct {
 	unfinished  []domainoperation.Operation
-	tree        domainfolder.Tree
+	tree        tree.Tree
 	threads     map[string]agent.Thread
 	runErr      error
 	listErr     error
@@ -33,7 +40,7 @@ type storedFake struct {
 	getErr      error
 	deleteErr   error
 	deleted     []string
-	runs        []domainfolder.Task
+	runs        []owned.Task
 	finished    []string
 	failed      map[string]error
 	attemptKeys int
@@ -57,11 +64,11 @@ func (f *storedFake) BeginAttempt(
 	_ context.Context,
 	id string,
 ) (
-	domain.IdempotencyKey,
+	idempotency.Key,
 	error,
 ) {
 	f.attemptKeys++
-	return domain.AttemptKey(id, f.attemptKeys), f.beginErr
+	return idempotency.AttemptKey(id, f.attemptKeys), f.beginErr
 }
 
 func (f *storedFake) Finish(
@@ -130,7 +137,7 @@ func (f *storedFake) Delete(
 
 func (f *storedFake) Run(
 	_ context.Context,
-	run domainfolder.Task,
+	run owned.Task,
 ) error {
 	f.runs = append(f.runs, run)
 	return f.runErr
@@ -175,16 +182,16 @@ func storedOperation(
 		Space:         spaceID,
 		Folder:        folderID,
 		State:         state,
-		Origin:        domain.UserOrigin(),
+		Origin:        origin.User(),
 		Action:        &domainoperation.Action{ID: "git.discard-done", Target: folderID},
-		Consent:       domainoperation.DiscardWorkAtRisk,
-		ResumeConsent: domainoperation.KeepWorkAtRisk,
+		Consent:       consent.DiscardWorkAtRisk,
+		ResumeConsent: consent.KeepWorkAtRisk,
 	}
 }
 
 func withThread(
 	held domainfolder.Folder,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) domainfolder.Folder {
 	return domainfolder.Restore(held, held.Owner(), thread)
 }
@@ -200,7 +207,7 @@ func TestStoredRemovalsRun(t *testing.T) {
 	tests := []struct {
 		name        string
 		operation   domainoperation.Operation
-		tree        domainfolder.Tree
+		tree        tree.Tree
 		threads     map[string]agent.Thread
 		wantRuns    int
 		wantDeleted []string
@@ -301,9 +308,9 @@ func TestStoredRemovalsRunUsesTheStoredOriginConsentAndAttempt(t *testing.T) {
 	require.NoError(t, fake.removals().Run(t.Context()))
 
 	require.Len(t, fake.runs, 1)
-	assert.Equal(t, domainoperation.DiscardWorkAtRisk, fake.runs[0].Consent)
-	assert.Equal(t, domain.AttemptKey("rm", 1), fake.runs[0].Key)
-	assert.Equal(t, domain.UserOrigin(), fake.runs[0].Operation.Origin)
+	assert.Equal(t, consent.DiscardWorkAtRisk, fake.runs[0].Consent)
+	assert.Equal(t, idempotency.AttemptKey("rm", 1), fake.runs[0].Key)
+	assert.Equal(t, origin.User(), fake.runs[0].Operation.Origin)
 	assert.Equal(t, []string{"rm"}, fake.finished)
 }
 
@@ -319,7 +326,7 @@ func TestStoredRemovalsResumeRunsLapsedOperationsWithTheResumeConsent(t *testing
 	require.NoError(t, fake.removals().Resume(t.Context()))
 
 	require.Len(t, fake.runs, 1)
-	assert.Equal(t, domainoperation.KeepWorkAtRisk, fake.runs[0].Consent)
+	assert.Equal(t, consent.KeepWorkAtRisk, fake.runs[0].Consent)
 }
 
 func TestStoredRemovalsRefusedRunStopsTheOperation(t *testing.T) {
@@ -384,7 +391,7 @@ type gatedStored struct {
 
 func (g *gatedStored) Run(
 	ctx context.Context,
-	run domainfolder.Task,
+	run owned.Task,
 ) error {
 	if g.active.Add(1) > 1 {
 		g.overlap.Store(true)
@@ -416,15 +423,15 @@ func TestStoredRemovalsRunOneAttemptAtATime(t *testing.T) {
 	assert.Len(t, fake.runs, 2)
 }
 
-func holdRequest() domainoperation.HoldRequest {
-	return domainoperation.HoldRequest{
+func holdRequest() call.HoldRequest {
+	return call.HoldRequest{
 		ID:            "rm",
 		Action:        "git.discard",
 		Space:         spaceID,
 		Folder:        "wt",
 		Values:        []byte(`{"x":1}`),
-		Consent:       domainoperation.KeepWorkAtRisk,
-		ResumeConsent: domainoperation.DiscardWorkAtRisk,
+		Consent:       consent.KeepWorkAtRisk,
+		ResumeConsent: consent.DiscardWorkAtRisk,
 	}
 }
 
@@ -461,7 +468,7 @@ func TestStoredRemovalsHold(t *testing.T) {
 
 type holdCase struct {
 	name        string
-	tree        domainfolder.Tree
+	tree        tree.Tree
 	fake        storedFake
 	wantErr     error
 	wantRuns    int
@@ -499,17 +506,17 @@ func TestStoredRemovalsHoldStoresTheOwnerActionOnTheFolder(t *testing.T) {
 		Kind:    "git.discard",
 		Label:   "git.discard",
 		Subject: operation.Subject{Space: spaceID, Folder: "wt"},
-		Origin:  domain.UserOrigin(),
+		Origin:  origin.User(),
 	}, fake.started[0])
 	assert.Equal(t, operation.Intent{
-		Origin:        domain.UserOrigin(),
+		Origin:        origin.User(),
 		Action:        &domainoperation.Action{ID: "git.discard", Target: "wt", Values: []byte(`{"x":1}`)},
-		Consent:       domainoperation.KeepWorkAtRisk,
-		ResumeConsent: domainoperation.DiscardWorkAtRisk,
+		Consent:       consent.KeepWorkAtRisk,
+		ResumeConsent: consent.DiscardWorkAtRisk,
 	}, fake.stored[0])
 	require.Len(t, fake.runs, 1)
-	assert.Equal(t, domain.AttemptKey("rm", 1), fake.runs[0].Key)
-	assert.Equal(t, domainoperation.KeepWorkAtRisk, fake.runs[0].Consent)
+	assert.Equal(t, idempotency.AttemptKey("rm", 1), fake.runs[0].Key)
+	assert.Equal(t, consent.KeepWorkAtRisk, fake.runs[0].Consent)
 }
 
 func inner(

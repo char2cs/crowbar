@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -100,7 +100,7 @@ func wrapGrant(
 }
 
 func providerFailure(
-	provider domain.ExtensionID,
+	provider extension.ID,
 	err error,
 ) (
 	failure error,
@@ -113,7 +113,7 @@ func providerFailure(
 }
 
 func (i *Interop) usedRef(
-	consumer domain.ExtensionID,
+	consumer extension.ID,
 	iface string,
 ) (
 	ref string,

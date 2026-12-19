@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -31,7 +31,7 @@ func (a *ScopeAdmission) Admit(
 	scope Scope,
 	err error,
 ) {
-	if len(raw) > event.MaxScopeLen {
+	if len(raw) > wire.MaxScopeLen {
 		return Scope{}, ErrScopeTooLong
 	}
 	scope, err = ParseScope(raw)
@@ -41,7 +41,7 @@ func (a *ScopeAdmission) Admit(
 	if held.Holds(scope.String()) {
 		return scope, nil
 	}
-	if held.Len() >= event.MaxScopes {
+	if held.Len() >= wire.MaxScopes {
 		return Scope{}, ErrTooManyScopes
 	}
 	gate, gated := a.gates[scope.Kind]

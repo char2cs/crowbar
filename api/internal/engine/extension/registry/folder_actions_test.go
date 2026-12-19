@@ -4,16 +4,16 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type folderActionsCase struct {
 	name     string
 	disabled bool
-	owner    domain.ExtensionID
+	owner    extension.ID
 	rename   string
 	icon     string
 	retry    string
@@ -49,7 +49,7 @@ func (c folderActionsCase) check(t *testing.T) {
 type heldActionCase struct {
 	name     string
 	disabled bool
-	owner    domain.ExtensionID
+	owner    extension.ID
 	action   string
 	want     bool
 }

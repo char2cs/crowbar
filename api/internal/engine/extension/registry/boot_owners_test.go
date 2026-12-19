@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -36,16 +37,16 @@ func (c changed) apply(
 type bootOwnersCase struct {
 	name string
 	changed
-	id   domain.ExtensionID
-	want domain.BootOpStanding
+	id   extension.ID
+	want extension.BootOpStanding
 }
 
 func TestBootOwnersStanding(t *testing.T) {
 	tests := []bootOwnersCase{
-		{name: "an enabled extension with every grant approved", id: gitID, want: domain.BootOpStanding{Name: "Git", On: true, Approved: true}},
-		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: domain.BootOpStanding{Name: "Git", On: true}},
-		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: domain.BootOpStanding{Name: "Git", Approved: true}},
-		{name: "an extension that is not installed", id: "other", want: domain.BootOpStanding{Name: "other"}},
+		{name: "an enabled extension with every grant approved", id: gitID, want: extension.BootOpStanding{Name: "Git", On: true, Approved: true}},
+		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: extension.BootOpStanding{Name: "Git", On: true}},
+		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: extension.BootOpStanding{Name: "Git", Approved: true}},
+		{name: "an extension that is not installed", id: "other", want: extension.BootOpStanding{Name: "other"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)

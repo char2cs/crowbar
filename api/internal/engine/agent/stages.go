@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
@@ -55,7 +55,7 @@ func newStages(
 	root.descriptors = descriptor.New(ports.Home)
 	root.lookup = descriptorLookup{registry: root.descriptors}
 	root.agents = hookAgents{descriptors: root.lookup}
-	root.levels = lifecycle.NewPermissionLevels(domain.PermissionLevels())
+	root.levels = lifecycle.NewPermissionLevels(permission.Levels())
 	root.live = newLiveStages(snapshotTouch{root: root})
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	root.spawn = newSpawnStages(ports, root.lookup, tools)

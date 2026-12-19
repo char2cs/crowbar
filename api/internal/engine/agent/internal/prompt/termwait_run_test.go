@@ -6,10 +6,11 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
@@ -33,7 +34,7 @@ func TestTermwaitRunSweepsAtOnceAndThenOnTheClock(t *testing.T) {
 
 		published := w.publications()
 		require.Len(t, published, 2)
-		assert.Equal(t, domain.AgentTerminalWait{}, published[1].wait)
+		assert.Equal(t, terminal.Wait{}, published[1].wait)
 		cancel()
 	})
 }

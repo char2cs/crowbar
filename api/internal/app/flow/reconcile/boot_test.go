@@ -5,11 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -46,7 +47,7 @@ func newBootWorld() *bootWorld {
 		leases:   &fakeLeaseLog{},
 		recovery: &fakeMoveRecovery{},
 		placements: &fakePlaceWorld{
-			rows: map[domain.ThreadID]domainfolder.Placement{},
+			rows: map[thread.ID]domainfolder.Placement{},
 		},
 		operations: &bootOpFake{},
 	}

@@ -4,6 +4,8 @@ import (
 	"context"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Sweeper interface {
@@ -11,9 +13,9 @@ type Sweeper interface {
 		ctx context.Context,
 		space string,
 		owner domainfolder.Owner,
-		working domainfolder.Working,
+		working threadview.Working,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

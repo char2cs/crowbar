@@ -5,14 +5,14 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const uninstallFailure = "extensionlife: uninstall %s: %w"
 
 func (l *Extensionlife) Uninstall(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := l.packages.BeginRemoval(ctx, id); err != nil {
 		return fmt.Errorf(uninstallFailure, id, err)
@@ -30,7 +30,7 @@ func (l *Extensionlife) Uninstall(
 }
 
 func wrapUninstall(
-	id domain.ExtensionID,
+	id extension.ID,
 	err error,
 ) error {
 	if err == nil {

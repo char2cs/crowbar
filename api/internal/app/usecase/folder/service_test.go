@@ -6,6 +6,10 @@ import (
 	"slices"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -13,8 +17,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -24,7 +29,7 @@ import (
 
 const (
 	spaceID  = "space-1"
-	gitOwner = domain.ExtensionID("git")
+	gitOwner = domainextension.ID("git")
 	repoKey  = "repo:/src/app"
 )
 
@@ -69,7 +74,7 @@ func (r *repo) Rename(
 	id string,
 	label string,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	r.renamed = append(r.renamed, id+"="+label)
@@ -80,9 +85,9 @@ func (r *repo) Delete(
 	_ context.Context,
 	_ string,
 	id string,
-	_ domainfolder.Working,
+	_ threadview.Working,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	r.deleted = append(r.deleted, id)
@@ -137,11 +142,11 @@ func (operations) HiddenTargets(
 }
 
 type actionCall struct {
-	owner  domain.ExtensionID
+	owner  domainextension.ID
 	action string
 	call   extension.CallContext
 	values string
-	origin domain.Origin
+	origin origin.Origin
 }
 
 type extensions struct {
@@ -158,7 +163,7 @@ func (e *extensions) Catalogue() registry.Catalogue {
 }
 
 func (e *extensions) On(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) bool {
 	return slices.ContainsFunc(e.catalogue.Interfaces, func(provision registry.Provision) bool {
 		return provision.Provider == id && provision.Available
@@ -167,7 +172,7 @@ func (e *extensions) On(
 
 func (e *extensions) Constraints(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	folderID string,
 ) (
 	[]extension.ConstraintRule,
@@ -177,7 +182,7 @@ func (e *extensions) Constraints(
 }
 
 func (e *extensions) RenameAction(
-	domain.ExtensionID,
+	domainextension.ID,
 ) (
 	string,
 	bool,
@@ -186,7 +191,7 @@ func (e *extensions) RenameAction(
 }
 
 func (e *extensions) IconAction(
-	domain.ExtensionID,
+	domainextension.ID,
 ) (
 	string,
 	bool,
@@ -196,9 +201,9 @@ func (e *extensions) IconAction(
 
 func (e *extensions) Action(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	action string,
-	origin domain.Origin,
+	origin origin.Origin,
 	call extension.CallContext,
 	values string,
 ) (
@@ -219,15 +224,15 @@ func (c *creates) Create(
 	_ context.Context,
 	req structure.CreateRequest,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	c.requests = append(c.requests, req)
 	if c.omit {
-		return domainfolder.Tree{}, c.err
+		return tree.Tree{}, c.err
 	}
 	created := userFolder(req.ID, req.Parent)
-	return domainfolder.Load(spaceID, []domainfolder.Folder{created}, nil), c.err
+	return tree.Load(spaceID, []domainfolder.Folder{created}, nil), c.err
 }
 
 type moves struct {
@@ -239,11 +244,11 @@ func (m *moves) MoveFolder(
 	_ context.Context,
 	req structure.MoveFolderRequest,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	m.requests = append(m.requests, req)
-	return domainfolder.Tree{}, m.err
+	return tree.Tree{}, m.err
 }
 
 const (
@@ -293,12 +298,12 @@ func ownedFolder() domainfolder.Folder {
 
 func newWorld(
 	folders []domainfolder.Folder,
-	placements map[domain.ThreadID]domainfolder.Placement,
+	placements map[thread.ID]domainfolder.Placement,
 	records ...agent.Thread,
 ) world {
 	return world{
 		repo: &repo{snapshot: folder.Snapshot{
-			Tree:   domainfolder.Load(spaceID, folders, placements),
+			Tree:   tree.Load(spaceID, folders, placements),
 			Rev:    folderRev,
 			Offset: folderSeq,
 		}},

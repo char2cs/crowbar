@@ -6,6 +6,8 @@ import (
 	"errors"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
@@ -47,7 +49,7 @@ func (f *fakeEngine) Completion(
 	cwd string,
 	worktreePath string,
 	_ string,
-	_ domlsp.Position,
+	_ span.Position,
 ) (
 	raw json.RawMessage,
 	err error,
@@ -61,14 +63,14 @@ func (f *fakeEngine) Rename(
 	cwd string,
 	worktreePath string,
 	_ string,
-	_ domlsp.Position,
+	_ span.Position,
 	_ string,
 ) (
-	edit domlsp.WorkspaceEdit,
+	applied edit.WorkspaceEdit,
 	err error,
 ) {
 	f.record(cwd, worktreePath)
-	return domlsp.WorkspaceEdit{}, nil
+	return edit.WorkspaceEdit{}, nil
 }
 
 func (f *fakeEngine) CodeLens(

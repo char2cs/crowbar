@@ -3,18 +3,18 @@ package registry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (r *Registry) Footers(
 	_ context.Context,
 ) (
-	footers []domain.ExtensionID,
+	footers []extension.ID,
 	err error,
 ) {
 	for _, entry := range r.catalog.Snapshot().Entries {
 		if declaresSlot(entry, slotNewThreadFooter) {
-			footers = append(footers, domain.ExtensionID(entry.ID))
+			footers = append(footers, extension.ID(entry.ID))
 		}
 	}
 	return footers, nil

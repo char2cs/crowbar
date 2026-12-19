@@ -6,14 +6,15 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 func (r *retryRun) answer(
 	ctx context.Context,
-	ext domain.ExtensionID,
+	ext extension.ID,
 ) (
 	entry CreateFooter,
 	err error,

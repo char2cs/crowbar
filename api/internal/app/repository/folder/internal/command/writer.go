@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Writer struct {
@@ -52,12 +52,12 @@ func (w *Writer) tree(
 	ctx context.Context,
 	cmd asynxModels.Command[store.Aggregate],
 ) (
-	folder.Tree,
+	tree.Tree,
 	error,
 ) {
 	evt, err := w.send(ctx, cmd)
 	if err != nil {
-		return folder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	if evt.AggregateID == "" {
 		held, err := w.rows.Get(ctx, cmd.AggregateID())

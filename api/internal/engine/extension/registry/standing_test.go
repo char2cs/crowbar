@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -16,7 +17,7 @@ type unreadableRecords struct {
 
 func (unreadableRecords) FindByKey(
 	context.Context,
-	domain.ExtensionID,
+	extension.ID,
 ) (
 	*registry.Record,
 	error,

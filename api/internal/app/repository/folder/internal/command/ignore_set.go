@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type IgnoreSet struct {
@@ -52,11 +53,11 @@ func (c IgnoreSet) next(
 	next store.Aggregate,
 	err error,
 ) {
-	aggregate, tree, err := load(current, c.Space)
+	aggregate, layout, err := load(current, c.Space)
 	if err != nil {
 		return store.Aggregate{}, err
 	}
-	if err = c.permitted(tree); err != nil {
+	if err = c.permitted(layout); err != nil {
 		return store.Aggregate{}, fmt.Errorf("folder: set ignore patterns of %s: %w", c.ID, err)
 	}
 	next = aggregate
@@ -65,9 +66,9 @@ func (c IgnoreSet) next(
 }
 
 func (c IgnoreSet) permitted(
-	tree folder.Tree,
+	layout tree.Tree,
 ) error {
-	stored, err := ownedByID(tree, c.Owner, c.ID)
+	stored, err := ownedByID(layout, c.Owner, c.ID)
 	if err != nil {
 		return err
 	}

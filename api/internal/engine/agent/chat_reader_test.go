@@ -3,11 +3,12 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -26,7 +27,7 @@ func TestChatReaderList_ListsTheThreadsOfOneSpaceWithTheirTitles(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NoError(t, otherErr)
-	assert.Equal(t, []domain.ThreadSummary{{ID: "t1", Title: "First"}}, listed)
+	assert.Equal(t, []thread.Summary{{ID: "t1", Title: "First"}}, listed)
 	assert.Empty(t, other)
 }
 

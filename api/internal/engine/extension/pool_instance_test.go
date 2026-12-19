@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -14,10 +15,10 @@ import (
 func TestPoolInstance_Call(t *testing.T) {
 	instances, calls := newEchoPool()
 	closeAfter(t, instances)
-	var observed []domain.ExtensionID
+	var observed []extension.ID
 	around := func(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id extension.ID,
 		invoke func(ctx context.Context) ([]any, error),
 	) (
 		[]any,
@@ -33,7 +34,7 @@ func TestPoolInstance_Call(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []any{"action"}, results)
 	require.Equal(t, []string{"action"}, *calls)
-	require.Equal(t, []domain.ExtensionID{"demo"}, observed)
+	require.Equal(t, []extension.ID{"demo"}, observed)
 }
 
 func TestPoolInstance_Usage(t *testing.T) {

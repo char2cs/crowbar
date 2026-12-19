@@ -4,18 +4,20 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 const (
-	parentThread = domain.ThreadID("parent-thread")
+	parentThread = thread.ID("parent-thread")
 	readyKey     = "wt-ready"
 	busyKey      = "wt-busy"
 	drawnID      = "wt-drawn"
@@ -24,7 +26,7 @@ const (
 )
 
 type placeFolders struct {
-	tree domainfolder.Tree
+	tree tree.Tree
 	err  error
 }
 
@@ -79,7 +81,7 @@ type placeCase struct {
 	returned   string
 	drawn      bool
 	inDrawn    bool
-	parent     domain.ThreadID
+	parent     thread.ID
 	treeErr    error
 	notReady   bool
 	moveErr    error
@@ -142,9 +144,9 @@ func (c placeCase) check(t *testing.T) {
 func placeTree(
 	t *testing.T,
 	c placeCase,
-) domainfolder.Tree {
+) tree.Tree {
 	t.Helper()
-	tree := domainfolder.Empty(spaceID)
+	tree := tree.Empty(spaceID)
 	tree = insertFolder(t, tree, ownedFolder(t, gitFolder, "", "repo-key", domainfolder.Ready()), 0)
 	tree = insertFolder(t, tree, ownedFolder(t, readyID, gitFolder, readyKey, domainfolder.Ready()), 0)
 	tree = insertFolder(t, tree, ownedFolder(t, busyID, gitFolder, busyKey, domainfolder.Busy("op")), 1)
@@ -157,9 +159,9 @@ func placeTree(
 
 func insertThreads(
 	t *testing.T,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	c placeCase,
-) domainfolder.Tree {
+) tree.Tree {
 	t.Helper()
 	at := domainfolder.Placement{Folder: gitFolder}
 	if c.inDrawn {
@@ -178,10 +180,10 @@ func insertThreads(
 
 func insertFolder(
 	t *testing.T,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	held domainfolder.Folder,
 	index int,
-) domainfolder.Tree {
+) tree.Tree {
 	t.Helper()
 	tree, err := tree.InsertFolder(held, index)
 	require.NoError(t, err)

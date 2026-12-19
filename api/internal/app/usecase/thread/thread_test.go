@@ -7,13 +7,15 @@ import (
 	"io"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/prompt"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -100,7 +102,7 @@ func (f *fakeAgent) Submit(
 
 func (f *fakeAgent) Retry(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) error {
 	return f.record("retry %s", thread)
 }
@@ -198,7 +200,7 @@ func (f *fakeAgent) Send(
 	agent.PromptSubmission,
 	error,
 ) {
-	f.retryOf = domain.PromptRetryOf(ctx)
+	f.retryOf = prompt.RetryOf(ctx)
 	f.selection = selection
 	return agent.PromptSubmission{RunnerID: f.runner, TerminalSessionID: f.terminal}, f.record("send %s %s %s %s", threadID, text, requestID, provider)
 }

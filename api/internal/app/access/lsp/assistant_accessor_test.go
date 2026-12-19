@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	accesslsp "github.com/char2cs/crowbar/api/internal/app/access/lsp"
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 func TestAssistant_KeysEngineSessionByThreadCwd(t *testing.T) {
@@ -15,7 +15,7 @@ func TestAssistant_KeysEngineSessionByThreadCwd(t *testing.T) {
 	engine := &fakeEngine{}
 	threads := fakeThreads{threadA: repoCwd}
 
-	_, err := accesslsp.NewAssistant(engine, threads).Completion(ctx, threadA, file, domlsp.Position{})
+	_, err := accesslsp.NewAssistant(engine, threads).Completion(ctx, threadA, file, span.Position{})
 
 	require.NoError(t, err)
 

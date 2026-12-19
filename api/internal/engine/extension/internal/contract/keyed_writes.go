@@ -3,17 +3,17 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 )
 
 type KeyedWrites struct {
 	ledger   KeyedLedger
-	call     domain.IdempotencyKey
+	call     idempotency.Key
 	ordinals map[string]int
 }
 
 func (c *Contract) KeyedWrites(
-	call domain.IdempotencyKey,
+	call idempotency.Key,
 ) *KeyedWrites {
 	return &KeyedWrites{ledger: c.ledger, call: call, ordinals: map[string]int{}}
 }

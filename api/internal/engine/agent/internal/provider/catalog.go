@@ -3,14 +3,14 @@ package provider
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
 type Catalog interface {
 	Providers(
 		ctx context.Context,
 	) (
-		[]domain.AgentProvider,
+		[]agent.Provider,
 		error,
 	)
 }

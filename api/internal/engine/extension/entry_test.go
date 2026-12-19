@@ -6,17 +6,19 @@ import (
 	"sync"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
@@ -24,7 +26,7 @@ type batchWriter struct{}
 
 func (batchWriter) Batch(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ []extension.StorageOp,
 ) error {
 	return nil
@@ -34,7 +36,7 @@ type blobReader struct{}
 
 func (blobReader) GetBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	data []byte,
@@ -46,7 +48,7 @@ func (blobReader) GetBlob(
 
 func (blobReader) ListBlobs(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	[]string,
@@ -59,7 +61,7 @@ type blobWriter struct{}
 
 func (blobWriter) PutBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ []byte,
 ) error {
@@ -68,7 +70,7 @@ func (blobWriter) PutBlob(
 
 func (blobWriter) DeleteBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) error {
 	return nil
@@ -117,7 +119,7 @@ type entryReader struct{}
 
 func (entryReader) Get(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	entry extension.Entry,
@@ -129,7 +131,7 @@ func (entryReader) Get(
 
 func (entryReader) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	[]string,
@@ -142,7 +144,7 @@ type entryWriter struct{}
 
 func (entryWriter) Set(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ []byte,
 	_ *uint64,
@@ -155,7 +157,7 @@ func (entryWriter) Set(
 
 func (entryWriter) Delete(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ *uint64,
 ) error {
@@ -166,7 +168,7 @@ type folderLister struct{}
 
 func (folderLister) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	[]folder.Folder,
@@ -179,7 +181,7 @@ type folderWriter struct{}
 
 func (folderWriter) Upsert(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ extension.FolderSpec,
 	_ uint64,
 ) (
@@ -191,7 +193,7 @@ func (folderWriter) Upsert(
 
 func (folderWriter) Remove(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ extension.FolderKey,
 ) error {
@@ -214,7 +216,7 @@ type ignoreSetter struct{}
 
 func (ignoreSetter) SetIgnorePatterns(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ extension.FolderKey,
 	_ []string,
@@ -287,13 +289,13 @@ type operationStarter struct{}
 
 func (operationStarter) Start(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ operation.Kind,
 	_ string,
 	_ extension.FolderKey,
-	_ domain.ThreadID,
-	_ domain.Origin,
+	_ thread.ID,
+	_ origin.Origin,
 ) (
 	string,
 	error,
@@ -305,7 +307,7 @@ type pathAllocator struct{}
 
 func (pathAllocator) AllocatePath(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ string,
 	_ extension.FolderKey,
@@ -405,10 +407,10 @@ type threadCreator struct{}
 
 func (threadCreator) Create(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ extension.ThreadSpec,
 ) (
-	domain.ThreadID,
+	thread.ID,
 	error,
 ) {
 	return "", nil
@@ -418,7 +420,7 @@ type threadDeleter struct{}
 
 func (threadDeleter) Delete(
 	_ context.Context,
-	_ domain.ThreadID,
+	_ thread.ID,
 ) error {
 	return nil
 }
@@ -427,8 +429,8 @@ type threadMover struct{}
 
 func (threadMover) Move(
 	_ context.Context,
-	_ domain.ExtensionID,
-	_ domain.ThreadID,
+	_ domainextension.ID,
+	_ thread.ID,
 	_ extension.FolderKey,
 	_ string,
 	_ json.RawMessage,
@@ -440,7 +442,7 @@ type threadPoster struct{}
 
 func (threadPoster) Post(
 	_ context.Context,
-	_ domain.ThreadID,
+	_ thread.ID,
 	_ string,
 ) error {
 	return nil
@@ -450,7 +452,7 @@ type threadReader struct{}
 
 func (threadReader) Get(
 	_ context.Context,
-	_ domain.ThreadID,
+	_ thread.ID,
 ) (
 	extension.ThreadInfo,
 	error,
@@ -460,7 +462,7 @@ func (threadReader) Get(
 
 func (threadReader) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ extension.FolderKey,
 ) (

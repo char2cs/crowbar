@@ -3,10 +3,11 @@ package provider
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func list(
@@ -25,7 +26,7 @@ func list(
 }
 
 func viewsOf(
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 ) (
 	views []model.ProviderView,
 ) {

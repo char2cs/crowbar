@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -64,23 +64,23 @@ func TestHandler_ServesReadyThenASubscribedScope(t *testing.T) {
 	hub := newFakeHub()
 	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, stream.DefaultKeepalive(), hub))
 
-	var ready event.Frame
+	var ready wire.Frame
 	require.NoError(t, conn.ReadJSON(&ready))
-	require.NoError(t, conn.WriteJSON(event.Request{Op: event.OpSub, Scope: "projects"}))
-	var synced event.Frame
+	require.NoError(t, conn.WriteJSON(wire.Request{Op: wire.OpSub, Scope: "projects"}))
+	var synced wire.Frame
 
 	require.NoError(t, conn.ReadJSON(&synced))
-	assert.Equal(t, event.Ready("e1"), ready)
-	assert.Equal(t, event.Synced("projects"), synced)
+	assert.Equal(t, wire.Ready("e1"), ready)
+	assert.Equal(t, wire.Synced("projects"), synced)
 }
 
 func TestHandler_NegotiatesPermessageDeflateWithAClientThatOffersIt(t *testing.T) {
 	conn, extensions := dial(t, websocket.Dialer{EnableCompression: true}, serveWire(t, stream.DefaultKeepalive(), newFakeHub()))
 
-	var ready event.Frame
+	var ready wire.Frame
 	require.NoError(t, conn.ReadJSON(&ready))
 	assert.Contains(t, extensions, "permessage-deflate")
-	assert.Equal(t, event.Ready("e1"), ready)
+	assert.Equal(t, wire.Ready("e1"), ready)
 }
 
 func TestHandler_RefusesACrossOriginUpgrade(t *testing.T) {
@@ -96,7 +96,7 @@ func TestHandler_RefusesACrossOriginUpgrade(t *testing.T) {
 
 func TestHandler_AnOversizeMessageClosesTheSocket(t *testing.T) {
 	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, stream.DefaultKeepalive(), newFakeHub()))
-	require.NoError(t, conn.WriteJSON(event.Request{Op: event.OpSub, Scope: strings.Repeat("x", 2048)}))
+	require.NoError(t, conn.WriteJSON(wire.Request{Op: wire.OpSub, Scope: strings.Repeat("x", 2048)}))
 
 	err := readEnds(t, conn)
 

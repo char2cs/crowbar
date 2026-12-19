@@ -1,7 +1,7 @@
 package contribution
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
@@ -18,7 +18,7 @@ func contributedTool(
 }
 
 func (r *Reader) toolSources(
-	id domain.ExtensionID,
+	id extension.ID,
 	declared []manifest.Tool,
 ) (
 	sources []tool.Source,

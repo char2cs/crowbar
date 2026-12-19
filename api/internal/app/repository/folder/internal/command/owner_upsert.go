@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type OwnerUpsert struct {
@@ -52,7 +53,7 @@ func (c OwnerUpsert) next(
 	next store.Aggregate,
 	err error,
 ) {
-	aggregate, tree, err := load(current, c.Space)
+	aggregate, layout, err := load(current, c.Space)
 	if err != nil {
 		return store.Aggregate{}, err
 	}
@@ -60,7 +61,7 @@ func (c OwnerUpsert) next(
 	if err != nil {
 		return store.Aggregate{}, c.wrap(err)
 	}
-	written, err := c.write(tree, spec)
+	written, err := c.write(layout, spec)
 	if err != nil {
 		return store.Aggregate{}, c.wrap(err)
 	}
@@ -68,17 +69,17 @@ func (c OwnerUpsert) next(
 }
 
 func (c OwnerUpsert) write(
-	tree folder.Tree,
+	layout tree.Tree,
 	spec OwnerSpec,
 ) (
-	written folder.Tree,
+	written tree.Tree,
 	err error,
 ) {
-	stored, found := findOwned(tree, c.Owner, c.Key)
+	stored, found := findOwned(layout, c.Owner, c.Key)
 	if found {
-		return c.update(tree, stored, spec)
+		return c.update(layout, stored, spec)
 	}
-	return c.create(tree, spec)
+	return c.create(layout, spec)
 }
 
 func (c OwnerUpsert) wrap(
@@ -102,56 +103,56 @@ func (c OwnerUpsert) checked() (
 }
 
 func (c OwnerUpsert) create(
-	tree folder.Tree,
+	layout tree.Tree,
 	spec OwnerSpec,
 ) (
-	created folder.Tree,
+	created tree.Tree,
 	err error,
 ) {
 	if c.ExpectedRev != 0 {
-		return folder.Tree{}, ErrStale
+		return tree.Tree{}, ErrStale
 	}
 	if err = c.checkPath(spec.Path, ""); err != nil {
-		return folder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	made, err := folder.New(c.ID, c.Space, c.Owner, c.Key)
 	if err != nil {
-		return folder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	made.Parent = spec.Parent
 	made.Path = spec.Path
 	made.Style = spec.Style
 	made.State = spec.State
 	made = folder.Restore(made, c.Owner, spec.ForThread)
-	return tree.InsertFolder(made, len(tree.Children(spec.Parent)))
+	return layout.InsertFolder(made, len(layout.Children(spec.Parent)))
 }
 
 func (c OwnerUpsert) update(
-	tree folder.Tree,
+	layout tree.Tree,
 	stored folder.Folder,
 	spec OwnerSpec,
 ) (
-	updated folder.Tree,
+	updated tree.Tree,
 	err error,
 ) {
 	if c.ExpectedRev != 0 && c.ExpectedRev != stored.Rev {
-		return folder.Tree{}, ErrStale
+		return tree.Tree{}, ErrStale
 	}
 	if err = c.checkPath(spec.Path, stored.Path); err != nil {
-		return folder.Tree{}, err
+		return tree.Tree{}, err
 	}
-	update := folder.Update{
+	update := tree.Update{
 		Rev:       stored.Rev,
-		Parent:    keptPlacement(tree, stored, spec.Parent),
+		Parent:    keptPlacement(layout, stored, spec.Parent),
 		Path:      spec.Path,
 		Style:     spec.Style,
 		State:     spec.State,
 		ForThread: spec.ForThread,
 	}
 	if sameAs(stored, update) {
-		return tree, nil
+		return layout, nil
 	}
-	return tree.Update(stored.ID, update)
+	return layout.Update(stored.ID, update)
 }
 
 func (c OwnerUpsert) checkPath(
@@ -169,7 +170,7 @@ func (c OwnerUpsert) checkPath(
 
 func sameAs(
 	stored folder.Folder,
-	update folder.Update,
+	update tree.Update,
 ) bool {
 	keepsForThread := update.ForThread == "" || update.ForThread == stored.ForThread()
 	return !stored.Detached &&

@@ -11,10 +11,10 @@ import (
 func TestSpaceRun_StopsWorkingThreadsThenDeletesEveryThread(t *testing.T) {
 	w := newSpaceWorld(nil)
 	w.records = []agent.Thread{
-		thread("parent", "ready"),
-		thread("busy", "running"),
-		thread("waiting", "pending"),
-		thread("child", "running"),
+		threadFixture("parent", "ready"),
+		threadFixture("busy", "running"),
+		threadFixture("waiting", "pending"),
+		threadFixture("child", "running"),
 	}
 
 	if err := w.space().Run(context.Background(), w.task()); err != nil {
@@ -30,7 +30,7 @@ func TestSpaceRun_StopsWorkingThreadsThenDeletesEveryThread(t *testing.T) {
 
 func TestSpaceRun_ThreadsDeletedWithTheirParentAreNotAnError(t *testing.T) {
 	w := newSpaceWorld(nil)
-	w.records = []agent.Thread{thread("parent", "ready"), thread("child", "ready")}
+	w.records = []agent.Thread{threadFixture("parent", "ready"), threadFixture("child", "ready")}
 	w.deleteErrs["child"] = notFound()
 
 	if err := w.space().Run(context.Background(), w.task()); err != nil {
@@ -52,7 +52,7 @@ func runSpaceThreadFailure(
 ) {
 	t.Helper()
 	w := newSpaceWorld(nil)
-	w.records = []agent.Thread{thread("busy", "running")}
+	w.records = []agent.Thread{threadFixture("busy", "running")}
 	tt.arrange(w)
 
 	err := w.space().Run(context.Background(), w.task())

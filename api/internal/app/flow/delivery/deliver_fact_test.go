@@ -4,10 +4,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -24,7 +26,7 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 			want: []sentCall{{id: gitID, eventID: "f1", name: "folder.changed", payload: `{"a":1}`, call: keyed(scoped("f1", "repo", ""))}},
 		},
 		{
-			name: "a thread fact carries the thread",
+			name: "a member fact carries the member",
 			fact: event.Fact{ID: "f2", Name: event.ThreadMoved, Target: "t1", Space: testSpace, Trace: "tr1"},
 			want: []sentCall{{id: gitID, eventID: "f2", name: "thread.moved", payload: "{}", call: scoped("f2", "", "t1")}},
 		},
@@ -114,15 +116,15 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 func scoped(
 	key string,
 	folder string,
-	thread string,
+	member string,
 ) (
 	call extension.CallContext,
 ) {
 	call.SpaceID = testSpace
 	call.SpaceRoot = spaceRoot
-	call.IdempotencyKey = domain.IdempotencyKey(key)
+	call.IdempotencyKey = idempotency.Key(key)
 	call.FolderID = folder
-	call.ThreadID = domain.ThreadID(thread)
+	call.ThreadID = thread.ID(member)
 	call.TraceID = "tr1"
 	return call
 }

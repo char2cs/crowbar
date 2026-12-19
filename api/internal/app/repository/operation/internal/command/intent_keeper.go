@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -61,7 +63,7 @@ func (k *IntentKeeper) BeginAttempt(
 	ctx context.Context,
 	id string,
 ) (
-	domain.IdempotencyKey,
+	idempotency.Key,
 	error,
 ) {
 	return BeginAttempt(ctx, k.rows, k.clock, id)
@@ -69,7 +71,7 @@ func (k *IntentKeeper) BeginAttempt(
 
 func (k *IntentKeeper) OpenByThread(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) (
 	[]domainoperation.Operation,
 	error,

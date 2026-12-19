@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
@@ -29,8 +29,8 @@ func TestSourceLsp_ReadSnapshotsTheDiagnosticsOfTheCwd(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, snap.Frames, 1)
-	assert.Equal(t, event.FrameSignal, snap.Frames[0].T)
-	assert.Equal(t, event.SignalDiagnostics, snap.Frames[0].Kind)
+	assert.Equal(t, wire.FrameSignal, snap.Frames[0].T)
+	assert.Equal(t, wire.SignalDiagnostics, snap.Frames[0].Kind)
 	assert.Contains(t, string(snap.Frames[0].Data), `"wsId":"/w/a"`)
 	assert.Contains(t, string(snap.Frames[0].Data), "unused")
 	assert.Empty(t, snap.Cursor)

@@ -5,10 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
@@ -34,7 +35,7 @@ type unreadableStore struct {
 
 func (s unreadableStore) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[record.Record, domain.ExtensionID]) error,
+	fn func(tx port.StoreTx[record.Record, extension.ID]) error,
 ) error {
 	return fn(unreadableTx(s))
 }
@@ -43,18 +44,18 @@ func TestRepositoryList(t *testing.T) {
 	ctx := context.Background()
 	backend := newBackend()
 	repo := repositoryOn(backend)
-	for _, id := range []domain.ExtensionID{"alpha", "beta"} {
+	for _, id := range []extension.ID{"alpha", "beta"} {
 		require.NoError(t, repo.Put(ctx, record.New(record.Candidate{ID: id})))
 	}
 
 	listed, err := repo.List(ctx)
 
 	require.NoError(t, err)
-	var ids []domain.ExtensionID
+	var ids []extension.ID
 	for _, held := range listed {
 		ids = append(ids, held.ID)
 	}
-	assert.ElementsMatch(t, []domain.ExtensionID{"alpha", "beta"}, ids)
+	assert.ElementsMatch(t, []extension.ID{"alpha", "beta"}, ids)
 }
 
 func TestRepositoryListWrapsAFailedRead(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func (w *Writer) PutIcon(
@@ -21,12 +22,12 @@ func (w *Writer) PutIcon(
 	id string,
 	image []byte,
 ) (
-	folder.Tree,
+	tree.Tree,
 	error,
 ) {
 	evt, err := w.sendWithBlob(ctx, IconPut{Space: space, Owner: owner, ID: id, Image: image}, image)
 	if err != nil {
-		return folder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	w.collect(ctx, replacedBlobs(evt))
 	return evt.Aggregate.Tree()
@@ -61,20 +62,20 @@ func replacedBlobs(
 
 func treeOf(
 	aggregate store.Aggregate,
-) folder.Tree {
-	tree, err := aggregate.Tree()
+) tree.Tree {
+	layout, err := aggregate.Tree()
 	if err != nil {
-		return folder.Empty(aggregate.Space)
+		return tree.Empty(aggregate.Space)
 	}
-	return tree
+	return layout
 }
 
 func blobRefs(
-	tree folder.Tree,
+	layout tree.Tree,
 ) (
 	refs []string,
 ) {
-	for _, stored := range tree.Folders() {
+	for _, stored := range layout.Folders() {
 		if digest, ok := store.ImageDigest(stored.Style.Icon); ok {
 			refs = append(refs, blob.RefPrefix+digest)
 		}

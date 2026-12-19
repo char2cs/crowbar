@@ -5,11 +5,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func TestSessions_PublishReachesOnlyTheClientsHoldingSpaces(t *testing.T) {
-	rig := newHubRig(t, &holdingSource{frames: []event.Frame{event.Synced("")}})
+	rig := newHubRig(t, &holdingSource{frames: []wire.Frame{wire.Synced("")}})
 	watcher, bystander, viewer := rig.connect(t), rig.connect(t), rig.connect(t)
 	watcher.sub(t, "spaces")
 	watcher.synced(t, "spaces")
@@ -23,7 +23,7 @@ func TestSessions_PublishReachesOnlyTheClientsHoldingSpaces(t *testing.T) {
 
 	opened, closed := watcher.socket.frame(t), watcher.socket.frame(t)
 	assert.Equal(t, "spaces", opened.Scope)
-	assert.Equal(t, string(event.KindPresence), opened.Kind)
+	assert.Equal(t, string(wire.KindPresence), opened.Kind)
 	assert.JSONEq(t, `{"viewers":1}`, string(opened.Data))
 	assert.True(t, closed.Gone)
 	assert.Equal(t, "t1", closed.ID)

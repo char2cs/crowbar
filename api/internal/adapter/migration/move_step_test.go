@@ -7,12 +7,13 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -23,19 +24,19 @@ var (
 )
 
 type recordedMoves struct {
-	moves  map[domain.ThreadID]string
+	moves  map[thread.ID]string
 	calls  []string
-	failAt domain.ThreadID
+	failAt thread.ID
 	failed bool
 }
 
 func newRecordedMoves() *recordedMoves {
-	return &recordedMoves{moves: map[domain.ThreadID]string{}}
+	return &recordedMoves{moves: map[thread.ID]string{}}
 }
 
 func (r *recordedMoves) Move(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 	folder string,
 ) error {
 	if r.failAt == thread && !r.failed {
@@ -124,7 +125,7 @@ func TestMoveImpl_ReissuesOnlyThePlainMovesWhoseTargetWasMigrated(t *testing.T) 
 
 	require.NoError(t, runMoves(t, h, newThreadsCorpus(t, h), ledgers, moves))
 
-	assert.Equal(t, map[domain.ThreadID]string{"c2": "w3", "c3": "r1"}, moves.moves)
+	assert.Equal(t, map[thread.ID]string{"c2": "w3", "c3": "r1"}, moves.moves)
 }
 
 func TestMoveImpl_ARerunAfterAFailureIssuesNothingTwice(t *testing.T) {

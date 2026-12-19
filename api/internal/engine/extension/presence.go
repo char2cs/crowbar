@@ -1,9 +1,11 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 func (e *Extension) Display(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	name string,
 	enabled bool,

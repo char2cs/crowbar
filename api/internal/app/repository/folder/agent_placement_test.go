@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -44,7 +45,7 @@ func seeded(
 func TestAgentPlacement_Place(t *testing.T) {
 	tests := []struct {
 		name      string
-		thread    domain.ThreadID
+		thread    thread.ID
 		placement domainfolder.Placement
 	}{
 		{"a new thread under a folder", "t4", domainfolder.Placement{Folder: loose}},
@@ -119,7 +120,7 @@ func TestAgentPlacement_Owner(t *testing.T) {
 		want    string
 		wantErr error
 	}{
-		{"an extension's folder", "repo", extension, nil},
+		{"an extension's folder", "repo", extensionName, nil},
 		{"a user folder", loose, "", nil},
 		{"an unknown folder", "ghost", "", folder.ErrUnknownFolder},
 	}

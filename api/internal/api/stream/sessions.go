@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type Sessions struct {
@@ -18,7 +18,7 @@ func NewSessions() *Sessions {
 }
 
 func (s *Sessions) Publish(
-	f event.Frame,
+	f wire.Frame,
 ) {
 	for _, session := range s.all() {
 		session.publish(f)

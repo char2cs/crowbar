@@ -5,16 +5,17 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
 var _ contract.ThreadsChain = (*contract.ThreadDepths)(nil)
 
 type carried struct {
-	thread domain.ThreadID
+	thread thread.ID
 	depth  int
 }
 
@@ -31,7 +32,7 @@ func TestThreadDepths(t *testing.T) {
 	tests := []struct {
 		name  string
 		carry []carried
-		ask   domain.ThreadID
+		ask   thread.ID
 		want  int
 	}{
 		{name: "an unknown thread is at the root", ask: "t-1", want: 0},
@@ -55,10 +56,10 @@ func TestThreadDepthsForgetTheOldestWhenFull(t *testing.T) {
 	ctx := context.Background()
 
 	for i := range capacity + 1 {
-		depths.Carry(ctx, domain.ThreadID(fmt.Sprintf("t-%d", i)), 1)
+		depths.Carry(ctx, thread.ID(fmt.Sprintf("t-%d", i)), 1)
 	}
 
 	require.Zero(t, depths.Depth(ctx, "t-0"))
 	require.Equal(t, 1, depths.Depth(ctx, "t-1"))
-	require.Equal(t, 1, depths.Depth(ctx, domain.ThreadID(fmt.Sprintf("t-%d", capacity))))
+	require.Equal(t, 1, depths.Depth(ctx, thread.ID(fmt.Sprintf("t-%d", capacity))))
 }

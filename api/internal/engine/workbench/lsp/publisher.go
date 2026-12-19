@@ -4,10 +4,11 @@ import (
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
-const diagnosticsSignal = event.Name(event.SignalDiagnostics)
+const diagnosticsSignal = event.Name(wire.SignalDiagnostics)
 
 type publisher struct {
 	emitter  Emitter

@@ -1,5 +1,7 @@
 package tree
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+)
 
-type IgnoreSource = folder.IgnoreSource
+type IgnoreSource = ignore.Source

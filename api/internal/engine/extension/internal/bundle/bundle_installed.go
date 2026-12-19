@@ -5,11 +5,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (v *bundleVersions) Installed() (
-	ids []domain.ExtensionID,
+	ids []extension.ID,
 	err error,
 ) {
 	entries, err := os.ReadDir(v.home)
@@ -29,7 +29,7 @@ func (v *bundleVersions) Installed() (
 }
 
 func (v *bundleVersions) hasPointer(
-	id domain.ExtensionID,
+	id extension.ID,
 ) bool {
 	_, err := os.Stat(filepath.Join(v.idDir(id), pointerName))
 	return err == nil
@@ -38,12 +38,12 @@ func (v *bundleVersions) hasPointer(
 func installedID(
 	entry os.DirEntry,
 ) (
-	id domain.ExtensionID,
+	id extension.ID,
 	named bool,
 ) {
 	if !entry.IsDir() || !usableSegment(entry.Name()) {
 		return "", false
 	}
-	id, err := domain.NewExtensionID(entry.Name())
+	id, err := extension.NewID(entry.Name())
 	return id, err == nil
 }

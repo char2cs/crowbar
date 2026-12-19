@@ -1,12 +1,12 @@
 package extui
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
 type ActionRequest struct {
-	Extension domain.ExtensionID
+	Extension extension.ID
 	Action    string
 	Values    string
 	Caller    Caller
@@ -16,6 +16,6 @@ type ActionRequest struct {
 
 	OperationID string
 
-	Consent       *operation.DeleteConsent
-	ResumeConsent *operation.DeleteConsent
+	Consent       *consent.DeleteConsent
+	ResumeConsent *consent.DeleteConsent
 }

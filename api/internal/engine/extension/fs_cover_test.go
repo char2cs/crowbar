@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -47,8 +48,8 @@ func registryAsking(
 ) {
 	t.Helper()
 	reg = registry.New(
-		newMemory(func(item registry.Record) domain.ExtensionID { return item.ID }),
-		newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension }),
+		newMemory(func(item registry.Record) domainextension.ID { return item.ID }),
+		newMemory(func(item registry.Book) domainextension.ID { return item.Extension }),
 		emitter{},
 	)
 	require.NoError(t, reg.Grants().Register(context.Background(), demoID, registry.Ask{Capabilities: []registry.Capability{capability}}))

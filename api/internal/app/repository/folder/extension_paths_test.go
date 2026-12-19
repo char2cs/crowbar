@@ -5,11 +5,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
@@ -33,10 +34,10 @@ func TestExtensionPaths_AllocatePathIsIdempotentPerRetryKey(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			paths := folder.NewExtensionPaths(open(t))
-			first, err := paths.AllocatePath(ctx, extension, space, "feat", "call-1")
+			first, err := paths.AllocatePath(ctx, extensionName, space, "feat", "call-1")
 			require.NoError(t, err)
 
-			again, err := paths.AllocatePath(ctx, extension, space, "feat", tc.retry)
+			again, err := paths.AllocatePath(ctx, extensionName, space, "feat", tc.retry)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.same, first == again)
@@ -47,19 +48,19 @@ func TestExtensionPaths_AllocatePathIsIdempotentPerRetryKey(t *testing.T) {
 func TestExtensionPaths_Allocated(t *testing.T) {
 	ctx := context.Background()
 	paths := folder.NewExtensionPaths(open(t))
-	mine, err := paths.AllocatePath(ctx, extension, space, "feat", "call-1")
+	mine, err := paths.AllocatePath(ctx, extensionName, space, "feat", "call-1")
 	require.NoError(t, err)
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner extension.ID
 		space string
 		path  string
 		want  bool
 	}{
-		{"the owner's allocation", extension, space, mine, true},
+		{"the owner's allocation", extensionName, space, mine, true},
 		{"another extension", "flow", space, mine, false},
-		{"another space", extension, other, mine, false},
-		{"a path never allocated", extension, space, "/elsewhere", false},
+		{"another space", extensionName, other, mine, false},
+		{"a path never allocated", extensionName, space, "/elsewhere", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -89,10 +90,10 @@ func TestExtensionPaths_AllocatePathKeepsHintsDistinctOnDisk(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			paths := folder.NewExtensionPaths(open(t))
-			first, err := paths.AllocatePath(ctx, extension, tc.first.space, tc.first.hint, tc.first.retry)
+			first, err := paths.AllocatePath(ctx, extensionName, tc.first.space, tc.first.hint, tc.first.retry)
 			require.NoError(t, err)
 
-			second, err := paths.AllocatePath(ctx, extension, tc.second.space, tc.second.hint, tc.second.retry)
+			second, err := paths.AllocatePath(ctx, extensionName, tc.second.space, tc.second.hint, tc.second.retry)
 
 			require.NoError(t, err)
 			assert.False(t, strings.EqualFold(first, second))

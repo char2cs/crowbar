@@ -3,13 +3,13 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func (e *Extension) Grants(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	grants []registry.Grant,
 	err error,

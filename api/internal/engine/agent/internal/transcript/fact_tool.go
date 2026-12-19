@@ -4,9 +4,10 @@ import (
 	"cmp"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
+
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
@@ -164,10 +165,10 @@ func toolStatus(
 	ev model.CanonicalEvent,
 ) string {
 	if ev.Kind != model.HookToolFail {
-		return cmp.Or(ev.Tool.Status, domain.ToolStatusOK)
+		return cmp.Or(ev.Tool.Status, tool.StatusOK)
 	}
-	if ev.Tool.Status == domain.ToolStatusDeclined {
-		return domain.ToolStatusDeclined
+	if ev.Tool.Status == tool.StatusDeclined {
+		return tool.StatusDeclined
 	}
-	return domain.ToolStatusError
+	return tool.StatusError
 }

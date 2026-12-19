@@ -4,10 +4,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -18,7 +19,7 @@ func TestPlanThenLaunchDeliveryStartsAProviderForAThreadWithNoLiveRunner(t *test
 	hold, _, err := holds.Acquire(t.Context(), threadID)
 	require.NoError(t, err)
 	defer hold.Release()
-	selection := &domain.ChatSelection{Model: "m1"}
+	selection := &chat.Selection{Model: "m1"}
 
 	planned, err := w.prompt.PlanDelivery(t.Context(), threadID, "claude")
 	require.NoError(t, err)

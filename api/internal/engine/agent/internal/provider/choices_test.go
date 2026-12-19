@@ -6,9 +6,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 )
@@ -68,21 +69,21 @@ func (m *memoryStore[T]) FindAll(
 }
 
 func newPreferences(
-	stored ...domain.AgentProviderPreference,
-) *memoryStore[domain.AgentProviderPreference] {
-	store := newMemoryStore(func(p domain.AgentProviderPreference) string { return p.ProviderID })
+	stored ...agent.ProviderPreference,
+) *memoryStore[agent.ProviderPreference] {
+	store := newMemoryStore(func(p agent.ProviderPreference) string { return p.ProviderID })
 	for _, pref := range stored {
 		store.rows[pref.ProviderID] = pref
 	}
 	return store
 }
 
-type staticCatalog []domain.AgentProvider
+type staticCatalog []agent.Provider
 
 func (s staticCatalog) Providers(
 	context.Context,
 ) (
-	[]domain.AgentProvider,
+	[]agent.Provider,
 	error,
 ) {
 	return s, nil
@@ -107,7 +108,7 @@ func threeProviders() staticCatalog {
 	}
 }
 
-func idsOf(providers []domain.AgentProvider) (ids []string) {
+func idsOf(providers []agent.Provider) (ids []string) {
 	for _, p := range providers {
 		ids = append(ids, p.ID)
 	}
@@ -116,7 +117,7 @@ func idsOf(providers []domain.AgentProvider) (ids []string) {
 
 func storedIDs(
 	t *testing.T,
-	store *memoryStore[domain.AgentProviderPreference],
+	store *memoryStore[agent.ProviderPreference],
 ) (ids []string) {
 	t.Helper()
 	all, err := store.FindAll(t.Context())
@@ -138,7 +139,7 @@ func codeOf(err error) problem.Code {
 func TestChoicesList(t *testing.T) {
 	tests := []struct {
 		name    string
-		stored  []domain.AgentProviderPreference
+		stored  []agent.ProviderPreference
 		gate    staticGate
 		wantIDs []string
 	}{
@@ -148,7 +149,7 @@ func TestChoicesList(t *testing.T) {
 		},
 		{
 			name: "stored providers come first by priority",
-			stored: []domain.AgentProviderPreference{
+			stored: []agent.ProviderPreference{
 				{ProviderID: "gamma", Priority: 0},
 				{ProviderID: "beta", Priority: 1},
 			},
@@ -175,13 +176,13 @@ func TestChoicesList(t *testing.T) {
 func TestChoicesList_AppliesTheStoredSwitches(t *testing.T) {
 	tests := []struct {
 		name        string
-		stored      []domain.AgentProviderPreference
+		stored      []agent.ProviderPreference
 		wantEnabled bool
 		wantMCP     bool
 	}{
 		{name: "unset means on", wantEnabled: true, wantMCP: true},
-		{name: "disabled", stored: []domain.AgentProviderPreference{{ProviderID: "alpha", Disabled: true}}, wantMCP: true},
-		{name: "tools off", stored: []domain.AgentProviderPreference{{ProviderID: "alpha", MCPDisabled: true}}, wantEnabled: true},
+		{name: "disabled", stored: []agent.ProviderPreference{{ProviderID: "alpha", Disabled: true}}, wantMCP: true},
+		{name: "tools off", stored: []agent.ProviderPreference{{ProviderID: "alpha", MCPDisabled: true}}, wantEnabled: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -199,18 +200,18 @@ func TestChoicesList_AppliesTheStoredSwitches(t *testing.T) {
 func TestChoicesDefault(t *testing.T) {
 	tests := []struct {
 		name   string
-		stored []domain.AgentProviderPreference
+		stored []agent.ProviderPreference
 		want   string
 	}{
 		{name: "first enabled and installed", want: "alpha"},
 		{
 			name:   "skips disabled",
-			stored: []domain.AgentProviderPreference{{ProviderID: "alpha", Disabled: true}},
+			stored: []agent.ProviderPreference{{ProviderID: "alpha", Disabled: true}},
 			want:   "gamma",
 		},
 		{
 			name: "none usable",
-			stored: []domain.AgentProviderPreference{
+			stored: []agent.ProviderPreference{
 				{ProviderID: "alpha", Disabled: true},
 				{ProviderID: "gamma", Disabled: true},
 			},
@@ -231,14 +232,14 @@ func TestChoicesDefault(t *testing.T) {
 func TestChoicesRequireEnabled(t *testing.T) {
 	tests := []struct {
 		name    string
-		stored  []domain.AgentProviderPreference
+		stored  []agent.ProviderPreference
 		gate    staticGate
 		wantErr error
 	}{
 		{name: "enabled"},
 		{
 			name:    "disabled by the user",
-			stored:  []domain.AgentProviderPreference{{ProviderID: "alpha", Disabled: true}},
+			stored:  []agent.ProviderPreference{{ProviderID: "alpha", Disabled: true}},
 			wantErr: provider.ErrDisabled,
 		},
 		{
@@ -262,17 +263,17 @@ func TestChoicesRequireEnabled(t *testing.T) {
 func TestChoicesMCPEnabled(t *testing.T) {
 	tests := []struct {
 		name   string
-		stored []domain.AgentProviderPreference
+		stored []agent.ProviderPreference
 		want   bool
 	}{
 		{name: "unset means on", want: true},
 		{
 			name:   "switched off",
-			stored: []domain.AgentProviderPreference{{ProviderID: "alpha", MCPDisabled: true}},
+			stored: []agent.ProviderPreference{{ProviderID: "alpha", MCPDisabled: true}},
 		},
 		{
 			name:   "stored on",
-			stored: []domain.AgentProviderPreference{{ProviderID: "alpha"}},
+			stored: []agent.ProviderPreference{{ProviderID: "alpha"}},
 			want:   true,
 		},
 	}
@@ -291,21 +292,21 @@ func TestChoicesMCPEnabled(t *testing.T) {
 func TestChoicesReplace(t *testing.T) {
 	tests := []struct {
 		name     string
-		existing []domain.AgentProviderPreference
-		submit   []domain.AgentProviderPreference
+		existing []agent.ProviderPreference
+		submit   []agent.ProviderPreference
 		want     []string
 		wantCode problem.Code
 	}{
 		{
 			name:     "replaces the stored set",
-			existing: []domain.AgentProviderPreference{{ProviderID: "alpha"}, {ProviderID: "beta"}},
-			submit:   []domain.AgentProviderPreference{{ProviderID: "beta", Disabled: true}, {ProviderID: "gamma"}},
+			existing: []agent.ProviderPreference{{ProviderID: "alpha"}, {ProviderID: "beta"}},
+			submit:   []agent.ProviderPreference{{ProviderID: "beta", Disabled: true}, {ProviderID: "gamma"}},
 			want:     []string{"beta", "gamma"},
 		},
 		{
 			name:     "unknown provider is rejected and nothing changes",
-			existing: []domain.AgentProviderPreference{{ProviderID: "alpha"}},
-			submit:   []domain.AgentProviderPreference{{ProviderID: "nope"}},
+			existing: []agent.ProviderPreference{{ProviderID: "alpha"}},
+			submit:   []agent.ProviderPreference{{ProviderID: "nope"}},
 			want:     []string{"alpha"},
 			wantCode: problem.InvalidArgument,
 		},
@@ -340,7 +341,7 @@ func TestChoices_StoreFailuresAreWrapped(t *testing.T) {
 }
 
 func newChoices(
-	prefs *memoryStore[domain.AgentProviderPreference],
+	prefs *memoryStore[agent.ProviderPreference],
 	catalog provider.Catalog,
 	gate provider.Gate,
 ) *provider.Choices {

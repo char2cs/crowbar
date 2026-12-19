@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/stretchr/testify/require"
 )
 
 type listCase struct {
@@ -20,7 +20,7 @@ func TestListAnswers(t *testing.T) {
 	tests := []listCase{
 		{
 			name:       "resolved providers are served as views",
-			fake:       &fakeEngine{choices: []domain.AgentProvider{{ID: "claude", DisplayName: "Claude", Enabled: true}}},
+			fake:       &fakeEngine{choices: []agent.Provider{{ID: "claude", DisplayName: "Claude", Enabled: true}}},
 			wantStatus: http.StatusOK,
 			wantBody:   `"displayName":"Claude"`,
 		},

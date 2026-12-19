@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -24,7 +24,7 @@ func (r *ReadTurns) Turns(
 	ctx context.Context,
 	threadID string,
 ) (
-	[]domain.LedgerTurn,
+	[]chat.LedgerTurn,
 	error,
 ) {
 	f := newTurnFold()

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -122,5 +122,5 @@ func TestSourceSpaces_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(out.frames))
 	assert.Equal(t, []string{"entity:b", "entity:a", "entity:a", "entity:b"}, wantedIDs(out.live))
 	assert.JSONEq(t, `{"id":"a","name":"Renamed","root":"","order":0,"avatarEmoji":"x"}`, string(out.live[2].Data))
-	assert.Equal(t, event.Frame{T: event.FrameEntity, Scope: "spaces", Kind: stream.SpaceEntityKind, ID: "b", Gone: true}, out.live[3])
+	assert.Equal(t, wire.Frame{T: wire.FrameEntity, Scope: "spaces", Kind: stream.SpaceEntityKind, ID: "b", Gone: true}, out.live[3])
 }

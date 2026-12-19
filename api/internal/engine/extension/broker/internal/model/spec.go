@@ -3,11 +3,13 @@ package model
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 )
 
 type Spec struct {
-	Owner    domain.ExtensionID
+	Owner    extension.ID
 	Template string
 	Program  string
 	Args     []string
@@ -16,6 +18,6 @@ type Spec struct {
 	Env      []string
 	Stdin    []byte
 	Timeout  time.Duration
-	Origin   domain.Origin
-	TraceID  domain.TraceID
+	Origin   origin.Origin
+	TraceID  trace.ID
 }

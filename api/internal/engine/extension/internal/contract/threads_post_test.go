@@ -3,15 +3,16 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type testThreadsPostCase struct {
 	name    string
-	origin  func(*testing.T) domain.Origin
+	origin  func(*testing.T) origin.Origin
 	created bool
 	failure error
 	want    runtime.Error

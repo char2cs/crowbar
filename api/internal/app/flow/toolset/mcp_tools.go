@@ -1,12 +1,12 @@
 package toolset
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
 func mcpTools(
-	tools []domain.Tool,
+	tools []tool.Tool,
 ) (
 	converted []mcp.Tool,
 ) {

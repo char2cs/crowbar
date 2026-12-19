@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 const (
@@ -30,7 +30,7 @@ func positionRaw(
 		ctx context.Context,
 		threadID string,
 		filePath string,
-		pos domlsp.Position,
+		pos span.Position,
 	) (json.RawMessage, error),
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {

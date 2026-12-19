@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 )
 
 const subscriber = "reconcile"
@@ -23,7 +23,7 @@ type Reconcile struct {
 	decorations      RemovedDecorations
 	terminals        RemovedTerminals
 	placement        ThreadPlacement
-	working          domainfolder.Working
+	working          threadview.Working
 
 	reactions map[event.Name]func(ctx context.Context, fact event.Fact) error
 }
@@ -41,7 +41,7 @@ func New(
 	decorations RemovedDecorations,
 	terminals RemovedTerminals,
 	placement ThreadPlacement,
-	working domainfolder.Working,
+	working threadview.Working,
 ) (
 	r *Reconcile,
 ) {

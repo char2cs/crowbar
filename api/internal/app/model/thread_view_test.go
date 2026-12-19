@@ -4,20 +4,22 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func TestThreadViewOf(t *testing.T) {
 	created := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	chat := domain.Chat{
+	conversation := chat.Chat{
 		ID: "t1", Title: "Fix", CreatedAt: created, Model: "m", Effort: "high",
 		Surface: "chat", ProviderID: "claude", PermissionLevel: "ask",
 	}
-	pinned := chat
+	pinned := conversation
 	pinned.PermissionLevelExplicit = true
 	runner := &model.ThreadRunnerFacts{
 		ID: "r1", ProviderID: "codex", TerminalSession: "ts1",
@@ -28,13 +30,13 @@ func TestThreadViewOf(t *testing.T) {
 	}
 	tests := []struct {
 		name   string
-		source domain.Chat
+		source chat.Chat
 		facts  model.ThreadFacts
 		want   model.ThreadView
 	}{
 		{
 			"idle thread without a runner",
-			chat,
+			conversation,
 			model.ThreadFacts{Space: "s1", Version: 4, Phase: "ready"},
 			model.ThreadView{
 				ID: "t1", Space: "s1", Title: "Fix", Surface: "chat", ActiveProviderID: "claude",
@@ -52,7 +54,7 @@ func TestThreadViewOf(t *testing.T) {
 		},
 		{
 			"live runner overrides provider and reports launch values",
-			chat,
+			conversation,
 			model.ThreadFacts{Space: "s1", LiveRunner: runner, Working: true},
 			model.ThreadView{
 				ID: "t1", Space: "s1", Title: "Fix", Surface: "chat", ActiveProviderID: "codex", Working: true,
@@ -62,7 +64,7 @@ func TestThreadViewOf(t *testing.T) {
 		},
 		{
 			"reported model and attached session win",
-			chat,
+			conversation,
 			model.ThreadFacts{Space: "s1", LiveRunner: reported, AttachedSessionID: "attached"},
 			model.ThreadView{
 				ID: "t1", Space: "s1", Title: "Fix", Surface: "chat", ActiveProviderID: "",
@@ -72,18 +74,18 @@ func TestThreadViewOf(t *testing.T) {
 		},
 		{
 			"conversation, wait and pending move",
-			chat,
+			conversation,
 			model.ThreadFacts{
 				Space:        "s1",
 				Conversation: ledger.Conversation{Provider: "claude", SessionID: "c1", State: "bound"},
-				TerminalWait: domain.AgentTerminalWait{Waiting: true, Kind: domain.AgentTerminalWaitTrust},
+				TerminalWait: terminal.Wait{Waiting: true, Kind: terminal.WaitTrust},
 				PendingMove:  &ledger.Move{RequestID: "r9", To: "f2"},
 			},
 			model.ThreadView{
 				ID: "t1", Space: "s1", Title: "Fix", Surface: "chat", ActiveProviderID: "claude",
 				Model: "m", Effort: "high", CreatedAt: created,
 				Conversation: &model.ThreadConversationView{Provider: "claude", SessionID: "c1", State: "bound"},
-				TerminalWait: &model.ThreadTerminalWaitView{Kind: domain.AgentTerminalWaitTrust},
+				TerminalWait: &model.ThreadTerminalWaitView{Kind: terminal.WaitTrust},
 				PendingMove:  &model.ThreadPendingMoveView{RequestID: "r9", Folder: "f2"},
 			},
 		},

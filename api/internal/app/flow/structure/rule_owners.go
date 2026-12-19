@@ -1,12 +1,13 @@
 package structure
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type ruleOwners interface {
-	On(id domain.ExtensionID) bool
+	On(id extension.ID) bool
 }
 
 func requireOwnerOn(
@@ -22,7 +23,7 @@ func requireOwnerOn(
 
 func requireOwnerOnAt(
 	extensions ruleOwners,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	from string,
 ) error {
 	nearest, found := ownedAtOrAbove(tree, from)

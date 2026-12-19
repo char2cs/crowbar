@@ -3,12 +3,12 @@ package provider
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func checkPreferences(
-	prefs []domain.AgentProviderPreference,
+	prefs []agent.ProviderPreference,
 ) error {
 	seen := make(map[string]struct{}, len(prefs))
 	for _, pref := range prefs {

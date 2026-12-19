@@ -7,7 +7,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
@@ -23,9 +24,9 @@ const (
 
 func (e *Extension) Action(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	action string,
-	origin domain.Origin,
+	origin origin.Origin,
 	call CallContext,
 	values string,
 ) (
@@ -41,9 +42,9 @@ func (e *Extension) Action(
 
 func (e *Extension) Prepare(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	action string,
-	origin domain.Origin,
+	origin origin.Origin,
 	call CallContext,
 	values string,
 ) (
@@ -59,7 +60,7 @@ func (e *Extension) Prepare(
 
 func (e *Extension) Slot(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	surface string,
 	calls []CallContext,
 ) (
@@ -83,7 +84,7 @@ func (e *Extension) Slot(
 
 func (e *Extension) Tool(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	name string,
 	args string,
 	provider string,
@@ -109,7 +110,7 @@ func (e *Extension) Tool(
 
 func (e *Extension) Event(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	eventID string,
 	name string,
 	payload string,
@@ -120,7 +121,7 @@ func (e *Extension) Event(
 
 func (e *Extension) Signal(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	name string,
 	target string,
 	payload string,
@@ -131,7 +132,7 @@ func (e *Extension) Signal(
 
 func (e *Extension) deliver(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	delivery route,
 	eventID string,
 	name string,
@@ -184,7 +185,7 @@ func (e *Extension) awaitTool(
 
 func (e *Extension) exports(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	delivery route,
 	run runner,
 ) (

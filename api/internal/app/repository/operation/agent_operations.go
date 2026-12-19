@@ -4,11 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -45,7 +46,7 @@ func (a *AgentOperations) Fail(
 	ctx context.Context,
 	kind domainoperation.Kind,
 	label string,
-	thread domain.ThreadID,
+	thread thread.ID,
 	cause error,
 ) error {
 	_, err := command.Record(ctx, a.rows, a.clock, Spec{
@@ -59,7 +60,7 @@ func (a *AgentOperations) Fail(
 func (a *AgentOperations) Dismiss(
 	ctx context.Context,
 	kind domainoperation.Kind,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) error {
 	return command.DismissFailed(ctx, a.rows, a.clock, kind, Subject{Thread: thread})
 }

@@ -1,10 +1,12 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
-const firstRev uint64 = 1
+const FirstRev uint64 = 1
 
 type Folder struct {
 	ID       string
@@ -13,13 +15,13 @@ type Folder struct {
 	Order    int
 	OwnerKey string
 	Path     string
-	Style    Style
+	Style    style.Style
 	State    State
 	Detached bool
 	Rev      uint64
 
 	owner     Owner
-	forThread domain.ThreadID
+	forThread thread.ID
 }
 
 func New(
@@ -32,10 +34,10 @@ func New(
 	err error,
 ) {
 	if id == "" || space == "" {
-		return Folder{}, invalid("new", "a folder needs an id and a space")
+		return Folder{}, refusal.Invalid("new", "a folder needs an id and a space")
 	}
 	if !owner.IsUser() && ownerKey == "" {
-		return Folder{}, invalid("new "+id, "an owned folder needs its owner's key")
+		return Folder{}, refusal.Invalid("new "+id, "an owned folder needs its owner's key")
 	}
 	return Folder{ID: id, Space: space, OwnerKey: ownerKey, State: Ready(), owner: owner}, nil
 }
@@ -43,7 +45,7 @@ func New(
 func Restore(
 	fields Folder,
 	owner Owner,
-	forThread domain.ThreadID,
+	forThread thread.ID,
 ) Folder {
 	fields.owner = owner
 	fields.forThread = forThread
@@ -54,11 +56,11 @@ func (f Folder) Owner() Owner {
 	return f.owner
 }
 
-func (f Folder) ForThread() domain.ThreadID {
+func (f Folder) ForThread() thread.ID {
 	return f.forThread
 }
 
-func (f Folder) placedLike(
+func (f Folder) PlacedLike(
 	other Folder,
 ) bool {
 	return f.Parent == other.Parent && f.Order == other.Order

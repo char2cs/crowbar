@@ -3,13 +3,13 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type ThreadPoster interface {
 	Post(
 		ctx context.Context,
-		id domain.ThreadID,
+		id thread.ID,
 		text string,
 	) error
 }

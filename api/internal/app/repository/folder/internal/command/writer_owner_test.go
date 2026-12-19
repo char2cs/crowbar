@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -48,7 +49,7 @@ func TestWriter_RemoveDeletesAReadyFolder(t *testing.T) {
 		Space:   testSpace,
 		Owner:   extensionOwner(t, gitOwner),
 		Key:     "key",
-		Removal: command.OwnerRemoval{Origin: domain.UserOrigin()},
+		Removal: command.OwnerRemoval{Origin: origin.User()},
 		Working: idleThreads{},
 	})
 

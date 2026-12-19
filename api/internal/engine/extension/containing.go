@@ -5,14 +5,14 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const inflightFailure = "extension: in-flight marker of %s: %w"
 
 func (e *Extension) standard(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	invoke func(ctx context.Context) ([]any, error),
 ) (
 	results []any,
@@ -23,7 +23,7 @@ func (e *Extension) standard(
 
 func (e *Extension) pulled(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	invoke func(ctx context.Context) ([]any, error),
 ) (
 	results []any,
@@ -34,7 +34,7 @@ func (e *Extension) pulled(
 
 func (e *Extension) marked(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	run runner,
 	invoke func(ctx context.Context) ([]any, error),
 ) (

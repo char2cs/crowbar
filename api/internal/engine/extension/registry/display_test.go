@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -17,7 +18,7 @@ var _ extui.Presence = (*registry.Registry)(nil)
 type displayCase struct {
 	name     string
 	disabled bool
-	id       domain.ExtensionID
+	id       extension.ID
 	display  string
 	enabled  bool
 }

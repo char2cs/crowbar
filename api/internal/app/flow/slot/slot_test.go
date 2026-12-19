@@ -8,13 +8,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -23,9 +25,9 @@ const (
 	repoDir   = "repo"
 	notesDir  = "notes"
 	repoKey   = "repo-key"
-	repoExt   = domain.ExtensionID("repo-owner")
-	flowExt   = domain.ExtensionID("flow")
-	otherExt  = domain.ExtensionID("other")
+	repoExt   = extension.ID("repo-owner")
+	flowExt   = extension.ID("flow")
+	otherExt  = extension.ID("other")
 	repoApply = "repo.new-thread"
 )
 
@@ -39,25 +41,25 @@ type answer struct {
 
 type fakeCaller struct {
 	mu      sync.Mutex
-	answers map[domain.ExtensionID]answer
+	answers map[extension.ID]answer
 	calls   []string
-	seen    map[domain.ExtensionID]slot.Call
-	started chan domain.ExtensionID
+	seen    map[extension.ID]slot.Call
+	started chan extension.ID
 }
 
 func newCaller(
-	answers map[domain.ExtensionID]answer,
+	answers map[extension.ID]answer,
 ) *fakeCaller {
 	return &fakeCaller{
 		answers: answers,
-		seen:    map[domain.ExtensionID]slot.Call{},
-		started: make(chan domain.ExtensionID, 8),
+		seen:    map[extension.ID]slot.Call{},
+		started: make(chan extension.ID, 8),
 	}
 }
 
 func (f *fakeCaller) Slot(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	surface string,
 	call slot.Call,
 ) (
@@ -83,7 +85,7 @@ func (f *fakeCaller) called() []string {
 }
 
 func (f *fakeCaller) calledWith(
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) slot.Call {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -91,15 +93,15 @@ func (f *fakeCaller) calledWith(
 }
 
 type fakeExtensions struct {
-	contributors []domain.ExtensionID
-	submits      map[domain.ExtensionID]string
+	contributors []extension.ID
+	submits      map[extension.ID]string
 	err          error
 }
 
 func (f fakeExtensions) Footers(
 	context.Context,
 ) (
-	[]domain.ExtensionID,
+	[]extension.ID,
 	error,
 ) {
 	return f.contributors, f.err
@@ -107,7 +109,7 @@ func (f fakeExtensions) Footers(
 
 func (f fakeExtensions) DeclaresSubmit(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	submit string,
 ) (
 	bool,
@@ -117,7 +119,7 @@ func (f fakeExtensions) DeclaresSubmit(
 }
 
 type fakeFolders struct {
-	tree domainfolder.Tree
+	tree tree.Tree
 	err  error
 }
 
@@ -190,7 +192,7 @@ func footerItem(
 func sampleTree(
 	t *testing.T,
 ) (
-	built domainfolder.Tree,
+	built tree.Tree,
 ) {
 	t.Helper()
 	owned, err := domainfolder.New(repoDir, spaceID, domainfolder.ExtensionOwner(repoExt), repoKey)
@@ -198,7 +200,7 @@ func sampleTree(
 	user, err := domainfolder.New(notesDir, spaceID, domainfolder.UserOwner(), "")
 	require.NoError(t, err)
 	user.Style.Label = "Notes"
-	built, err = domainfolder.Empty(spaceID).InsertFolder(owned, 0)
+	built, err = tree.Empty(spaceID).InsertFolder(owned, 0)
 	require.NoError(t, err)
 	built, err = built.InsertFolder(user, 1)
 	require.NoError(t, err)
@@ -214,15 +216,15 @@ type rig struct {
 
 func newRig(
 	t *testing.T,
-	answers map[domain.ExtensionID]answer,
+	answers map[extension.ID]answer,
 	clock *fakeClock,
 ) rig {
 	t.Helper()
 	caller := newCaller(answers)
 	signals := fakeSignals{sent: make(chan event.Signal, 8)}
 	extensions := fakeExtensions{
-		contributors: []domain.ExtensionID{flowExt, repoExt, otherExt},
-		submits:      map[domain.ExtensionID]string{repoExt: repoApply, flowExt: "flow.go", otherExt: "other.go"},
+		contributors: []extension.ID{flowExt, repoExt, otherExt},
+		submits:      map[extension.ID]string{repoExt: repoApply, flowExt: "flow.go", otherExt: "other.go"},
 	}
 	flow := slot.New(fakeFolders{tree: sampleTree(t)}, extensions, caller, signals, &fakeRevisions{}, clock)
 	return rig{flow: flow, caller: caller, signals: signals, clock: clock}
@@ -230,9 +232,9 @@ func newRig(
 
 func readyAnswers(
 	t *testing.T,
-) map[domain.ExtensionID]answer {
+) map[extension.ID]answer {
 	t.Helper()
-	return map[domain.ExtensionID]answer{
+	return map[extension.ID]answer{
 		repoExt:  {items: footerItem(t, repoApply, `[{"Id":"where","Label":"Where"}]`)},
 		flowExt:  {items: footerItem(t, "flow.go", `[]`)},
 		otherExt: {items: footerItem(t, "other.go", `[]`)},
@@ -242,9 +244,9 @@ func readyAnswers(
 func extensionsOf(
 	contributions []slot.Contribution,
 ) (
-	ids []domain.ExtensionID,
+	ids []extension.ID,
 ) {
-	ids = make([]domain.ExtensionID, 0, len(contributions))
+	ids = make([]extension.ID, 0, len(contributions))
 	for _, one := range contributions {
 		ids = append(ids, one.Extension)
 	}

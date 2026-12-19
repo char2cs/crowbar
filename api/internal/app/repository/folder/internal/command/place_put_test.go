@@ -3,11 +3,12 @@ package command_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -15,7 +16,7 @@ import (
 func TestPlaceThread_PlacesAtTheRequestedPosition(t *testing.T) {
 	cases := []struct {
 		name  string
-		id    domain.ThreadID
+		id    thread.ID
 		at    folder.Placement
 		level string
 		want  []string
@@ -74,7 +75,7 @@ func TestPlaceThread_IdenticalCallsLeaveOneRow(t *testing.T) {
 	_, err = send(t, ax, command.PlaceThread(testSpace, "t-new", at, workingSet{}))
 
 	require.ErrorIs(t, err, command.ErrUnchanged)
-	assert.Contains(t, first.Placements(), domain.ThreadID("t-new"))
+	assert.Contains(t, first.Placements(), thread.ID("t-new"))
 }
 
 func TestPlaceThread_ToTheSamePlacementLeavesTheTreeUnchanged(t *testing.T) {
@@ -90,7 +91,7 @@ func TestPlaceThread_ToTheSamePlacementLeavesTheTreeUnchanged(t *testing.T) {
 func TestPlaceThread_Refusals(t *testing.T) {
 	cases := []struct {
 		name    string
-		id      domain.ThreadID
+		id      thread.ID
 		at      folder.Placement
 		working workingSet
 		code    problem.Code

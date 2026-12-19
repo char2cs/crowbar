@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -26,7 +26,7 @@ const (
 
 func (e *Extension) Enable(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if e.enabled(id) {
 		return nil
@@ -46,7 +46,7 @@ func (e *Extension) Enable(
 
 func (e *Extension) Disable(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	name := e.displayName(id)
 	if err := e.registry.Disable(ctx, id); err != nil {
@@ -65,14 +65,14 @@ func (e *Extension) Disable(
 }
 
 func (e *Extension) Restart(
-	id domain.ExtensionID,
+	id extension.ID,
 ) {
 	e.containment.Restart(id)
 }
 
 func (e *Extension) declare(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	held, err := e.registry.Find(ctx, id)
 	if err != nil {
@@ -90,7 +90,7 @@ func (e *Extension) declare(
 }
 
 func (e *Extension) register(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	entry, found := e.entry(id)
 	if !found {
@@ -109,7 +109,7 @@ func (e *Extension) register(
 
 func (e *Extension) activate(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) {
 	for _, spaceID := range e.opened.list() {
 		call, err := e.scope(ctx, spaceID)
@@ -137,7 +137,7 @@ func (e *Extension) scope(
 }
 
 func (e *Extension) entry(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	found registry.Entry,
 	enabled bool,
@@ -153,14 +153,14 @@ func (e *Extension) entry(
 }
 
 func (e *Extension) enabled(
-	id domain.ExtensionID,
+	id extension.ID,
 ) bool {
 	_, enabled := e.entry(id)
 	return enabled
 }
 
 func (e *Extension) displayName(
-	id domain.ExtensionID,
+	id extension.ID,
 ) string {
 	entry, enabled := e.entry(id)
 	if !enabled || entry.Name == "" {

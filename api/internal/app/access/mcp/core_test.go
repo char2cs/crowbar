@@ -7,12 +7,15 @@ import (
 	"fmt"
 	"testing"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	repofolder "github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type coreTitles struct {
@@ -63,7 +66,7 @@ func (c *coreLogs) ReadChatLog(
 }
 
 type coreFolders struct {
-	tree folder.Tree
+	tree tree.Tree
 	err  error
 }
 
@@ -92,9 +95,9 @@ func newCoreRig(
 ) {
 	root := folder.Restore(folder.Folder{ID: "root", Space: spaceID}, folder.UserOwner(), "")
 	mine := folder.Restore(folder.Folder{ID: "mine", Space: spaceID, Parent: "root"}, folder.UserOwner(), "")
-	below := folder.Restore(folder.Folder{ID: "below", Space: spaceID, Parent: "mine", Style: folder.Style{Label: "Backend"}}, folder.UserOwner(), "")
+	below := folder.Restore(folder.Folder{ID: "below", Space: spaceID, Parent: "mine", Style: style.Style{Label: "Backend"}}, folder.UserOwner(), "")
 	aside := folder.Restore(folder.Folder{ID: "aside", Space: spaceID, Parent: "root"}, folder.UserOwner(), "")
-	tree := folder.Load(spaceID, []folder.Folder{root, mine, below, aside}, map[domain.ThreadID]folder.Placement{
+	tree := tree.Load(spaceID, []folder.Folder{root, mine, below, aside}, map[domainthread.ID]folder.Placement{
 		"self":    {Folder: "mine", ParentThread: "above"},
 		"above":   {Folder: "mine"},
 		"thread":  {Folder: "mine", ParentThread: "self"},

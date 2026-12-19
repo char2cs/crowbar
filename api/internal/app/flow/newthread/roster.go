@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Roster struct {
@@ -43,7 +43,7 @@ func (r *Roster) owner(
 	space string,
 	folder string,
 ) (
-	owner domain.ExtensionID,
+	owner extension.ID,
 	key string,
 	err error,
 ) {
@@ -58,7 +58,7 @@ func (r *Roster) owner(
 	if !found || held.Owner().IsUser() {
 		return "", "", nil
 	}
-	candidate := domain.ExtensionID(held.Owner().String())
+	candidate := extension.ID(held.Owner().String())
 	declares, err := r.extensions.DeclaresFooter(ctx, candidate)
 	if err != nil || !declares {
 		return "", "", err

@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -12,8 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
 var (
@@ -23,7 +26,7 @@ var (
 	_ reconcile.BootOpUnfinished = (*command.IntentKeeper)(nil)
 )
 
-const threadID = domain.ThreadID("thread-1")
+const threadID = thread.ID("thread-1")
 
 func intentRepo(
 	t *testing.T,
@@ -45,10 +48,10 @@ func TestIntentRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	_, _, intents := intentRepo(t)
 	want := operation.Intent{
-		Origin:        domain.UserOrigin(),
+		Origin:        origin.User(),
 		Action:        &domainoperation.Action{ID: "git.remove-done", Target: "folder-1", Values: []byte(`{"force":true}`)},
-		Consent:       domainoperation.DiscardWorkAtRisk,
-		ResumeConsent: domainoperation.KeepWorkAtRisk,
+		Consent:       consent.DiscardWorkAtRisk,
+		ResumeConsent: consent.KeepWorkAtRisk,
 	}
 
 	require.NoError(t, intents.Store(ctx, firstID, want))
@@ -106,7 +109,7 @@ func TestLapsedThreadCreateStaysOpen(t *testing.T) {
 	_, err := repo.Start(ctx, create)
 	require.NoError(t, err)
 	require.NoError(t, intents.Store(ctx, secondID, operation.Intent{
-		Origin: domain.UserOrigin(),
+		Origin: origin.User(),
 		Action: &domainoperation.Action{ID: "git.remove-done", Target: "folder-2"},
 	}))
 	_, err = lease.Lapse(ctx, secondID, "Crowbar restarted")

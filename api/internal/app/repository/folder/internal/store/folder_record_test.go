@@ -3,12 +3,15 @@ package store_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 )
 
 func TestFolderRecord_RoundTripsEveryField(t *testing.T) {
@@ -18,19 +21,19 @@ func TestFolderRecord_RoundTripsEveryField(t *testing.T) {
 		state folder.State
 	}{
 		{"user ready", folder.UserOwner(), folder.Ready()},
-		{"owned busy", folder.ExtensionOwner(domain.ExtensionID("git")), folder.Busy("op-9")},
-		{"owned failed", folder.ExtensionOwner(domain.ExtensionID("git")), folder.Failed("timed out")},
+		{"owned busy", folder.ExtensionOwner(extension.ID("git")), folder.Busy("op-9")},
+		{"owned failed", folder.ExtensionOwner(extension.ID("git")), folder.Failed("timed out")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fields := folder.Folder{
 				ID: "f", Space: testSpace, Parent: "p", Order: 3, OwnerKey: "k", Path: "/x",
-				Style: folder.Style{
-					Icon: "image:abc", TitleFrom: folder.TitleFromLabel, Font: folder.FontMono,
+				Style: style.Style{
+					Icon: "image:abc", TitleFrom: style.TitleFromLabel, Font: style.FontMono,
 					Label: "L", Subtext: "S", View: "v",
 				},
 				State: tc.state, Detached: true, Rev: 7,
 			}
-			original := folder.Restore(fields, tc.owner, domain.ThreadID("t1"))
+			original := folder.Restore(fields, tc.owner, thread.ID("t1"))
 
 			restored, err := store.FolderRecordOf(original).Folder()
 

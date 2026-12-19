@@ -4,17 +4,18 @@ import (
 	"context"
 	"fmt"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
-const handoffOwner = domain.ExtensionID("git")
+const handoffOwner = domainextension.ID("git")
 
 func openMigrate(
 	ctx context.Context,

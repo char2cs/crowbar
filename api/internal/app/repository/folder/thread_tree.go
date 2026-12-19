@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type ThreadTree struct {
@@ -25,7 +25,7 @@ func (t *ThreadTree) Subtree(
 	members []string,
 	err error,
 ) {
-	thread := domain.ThreadID(threadID)
+	thread := thread.ID(threadID)
 	held, err := t.repo.lookup().ofThread(ctx, thread)
 	if errors.Is(err, ErrUnknownThread) {
 		return []string{threadID}, nil
@@ -46,7 +46,7 @@ func (t *ThreadTree) Ancestors(
 	ancestors []string,
 	err error,
 ) {
-	thread := domain.ThreadID(threadID)
+	thread := thread.ID(threadID)
 	held, err := t.repo.lookup().ofThread(ctx, thread)
 	if errors.Is(err, ErrUnknownThread) {
 		return nil, nil

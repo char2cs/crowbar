@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -14,7 +15,7 @@ func TestOn(t *testing.T) {
 	ctx := context.Background()
 	tests := []struct {
 		name string
-		id   domain.ExtensionID
+		id   extension.ID
 		prep func(t *testing.T, reg *registry.Registry)
 		want bool
 	}{

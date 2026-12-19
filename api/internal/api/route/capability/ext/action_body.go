@@ -4,16 +4,17 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
 	originPage    = "page"
 	originUser    = "user"
-	badBody       = "action body must be {id, values?, origin, spaceId?, folderId?, threadId?, consent?, resumeConsent?}"
+	badBody       = "action body must be {id, values?, origin, spaceId?, folderId?, threadId?, held?, resumeConsent?}"
 	missingAction = "action id is required"
 	badOrigin     = "origin %q must be page or user"
 )
@@ -31,7 +32,7 @@ type actionBody struct {
 }
 
 func (b actionBody) request(
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	req extui.ActionRequest,
 	err error,
@@ -43,11 +44,11 @@ func (b actionBody) request(
 	if err != nil {
 		return req, err
 	}
-	consent, err := operation.ParseDeleteConsent(b.Consent)
+	held, err := consent.ParseDeleteConsent(b.Consent)
 	if err != nil {
 		return req, err
 	}
-	resumeConsent, err := operation.ParseDeleteConsent(b.ResumeConsent)
+	resumeConsent, err := consent.ParseDeleteConsent(b.ResumeConsent)
 	if err != nil {
 		return req, err
 	}
@@ -59,13 +60,13 @@ func (b actionBody) request(
 		SpaceID:       b.SpaceID,
 		FolderID:      b.FolderID,
 		ThreadID:      b.ThreadID,
-		Consent:       consent,
+		Consent:       held,
 		ResumeConsent: resumeConsent,
 	}, nil
 }
 
 func (b actionBody) caller(
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	caller extui.Caller,
 	err error,

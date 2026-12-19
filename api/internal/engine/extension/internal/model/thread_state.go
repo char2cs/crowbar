@@ -1,12 +1,14 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+)
 
-type ThreadState = folder.ThreadState
+type ThreadState = threadview.State
 
 const (
-	ThreadPending = folder.ThreadPending
-	ThreadReady   = folder.ThreadReady
-	ThreadRunning = folder.ThreadRunning
-	ThreadFailed  = folder.ThreadFailed
+	ThreadPending = threadview.Pending
+	ThreadReady   = threadview.Ready
+	ThreadRunning = threadview.Running
+	ThreadFailed  = threadview.Failed
 )

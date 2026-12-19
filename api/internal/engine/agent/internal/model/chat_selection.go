@@ -1,5 +1,7 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+)
 
-type ChatSelection = domain.ChatSelection
+type ChatSelection = chat.Selection

@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/asynx"
 	asynxModels "github.com/char2cs/asynx/models"
 	asynxstore "github.com/char2cs/asynx/store"
@@ -15,8 +17,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 const (
@@ -28,7 +30,7 @@ const (
 )
 
 type seeding struct {
-	tree folder.Tree
+	tree tree.Tree
 }
 
 func (s seeding) AggregateID() string {
@@ -78,26 +80,26 @@ func send(
 	ax asynx.Asynx[store.Aggregate],
 	cmd asynxModels.Command[store.Aggregate],
 ) (
-	folder.Tree,
+	tree.Tree,
 	error,
 ) {
 	t.Helper()
 	evt, err := ax.SendWait(context.Background(), cmd)
 	if err != nil {
-		return folder.Tree{}, err
+		return tree.Tree{}, err
 	}
-	tree, err := evt.Aggregate.Tree()
+	layout, err := evt.Aggregate.Tree()
 	require.NoError(t, err)
-	return tree, nil
+	return layout, nil
 }
 
 func seed(
 	t *testing.T,
 	ax asynx.Asynx[store.Aggregate],
-	tree folder.Tree,
+	layout tree.Tree,
 ) {
 	t.Helper()
-	_, err := send(t, ax, seeding{tree: tree})
+	_, err := send(t, ax, seeding{tree: layout})
 	require.NoError(t, err)
 }
 
@@ -124,25 +126,25 @@ func newFolder(
 
 func withFolder(
 	t *testing.T,
-	tree folder.Tree,
+	layout tree.Tree,
 	id string,
 	parent string,
 	ownerName string,
-) folder.Tree {
+) tree.Tree {
 	t.Helper()
-	next, err := tree.InsertFolder(newFolder(t, tree.Space(), id, parent, ownerName), endOfLevel)
+	next, err := layout.InsertFolder(newFolder(t, layout.Space(), id, parent, ownerName), endOfLevel)
 	require.NoError(t, err)
 	return next
 }
 
 func withThread(
 	t *testing.T,
-	tree folder.Tree,
+	layout tree.Tree,
 	id string,
 	at folder.Placement,
-) folder.Tree {
+) tree.Tree {
 	t.Helper()
-	next, err := tree.InsertThread(domain.ThreadID(id), at, endOfLevel)
+	next, err := layout.InsertThread(thread.ID(id), at, endOfLevel)
 	require.NoError(t, err)
 	return next
 }
@@ -150,17 +152,17 @@ func withThread(
 func fixture(
 	t *testing.T,
 	space string,
-) folder.Tree {
+) tree.Tree {
 	t.Helper()
-	tree := folder.Empty(space)
-	tree = withFolder(t, tree, "u-a", noParent, userOwner)
-	tree = withFolder(t, tree, "u-b", noParent, userOwner)
-	tree = withFolder(t, tree, "repo", noParent, gitOwner)
-	tree = withFolder(t, tree, "u-in", "repo", userOwner)
-	tree = withFolder(t, tree, "u-deep", "u-a", userOwner)
-	tree = withFolder(t, tree, "u-deep2", "u-a", userOwner)
-	tree = withThread(t, tree, "t-a", folder.Placement{Folder: "u-a"})
-	return tree
+	layout := tree.Empty(space)
+	layout = withFolder(t, layout, "u-a", noParent, userOwner)
+	layout = withFolder(t, layout, "u-b", noParent, userOwner)
+	layout = withFolder(t, layout, "repo", noParent, gitOwner)
+	layout = withFolder(t, layout, "u-in", "repo", userOwner)
+	layout = withFolder(t, layout, "u-deep", "u-a", userOwner)
+	layout = withFolder(t, layout, "u-deep2", "u-a", userOwner)
+	layout = withThread(t, layout, "t-a", folder.Placement{Folder: "u-a"})
+	return layout
 }
 
 func seededTree(
@@ -173,12 +175,12 @@ func seededTree(
 }
 
 func orders(
-	tree folder.Tree,
+	layout tree.Tree,
 	parent string,
 ) (
 	ids []string,
 ) {
-	for _, row := range tree.Children(parent) {
+	for _, row := range layout.Children(parent) {
 		ids = append(ids, row.ID)
 	}
 	return ids
@@ -186,18 +188,18 @@ func orders(
 
 func gapFree(
 	t *testing.T,
-	tree folder.Tree,
+	layout tree.Tree,
 ) {
 	t.Helper()
 	parents := map[string]bool{"": true}
-	for _, stored := range tree.Folders() {
+	for _, stored := range layout.Folders() {
 		parents[stored.ID] = true
 	}
-	for _, placed := range tree.Placements() {
+	for _, placed := range layout.Placements() {
 		parents[placed.Parent()] = true
 	}
 	for parent := range parents {
-		for want, row := range tree.Children(parent) {
+		for want, row := range layout.Children(parent) {
 			assert.Equal(t, want, row.Order, "level %q", parent)
 		}
 	}
@@ -214,19 +216,19 @@ func TestTreeEdit_RejectsAMissingSpace(t *testing.T) {
 func TestTreeEdit_StartsFromAnEmptySpace(t *testing.T) {
 	ax := newAsynx(t)
 
-	tree, err := send(t, ax, command.CreateFolder(testSpace, "u-1", "", "One", 0))
+	layout, err := send(t, ax, command.CreateFolder(testSpace, "u-1", "", "One", 0))
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"u-1"}, orders(tree, noParent))
+	assert.Equal(t, []string{"u-1"}, orders(layout, noParent))
 }
 
 func TestTreeEdit_KeepsOwnedFoldersAcrossEdits(t *testing.T) {
 	ax := seededTree(t)
 
-	tree, err := send(t, ax, command.RenameFolder(testSpace, "u-a", "Renamed"))
+	layout, err := send(t, ax, command.RenameFolder(testSpace, "u-a", "Renamed"))
 
 	require.NoError(t, err)
-	repo, found := tree.Folder("repo")
+	repo, found := layout.Folder("repo")
 	require.True(t, found)
 	assert.False(t, repo.Owner().IsUser())
 	assert.Equal(t, "key:repo", repo.OwnerKey)
@@ -234,12 +236,12 @@ func TestTreeEdit_KeepsOwnedFoldersAcrossEdits(t *testing.T) {
 
 func TestTreeEdit_ConcurrentEditsInOneSpaceNeverInterleave(t *testing.T) {
 	ax := newAsynx(t)
-	tree := folder.Empty(testSpace)
+	layout := tree.Empty(testSpace)
 	const folders = 24
 	for i := range folders {
-		tree = withFolder(t, tree, fmt.Sprintf("u-%02d", i), noParent, userOwner)
+		layout = withFolder(t, layout, fmt.Sprintf("u-%02d", i), noParent, userOwner)
 	}
-	seed(t, ax, tree)
+	seed(t, ax, layout)
 
 	var wg sync.WaitGroup
 	for i := range folders {
@@ -269,9 +271,9 @@ func TestTreeEdit_DifferentSpacesEditInParallel(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, space := range spaces {
 		wg.Go(func() {
-			tree, err := send(t, ax, command.RenameFolder(space, "u-a", "In "+space))
+			layout, err := send(t, ax, command.RenameFolder(space, "u-a", "In "+space))
 			require.NoError(t, err)
-			renamed, _ := tree.Folder("u-a")
+			renamed, _ := layout.Folder("u-a")
 			assert.Equal(t, "In "+space, renamed.Style.Label)
 		})
 	}
@@ -284,9 +286,9 @@ func applyAndCheck(
 	edit asynxModels.Command[store.Aggregate],
 ) {
 	t.Helper()
-	tree, err := send(t, ax, edit)
+	layout, err := send(t, ax, edit)
 	if err == nil {
-		gapFree(t, tree)
+		gapFree(t, layout)
 	}
 }
 

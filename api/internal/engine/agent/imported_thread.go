@@ -3,12 +3,12 @@ package agent
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type ImportedThread struct {
-	ID                      domain.ThreadID
+	ID                      thread.ID
 	Space                   string
 	Placement               folder.Placement
 	Title                   string

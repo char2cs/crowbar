@@ -3,7 +3,7 @@ package decoration
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type EntryRecord struct {
@@ -37,7 +37,7 @@ func recordOf(
 func (r EntryRecord) entry() (entry Entry) {
 	return Entry{
 		Key: Key{
-			Owner:   domain.ExtensionID(r.Owner),
+			Owner:   extension.ID(r.Owner),
 			Space:   r.Space,
 			Target:  Target{Kind: TargetKind(r.TargetKind), ID: r.TargetID},
 			Surface: r.Surface,

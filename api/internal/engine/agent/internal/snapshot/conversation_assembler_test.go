@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -90,7 +91,7 @@ func numbered(
 	turns []model.LedgerTurn,
 ) {
 	for i := 1; i <= n; i++ {
-		turns = append(turns, turnAt(i, domain.TurnRoleAssistant, "turn-"+strconv.Itoa(i)))
+		turns = append(turns, turnAt(i, chat.TurnRoleAssistant, "turn-"+strconv.Itoa(i)))
 	}
 	return turns
 }
@@ -163,8 +164,8 @@ func since(
 func TestConversationAssemblerAssembles(t *testing.T) {
 	turns := []model.LedgerTurn{
 		turnAt(1, model.TurnRoleUser, "hi"),
-		{Role: domain.TurnRoleAssistant, Provider: "claude", Text: "hello", At: time.Unix(2, 0).UTC()},
-		{Role: domain.TurnRoleHarness, Provider: "codex", Text: "tick", At: time.Unix(3, 0).UTC()},
+		{Role: chat.TurnRoleAssistant, Provider: "claude", Text: "hello", At: time.Unix(2, 0).UTC()},
+		{Role: chat.TurnRoleHarness, Provider: "codex", Text: "tick", At: time.Unix(3, 0).UTC()},
 	}
 	everything := "user: hi\n\nassistant (claude): hello\n\ncodex harness (injected, NOT the user): tick\n\n"
 	tick := "codex harness (injected, NOT the user): tick\n\n"

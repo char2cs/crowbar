@@ -9,9 +9,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
@@ -19,8 +20,8 @@ import (
 const (
 	spaceOne = "space-1"
 	spaceTwo = "space-2"
-	gitOwner = domain.ExtensionID("git")
-	other    = domain.ExtensionID("other")
+	gitOwner = extension.ID("git")
+	other    = extension.ID("other")
 )
 
 var errCommit = errors.New("commit failed")
@@ -97,7 +98,7 @@ func (m *memory) Delete(
 
 func (m *memory) Count(
 	_ context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	class decoration.Class,
 ) (
 	count int,
@@ -173,7 +174,7 @@ func newStore() (
 }
 
 func keyOf(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	kind decoration.TargetKind,
 	id string,

@@ -6,13 +6,18 @@ import (
 	"slices"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
@@ -22,12 +27,12 @@ import (
 )
 
 const (
-	otherOwner = domain.ExtensionID("other")
+	otherOwner = domainextension.ID("other")
 	spaceRoot  = "/space"
 )
 
 type treeRepo struct {
-	tree  domainfolder.Tree
+	tree  tree.Tree
 	trace []string
 	err   error
 }
@@ -48,14 +53,14 @@ func (r *treeRepo) Move(
 	id string,
 	parent string,
 	index int,
-	working domainfolder.Working,
+	working threadview.Working,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	moved, err := r.tree.MoveFolder(id, parent, index, working)
 	if err != nil {
-		return domainfolder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	r.tree = moved
 	r.trace = append(r.trace, "move:"+id+">"+parent)
@@ -67,15 +72,15 @@ func (r *treeRepo) Reorder(
 	_ string,
 	id string,
 	index int,
-	working domainfolder.Working,
+	working threadview.Working,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	stored, _ := r.tree.Folder(id)
 	moved, err := r.tree.MoveFolder(id, stored.Parent, index, working)
 	if err != nil {
-		return domainfolder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	r.tree = moved
 	r.trace = append(r.trace, "reorder:"+id)
@@ -85,9 +90,9 @@ func (r *treeRepo) Reorder(
 func (r *treeRepo) Place(
 	_ context.Context,
 	_ string,
-	thread domain.ThreadID,
+	thread thread.ID,
 	at domainfolder.Placement,
-	working domainfolder.Working,
+	working threadview.Working,
 ) error {
 	moved, err := r.tree.MoveThread(thread, at, at.Order, working)
 	if err != nil {
@@ -106,18 +111,18 @@ func (r *treeRepo) Create(
 	label string,
 	index int,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	created, err := domainfolder.New(id, spaceID, domainfolder.UserOwner(), "")
 	if err != nil {
-		return domainfolder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	created.Parent = parent
 	created.Style.Label = label
 	inserted, err := r.tree.InsertFolder(created, index)
 	if err != nil {
-		return domainfolder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	r.tree = inserted
 	r.trace = append(r.trace, "create:"+id)
@@ -130,12 +135,12 @@ func (r *treeRepo) Rename(
 	id string,
 	label string,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	renamed, err := r.tree.Rename(id, label)
 	if err != nil {
-		return domainfolder.Tree{}, err
+		return tree.Tree{}, err
 	}
 	r.tree = renamed
 	r.trace = append(r.trace, "rename:"+id)
@@ -165,15 +170,15 @@ func (r *treeRepo) NearestOwned(
 }
 
 type actionCall struct {
-	owner  domain.ExtensionID
+	owner  domainextension.ID
 	action string
-	origin domain.Origin
+	origin origin.Origin
 	call   extension.CallContext
 	values string
 }
 
 type extensionsFake struct {
-	on            []domain.ExtensionID
+	on            []domainextension.ID
 	rules         map[string][]extension.ConstraintRule
 	renameAction  string
 	retryAction   string
@@ -184,14 +189,14 @@ type extensionsFake struct {
 }
 
 func (f *extensionsFake) On(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) bool {
 	return slices.Contains(f.on, id)
 }
 
 func (f *extensionsFake) Constraints(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	folderID string,
 ) (
 	rules []extension.ConstraintRule,
@@ -201,7 +206,7 @@ func (f *extensionsFake) Constraints(
 }
 
 func (f *extensionsFake) RenameAction(
-	domain.ExtensionID,
+	domainextension.ID,
 ) (
 	action string,
 	declared bool,
@@ -210,7 +215,7 @@ func (f *extensionsFake) RenameAction(
 }
 
 func (f *extensionsFake) RetryAction(
-	domain.ExtensionID,
+	domainextension.ID,
 ) (
 	action string,
 	declared bool,
@@ -220,9 +225,9 @@ func (f *extensionsFake) RetryAction(
 
 func (f *extensionsFake) Action(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	action string,
-	origin domain.Origin,
+	origin origin.Origin,
 	call extension.CallContext,
 	values string,
 ) (
@@ -237,8 +242,8 @@ func (f *extensionsFake) Action(
 }
 
 func ownersOn(
-	owners ...domain.ExtensionID,
-) []domain.ExtensionID {
+	owners ...domainextension.ID,
+) []domainextension.ID {
 	return owners
 }
 
@@ -303,10 +308,10 @@ func (f spacesFake) Get(
 	return space.Space{ID: id, Root: spaceRoot}, f.err
 }
 
-type workingSet map[domain.ThreadID]bool
+type workingSet map[thread.ID]bool
 
 func (w workingSet) IsWorking(
-	thread domain.ThreadID,
+	thread thread.ID,
 ) bool {
 	return w[thread]
 }
@@ -321,10 +326,10 @@ type moveWorld struct {
 
 func newMoveWorld(
 	folders []domainfolder.Folder,
-	placements map[domain.ThreadID]domainfolder.Placement,
+	placements map[thread.ID]domainfolder.Placement,
 ) *moveWorld {
 	return &moveWorld{
-		repo:       &treeRepo{tree: domainfolder.Load(spaceID, folders, placements)},
+		repo:       &treeRepo{tree: tree.Load(spaceID, folders, placements)},
 		threads:    &threadsFake{records: map[string]agent.Thread{}},
 		extensions: newExtensions(),
 		working:    workingSet{},
@@ -344,7 +349,7 @@ func (w *moveWorld) mover() *structure.Mover {
 func ownedBy(
 	id string,
 	parent string,
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 	key string,
 ) domainfolder.Folder {
 	return domainfolder.Restore(

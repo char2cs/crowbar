@@ -4,8 +4,9 @@ import (
 	"context"
 	"sync/atomic"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/document"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 )
 
 type dispatcher struct {
@@ -15,7 +16,7 @@ type dispatcher struct {
 
 func (d *dispatcher) OnFileChange(
 	_ context.Context,
-	evt domain.FileChangeEvent,
+	evt filechange.Event,
 ) {
 	d.emitter.Signal(event.Signal{
 		Name:     event.FsChanged,
@@ -25,9 +26,9 @@ func (d *dispatcher) OnFileChange(
 }
 
 func targetOf(
-	evt domain.FileChangeEvent,
+	evt filechange.Event,
 ) string {
-	if evt.Authority == domain.DocumentAuthorityHost {
+	if evt.Authority == document.AuthorityHost {
 		return evt.Path
 	}
 	return evt.WsID

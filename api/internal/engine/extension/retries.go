@@ -3,8 +3,8 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/submit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -20,9 +20,9 @@ func NewRetries(
 
 func (r *Retries) Submit(
 	ctx context.Context,
-	call operation.RetryCall,
+	call call.RetryCall,
 ) (
-	result domain.SubmitResult,
+	result submit.Result,
 	err error,
 ) {
 	built, err := r.extension.callIn(ctx, call.Space)

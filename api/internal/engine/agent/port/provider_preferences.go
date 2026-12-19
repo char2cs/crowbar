@@ -1,8 +1,10 @@
 package port
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+)
 
 type ProviderPreferences interface {
-	Store[domain.AgentProviderPreference, string]
-	StoreLister[domain.AgentProviderPreference, string]
+	Store[agent.ProviderPreference, string]
+	StoreLister[agent.ProviderPreference, string]
 }

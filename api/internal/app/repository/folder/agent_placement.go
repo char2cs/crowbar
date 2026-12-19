@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type AgentPlacement struct {
@@ -21,7 +21,7 @@ func NewAgentPlacement(
 func (p *AgentPlacement) Place(
 	ctx context.Context,
 	space string,
-	thread domain.ThreadID,
+	thread thread.ID,
 	placement domainfolder.Placement,
 ) error {
 	return p.repo.Place(ctx, space, thread, placement, idle(nil))

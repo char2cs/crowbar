@@ -3,19 +3,19 @@ package slot
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Extensions interface {
 	Footers(
 		ctx context.Context,
 	) (
-		[]domain.ExtensionID,
+		[]extension.ID,
 		error,
 	)
 	DeclaresSubmit(
 		ctx context.Context,
-		extension domain.ExtensionID,
+		extension extension.ID,
 		submit string,
 	) (
 		bool,

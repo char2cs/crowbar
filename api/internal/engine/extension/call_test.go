@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -30,7 +31,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Action(ctx, demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			result, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -39,7 +40,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Prepare(ctx, demoID, "demo.prepare", domain.UserOrigin(), inSpaceOne(), "{}")
+			result, err := r.ext.Prepare(ctx, demoID, "demo.prepare", origin.User(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -103,7 +104,7 @@ func TestCalls_Refusals(t *testing.T) {
 			t.Helper()
 			r.install(t)
 		}, func(r *rig) error {
-			_, err := r.ext.Action(ctx, demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			return err
 		}, model.ErrUnavailable},
 		{"a slot with no context", func(

@@ -3,7 +3,7 @@ package event
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 )
 
 type Fact struct {
@@ -12,7 +12,7 @@ type Fact struct {
 	Target    string
 	Space     string
 	Payload   json.RawMessage
-	Trace     domain.TraceID
+	Trace     trace.ID
 	Causation Causation
 	Source    string
 	Seq       int64

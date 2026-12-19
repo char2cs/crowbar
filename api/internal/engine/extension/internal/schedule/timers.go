@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const eventPrefix = "timer:"
@@ -14,7 +14,7 @@ type Timers struct {
 	dispatcher Dispatcher
 	changed    chan struct{}
 	mu         sync.Mutex
-	entries    map[domain.ExtensionID][]Entry
+	entries    map[extension.ID][]Entry
 	open       map[string]struct{}
 	due        map[dueKey]time.Time
 }
@@ -27,7 +27,7 @@ func New(
 		clock:      clock,
 		dispatcher: dispatcher,
 		changed:    make(chan struct{}, 1),
-		entries:    map[domain.ExtensionID][]Entry{},
+		entries:    map[extension.ID][]Entry{},
 		open:       map[string]struct{}{},
 		due:        map[dueKey]time.Time{},
 	}
@@ -41,7 +41,7 @@ func (t *Timers) wake() {
 }
 
 func (t *Timers) arm(
-	extension domain.ExtensionID,
+	extension extension.ID,
 	entry Entry,
 	space string,
 	now time.Time,
@@ -51,7 +51,7 @@ func (t *Timers) arm(
 }
 
 func (t *Timers) disarmExtension(
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) {
 	for key := range t.due {
 		if key.extension == extension {

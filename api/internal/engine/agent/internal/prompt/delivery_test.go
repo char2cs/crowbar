@@ -4,10 +4,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
@@ -74,7 +75,7 @@ func TestSendAssemblesTheHandoffOnlyUntilTheOutgoingRunnerHasTurned(t *testing.T
 func TestSendHandsOffFromTheLastTurnOnTheResumedSession(t *testing.T) {
 	w := newWorld(t, "claude")
 	older, newer := time.Unix(100, 0), time.Unix(200, 0)
-	w.handoffs.turns = []domain.LedgerTurn{
+	w.handoffs.turns = []chat.LedgerTurn{
 		{Provider: "claude", SessionID: "s-1", At: newer},
 		{Provider: "claude", SessionID: "s-1", At: older},
 		{Provider: "claude", SessionID: "other", At: time.Unix(300, 0)},

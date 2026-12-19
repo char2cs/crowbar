@@ -1,6 +1,8 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+)
 
 type FolderStyleView struct {
 	Icon      string `json:"icon,omitempty"`
@@ -12,7 +14,7 @@ type FolderStyleView struct {
 }
 
 func FolderStyleViewOf(
-	source folder.Style,
+	source style.Style,
 ) FolderStyleView {
 	return FolderStyleView{
 		Icon:      source.Icon,

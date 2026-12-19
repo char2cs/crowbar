@@ -8,21 +8,22 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type recordedStatus struct {
-	lines   map[domain.ExtensionID][]contract.LogStatusLine
+	lines   map[extension.ID][]contract.LogStatusLine
 	failure error
 }
 
 func (r *recordedStatus) Replace(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	lines []contract.LogStatusLine,
 ) error {
 	r.lines[extension] = lines
@@ -112,7 +113,7 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			status := &recordedStatus{lines: map[domain.ExtensionID][]contract.LogStatusLine{}}
+			status := &recordedStatus{lines: map[extension.ID][]contract.LogStatusLine{}}
 			log := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status)
 
 			require.NoError(t, reportAll(log, tt.batches))
@@ -123,7 +124,7 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 }
 
 func TestLogStatusSurfacesBoardFailure(t *testing.T) {
-	status := &recordedStatus{lines: map[domain.ExtensionID][]contract.LogStatusLine{}, failure: errors.New("disk")}
+	status := &recordedStatus{lines: map[extension.ID][]contract.LogStatusLine{}, failure: errors.New("disk")}
 
 	err := newLog(&bytes.Buffer{}, &steppingClock{now: epoch()}, status).Status(callContext(), nil)
 

@@ -3,10 +3,11 @@ package thread_test
 import (
 	"testing"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -47,7 +48,7 @@ func TestThreadsApplyMove_PlacesTheThreadSetsItsCwdAndRecordsDone(t *testing.T) 
 	assert.Equal(t, []placed{{
 		space:     spaceID,
 		thread:    threadID,
-		placement: folder.Placement{Folder: targetKey, ParentThread: domain.ThreadID("parent"), Order: 3},
+		placement: folder.Placement{Folder: targetKey, ParentThread: domainthread.ID("parent"), Order: 3},
 	}}, w.placement.placed)
 	state, err := w.ledger.State(t.Context(), threadID)
 	require.NoError(t, err)

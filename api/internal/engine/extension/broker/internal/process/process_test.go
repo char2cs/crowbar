@@ -12,19 +12,21 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 const (
-	ownerA        = domain.ExtensionID("ext-a")
-	ownerB        = domain.ExtensionID("ext-b")
+	ownerA        = extension.ID("ext-a")
+	ownerB        = extension.ID("ext-b")
 	shortGrace    = 50 * time.Millisecond
 	queueDeadline = 30 * time.Millisecond
 	waitDeadline  = 10 * time.Second
@@ -106,7 +108,7 @@ func newFixture(
 }
 
 func (fx fixture) shell(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	script string,
 	args ...string,
 ) (
@@ -119,7 +121,7 @@ func (fx fixture) shell(
 		Args:     append([]string{"-c", script, "sh"}, args...),
 		Dir:      fx.dir,
 		Roots:    []string{fx.dir},
-		Origin:   domain.UserOrigin(),
+		Origin:   origin.User(),
 	}
 }
 

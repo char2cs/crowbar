@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -12,7 +12,7 @@ const reasonNotListed = "not in manifest"
 
 func (a *Approvals) Check(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	capability Capability,
 ) error {
 	book, err := a.books.FindByKey(ctx, extension)

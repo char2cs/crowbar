@@ -3,7 +3,7 @@ package folder
 import (
 	"context"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Creator interface {
@@ -15,7 +15,7 @@ type Creator interface {
 		label string,
 		index int,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 	Rename(
@@ -24,7 +24,7 @@ type Creator interface {
 		id string,
 		label string,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
 func TestRetryAnswer_PullsAnswersThatNeverArrivedAndStoresThem(t *testing.T) {
@@ -23,8 +24,8 @@ func TestRetryAnswer_PullsAnswersThatNeverArrivedAndStoresThem(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"begin", "revive", "pull:git", "store", "submit:git", "progress:git/git.new-thread", "place:git", "start"}, rig.log)
 	assert.Contains(t, string(rig.stored[0].Action.Values), `"footer":[{"ext":"git"`)
-	assert.Equal(t, domainoperation.DiscardWorkAtRisk, rig.stored[0].Consent)
-	assert.Equal(t, domain.UserOrigin(), rig.stored[0].Origin)
+	assert.Equal(t, consent.DiscardWorkAtRisk, rig.stored[0].Consent)
+	assert.Equal(t, origin.User(), rig.stored[0].Origin)
 }
 
 func TestRetryAnswer_AnIntentThatCannotBeStoredFailsTheThread(t *testing.T) {

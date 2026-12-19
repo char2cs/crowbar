@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -77,7 +78,7 @@ func (h *Hub) Open(
 	}
 	opened := newHubSession(h, c)
 	h.sessions.add(opened)
-	c.Push(event.Ready(h.epoch))
+	c.Push(wire.Ready(h.epoch))
 	return opened, nil
 }
 

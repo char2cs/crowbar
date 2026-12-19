@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -15,7 +16,7 @@ const (
 
 func (d *Delete) guard(
 	ctx context.Context,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	root string,
 ) (
 	pending []string,
@@ -40,16 +41,16 @@ func (d *Delete) guard(
 }
 
 func threadsUnder(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	parent string,
 ) (
 	threads []string,
 ) {
-	for _, row := range tree.Children(parent) {
-		if row.Kind == domainfolder.RowThread {
-			threads = append(threads, row.ID)
+	for _, item := range tree.Children(parent) {
+		if item.Kind == row.Thread {
+			threads = append(threads, item.ID)
 		}
-		threads = append(threads, threadsUnder(tree, row.ID)...)
+		threads = append(threads, threadsUnder(tree, item.ID)...)
 	}
 	return threads
 }

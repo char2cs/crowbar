@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (a *Approvals) Hosts(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	hosts []string,
 	err error,

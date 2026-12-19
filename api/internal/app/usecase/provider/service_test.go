@@ -3,12 +3,13 @@ package provider_test
 import (
 	"testing"
 
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -18,7 +19,7 @@ func TestReadsMapToTheEngine(t *testing.T) {
 	t.Parallel()
 
 	engine := &fakeEngine{
-		choices:  []domain.AgentProvider{{ID: "claude", Enabled: true}},
+		choices:  []domainagent.Provider{{ID: "claude", Enabled: true}},
 		models:   map[string][]string{"claude": {"opus"}},
 		level:    "trusted",
 		manifest: true,

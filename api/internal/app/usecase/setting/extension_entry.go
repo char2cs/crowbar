@@ -1,13 +1,13 @@
 package setting
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type ExtensionEntry struct {
-	Extension domain.ExtensionID
+	Extension extension.ID
 	Setting   registry.Setting
 	Value     domainsetting.Value
 }

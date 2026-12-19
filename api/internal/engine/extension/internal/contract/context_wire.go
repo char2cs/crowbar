@@ -3,8 +3,8 @@ package contract
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -17,7 +17,7 @@ func wireContext(
 	wired runtime.Context,
 	err error,
 ) {
-	origin, err := wireOrigin(built.Origin)
+	source, err := wireOrigin(built.Origin)
 	if err != nil {
 		return runtime.Context{}, err
 	}
@@ -28,7 +28,7 @@ func wireContext(
 		FolderId:        optional(built.FolderID),
 		FolderKey:       optional(built.FolderKey),
 		ThreadId:        optional(built.ThreadID),
-		Origin:          origin,
+		Origin:          source,
 		Caller:          optional(built.Caller),
 		DeadlineMs:      uint64(built.Deadline.UnixMilli()),
 		TraceId:         built.TraceID.String(),
@@ -56,22 +56,22 @@ func optional[T ~string](
 }
 
 func wireOrigin(
-	origin domain.Origin,
+	source origin.Origin,
 ) (
 	wired runtime.Origin,
 	err error,
 ) {
-	switch origin.Kind() {
-	case domain.OriginKindUser:
+	switch source.Kind() {
+	case origin.KindUser:
 		return runtime.OriginUser{}, nil
-	case domain.OriginKindAgent:
-		return runtime.OriginAgent{Value: origin.Name()}, nil
-	case domain.OriginKindEvent:
-		return runtime.OriginEvent{Value: origin.Name()}, nil
-	case domain.OriginKindPage:
-		return runtime.OriginPage{Value: origin.Name()}, nil
+	case origin.KindAgent:
+		return runtime.OriginAgent{Value: source.Name()}, nil
+	case origin.KindEvent:
+		return runtime.OriginEvent{Value: source.Name()}, nil
+	case origin.KindPage:
+		return runtime.OriginPage{Value: source.Name()}, nil
 	}
-	return nil, model.Invalid{Reason: fmt.Sprintf(originWireFailure, origin.Kind())}
+	return nil, model.Invalid{Reason: fmt.Sprintf(originWireFailure, source.Kind())}
 }
 
 func wireParams(
@@ -87,15 +87,15 @@ func wireParams(
 }
 
 func wireConsent(
-	consent *operation.DeleteConsent,
+	held *consent.DeleteConsent,
 ) (
 	wired *runtime.DeleteConsent,
 ) {
-	if consent == nil {
+	if held == nil {
 		return nil
 	}
 	value := runtime.DeleteConsentKeepWorkAtRisk
-	if *consent == operation.DiscardWorkAtRisk {
+	if *held == consent.DiscardWorkAtRisk {
 		value = runtime.DeleteConsentDiscardWorkAtRisk
 	}
 	return &value

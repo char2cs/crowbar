@@ -8,8 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type ThreadFolders struct {
@@ -24,7 +25,7 @@ func NewThreadFolders(
 
 func (t *ThreadFolders) FolderOf(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) (
 	folderID string,
 	err error,
@@ -42,11 +43,11 @@ func (t *ThreadFolders) FolderOf(
 
 func (t *ThreadFolders) ThreadsIn(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	key domainfolder.Key,
 ) (
-	threads []domain.ThreadID,
+	threads []thread.ID,
 	err error,
 ) {
 	held, err := t.repo.rows.Get(ctx, space)
@@ -68,14 +69,14 @@ func (t *ThreadFolders) ThreadsIn(
 }
 
 func byOrder(
-	placements map[domain.ThreadID]domainfolder.Placement,
+	placements map[thread.ID]domainfolder.Placement,
 ) func(
-	a domain.ThreadID,
-	b domain.ThreadID,
+	a thread.ID,
+	b thread.ID,
 ) int {
 	return func(
-		a domain.ThreadID,
-		b domain.ThreadID,
+		a thread.ID,
+		b thread.ID,
 	) int {
 		return cmp.Or(placements[a].Order-placements[b].Order, strings.Compare(a.String(), b.String()))
 	}

@@ -6,6 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type OwnerRemove struct {
@@ -13,7 +15,7 @@ type OwnerRemove struct {
 	Owner   folder.Owner
 	Key     string
 	Removal OwnerRemoval
-	Working folder.Working
+	Working threadview.Working
 }
 
 func (c OwnerRemove) AggregateID() string {
@@ -51,21 +53,21 @@ func (c OwnerRemove) next(
 	next store.Aggregate,
 	err error,
 ) {
-	aggregate, tree, err := load(current, c.Space)
+	aggregate, layout, err := load(current, c.Space)
 	if err != nil {
 		return store.Aggregate{}, err
 	}
 	if c.Owner.IsUser() {
 		return store.Aggregate{}, c.wrap(ErrUserOwner)
 	}
-	stored, found := findOwned(tree, c.Owner, c.Key)
+	stored, found := findOwned(layout, c.Owner, c.Key)
 	if !found {
 		return aggregate, nil
 	}
 	if err = c.permitted(stored); err != nil {
 		return store.Aggregate{}, c.wrap(err)
 	}
-	return c.apply(aggregate, tree, stored)
+	return c.apply(aggregate, layout, stored)
 }
 
 func (c OwnerRemove) wrap(
@@ -90,16 +92,16 @@ func (c OwnerRemove) permitted(
 
 func (c OwnerRemove) apply(
 	aggregate store.Aggregate,
-	tree folder.Tree,
+	layout tree.Tree,
 	stored folder.Folder,
 ) (
 	next store.Aggregate,
 	err error,
 ) {
-	if c.leavesDetached(tree, stored) {
-		return c.detach(aggregate, tree, stored)
+	if c.leavesDetached(layout, stored) {
+		return c.detach(aggregate, layout, stored)
 	}
-	removed, err := tree.RemoveFolder(stored.ID, c.Working)
+	removed, err := layout.RemoveFolder(stored.ID, c.Working)
 	if err != nil {
 		return store.Aggregate{}, c.wrap(err)
 	}
@@ -107,23 +109,23 @@ func (c OwnerRemove) apply(
 }
 
 func (c OwnerRemove) leavesDetached(
-	tree folder.Tree,
+	layout tree.Tree,
 	stored folder.Folder,
 ) bool {
 	pathGone := !c.Removal.PathExists
 	ready := stored.State.Kind == folder.StateReady
-	return pathGone && ready && len(tree.Children(stored.ID)) > 0
+	return pathGone && ready && len(layout.Children(stored.ID)) > 0
 }
 
 func (c OwnerRemove) detach(
 	aggregate store.Aggregate,
-	tree folder.Tree,
+	layout tree.Tree,
 	stored folder.Folder,
 ) (
 	next store.Aggregate,
 	err error,
 ) {
-	detached, err := tree.Detach(stored.ID)
+	detached, err := layout.Detach(stored.ID)
 	if err != nil {
 		return store.Aggregate{}, c.wrap(err)
 	}

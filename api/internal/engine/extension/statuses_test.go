@@ -3,10 +3,11 @@ package extension_test
 import (
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -16,10 +17,10 @@ func TestStatusesMapTheEngineStatus(t *testing.T) {
 	tests := []struct {
 		name  string
 		calls int
-		want  domain.ExtensionStatus
+		want  domainextension.Status
 	}{
-		{"an extension that never ran", 0, domain.ExtensionStatus{CacheEntries: 3}},
-		{"an extension that served calls", 2, domain.ExtensionStatus{Instances: 1, MemoryBytes: 4096, Calls: 2, CacheEntries: 3}},
+		{"an extension that never ran", 0, domainextension.Status{CacheEntries: 3}},
+		{"an extension that served calls", 2, domainextension.Status{Instances: 1, MemoryBytes: 4096, Calls: 2, CacheEntries: 3}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

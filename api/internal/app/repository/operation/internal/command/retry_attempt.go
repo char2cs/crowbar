@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -17,7 +18,7 @@ func BeginAttempt(
 	clock Clock,
 	id string,
 ) (
-	key domain.IdempotencyKey,
+	key idempotency.Key,
 	err error,
 ) {
 	now := clock.Now()

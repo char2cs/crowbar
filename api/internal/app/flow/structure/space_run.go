@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func (s *Space) Run(
 	ctx context.Context,
-	task domainfolder.Task,
+	task owned.Task,
 ) error {
 	if task.Operation.Kind != SpaceDeleteKind {
 		return s.runOwned(ctx, task)
@@ -34,7 +34,7 @@ func (s *Space) Run(
 
 func (s *Space) runOwned(
 	ctx context.Context,
-	task domainfolder.Task,
+	task owned.Task,
 ) error {
 	op := task.Operation
 	if op.Action == nil {

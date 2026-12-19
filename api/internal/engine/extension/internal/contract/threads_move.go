@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -22,13 +22,13 @@ func (t *Threads) Move(
 	result runtime.Result[runtime.Unit, runtime.Error],
 	err error,
 ) {
-	moved := t.move(ctx, domain.ThreadID(id), model.FolderKey(folder), text(prepare), text(prepareValues))
+	moved := t.move(ctx, thread.ID(id), model.FolderKey(folder), text(prepare), text(prepareValues))
 	return importResult(runtime.Unit{}, moved), nil
 }
 
 func (t *Threads) move(
 	ctx context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 	key model.FolderKey,
 	prepare string,
 	prepareValues string,
@@ -71,7 +71,7 @@ func (t *Threads) requireTarget(
 func (t *Threads) movable(
 	ctx context.Context,
 	call model.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) bool {
 	own := call.ThreadID != "" && call.ThreadID == id
 	if own || t.ports.Creations.CreatedThread(ctx, id) {

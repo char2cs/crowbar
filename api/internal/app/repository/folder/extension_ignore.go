@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -21,7 +22,7 @@ func NewExtensionIgnore(
 
 func (e *ExtensionIgnore) SetIgnorePatterns(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	spaceID string,
 	key domainfolder.Key,
 	patterns []string,

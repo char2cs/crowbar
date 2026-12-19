@@ -3,14 +3,14 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type FoldersCreations interface {
 	CreatedThread(
 		ctx context.Context,
-		id domain.ThreadID,
+		id thread.ID,
 	) bool
 
 	CreatedFolder(

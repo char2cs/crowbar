@@ -3,7 +3,7 @@ package migration
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const mintedThreadPrefix = "owner-"
@@ -29,17 +29,17 @@ func newFolderThreads(
 func (t folderThreads) of(
 	w legacyWorkspace,
 ) (
-	owner domain.ThreadID,
-	mint domain.ThreadID,
+	owner thread.ID,
+	mint thread.ID,
 ) {
 	rows := t.byWorkspace[w.ID]
 	if resolved, found := resolveOwningChat(rows); found {
-		return domain.ThreadID(resolved.ID), ""
+		return thread.ID(resolved.ID), ""
 	}
 	if adopted, found := adoptedOwner(rows, w); found {
-		return domain.ThreadID(adopted.ID), ""
+		return thread.ID(adopted.ID), ""
 	}
-	minted := domain.ThreadID(mintedThreadPrefix + w.ID)
+	minted := thread.ID(mintedThreadPrefix + w.ID)
 	return minted, minted
 }
 

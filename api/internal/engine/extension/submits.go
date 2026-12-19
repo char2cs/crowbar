@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/submit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -22,9 +24,9 @@ func NewSubmits(
 
 func (s *Submits) Submit(
 	ctx context.Context,
-	call domain.SubmitCall,
+	call submit.Call,
 ) (
-	result domain.SubmitResult,
+	result submit.Result,
 	err error,
 ) {
 	built, err := s.extension.callIn(ctx, call.Space)
@@ -37,13 +39,13 @@ func (s *Submits) Submit(
 	built.PendingThreadID = call.Thread
 	built.IdempotencyKey = call.Key
 	built.Operation = call.Operation
-	return s.extension.submit(ctx, call.Ext, call.Submit, domain.UserOrigin(), built, call.Values)
+	return s.extension.submit(ctx, call.Ext, call.Submit, origin.User(), built, call.Values)
 }
 
 func resultOf(
 	value string,
 ) (
-	result domain.SubmitResult,
+	result submit.Result,
 	err error,
 ) {
 	if strings.TrimSpace(value) == "" {
@@ -55,18 +57,18 @@ func resultOf(
 	if err = json.Unmarshal([]byte(value), &held); err != nil {
 		return result, fmt.Errorf("extension: decode submit result: %w", err)
 	}
-	return domain.SubmitResult{Folder: held.Folder}, nil
+	return submit.Result{Folder: held.Folder}, nil
 }
 
 func (e *Extension) submit(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	action string,
-	origin domain.Origin,
+	origin origin.Origin,
 	call CallContext,
 	values json.RawMessage,
 ) (
-	result domain.SubmitResult,
+	result submit.Result,
 	err error,
 ) {
 	done, err := e.Action(ctx, id, action, origin, call, string(values))

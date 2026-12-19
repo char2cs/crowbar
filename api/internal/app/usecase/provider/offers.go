@@ -3,14 +3,14 @@ package provider
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
 type Offers interface {
 	List(
 		ctx context.Context,
 	) (
-		providers []domain.AgentProvider,
+		providers []agent.Provider,
 		err error,
 	)
 	Models(

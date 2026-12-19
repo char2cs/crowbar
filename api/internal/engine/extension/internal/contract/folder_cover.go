@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
@@ -22,7 +22,7 @@ func NewFolderCover(
 
 func (c *FolderCover) Covers(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	spaceID string,
 	path string,
 ) (

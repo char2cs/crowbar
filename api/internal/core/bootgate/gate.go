@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 	"sync/atomic"
+
+	"github.com/char2cs/crowbar/api/internal/core/bootgate/internal/respond"
 )
 
 const (
@@ -65,21 +67,21 @@ func (g *Gate) answer(
 ) {
 	rep := g.report()
 	if navigation(r) {
-		writePage(w, rep)
+		respond.Page(w, rep.State.words(), rep.Message)
 		return
 	}
 	if r.Method != http.MethodGet || r.URL.Path != healthPath {
-		writeJSON(w, http.StatusServiceUnavailable, refusal{
+		respond.JSON(w, http.StatusServiceUnavailable, respond.Refusal{
 			Success: false,
 			Error:   rep.Message,
 			Code:    refusalCodePrefix + string(rep.State),
 		})
 		return
 	}
-	writeJSON(w, http.StatusOK, healthBody{
+	respond.JSON(w, http.StatusOK, respond.HealthBody{
 		Success: true,
-		Data: healthData{
-			Status:  rep.State,
+		Data: respond.HealthData{
+			Status:  string(rep.State),
 			Version: g.version,
 			PID:     os.Getpid(),
 			Detail:  rep.Detail,

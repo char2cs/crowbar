@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const tableName = "operations"
@@ -95,13 +97,13 @@ func (r row) toOperation() (
 		Label:         r.Label,
 		Space:         r.Space,
 		Folder:        r.Folder,
-		Thread:        domain.ThreadID(r.Thread),
+		Thread:        thread.ID(r.Thread),
 		State:         domainoperation.State(r.State),
 		Lease:         domainoperation.Lease{Until: r.LeaseUntil, Reason: r.LeaseReason},
 		Dismissed:     r.Dismissed,
 		Version:       r.Version,
-		Consent:       domainoperation.DeleteConsent(r.Consent),
-		ResumeConsent: domainoperation.DeleteConsent(r.ResumeConsent),
+		Consent:       consent.DeleteConsent(r.Consent),
+		ResumeConsent: consent.DeleteConsent(r.ResumeConsent),
 		RetryState:    retryStateOf(r.RetryState),
 		Attempt:       r.Attempt,
 		CreatedAt:     r.CreatedAt,
@@ -125,13 +127,13 @@ func (r row) toOperation() (
 func originOf(
 	r row,
 ) (
-	origin domain.Origin,
+	source origin.Origin,
 	err error,
 ) {
 	if r.OriginKind == "" {
-		return domain.Origin{}, nil
+		return origin.Origin{}, nil
 	}
-	return domain.NewOrigin(r.OriginKind, r.OriginName)
+	return origin.New(r.OriginKind, r.OriginName)
 }
 
 func retryStateOf(

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
@@ -34,6 +34,6 @@ func (s *SourceLsp) Read(
 	if err != nil {
 		return ReadSnapshot{}, fmt.Errorf("stream: lsp snapshot: %w", err)
 	}
-	snap.Frames = []event.Frame{{T: event.FrameSignal, Kind: event.SignalDiagnostics, Data: data}}
+	snap.Frames = []wire.Frame{{T: wire.FrameSignal, Kind: wire.SignalDiagnostics, Data: data}}
 	return snap, nil
 }

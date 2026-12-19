@@ -3,10 +3,11 @@ package slot_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestPullDropsInvalidAnswers(t *testing.T) {
@@ -30,7 +31,7 @@ func TestPullDropsInvalidAnswers(t *testing.T) {
 			got, err := r.flow.Pull(t.Context(), slot.Query{Space: spaceID, Folder: repoDir, Mode: "new"})
 
 			require.NoError(t, err)
-			require.Equal(t, []domain.ExtensionID{flowExt, otherExt}, extensionsOf(got))
+			require.Equal(t, []extension.ID{flowExt, otherExt}, extensionsOf(got))
 		})
 	}
 }

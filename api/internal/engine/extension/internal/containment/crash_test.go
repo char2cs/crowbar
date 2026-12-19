@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -81,7 +82,7 @@ func TestCrashesOutsideWindowDoNotAccumulate(t *testing.T) {
 func TestTimeoutsAndLimits(t *testing.T) {
 	tests := []struct {
 		name      string
-		run       func(*containment.Containment, context.Context, domain.ExtensionID, func(context.Context) ([]any, error)) ([]any, error)
+		run       func(*containment.Containment, context.Context, extension.ID, func(context.Context) ([]any, error)) ([]any, error)
 		invoke    func(ctx context.Context) ([]any, error)
 		wantCrash uint64
 		wantLimit containment.CrashLimit

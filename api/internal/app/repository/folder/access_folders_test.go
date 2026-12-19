@@ -11,7 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/file"
 	"github.com/char2cs/crowbar/api/internal/app/access/search"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	domainspace "github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -44,12 +45,12 @@ func TestAccessFolders_Place(t *testing.T) {
 	tests := []struct {
 		name    string
 		thread  string
-		want    domainfolder.Place
+		want    place.Place
 		wantErr error
 	}{
-		{"inside an owned folder", "t1", domainfolder.Place{Root: repoPath, Space: space, Owner: extension, FolderKey: "repo-key"}, nil},
-		{"in a user folder with no path above", "t3", domainfolder.Place{Root: spaceRoot, Space: space}, nil},
-		{"a thread nobody placed", "ghost", domainfolder.Place{}, folder.ErrUnknownThread},
+		{"inside an owned folder", "t1", place.Place{Root: repoPath, Space: space, Owner: extensionName, FolderKey: "repo-key"}, nil},
+		{"in a user folder with no path above", "t3", place.Place{Root: spaceRoot, Space: space}, nil},
+		{"a thread nobody placed", "ghost", place.Place{}, folder.ErrUnknownThread},
 	}
 	access := folder.NewAccessFolders(seeded(t), fakeRoots{space: spaceRoot})
 	for _, tc := range tests {
@@ -66,11 +67,11 @@ func TestAccessFolders_SpacePlace(t *testing.T) {
 	tests := []struct {
 		name    string
 		space   string
-		want    domainfolder.Place
+		want    place.Place
 		wantErr error
 	}{
-		{"a known space", space, domainfolder.Place{Root: spaceRoot, Space: space}, nil},
-		{"an unknown space", other, domainfolder.Place{}, errSpaceGone},
+		{"a known space", space, place.Place{Root: spaceRoot, Space: space}, nil},
+		{"an unknown space", other, place.Place{}, errSpaceGone},
 	}
 	access := folder.NewAccessFolders(seeded(t), fakeRoots{space: spaceRoot})
 	for _, tc := range tests {
@@ -97,9 +98,9 @@ func TestAccessFolders_IgnoreSources(t *testing.T) {
 	tests := []struct {
 		name  string
 		space string
-		want  []domainfolder.IgnoreSource
+		want  []ignore.Source
 	}{
-		{"a space with patterns", space, []domainfolder.IgnoreSource{{Base: repoPath, Lines: []string{"build/", "*.log"}}}},
+		{"a space with patterns", space, []ignore.Source{{Base: repoPath, Lines: []string{"build/", "*.log"}}}},
 		{"a space with none", other, nil},
 	}
 	access := folder.NewAccessFolders(repo, fakeRoots{})

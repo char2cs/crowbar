@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -70,9 +73,9 @@ func (f *Newthread) record(
 		ID:      req.ID,
 		Kind:    domainoperation.ThreadCreate,
 		Label:   operationLabel,
-		Subject: operation.Subject{Space: req.Space, Folder: req.Folder, Thread: domain.ThreadID(req.ID)},
-		Origin:  domain.UserOrigin(),
-		Intent:  &operation.Intent{Origin: domain.UserOrigin(), Action: action},
+		Subject: operation.Subject{Space: req.Space, Folder: req.Folder, Thread: thread.ID(req.ID)},
+		Origin:  origin.User(),
+		Intent:  &operation.Intent{Origin: origin.User(), Action: action},
 	}
 	if _, err := f.starter.Start(ctx, spec); err != nil {
 		return fmt.Errorf("start operation: %w", err)
@@ -141,7 +144,7 @@ func (f *Newthread) ownerDeclaresFooter(
 	if !found || held.Owner().IsUser() {
 		return false, nil
 	}
-	return f.extensions.DeclaresFooter(ctx, domain.ExtensionID(held.Owner().String()))
+	return f.extensions.DeclaresFooter(ctx, extension.ID(held.Owner().String()))
 }
 
 func threadSpec(

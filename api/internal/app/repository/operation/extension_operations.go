@@ -6,11 +6,14 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -37,13 +40,13 @@ func NewExtensionOperations(
 
 func (e *ExtensionOperations) Start(
 	ctx context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	space string,
 	kind domainoperation.Kind,
 	label string,
 	folder domainfolder.Key,
-	thread domain.ThreadID,
-	origin domain.Origin,
+	thread thread.ID,
+	origin origin.Origin,
 ) (
 	id string,
 	err error,

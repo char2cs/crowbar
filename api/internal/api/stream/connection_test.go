@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func blockedConnection(
@@ -26,7 +26,7 @@ func blockedConnection(
 		conn.Close(stream.CloseGoingAway, "")
 		<-done
 	})
-	conn.Push(event.Synced("head"))
+	conn.Push(wire.Synced("head"))
 	<-socket.started
 	return conn, socket
 }
@@ -34,7 +34,7 @@ func blockedConnection(
 func TestConnection_PurgeDropsOnlyTheNamedScope(t *testing.T) {
 	conn, socket := blockedConnection(t)
 	for _, scope := range []string{"a", "b", "a", "c"} {
-		conn.Push(event.Synced(scope))
+		conn.Push(wire.Synced(scope))
 	}
 
 	conn.Purge("a")
@@ -48,38 +48,38 @@ func TestConnection_PurgeDropsOnlyTheNamedScope(t *testing.T) {
 
 func TestConnection_LiveFramesAreRefusedPastTheQueueSize(t *testing.T) {
 	conn, _ := blockedConnection(t)
-	for i := range event.QueueSize {
-		require.True(t, conn.PushLive(event.Synced("live")), "frame %d", i)
+	for i := range wire.QueueSize {
+		require.True(t, conn.PushLive(wire.Synced("live")), "frame %d", i)
 	}
 
-	assert.False(t, conn.PushLive(event.Synced("live")))
-	assert.True(t, conn.Push(event.Synced("control")))
+	assert.False(t, conn.PushLive(wire.Synced("live")))
+	assert.True(t, conn.Push(wire.Synced("control")))
 }
 
 func TestConnection_NoFrameIsAcceptedPastTheHardQueueSize(t *testing.T) {
 	conn, _ := blockedConnection(t)
-	for i := range event.HardQueueSize {
-		require.True(t, conn.Push(event.Synced("x")), "frame %d", i)
+	for i := range wire.HardQueueSize {
+		require.True(t, conn.Push(wire.Synced("x")), "frame %d", i)
 	}
 
-	assert.False(t, conn.Push(event.Synced("x")))
+	assert.False(t, conn.Push(wire.Synced("x")))
 }
 
 func TestConnection_PurgeFreesTheLiveBudget(t *testing.T) {
 	conn, _ := blockedConnection(t)
-	for range event.QueueSize {
-		conn.PushLive(event.Synced("live"))
+	for range wire.QueueSize {
+		conn.PushLive(wire.Synced("live"))
 	}
 
 	conn.Purge("live")
 
-	assert.True(t, conn.PushLive(event.Synced("live")))
+	assert.True(t, conn.PushLive(wire.Synced("live")))
 }
 
 func TestConnection_AwaitWaitsForRoomInTheQueue(t *testing.T) {
 	conn, socket := blockedConnection(t)
-	for range event.QueueSize {
-		conn.Push(event.Synced("x"))
+	for range wire.QueueSize {
+		conn.Push(wire.Synced("x"))
 	}
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -94,8 +94,8 @@ func TestConnection_AwaitWaitsForRoomInTheQueue(t *testing.T) {
 
 func TestConnection_AwaitGivesUpOnceTheConnectionEnds(t *testing.T) {
 	conn, _ := blockedConnection(t)
-	for range event.QueueSize {
-		conn.Push(event.Synced("x"))
+	for range wire.QueueSize {
+		conn.Push(wire.Synced("x"))
 	}
 	ready := make(chan bool, 1)
 	go func() { ready <- conn.Await(t.Context()) }()
@@ -136,7 +136,7 @@ func TestConnection_ASyncedFrameEndsTheSnapshotClaim(t *testing.T) {
 func TestConnection_DeliveringSyncedReleasesTheSnapshot(t *testing.T) {
 	conn, socket := blockedConnection(t)
 	conn.BeginSnapshot("projects")
-	conn.Push(event.Synced("projects"))
+	conn.Push(wire.Synced("projects"))
 	socket.frame(t)
 	socket.frame(t)
 
@@ -149,11 +149,11 @@ func TestConnection_ClosingStopsDeliveryAndKeepsAcceptingPushes(t *testing.T) {
 	done := served(t.Context(), socket, hub)
 	conn := <-hub.conn
 
-	conn.Close(event.CloseResync, "resync")
+	conn.Close(wire.CloseResync, "resync")
 	conn.Close(stream.CloseGoingAway, "again")
 
-	assert.True(t, conn.Push(event.Synced("late")))
-	assert.Equal(t, event.CloseResync, <-socket.code)
+	assert.True(t, conn.Push(wire.Synced("late")))
+	assert.Equal(t, wire.CloseResync, <-socket.code)
 	require.Error(t, <-done)
 	assert.Empty(t, socket.code)
 }

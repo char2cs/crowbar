@@ -1,5 +1,7 @@
 package transcript
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+)
 
-type AliasAgentTerminalWait = domain.AgentTerminalWait
+type AliasAgentTerminalWait = terminal.Wait

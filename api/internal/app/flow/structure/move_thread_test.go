@@ -4,12 +4,15 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -26,7 +29,7 @@ func threadWorld(
 			user("u", ""),
 			user("failed-parent", ""),
 		},
-		map[domain.ThreadID]domainfolder.Placement{
+		map[thread.ID]domainfolder.Placement{
 			"t1":    {Folder: "repo"},
 			"child": {Folder: "repo", ParentThread: "t1"},
 			"other": {Folder: "u"},
@@ -48,21 +51,21 @@ func TestMoveThread_RequestedMoveCarriesTheDrop(t *testing.T) {
 			"waits for the running turn",
 			"elsewhere",
 			false,
-			ledger.Move{RequestID: "r1", To: "elsewhere", By: domain.OriginKindUser},
+			ledger.Move{RequestID: "r1", To: "elsewhere", By: origin.KindUser},
 			nil,
 		},
 		{
 			"applies at once when the thread is quiet",
 			"elsewhere",
 			true,
-			ledger.Move{RequestID: "r1", To: "elsewhere", By: domain.OriginKindUser},
+			ledger.Move{RequestID: "r1", To: "elsewhere", By: origin.KindUser},
 			[]string{"r1"},
 		},
 		{
 			"drop on a thread row hangs the thread under it",
 			"other",
 			false,
-			ledger.Move{RequestID: "r1", To: "u", ParentID: "other", By: domain.OriginKindUser},
+			ledger.Move{RequestID: "r1", To: "u", ParentID: "other", By: origin.KindUser},
 			nil,
 		},
 	}
@@ -100,7 +103,7 @@ func TestMoveThread_RefusedRowsReturnWithTheirReason(t *testing.T) {
 			"/r",
 			"elsewhere",
 			func(w *moveWorld) {
-				w.repo.tree = domainfolder.Load(spaceID, failedTarget(w), w.repo.tree.Placements())
+				w.repo.tree = tree.Load(spaceID, failedTarget(w), w.repo.tree.Placements())
 			},
 			problem.TreeCrossContext,
 		},

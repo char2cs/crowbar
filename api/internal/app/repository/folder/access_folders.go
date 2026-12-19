@@ -6,8 +6,9 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/place"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type AccessFolders struct {
@@ -26,14 +27,14 @@ func (a *AccessFolders) Place(
 	ctx context.Context,
 	threadID string,
 ) (
-	place domainfolder.Place,
+	spot place.Place,
 	err error,
 ) {
-	found, err := a.places.of(ctx, domain.ThreadID(threadID))
+	found, err := a.places.of(ctx, thread.ID(threadID))
 	if err != nil {
-		return domainfolder.Place{}, err
+		return place.Place{}, err
 	}
-	return domainfolder.Place{
+	return place.Place{
 		Root:      found.root,
 		Space:     found.space,
 		Owner:     found.owner,
@@ -45,21 +46,21 @@ func (a *AccessFolders) SpacePlace(
 	ctx context.Context,
 	space string,
 ) (
-	place domainfolder.Place,
+	spot place.Place,
 	err error,
 ) {
 	root, err := a.places.spaceRoot(ctx, space)
 	if err != nil {
-		return domainfolder.Place{}, err
+		return place.Place{}, err
 	}
-	return domainfolder.Place{Root: root, Space: space}, nil
+	return place.Place{Root: root, Space: space}, nil
 }
 
 func (a *AccessFolders) IgnoreSources(
 	ctx context.Context,
 	space string,
 ) (
-	sources []domainfolder.IgnoreSource,
+	sources []ignore.Source,
 	err error,
 ) {
 	held, err := a.repo.rows.Get(ctx, space)
@@ -69,7 +70,7 @@ func (a *AccessFolders) IgnoreSources(
 	for _, id := range slices.Sorted(maps.Keys(held.Ignore)) {
 		stored, found := held.Tree.Folder(id)
 		if found && stored.Path != "" {
-			sources = append(sources, domainfolder.IgnoreSource{Base: stored.Path, Lines: held.Ignore[id]})
+			sources = append(sources, ignore.Source{Base: stored.Path, Lines: held.Ignore[id]})
 		}
 	}
 	return sources, nil

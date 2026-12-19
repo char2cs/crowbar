@@ -3,7 +3,7 @@ package registry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type BootOwners struct {
@@ -18,14 +18,14 @@ func NewBootOwners(
 
 func (o *BootOwners) Standing(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
-	domain.BootOpStanding,
+	extension.BootOpStanding,
 	error,
 ) {
 	held, err := o.registry.standingOf(ctx, id)
 	if err != nil {
-		return domain.BootOpStanding{}, err
+		return extension.BootOpStanding{}, err
 	}
-	return domain.BootOpStanding{Name: held.name, On: held.on, Approved: held.approved}, nil
+	return extension.BootOpStanding{Name: held.name, On: held.on, Approved: held.approved}, nil
 }

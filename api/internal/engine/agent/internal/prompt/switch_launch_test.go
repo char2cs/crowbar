@@ -3,16 +3,17 @@ package prompt_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
 func TestSendWithSwitchToAnotherProviderLaunchesThatProvider(t *testing.T) {
 	w := newWorld(t, "claude")
-	selection := &domain.ChatSelection{Model: "m1"}
+	selection := &chat.Selection{Model: "m1"}
 	w.offers.models = []string{"m1"}
 
 	got, err := w.prompt.SendWithSwitch(t.Context(), threadID, "hello", requestA, "codex", selection)

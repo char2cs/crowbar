@@ -1,7 +1,8 @@
 package contract
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -11,8 +12,8 @@ type ContextScope struct {
 	SpaceRoot   string
 	FolderID    string
 	FolderKey   model.FolderKey
-	ThreadID    domain.ThreadID
+	ThreadID    thread.ID
 	OwnedFolder model.FolderKey
 	Cwd         string
-	TraceID     domain.TraceID
+	TraceID     trace.ID
 }

@@ -4,9 +4,10 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type threadPlan struct {
@@ -86,7 +87,7 @@ func (p threadPlan) itemOf(
 	item threadItem,
 ) {
 	record := ThreadRecord{
-		ID:                      domain.ThreadID(c.ID),
+		ID:                      thread.ID(c.ID),
 		Space:                   space,
 		Title:                   c.Title,
 		TitleLocked:             c.TitleLocked,

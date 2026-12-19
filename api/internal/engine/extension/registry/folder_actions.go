@@ -3,11 +3,11 @@ package registry
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (r *Registry) RenameAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -18,7 +18,7 @@ func (r *Registry) RenameAction(
 }
 
 func (r *Registry) IconAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -29,7 +29,7 @@ func (r *Registry) IconAction(
 }
 
 func (r *Registry) RetryAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -46,7 +46,7 @@ func (r *Registry) RetryAction(
 }
 
 func (r *Registry) HeldAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	action string,
 ) bool {
 	entry, found := r.enabled(owner.String())

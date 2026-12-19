@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -15,7 +15,7 @@ var errCrashRequested = errors.New("crash requested")
 
 func (e *Extension) Crash(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	_, err := e.standard(ctx, id, requestCrash)
 	if !errors.Is(err, model.ErrFailed) {

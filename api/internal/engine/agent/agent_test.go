@@ -15,12 +15,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
@@ -74,7 +77,7 @@ func (o outbox) Emit(
 }
 
 type placed struct {
-	thread    domain.ThreadID
+	thread    thread.ID
 	placement folder.Placement
 }
 
@@ -88,7 +91,7 @@ type fakePlacement struct {
 func (p *fakePlacement) Place(
 	_ context.Context,
 	_ string,
-	id domain.ThreadID,
+	id thread.ID,
 	placement folder.Placement,
 ) error {
 	p.mu.Lock()
@@ -265,11 +268,11 @@ func (l *fakeLedger) Watch(
 	return l.states[id].Clone(), make(chan struct{}), nil
 }
 
-type fakeFooters map[domain.ExtensionID]bool
+type fakeFooters map[extension.ID]bool
 
 func (f fakeFooters) DeclaresFooter(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	bool,
 	error,
@@ -315,7 +318,7 @@ func (fakeSubtrees) Ancestors(
 }
 
 type fakeDefaults struct {
-	rows map[string]domain.AgentPermissionDefault
+	rows map[string]permission.Default
 	err  error
 }
 
@@ -323,7 +326,7 @@ func (d *fakeDefaults) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*domain.AgentPermissionDefault,
+	*permission.Default,
 	error,
 ) {
 	if d.err != nil {
@@ -338,7 +341,7 @@ func (d *fakeDefaults) FindByKey(
 
 func (d *fakeDefaults) Save(
 	_ context.Context,
-	item domain.AgentPermissionDefault,
+	item permission.Default,
 ) error {
 	d.rows[item.ID] = item
 	return nil
@@ -414,7 +417,7 @@ func newWorldWith(
 		threadsAt:   &fakeThreadFolders{},
 		owned:       &fakeOwnedFolders{},
 		subtrees:    fakeSubtrees{},
-		defaults:    &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
+		defaults:    &fakeDefaults{rows: map[string]permission.Default{}},
 		onEmit:      &atomic.Pointer[func(fact event.Fact)]{},
 	}
 	w.agent, err = agent.New(t.Context(), agent.Ports{
@@ -483,7 +486,7 @@ func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
 	record := w.create(t, "t1")
 
 	assert.Equal(t, folderDir, record.Cwd)
-	assert.Equal(t, domain.PermissionLevels()[2], record.PermissionLevel)
+	assert.Equal(t, permission.Levels()[2], record.PermissionLevel)
 }
 
 func TestShutdown_ClosesTheThreadRecords(t *testing.T) {

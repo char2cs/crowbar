@@ -3,10 +3,11 @@ package folder_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -44,7 +45,8 @@ func TestParseOwner_Invalid(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := folder.ParseOwner(tc.raw)
-			requireCode(t, problem.InvalidArgument, err)
+			require.Error(t, err)
+			assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
 		})
 	}
 }
@@ -53,7 +55,9 @@ func TestOwner_ConstructorsAgreeWithParse(t *testing.T) {
 	parsed, err := folder.ParseOwner("git")
 	require.NoError(t, err)
 
-	assert.Equal(t, folder.ExtensionOwner(domain.ExtensionID("git")), parsed)
-	assert.Equal(t, folder.UserOwner(), owner(t, "user"))
+	assert.Equal(t, folder.ExtensionOwner(extension.ID("git")), parsed)
+	user, err := folder.ParseOwner("user")
+	require.NoError(t, err)
+	assert.Equal(t, folder.UserOwner(), user)
 	assert.NotEqual(t, folder.UserOwner(), parsed)
 }

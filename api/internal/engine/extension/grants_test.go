@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -68,14 +69,14 @@ func TestGrants(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			_, err := r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			_, err := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			require.NoError(t, err)
 			grantID := firstGrant(t, r)
 			require.NoError(t, r.ext.Approve(t.Context(), grantID, decision()))
 
 			require.NoError(t, r.ext.Revoke(t.Context(), grantID, decision()))
 
-			_, err = r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			require.NoError(t, err)
 			require.Equal(t, 2, r.guest.instances())
 		}},

@@ -4,12 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -18,16 +20,16 @@ var _ agentport.OwnedFolders = (*folder.OwnedFolders)(nil)
 func TestOwnedFolders_FolderID(t *testing.T) {
 	tests := []struct {
 		name    string
-		owner   domain.ExtensionID
+		owner   extension.ID
 		space   string
 		key     domainfolder.Key
 		want    string
 		wantErr error
 	}{
-		{"the owner's folder by key", extension, space, repoKey, "repo", nil},
+		{"the owner's folder by key", extensionName, space, repoKey, "repo", nil},
 		{"another extension", "flow", space, repoKey, "", folder.ErrUnknownFolder},
-		{"an unknown key", extension, space, "ghost", "", folder.ErrUnknownFolder},
-		{"a user folder has no owner key", extension, space, loose, "", folder.ErrUnknownFolder},
+		{"an unknown key", extensionName, space, "ghost", "", folder.ErrUnknownFolder},
+		{"a user folder has no owner key", extensionName, space, loose, "", folder.ErrUnknownFolder},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -46,11 +48,11 @@ func TestOwnedFolders_TargetID(t *testing.T) {
 		want string
 	}{
 		{"an existing folder keeps its id", repoKey, "repo"},
-		{"a key its owner will create gets the reserved id", "ghost", domainfolder.ReservedID(domainfolder.ExtensionOwner(extension), space, "ghost")},
+		{"a key its owner will create gets the reserved id", "ghost", owned.ReservedID(domainfolder.ExtensionOwner(extensionName), space, "ghost")},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := folder.NewOwnedFolders(seeded(t)).TargetID(context.Background(), extension, space, tc.key)
+			got, err := folder.NewOwnedFolders(seeded(t)).TargetID(context.Background(), extensionName, space, tc.key)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)

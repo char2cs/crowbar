@@ -4,10 +4,11 @@ import (
 	"errors"
 	"testing"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
@@ -27,7 +28,7 @@ func TestThreadsImport_StoresTheRecordAndPlacesItWithItsOrder(t *testing.T) {
 	assert.Equal(t, []placed{{
 		space:     spaceID,
 		thread:    threadID,
-		placement: folder.Placement{Folder: folderKey, ParentThread: domain.ThreadID("parent"), Order: 4},
+		placement: folder.Placement{Folder: folderKey, ParentThread: domainthread.ID("parent"), Order: 4},
 	}}, w.placement.placed)
 }
 

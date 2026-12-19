@@ -10,9 +10,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/cursor"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"golang.org/x/sync/errgroup"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
@@ -210,10 +212,10 @@ func (b *Bus) Drain(
 func (b *Bus) Head(
 	ctx context.Context,
 ) (
-	heads domain.ReadCursor,
+	heads cursor.Read,
 	err error,
 ) {
-	heads = make(domain.ReadCursor, len(b.sources))
+	heads = make(cursor.Read, len(b.sources))
 	for _, source := range b.sources {
 		heads[source], err = b.log.Head(ctx, source)
 		if err != nil {
@@ -417,7 +419,7 @@ func decodeFact(
 		Target:    wire.Target,
 		Space:     wire.Space,
 		Payload:   wire.Payload,
-		Trace:     domain.TraceID(wire.Trace),
+		Trace:     trace.ID(wire.Trace),
 		Causation: causation,
 	}, wire.Created, nil
 }

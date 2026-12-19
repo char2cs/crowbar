@@ -4,15 +4,16 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func owning(
-	id domain.ExtensionID,
+	id extension.ID,
 	remove string,
 ) registry.Offer {
 	given := named(offer(id), string(id)+" name")

@@ -5,15 +5,17 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -82,7 +84,7 @@ func (f fakeSpaces) List(
 }
 
 type fakeFolders struct {
-	trees    map[string]domainfolder.Tree
+	trees    map[string]tree.Tree
 	patterns map[string][]string
 	reads    *int
 	err      error
@@ -168,9 +170,9 @@ func newRig(
 	t.Helper()
 	files := &fakeFiles{}
 	bus := &fakeBus{}
-	tree := domainfolder.Load(spaceID, folders, map[domain.ThreadID]domainfolder.Placement{})
+	layout := tree.Load(spaceID, folders, map[thread.ID]domainfolder.Placement{})
 	held := fakeFolders{
-		trees:    map[string]domainfolder.Tree{spaceID: tree},
+		trees:    map[string]tree.Tree{spaceID: layout},
 		patterns: map[string][]string{"repo": {"node_modules/", "!/.git/"}},
 	}
 	return rig{files: files, bus: bus, flow: delivery.New(bus, files, fakeSpaces{ids: []string{spaceID}}, held, owners)}

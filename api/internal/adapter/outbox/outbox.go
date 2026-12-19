@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 type Outbox struct {
@@ -31,7 +31,7 @@ func (o *Outbox) ReadFrom(
 	after int64,
 	limit int,
 ) (
-	entries []event.Entry,
+	entries []journal.Entry,
 	err error,
 ) {
 	err = o.db.WithContext(ctx).

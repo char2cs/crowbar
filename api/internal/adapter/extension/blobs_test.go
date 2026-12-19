@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -13,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
@@ -23,8 +24,8 @@ var (
 )
 
 const (
-	git   domain.ExtensionID = "git"
-	flow  domain.ExtensionID = "flow"
+	git   domainextension.ID = "git"
+	flow  domainextension.ID = "flow"
 	state                    = "state/a"
 )
 
@@ -73,7 +74,7 @@ func TestBlobs_PutThenGetIsPerOwner(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner domainextension.ID
 		key   string
 		want  []byte
 		found bool

@@ -3,15 +3,15 @@ package folder
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Placements interface {
 	Placement(
 		ctx context.Context,
 		space string,
-		thread domain.ThreadID,
+		thread thread.ID,
 	) (
 		domainfolder.Placement,
 		bool,
@@ -20,9 +20,9 @@ type Placements interface {
 	Placements(
 		ctx context.Context,
 		space string,
-		ids []domain.ThreadID,
+		ids []thread.ID,
 	) (
-		map[domain.ThreadID]domainfolder.Placement,
+		map[thread.ID]domainfolder.Placement,
 		error,
 	)
 }

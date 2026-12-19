@@ -4,10 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -178,7 +179,7 @@ func liveName(
 
 func providedBy(
 	reg *registry.Registry,
-	id domain.ExtensionID,
+	id extension.ID,
 ) string {
 	for _, held := range reg.Catalogue().Interfaces {
 		if held.Provider == id {

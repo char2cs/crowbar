@@ -4,10 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -43,7 +44,7 @@ func bindExtensionCrash(
 		ctx context.Context,
 		id string,
 	) error {
-		parsed, err := domain.NewExtensionID(id)
+		parsed, err := domainextension.NewID(id)
 		if err != nil {
 			return fmt.Errorf("crash extension: %w", err)
 		}

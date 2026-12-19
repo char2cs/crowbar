@@ -4,12 +4,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type SafemodeExit struct {
 	At     time.Time
-	Blamed []domain.ExtensionID
+	Blamed []extension.ID
 }
 
 func (e SafemodeExit) format() string {
@@ -36,7 +36,7 @@ func parseSafemodeExit(
 	}
 	exit.At = at
 	for _, field := range fields[1:] {
-		exit.Blamed = append(exit.Blamed, domain.ExtensionID(field))
+		exit.Blamed = append(exit.Blamed, extension.ID(field))
 	}
 	return exit, true
 }

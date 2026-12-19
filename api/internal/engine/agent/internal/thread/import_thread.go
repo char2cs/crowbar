@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func (t *Thread) Import(
@@ -23,8 +23,8 @@ func (t *Thread) Import(
 	if !KnownSurface(spec.Surface) {
 		return Record{}, fmt.Errorf("thread: import %s: %q: %w", spec.ID, spec.Surface, ErrUnknownSurface)
 	}
-	placement := folder.Placement{Folder: spec.Folder, ParentThread: domain.ThreadID(spec.ParentThread), Order: spec.Order}
-	if err = t.deps.Placement.Place(ctx, spec.SpaceID, domain.ThreadID(spec.ID), placement); err != nil {
+	placement := folder.Placement{Folder: spec.Folder, ParentThread: thread.ID(spec.ParentThread), Order: spec.Order}
+	if err = t.deps.Placement.Place(ctx, spec.SpaceID, thread.ID(spec.ID), placement); err != nil {
 		return Record{}, fmt.Errorf("thread: import %s: place: %w", spec.ID, err)
 	}
 	record, err := t.deps.Records.Apply(ctx, RecordImport{Spec: spec})

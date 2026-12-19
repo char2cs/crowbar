@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -19,12 +19,12 @@ func (t *Threads) Post(
 	result runtime.Result[runtime.Unit, runtime.Error],
 	err error,
 ) {
-	return importResult(runtime.Unit{}, t.post(ctx, domain.ThreadID(id), body)), nil
+	return importResult(runtime.Unit{}, t.post(ctx, thread.ID(id), body)), nil
 }
 
 func (t *Threads) post(
 	ctx context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 	body string,
 ) error {
 	if _, err := t.authorize(ctx, startsFromUserOrAgent, startRefusal); err != nil {

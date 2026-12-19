@@ -5,13 +5,15 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -22,7 +24,7 @@ const (
 	spaceID   = "space-1"
 	gitFolder = "repo"
 	userDir   = "notes"
-	gitExt    = domain.ExtensionID("git")
+	gitExt    = extension.ID("git")
 	submitID  = "git.new-thread"
 )
 
@@ -112,7 +114,7 @@ func (f *fakeOperations) Finish(
 }
 
 type fakeFolders struct {
-	tree domainfolder.Tree
+	tree tree.Tree
 }
 
 func (f fakeFolders) Tree(
@@ -126,13 +128,13 @@ func (f fakeFolders) Tree(
 }
 
 type fakeExtensions struct {
-	footers map[domain.ExtensionID]bool
+	footers map[extension.ID]bool
 	submits map[string]bool
 }
 
 func (f *fakeExtensions) DeclaresFooter(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	bool,
 	error,
@@ -142,7 +144,7 @@ func (f *fakeExtensions) DeclaresFooter(
 
 func (f *fakeExtensions) DeclaresSubmit(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	submit string,
 ) (
 	bool,
@@ -171,7 +173,7 @@ func newRig(
 	user, err := domainfolder.New(userDir, spaceID, domainfolder.UserOwner(), "")
 	require.NoError(t, err)
 	user.Style.Label = "Notes"
-	tree, err := domainfolder.Empty(spaceID).InsertFolder(owned, 0)
+	tree, err := tree.Empty(spaceID).InsertFolder(owned, 0)
 	require.NoError(t, err)
 	tree, err = tree.InsertFolder(user, 1)
 	require.NoError(t, err)
@@ -179,7 +181,7 @@ func newRig(
 		threads:    &fakeThreads{records: map[string]agent.Thread{}, order: order},
 		operations: &fakeOperations{order: order},
 		extensions: &fakeExtensions{
-			footers: map[domain.ExtensionID]bool{gitExt: true},
+			footers: map[extension.ID]bool{gitExt: true},
 			submits: map[string]bool{"git/" + submitID: true},
 		},
 		order: order,

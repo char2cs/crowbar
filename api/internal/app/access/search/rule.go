@@ -1,10 +1,12 @@
 package search
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/constraint"
+)
 
 const (
 	ruleOnFileWrite = "file-write"
 	effectDeny      = "deny"
 )
 
-type Rule = domain.ConstraintRule
+type Rule = constraint.Rule

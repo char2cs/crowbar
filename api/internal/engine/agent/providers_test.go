@@ -3,10 +3,11 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestProvidersList_OffersTheShippedProviders(t *testing.T) {
@@ -25,7 +26,7 @@ func TestProvidersList_OffersTheShippedProviders(t *testing.T) {
 func TestProvidersSetChoices_ChangesWhatChoicesReports(t *testing.T) {
 	w := newWorld(t)
 
-	require.NoError(t, w.agent.Providers().SetChoices(t.Context(), []domain.AgentProviderPreference{
+	require.NoError(t, w.agent.Providers().SetChoices(t.Context(), []agent.ProviderPreference{
 		{ProviderID: claude, Priority: 1, Disabled: true},
 	}))
 	choices, err := w.agent.Providers().Choices(t.Context())
@@ -46,7 +47,7 @@ func TestProvidersModels_ListsNothingBeforeDiscoveryRuns(t *testing.T) {
 
 func TestProvidersDefaultPermissionLevel_ReturnsWhatWasSet(t *testing.T) {
 	w := newWorld(t)
-	level := domain.PermissionLevels()[1]
+	level := permission.Levels()[1]
 
 	require.NoError(t, w.agent.Providers().SetDefaultPermissionLevel(t.Context(), level))
 	got, err := w.agent.Providers().DefaultPermissionLevel(t.Context())
@@ -89,7 +90,7 @@ func TestProvidersDefaultPermissionLevel_StartsAtAShippedLevel(t *testing.T) {
 	got, err := w.agent.Providers().DefaultPermissionLevel(t.Context())
 
 	require.NoError(t, err)
-	assert.Contains(t, domain.PermissionLevels(), got)
+	assert.Contains(t, permission.Levels(), got)
 }
 
 func TestProvidersSetDefaultPermissionLevel_RefusesAnUnknownLevel(t *testing.T) {

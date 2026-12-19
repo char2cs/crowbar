@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (s *Slot) plan(
@@ -42,7 +42,7 @@ func (s *Slot) owner(
 	ctx context.Context,
 	query Query,
 ) (
-	owner domain.ExtensionID,
+	owner extension.ID,
 	ownerKey string,
 	err error,
 ) {
@@ -60,5 +60,5 @@ func (s *Slot) owner(
 	if held.Owner().IsUser() {
 		return "", "", nil
 	}
-	return domain.ExtensionID(held.Owner().String()), held.OwnerKey, nil
+	return extension.ID(held.Owner().String()), held.OwnerKey, nil
 }

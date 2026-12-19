@@ -3,15 +3,16 @@ package record_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
 func released(
-	id domain.ExtensionID,
+	id extension.ID,
 	installID string,
 ) record.Record {
 	held := record.New(candidate("1.0.0", "a"))
@@ -31,7 +32,7 @@ func TestRepository_IdentifyAll(t *testing.T) {
 	require.NoError(t, repo.IdentifyAll(ctx))
 
 	tests := []struct {
-		id   domain.ExtensionID
+		id   extension.ID
 		want string
 	}{
 		{"legacy", "install-1"},

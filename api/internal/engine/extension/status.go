@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const cacheFailure = "extension: status of %s: compile cache: %w"
@@ -22,7 +22,7 @@ type Status struct {
 }
 
 func (e *Extension) Status(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	status Status,
 	err error,

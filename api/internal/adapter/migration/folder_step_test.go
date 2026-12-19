@@ -9,12 +9,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -26,7 +27,7 @@ type recordedFolders struct {
 	puts        []string
 	allocations map[string]string
 	icons       map[string][]byte
-	threads     map[domain.ThreadID]FolderThread
+	threads     map[thread.ID]FolderThread
 	failAt      string
 	failOnce    bool
 	failMint    bool
@@ -37,7 +38,7 @@ func newRecordedFolders() *recordedFolders {
 		folders:     map[string]folder.Folder{},
 		allocations: map[string]string{},
 		icons:       map[string][]byte{},
-		threads:     map[domain.ThreadID]FolderThread{},
+		threads:     map[thread.ID]FolderThread{},
 	}
 }
 

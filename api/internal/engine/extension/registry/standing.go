@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
@@ -20,7 +20,7 @@ type standing struct {
 
 func (r *Registry) standingOf(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	held standing,
 	err error,

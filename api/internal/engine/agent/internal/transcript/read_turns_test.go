@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -91,7 +92,7 @@ func (b *rowBook) say(
 	b.add(ledger.KindAssistantText, "T1", scope, ledger.AssistantText{MessageID: messageID, Index: -1, Text: text})
 }
 
-func (b *rowBook) turns() []domain.LedgerTurn {
+func (b *rowBook) turns() []chat.LedgerTurn {
 	b.t.Helper()
 	got, err := transcript.NewReadTurns(b).Turns(b.t.Context(), readChat)
 	require.NoError(b.t, err)

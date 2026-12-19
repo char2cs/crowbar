@@ -3,14 +3,14 @@ package contract
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 const loopReason = "loop"
 
 type ContextChain struct {
-	members []domain.ExtensionID
+	members []extension.ID
 }
 
 func (c ContextChain) Depth() (depth int) {
@@ -18,7 +18,7 @@ func (c ContextChain) Depth() (depth int) {
 }
 
 func (c ContextChain) Descend(
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	next ContextChain,
 	err error,

@@ -3,17 +3,19 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestFoldersList(t *testing.T) {
 	child := storedFolder(worktreeKey, "/work/a/wt", folder.Failed("boom"), threadOne)
 	child.Parent = "id-" + repoKey
-	child.Style = folder.Style{Icon: "star", Font: folder.FontMono, TitleFrom: folder.TitleFromThread, Label: "wt", Subtext: "sub", View: "view"}
+	child.Style = style.Style{Icon: "star", Font: style.FontMono, TitleFrom: style.TitleFromThread, Label: "wt", Subtext: "sub", View: "view"}
 	w := newWorld()
 	w.folders = []folder.Folder{storedFolder(repoKey, "/work/a", folder.Ready(), ""), child}
 
@@ -52,7 +54,7 @@ func TestFoldersListFailure(t *testing.T) {
 			w := newWorld()
 			w.listErr = tt.err
 
-			result, err := w.api().List(w.ctx(t, domain.UserOrigin(), nil), spaceID)
+			result, err := w.api().List(w.ctx(t, origin.User(), nil), spaceID)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, wiredError(t, result.Err))

@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -19,7 +21,7 @@ type BootPlacements struct {
 	operations BootPlaceOperations
 	locator    BootPlaceLocator
 	rows       BootPlaceRows
-	working    domainfolder.Working
+	working    threadview.Working
 }
 
 func NewBootPlacements(
@@ -29,7 +31,7 @@ func NewBootPlacements(
 	operations BootPlaceOperations,
 	locator BootPlaceLocator,
 	rows BootPlaceRows,
-	working domainfolder.Working,
+	working threadview.Working,
 ) (
 	p *BootPlacements,
 ) {
@@ -75,11 +77,11 @@ func (p *BootPlacements) settle(
 	if err != nil {
 		return fmt.Errorf("reconcile: placements: read tree of %s: %w", spaceID, err)
 	}
-	known := make([]domain.ThreadID, 0, len(threads))
+	known := make([]thread.ID, 0, len(threads))
 	var failures []error
 	for _, held := range threads {
-		known = append(known, domain.ThreadID(held.ID))
-		if _, placed := snapshot.Tree.Placement(domain.ThreadID(held.ID)); !placed {
+		known = append(known, thread.ID(held.ID))
+		if _, placed := snapshot.Tree.Placement(thread.ID(held.ID)); !placed {
 			failures = append(failures, p.place(ctx, spaceID, snapshot.Tree, held, operations))
 		}
 	}
@@ -89,7 +91,7 @@ func (p *BootPlacements) settle(
 func (p *BootPlacements) place(
 	ctx context.Context,
 	spaceID string,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	held agent.Thread,
 	operations []domainoperation.Operation,
 ) error {
@@ -98,7 +100,7 @@ func (p *BootPlacements) place(
 		return err
 	}
 	at := domainfolder.Placement{Folder: target, Order: len(tree.Children(target))}
-	if err := p.rows.Place(ctx, spaceID, domain.ThreadID(held.ID), at, p.working); err != nil {
+	if err := p.rows.Place(ctx, spaceID, thread.ID(held.ID), at, p.working); err != nil {
 		return fmt.Errorf("reconcile: placements: place thread %s: %w", held.ID, err)
 	}
 	return nil
@@ -107,7 +109,7 @@ func (p *BootPlacements) place(
 func (p *BootPlacements) target(
 	ctx context.Context,
 	spaceID string,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	held agent.Thread,
 	operations []domainoperation.Operation,
 ) (
@@ -128,7 +130,7 @@ func (p *BootPlacements) target(
 }
 
 func createdFrom(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	thread string,
 	operations []domainoperation.Operation,
 ) string {
@@ -145,7 +147,7 @@ func createdFrom(
 func (p *BootPlacements) dropOrphans(
 	ctx context.Context,
 	spaceID string,
-	known []domain.ThreadID,
+	known []thread.ID,
 ) error {
 	orphans, err := p.rows.RowsWithoutThread(ctx, spaceID, known)
 	if err != nil {

@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (l *Extensionlife) Enable(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := l.cancel.Cancel(ctx, id); err != nil {
 		return fmt.Errorf("extensionlife: enable %s: %w", id, err)
@@ -22,7 +22,7 @@ func (l *Extensionlife) Enable(
 
 func (l *Extensionlife) Disable(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := l.power.Disable(ctx, id); err != nil {
 		return fmt.Errorf("extensionlife: disable %s: %w", id, err)
@@ -31,7 +31,7 @@ func (l *Extensionlife) Disable(
 }
 
 func (l *Extensionlife) Restart(
-	id domain.ExtensionID,
+	id extension.ID,
 ) {
 	l.power.Restart(id)
 }

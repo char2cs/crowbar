@@ -4,7 +4,8 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func MoveFolder(
@@ -12,18 +13,18 @@ func MoveFolder(
 	id string,
 	parent string,
 	index int,
-	working folder.Working,
+	working threadview.Working,
 ) asynxModels.Command[store.Aggregate] {
 	return treeEdit{
 		space: space,
 		name:  "moved",
 		apply: func(
-			tree folder.Tree,
+			layout tree.Tree,
 		) (
-			folder.Tree,
+			tree.Tree,
 			error,
 		) {
-			return tree.MoveFolder(id, parent, index, working)
+			return layout.MoveFolder(id, parent, index, working)
 		},
 	}
 }

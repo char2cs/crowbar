@@ -7,9 +7,13 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
@@ -18,20 +22,20 @@ import (
 )
 
 const (
-	gitOwner    domain.ExtensionID    = "git"
-	spaceID                           = "space-1"
-	spaceRoot                         = "/work"
-	allocated                         = "/home/u/.crowbar/spaces/space-1/git/feat.1"
-	callKey     domain.IdempotencyKey = "call-1"
-	openedOp                          = "op-1"
-	repoKey                           = "repo:/work/a"
-	worktreeKey                       = "wt:/a"
-	threadOne   domain.ThreadID       = "thread-1"
-	threadTwo   domain.ThreadID       = "thread-2"
+	gitOwner    extension.ID    = "git"
+	spaceID                     = "space-1"
+	spaceRoot                   = "/work"
+	allocated                   = "/home/u/.crowbar/spaces/space-1/git/feat.1"
+	callKey     idempotency.Key = "call-1"
+	openedOp                    = "op-1"
+	repoKey                     = "repo:/work/a"
+	worktreeKey                 = "wt:/a"
+	threadOne   thread.ID       = "thread-1"
+	threadTwo   thread.ID       = "thread-2"
 )
 
 type moveCall struct {
-	thread domain.ThreadID
+	thread thread.ID
 	key    model.FolderKey
 }
 
@@ -69,7 +73,7 @@ type world struct {
 	granted        map[string]bool
 	operation      string
 	prepare        bool
-	createdThreads map[domain.ThreadID]bool
+	createdThreads map[thread.ID]bool
 	createdFolders map[model.FolderKey]bool
 	recorded       []model.FolderKey
 	writes         *contract.KeyedWrites
@@ -81,7 +85,7 @@ func newWorld() *world {
 		resolves:       map[string]string{"/": "/", spaceRoot: spaceRoot},
 		allocatedDirs:  map[string]bool{allocated: true},
 		granted:        map[string]bool{},
-		createdThreads: map[domain.ThreadID]bool{},
+		createdThreads: map[thread.ID]bool{},
 		createdFolders: map[model.FolderKey]bool{},
 		writes:         newContract().KeyedWrites(callKey),
 	}
@@ -89,7 +93,7 @@ func newWorld() *world {
 
 func (w *world) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 ) (
 	[]folder.Folder,
@@ -100,7 +104,7 @@ func (w *world) List(
 
 func (w *world) Upsert(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	spec model.FolderSpec,
 	expectedRev uint64,
 ) (
@@ -123,7 +127,7 @@ func (w *world) Upsert(
 
 func (w *world) Remove(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 	key model.FolderKey,
 ) error {
@@ -133,7 +137,7 @@ func (w *world) Remove(
 
 func (w *world) SetIgnorePatterns(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 	key model.FolderKey,
 	patterns []string,
@@ -155,7 +159,7 @@ func (w *world) PutIcon(
 
 func (w *world) AllocatePath(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 	hint string,
 	retryOf model.FolderKey,
@@ -193,7 +197,7 @@ func (w *world) ListSpaces(
 
 func (w *world) ListThreads(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 	_ model.FolderKey,
 ) (
@@ -205,8 +209,8 @@ func (w *world) ListThreads(
 
 func (w *world) Move(
 	_ context.Context,
-	_ domain.ExtensionID,
-	id domain.ThreadID,
+	_ extension.ID,
+	id thread.ID,
 	key model.FolderKey,
 	_ string,
 	_ json.RawMessage,
@@ -237,7 +241,7 @@ func (w *world) Exists(
 
 func (w *world) Allocated(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 	path string,
 ) (
@@ -249,7 +253,7 @@ func (w *world) Allocated(
 
 func (w *world) CoversPath(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	path string,
 ) bool {
 	return w.granted[path]
@@ -275,7 +279,7 @@ func (w *world) InPrepare(
 
 func (w *world) CreatedThread(
 	_ context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) bool {
 	return w.createdThreads[id]
 }
@@ -298,7 +302,7 @@ type threadReader struct{ world *world }
 
 func (r threadReader) Get(
 	_ context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) (
 	model.ThreadInfo,
 	error,
@@ -308,7 +312,7 @@ func (r threadReader) Get(
 
 func (r threadReader) List(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	key model.FolderKey,
 ) (
@@ -355,7 +359,7 @@ func (w *world) apiWithPaths(
 
 func (w *world) ctx(
 	t *testing.T,
-	origin domain.Origin,
+	origin origin.Origin,
 	edit func(*model.Context),
 ) context.Context {
 	t.Helper()
@@ -370,14 +374,14 @@ func (w *world) userCtx(
 	t *testing.T,
 ) context.Context {
 	t.Helper()
-	return w.ctx(t, domain.UserOrigin(), nil)
+	return w.ctx(t, origin.User(), nil)
 }
 
 func storedFolder(
 	key string,
 	path string,
 	state folder.State,
-	forThread domain.ThreadID,
+	forThread thread.ID,
 ) folder.Folder {
 	return folder.Restore(folder.Folder{
 		ID: "id-" + key, Space: spaceID, OwnerKey: key, Path: path, State: state, Rev: 3,
@@ -451,7 +455,7 @@ func withPrepare(
 }
 
 func withCreatedThread(
-	id domain.ThreadID,
+	id thread.ID,
 ) func(*world) {
 	return func(w *world) { w.createdThreads[id] = true }
 }
@@ -476,23 +480,23 @@ func TestFoldersNeedACallContext(t *testing.T) {
 
 func userOrigin(
 	t *testing.T,
-) domain.Origin {
+) origin.Origin {
 	t.Helper()
-	return domain.UserOrigin()
+	return origin.User()
 }
 
 func eventOrigin(
 	t *testing.T,
-) domain.Origin {
+) origin.Origin {
 	t.Helper()
-	return mustOrigin(t, domain.OriginKindEvent, "fs.changed")
+	return mustOrigin(t, origin.KindEvent, "fs.changed")
 }
 
 func agentOrigin(
 	t *testing.T,
-) domain.Origin {
+) origin.Origin {
 	t.Helper()
-	return mustOrigin(t, domain.OriginKindAgent, "claude")
+	return mustOrigin(t, origin.KindAgent, "claude")
 }
 
 type plainError string

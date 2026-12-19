@@ -7,8 +7,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const (
@@ -24,7 +24,7 @@ type DeliverRelay struct {
 	folders    DeliverFolders
 
 	mu      sync.Mutex
-	running map[domain.ExtensionID]context.CancelFunc
+	running map[extension.ID]context.CancelFunc
 }
 
 func NewDeliverRelay(
@@ -40,7 +40,7 @@ func NewDeliverRelay(
 		extensions: extensions,
 		spaces:     spaces,
 		folders:    folders,
-		running:    map[domain.ExtensionID]context.CancelFunc{},
+		running:    map[extension.ID]context.CancelFunc{},
 	}
 }
 
@@ -78,7 +78,7 @@ func (r *DeliverRelay) sync(
 }
 
 func (r *DeliverRelay) stopUnwanted(
-	wanted []domain.ExtensionID,
+	wanted []extension.ID,
 ) {
 	for id, cancel := range r.running {
 		if slices.Contains(wanted, id) {
@@ -91,7 +91,7 @@ func (r *DeliverRelay) stopUnwanted(
 
 func (r *DeliverRelay) ensure(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if _, held := r.running[id]; held {
 		return nil

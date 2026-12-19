@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
 
@@ -16,7 +17,7 @@ func TestSafemodeExitSurvivesTheLogFormat(t *testing.T) {
 		name string
 		exit containment.SafemodeExit
 	}{
-		{name: "blamed ids", exit: containment.SafemodeExit{At: at, Blamed: []domain.ExtensionID{git, other}}},
+		{name: "blamed ids", exit: containment.SafemodeExit{At: at, Blamed: []extension.ID{git, other}}},
 		{name: "nobody blamed", exit: containment.SafemodeExit{At: at}},
 	}
 	for _, tt := range tests {
@@ -39,5 +40,5 @@ func TestSafemodeExitLogSkipsMalformedLines(t *testing.T) {
 	got, err := containment.NewSafemodeExitLog(root).Recent(at)
 
 	require.NoError(t, err)
-	require.Equal(t, []containment.SafemodeExit{{At: at, Blamed: []domain.ExtensionID{git}}}, got)
+	require.Equal(t, []containment.SafemodeExit{{At: at, Blamed: []extension.ID{git}}}, got)
 }

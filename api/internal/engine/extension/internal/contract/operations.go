@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -19,12 +20,12 @@ const (
 )
 
 type Operations struct {
-	owner domain.ExtensionID
+	owner extension.ID
 	ports OperationsPorts
 }
 
 func NewOperations(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	ports OperationsPorts,
 ) *Operations {
 	return &Operations{owner: owner, ports: ports}
@@ -35,7 +36,7 @@ func (o *Operations) Start(
 	kind string,
 	label string,
 	folder *string,
-	thread *string,
+	threadRef *string,
 ) (
 	result runtime.Result[runtime.OperationsOperation, runtime.Error],
 	err error,
@@ -44,7 +45,7 @@ func (o *Operations) Start(
 		Kind:   operation.Kind(kind),
 		Label:  label,
 		Folder: model.FolderKey(text(folder)),
-		Thread: domain.ThreadID(text(thread)),
+		Thread: thread.ID(text(threadRef)),
 	})
 	return importResult(started, err), nil
 }

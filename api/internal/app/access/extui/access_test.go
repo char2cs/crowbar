@@ -8,13 +8,15 @@ import (
 	"path/filepath"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -22,8 +24,8 @@ import (
 )
 
 const (
-	gitID       = domain.ExtensionID("git")
-	otherID     = domain.ExtensionID("notes")
+	gitID       = domainextension.ID("git")
+	otherID     = domainextension.ID("notes")
 	indexPage   = "index.html"
 	indexDigest = "sha256-index"
 )
@@ -38,7 +40,7 @@ type fakeBundles struct {
 }
 
 func (f *fakeBundles) Open(
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	rel string,
 ) (
 	*os.File,
@@ -51,7 +53,7 @@ func (f *fakeBundles) Open(
 }
 
 func (f *fakeBundles) UIDigest(
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 ) (
 	map[string]string,
 	error,
@@ -60,9 +62,9 @@ func (f *fakeBundles) UIDigest(
 }
 
 type actionCall struct {
-	id     domain.ExtensionID
+	id     domainextension.ID
 	action string
-	origin domain.Origin
+	origin origin.Origin
 	call   extension.CallContext
 	values string
 }
@@ -75,9 +77,9 @@ type fakeActions struct {
 
 func (f *fakeActions) Action(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	action string,
-	origin domain.Origin,
+	origin origin.Origin,
 	call extension.CallContext,
 	values string,
 ) (
@@ -89,13 +91,13 @@ func (f *fakeActions) Action(
 }
 
 type fakePresence struct {
-	names map[domain.ExtensionID]string
-	off   map[domain.ExtensionID]bool
+	names map[domainextension.ID]string
+	off   map[domainextension.ID]bool
 	held  map[string]bool
 }
 
 func (f fakePresence) HeldAction(
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	action string,
 ) bool {
 	return f.held[action]
@@ -103,19 +105,19 @@ func (f fakePresence) HeldAction(
 
 type fakeHolds struct {
 	err  error
-	reqs []operation.HoldRequest
+	reqs []call.HoldRequest
 }
 
 func (f *fakeHolds) Hold(
 	_ context.Context,
-	req operation.HoldRequest,
+	req call.HoldRequest,
 ) error {
 	f.reqs = append(f.reqs, req)
 	return f.err
 }
 
 func (f fakePresence) Display(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	string,
 	bool,
@@ -164,26 +166,26 @@ type rig struct {
 
 func newRig(
 	t *testing.T,
-	off ...domain.ExtensionID,
+	off ...domainextension.ID,
 ) *rig {
 	t.Helper()
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, indexPage), []byte("<html></html>"), 0o600))
 	bundles := &fakeBundles{dir: dir, digests: map[string]string{"ui/" + indexPage: indexDigest}}
 	actions := &fakeActions{result: runtime.ActionResult{Value: `{"ok":true}`}}
-	offSet := map[domain.ExtensionID]bool{}
+	offSet := map[domainextension.ID]bool{}
 	for _, id := range off {
 		offSet[id] = true
 	}
-	presence := fakePresence{names: map[domain.ExtensionID]string{gitID: "Git"}, off: offSet, held: map[string]bool{"git.discard": true}}
+	presence := fakePresence{names: map[domainextension.ID]string{gitID: "Git"}, off: offSet, held: map[string]bool{"git.discard": true}}
 	holds := &fakeHolds{}
 	return &rig{bundles: bundles, actions: actions, holds: holds, access: extui.New(bundles, actions, presence, fakeSpaces{}, fakeFolders{}, holds)}
 }
 
 type fileCase struct {
 	name    string
-	id      domain.ExtensionID
-	off     []domain.ExtensionID
+	id      domainextension.ID
+	off     []domainextension.ID
 	rel     string
 	mutate  func(*fakeBundles)
 	wantErr string
@@ -193,8 +195,8 @@ type fileCase struct {
 func TestFile(t *testing.T) {
 	cases := []fileCase{
 		{name: "served at its manifest digest", id: gitID, rel: indexPage},
-		{name: "refused when off", id: gitID, off: []domain.ExtensionID{gitID}, rel: indexPage, wantErr: "Git is off", code: problem.Unavailable},
-		{name: "off without a name shows the id", id: otherID, off: []domain.ExtensionID{otherID}, rel: indexPage, wantErr: "notes is off", code: problem.Unavailable},
+		{name: "refused when off", id: gitID, off: []domainextension.ID{gitID}, rel: indexPage, wantErr: "Git is off", code: problem.Unavailable},
+		{name: "off without a name shows the id", id: otherID, off: []domainextension.ID{otherID}, rel: indexPage, wantErr: "notes is off", code: problem.Unavailable},
 		{name: "file absent from the manifest", id: gitID, rel: "other.js", wantErr: "not in the manifest", code: problem.NotFound},
 		{
 			name:    "digest read fails",

@@ -3,7 +3,8 @@ package folder
 import (
 	"context"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Remover interface {
@@ -11,9 +12,9 @@ type Remover interface {
 		ctx context.Context,
 		space string,
 		id string,
-		working domainfolder.Working,
+		working threadview.Working,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

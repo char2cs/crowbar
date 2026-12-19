@@ -5,12 +5,17 @@ import (
 	"fmt"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -24,11 +29,11 @@ func needsApprovalError() error {
 type actionCase struct {
 	name       string
 	req        extui.ActionRequest
-	off        []domain.ExtensionID
+	off        []domainextension.ID
 	actionErr  error
 	wantErr    string
 	wantCode   problem.Code
-	wantOrigin domain.Origin
+	wantOrigin origin.Origin
 	wantCalls  int
 }
 
@@ -39,19 +44,19 @@ func TestAction(t *testing.T) {
 		{
 			name:       "page call runs with page origin",
 			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Values: "{}", Caller: pageOfGit},
-			wantOrigin: mustOrigin(t, domain.OriginKindPage, "git"),
+			wantOrigin: mustOrigin(t, origin.KindPage, "git"),
 			wantCalls:  1,
 		},
 		{
 			name:       "direct call runs as the user",
 			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: direct},
-			wantOrigin: domain.UserOrigin(),
+			wantOrigin: origin.User(),
 			wantCalls:  1,
 		},
 		{
 			name:       "direct call reaches any extension",
 			req:        extui.ActionRequest{Extension: otherID, Action: "notes.open", Caller: direct},
-			wantOrigin: domain.UserOrigin(),
+			wantOrigin: origin.User(),
 			wantCalls:  1,
 		},
 		{
@@ -69,7 +74,7 @@ func TestAction(t *testing.T) {
 		{
 			name:     "refused when off",
 			req:      extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
-			off:      []domain.ExtensionID{gitID},
+			off:      []domainextension.ID{gitID},
 			wantErr:  "Git is off",
 			wantCode: problem.Unavailable,
 		},
@@ -131,7 +136,7 @@ func TestActionResolvesTheSpace(t *testing.T) {
 	assert.Equal(t, "s1", call.SpaceID)
 	assert.Equal(t, "/work/s1", call.SpaceRoot)
 	assert.Equal(t, "f1", call.FolderID)
-	assert.Equal(t, domain.ThreadID("t1"), call.ThreadID)
+	assert.Equal(t, thread.ID("t1"), call.ThreadID)
 }
 
 func TestActionCarriesTheRequestTraceToTheCall(t *testing.T) {
@@ -141,12 +146,12 @@ func TestActionCarriesTheRequestTraceToTheCall(t *testing.T) {
 		Action:    "git.status",
 		Caller:    extui.Caller{Kind: extui.CallerDirect},
 	}
-	ctx := domain.WithTraceID(t.Context(), "trace-9")
+	ctx := trace.WithID(t.Context(), "trace-9")
 
 	_, err := r.access.Action(ctx, req)
 
 	require.NoError(t, err)
-	assert.Equal(t, domain.TraceID("trace-9"), r.actions.calls[0].call.TraceID)
+	assert.Equal(t, trace.ID("trace-9"), r.actions.calls[0].call.TraceID)
 }
 
 func TestActionKeysTheCallByTheFolderTheExtensionOwns(t *testing.T) {
@@ -205,10 +210,10 @@ func TestActionFolderFailure(t *testing.T) {
 }
 
 func TestActionHandsTheConsentToTheCall(t *testing.T) {
-	discard := operation.DiscardWorkAtRisk
+	discard := consent.DiscardWorkAtRisk
 	tests := []struct {
 		name    string
-		consent *operation.DeleteConsent
+		consent *consent.DeleteConsent
 	}{
 		{name: "absent means none"},
 		{name: "discard reaches ctx.consent", consent: &discard},
@@ -242,26 +247,26 @@ func mustOrigin(
 	t *testing.T,
 	kind string,
 	name string,
-) domain.Origin {
+) origin.Origin {
 	t.Helper()
-	origin, err := domain.NewOrigin(kind, name)
+	origin, err := origin.New(kind, name)
 	require.NoError(t, err)
 	return origin
 }
 
 func TestActionStoresAHeldActionOfADirectCaller(t *testing.T) {
-	keep, discard := operation.KeepWorkAtRisk, operation.DiscardWorkAtRisk
+	keep, discard := consent.KeepWorkAtRisk, consent.DiscardWorkAtRisk
 	direct := extui.Caller{Kind: extui.CallerDirect}
 	base := extui.ActionRequest{Extension: gitID, Action: "git.discard", Values: `{"a":1}`, Caller: direct, SpaceID: "s1", FolderID: "f1", OperationID: "op-1"}
 	tests := []heldCase{
 		{
 			name: "consent absent means keep and resume follows it",
-			want: []operation.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: keep, ResumeConsent: keep}},
+			want: []call.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: keep, ResumeConsent: keep}},
 		},
 		{
 			name: "resume consent is stored apart",
 			edit: func(req *extui.ActionRequest) { req.Consent, req.ResumeConsent = &discard, &keep },
-			want: []operation.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: discard, ResumeConsent: keep}},
+			want: []call.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: discard, ResumeConsent: keep}},
 		},
 		{
 			name: "a page caller runs it as an ordinary action", edit: func(req *extui.ActionRequest) { req.Caller = extui.Caller{Kind: extui.CallerPage, Page: gitID} },
@@ -278,7 +283,7 @@ func TestActionStoresAHeldActionOfADirectCaller(t *testing.T) {
 		},
 		{
 			name: "a refusal reaches the caller", holdErr: problem.New(problem.Conflict, "work at risk"),
-			want:    []operation.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: keep, ResumeConsent: keep}},
+			want:    []call.HoldRequest{{ID: "op-1", Action: "git.discard", Space: "s1", Folder: "f1", Values: []byte(`{"a":1}`), Consent: keep, ResumeConsent: keep}},
 			wantErr: "work at risk", wantCode: problem.Conflict,
 		},
 	}
@@ -293,7 +298,7 @@ type heldCase struct {
 	holdErr  error
 	wantErr  string
 	wantCode problem.Code
-	want     []operation.HoldRequest
+	want     []call.HoldRequest
 	wantRuns int
 }
 

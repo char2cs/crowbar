@@ -7,8 +7,9 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 var ErrWatchLimit = errors.New("watch: the OS has no file watches left")
@@ -17,7 +18,7 @@ var ErrAlreadyStarted = errors.New("watch: already started")
 
 type FileWatcher struct {
 	path string
-	emit func(change domain.FileChangeType)
+	emit func(change filechange.Type)
 
 	mu       sync.Mutex
 	cancel   context.CancelFunc
@@ -28,7 +29,7 @@ type FileWatcher struct {
 
 func NewFileWatcher(
 	path string,
-	emit func(change domain.FileChangeType),
+	emit func(change filechange.Type),
 ) *FileWatcher {
 	return &FileWatcher{path: path, emit: emit, loopDone: make(chan struct{})}
 }
@@ -139,15 +140,15 @@ func failStart(
 
 func classifyChange(
 	o op,
-) domain.FileChangeType {
+) filechange.Type {
 	if o&opCreate != 0 {
-		return domain.FileChangeCreated
+		return filechange.Created
 	}
 	if o&opRemove != 0 {
-		return domain.FileChangeDeleted
+		return filechange.Deleted
 	}
 	if o&opRename != 0 {
-		return domain.FileChangeRenamed
+		return filechange.Renamed
 	}
-	return domain.FileChangeModified
+	return filechange.Modified
 }

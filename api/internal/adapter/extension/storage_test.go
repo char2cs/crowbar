@@ -5,12 +5,13 @@ import (
 	"errors"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 var _ extensionlife.CommandStorage = (*extension.Storage)(nil)
@@ -21,7 +22,7 @@ type failingPurger struct{}
 
 func (failingPurger) Purge(
 	context.Context,
-	domain.ExtensionID,
+	domainextension.ID,
 ) error {
 	return errPurge
 }
@@ -31,7 +32,7 @@ func TestStorage_PurgeDeletesOnlyTheOwnersEntriesAndBlobs(t *testing.T) {
 	r := open(t)
 	entries, err := extension.NewEntries(r.db)
 	require.NoError(t, err)
-	for _, owner := range []domain.ExtensionID{git, flow} {
+	for _, owner := range []domainextension.ID{git, flow} {
 		_, err = entries.Set(ctx, owner, "k", []byte("v"), nil)
 		require.NoError(t, err)
 		require.NoError(t, r.blobs.PutBlob(ctx, owner, state, []byte("blob-"+string(owner))))
@@ -41,7 +42,7 @@ func TestStorage_PurgeDeletesOnlyTheOwnersEntriesAndBlobs(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner domainextension.ID
 		found bool
 	}{
 		{"purged owner", git, false},

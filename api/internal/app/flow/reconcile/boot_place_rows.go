@@ -3,30 +3,31 @@ package reconcile
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type BootPlaceRows interface {
 	Place(
 		ctx context.Context,
 		space string,
-		thread domain.ThreadID,
+		thread thread.ID,
 		at domainfolder.Placement,
-		working domainfolder.Working,
+		working threadview.Working,
 	) error
 	Drop(
 		ctx context.Context,
 		space string,
-		thread domain.ThreadID,
-		working domainfolder.Working,
+		thread thread.ID,
+		working threadview.Working,
 	) error
 	RowsWithoutThread(
 		ctx context.Context,
 		space string,
-		known []domain.ThreadID,
+		known []thread.ID,
 	) (
-		[]domain.ThreadID,
+		[]thread.ID,
 		error,
 	)
 }

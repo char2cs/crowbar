@@ -1,9 +1,11 @@
 package command
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
 type Subject struct {
 	Space  string
 	Folder string
-	Thread domain.ThreadID
+	Thread thread.ID
 }

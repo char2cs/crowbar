@@ -3,7 +3,8 @@ package structure
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -11,16 +12,16 @@ import (
 type RetryExtensions interface {
 	ruleOwners
 	RetryAction(
-		owner domain.ExtensionID,
+		owner domainextension.ID,
 	) (
 		action string,
 		declared bool,
 	)
 	Action(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id domainextension.ID,
 		action string,
-		origin domain.Origin,
+		origin origin.Origin,
 		call extension.CallContext,
 		values string,
 	) (

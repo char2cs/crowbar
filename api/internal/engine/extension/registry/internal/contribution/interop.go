@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
@@ -16,7 +16,7 @@ const (
 )
 
 func (r *Reader) provides(
-	id domain.ExtensionID,
+	id extension.ID,
 	refs []string,
 ) (
 	provided []Interface,

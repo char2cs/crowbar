@@ -1,11 +1,13 @@
 package folder
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
-type idle map[domain.ThreadID]bool
+type idle map[thread.ID]bool
 
 func (i idle) IsWorking(
-	thread domain.ThreadID,
+	thread thread.ID,
 ) bool {
 	return i[thread]
 }

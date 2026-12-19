@@ -8,10 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
@@ -228,7 +229,7 @@ func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
 	o.runtime.place(liveRunnerOf())
 	o.runtime.sessions["r1"] = "term-1"
 	o.runtime.phases["t1"] = thread.PhaseSwitching
-	o.runtime.waits["t1"] = transcript.AliasAgentTerminalWait{Waiting: true, Kind: domain.AgentTerminalWaitTrust}
+	o.runtime.waits["t1"] = transcript.AliasAgentTerminalWait{Waiting: true, Kind: terminal.WaitTrust}
 
 	got, err := o.threads.Get(t.Context(), "t1")
 

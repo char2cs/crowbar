@@ -1,5 +1,7 @@
 package port
 
-import "github.com/char2cs/crowbar/api/internal/domain/event"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+)
 
-type Entry = event.Entry
+type Entry = journal.Entry

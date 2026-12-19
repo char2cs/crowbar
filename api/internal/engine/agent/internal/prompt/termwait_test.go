@@ -7,10 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/activity"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
@@ -119,7 +121,7 @@ func (needles) MatchTerminalPrompt(
 ) {
 	switch {
 	case strings.Contains(screen, "trust"):
-		return model.TerminalPrompt{Kind: domain.AgentTerminalWaitTrust, Answers: []model.TerminalPromptAnswer{
+		return model.TerminalPrompt{Kind: terminal.WaitTrust, Answers: []model.TerminalPromptAnswer{
 			{ID: "yes", Label: "Yes", Keys: yesKeys},
 			{ID: "no", Label: "No", Keys: "2\r"},
 		}}, true
@@ -158,7 +160,7 @@ func (p providerScreens) Screens(
 
 type publication struct {
 	threadID string
-	wait     domain.AgentTerminalWait
+	wait     terminal.Wait
 }
 
 type termWorld struct {
@@ -210,7 +212,7 @@ func (w *termWorld) deps(
 
 func (w *termWorld) publish(
 	threadID string,
-	wait domain.AgentTerminalWait,
+	wait terminal.Wait,
 ) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -278,7 +280,7 @@ func (w *termWorld) awaitingPrompt() {
 
 func (w *termWorld) choicePending() {
 	w.t.Helper()
-	w.append(ledger.KindAsk, "T-1", ledger.Ask{AskID: choiceOne, Event: model.HookPermission, Kind: domain.ChoiceKindPermission})
+	w.append(ledger.KindAsk, "T-1", ledger.Ask{AskID: choiceOne, Event: model.HookPermission, Kind: activity.ChoiceKindPermission})
 }
 
 func (w *termWorld) showTrust() {
@@ -327,7 +329,7 @@ func (w *termWorld) replaceRunner() {
 func TestTermwaitReportsNothingForAnUnknownThread(t *testing.T) {
 	w := newTermWorld(t)
 
-	assert.Equal(t, domain.AgentTerminalWait{}, w.wait.Wait("nobody"))
+	assert.Equal(t, terminal.Wait{}, w.wait.Wait("nobody"))
 }
 
 func TestTermwaitReportsTheVerdictOfTheLastSweep(t *testing.T) {
@@ -339,8 +341,8 @@ func TestTermwaitReportsTheVerdictOfTheLastSweep(t *testing.T) {
 
 	got := w.wait.Wait(threadID)
 	assert.True(t, got.Waiting)
-	assert.Equal(t, domain.AgentTerminalWaitTrust, got.Kind)
-	assert.Equal(t, []domain.AgentTerminalAnswer{
+	assert.Equal(t, terminal.WaitTrust, got.Kind)
+	assert.Equal(t, []terminal.Answer{
 		{ID: "yes", Label: "Yes", Keys: yesKeys},
 		{ID: "no", Label: "No", Keys: "2\r"},
 	}, got.Answers)

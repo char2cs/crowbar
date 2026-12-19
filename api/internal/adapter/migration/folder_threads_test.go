@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -17,7 +18,7 @@ func TestFoldersImpl_MakesTheOwningChatTheThreadAFolderWasMadeFor(t *testing.T) 
 	tests := []struct {
 		name   string
 		id     string
-		thread domain.ThreadID
+		thread thread.ID
 	}{
 		{"a chat flagged as owner is the folder's thread", "w1", "c2"},
 		{"the main checkout's owner is the repo folder's thread", "r1", "c1"},
@@ -38,7 +39,7 @@ func TestFoldersImpl_MintsAThreadOnlyWhenNoChatQualifies(t *testing.T) {
 	tests := []struct {
 		name   string
 		chats  []legacyChatRecord
-		thread domain.ThreadID
+		thread thread.ID
 		minted bool
 	}{
 		{"nothing to adopt", nil, "owner-w1", true},

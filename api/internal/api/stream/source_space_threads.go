@@ -3,16 +3,16 @@ package stream
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type SourceSpaceThreads interface {
 	Get(
 		ctx context.Context,
-		id domain.ThreadID,
+		id thread.ID,
 	) (
-		info folder.ThreadInfo,
+		info threadview.Info,
 		err error,
 	)
 }

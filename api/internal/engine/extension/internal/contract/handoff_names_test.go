@@ -5,9 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
@@ -17,8 +19,8 @@ func TestHandoffNames(t *testing.T) {
 	tests := []struct {
 		name   string
 		puts   map[string]string
-		owner  domain.ExtensionID
-		thread domain.ThreadID
+		owner  extension.ID
+		thread thread.ID
 		fail   error
 		want   bool
 	}{

@@ -3,20 +3,21 @@ package prompt_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/activity"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
-func permissionChoice() domain.ActivityChoice {
-	return domain.ActivityChoice{
+func permissionChoice() activity.Choice {
+	return activity.Choice{
 		ID:    choiceOne,
 		Multi: true,
-		Options: []domain.ActivityChoiceOption{
+		Options: []activity.ChoiceOption{
 			{ID: allowOption, Kind: model.ChoiceOptionAllow, Label: "Allow"},
 			{ID: denyOption, Kind: model.ChoiceOptionDeny, Label: "Deny"},
 			{ID: "opt-idea", Kind: model.ChoiceOptionSuggestion, Label: "Idea"},
@@ -24,19 +25,19 @@ func permissionChoice() domain.ActivityChoice {
 	}
 }
 
-func questionChoice() domain.ActivityChoice {
-	return domain.ActivityChoice{
+func questionChoice() activity.Choice {
+	return activity.Choice{
 		ID: choiceOne,
-		Questions: []domain.ActivityChoiceQuestion{
-			{ID: "q1", Text: "Which one?", Options: []domain.ActivityChoiceOption{
+		Questions: []activity.ChoiceQuestion{
+			{ID: "q1", Text: "Which one?", Options: []activity.ChoiceOption{
 				{ID: "a", Kind: model.ChoiceOptionAnswer, Label: "Alpha"},
 				{ID: "b", Kind: model.ChoiceOptionAnswer, Label: "Beta"},
 			}},
-			{ID: "q2", Text: "Which many?", Multi: true, Options: []domain.ActivityChoiceOption{
+			{ID: "q2", Text: "Which many?", Multi: true, Options: []activity.ChoiceOption{
 				{ID: "c", Kind: model.ChoiceOptionAnswer, Label: "Gamma"},
 				{ID: "d", Kind: model.ChoiceOptionAnswer, Label: "Delta"},
 			}},
-			{ID: "q3", Options: []domain.ActivityChoiceOption{
+			{ID: "q3", Options: []activity.ChoiceOption{
 				{ID: "e", Kind: model.ChoiceOptionAnswer, Label: "Epsilon"},
 			}},
 		},
@@ -45,7 +46,7 @@ func questionChoice() domain.ActivityChoice {
 
 type refusedDecision struct {
 	name    string
-	choice  domain.ActivityChoice
+	choice  activity.Choice
 	options []string
 }
 
@@ -71,7 +72,7 @@ func TestDecideRefusesAnAnswerThatCannotBeExpressed(t *testing.T) {
 
 type decisionCase struct {
 	name    string
-	choice  domain.ActivityChoice
+	choice  activity.Choice
 	options []string
 	reason  string
 	want    model.AnswerDecision
@@ -123,7 +124,7 @@ func TestDecide(t *testing.T) {
 		},
 		{
 			"an option of a choice with no questions is its own key",
-			domain.ActivityChoice{ID: choiceOne},
+			activity.Choice{ID: choiceOne},
 			[]string{"free"},
 			"",
 			model.AnswerDecision{Key: "free", Content: []byte("body")},

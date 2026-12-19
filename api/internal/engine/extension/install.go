@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -64,7 +64,7 @@ func (e *Extension) first(
 
 func (e *Extension) BeginRemoval(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := e.registry.BeginRemoval(ctx, id); err != nil {
 		return fmt.Errorf(removeFailure, id, err)
@@ -74,7 +74,7 @@ func (e *Extension) BeginRemoval(
 
 func (e *Extension) Remove(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := e.registry.Remove(ctx, id); err != nil {
 		return fmt.Errorf(removeFailure, id, err)
@@ -87,7 +87,7 @@ func (e *Extension) Remove(
 }
 
 func wrapRemoval(
-	id domain.ExtensionID,
+	id extension.ID,
 	err error,
 ) error {
 	if err == nil {

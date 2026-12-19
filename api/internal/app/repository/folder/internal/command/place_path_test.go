@@ -7,17 +7,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestFolderByPath(t *testing.T) {
-	tree := folder.Empty(testSpace)
+	layout := tree.Empty(testSpace)
 	for _, id := range []string{"a", "b"} {
 		made := newFolder(t, testSpace, id, noParent, userOwner)
 		made.Path = "/work/" + id
-		inserted, err := tree.InsertFolder(made, endOfLevel)
+		inserted, err := layout.InsertFolder(made, endOfLevel)
 		require.NoError(t, err)
-		tree = inserted
+		layout = inserted
 	}
 	cases := []struct {
 		name  string
@@ -32,7 +32,7 @@ func TestFolderByPath(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, found := command.FolderByPath(tree, tc.path)
+			got, found := command.FolderByPath(layout, tc.path)
 
 			assert.Equal(t, tc.found, found)
 			assert.Equal(t, tc.want, got.ID)

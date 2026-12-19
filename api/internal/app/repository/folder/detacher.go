@@ -4,6 +4,7 @@ import (
 	"context"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Detacher interface {
@@ -12,7 +13,7 @@ type Detacher interface {
 		space string,
 		id string,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 	DetachAllOf(
@@ -20,7 +21,7 @@ type Detacher interface {
 		space string,
 		owner domainfolder.Owner,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 	Reattach(
@@ -29,7 +30,7 @@ type Detacher interface {
 		owner domainfolder.Owner,
 		key string,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

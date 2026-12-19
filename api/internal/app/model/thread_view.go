@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 )
 
 type ThreadView struct {
@@ -30,7 +30,7 @@ type ThreadView struct {
 }
 
 func ThreadViewOf(
-	source domain.Chat,
+	source chat.Chat,
 	facts ThreadFacts,
 ) (
 	view ThreadView,
@@ -70,7 +70,7 @@ func (v *ThreadView) applyRunner(
 }
 
 func pinnedPermissionLevel(
-	source domain.Chat,
+	source chat.Chat,
 ) string {
 	if !source.PermissionLevelExplicit {
 		return ""

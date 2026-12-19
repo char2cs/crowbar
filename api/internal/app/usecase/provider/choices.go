@@ -3,18 +3,18 @@ package provider
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
 type Choices interface {
 	Choices(
 		ctx context.Context,
 	) (
-		providers []domain.AgentProvider,
+		providers []agent.Provider,
 		err error,
 	)
 	SetChoices(
 		ctx context.Context,
-		prefs []domain.AgentProviderPreference,
+		prefs []agent.ProviderPreference,
 	) error
 }

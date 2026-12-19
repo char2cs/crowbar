@@ -4,22 +4,22 @@ import (
 	"context"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (r *Registry) Subscribing() (
-	subscribing []domain.ExtensionID,
+	subscribing []extension.ID,
 ) {
 	for _, entry := range r.catalog.Snapshot().Entries {
-		subscribing = append(subscribing, domain.ExtensionID(entry.ID))
+		subscribing = append(subscribing, extension.ID(entry.ID))
 	}
 	return subscribing
 }
 
 func (r *Registry) Subscribes(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	name event.Name,
 ) (
 	subscribed bool,

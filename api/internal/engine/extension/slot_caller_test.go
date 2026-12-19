@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"testing"
 
+	domainslot "github.com/char2cs/crowbar/api/internal/domain/slot"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -16,7 +17,7 @@ var _ slot.Caller = (*extension.SlotCaller)(nil)
 
 type slotCallerCase struct {
 	name string
-	call domain.SlotCall
+	call domainslot.Call
 	want []string
 }
 
@@ -24,12 +25,12 @@ func TestSlotCallerSlot(t *testing.T) {
 	tests := []slotCallerCase{
 		{
 			name: "an import call in an owned folder",
-			call: domain.SlotCall{Space: spaceOne, Folder: "folder-1", OwnerKey: "worktree-a", Mode: domain.SlotModeImport},
+			call: domainslot.Call{Space: spaceOne, Folder: "folder-1", OwnerKey: "worktree-a", Mode: domainslot.ModeImport},
 			want: []string{"SpaceId:space-1", "SpaceRoot:/spaces/one", "F0:mode F1:import", "Origin:{Value:slot}"},
 		},
 		{
 			name: "a new call at space level",
-			call: domain.SlotCall{Space: spaceTwo, Mode: domain.SlotModeNew},
+			call: domainslot.Call{Space: spaceTwo, Mode: domainslot.ModeNew},
 			want: []string{"SpaceId:space-2", "SpaceRoot:/spaces/two", "F0:mode F1:new", "FolderKey:<nil>"},
 		},
 	}

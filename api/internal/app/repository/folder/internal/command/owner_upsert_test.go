@@ -3,13 +3,16 @@ package command_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -29,10 +32,10 @@ func (a allowedPaths) Allows(
 	return a[path]
 }
 
-type workingSet map[domain.ThreadID]bool
+type workingSet map[thread.ID]bool
 
 func (w workingSet) IsWorking(
-	thread domain.ThreadID,
+	thread thread.ID,
 ) bool {
 	return w[thread]
 }
@@ -67,13 +70,13 @@ func seeded(
 	folders ...folder.Folder,
 ) store.Aggregate {
 	t.Helper()
-	tree := folder.Empty(testSpace)
+	layout := tree.Empty(testSpace)
 	for _, stored := range folders {
 		var err error
-		tree, err = tree.InsertFolder(stored, endOfLevel)
+		layout, err = layout.InsertFolder(stored, endOfLevel)
 		require.NoError(t, err)
 	}
-	return store.NewAggregate(testSpace).WithTree(tree)
+	return store.NewAggregate(testSpace).WithTree(layout)
 }
 
 func withThreadIn(
@@ -81,21 +84,21 @@ func withThreadIn(
 	aggregate store.Aggregate,
 ) store.Aggregate {
 	t.Helper()
-	tree, err := aggregate.Tree()
+	layout, err := aggregate.Tree()
 	require.NoError(t, err)
-	tree, err = tree.InsertThread(domain.ThreadID("t1"), folder.Placement{Folder: worktreeID}, endOfLevel)
+	layout, err = layout.InsertThread(thread.ID("t1"), folder.Placement{Folder: worktreeID}, endOfLevel)
 	require.NoError(t, err)
-	return aggregate.WithTree(tree)
+	return aggregate.WithTree(layout)
 }
 
 func treeOf(
 	t *testing.T,
 	aggregate store.Aggregate,
-) folder.Tree {
+) tree.Tree {
 	t.Helper()
-	tree, err := aggregate.Tree()
+	layout, err := aggregate.Tree()
 	require.NoError(t, err)
-	return tree
+	return layout
 }
 
 func upsertOf(
@@ -112,7 +115,7 @@ func upsertOf(
 		ID:    worktreeID,
 		Spec: command.OwnerSpec{
 			Path:  "/src/crowbar",
-			Style: folder.Style{Label: "crowbar"},
+			Style: style.Style{Label: "crowbar"},
 			State: folder.Ready(),
 		},
 		Paths: allowedPaths{"/src/crowbar": true, "/src/other": true},
@@ -287,7 +290,7 @@ func TestOwnerUpsert_ForThreadIsKeptWhenALaterWriteOmitsIt(t *testing.T) {
 	got := settle(t, upsertOf(t, func(c *command.OwnerUpsert) { c.Spec.Style.Label = "renamed" }), &first)
 
 	stored, _ := treeOf(t, got).Folder(worktreeID)
-	assert.Equal(t, domain.ThreadID("t1"), stored.ForThread())
+	assert.Equal(t, thread.ID("t1"), stored.ForThread())
 }
 
 func TestOwnerUpsert_TheSameKeyUnderAnotherOwnerIsAnotherFolder(t *testing.T) {

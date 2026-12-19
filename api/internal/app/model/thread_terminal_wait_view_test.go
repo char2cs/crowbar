@@ -3,33 +3,34 @@ package model_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestThreadTerminalWaitViewOf(t *testing.T) {
 	tests := []struct {
 		name   string
-		source domain.AgentTerminalWait
+		source terminal.Wait
 		want   *model.ThreadTerminalWaitView
 	}{
-		{"not waiting", domain.AgentTerminalWait{Kind: "x"}, nil},
+		{"not waiting", terminal.Wait{Kind: "x"}, nil},
 		{
 			"waiting without answers",
-			domain.AgentTerminalWait{Waiting: true, Kind: domain.AgentTerminalWaitTrust},
-			&model.ThreadTerminalWaitView{Kind: domain.AgentTerminalWaitTrust},
+			terminal.Wait{Waiting: true, Kind: terminal.WaitTrust},
+			&model.ThreadTerminalWaitView{Kind: terminal.WaitTrust},
 		},
 		{
 			"waiting with answers",
-			domain.AgentTerminalWait{
+			terminal.Wait{
 				Waiting: true,
-				Kind:    domain.AgentTerminalWaitTrust,
-				Answers: []domain.AgentTerminalAnswer{{ID: "yes", Label: "Yes", Keys: "1"}},
+				Kind:    terminal.WaitTrust,
+				Answers: []terminal.Answer{{ID: "yes", Label: "Yes", Keys: "1"}},
 			},
 			&model.ThreadTerminalWaitView{
-				Kind:    domain.AgentTerminalWaitTrust,
+				Kind:    terminal.WaitTrust,
 				Answers: []model.ThreadTerminalAnswerView{{ID: "yes", Label: "Yes"}},
 			},
 		},

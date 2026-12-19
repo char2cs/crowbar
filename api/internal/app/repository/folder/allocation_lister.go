@@ -3,8 +3,9 @@ package folder
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type AllocationLister struct {
@@ -17,7 +18,7 @@ func (r *Repository) Allocations() *AllocationLister {
 
 func (l *AllocationLister) Allocated(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 	space string,
 ) (
 	paths []string,

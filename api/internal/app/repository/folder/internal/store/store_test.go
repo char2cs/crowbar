@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 const testSpace = "space-1"
@@ -99,7 +100,7 @@ func aggregateOf(
 	folders ...folder.Folder,
 ) store.Aggregate {
 	t.Helper()
-	tree := folder.Empty(testSpace)
+	tree := tree.Empty(testSpace)
 	for _, created := range folders {
 		var err error
 		tree, err = tree.InsertFolder(created, 0)

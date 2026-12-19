@@ -5,9 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -19,7 +22,7 @@ type tracePool struct{ trace *migrateTrace }
 
 func (p tracePool) Exclusive(
 	ctx context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	run func(ctx context.Context) error,
 ) error {
 	p.trace.steps = append(p.trace.steps, "exclusive")
@@ -32,7 +35,7 @@ type traceStorage struct{ trace *migrateTrace }
 
 func (s traceStorage) Transact(
 	ctx context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	run func(ctx context.Context) error,
 ) error {
 	s.trace.steps = append(s.trace.steps, "begin")
@@ -52,7 +55,7 @@ type traceSwap struct {
 
 func (s traceSwap) Restore(
 	context.Context,
-	domain.ExtensionID,
+	extension.ID,
 ) (
 	restored bool,
 	err error,
@@ -131,8 +134,8 @@ func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	require.Equal(t, "migrate", call.export)
 	require.Equal(t, []any{uint32(3)}, call.args)
 	require.True(t, call.wasBound)
-	require.Equal(t, mustOrigin(t, domain.OriginKindEvent, "migrate"), call.bound.Origin)
-	require.Equal(t, domain.IdempotencyKey("migrate/3"), call.bound.IdempotencyKey)
+	require.Equal(t, mustOrigin(t, origin.KindEvent, "migrate"), call.bound.Origin)
+	require.Equal(t, idempotency.Key("migrate/3"), call.bound.IdempotencyKey)
 	require.Empty(t, call.bound.SpaceID)
 	require.Empty(t, call.bound.SpaceRoot)
 	require.Empty(t, call.bound.FolderID)

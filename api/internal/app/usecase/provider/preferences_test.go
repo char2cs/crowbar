@@ -3,10 +3,11 @@ package provider_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -15,12 +16,12 @@ func TestReplaceChoicesRefusesBadPreferences(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		prefs []domain.AgentProviderPreference
+		prefs []agent.ProviderPreference
 	}{
-		{name: "empty id", prefs: []domain.AgentProviderPreference{{ProviderID: ""}}},
+		{name: "empty id", prefs: []agent.ProviderPreference{{ProviderID: ""}}},
 		{
 			name: "duplicate id",
-			prefs: []domain.AgentProviderPreference{
+			prefs: []agent.ProviderPreference{
 				{ProviderID: "claude"},
 				{ProviderID: "claude", Priority: 1},
 			},
@@ -44,8 +45,8 @@ func TestReplaceChoicesRefusesBadPreferences(t *testing.T) {
 func TestReplaceChoicesReturnsTheResolvedChoices(t *testing.T) {
 	t.Parallel()
 
-	prefs := []domain.AgentProviderPreference{{ProviderID: "claude", Disabled: true}}
-	engine := &fakeEngine{choices: []domain.AgentProvider{{ID: "claude"}}}
+	prefs := []agent.ProviderPreference{{ProviderID: "claude", Disabled: true}}
+	engine := &fakeEngine{choices: []agent.Provider{{ID: "claude"}}}
 	usecase := newUsecase(engine)
 
 	got, err := usecase.Selection.ReplaceChoices(t.Context(), prefs)

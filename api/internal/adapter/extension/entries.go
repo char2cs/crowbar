@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"unicode/utf8"
 
-	"gorm.io/gorm"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/storage"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"gorm.io/gorm"
 )
 
 type Entries struct {
@@ -29,23 +30,23 @@ func NewEntries(
 
 func (e *Entries) Get(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	key string,
 ) (
-	entry domain.StorageEntry,
+	entry storage.Entry,
 	found bool,
 	err error,
 ) {
 	row, found, err := current(e.db.WithContext(ctx), string(owner), key)
 	if err != nil {
-		return domain.StorageEntry{}, false, fmt.Errorf("extension entries: get %s: %w", key, err)
+		return storage.Entry{}, false, fmt.Errorf("extension entries: get %s: %w", key, err)
 	}
-	return domain.StorageEntry{Value: row.Value, Revision: row.Revision}, found, nil
+	return storage.Entry{Value: row.Value, Revision: row.Revision}, found, nil
 }
 
 func (e *Entries) List(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	prefix string,
 ) (
 	keys []string,
@@ -64,7 +65,7 @@ func (e *Entries) List(
 
 func (e *Entries) Set(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	key string,
 	value []byte,
 	ifRevision *uint64,
@@ -72,8 +73,8 @@ func (e *Entries) Set(
 	uint64,
 	error,
 ) {
-	op := domain.StorageOp{Kind: domain.StorageSet, Key: key, Value: value, IfRevision: ifRevision}
-	revision, err := e.apply(ctx, string(owner), []domain.StorageOp{op})
+	op := storage.Op{Kind: storage.Set, Key: key, Value: value, IfRevision: ifRevision}
+	revision, err := e.apply(ctx, string(owner), []storage.Op{op})
 	if err != nil {
 		return 0, fmt.Errorf("extension entries: set %s: %w", key, err)
 	}
@@ -82,12 +83,12 @@ func (e *Entries) Set(
 
 func (e *Entries) Delete(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	key string,
 	ifRevision *uint64,
 ) error {
-	op := domain.StorageOp{Kind: domain.StorageDelete, Key: key, IfRevision: ifRevision}
-	if _, err := e.apply(ctx, string(owner), []domain.StorageOp{op}); err != nil {
+	op := storage.Op{Kind: storage.Delete, Key: key, IfRevision: ifRevision}
+	if _, err := e.apply(ctx, string(owner), []storage.Op{op}); err != nil {
 		return fmt.Errorf("extension entries: delete %s: %w", key, err)
 	}
 	return nil
@@ -95,8 +96,8 @@ func (e *Entries) Delete(
 
 func (e *Entries) Batch(
 	ctx context.Context,
-	owner domain.ExtensionID,
-	ops []domain.StorageOp,
+	owner extension.ID,
+	ops []storage.Op,
 ) error {
 	if _, err := e.apply(ctx, string(owner), ops); err != nil {
 		return fmt.Errorf("extension entries: batch: %w", err)
@@ -106,7 +107,7 @@ func (e *Entries) Batch(
 
 func (e *Entries) Purge(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) error {
 	err := e.db.WithContext(ctx).Where("owner = ?", string(owner)).Delete(&extensionEntry{}).Error
 	if err != nil {
@@ -118,7 +119,7 @@ func (e *Entries) Purge(
 func (e *Entries) apply(
 	ctx context.Context,
 	owner string,
-	ops []domain.StorageOp,
+	ops []storage.Op,
 ) (
 	revision uint64,
 	err error,
@@ -133,7 +134,7 @@ func (e *Entries) apply(
 func applyAll(
 	tx *gorm.DB,
 	owner string,
-	ops []domain.StorageOp,
+	ops []storage.Op,
 ) (
 	revision uint64,
 	err error,
@@ -150,7 +151,7 @@ func applyAll(
 func applyOp(
 	tx *gorm.DB,
 	owner string,
-	op domain.StorageOp,
+	op storage.Op,
 ) (
 	revision uint64,
 	err error,
@@ -160,9 +161,9 @@ func applyOp(
 		return 0, err
 	}
 	if conflicts(op.IfRevision, row) {
-		return 0, domain.StorageConflict{Revision: row.Revision}
+		return 0, storage.Conflict{Revision: row.Revision}
 	}
-	if op.Kind == domain.StorageDelete && !found {
+	if op.Kind == storage.Delete && !found {
 		return 0, nil
 	}
 	row = extensionEntry{
@@ -170,7 +171,7 @@ func applyOp(
 		Name:     op.Key,
 		Value:    op.Value,
 		Revision: row.Revision + 1,
-		Deleted:  op.Kind == domain.StorageDelete,
+		Deleted:  op.Kind == storage.Delete,
 	}
 	if row.Deleted {
 		return 0, tx.Save(&row).Error

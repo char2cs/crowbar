@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type retryService struct {
@@ -18,7 +18,7 @@ func (s *retryService) Retry(
 	if err := requireThread(id); err != nil {
 		return fmt.Errorf("thread: retry: %w", err)
 	}
-	if err := s.retrier.Retry(ctx, domain.ThreadID(id)); err != nil {
+	if err := s.retrier.Retry(ctx, thread.ID(id)); err != nil {
 		return fmt.Errorf("thread: retry %s: %w", id, err)
 	}
 	return nil

@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -44,7 +44,7 @@ func (t *Table) settleLocked(
 }
 
 func (t *Table) owned(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	id string,
 ) (
 	*wait,
@@ -59,7 +59,7 @@ func (t *Table) owned(
 }
 
 func (w *wait) openOn(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	topic string,
 	now time.Time,
 ) bool {

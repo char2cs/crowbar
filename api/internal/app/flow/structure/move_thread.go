@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -19,7 +21,7 @@ func (m *Mover) MoveThread(
 	if err != nil {
 		return fmt.Errorf("structure: move thread %s: tree: %w", req.ID, err)
 	}
-	thread := domain.ThreadID(req.ID)
+	thread := thread.ID(req.ID)
 	if _, placed := held.Tree.Placement(thread); !placed {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, problem.ErrNotFound)
 	}
@@ -39,20 +41,20 @@ func (m *Mover) MoveThread(
 }
 
 func destinationOf(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	parent string,
 	index int,
 ) domainfolder.Placement {
-	above, underThread := tree.Placement(domain.ThreadID(parent))
+	above, underThread := tree.Placement(thread.ID(parent))
 	if underThread {
-		return domainfolder.Placement{Folder: above.Folder, ParentThread: domain.ThreadID(parent), Order: index}
+		return domainfolder.Placement{Folder: above.Folder, ParentThread: thread.ID(parent), Order: index}
 	}
 	return domainfolder.Placement{Folder: parent, Order: index}
 }
 
 func (m *Mover) keepsCwd(
 	ctx context.Context,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	record agent.Thread,
 	at domainfolder.Placement,
 ) (
@@ -68,7 +70,7 @@ func (m *Mover) keepsCwd(
 
 func (m *Mover) destinationCwd(
 	ctx context.Context,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	spaceID string,
 	at domainfolder.Placement,
 ) (
@@ -88,11 +90,11 @@ func (m *Mover) destinationCwd(
 
 func (m *Mover) placeInPlace(
 	ctx context.Context,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	req MoveThreadRequest,
 	at domainfolder.Placement,
 ) error {
-	thread := domain.ThreadID(req.ID)
+	thread := thread.ID(req.ID)
 	if _, err := tree.MoveThread(thread, at, at.Order, m.working); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
@@ -107,7 +109,7 @@ func (m *Mover) placeInPlace(
 
 func (m *Mover) requestMove(
 	ctx context.Context,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	req MoveThreadRequest,
 	at domainfolder.Placement,
 ) error {
@@ -120,7 +122,7 @@ func (m *Mover) requestMove(
 		To:        at.Folder,
 		ParentID:  at.ParentThread.String(),
 		Order:     &order,
-		By:        domain.OriginKindUser,
+		By:        origin.KindUser,
 	})
 	if err != nil {
 		return fmt.Errorf("structure: request move of thread %s: %w", req.ID, err)
@@ -135,11 +137,11 @@ func (m *Mover) requestMove(
 }
 
 func (m *Mover) checkRequested(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	req MoveThreadRequest,
 	at domainfolder.Placement,
 ) error {
-	thread := domain.ThreadID(req.ID)
+	thread := thread.ID(req.ID)
 	if _, err := tree.MoveThread(thread, at, at.Order, ruleQuiet(never)); err != nil {
 		return err
 	}

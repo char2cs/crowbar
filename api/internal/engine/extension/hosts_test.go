@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
@@ -91,7 +92,7 @@ func TestHosts_Take(t *testing.T) {
 
 func TestHosts_TakeAll(t *testing.T) {
 	held := newHosts()
-	for _, id := range []domain.ExtensionID{"one", "two"} {
+	for _, id := range []extension.ID{"one", "two"} {
 		_, err := held.ensure(id, func() (
 			*host,
 			error,

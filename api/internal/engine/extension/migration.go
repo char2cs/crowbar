@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
@@ -15,7 +15,7 @@ const migrateFailure = "extension: migrate %s: %w"
 
 func (e *Extension) migrate(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	from int,
 ) (
 	err error,

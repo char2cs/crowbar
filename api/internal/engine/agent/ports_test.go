@@ -9,9 +9,12 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -133,14 +136,14 @@ func (b *fakeBlobs) Get(
 
 type fakePreferences struct {
 	mu   sync.Mutex
-	rows map[string]domain.AgentProviderPreference
+	rows map[string]agent.ProviderPreference
 }
 
 func (p *fakePreferences) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*domain.AgentProviderPreference,
+	*agent.ProviderPreference,
 	error,
 ) {
 	p.mu.Lock()
@@ -154,12 +157,12 @@ func (p *fakePreferences) FindByKey(
 
 func (p *fakePreferences) Save(
 	_ context.Context,
-	item domain.AgentProviderPreference,
+	item agent.ProviderPreference,
 ) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.rows == nil {
-		p.rows = map[string]domain.AgentProviderPreference{}
+		p.rows = map[string]agent.ProviderPreference{}
 	}
 	p.rows[item.ProviderID] = item
 	return nil
@@ -178,7 +181,7 @@ func (p *fakePreferences) Delete(
 func (p *fakePreferences) FindAll(
 	context.Context,
 ) (
-	rows []domain.AgentProviderPreference,
+	rows []agent.ProviderPreference,
 	err error,
 ) {
 	p.mu.Lock()
@@ -191,14 +194,14 @@ func (p *fakePreferences) FindAll(
 
 type memoryManifest struct {
 	mu  sync.Mutex
-	row *domain.AgentModelManifestFetch
+	row *agent.ModelManifestFetch
 }
 
 func (m *memoryManifest) FindByKey(
 	context.Context,
 	string,
 ) (
-	*domain.AgentModelManifestFetch,
+	*agent.ModelManifestFetch,
 	error,
 ) {
 	m.mu.Lock()
@@ -208,7 +211,7 @@ func (m *memoryManifest) FindByKey(
 
 func (m *memoryManifest) Save(
 	_ context.Context,
-	item domain.AgentModelManifestFetch,
+	item agent.ModelManifestFetch,
 ) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -457,14 +460,14 @@ func (fakeTexts) Lineage() string {
 
 type memoryTelemetry struct {
 	mu   sync.Mutex
-	rows map[string]domain.AgentChatTelemetry
+	rows map[string]agent.ChatTelemetry
 }
 
 func (m *memoryTelemetry) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*domain.AgentChatTelemetry,
+	*agent.ChatTelemetry,
 	error,
 ) {
 	m.mu.Lock()
@@ -478,12 +481,12 @@ func (m *memoryTelemetry) FindByKey(
 
 func (m *memoryTelemetry) Save(
 	_ context.Context,
-	item domain.AgentChatTelemetry,
+	item agent.ChatTelemetry,
 ) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.rows == nil {
-		m.rows = map[string]domain.AgentChatTelemetry{}
+		m.rows = map[string]agent.ChatTelemetry{}
 	}
 	m.rows[item.ChatID] = item
 	return nil
@@ -502,7 +505,7 @@ func (m *memoryTelemetry) Delete(
 func (m *memoryTelemetry) FindAll(
 	context.Context,
 ) (
-	rows []domain.AgentChatTelemetry,
+	rows []agent.ChatTelemetry,
 	err error,
 ) {
 	m.mu.Lock()
@@ -514,13 +517,13 @@ func (m *memoryTelemetry) FindAll(
 }
 
 type fakeThreadFolders struct {
-	at map[domain.ThreadID]string
-	in map[folder.Key][]domain.ThreadID
+	at map[thread.ID]string
+	in map[folder.Key][]thread.ID
 }
 
 func (f *fakeThreadFolders) FolderOf(
 	_ context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) (
 	string,
 	error,
@@ -530,11 +533,11 @@ func (f *fakeThreadFolders) FolderOf(
 
 func (f *fakeThreadFolders) ThreadsIn(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 	key folder.Key,
 ) (
-	[]domain.ThreadID,
+	[]thread.ID,
 	error,
 ) {
 	return f.in[key], nil
@@ -547,7 +550,7 @@ type fakeOwnedFolders struct {
 
 func (f *fakeOwnedFolders) FolderID(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 	key folder.Key,
 ) (
@@ -563,7 +566,7 @@ func (f *fakeOwnedFolders) FolderID(
 
 func (f *fakeOwnedFolders) TargetID(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	key folder.Key,
 ) (
@@ -573,7 +576,7 @@ func (f *fakeOwnedFolders) TargetID(
 	if id, err := f.FolderID(ctx, owner, space, key); err == nil {
 		return id, nil
 	}
-	return folder.ReservedID(folder.ExtensionOwner(owner), space, key), nil
+	return owned.ReservedID(folder.ExtensionOwner(owner), space, key), nil
 }
 
 func (f *fakeOwnedFolders) KeyOf(

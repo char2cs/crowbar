@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 )
 
@@ -13,7 +13,7 @@ const drainFailure = "extension: drain %s: %w"
 
 func (e *Extension) Drain(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	running, found := e.hosts.take(id)
 	e.broker.Drain(ctx, broker.StopScope{Owner: id})

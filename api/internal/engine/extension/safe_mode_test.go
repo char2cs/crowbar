@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -22,7 +23,7 @@ func TestSafeMode(t *testing.T) {
 	}{
 		{"inactive before boot", "", skipBoot, extension.SafeMode{}},
 		{"inactive after a clean boot", "", bootOnce, extension.SafeMode{}},
-		{"active after a blamed boot", blamedExits, bootOnce, extension.SafeMode{Active: true, Blamed: []domain.ExtensionID{demoID}}},
+		{"active after a blamed boot", blamedExits, bootOnce, extension.SafeMode{Active: true, Blamed: []domainextension.ID{demoID}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -37,7 +38,7 @@ func TestStatus(t *testing.T) {
 func TestStatus_LatencyIsReportedAfterCalls(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	_, err := r.ext.Action(context.Background(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 	require.NoError(t, err)
 
 	status, err := r.ext.Status(demoID)

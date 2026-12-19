@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -18,7 +18,7 @@ const (
 )
 
 type Events struct {
-	owner   domain.ExtensionID
+	owner   extension.ID
 	schemas EventsSchemas
 	emitter port.Emitter
 	atomic  EmitAtomic
@@ -27,7 +27,7 @@ type Events struct {
 }
 
 func NewEvents(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	schemas EventsSchemas,
 	emitter port.Emitter,
 	atomic EmitAtomic,

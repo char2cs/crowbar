@@ -6,13 +6,16 @@ import (
 	"fmt"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	repofolder "github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -113,7 +116,7 @@ func (f *fakeCore) Call(
 }
 
 type toolCall struct {
-	id       domain.ExtensionID
+	id       domainextension.ID
 	name     string
 	args     string
 	provider string
@@ -128,7 +131,7 @@ type fakeExtensions struct {
 
 func (f *fakeExtensions) Tool(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	name string,
 	args string,
 	provider string,
@@ -184,7 +187,7 @@ func newRigPlaced(
 ) {
 	owned := folder.Restore(folder.Folder{ID: "wt", Space: spaceID, Parent: "root", OwnerKey: "wt-key", Path: "/spaces/one/wt"}, folder.ExtensionOwner("git"), "")
 	root := folder.Restore(folder.Folder{ID: "root", Space: spaceID, OwnerKey: "root-key", Path: "/spaces/one"}, folder.UserOwner(), "")
-	tree := folder.Load(spaceID, []folder.Folder{root, owned}, map[domain.ThreadID]folder.Placement{threadID: placement})
+	tree := tree.Load(spaceID, []folder.Folder{root, owned}, map[thread.ID]folder.Placement{threadID: placement})
 	r = &rig{
 		runners:    &fakeRunners{caller: mcp.DispatchVerified{ThreadID: threadID, SpaceID: spaceID, ProviderID: "claude"}},
 		core:       &fakeCore{},
@@ -202,7 +205,7 @@ type standingRef struct{ held *mcp.ExtcallStanding }
 
 func (s standingRef) Standing(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 ) (
 	mcp.ExtcallStanding,
 	error,

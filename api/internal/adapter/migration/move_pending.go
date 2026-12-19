@@ -1,8 +1,10 @@
 package migration
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
 type movePending struct {
-	thread domain.ThreadID
+	thread thread.ID
 	move   moveLegacy
 }

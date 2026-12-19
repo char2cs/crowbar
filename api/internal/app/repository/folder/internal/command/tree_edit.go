@@ -8,20 +8,20 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 const eventPrefix = "folder."
 
-var ErrUnchanged = errors.New("folder: edit leaves the tree unchanged")
+var ErrUnchanged = errors.New("folder: edit leaves the layout unchanged")
 
 type treeEdit struct {
 	space string
 	name  string
 	apply func(
-		tree folder.Tree,
+		layout tree.Tree,
 	) (
-		folder.Tree,
+		tree.Tree,
 		error,
 	)
 }
@@ -74,15 +74,15 @@ func (e treeEdit) edited(
 	store.Aggregate,
 	error,
 ) {
-	tree, err := aggregate.Tree()
+	layout, err := aggregate.Tree()
 	if err != nil {
 		return store.Aggregate{}, fmt.Errorf("folder: %s: %w", e.name, err)
 	}
-	next, err := e.apply(tree)
+	next, err := e.apply(layout)
 	if err != nil {
 		return store.Aggregate{}, err
 	}
-	if reflect.DeepEqual(tree, next) {
+	if reflect.DeepEqual(layout, next) {
 		return aggregate, ErrUnchanged
 	}
 	return aggregate.WithTree(next), nil

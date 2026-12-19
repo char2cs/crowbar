@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -29,21 +29,21 @@ func (r *Reconcile) settleDeletedThread(
 func (r *Reconcile) liftPlacement(
 	ctx context.Context,
 	space string,
-	thread string,
+	member string,
 ) error {
-	if err := r.placement.Drop(ctx, space, domain.ThreadID(thread), r.working); err != nil {
-		return fmt.Errorf("reconcile: thread %s: lift placement row: %w", thread, err)
+	if err := r.placement.Drop(ctx, space, thread.ID(member), r.working); err != nil {
+		return fmt.Errorf("reconcile: member %s: lift placement row: %w", member, err)
 	}
 	return nil
 }
 
 func (r *Reconcile) cancelOperationsOf(
 	ctx context.Context,
-	thread string,
+	member string,
 ) error {
-	operations, err := r.threadOperations.OpenOfThread(ctx, thread)
+	operations, err := r.threadOperations.OpenOfThread(ctx, member)
 	if err != nil {
-		return fmt.Errorf("reconcile: thread %s: list operations: %w", thread, err)
+		return fmt.Errorf("reconcile: member %s: list operations: %w", member, err)
 	}
 	var failures []error
 	for _, op := range operations {

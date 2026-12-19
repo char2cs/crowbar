@@ -3,9 +3,10 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -25,7 +26,7 @@ func allocateEach(
 	results []runtime.Result[string, runtime.Error],
 ) {
 	t.Helper()
-	ctx := w.ctx(t, domain.UserOrigin(), edit)
+	ctx := w.ctx(t, origin.User(), edit)
 	for _, hint := range hints {
 		result, err := w.api().AllocatePath(ctx, spaceID, hint)
 		require.NoError(t, err)

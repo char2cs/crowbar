@@ -6,11 +6,14 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -21,7 +24,7 @@ func twoOwnerWorld() *spaceWorld {
 		spaceOwned(gitOwner, "repo", ""),
 		spaceOwned(otherOwner, "board", "home"),
 	)
-	w.records = []agent.Thread{thread("a", "ready")}
+	w.records = []agent.Thread{threadFixture("a", "ready")}
 	return w
 }
 
@@ -158,14 +161,14 @@ func TestSpaceRun_DeletesRemainingFoldersWithTheSpace(t *testing.T) {
 func heldTask(
 	w *spaceWorld,
 	folderID string,
-) domainfolder.Task {
+) owned.Task {
 	task := w.task()
 	task.Operation.Kind = "git.discard"
 	task.Operation.Folder = folderID
 	task.Operation.Action = &domainoperation.Action{ID: "git.discard", Target: folderID, Values: []byte(`{"a":1}`)}
 	task.Operation.RetryState = nil
 	task.State = []byte(`{"checked":true}`)
-	task.Consent = domainoperation.DiscardWorkAtRisk
+	task.Consent = consent.DiscardWorkAtRisk
 	return task
 }
 
@@ -183,9 +186,9 @@ func TestSpaceRun_OtherKindsRunTheOwnerActionOnTheFolder(t *testing.T) {
 		Folder:    w.folders[2],
 		Action:    "git.discard",
 		Values:    `{"a":1}`,
-		Origin:    domain.UserOrigin(),
+		Origin:    origin.User(),
 		Key:       "op-1/attempt-1",
-		Consent:   domainoperation.DiscardWorkAtRisk,
+		Consent:   consent.DiscardWorkAtRisk,
 		Operation: opID,
 		State:     []byte(`{"checked":true}`),
 	}
@@ -258,10 +261,10 @@ func (r resumeWorld) BeginAttempt(
 	_ context.Context,
 	id string,
 ) (
-	domain.IdempotencyKey,
+	idempotency.Key,
 	error,
 ) {
-	return domain.AttemptKey(id, 2), nil
+	return idempotency.AttemptKey(id, 2), nil
 }
 
 func (r resumeWorld) Get(
@@ -278,7 +281,7 @@ func TestSpaceRun_AHeldDiscardResumesAtBootAsTheOwnerActionNeverASpaceDelete(t *
 	w := twoOwnerWorld()
 	held := heldTask(w, "board").Operation
 	held.State = domainoperation.Lapsed
-	held.ResumeConsent = domainoperation.KeepWorkAtRisk
+	held.ResumeConsent = consent.KeepWorkAtRisk
 	boot := resumeWorld{spaceWorld: w, unfinished: []domainoperation.Operation{held}}
 	removals := reconcile.NewStoredRemovals(boot, boot, spaceOperations{world: w}, boot, boot, w.space(), spaceOperations{world: w}, boot)
 
@@ -287,7 +290,7 @@ func TestSpaceRun_AHeldDiscardResumesAtBootAsTheOwnerActionNeverASpaceDelete(t *
 		t.Fatalf("err = %v", err)
 	}
 	assertLog(t, w.log, []string{"act:git.discard:board", "finish"})
-	if got := w.actions[0]; got.Key != domain.AttemptKey(opID, 2) || got.Consent != domainoperation.KeepWorkAtRisk {
+	if got := w.actions[0]; got.Key != idempotency.AttemptKey(opID, 2) || got.Consent != consent.KeepWorkAtRisk {
 		t.Fatalf("action = %+v", got)
 	}
 }

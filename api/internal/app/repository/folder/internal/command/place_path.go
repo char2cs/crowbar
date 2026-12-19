@@ -1,9 +1,13 @@
 package command
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+)
 
 func FolderByPath(
-	tree folder.Tree,
+	layout tree.Tree,
 	path string,
 ) (
 	found folder.Folder,
@@ -12,7 +16,7 @@ func FolderByPath(
 	if path == "" {
 		return folder.Folder{}, false
 	}
-	for _, candidate := range tree.Folders() {
+	for _, candidate := range layout.Folders() {
 		if candidate.Path == path {
 			return candidate, true
 		}

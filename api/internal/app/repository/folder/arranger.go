@@ -3,7 +3,8 @@ package folder
 import (
 	"context"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Arranger interface {
@@ -13,9 +14,9 @@ type Arranger interface {
 		id string,
 		parent string,
 		index int,
-		working domainfolder.Working,
+		working threadview.Working,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 	Reorder(
@@ -23,9 +24,9 @@ type Arranger interface {
 		space string,
 		id string,
 		index int,
-		working domainfolder.Working,
+		working threadview.Working,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

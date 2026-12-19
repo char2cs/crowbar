@@ -3,20 +3,23 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func TestServeContext(t *testing.T) {
-	root := mustOrigin(t, domain.OriginKindAgent, "claude")
+	root := mustOrigin(t, origin.KindAgent, "claude")
 	tests := []struct {
 		name     string
-		consumer domain.ExtensionID
+		consumer extension.ID
 		ordinal  int
-		key      domain.IdempotencyKey
+		key      idempotency.Key
 	}{
 		{name: "callee inherits the callers scope", consumer: "deploy", ordinal: 2, key: "key-1/interop-2"},
 		{name: "first interop call", consumer: "deploy", key: "key-1/interop-0"},
@@ -50,16 +53,16 @@ func TestServeContext(t *testing.T) {
 func TestServeContextRefusesLoops(t *testing.T) {
 	tests := []struct {
 		name     string
-		path     []domain.ExtensionID
-		consumer domain.ExtensionID
+		path     []extension.ID
+		consumer extension.ID
 	}{
-		{name: "consumer already in the chain", path: []domain.ExtensionID{"deploy"}, consumer: "deploy"},
-		{name: "chain at the depth cap", path: []domain.ExtensionID{"a", "b", "c", "d"}, consumer: "e"},
+		{name: "consumer already in the chain", path: []extension.ID{"deploy"}, consumer: "deploy"},
+		{name: "chain at the depth cap", path: []extension.ID{"a", "b", "c", "d"}, consumer: "e"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newContract()
-			caller := c.Action(sampleCall(), domain.UserOrigin())
+			caller := c.Action(sampleCall(), origin.User())
 			chain, err := descend(tt.path)
 			require.NoError(t, err)
 

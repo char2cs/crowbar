@@ -4,12 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -37,7 +39,7 @@ func (c handOverCase) run(
 	assert.Equal(t, gitOwner, got.owner)
 	assert.Equal(t, declaredIcon, got.action)
 	assert.Equal(t, c.values, got.values)
-	assert.Equal(t, domain.UserOrigin(), got.origin)
+	assert.Equal(t, origin.User(), got.origin)
 	assert.Equal(t, spaceID, got.call.SpaceID)
 	assert.Equal(t, "repo", got.call.FolderID)
 	assert.Equal(t, repoKey, string(got.call.FolderKey))
@@ -81,12 +83,12 @@ func (c refusalCase) run(
 func TestChangeIcon_CarriesTheRequestTrace(t *testing.T) {
 	w := newWorld([]domainfolder.Folder{ownedFolder()}, nil)
 	w.extensions.iconAction = declaredIcon
-	ctx := domain.WithTraceID(context.Background(), "trace-9")
+	ctx := trace.WithID(context.Background(), "trace-9")
 
 	err := w.usecase().Writer.ChangeIcon(ctx, spaceID, "repo", usecase.IconChoice{Icon: "github"})
 
 	require.NoError(t, err)
-	assert.Equal(t, domain.TraceID("trace-9"), w.extensions.calls[0].call.TraceID)
+	assert.Equal(t, trace.ID("trace-9"), w.extensions.calls[0].call.TraceID)
 }
 
 func TestChangeIcon_Refusals(t *testing.T) {

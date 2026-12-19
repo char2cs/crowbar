@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -18,7 +19,7 @@ var _ delivery.DeliverRoster = (*registry.Registry)(nil)
 type subscribesCase struct {
 	name     string
 	disabled bool
-	id       domain.ExtensionID
+	id       extension.ID
 	event    event.Name
 	want     bool
 }
@@ -55,7 +56,7 @@ func TestSubscribingIsTheEnabledExtensions(t *testing.T) {
 	ctx := context.Background()
 	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.0.0"))
-	assert.Equal(t, []domain.ExtensionID{gitID}, e.registry.Subscribing())
+	assert.Equal(t, []extension.ID{gitID}, e.registry.Subscribing())
 
 	require.NoError(t, e.registry.Disable(ctx, gitID))
 

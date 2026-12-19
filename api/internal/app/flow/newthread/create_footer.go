@@ -3,11 +3,11 @@ package newthread
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type CreateFooter struct {
-	Ext    domain.ExtensionID `json:"ext"`
-	Submit string             `json:"submit"`
-	Values json.RawMessage    `json:"values,omitempty"`
+	Ext    extension.ID    `json:"ext"`
+	Submit string          `json:"submit"`
+	Values json.RawMessage `json:"values,omitempty"`
 }

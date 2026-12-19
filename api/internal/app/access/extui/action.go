@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -30,7 +33,7 @@ func (a *Access) Action(
 	result ActionResult,
 	err error,
 ) {
-	origin, err := originOf(req)
+	source, err := originOf(req)
 	if err != nil {
 		return result, err
 	}
@@ -44,7 +47,7 @@ func (a *Access) Action(
 	if err != nil {
 		return result, err
 	}
-	ran, err := a.actions.Action(ctx, req.Extension, req.Action, origin, call, req.Values)
+	ran, err := a.actions.Action(ctx, req.Extension, req.Action, source, call, req.Values)
 	if err != nil {
 		return result, a.failure(req, err)
 	}
@@ -54,28 +57,28 @@ func (a *Access) Action(
 func originOf(
 	req ActionRequest,
 ) (
-	origin domain.Origin,
+	source origin.Origin,
 	err error,
 ) {
 	switch req.Caller.Kind {
 	case CallerDirect:
-		return domain.UserOrigin(), nil
+		return origin.User(), nil
 	case CallerPage:
 		return pageOrigin(req)
 	}
-	return origin, problem.New(problem.InvalidArgument, fmt.Sprintf(unknownCaller, req.Caller.Kind))
+	return source, problem.New(problem.InvalidArgument, fmt.Sprintf(unknownCaller, req.Caller.Kind))
 }
 
 func pageOrigin(
 	req ActionRequest,
 ) (
-	origin domain.Origin,
+	source origin.Origin,
 	err error,
 ) {
 	if req.Caller.Page != req.Extension {
-		return origin, problem.New(problem.Forbidden, fmt.Sprintf(foreignPage, req.Caller.Page, req.Extension))
+		return source, problem.New(problem.Forbidden, fmt.Sprintf(foreignPage, req.Caller.Page, req.Extension))
 	}
-	return domain.NewOrigin(domain.OriginKindPage, req.Caller.Page.String())
+	return origin.New(origin.KindPage, req.Caller.Page.String())
 }
 
 func (a *Access) callOf(
@@ -86,9 +89,9 @@ func (a *Access) callOf(
 	err error,
 ) {
 	call.FolderID = req.FolderID
-	call.ThreadID = domain.ThreadID(req.ThreadID)
+	call.ThreadID = thread.ID(req.ThreadID)
 	call.Consent = req.Consent
-	call.TraceID, _ = domain.TraceIDFrom(ctx)
+	call.TraceID, _ = trace.IDFrom(ctx)
 	if req.SpaceID == "" {
 		return call, nil
 	}
@@ -167,7 +170,7 @@ func (a *Access) store(
 	if req.FolderID == "" || req.SpaceID == "" {
 		return problem.New(problem.InvalidArgument, fmt.Sprintf(heldNeedsFolder, req.Action))
 	}
-	consent := operation.KeepWorkAtRisk
+	consent := consent.KeepWorkAtRisk
 	if req.Consent != nil {
 		consent = *req.Consent
 	}
@@ -175,7 +178,7 @@ func (a *Access) store(
 	if req.ResumeConsent != nil {
 		resume = *req.ResumeConsent
 	}
-	return a.holds.Hold(ctx, operation.HoldRequest{
+	return a.holds.Hold(ctx, call.HoldRequest{
 		ID:            req.OperationID,
 		Action:        req.Action,
 		Space:         req.SpaceID,
