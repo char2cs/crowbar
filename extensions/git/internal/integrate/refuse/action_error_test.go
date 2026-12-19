@@ -1,13 +1,13 @@
 package refuse_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type actionErrorCase struct {
@@ -41,7 +41,7 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 			name:  "an unknown strategy",
 			id:    "git.set-merge-strategy",
 			key:   rootfix.CKey,
-			setup: func(w *rootfix.World) { w.Faults["set-strategy"] = veto.InvalidStrategyError{Value: "x"} },
+			setup: func(w *rootfix.World) { w.Faults["set-strategy"] = lock.InvalidStrategyError{Value: "x"} },
 			Kind:  problem.KindInvalid,
 		},
 		{name: "any other failure", id: "git.merge", key: rootfix.CKey, setup: rootfix.Fault("merge"), Kind: problem.KindFailed},

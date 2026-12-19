@@ -2,6 +2,8 @@ package combine_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"reflect"
 	"slices"
 	"testing"
@@ -10,14 +12,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fixture/combinefix"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type mergeRefusal struct {
 	name    string
 	key     string
-	Chosen  scope.Strategy
+	Chosen  lock.Strategy
 	setup   func(*rootfix.World)
 	refusal string
 	Busy    bool
@@ -58,7 +58,7 @@ func TestMergeRefuses(t *testing.T) {
 		{
 			name:    "a rebase of a branch that has children",
 			key:     rootfix.AKey,
-			Chosen:  scope.StrategyRebase,
+			Chosen:  lock.StrategyRebase,
 			refusal: "rebase forbidden for non-leaf child",
 		},
 		{
@@ -89,10 +89,10 @@ type mergeCase struct {
 	name    string
 	key     string
 	parent  string
-	Chosen  scope.Strategy
-	Stored  scope.Strategy
-	Outcome plan.Outcome
-	want    plan.Strategy
+	Chosen  lock.Strategy
+	Stored  lock.Strategy
+	Outcome merge.Outcome
+	want    merge.Strategy
 	Note    string
 }
 
@@ -132,31 +132,31 @@ func TestMerge(t *testing.T) {
 			name:    "uses the stored strategy",
 			key:     rootfix.AKey,
 			parent:  rootfix.RepoKey,
-			Stored:  scope.StrategyMerge,
-			Outcome: plan.Outcome{ParentTip: "tip"},
-			want:    plan.StrategyMerge,
+			Stored:  lock.StrategyMerge,
+			Outcome: merge.Outcome{ParentTip: "tip"},
+			want:    merge.StrategyMerge,
 		},
 		{
 			name:    "an explicit strategy wins",
 			key:     rootfix.CKey,
 			parent:  rootfix.RepoKey,
-			Chosen:  scope.StrategyRebase,
-			Outcome: plan.Outcome{ParentTip: "tip"},
-			want:    plan.StrategyRebase,
+			Chosen:  lock.StrategyRebase,
+			Outcome: merge.Outcome{ParentTip: "tip"},
+			want:    merge.StrategyRebase,
 		},
 		{
 			name:    "resolves the parent through a user folder",
 			key:     rootfix.UnderUser,
 			parent:  rootfix.AKey,
-			Outcome: plan.Outcome{ParentTip: "tip"},
-			want:    plan.StrategySquash,
+			Outcome: merge.Outcome{ParentTip: "tip"},
+			want:    merge.StrategySquash,
 		},
 		{
 			name:    "a conflict finishes as conflicts pending",
 			key:     rootfix.AKey,
 			parent:  rootfix.RepoKey,
-			Outcome: plan.Outcome{ConflictsPending: true},
-			want:    plan.StrategySquash,
+			Outcome: merge.Outcome{ConflictsPending: true},
+			want:    merge.StrategySquash,
 			Note:    "conflicts pending",
 		},
 	}
@@ -170,8 +170,8 @@ func TestMergeRequestsTheChildAndParentPaths(t *testing.T) {
 	if _, err := w.Service().Merge(combine.MergeRequest{Space: rootfix.Space, Key: rootfix.AKey}); err != nil {
 		t.Fatalf("merge: %v", err)
 	}
-	want := []plan.Request{{
-		Strategy:     plan.StrategySquash,
+	want := []merge.Request{{
+		Strategy:     merge.StrategySquash,
 		ParentPath:   "/r",
 		ParentBranch: "main",
 		ChildPath:    "/w/a",

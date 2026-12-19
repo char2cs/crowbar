@@ -1,12 +1,12 @@
 package combine_test
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fixture/rootfix"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type mergeActionCase struct {
@@ -16,7 +16,7 @@ type mergeActionCase struct {
 	conflict bool
 	reply    string
 	Kind     problem.ErrorKind
-	Chosen   plan.Strategy
+	Chosen   merge.Strategy
 }
 
 func (tc mergeActionCase) run(t *testing.T) {
@@ -45,7 +45,7 @@ func TestMergeAction(t *testing.T) {
 			call:   invocation.Call{FolderKey: rootfix.CKey},
 			values: `{"workspace":"f1"}`,
 			reply:  `{"conflictsPending":false}`,
-			Chosen: plan.StrategySquash,
+			Chosen: merge.StrategySquash,
 		},
 		{
 			name:     "a chosen strategy and its conflicts",
@@ -53,7 +53,7 @@ func TestMergeAction(t *testing.T) {
 			values:   `{"workspace":"f1","strategy":"rebase"}`,
 			conflict: true,
 			reply:    `{"conflictsPending":true}`,
-			Chosen:   plan.StrategyRebase,
+			Chosen:   merge.StrategyRebase,
 		},
 		{name: "a row with no parent", call: invocation.Call{FolderKey: rootfix.RepoKey}, values: `{"workspace":"f1"}`, Kind: problem.KindRefused},
 		{name: "malformed values", call: invocation.Call{FolderKey: rootfix.CKey}, values: `{`, Kind: problem.KindInvalid},

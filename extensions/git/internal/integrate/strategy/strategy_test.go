@@ -2,11 +2,11 @@ package strategy_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fixture/rootfix"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 )
 
 type strategyCase struct {
@@ -28,7 +28,7 @@ func TestSetMergeStrategy(t *testing.T) {
 func (tc strategyCase) run(t *testing.T) {
 	w := rootfix.NewWorld()
 	w.Faults["set-strategy"] = tc.fault
-	err := w.Service().SetMergeStrategy(rootfix.AKey, scope.StrategyRebase)
+	err := w.Service().SetMergeStrategy(rootfix.AKey, lock.StrategyRebase)
 	if !errors.Is(err, tc.fault) {
 		t.Fatalf("err = %v, want %v", err, tc.fault)
 	}

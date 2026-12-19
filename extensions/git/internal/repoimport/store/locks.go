@@ -1,9 +1,9 @@
 package store
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type Locks interface {
-	SyncProtected(folder site.Folder) error
+	SyncProtected(folder lock.Folder) error
 }

@@ -2,9 +2,9 @@ package refuse
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 func ActionError(err error) error {
@@ -20,7 +20,7 @@ func ActionError(err error) error {
 	if errors.As(err, &busy) {
 		return problem.Refused(busy.Error())
 	}
-	var invalid veto.InvalidStrategyError
+	var invalid lock.InvalidStrategyError
 	if errors.As(err, &invalid) {
 		return problem.Invalid(invalid.Error())
 	}

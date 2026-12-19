@@ -2,6 +2,7 @@ package reparent_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"reflect"
 	"slices"
 	"testing"
@@ -10,8 +11,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type reparentRefusal struct {
@@ -113,7 +112,7 @@ type reparentCase struct {
 	key     string
 	to      string
 	setup   func(*rootfix.World)
-	Outcome plan.Outcome
+	Outcome merge.Outcome
 	moved   bool
 	base    string
 	Note    string
@@ -171,7 +170,7 @@ func requireReplayed(
 	if !slices.Equal(w.States, wantStates) {
 		t.Fatalf("states = %v, want %v", w.States, wantStates)
 	}
-	want := []move.ReparentRequest{{Dir: "/w/c", NewTip: "tip-a", Base: tc.base, Branch: "feat/c"}}
+	want := []merge.ReparentRequest{{Dir: "/w/c", NewTip: "tip-a", Base: tc.base, Branch: "feat/c"}}
 	if !reflect.DeepEqual(w.Reparents, want) {
 		t.Fatalf("reparents = %+v, want %+v", w.Reparents, want)
 	}
@@ -196,7 +195,7 @@ func TestReparent(t *testing.T) {
 			to:      rootfix.AKey,
 			moved:   true,
 			base:    "base-old",
-			Outcome: plan.Outcome{ConflictsPending: true},
+			Outcome: merge.Outcome{ConflictsPending: true},
 			Note:    "conflicts pending",
 		},
 		{name: "dropping onto the current parent changes nothing", key: rootfix.CKey, to: rootfix.RepoKey},

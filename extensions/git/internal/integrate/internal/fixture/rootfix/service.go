@@ -3,6 +3,8 @@ package rootfix
 import (
 	"errors"
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"slices"
 	"strings"
 
@@ -12,10 +14,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 const (
@@ -72,15 +70,15 @@ type World struct {
 	Operation *operationRecord
 	States    []string
 	Moves     []string
-	Merges    []plan.Request
-	Reparents []move.ReparentRequest
-	Commits   []save.CommitRequest
+	Merges    []merge.Request
+	Reparents []merge.ReparentRequest
+	Commits   []merge.CommitRequest
 	Restored  []string
 	Refreshed []string
-	Chosen    scope.Strategy
+	Chosen    lock.Strategy
 	Stored    []string
 	Warns     []string
-	Outcome   plan.Outcome
+	Outcome   merge.Outcome
 	Started   int
 }
 
@@ -90,7 +88,7 @@ func NewWorld() *World {
 		Live:    map[string]bool{},
 		Scripts: map[string]cli.Result{},
 		Faults:  map[string]error{},
-		Chosen:  scope.StrategySquash,
+		Chosen:  lock.StrategySquash,
 	}
 }
 
@@ -207,23 +205,23 @@ func (w *World) Start(
 	return w.Operation, nil
 }
 
-func (w *World) Merge(req plan.Request) (
-	outcome plan.Outcome,
+func (w *World) Merge(req merge.Request) (
+	outcome merge.Outcome,
 	err error,
 ) {
 	w.Merges = append(w.Merges, req)
 	return w.Outcome, w.Faults["merge"]
 }
 
-func (w *World) Reparent(req move.ReparentRequest) (
-	outcome plan.Outcome,
+func (w *World) Reparent(req merge.ReparentRequest) (
+	outcome merge.Outcome,
 	err error,
 ) {
 	w.Reparents = append(w.Reparents, req)
 	return w.Outcome, w.Faults["reparent"]
 }
 
-func (w *World) Commit(req save.CommitRequest) error {
+func (w *World) Commit(req merge.CommitRequest) error {
 	w.Commits = append(w.Commits, req)
 	return w.Faults["commit"]
 }
@@ -234,7 +232,7 @@ func (w *World) LeaveAsFound(dir string) error {
 }
 
 func (w *World) Strategy(string) (
-	strategy scope.Strategy,
+	strategy lock.Strategy,
 	err error,
 ) {
 	return w.Chosen, w.Faults["strategy"]
@@ -242,7 +240,7 @@ func (w *World) Strategy(string) (
 
 func (w *World) SetStrategy(
 	owner string,
-	strategy scope.Strategy,
+	strategy lock.Strategy,
 ) error {
 	w.Stored = append(w.Stored, owner+"="+string(strategy))
 	return w.Faults["set-strategy"]

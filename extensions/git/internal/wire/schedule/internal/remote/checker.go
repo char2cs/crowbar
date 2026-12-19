@@ -1,12 +1,12 @@
 package remote
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type Checker interface {
 	Check(
 		owner string,
-		operation scope.Operation,
+		operation lock.Operation,
 	) error
 }

@@ -16,9 +16,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 )
 
@@ -127,7 +124,7 @@ func (h *host) storeImports() storage.Imports {
 	}
 }
 
-func (h *host) service() *lock.Service {
+func (h *host) service() lock.Service {
 	return lock.New(wire.NewDeps(wire.Ports{
 		Store:       storage.NewLockStore(h.storeImports()),
 		Badges:      decoration.NewBadges(h.decorationImports()),
@@ -136,8 +133,8 @@ func (h *host) service() *lock.Service {
 	}))
 }
 
-func worktree() site.Folder {
-	return site.Folder{ID: "f1", Owner: "repo:/r/wt:/w", Kind: scope.KindWorktree}
+func worktree() lock.Folder {
+	return lock.Folder{ID: "f1", Owner: "repo:/r/wt:/w", Kind: lock.KindWorktree}
 }
 
 func (h *host) actionIDs() (ids []string) {
@@ -170,11 +167,11 @@ func TestDepsPresentLockAndUnlockOverHostPorts(t *testing.T) {
 	if err := service.Lock(worktree()); err != nil {
 		t.Fatalf("lock: %v", err)
 	}
-	h.requirePresented(t, []string{"move run", "file-write deny"}, 1, keeper.ActionUnlock)
+	h.requirePresented(t, []string{"move run", "file-write deny"}, 1, lock.ActionUnlock)
 	if err := service.Unlock(worktree()); err != nil {
 		t.Fatalf("unlock: %v", err)
 	}
-	h.requirePresented(t, []string{"move run"}, 0, keeper.ActionLock)
+	h.requirePresented(t, []string{"move run"}, 0, lock.ActionLock)
 }
 
 func TestDepsKeepTheReparentRuleWhenTheWriteDenyIsRefused(t *testing.T) {
@@ -191,11 +188,11 @@ func TestDepsKeepTheReparentRuleWhenTheWriteDenyIsRefused(t *testing.T) {
 func TestDepsPersistTheMergeStrategyInStorage(t *testing.T) {
 	h := newHost()
 	service := h.service()
-	if err := service.SetStrategy(worktree().Owner, scope.StrategySquash); err != nil {
+	if err := service.SetStrategy(worktree().Owner, lock.StrategySquash); err != nil {
 		t.Fatalf("set: %v", err)
 	}
 	strategy, err := h.service().Strategy(worktree().Owner)
-	if err != nil || strategy != scope.StrategySquash {
+	if err != nil || strategy != lock.StrategySquash {
 		t.Fatalf("strategy = %q err = %v", strategy, err)
 	}
 }

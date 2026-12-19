@@ -2,6 +2,7 @@ package branchimport
 
 import (
 	"fmt"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
@@ -10,8 +11,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 )
 
@@ -106,7 +105,7 @@ func (s *Service) lockRequested(
 	if !request.Lock || stored.ID == "" {
 		return nil
 	}
-	err := s.deps.Locks.Lock(site.Folder{ID: stored.ID, Owner: stored.Spec.Key, Kind: scope.KindWorktree})
+	err := s.deps.Locks.Lock(lock.Folder{ID: stored.ID, Owner: stored.Spec.Key, Kind: lock.KindWorktree})
 	if err != nil {
 		return fmt.Errorf("branchimport: lock %s: %w", stored.Spec.Key, err)
 	}

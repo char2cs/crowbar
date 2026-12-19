@@ -2,15 +2,13 @@ package constraint
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type Rules struct {
@@ -23,7 +21,7 @@ func New(imports Imports) Rules {
 
 func (c Rules) Set(
 	folder string,
-	rules []rule.Rule,
+	rules []lock.Rule,
 ) error {
 	encoded, err := encodeRules(rules)
 	if err != nil {
@@ -44,12 +42,12 @@ func (c Rules) settle(outcome outcome) error {
 	decoded := wit.Error(*failure)
 	var refused problem.Error
 	if errors.As(decoded, &refused) && refused.Kind == problem.KindRefused {
-		return veto.ConstraintRefusedError{Reason: refused.Message}
+		return lock.ConstraintRefusedError{Reason: refused.Message}
 	}
 	return decoded
 }
 
-func encodeRules(rules []rule.Rule) (
+func encodeRules(rules []lock.Rule) (
 	encoded []types.Constraint,
 	err error,
 ) {
@@ -64,7 +62,7 @@ func encodeRules(rules []rule.Rule) (
 	return encoded, nil
 }
 
-func encodeRule(rule rule.Rule) (
+func encodeRule(rule lock.Rule) (
 	encoded types.Constraint,
 	err error,
 ) {
@@ -83,27 +81,27 @@ func encodeRule(rule rule.Rule) (
 	return encoded, nil
 }
 
-func operationOf(on scope.RuleOn) (
+func operationOf(on lock.RuleOn) (
 	operation types.ConstrainedOp,
 	err error,
 ) {
 	switch on {
-	case scope.OnMove:
+	case lock.OnMove:
 		return types.ConstrainedOpMove, nil
-	case scope.OnFileWrite:
+	case lock.OnFileWrite:
 		return types.ConstrainedOpFileWrite, nil
 	}
 	return 0, problem.Invalid("constraint: unknown rule operation " + string(on))
 }
 
-func effectOf(effect scope.Effect) (
+func effectOf(effect lock.Effect) (
 	encoded types.Effect,
 	err error,
 ) {
 	switch effect {
-	case scope.EffectRun:
+	case lock.EffectRun:
 		return types.EffectRun, nil
-	case scope.EffectDeny:
+	case lock.EffectDeny:
 		return types.EffectDeny, nil
 	}
 	return 0, problem.Invalid("constraint: unknown rule effect " + string(effect))

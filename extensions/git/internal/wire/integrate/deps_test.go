@@ -2,6 +2,7 @@ package integrate_test
 
 import (
 	"errors"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,8 +28,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -230,13 +229,13 @@ type lockChecker struct {
 
 func (c lockChecker) Check(
 	owner string,
-	operation scope.Operation,
+	operation lock.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
 	if c.refused[owner] {
-		return veto.RefusedError{Operation: operation, Reason: "locked"}
+		return lock.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }
@@ -255,15 +254,15 @@ func (t idleThreads) Running(key string) (
 type fixedStrategy struct{}
 
 func (fixedStrategy) Strategy(string) (
-	strategy scope.Strategy,
+	strategy lock.Strategy,
 	err error,
 ) {
-	return scope.StrategyMerge, nil
+	return lock.StrategyMerge, nil
 }
 
 func (fixedStrategy) SetStrategy(
 	string,
-	scope.Strategy,
+	lock.Strategy,
 ) error {
 	return nil
 }

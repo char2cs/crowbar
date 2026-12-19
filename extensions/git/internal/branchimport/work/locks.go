@@ -1,9 +1,9 @@
 package work
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type Locks interface {
-	Lock(folder site.Folder) error
+	Lock(folder lock.Folder) error
 }
