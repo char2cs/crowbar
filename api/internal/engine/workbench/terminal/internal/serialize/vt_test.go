@@ -6,20 +6,53 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/vt"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func serialize(
-	m *vtModel,
+	m screen.Screen,
 ) string {
-	return string(serializeVT(terminalModelOf(m)))
+	return string(VT(m))
+}
+
+func observed(
+	m screen.Screen,
+) trait.Observed {
+	o, _ := m.Input.(trait.Observed)
+	return o
+}
+
+func shadowOf(
+	m screen.Screen,
+) *shadow.State {
+	return observed(m).Shadow()
+}
+
+func emuOf(
+	m screen.Screen,
+) emulator.Emulator {
+	return observed(m).Emulator()
+}
+
+func degraded(
+	m screen.Screen,
+) bool {
+	health, ok := m.Input.(trait.Health)
+	return ok && health.Degraded()
 }
 
 func TestSerializePreambleAlwaysSoftResetsAndForcesAutowrap(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := model.New(20, 5, 100)
 	out := serialize(m)
 	want := decstr + ansi.SetMode(ansi.DECMode(7))
 	if !strings.HasPrefix(out, want) {
@@ -31,10 +64,10 @@ func TestSerializePreambleAlwaysSoftResetsAndForcesAutowrap(t *testing.T) {
 }
 
 func TestSerializeDefaultColors(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
-	m.shadow.setDefaultColor(0, color.RGBA{R: 0xff, A: 0xff})
-	m.shadow.setDefaultColor(1, color.RGBA{G: 0xff, A: 0xff})
-	m.shadow.setDefaultColor(2, color.RGBA{B: 0xff, A: 0xff})
+	m := model.New(20, 5, 100)
+	shadowOf(m).SetDefaultColor(0, color.RGBA{R: 0xff, A: 0xff})
+	shadowOf(m).SetDefaultColor(1, color.RGBA{G: 0xff, A: 0xff})
+	shadowOf(m).SetDefaultColor(2, color.RGBA{B: 0xff, A: 0xff})
 	out := serialize(m)
 	for _, want := range []string{
 		"\x1b]10;rgb:ffff/0000/0000\x1b\\",
@@ -48,7 +81,7 @@ func TestSerializeDefaultColors(t *testing.T) {
 }
 
 func TestSerializeAltScreenEntersAndGates(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := model.New(20, 5, 100)
 	m.Write([]byte("primary line\r\n"))
 	m.Write([]byte("\x1b[?1049h"))
 	out := serialize(m)
@@ -58,11 +91,11 @@ func TestSerializeAltScreenEntersAndGates(t *testing.T) {
 }
 
 func TestSerializeScrollbackEmittedWhenPrimary(t *testing.T) {
-	m := newVTModel(20, 4, 100, newVTEmu)
+	m := model.New(20, 4, 100)
 	for i := 0; i < 12; i++ {
 		m.Write([]byte(fmt.Sprintf("row%d\r\n", i)))
 	}
-	if m.emu.ScrollbackLen() == 0 {
+	if emuOf(m).ScrollbackLen() == 0 {
 		t.Fatal("test setup did not produce scrollback")
 	}
 	out := serialize(m)
@@ -72,10 +105,10 @@ func TestSerializeScrollbackEmittedWhenPrimary(t *testing.T) {
 }
 
 func TestSerializeModesAndAutowrapReset(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
-	m.shadow.modes[1000] = true
-	m.shadow.modes[1006] = true
-	m.shadow.modes[7] = false
+	m := model.New(20, 5, 100)
+	shadowOf(m).Modes[1000] = true
+	shadowOf(m).Modes[1006] = true
+	shadowOf(m).Modes[7] = false
 	out := serialize(m)
 	if !strings.Contains(out, ansi.SetMode(ansi.DECMode(1000))) {
 		t.Fatal("mode 1000 not emitted")
@@ -89,8 +122,8 @@ func TestSerializeModesAndAutowrapReset(t *testing.T) {
 }
 
 func TestSerializeAutowrapEnabledOmitsReset(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
-	m.shadow.modes[7] = true
+	m := model.New(20, 5, 100)
+	shadowOf(m).Modes[7] = true
 	out := serialize(m)
 	if strings.Contains(out, ansi.ResetMode(ansi.DECMode(7))) {
 		t.Fatal("autowrap reset emitted despite autowrap on")
@@ -98,9 +131,9 @@ func TestSerializeAutowrapEnabledOmitsReset(t *testing.T) {
 }
 
 func TestSerializeScrollRegion(t *testing.T) {
-	m := newVTModel(20, 6, 100, newVTEmu)
-	m.shadow.scrollRegionSet = true
-	m.shadow.scrollTop, m.shadow.scrollBottom = 2, 4
+	m := model.New(20, 6, 100)
+	shadowOf(m).ScrollRegionSet = true
+	shadowOf(m).ScrollTop, shadowOf(m).ScrollBottom = 2, 4
 	out := serialize(m)
 	if !strings.Contains(out, ansi.SetTopBottomMargins(2, 4)) {
 		t.Fatal("DECSTBM not emitted for partial region")
@@ -108,9 +141,9 @@ func TestSerializeScrollRegion(t *testing.T) {
 }
 
 func TestSerializeFullScreenRegionSkipped(t *testing.T) {
-	m := newVTModel(20, 6, 100, newVTEmu)
-	m.shadow.scrollRegionSet = true
-	m.shadow.scrollTop, m.shadow.scrollBottom = 1, 6
+	m := model.New(20, 6, 100)
+	shadowOf(m).ScrollRegionSet = true
+	shadowOf(m).ScrollTop, shadowOf(m).ScrollBottom = 1, 6
 	out := serialize(m)
 	if strings.Contains(out, ansi.SetTopBottomMargins(1, 6)) {
 		t.Fatal("DECSTBM emitted for full-screen region")
@@ -118,7 +151,7 @@ func TestSerializeFullScreenRegionSkipped(t *testing.T) {
 }
 
 func TestSerializeCursorAbsolute(t *testing.T) {
-	m := newVTModel(20, 6, 100, newVTEmu)
+	m := model.New(20, 6, 100)
 	m.Write([]byte("\x1b[3;5H"))
 	out := serialize(m)
 	if !strings.Contains(out, ansi.CursorPosition(5, 3)) {
@@ -127,11 +160,11 @@ func TestSerializeCursorAbsolute(t *testing.T) {
 }
 
 func TestSerializeCursorOriginRelative(t *testing.T) {
-	m := newVTModel(20, 6, 100, newVTEmu)
+	m := model.New(20, 6, 100)
 	m.Write([]byte("\x1b[4;5H"))
-	m.shadow.modes[6] = true
-	m.shadow.scrollRegionSet = true
-	m.shadow.scrollTop, m.shadow.scrollBottom = 2, 6
+	shadowOf(m).Modes[6] = true
+	shadowOf(m).ScrollRegionSet = true
+	shadowOf(m).ScrollTop, shadowOf(m).ScrollBottom = 2, 6
 	out := serialize(m)
 	if !strings.Contains(out, ansi.SetMode(ansi.DECMode(6))) {
 		t.Fatal("origin mode not emitted")
@@ -143,16 +176,16 @@ func TestSerializeCursorOriginRelative(t *testing.T) {
 
 func TestSerializeOriginModeByteOrderAndDecode(t *testing.T) {
 	const cols, rows = 20, 6
-	m := newVTModel(cols, rows, 100, newVTEmu)
+	m := model.New(cols, rows, 100)
 	m.Write([]byte("MARKER"))
 	m.Write([]byte("\x1b[2;6r"))
 	m.Write([]byte("\x1b[?6h"))
 	m.Write([]byte("\x1b[3;5H"))
 
-	if !m.shadow.modes[6] {
+	if !shadowOf(m).Modes[6] {
 		t.Fatal("setup: origin mode not recorded in shadow")
 	}
-	if pos := m.emu.CursorPosition(); pos.X != 4 || pos.Y != 3 {
+	if pos := emuOf(m).CursorPosition(); pos.X != 4 || pos.Y != 3 {
 		t.Fatalf("setup: model cursor = %v, want {4,3}", pos)
 	}
 
@@ -179,17 +212,17 @@ func TestSerializeOriginModeByteOrderAndDecode(t *testing.T) {
 	if _, err := fresh.Write([]byte(out)); err != nil {
 		t.Fatalf("fresh emulator write: %v", err)
 	}
-	if want, got := m.emu.CursorPosition(), fresh.CursorPosition(); want != got {
+	if want, got := emuOf(m).CursorPosition(), fresh.CursorPosition(); want != got {
 		t.Fatalf("origin-mode cursor decoded to %v, want model %v (ordering regression?)", got, want)
 	}
 }
 
 func TestSerializeCursorShapeAndVisibility(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
-	m.shadow.cursorShapeSet = true
-	m.shadow.cursorShape = vt.CursorBar
-	m.shadow.cursorBlink = true
-	m.shadow.cursorVisible = false
+	m := model.New(20, 5, 100)
+	shadowOf(m).CursorShapeSet = true
+	shadowOf(m).CursorShape = vt.CursorBar
+	shadowOf(m).CursorBlink = true
+	shadowOf(m).CursorVisible = false
 	out := serialize(m)
 	if !strings.Contains(out, ansi.SetCursorStyle(5)) {
 		t.Fatal("DECSCUSR bar-blink not emitted")
@@ -200,7 +233,7 @@ func TestSerializeCursorShapeAndVisibility(t *testing.T) {
 }
 
 func TestSerializeCursorVisibleEmitted(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := model.New(20, 5, 100)
 	out := serialize(m)
 	if !strings.Contains(out, ansi.SetMode(ansi.DECMode(25))) {
 		t.Fatal("cursor-visible DECTCEM not emitted")
@@ -208,9 +241,9 @@ func TestSerializeCursorVisibleEmitted(t *testing.T) {
 }
 
 func TestSerializeTitleAndIconSanitized(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
-	m.shadow.iconName = "ic\x07on"
-	m.shadow.title = "ti\x1b[31mtle"
+	m := model.New(20, 5, 100)
+	shadowOf(m).IconName = "ic\x07on"
+	shadowOf(m).Title = "ti\x1b[31mtle"
 	out := serialize(m)
 	if !strings.Contains(out, "\x1b]1;icon\x1b\\") {
 		t.Fatalf("sanitized icon OSC missing: %q", out)
@@ -221,8 +254,8 @@ func TestSerializeTitleAndIconSanitized(t *testing.T) {
 }
 
 func TestSerializeOmitsEmptyTitle(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
-	m.shadow.title = "\x1b\x07"
+	m := model.New(20, 5, 100)
+	shadowOf(m).Title = "\x1b\x07"
 	out := serialize(m)
 	if strings.Contains(out, "\x1b]2;") {
 		t.Fatal("empty title still emitted an OSC 2")
@@ -274,8 +307,8 @@ func TestSerializeCharset(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			m := newVTModel(20, 5, 100, newVTEmu)
-			m.shadow.g0, m.shadow.g1, m.shadow.glLock = tc.g0, tc.g1, tc.glLock
+			m := model.New(20, 5, 100)
+			shadowOf(m).G0, shadowOf(m).G1, shadowOf(m).GlLock = tc.g0, tc.g1, tc.glLock
 			out := serialize(m)
 			assertDesignations(t, out, tc.wantDesig)
 			assertLockingShift(t, out, tc.wantShift)
@@ -284,7 +317,7 @@ func TestSerializeCharset(t *testing.T) {
 }
 
 func TestSerializeForeignModelYieldsNothing(t *testing.T) {
-	if got := serializeVT(TerminalModel{Input: foreignInput{}}); got != nil {
+	if got := VT(screen.Screen{Input: foreignInput{}}); got != nil {
 		t.Fatalf("Serialize of a foreign model = %q, want nil", got)
 	}
 }
@@ -301,86 +334,10 @@ func (foreignInput) Resize(
 
 func (foreignInput) OnForegroundReset() {}
 
-func TestFormatColor(t *testing.T) {
-	got := formatColor(color.RGBA{R: 0xff, G: 0x00, B: 0x80, A: 0xff})
-	if got != "rgb:ffff/0000/8080" {
-		t.Fatalf("formatColor = %q", got)
-	}
-}
-
-func TestCursorStyleCode(t *testing.T) {
-	cases := []struct {
-		name  string
-		shape vt.CursorStyle
-		blink bool
-		want  int
-	}{
-		{"block blinking", vt.CursorBlock, true, 1},
-		{"block steady", vt.CursorBlock, false, 2},
-		{"underline blinking", vt.CursorUnderline, true, 3},
-		{"underline steady", vt.CursorUnderline, false, 4},
-		{"bar blinking", vt.CursorBar, true, 5},
-		{"bar steady", vt.CursorBar, false, 6},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			assertCursorStyleCode(t, &shadowState{cursorShape: tc.shape, cursorBlink: tc.blink}, tc.want)
-		})
-	}
-}
-
-func assertCursorStyleCode(
-	t *testing.T,
-	sh *shadowState,
-	want int,
-) {
-	t.Helper()
-	if got := cursorStyleCode(sh); got != want {
-		t.Fatalf("cursorStyleCode(%v,%v) = %d, want %d", sh.cursorShape, sh.cursorBlink, got, want)
-	}
-}
-
-func assertSanitized(
-	t *testing.T,
-	in string,
-	want string,
-) {
-	t.Helper()
-	if got := sanitizeOSCText(in); got != want {
-		t.Fatalf("sanitizeOSCText(%q) = %q, want %q", in, got, want)
-	}
-}
-
-func TestSanitizeOSCText(t *testing.T) {
-	cases := []struct {
-		name string
-		in   string
-		want string
-	}{
-		{"drop esc", "ab\x1bc", "abc"},
-		{"drop bel", "a\x07b", "ab"},
-		{"drop del", "a\x7fb", "ab"},
-		{"drop c1", "a\u009cb", "ab"},
-		{"keep utf8", "héllo", "héllo"},
-		{"invalid utf8 byte dropped", string([]byte{0xff, 'a'}), "a"},
-		{"truncated multibyte lead dropped", string([]byte{0xe2, 'a'}), "a"},
-		{"genuine replacement char kept", "�a", "�a"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) { assertSanitized(t, tc.in, tc.want) })
-	}
-
-	t.Run("caps at max runes", func(t *testing.T) {
-		got := sanitizeOSCText(strings.Repeat("x", maxOSCTextRunes+50))
-		if len([]rune(got)) != maxOSCTextRunes {
-			t.Fatalf("len = %d, want %d", len([]rune(got)), maxOSCTextRunes)
-		}
-	})
-}
-
 func TestRoundTripThroughXVT(t *testing.T) {
 	const cols, rows = 40, 10
-	m, s := New(cols, rows, 1000)
+	m := model.New(cols, rows, 1000)
+	s := Func(VT)
 
 	var in []byte
 	for i := 0; i < 18; i++ {
@@ -412,16 +369,15 @@ func TestRoundTripThroughXVT(t *testing.T) {
 		t.Fatalf("fresh emulator write: %v", err)
 	}
 
-	vm := vtOf(m)
 	for y := 0; y < rows; y++ {
 		for x := 0; x < cols; x++ {
-			want := vm.emu.CellAt(x, y)
+			want := emuOf(m).CellAt(x, y)
 			got := fresh.CellAt(x, y)
 			assertCellEqual(t, x, y, want, got)
 		}
 	}
 
-	sbLen := vm.emu.ScrollbackLen()
+	sbLen := emuOf(m).ScrollbackLen()
 	if sbLen == 0 {
 		t.Fatal("setup produced no scrollback; round-trip cannot guard the scrollback flow")
 	}
@@ -430,17 +386,17 @@ func TestRoundTripThroughXVT(t *testing.T) {
 			"total physical lines must be ScrollbackLen()+rows=%d)", sbLen, got, sbLen+rows)
 	}
 	for y := 0; y < sbLen; y++ {
-		want := vm.emu.ScrollbackLine(y)
+		want := emuOf(m).ScrollbackLine(y)
 		got := fresh.Scrollback().Line(y)
 		for x := 0; x < cols; x++ {
 			assertCellEqual(t, x, y, lineCellAt(want, x), lineCellAt(got, x))
 		}
 	}
-	if c := cellContent(lineCellAt(vm.emu.ScrollbackLine(0), 0)); c != "h" {
+	if c := cellContent(lineCellAt(emuOf(m).ScrollbackLine(0), 0)); c != "h" {
 		t.Fatalf("oldest scrollback line does not start with %q (history line 0): got %q", "h", c)
 	}
 
-	if want, got := vm.emu.CursorPosition(), fresh.CursorPosition(); want != got {
+	if want, got := emuOf(m).CursorPosition(), fresh.CursorPosition(); want != got {
 		t.Fatalf("cursor mismatch: model %v, fresh %v", want, got)
 	}
 	if !modes[1000] {
@@ -462,7 +418,8 @@ func lineCellAt(
 }
 
 func TestSerialize_SoftWrappedURLIsUnbroken(t *testing.T) {
-	m, s := New(40, 6, 100)
+	m := model.New(40, 6, 100)
+	s := Func(VT)
 	t.Cleanup(m.Close)
 	m.Write([]byte("see " + wrapTestURL))
 
@@ -470,7 +427,8 @@ func TestSerialize_SoftWrappedURLIsUnbroken(t *testing.T) {
 }
 
 func TestSerialize_ProgramHardBreakStaysBroken(t *testing.T) {
-	m, s := New(40, 6, 100)
+	m := model.New(40, 6, 100)
+	s := Func(VT)
 	t.Cleanup(m.Close)
 	m.Write([]byte("see " + wrapTestURL[:36] + "\r\n" + wrapTestURL[36:]))
 
@@ -515,7 +473,7 @@ const (
 )
 
 func TestRegression_SerializeReassertsDECCKM(t *testing.T) {
-	m := newVTModel(80, 24, 100, newVTEmu)
+	m := model.New(80, 24, 100)
 	m.Write([]byte(setDECCKM))
 	out := serialize(m)
 	if !strings.Contains(out, setDECCKM) {
@@ -524,7 +482,7 @@ func TestRegression_SerializeReassertsDECCKM(t *testing.T) {
 }
 
 func TestRegression_SerializeOmitsDECCKMWhenOff(t *testing.T) {
-	m := newVTModel(80, 24, 100, newVTEmu)
+	m := model.New(80, 24, 100)
 	m.Write([]byte(setDECCKM))
 	m.Write([]byte(resetDECCKM))
 	out := serialize(m)
@@ -534,9 +492,9 @@ func TestRegression_SerializeOmitsDECCKMWhenOff(t *testing.T) {
 }
 
 func TestRegression_SerializeReassertsApplicationKeypad(t *testing.T) {
-	m := newVTModel(80, 24, 100, newVTEmu)
+	m := model.New(80, 24, 100)
 	m.Write([]byte(deckpamSeq))
-	if !m.shadow.keypadApplication {
+	if !shadowOf(m).KeypadApplication {
 		t.Fatal("ESC = did not set keypadApplication shadow flag")
 	}
 	out := serialize(m)
@@ -549,10 +507,10 @@ func TestRegression_SerializeReassertsApplicationKeypad(t *testing.T) {
 }
 
 func TestRegression_SerializeOmitsKeypadWhenNumeric(t *testing.T) {
-	m := newVTModel(80, 24, 100, newVTEmu)
+	m := model.New(80, 24, 100)
 	m.Write([]byte(deckpamSeq))
 	m.Write([]byte("\x1b>"))
-	if m.shadow.keypadApplication {
+	if shadowOf(m).KeypadApplication {
 		t.Fatal("ESC > did not clear keypadApplication shadow flag")
 	}
 	out := serialize(m)
@@ -562,7 +520,7 @@ func TestRegression_SerializeOmitsKeypadWhenNumeric(t *testing.T) {
 }
 
 func TestRegression_SerializeScrollRegionAndCursorBytes(t *testing.T) {
-	m := newVTModel(80, 24, 100, newVTEmu)
+	m := model.New(80, 24, 100)
 	m.Write([]byte("\x1b[2;20r"))
 	m.Write([]byte("\x1b[23;7H"))
 	out := serialize(m)
@@ -581,13 +539,13 @@ func TestRegression_SerializeScrollRegionAndCursorBytes(t *testing.T) {
 }
 
 func TestRegression_SerializeScrollRegionResetAfterResize(t *testing.T) {
-	m := newVTModel(80, 24, 100, newVTEmu)
+	m := model.New(80, 24, 100)
 	m.Write([]byte("\x1b[2;20r"))
-	if !m.shadow.scrollRegionSet {
+	if !shadowOf(m).ScrollRegionSet {
 		t.Fatal("test setup: DECSTBM was not tracked")
 	}
 	m.Resize(80, 30)
-	if m.shadow.scrollRegionSet {
+	if shadowOf(m).ScrollRegionSet {
 		t.Fatal("Resize did not clear the stale shadow scroll region")
 	}
 	out := serialize(m)
@@ -597,16 +555,16 @@ func TestRegression_SerializeScrollRegionResetAfterResize(t *testing.T) {
 }
 
 func TestRegression_SerializeStateResetAfterRIS(t *testing.T) {
-	m := newVTModel(80, 24, 100, newVTEmu)
+	m := model.New(80, 24, 100)
 	m.Write([]byte("\x1b[2;20r"))
 	m.Write([]byte("\x1b(0"))
 	m.Write([]byte(deckpamSeq))
 	m.Write([]byte("\x1bc"))
 
-	risLeftover := m.shadow.scrollRegionSet || m.shadow.keypadApplication
-	if risLeftover || m.shadow.g0 != 'B' {
+	risLeftover := shadowOf(m).ScrollRegionSet || shadowOf(m).KeypadApplication
+	if risLeftover || shadowOf(m).G0 != 'B' {
 		t.Fatalf("RIS did not clear un-surfaced shadow state: region=%v g0=%q keypad=%v",
-			m.shadow.scrollRegionSet, string(rune(m.shadow.g0)), m.shadow.keypadApplication)
+			shadowOf(m).ScrollRegionSet, string(rune(shadowOf(m).G0)), shadowOf(m).KeypadApplication)
 	}
 	out := serialize(m)
 	if strings.Contains(out, ansi.SetTopBottomMargins(2, 20)) {
@@ -618,9 +576,9 @@ func TestRegression_SerializeStateResetAfterRIS(t *testing.T) {
 }
 
 func TestRegression_SerializeKeepsKeypadAfterRISInSameChunk(t *testing.T) {
-	m := newVTModel(80, 24, 100, newVTEmu)
+	m := model.New(80, 24, 100)
 	m.Write([]byte("\x1bc\x1b="))
-	if !m.shadow.keypadApplication {
+	if !shadowOf(m).KeypadApplication {
 		t.Fatal("application keypad set after a same-chunk RIS was clobbered by applyRIS")
 	}
 	out := serialize(m)
@@ -630,42 +588,42 @@ func TestRegression_SerializeKeepsKeypadAfterRISInSameChunk(t *testing.T) {
 }
 
 func TestSerializeReconcilesAltDesyncSetsDegraded(t *testing.T) {
-	m, s := New(20, 5, 100)
-	vm := vtOf(m)
+	m := model.New(20, 5, 100)
+	s := Func(VT)
 
-	vm.shadow.altScreen = true
-	if vm.Degraded() {
+	shadowOf(m).AltScreen = true
+	if degraded(m) {
 		t.Fatal("model must not be degraded before the desync is observed")
 	}
 
 	_ = s.Serialize(m)
 
-	if !vm.Degraded() {
+	if !degraded(m) {
 		t.Fatal("alt-screen shadow desync must set Degraded()")
 	}
-	if vm.shadow.altScreen {
-		t.Fatal("shadow.altScreen must be reconciled to the emulator value (primary)")
+	if shadowOf(m).AltScreen {
+		t.Fatal("shadow.AltScreen must be reconciled to the emulator value (primary)")
 	}
 
 	_ = s.Serialize(m)
-	if vm.shadow.altScreen {
+	if shadowOf(m).AltScreen {
 		t.Fatal("reconciled shadow must stay consistent across serializes")
 	}
 
-	vm.shadow.altScreen = true
+	shadowOf(m).AltScreen = true
 	_ = s.Serialize(m)
-	if vm.shadow.altScreen {
+	if shadowOf(m).AltScreen {
 		t.Fatal("second desync must also reconcile the shadow to the emulator")
 	}
-	if !vm.Degraded() {
+	if !degraded(m) {
 		t.Fatal("Degraded() must remain sticky after a second desync")
 	}
 }
 
 func TestRoundTripScrollbackWithTrailingBlankRows(t *testing.T) {
 	const cols, rows = 20, 6
-	m, s := New(cols, rows, 1000)
-	vm := vtOf(m)
+	m := model.New(cols, rows, 1000)
+	s := Func(VT)
 
 	var in []byte
 	for i := 0; i < 14; i++ {
@@ -675,10 +633,10 @@ func TestRoundTripScrollbackWithTrailingBlankRows(t *testing.T) {
 	in = append(in, []byte("top one\r\ntop two")...)
 	m.Write(in)
 
-	if y := vm.emu.CursorPosition().Y; y >= rows-1 {
+	if y := emuOf(m).CursorPosition().Y; y >= rows-1 {
 		t.Fatalf("setup: cursor row %d is not above the bottom row %d", y, rows-1)
 	}
-	sbLen := vm.emu.ScrollbackLen()
+	sbLen := emuOf(m).ScrollbackLen()
 	if sbLen == 0 {
 		t.Fatal("setup produced no scrollback; the trailing-blank-row guard is vacuous")
 	}
@@ -694,4 +652,223 @@ func TestRoundTripScrollbackWithTrailingBlankRows(t *testing.T) {
 		t.Fatalf("scrollback depth mismatch: model %d, fresh %d — trailing blank grid rows "+
 			"were under-padded (the grid must always emit all %d rows)", sbLen, got, rows)
 	}
+}
+
+func wrapFlags(
+	t *testing.T,
+	m screen.Screen,
+) string {
+	t.Helper()
+	emu := asVT(t, m).Emulator()
+	var b strings.Builder
+	b.WriteString("grid")
+	for y := 0; y < emu.Height(); y++ {
+		b.WriteString(" " + flagLetter((emu.RowWrapped(y))))
+	}
+	b.WriteString(" | scrollback")
+	for i := 0; i < emu.ScrollbackLen(); i++ {
+		b.WriteString(" " + flagLetter((emu.ScrollbackRowWrapped(i))))
+	}
+	return b.String()
+}
+
+func TestSerialize_RoundTripPreservesWrapFlags(t *testing.T) {
+	const cols, rows = 20, 5
+	url := "see " + wrapTestURL
+	hardBreak := "see " + wrapTestURL[:16] + "\r\n" + wrapTestURL[16:]
+	chain3 := strings.Repeat("0123456789", 5)
+	spaceHead := "0123456789012345678 abc"
+	blankCont := strings.Repeat("x", 20) + " "
+	redCont := "1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n8\r\n9\x1b[H" + strings.Repeat("x", 20) + "\x1b[41mAB\x1b[m"
+	fullCont := strings.Repeat("x", 20) + strings.Repeat("y", 20)
+	wideCont := strings.Repeat("x", 20) + strings.Repeat("y", 18) + "日"
+	earlyWide := strings.Repeat("x", 19) + "日y"
+	tests := []struct {
+		name, bytes string
+		flags       string
+		holds       string
+	}{
+		{name: "a soft-wrapped URL", bytes: url, flags: "grid F T T T F | scrollback"},
+		{name: "an exact-fit hard break", bytes: hardBreak, flags: "grid F F T T F | scrollback"},
+		{name: "a 3-row chain", bytes: chain3, flags: "grid F T T F F | scrollback"},
+		{name: "a head in the scrollback, its tail on screen", bytes: url + "\r\n\r\n", flags: "grid T T T F F | scrollback F"},
+		{name: "a head ending in a printed space", bytes: spaceHead + strings.Repeat("\r\n", 5), flags: "grid F F F F F | scrollback F T"},
+		{name: "a blank continuation", bytes: blankCont + "\r\nnext", flags: "grid F T F F F | scrollback"},
+		{name: "a styled URL", bytes: "\x1b[4;34m" + url + "\x1b[m", flags: "grid F T T T F | scrollback"},
+		{name: "the alternate screen", bytes: "\x1b[?1049h" + url, flags: "grid F T T T F | scrollback"},
+		{name: "a coloured continuation the client reaches by a scroll", bytes: redCont, flags: "grid F T F F F | scrollback F F F F"},
+		{name: "a continuation that fills its row", bytes: fullCont + "\r\nz", flags: "grid F T F F F | scrollback"},
+		{name: "a continuation ending in a wide glyph at the last column", bytes: wideCont + "\r\nz", flags: "grid F T F F F | scrollback"},
+		{name: "a wide glyph wrapped early", bytes: earlyWide, flags: "grid F T F F F | scrollback", holds: "日"},
+		{
+			name: "a styled wide glyph wrapped early", bytes: "\x1b[41m" + earlyWide + "\x1b[m",
+			flags: "grid F T F F F | scrollback", holds: "日",
+		},
+		{
+			name: "a wide glyph wrapped early, in the scrollback", bytes: earlyWide + strings.Repeat("\r\n", 5),
+			flags: "grid F F F F F | scrollback F T", holds: "日",
+		},
+		{
+			name:  "chains deep in the scrollback",
+			bytes: strings.Join([]string{url, hardBreak, chain3, blankCont, spaceHead, url}, "\r\n"),
+			flags: "grid T F T T T | scrollback F T T T F F T T F T T F T F",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) { assertRoundTripWrapFlags(t, cols, rows, tc.bytes, tc.flags, tc.holds) })
+	}
+}
+
+func assertRoundTripWrapFlags(
+	t *testing.T,
+	cols int,
+	rows int,
+	bytes string,
+	flags string,
+	holds string,
+) {
+	t.Helper()
+	m := model.New(cols, rows, 100)
+	s := Func(VT)
+	t.Cleanup(m.Close)
+	m.Write([]byte(bytes))
+	require.Equal(t, flags, wrapFlags(t, m), "test setup: the model's wrap bits")
+	require.Contains(t, strings.Join(logicalLines(t, m), "\n"), holds, "test setup: the model's text")
+
+	fresh := model.New(cols, rows, 100)
+	t.Cleanup(fresh.Close)
+	fresh.Write(s.Serialize(m))
+
+	require.Equal(t, wrapFlags(t, m), wrapFlags(t, fresh), "wrap bits")
+	require.Equal(t, gridString(m), gridString(fresh), "grid")
+	require.Equal(t, scrollbackStrings(m), scrollbackStrings(fresh), "scrollback")
+	assertSameCells(t, m, fresh)
+}
+
+func assertSameCells(
+	t *testing.T,
+	want screen.Screen,
+	got screen.Screen,
+) {
+	t.Helper()
+	w, g := asVT(t, want).Emulator(), asVT(t, got).Emulator()
+	for y := 0; y < w.Height(); y++ {
+		for x := 0; x < w.Width(); x++ {
+			assertCellEqual(t, x, y, w.CellAt(x, y), g.CellAt(x, y))
+		}
+	}
+	n := w.ScrollbackLen()
+	for i := 0; i < n; i++ {
+		for x := 0; x < w.Width(); x++ {
+			assertCellEqual(t, x, i-n, lineCellAt(w.ScrollbackLine(i), x), lineCellAt(g.ScrollbackLine(i), x))
+		}
+	}
+}
+
+func plainText(cells []uv.Cell) string {
+	var b strings.Builder
+	for i := range cells {
+		c := cells[i].Content
+		if c == "" {
+			c = " "
+		}
+		b.WriteString(c)
+	}
+	return b.String()
+}
+
+func scrollbackStrings(m screen.Screen) (out []string) {
+	vm := observed(m)
+	n := vm.Emulator().ScrollbackLen()
+	out = make([]string, 0, n)
+	for y := 0; y < n; y++ {
+		line := vm.Emulator().ScrollbackLine(y)
+		cells := make([]uv.Cell, len(line))
+		copy(cells, line)
+		out = append(out, strings.TrimRight(plainText(cells), " "))
+	}
+	return out
+}
+
+func gridString(m screen.Screen) string {
+	vm := observed(m)
+	cols, rows := vm.Emulator().Width(), vm.Emulator().Height()
+	var out strings.Builder
+	for y := 0; y < rows; y++ {
+		for x := 0; x < cols; x++ {
+			out.WriteString(cellText(vm.Emulator(), x, y))
+		}
+		out.WriteString("\n")
+	}
+	cur := vm.Emulator().CursorPosition()
+	fmt.Fprintf(&out, "cursor=%d,%d alt=%v", cur.X, cur.Y, vm.Emulator().IsAltScreen())
+	return out.String()
+}
+
+func logicalLines(
+	t *testing.T,
+	m screen.Screen,
+) (lines []string) {
+	t.Helper()
+	emu := asVT(t, m).Emulator()
+	add := func(
+		text string,
+		wrapped bool,
+	) {
+		if wrapped && len(lines) > 0 {
+			lines[len(lines)-1] += text
+			return
+		}
+		lines = append(lines, text)
+	}
+	for i := 0; i < emu.ScrollbackLen(); i++ {
+		add(padText(emu.ScrollbackLine(i), emu.Width()), emu.ScrollbackRowWrapped(i))
+	}
+	for y := 0; y < emu.Height(); y++ {
+		add(plainText(line.SnapshotRowInto(emu, nil, emu.Width(), y)), emu.RowWrapped(y))
+	}
+	for i := range lines {
+		lines[i] = strings.TrimRight(lines[i], " ")
+	}
+	return lines
+}
+
+func padText(
+	cells []uv.Cell,
+	cols int,
+) string {
+	return plainText(line.PadToCols(cells, cols))
+}
+
+func flagLetter(
+	wrapped bool,
+) string {
+	if wrapped {
+		return "T"
+	}
+	return "F"
+}
+
+func cellText(
+	emu emulator.Emulator,
+	x int,
+	y int,
+) string {
+	cell := emu.CellAt(x, y)
+	if cell == nil {
+		return " "
+	}
+	return cell.String()
+}
+
+const wrapTestURL = "https://example.com/docs/guide/getting-started?ref=crowbar"
+
+func asVT(
+	t *testing.T,
+	m screen.Screen,
+) trait.Observed {
+	t.Helper()
+	o, ok := m.Input.(trait.Observed)
+	require.True(t, ok, "%T is not the x/vt model", m.Input)
+	return o
 }

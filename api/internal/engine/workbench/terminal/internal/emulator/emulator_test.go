@@ -1,6 +1,11 @@
 package emulator
 
-import "testing"
+import (
+	"image/color"
+	"testing"
+
+	uv "github.com/charmbracelet/ultraviolet"
+)
 
 func TestEmulatorOfRoutesEveryRole(t *testing.T) {
 	tests := []struct {
@@ -23,7 +28,7 @@ func assertEmulatorRoles(
 ) {
 	t.Helper()
 	fake := &fakeEmu{cols: cols, rows: rows}
-	emu := emulatorOf(fake)
+	emu := Of(fake)
 	emu.Resize(cols+1, rows+1)
 	emu.Close()
 	if emu.Width() != cols+1 || emu.Height() != rows+1 {
@@ -33,3 +38,38 @@ func assertEmulatorRoles(
 		t.Fatalf("closed = %d, want 1", fake.closed)
 	}
 }
+
+type fakeEmu struct {
+	cols   int
+	rows   int
+	closed int
+}
+
+func (f *fakeEmu) Write(p []byte) {}
+
+func (f *fakeEmu) Resize(
+	cols int,
+	rows int,
+) {
+	f.cols, f.rows = cols, rows
+}
+func (f *fakeEmu) Width() int  { return f.cols }
+func (f *fakeEmu) Height() int { return f.rows }
+func (f *fakeEmu) CellAt(
+	x int,
+	y int,
+) *uv.Cell {
+	return nil
+}
+func (f *fakeEmu) CursorPosition() uv.Position { return uv.Pos(0, 0) }
+func (f *fakeEmu) IsAltScreen() bool           { return false }
+func (f *fakeEmu) ScrollbackLen() int          { return 0 }
+func (f *fakeEmu) ScrollbackLine(y int) uv.Line {
+	return nil
+}
+func (f *fakeEmu) RowWrapped(int) bool                   { return false }
+func (f *fakeEmu) ScrollbackRowWrapped(int) bool         { return false }
+func (f *fakeEmu) Close()                                { f.closed++ }
+func (f *fakeEmu) SetResponseSink(func(p []byte))        {}
+func (f *fakeEmu) SetDefaultBackgroundColor(color.Color) {}
+func (f *fakeEmu) SetDefaultForegroundColor(color.Color) {}

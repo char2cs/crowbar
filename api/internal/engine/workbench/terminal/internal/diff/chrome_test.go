@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDiffEmitter_ModeToggleForwarded(t *testing.T) {
+func TestEmitter_ModeToggleForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b[?2004h"))
 	data, need := e.Emit(m)
@@ -24,9 +24,9 @@ func TestDiffEmitter_ModeToggleForwarded(t *testing.T) {
 	assert.Contains(t, string(data), "\x1b[?2004l")
 }
 
-func TestDiffEmitter_TitleChangeForwarded(t *testing.T) {
+func TestEmitter_TitleChangeForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b]0;my-title\x07"))
 	data, need := e.Emit(m)
@@ -36,9 +36,9 @@ func TestDiffEmitter_TitleChangeForwarded(t *testing.T) {
 	assert.NotContains(t, string(data), "\x1b]0;", "a title change must not emit an OSC 0 (which would clobber the icon)")
 }
 
-func TestDiffEmitter_IconNameChangeForwarded(t *testing.T) {
+func TestEmitter_IconNameChangeForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b]1;my-icon\x07"))
 	data, need := e.Emit(m)
@@ -48,10 +48,10 @@ func TestDiffEmitter_IconNameChangeForwarded(t *testing.T) {
 	assert.NotContains(t, string(data), "\x1b]0;", "an OSC 1 change must not emit an OSC 0 (which would clobber the title)")
 }
 
-func TestDiffEmitter_TitleOnlyChangeDoesNotClobberIcon(t *testing.T) {
+func TestEmitter_TitleOnlyChangeDoesNotClobberIcon(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
 	m.Write([]byte("\x1b]1;my-icon\x07"))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b]2;new-title\x07"))
 	data, need := e.Emit(m)
@@ -63,19 +63,19 @@ func TestDiffEmitter_TitleOnlyChangeDoesNotClobberIcon(t *testing.T) {
 	assert.NotContains(t, got, "\x1b]1;", "the icon did not change, so no OSC 1 icon-name write should be emitted")
 }
 
-func TestDiffEmitter_UnchangedChromeEmitsNothing(t *testing.T) {
+func TestEmitter_UnchangedChromeEmitsNothing(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
 	m.Write([]byte("\x1b[?2004h\x1b]0;t\x07"))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	data, need := e.Emit(m)
 	require.False(t, need)
 	assert.Empty(t, data, "already-primed chrome must not re-emit")
 }
 
-func TestDiffEmitter_AutowrapModeFlipForwarded(t *testing.T) {
+func TestEmitter_AutowrapModeFlipForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b[?7l"))
 	data, need := e.Emit(m)
@@ -84,9 +84,9 @@ func TestDiffEmitter_AutowrapModeFlipForwarded(t *testing.T) {
 		"an autowrap (mode 7) flip must stream through writeModeDelta's extras path")
 }
 
-func TestDiffEmitter_CursorVisibilityChangeForwarded(t *testing.T) {
+func TestEmitter_CursorVisibilityChangeForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b[?25l"))
 	data, need := e.Emit(m)
@@ -94,76 +94,76 @@ func TestDiffEmitter_CursorVisibilityChangeForwarded(t *testing.T) {
 	assert.Contains(t, string(data), ansi.ResetMode(ansi.DECMode(25)))
 }
 
-func TestDiffEmitter_CursorStyleChangeForwarded(t *testing.T) {
+func TestEmitter_CursorStyleChangeForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
-	vm := asVT(t, m)
-	vm.shadow.CursorShapeSet = true
-	vm.shadow.CursorShape = vt.CursorBar
-	vm.shadow.CursorBlink = true
+	vm := asVT(t, m).Shadow()
+	vm.CursorShapeSet = true
+	vm.CursorShape = vt.CursorBar
+	vm.CursorBlink = true
 	data, need := e.Emit(m)
 	require.False(t, need)
 	assert.Contains(t, string(data), ansi.SetCursorStyle(5))
 }
 
-func TestDiffEmitter_DefaultColorChangeForwarded(t *testing.T) {
+func TestEmitter_DefaultColorChangeForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
-	vm := asVT(t, m)
-	vm.shadow.setDefaultColor(0, color.RGBA{R: 0xff, A: 0xff})
+	vm := asVT(t, m).Shadow()
+	vm.SetDefaultColor(0, color.RGBA{R: 0xff, A: 0xff})
 	data, need := e.Emit(m)
 	require.False(t, need)
 	assert.Contains(t, string(data), "\x1b]10;rgb:ffff/0000/0000\x1b\\")
 }
 
-func TestDiffEmitter_ForegroundColorResetForwarded(t *testing.T) {
+func TestEmitter_ForegroundColorResetForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
-	vm := asVT(t, m)
-	vm.shadow.setDefaultColor(0, color.RGBA{R: 0xff, A: 0xff})
+	e := New()
+	vm := asVT(t, m).Shadow()
+	vm.SetDefaultColor(0, color.RGBA{R: 0xff, A: 0xff})
 	e.Prime(m)
 
-	vm.shadow.Fg, vm.shadow.FgSet = nil, false
+	vm.Fg, vm.FgSet = nil, false
 	data, need := e.Emit(m)
 	require.False(t, need)
 	assert.Contains(t, string(data), ansi.ResetForegroundColor, "fg set→unset must emit the OSC 110 reset")
 }
 
-func TestDiffEmitter_BackgroundColorResetForwarded(t *testing.T) {
+func TestEmitter_BackgroundColorResetForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
-	vm := asVT(t, m)
-	vm.shadow.setDefaultColor(1, color.RGBA{G: 0xff, A: 0xff})
+	e := New()
+	vm := asVT(t, m).Shadow()
+	vm.SetDefaultColor(1, color.RGBA{G: 0xff, A: 0xff})
 	e.Prime(m)
 
-	vm.shadow.Bg, vm.shadow.BgSet = nil, false
+	vm.Bg, vm.BgSet = nil, false
 	data, need := e.Emit(m)
 	require.False(t, need)
 	assert.Contains(t, string(data), ansi.ResetBackgroundColor, "bg set→unset must emit the OSC 111 reset")
 }
 
-func TestDiffEmitter_CursorColorResetForwarded(t *testing.T) {
+func TestEmitter_CursorColorResetForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
-	vm := asVT(t, m)
-	vm.shadow.setDefaultColor(2, color.RGBA{B: 0xff, A: 0xff})
+	e := New()
+	vm := asVT(t, m).Shadow()
+	vm.SetDefaultColor(2, color.RGBA{B: 0xff, A: 0xff})
 	e.Prime(m)
 
-	vm.shadow.CursorColor, vm.shadow.CursorColorSet = nil, false
+	vm.CursorColor, vm.CursorColorSet = nil, false
 	data, need := e.Emit(m)
 	require.False(t, need)
 	assert.Contains(t, string(data), ansi.ResetCursorColor, "cursor-colour set→unset must emit the OSC 112 reset")
 }
 
-func TestDiffEmitter_CursorShapeResetForwarded(t *testing.T) {
+func TestEmitter_CursorShapeResetForwarded(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	vm := asVT(t, m)
-	vm.shadow.CursorShapeSet = true
-	vm.shadow.CursorShape = vt.CursorBar
-	vm.shadow.CursorBlink = true
-	e := NewDiffEmitter()
+	vm := asVT(t, m).Shadow()
+	vm.CursorShapeSet = true
+	vm.CursorShape = vt.CursorBar
+	vm.CursorBlink = true
+	e := New()
 	e.Prime(m)
 
 	m.OnForegroundReset()

@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/render"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/sequence"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
@@ -17,7 +18,7 @@ const (
 	gridCellBytes     = 32
 )
 
-type DiffEmitter struct {
+type emitter struct {
 	valid bool
 
 	cols, rows     int
@@ -30,15 +31,15 @@ type DiffEmitter struct {
 	chrome         chromeBase
 }
 
-func NewDiffEmitter() *DiffEmitter {
-	return &DiffEmitter{}
+func New() render.Emitter {
+	return &emitter{}
 }
 
-func (e *DiffEmitter) Invalidate() {
+func (e *emitter) Invalidate() {
 	e.valid = false
 }
 
-func (e *DiffEmitter) Prime(
+func (e *emitter) Prime(
 	m screen.Screen,
 ) {
 	vm, ok := viewOf(m)
@@ -63,7 +64,7 @@ func (e *DiffEmitter) Prime(
 	e.valid = true
 }
 
-func (e *DiffEmitter) Emit(
+func (e *emitter) Emit(
 	m screen.Screen,
 ) (
 	data []byte,
@@ -94,7 +95,7 @@ func (e *DiffEmitter) Emit(
 	return b.Bytes(), false
 }
 
-func (e *DiffEmitter) mustKeyframe(
+func (e *emitter) mustKeyframe(
 	vm view,
 ) bool {
 	if !e.valid {
@@ -106,7 +107,7 @@ func (e *DiffEmitter) mustKeyframe(
 	return e.chromeDrifted(vm.shadow)
 }
 
-func (e *DiffEmitter) geometryChanged(
+func (e *emitter) geometryChanged(
 	emu emulator.Emulator,
 ) bool {
 	resized := emu.Width() != e.cols || emu.Height() != e.rows
@@ -115,7 +116,7 @@ func (e *DiffEmitter) geometryChanged(
 	return resized || switched || shrunk
 }
 
-func (e *DiffEmitter) chromeDrifted(
+func (e *emitter) chromeDrifted(
 	sh *shadow.State,
 ) bool {
 	regionMoved := sh.ScrollRegionSet != e.chrome.scrollRegionSet || sh.ScrollTop != e.chrome.scrollTop
@@ -129,13 +130,13 @@ func scrollsInsideRegion(
 	return sh.ScrollRegionSet || sh.Modes[shadow.DecModeOrigin]
 }
 
-func (e *DiffEmitter) forgetGridContent() {
+func (e *emitter) forgetGridContent() {
 	for y := range e.lastGrid {
 		e.lastGrid[y] = e.lastGrid[y][:0]
 	}
 }
 
-func (e *DiffEmitter) writeDelta(
+func (e *emitter) writeDelta(
 	b *bytes.Buffer,
 	vm view,
 	sbStart int,
@@ -150,7 +151,7 @@ func (e *DiffEmitter) writeDelta(
 	e.writeChromeDelta(b, vm.shadow)
 }
 
-func (e *DiffEmitter) commit(
+func (e *emitter) commit(
 	vm view,
 	newLines int,
 ) {
@@ -163,7 +164,7 @@ func (e *DiffEmitter) commit(
 	e.chrome = e.recaptureChrome(vm.shadow)
 }
 
-func (e *DiffEmitter) scrollbackNewStart(
+func (e *emitter) scrollbackNewStart(
 	vm view,
 	sbLen int,
 ) (
@@ -182,7 +183,7 @@ func (e *DiffEmitter) scrollbackNewStart(
 	return e.rotatedStart(vm.emu, sbLen)
 }
 
-func (e *DiffEmitter) rotatedStart(
+func (e *emitter) rotatedStart(
 	emu emulator.Emulator,
 	sbLen int,
 ) (
@@ -198,14 +199,14 @@ func (e *DiffEmitter) rotatedStart(
 	return 0, false
 }
 
-func EmitterGridBytes(
+func GridBytes(
 	cols int,
 	rows int,
 ) int64 {
 	return int64(cols) * int64(rows) * gridCellBytes
 }
 
-func (e *DiffEmitter) writeScrollbackDelta(
+func (e *emitter) writeScrollbackDelta(
 	b *bytes.Buffer,
 	emu emulator.Emulator,
 	start int,
@@ -227,7 +228,7 @@ func (e *DiffEmitter) writeScrollbackDelta(
 	}
 	k := min(sbLen-start, rows)
 	if top {
-		row := snapshotRowInto(emu, e.lastGrid[0], cols, 0)
+		row := line.SnapshotRowInto(emu, e.lastGrid[0], cols, 0)
 		b.Write(line.AppendChainRow(b.AvailableBuffer(), row, cols, true, line.NextBreaks, ""))
 		e.lastGrid[0] = row[:0]
 		k = min(sbLen-start, rows-1)
@@ -242,7 +243,7 @@ func (e *DiffEmitter) writeScrollbackDelta(
 	e.lastWrapped[0] = top
 }
 
-func (e *DiffEmitter) writeScrollbackRow(
+func (e *emitter) writeScrollbackRow(
 	b *bytes.Buffer,
 	emu emulator.Emulator,
 	i int,
@@ -263,7 +264,7 @@ func (e *DiffEmitter) writeScrollbackRow(
 	b.Write(line.AppendChainRow(b.AvailableBuffer(), emu.ScrollbackLine(i), cols, line.RowWrap(wrapped), next, ""))
 }
 
-func (e *DiffEmitter) writeScreenDiff(
+func (e *emitter) writeScreenDiff(
 	b *bytes.Buffer,
 	emu emulator.Emulator,
 	cols int,
@@ -281,7 +282,7 @@ func (e *DiffEmitter) writeScreenDiff(
 	return dirty
 }
 
-func (e *DiffEmitter) flowStart(
+func (e *emitter) flowStart(
 	emu emulator.Emulator,
 	y0 int,
 	end int,
@@ -298,7 +299,7 @@ func (e *DiffEmitter) flowStart(
 	return end + 1
 }
 
-func (e *DiffEmitter) writeChain(
+func (e *emitter) writeChain(
 	b *bytes.Buffer,
 	emu emulator.Emulator,
 	y0 int,
@@ -320,7 +321,7 @@ func (e *DiffEmitter) writeChain(
 		b.WriteString(ansi.EraseLineRight)
 	}
 	for y := y0; y <= end; y++ {
-		e.lastGrid[y] = snapshotRowInto(emu, e.lastGrid[y], cols, y)
+		e.lastGrid[y] = line.SnapshotRowInto(emu, e.lastGrid[y], cols, y)
 		wrapped := line.RowWrap(emu.RowWrapped(y))
 		b.Write(line.AppendChainRow(b.AvailableBuffer(), e.lastGrid[y], cols, wrapped, line.RowChainNext(emu, y+1), ""))
 		e.lastWrapped[y] = emu.RowWrapped(y) && (y > y0 || e.lastWrapped[y])
@@ -341,12 +342,12 @@ func writeCursorPosition(
 	b.WriteString(cup(cur.Y+1, cur.X+1))
 }
 
-func (e *DiffEmitter) clientAutowrapOff() bool {
+func (e *emitter) clientAutowrapOff() bool {
 	on, ok := e.chrome.modes[shadow.DecModeAutowrap]
 	return ok && !on
 }
 
-func (e *DiffEmitter) regionEndsInside(
+func (e *emitter) regionEndsInside(
 	y0 int,
 	end int,
 ) bool {

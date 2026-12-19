@@ -42,7 +42,7 @@ func captureChromeModes(
 	}
 }
 
-func (e *DiffEmitter) recaptureChrome(
+func (e *emitter) recaptureChrome(
 	sh *shadow.State,
 ) chromeBase {
 	modes := e.chrome.modes
@@ -64,7 +64,7 @@ func colorsEqual(
 	return ar == br && ag == bg && ab == bb && aa == ba
 }
 
-func (e *DiffEmitter) writeChromeDelta(
+func (e *emitter) writeChromeDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -78,7 +78,7 @@ func (e *DiffEmitter) writeChromeDelta(
 	e.writeCursorChromeDelta(b, sh)
 }
 
-func (e *DiffEmitter) writeModeDelta(
+func (e *emitter) writeModeDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -111,7 +111,7 @@ func modeEmitOrder(
 	return append(known, extra...)
 }
 
-func (e *DiffEmitter) modeChanged(
+func (e *emitter) modeChanged(
 	sh *shadow.State,
 	mode int,
 ) bool {
@@ -120,7 +120,7 @@ func (e *DiffEmitter) modeChanged(
 	return nowSet != wasSet || now != was
 }
 
-func (e *DiffEmitter) writeCursorChromeDelta(
+func (e *emitter) writeCursorChromeDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -131,7 +131,7 @@ func (e *DiffEmitter) writeCursorChromeDelta(
 	e.writeCursorColorDelta(b, sh)
 }
 
-func (e *DiffEmitter) writeCursorVisibilityDelta(
+func (e *emitter) writeCursorVisibilityDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -145,7 +145,7 @@ func (e *DiffEmitter) writeCursorVisibilityDelta(
 	b.WriteString(ansi.ResetMode(ansi.DECMode(shadow.DecModeCursorVisible)))
 }
 
-func (e *DiffEmitter) writeCursorShapeDelta(
+func (e *emitter) writeCursorShapeDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -160,7 +160,7 @@ func (e *DiffEmitter) writeCursorShapeDelta(
 	}
 }
 
-func (e *DiffEmitter) writeForegroundDelta(
+func (e *emitter) writeForegroundDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -174,7 +174,7 @@ func (e *DiffEmitter) writeForegroundDelta(
 	}
 }
 
-func (e *DiffEmitter) writeBackgroundDelta(
+func (e *emitter) writeBackgroundDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -188,7 +188,7 @@ func (e *DiffEmitter) writeBackgroundDelta(
 	}
 }
 
-func (e *DiffEmitter) writeCursorColorDelta(
+func (e *emitter) writeCursorColorDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {

@@ -46,34 +46,9 @@ func snapshotGrid(
 ) (grid [][]uv.Cell) {
 	grid = make([][]uv.Cell, rows)
 	for y := range rows {
-		grid[y] = snapshotRowInto(emu, nil, cols, y)
+		grid[y] = line.SnapshotRowInto(emu, nil, cols, y)
 	}
 	return grid
-}
-
-func snapshotRowInto(
-	emu emulator.Emulator,
-	dst []uv.Cell,
-	cols int,
-	y int,
-) []uv.Cell {
-	if cap(dst) < cols {
-		dst = make([]uv.Cell, cols)
-	}
-	dst = dst[:cols]
-	for x := range cols {
-		dst[x] = cellOrEmpty(emu.CellAt(x, y))
-	}
-	return dst
-}
-
-func cellOrEmpty(
-	c *uv.Cell,
-) uv.Cell {
-	if c == nil {
-		return uv.EmptyCell
-	}
-	return *c
 }
 
 func rowEqualsGrid(
@@ -86,7 +61,7 @@ func rowEqualsGrid(
 		return false
 	}
 	for x := range cols {
-		live := cellOrEmpty(emu.CellAt(x, y))
+		live := line.CellOrEmpty(emu.CellAt(x, y))
 		if !live.Equal(&lastRow[x]) {
 			return false
 		}

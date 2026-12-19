@@ -10,6 +10,13 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/render"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -28,18 +35,133 @@ func plainText(cells []uv.Cell) string {
 }
 
 func vtOf(
-	m TerminalModel,
-) *vtModel {
-	vm, _ := m.Input.(*vtModel)
-	return vm
+	m screen.Screen,
+) trait.Observed {
+	o, _ := m.Input.(trait.Observed)
+	return o
 }
 
-func scrollbackStrings(m TerminalModel) (out []string) {
+func degraded(
+	m screen.Screen,
+) bool {
+	health, ok := m.Input.(trait.Health)
+	return ok && health.Degraded()
+}
+
+func flagLetter(
+	wrapped bool,
+) string {
+	if wrapped {
+		return "T"
+	}
+	return "F"
+}
+
+func wrapFlags(
+	t *testing.T,
+	m screen.Screen,
+) string {
+	t.Helper()
+	emu := asVT(t, m).Emulator()
+	var b strings.Builder
+	b.WriteString("grid")
+	for y := 0; y < emu.Height(); y++ {
+		b.WriteString(" " + flagLetter(emu.RowWrapped(y)))
+	}
+	b.WriteString(" | scrollback")
+	for i := 0; i < emu.ScrollbackLen(); i++ {
+		b.WriteString(" " + flagLetter(emu.ScrollbackRowWrapped(i)))
+	}
+	return b.String()
+}
+
+func asVT(
+	t *testing.T,
+	m screen.Screen,
+) trait.Observed {
+	t.Helper()
+	o, ok := m.Input.(trait.Observed)
+	require.True(t, ok, "%T is not the x/vt model", m.Input)
+	return o
+}
+
+func assertSameCells(
+	t *testing.T,
+	want screen.Screen,
+	got screen.Screen,
+) {
+	t.Helper()
+	w, g := asVT(t, want).Emulator(), asVT(t, got).Emulator()
+	for y := 0; y < w.Height(); y++ {
+		for x := 0; x < w.Width(); x++ {
+			assertCellEqual(t, x, y, w.CellAt(x, y), g.CellAt(x, y))
+		}
+	}
+	n := w.ScrollbackLen()
+	for i := 0; i < n; i++ {
+		for x := 0; x < w.Width(); x++ {
+			assertCellEqual(t, x, i-n, lineCellAt(w.ScrollbackLine(i), x), lineCellAt(g.ScrollbackLine(i), x))
+		}
+	}
+}
+
+type foreignInput struct{}
+
+func (foreignInput) Write([]byte) {}
+
+func (foreignInput) Resize(
+	int,
+	int,
+) {
+}
+
+func (foreignInput) OnForegroundReset() {}
+
+func lineCellAt(
+	l uv.Line,
+	x int,
+) *uv.Cell {
+	if x < 0 || x >= len(l) {
+		return nil
+	}
+	return &l[x]
+}
+
+func assertCellEqual(
+	t *testing.T,
+	x int,
+	y int,
+	want *uv.Cell,
+	got *uv.Cell,
+) {
+	t.Helper()
+	wc, gc := cellContent(want), cellContent(got)
+	if wc != gc {
+		t.Fatalf("cell (%d,%d) content: model %q, fresh %q", x, y, wc, gc)
+	}
+	if want == nil || got == nil {
+		return
+	}
+	if !want.Style.Equal(&got.Style) {
+		t.Fatalf("cell (%d,%d) style: model %+v, fresh %+v", x, y, want.Style, got.Style)
+	}
+}
+
+func cellContent(
+	c *uv.Cell,
+) string {
+	if c == nil || c.Content == "" {
+		return " "
+	}
+	return c.Content
+}
+
+func scrollbackStrings(m screen.Screen) (out []string) {
 	vm := vtOf(m)
-	n := vm.emu.ScrollbackLen()
+	n := vm.Emulator().ScrollbackLen()
 	out = make([]string, 0, n)
 	for y := 0; y < n; y++ {
-		line := vm.emu.ScrollbackLine(y)
+		line := vm.Emulator().ScrollbackLine(y)
 		cells := make([]uv.Cell, len(line))
 		copy(cells, line)
 		out = append(out, strings.TrimRight(plainText(cells), " "))
@@ -52,46 +174,47 @@ func newTestModel(
 	cols int,
 	rows int,
 ) (
-	TerminalModel,
-	Serializer,
+	screen.Screen,
+	render.Serializer,
 ) {
 	t.Helper()
-	m, s := New(cols, rows, 200)
+	m := model.New(cols, rows, 200)
+	s := serialize.Func(serialize.VT)
 	t.Cleanup(func() { m.Close() })
 	return m, s
 }
 
-func TestDiffEmitter_ForeignModelNeedsKeyframe(t *testing.T) {
-	e := NewDiffEmitter()
-	foreign := TerminalModel{Input: foreignInput{}}
+func TestEmitter_ForeignModelNeedsKeyframe(t *testing.T) {
+	e := New()
+	foreign := screen.Screen{Input: foreignInput{}}
 	e.Prime(foreign)
 	data, needKeyframe := e.Emit(foreign)
 	require.True(t, needKeyframe, "a foreign model can never be diffed")
 	require.Nil(t, data)
 }
 
-func TestDiffEmitter_UnprimedNeedsKeyframe(t *testing.T) {
+func TestEmitter_UnprimedNeedsKeyframe(t *testing.T) {
 	m, _ := newTestModel(t, 20, 5)
-	e := NewDiffEmitter()
+	e := New()
 	data, needKeyframe := e.Emit(m)
 	assert.True(t, needKeyframe, "an unprimed emitter must demand a keyframe")
 	assert.Nil(t, data)
 }
 
-func TestDiffEmitter_NoChangeEmitsNothing(t *testing.T) {
+func TestEmitter_NoChangeEmitsNothing(t *testing.T) {
 	m, _ := newTestModel(t, 20, 5)
 	m.Write([]byte("hello"))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	data, needKeyframe := e.Emit(m)
 	assert.False(t, needKeyframe)
 	assert.Empty(t, data, "no model change → no bytes")
 }
 
-func TestDiffEmitter_DirtyLineRewritten(t *testing.T) {
+func TestEmitter_DirtyLineRewritten(t *testing.T) {
 	m, _ := newTestModel(t, 20, 5)
 	m.Write([]byte("hello"))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 
 	m.Write([]byte("X"))
@@ -103,36 +226,36 @@ func TestDiffEmitter_DirtyLineRewritten(t *testing.T) {
 	assert.NotContains(t, s, "\x1b[2;1H")
 }
 
-func TestDiffEmitter_ResizeNeedsKeyframe(t *testing.T) {
+func TestEmitter_ResizeNeedsKeyframe(t *testing.T) {
 	m, _ := newTestModel(t, 20, 5)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Resize(30, 5)
 	_, needKeyframe := e.Emit(m)
 	assert.True(t, needKeyframe, "dimension change must invalidate the diff base")
 }
 
-func TestDiffEmitter_InvalidateForcesKeyframe(t *testing.T) {
+func TestEmitter_InvalidateForcesKeyframe(t *testing.T) {
 	m, _ := newTestModel(t, 20, 5)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	e.Invalidate()
 	_, needKeyframe := e.Emit(m)
 	assert.True(t, needKeyframe)
 }
 
-func TestDiffEmitter_AltScreenFlipNeedsKeyframe(t *testing.T) {
+func TestEmitter_AltScreenFlipNeedsKeyframe(t *testing.T) {
 	m, _ := newTestModel(t, 20, 5)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b[?1049h"))
 	_, needKeyframe := e.Emit(m)
 	assert.True(t, needKeyframe, "alt-screen flip must invalidate the diff base")
 }
 
-func TestDiffEmitter_PrimeAfterKeyframeResumesDiffing(t *testing.T) {
+func TestEmitter_PrimeAfterKeyframeResumesDiffing(t *testing.T) {
 	m, _ := newTestModel(t, 20, 5)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Resize(30, 5)
 	_, need := e.Emit(m)
@@ -143,9 +266,9 @@ func TestDiffEmitter_PrimeAfterKeyframeResumesDiffing(t *testing.T) {
 	assert.Empty(t, data)
 }
 
-func TestDiffEmitter_ScrollbackDeltaEmittedBeforeScreenDiff(t *testing.T) {
+func TestEmitter_ScrollbackDeltaEmittedBeforeScreenDiff(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 
 	m.Write([]byte("one\r\ntwo\r\nthree\r\nfour\r\nfive"))
@@ -161,10 +284,10 @@ func TestDiffEmitter_ScrollbackDeltaEmittedBeforeScreenDiff(t *testing.T) {
 	assert.Less(t, sbIdx, screenIdx, "scrollback delta must precede the final screen-diff repaint")
 }
 
-func TestDiffEmitter_NoScrollbackDeltaWhenNoneCommitted(t *testing.T) {
+func TestEmitter_NoScrollbackDeltaWhenNoneCommitted(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
 	m.Write([]byte("hi"))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("!"))
 	data, need := e.Emit(m)
@@ -172,10 +295,10 @@ func TestDiffEmitter_NoScrollbackDeltaWhenNoneCommitted(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(string(data), "\x1b[1;1H"))
 }
 
-func TestDiffEmitter_ClientScrollbackReceivesCommittedContent(t *testing.T) {
+func TestEmitter_ClientScrollbackReceivesCommittedContent(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
 	sim, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 
 	m.Write([]byte("one\r\ntwo\r\nthree\r\nfour\r\nfive"))
@@ -185,9 +308,9 @@ func TestDiffEmitter_ClientScrollbackReceivesCommittedContent(t *testing.T) {
 
 	vmAuth := vtOf(m)
 	simSB := scrollbackStrings(sim)
-	require.Len(t, simSB, vmAuth.emu.ScrollbackLen(), "sim must gain exactly the committed line count")
-	for y := 0; y < vmAuth.emu.ScrollbackLen(); y++ {
-		authLine := vmAuth.emu.ScrollbackLine(y)
+	require.Len(t, simSB, vmAuth.Emulator().ScrollbackLen(), "sim must gain exactly the committed line count")
+	for y := 0; y < vmAuth.Emulator().ScrollbackLen(); y++ {
+		authLine := vmAuth.Emulator().ScrollbackLine(y)
 		authCells := make([]uv.Cell, len(authLine))
 		copy(authCells, authLine)
 		authText := strings.TrimRight(plainText(authCells), " ")
@@ -195,9 +318,9 @@ func TestDiffEmitter_ClientScrollbackReceivesCommittedContent(t *testing.T) {
 	}
 }
 
-func TestDiffEmitter_AltScreenSkipsScrollback(t *testing.T) {
+func TestEmitter_AltScreenSkipsScrollback(t *testing.T) {
 	m, _ := newTestModel(t, 10, 3)
-	e := NewDiffEmitter()
+	e := New()
 	m.Write([]byte("\x1b[?1049h"))
 	_, need := e.Emit(m)
 	require.True(t, need)
@@ -208,18 +331,18 @@ func TestDiffEmitter_AltScreenSkipsScrollback(t *testing.T) {
 	assert.Contains(t, string(data), "APP")
 }
 
-func TestDiffEmitter_RotationAnchorLostForcesKeyframe(t *testing.T) {
+func TestEmitter_RotationAnchorLostForcesKeyframe(t *testing.T) {
 	const capLines = 300
-	m, _ := New(20, 5, capLines)
+	m := model.New(20, 5, capLines)
 	t.Cleanup(func() { m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 
 	var fill []byte
 	for i := 0; i < capLines+50; i++ {
 		fill = append(fill, fmt.Sprintf("pre-%04d\r\n", i)...)
 	}
 	m.Write(fill)
-	require.Equal(t, capLines, vtOf(m).emu.ScrollbackLen(), "test setup: ring must be saturated")
+	require.Equal(t, capLines, vtOf(m).Emulator().ScrollbackLen(), "test setup: ring must be saturated")
 	e.Prime(m)
 
 	var gap []byte
@@ -233,28 +356,28 @@ func TestDiffEmitter_RotationAnchorLostForcesKeyframe(t *testing.T) {
 		"an anchor evicted past rotationScanLimit must force a keyframe resync, not a misanchored diff")
 }
 
-func TestDiffEmitter_ScrollRegionChangeNeedsKeyframe(t *testing.T) {
+func TestEmitter_ScrollRegionChangeNeedsKeyframe(t *testing.T) {
 	m, _ := newTestModel(t, 10, 5)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b[2;5r"))
 	_, need := e.Emit(m)
 	assert.True(t, need, "a new scroll region invalidates the absolute-CUP diff base")
 }
 
-func TestDiffEmitter_OriginModeChangeNeedsKeyframe(t *testing.T) {
+func TestEmitter_OriginModeChangeNeedsKeyframe(t *testing.T) {
 	m, _ := newTestModel(t, 10, 5)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	m.Write([]byte("\x1b[?6h"))
 	_, need := e.Emit(m)
 	assert.True(t, need, "origin mode invalidates the absolute-CUP diff base")
 }
 
-func TestDiffEmitter_SoftWrappedURLWrittenUnbroken(t *testing.T) {
-	m, _ := New(40, 6, 100)
+func TestEmitter_SoftWrappedURLWrittenUnbroken(t *testing.T) {
+	m := model.New(40, 6, 100)
 	t.Cleanup(m.Close)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 
 	m.Write([]byte("see " + wrapTestURL))
@@ -263,10 +386,10 @@ func TestDiffEmitter_SoftWrappedURLWrittenUnbroken(t *testing.T) {
 	assert.Contains(t, string(data), wrapTestURL)
 }
 
-func TestDiffEmitter_ProgramHardBreakNotJoined(t *testing.T) {
-	m, _ := New(40, 6, 100)
+func TestEmitter_ProgramHardBreakNotJoined(t *testing.T) {
+	m := model.New(40, 6, 100)
 	t.Cleanup(m.Close)
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 
 	m.Write([]byte("see " + wrapTestURL[:36] + "\r\n" + wrapTestURL[36:]))
@@ -278,10 +401,10 @@ func TestDiffEmitter_ProgramHardBreakNotJoined(t *testing.T) {
 	assert.NotContains(t, frame, wrapTestURL)
 }
 
-func TestDiffEmitter_ChainWrittenAsOneFlow(t *testing.T) {
+func TestEmitter_ChainWrittenAsOneFlow(t *testing.T) {
 	m, _ := newTestModel(t, 20, 6)
 	m.Write([]byte(strings.Repeat("x", 25)))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	x20 := strings.Repeat("x", 20)
 
@@ -307,10 +430,10 @@ func TestDiffEmitter_ChainWrittenAsOneFlow(t *testing.T) {
 	}
 }
 
-func TestDiffEmitter_WrapFlagFlipEmitsOnce(t *testing.T) {
+func TestEmitter_WrapFlagFlipEmitsOnce(t *testing.T) {
 	m, _ := newTestModel(t, 20, 6)
 	m.Write([]byte(strings.Repeat("x", 20) + "\r\nyyy"))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 
 	m.Write([]byte("\x1b[1;1H" + strings.Repeat("x", 20) + "yyy"))
@@ -320,10 +443,10 @@ func TestDiffEmitter_WrapFlagFlipEmitsOnce(t *testing.T) {
 	require.Empty(t, data, "the client already holds the flag")
 }
 
-func TestDiffEmitter_ChainLiftsTheScrollRegionItCrosses(t *testing.T) {
+func TestEmitter_ChainLiftsTheScrollRegionItCrosses(t *testing.T) {
 	m, _ := newTestModel(t, 20, 6)
 	m.Write([]byte("\r\n\r\n\r\n" + strings.Repeat("x", 25) + "\x1b[1;4r"))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 
 	frames := []struct {
@@ -349,10 +472,10 @@ func TestDiffEmitter_ChainLiftsTheScrollRegionItCrosses(t *testing.T) {
 	}
 }
 
-func TestDiffEmitter_ChainRewrittenFromItsFirstChangedRow(t *testing.T) {
+func TestEmitter_ChainRewrittenFromItsFirstChangedRow(t *testing.T) {
 	m, _ := newTestModel(t, 20, 6)
 	m.Write([]byte(strings.Repeat("x", 110)))
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	x20 := strings.Repeat("x", 20)
 
@@ -377,7 +500,7 @@ func TestDiffEmitter_ChainRewrittenFromItsFirstChangedRow(t *testing.T) {
 func TestEmit_ScrollingDoesNotReallocateViewportRows(t *testing.T) {
 	const cols, rows = 80, 24
 	m, _ := newTestModel(t, cols, rows)
-	e := NewDiffEmitter()
+	e := New()
 	m.Write([]byte("seed"))
 	e.Prime(m)
 
@@ -411,7 +534,7 @@ func TestEmit_NoChangeWithChainsAllocatesNoMore(t *testing.T) {
 	allocs := func(content string) float64 {
 		m, _ := newTestModel(t, 80, 24)
 		m.Write([]byte(content))
-		e := NewDiffEmitter()
+		e := New()
 		e.Prime(m)
 		if data, _ := e.Emit(m); len(data) > 0 {
 			t.Fatalf("a no-change Emit wrote %q", data)
@@ -427,9 +550,9 @@ func TestEmit_NoChangeWithChainsAllocatesNoMore(t *testing.T) {
 }
 
 func BenchmarkDiffEcho(b *testing.B) {
-	m, _ := New(170, 50, 1000)
+	m := model.New(170, 50, 1000)
 	defer m.Close()
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -439,9 +562,9 @@ func BenchmarkDiffEcho(b *testing.B) {
 }
 
 func BenchmarkDiffFullRepaint(b *testing.B) {
-	m, _ := New(170, 50, 1000)
+	m := model.New(170, 50, 1000)
 	defer m.Close()
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	frameA := buildFullScreen('A', 170, 50)
 	frameB := buildFullScreen('B', 170, 50)
@@ -454,9 +577,9 @@ func BenchmarkDiffFullRepaint(b *testing.B) {
 }
 
 func BenchmarkDiffScrollBurst(b *testing.B) {
-	m, _ := New(170, 50, 10000)
+	m := model.New(170, 50, 10000)
 	defer m.Close()
-	e := NewDiffEmitter()
+	e := New()
 	e.Prime(m)
 	var burst []byte
 	for i := 0; i < 100; i++ {
@@ -492,7 +615,7 @@ type clientSim struct {
 	t          *testing.T
 	cols, rows int
 	sb         int
-	m          TerminalModel
+	m          screen.Screen
 }
 
 func newClientSim(
@@ -511,7 +634,7 @@ func (c *clientSim) reset() {
 	if c.m.Input != nil {
 		c.m.Close()
 	}
-	m, _ := New(c.cols, c.rows, c.sb)
+	m := model.New(c.cols, c.rows, c.sb)
 	c.m = m
 }
 
@@ -538,26 +661,26 @@ func (c *clientSim) patch(
 	c.m.Write(data)
 }
 
-func gridString(m TerminalModel) string {
+func gridString(m screen.Screen) string {
 	vm := vtOf(m)
-	cols, rows := vm.emu.Width(), vm.emu.Height()
+	cols, rows := vm.Emulator().Width(), vm.Emulator().Height()
 	var out strings.Builder
 	for y := 0; y < rows; y++ {
 		for x := 0; x < cols; x++ {
-			out.WriteString(vm.cellText(x, y))
+			out.WriteString(cellText(vm.Emulator(), x, y))
 		}
 		out.WriteString("\n")
 	}
-	cur := vm.emu.CursorPosition()
-	fmt.Fprintf(&out, "cursor=%d,%d alt=%v", cur.X, cur.Y, vm.emu.IsAltScreen())
+	cur := vm.Emulator().CursorPosition()
+	fmt.Fprintf(&out, "cursor=%d,%d alt=%v", cur.X, cur.Y, vm.Emulator().IsAltScreen())
 	return out.String()
 }
 
 func conformanceStep(
 	t *testing.T,
-	m TerminalModel,
-	e *DiffEmitter,
-	ser Serializer,
+	m screen.Screen,
+	e render.Emitter,
+	ser render.Serializer,
 	sim *clientSim,
 	chunk []byte,
 ) (needKeyframe bool) {
@@ -572,7 +695,7 @@ func conformanceStep(
 	require.Equal(t, gridString(m), gridString(sim.m),
 		"client grid diverged from model after chunk %q", string(chunk))
 	want, got := wrapFlags(t, m), wrapFlags(t, sim.m)
-	if asVT(t, m).emu.IsAltScreen() {
+	if asVT(t, m).Emulator().IsAltScreen() {
 		grid, _, _ := strings.Cut(want, " | ")
 		want = grid + " | scrollback"
 	}
@@ -630,7 +753,7 @@ func runScriptedScenario(
 	m, ser := newTestModel(t, 20, 6)
 	sim := newClientSim(t, 20, 6, 200)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 	for _, chunk := range chunks {
 		conformanceStep(t, m, e, ser, sim, []byte(chunk))
 	}
@@ -651,7 +774,7 @@ func TestConformance_MultiBatchScrollBurst(t *testing.T) {
 	m, ser := newTestModel(t, 20, 6)
 	sim := newClientSim(t, 20, 6, 200)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 
 	conformanceStep(t, m, e, ser, sim, []byte("start"))
 
@@ -667,11 +790,12 @@ func TestConformance_MultiBatchScrollBurst(t *testing.T) {
 
 func TestConformance_RingFullStreaming(t *testing.T) {
 	const cols, rows, cap = 20, 4, 8
-	m, ser := New(cols, rows, cap)
+	m := model.New(cols, rows, cap)
+	ser := serialize.Func(serialize.VT)
 	t.Cleanup(func() { m.Close() })
 	sim := newClientSim(t, cols, rows, cap)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 
 	conformanceStep(t, m, e, ser, sim, []byte("start"))
 
@@ -685,7 +809,7 @@ func TestConformance_RingFullStreaming(t *testing.T) {
 			"client scrollback diverged from model after batch %d (ring rotation not tracked)", batch)
 	}
 	vm := vtOf(m)
-	require.Equal(t, cap, vm.emu.ScrollbackLen(), "test setup: ring must be saturated at cap")
+	require.Equal(t, cap, vm.Emulator().ScrollbackLen(), "test setup: ring must be saturated at cap")
 }
 
 func TestConformance_RegionActiveScroll(t *testing.T) {
@@ -693,7 +817,7 @@ func TestConformance_RegionActiveScroll(t *testing.T) {
 	m, ser := newTestModel(t, cols, rows)
 	sim := newClientSim(t, cols, rows, 200)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 
 	conformanceStep(t, m, e, ser, sim, []byte("\x1b[1;4r"))
 
@@ -712,11 +836,12 @@ func TestConformance_RegionActiveScroll(t *testing.T) {
 
 func TestConformance_UnsaturatedRingBlankTailMisanchor(t *testing.T) {
 	const cols, rows, cap = 20, 4, 1000
-	m, ser := New(cols, rows, cap)
+	m := model.New(cols, rows, cap)
+	ser := serialize.Func(serialize.VT)
 	t.Cleanup(func() { m.Close() })
 	sim := newClientSim(t, cols, rows, cap)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 
 	conformanceStep(t, m, e, ser, sim, []byte("start"))
 
@@ -725,12 +850,12 @@ func TestConformance_UnsaturatedRingBlankTailMisanchor(t *testing.T) {
 	require.False(t, needKeyframe, "setup batch must be served by the diff path")
 	require.Equal(t, scrollbackStrings(m), scrollbackStrings(sim.m),
 		"setup batch: client scrollback must match the model")
-	require.Less(t, vtOf(m).emu.ScrollbackLen(), cap, "test setup: ring must stay unsaturated")
+	require.Less(t, vtOf(m).Emulator().ScrollbackLen(), cap, "test setup: ring must stay unsaturated")
 
 	needKeyframe = conformanceStep(t, m, e, ser, sim,
 		[]byte("\r\nf1\r\nf2\r\nf3\r\nf4\r\nb1\r\nb2\r\n\r\nD1\r\nD2\r\nD3\r\nD4"))
 	require.False(t, needKeyframe, "probe batch must be served by the diff path")
-	require.Less(t, vtOf(m).emu.ScrollbackLen(), cap, "test setup: ring must still be unsaturated")
+	require.Less(t, vtOf(m).Emulator().ScrollbackLen(), cap, "test setup: ring must still be unsaturated")
 
 	wantSB := scrollbackStrings(m)
 	require.Len(t, wantSB, 16, "test setup: expected exactly 16 committed scrollback lines")
@@ -741,11 +866,12 @@ func TestConformance_UnsaturatedRingBlankTailMisanchor(t *testing.T) {
 
 func TestConformance_AltScreenRoundTripOnSaturatedRing(t *testing.T) {
 	const cols, rows, capLines = 20, 4, 8
-	m, ser := New(cols, rows, capLines)
+	m := model.New(cols, rows, capLines)
+	ser := serialize.Func(serialize.VT)
 	t.Cleanup(func() { m.Close() })
 	sim := newClientSim(t, cols, rows, capLines)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 
 	conformanceStep(t, m, e, ser, sim, []byte("start"))
 
@@ -754,7 +880,7 @@ func TestConformance_AltScreenRoundTripOnSaturatedRing(t *testing.T) {
 		fmt.Fprintf(&fill, "pre-%02d\r\n", i)
 	}
 	conformanceStep(t, m, e, ser, sim, []byte(fill.String()))
-	require.Equal(t, capLines, vtOf(m).emu.ScrollbackLen(),
+	require.Equal(t, capLines, vtOf(m).Emulator().ScrollbackLen(),
 		"test setup: ring must be saturated before the alt round-trip")
 	require.Equal(t, scrollbackStrings(m), scrollbackStrings(sim.m),
 		"scrollback must match after saturating the ring")
@@ -774,7 +900,7 @@ func TestConformance_AltScreenRoundTripOnSaturatedRing(t *testing.T) {
 	}
 	conformanceStep(t, m, e, ser, sim, []byte(more.String()))
 
-	require.Equal(t, capLines, vtOf(m).emu.ScrollbackLen(), "ring must stay saturated")
+	require.Equal(t, capLines, vtOf(m).Emulator().ScrollbackLen(), "ring must stay saturated")
 	require.Equal(t, scrollbackStrings(m), scrollbackStrings(sim.m),
 		"client scrollback must equal the model's after an alt round-trip on a saturated ring")
 }
@@ -788,7 +914,7 @@ func TestConformance_RandomizedByteSplits(t *testing.T) {
 	m, ser := newTestModel(t, 24, 8)
 	sim := newClientSim(t, 24, 8, 200)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 
 	var pending []byte
 	for i := 0; i < 400; i++ {
@@ -800,9 +926,9 @@ func TestConformance_RandomizedByteSplits(t *testing.T) {
 func feedSplits(
 	t *testing.T,
 	rng *rand.Rand,
-	m TerminalModel,
-	e *DiffEmitter,
-	ser Serializer,
+	m screen.Screen,
+	e render.Emitter,
+	ser render.Serializer,
 	sim *clientSim,
 	pending []byte,
 ) []byte {
@@ -821,16 +947,16 @@ func feedSplits(
 func newWrapConformance(
 	t *testing.T,
 ) (
-	TerminalModel,
-	Serializer,
+	screen.Screen,
+	render.Serializer,
 	*clientSim,
-	*DiffEmitter,
+	render.Emitter,
 ) {
 	t.Helper()
 	m, ser := newTestModel(t, 20, 6)
 	sim := newClientSim(t, 20, 6, 200)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 	conformanceStep(t, m, e, ser, sim, []byte("start"))
 	return m, ser, sim, e
 }
@@ -843,7 +969,7 @@ func TestConformance_WrappedChainsUnderScroll(t *testing.T) {
 		line := strings.Repeat(string(rune('a'+i%26)), 25+i*8%21)
 		require.False(t, conformanceStep(t, m, e, ser, sim, []byte("\r\n"+line)), "chunk %d takes the diff path", i)
 		require.Equal(t, scrollbackStrings(m), scrollbackStrings(sim.m), "scrollback after chunk %d", i)
-		if asVT(t, m).emu.RowWrapped(0) {
+		if asVT(t, m).Emulator().RowWrapped(0) {
 			straddles++
 		}
 	}
@@ -940,11 +1066,12 @@ func TestConformance_WrappedChainTallerThanViewport(t *testing.T) {
 }
 
 func TestConformance_WrappedChainOnOneRow(t *testing.T) {
-	m, ser := New(20, 1, 200)
+	m := model.New(20, 1, 200)
+	ser := serialize.Func(serialize.VT)
 	t.Cleanup(m.Close)
 	sim := newClientSim(t, 20, 1, 200)
 	t.Cleanup(func() { sim.m.Close() })
-	e := NewDiffEmitter()
+	e := New()
 	conformanceStep(t, m, e, ser, sim, []byte("start"))
 
 	m.Write([]byte("\r\n" + strings.Repeat("x", 45)))
@@ -971,7 +1098,7 @@ func TestConformance_RandomizedWrapWalk(t *testing.T) {
 
 type walkMode struct {
 	resizes func(rng *rand.Rand) bool
-	audit   func(t *testing.T, m TerminalModel, where string)
+	audit   func(t *testing.T, m screen.Screen, where string)
 }
 
 func wrapOnlyMode() walkMode {
@@ -979,7 +1106,7 @@ func wrapOnlyMode() walkMode {
 		resizes: func(*rand.Rand) bool { return false },
 		audit: func(
 			*testing.T,
-			TerminalModel,
+			screen.Screen,
 			string,
 		) {
 		},
@@ -1004,11 +1131,12 @@ func walkSeed(
 	t.Helper()
 	rng := rand.New(rand.NewSource(seed))
 	cols, rows := 5+rng.Intn(10), 3+rng.Intn(5)
-	m, ser := New(cols, rows, 1000)
+	m := model.New(cols, rows, 1000)
+	ser := serialize.Func(serialize.VT)
 	defer m.Close()
 	sim := newClientSim(t, cols, rows, 1000)
 	defer func() { sim.m.Close() }()
-	e := NewDiffEmitter()
+	e := New()
 	var chunks []string
 	for ; steps < 60; steps++ {
 		var chunk string
@@ -1039,7 +1167,7 @@ func walkSeed(
 func walkStep(
 	rng *rand.Rand,
 	mode walkMode,
-	m TerminalModel,
+	m screen.Screen,
 	sim *clientSim,
 	cols int,
 	rows int,
@@ -1143,7 +1271,7 @@ func TestConformance_XtermReplayFixture(t *testing.T) {
 	}{Cols: 40, Rows: 6}
 	for _, sc := range scenarios {
 		m, ser := newTestModel(t, fixture.Cols, fixture.Rows)
-		e := NewDiffEmitter()
+		e := New()
 		got := xtermScenario{Name: sc.name, Live: []string{string(ser.Serialize(m))}}
 		e.Prime(m)
 		for _, chunk := range sc.chunks {
@@ -1168,9 +1296,9 @@ func TestConformance_XtermReplayFixture(t *testing.T) {
 
 func resizeStep(
 	t *testing.T,
-	m TerminalModel,
-	e *DiffEmitter,
-	ser Serializer,
+	m screen.Screen,
+	e render.Emitter,
+	ser render.Serializer,
 	sim *clientSim,
 	cols int,
 	rows int,
@@ -1191,26 +1319,26 @@ func resizeStep(
 
 func assertSound(
 	t *testing.T,
-	m TerminalModel,
+	m screen.Screen,
 	where string,
 ) {
 	t.Helper()
 	vm := asVT(t, m)
-	require.False(t, vm.Degraded(), "the model degraded: %s", where)
-	for i := 0; i < vm.emu.ScrollbackLen(); i++ {
-		require.LessOrEqual(t, len(vm.emu.ScrollbackLine(i)), vm.emu.Width(), "scrollback line %d: %s", i, where)
+	require.False(t, degraded(m), "the model degraded: %s", where)
+	for i := 0; i < vm.Emulator().ScrollbackLen(); i++ {
+		require.LessOrEqual(t, len(vm.Emulator().ScrollbackLine(i)), vm.Emulator().Width(), "scrollback line %d: %s", i, where)
 	}
 }
 
 func logicalLines(
 	t *testing.T,
-	m TerminalModel,
+	m screen.Screen,
 ) (lines []string) {
 	t.Helper()
-	emu := asVT(t, m).emu
+	emu := asVT(t, m).Emulator()
 	add := func(
 		text string,
-		wrapped rowWrap,
+		wrapped bool,
 	) {
 		if wrapped && len(lines) > 0 {
 			lines[len(lines)-1] += text
@@ -1219,10 +1347,10 @@ func logicalLines(
 		lines = append(lines, text)
 	}
 	for i := 0; i < emu.ScrollbackLen(); i++ {
-		add(padText(emu.ScrollbackLine(i), emu.Width()), rowWrap(emu.ScrollbackRowWrapped(i)))
+		add(padText(emu.ScrollbackLine(i), emu.Width()), emu.ScrollbackRowWrapped(i))
 	}
 	for y := 0; y < emu.Height(); y++ {
-		add(plainText(snapshotRowInto(emu, nil, emu.Width(), y)), rowWrap(emu.RowWrapped(y)))
+		add(plainText(line.SnapshotRowInto(emu, nil, emu.Width(), y)), emu.RowWrapped(y))
 	}
 	for i := range lines {
 		lines[i] = strings.TrimRight(lines[i], " ")
@@ -1231,10 +1359,10 @@ func logicalLines(
 }
 
 func padText(
-	line []uv.Cell,
+	cells []uv.Cell,
 	cols int,
 ) string {
-	return plainText(padToCols(line, cols))
+	return plainText(line.PadToCols(cells, cols))
 }
 
 func resizeChains() string {
@@ -1307,7 +1435,7 @@ func TestConformance_AltScreenIsNotReflowed(t *testing.T) {
 	require.True(t, needKeyframe)
 	sim.redraw(ser.Serialize(m))
 	e.Prime(m)
-	require.Equal(t, "0123456789AB\nKLMNO\nplain\n\n\n", asVT(t, m).ScreenText(), "the alt grid is truncated")
+	require.Equal(t, "0123456789AB\nKLMNO\nplain\n\n\n", screenText(m), "the alt grid is truncated")
 	require.Equal(t, "grid F T F F F F", strings.SplitN(wrapFlags(t, m), " |", 2)[0], "and keeps its flags")
 	require.Equal(t, gridString(m), gridString(sim.m))
 
@@ -1369,7 +1497,8 @@ func TestConformance_XtermResizeFixture(t *testing.T) {
 	for i := range scenarios {
 		sc := &scenarios[i]
 		sc.Cols, sc.Rows, sc.Scrollback = 20, 6, 50
-		m, ser := New(sc.Cols, sc.Rows, sc.Scrollback)
+		m := model.New(sc.Cols, sc.Rows, sc.Scrollback)
+		ser := serialize.Func(serialize.VT)
 		m.Write([]byte(sc.Raw))
 		sc.Before = string(ser.Serialize(m))
 		m.Resize(sc.ToCols, sc.ToRows)
@@ -1387,4 +1516,23 @@ func TestConformance_XtermResizeFixture(t *testing.T) {
 	want, err := os.ReadFile(xtermResizeFixturePath)
 	require.NoError(t, err)
 	require.Equal(t, string(want), string(encoded), "the resize changed: rerun with -update, then the web resize tests")
+}
+
+func cellText(
+	emu emulator.Emulator,
+	x int,
+	y int,
+) string {
+	cell := emu.CellAt(x, y)
+	if cell == nil {
+		return " "
+	}
+	return cell.String()
+}
+
+func screenText(
+	m screen.Screen,
+) string {
+	reader, _ := m.Input.(trait.ScreenReader)
+	return reader.ScreenText()
 }

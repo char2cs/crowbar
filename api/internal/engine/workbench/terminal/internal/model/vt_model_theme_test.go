@@ -4,6 +4,9 @@ import (
 	"image/color"
 	"strings"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 )
 
 func white() color.RGBA {
@@ -28,7 +31,7 @@ func queryReportedBackground(
 }
 
 func TestSetDefaultColors_ReportedViaOSC11Query(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	t.Cleanup(func() { m.Close() })
 
 	m.SetDefaultColors(white(), black())
@@ -40,7 +43,7 @@ func TestSetDefaultColors_ReportedViaOSC11Query(t *testing.T) {
 }
 
 func TestSetDefaultColors_DarkReportedViaOSC11Query(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	t.Cleanup(func() { m.Close() })
 
 	m.SetDefaultColors(black(), white())
@@ -52,7 +55,7 @@ func TestSetDefaultColors_DarkReportedViaOSC11Query(t *testing.T) {
 }
 
 func TestSetDefaultColors_NilLeavesReportUnchanged(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	t.Cleanup(func() { m.Close() })
 
 	m.SetDefaultColors(white(), black())
@@ -65,12 +68,12 @@ func TestSetDefaultColors_NilLeavesReportUnchanged(t *testing.T) {
 }
 
 func TestSetDefaultColors_NotReEmittedInSerialize(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	t.Cleanup(func() { m.Close() })
 
 	m.SetDefaultColors(white(), black())
 
-	out := string(serializeVT(terminalModelOf(m)))
+	out := string(serialize.VT(screenOf(m)))
 	if strings.Contains(out, "\x1b]11;") {
 		t.Fatalf("serialize re-emitted an OSC 11 default-colour set (transparency leak): %q", out)
 	}
@@ -80,7 +83,7 @@ func TestSetDefaultColors_NotReEmittedInSerialize(t *testing.T) {
 }
 
 func TestSetDefaultColors_SurvivesRecreateEmu(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	t.Cleanup(func() { m.Close() })
 
 	m.SetDefaultColors(white(), black())
@@ -93,7 +96,7 @@ func TestSetDefaultColors_SurvivesRecreateEmu(t *testing.T) {
 }
 
 func TestThemeNotify_TrackedFromMode2031(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	t.Cleanup(func() { m.Close() })
 
 	if m.ThemeNotifyEnabled() {
@@ -110,7 +113,7 @@ func TestThemeNotify_TrackedFromMode2031(t *testing.T) {
 }
 
 func TestThemeNotify_ClearedOnForegroundReset(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	t.Cleanup(func() { m.Close() })
 
 	m.Write([]byte("\x1b[?2031h"))
@@ -124,7 +127,7 @@ func TestThemeNotify_ClearedOnForegroundReset(t *testing.T) {
 }
 
 func TestThemeNotify_SurvivesRecreateEmu(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	t.Cleanup(func() { m.Close() })
 
 	m.Write([]byte("\x1b[?2031h"))

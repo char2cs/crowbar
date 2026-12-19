@@ -4,8 +4,11 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/sequence"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -70,7 +73,7 @@ func writeScrollback(
 	emu emulator.Emulator,
 	cols int,
 ) {
-	var line []byte
+	var buf []byte
 	n := emu.ScrollbackLen()
 	for i := range n {
 		next := line.RowChainNext(emu, 0)
@@ -78,8 +81,8 @@ func writeScrollback(
 			next = line.ScrollbackChainNext(emu, i+1)
 		}
 		wrapped := line.RowWrap(emu.ScrollbackRowWrapped(i))
-		line = line.AppendChainRow(line[:0], emu.ScrollbackLine(i), cols, wrapped, next, sequence.LineBreak)
-		b.Write(line)
+		buf = line.AppendChainRow(buf[:0], emu.ScrollbackLine(i), cols, wrapped, next, sequence.LineBreak)
+		b.Write(buf)
 	}
 }
 
@@ -89,16 +92,16 @@ func writeScreen(
 	cols int,
 	rows int,
 ) {
-	var line []byte
+	var buf []byte
 	var scratch []uv.Cell
 	for y := range rows {
 		brk := sequence.LineBreak
 		if y == rows-1 {
 			brk = ""
 		}
-		scratch = snapshotRowInto(emu, scratch, cols, y)
-		line = line.AppendChainRow(line[:0], scratch, cols, line.RowWrap(emu.RowWrapped(y)), line.RowChainNext(emu, y+1), brk)
-		b.Write(line)
+		scratch = line.SnapshotRowInto(emu, scratch, cols, y)
+		buf = line.AppendChainRow(buf[:0], scratch, cols, line.RowWrap(emu.RowWrapped(y)), line.RowChainNext(emu, y+1), brk)
+		b.Write(buf)
 	}
 }
 
@@ -127,14 +130,14 @@ func writeModes(
 
 func writeCursor(
 	b *strings.Builder,
-	vm *vtModel,
+	emu emulator.Emulator,
 	sh *shadow.State,
 ) {
 	origin := sh.Modes[shadow.DecModeOrigin]
 	if origin {
 		b.WriteString(ansi.SetMode(ansi.DECMode(shadow.DecModeOrigin)))
 	}
-	pos := vm.emu.CursorPosition()
+	pos := emu.CursorPosition()
 	row, col := pos.Y+1, pos.X+1
 	if origin {
 		row -= originTop(sh) - 1

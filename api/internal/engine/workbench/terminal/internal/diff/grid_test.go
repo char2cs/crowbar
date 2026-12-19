@@ -5,6 +5,8 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
 	uv "github.com/charmbracelet/ultraviolet"
 )
 
@@ -17,23 +19,23 @@ func backing(s []uv.Cell) uintptr {
 
 func allocTestEmu(
 	t *testing.T,
-) emulator {
+) emulator.Emulator {
 	t.Helper()
 	m, _ := newTestModel(t, 10, 3)
 	m.Write([]byte("hello"))
-	return vtOf(m).emu
+	return vtOf(m).Emulator()
 }
 
 func TestSnapshotRowInto_ReusesBackingArray(t *testing.T) {
 	emu := allocTestEmu(t)
 
-	first := snapshotRowInto(emu, nil, 10, 0)
+	first := line.SnapshotRowInto(emu, nil, 10, 0)
 	addr := backing(first)
 	if addr == 0 {
 		t.Fatal("first snapshot allocated nothing")
 	}
 
-	second := snapshotRowInto(emu, first, 10, 0)
+	second := line.SnapshotRowInto(emu, first, 10, 0)
 	if backing(second) != addr {
 		t.Error("snapshotRowInto reallocated instead of reusing a large-enough dst")
 	}
@@ -45,17 +47,17 @@ func TestSnapshotRowInto_ReusesBackingArray(t *testing.T) {
 func TestSnapshotRowInto_ReusesTruncatedRow(t *testing.T) {
 	emu := allocTestEmu(t)
 
-	row := snapshotRowInto(emu, nil, 10, 0)
+	row := line.SnapshotRowInto(emu, nil, 10, 0)
 	addr := backing(row)
 
-	refilled := snapshotRowInto(emu, row[:0], 10, 0)
+	refilled := line.SnapshotRowInto(emu, row[:0], 10, 0)
 	if backing(refilled) != addr {
 		t.Error("a truncated row was not reused — the scroll path will allocate every row, every emit")
 	}
 	if len(refilled) != 10 {
 		t.Fatalf("len = %d, want 10", len(refilled))
 	}
-	fresh := snapshotRowInto(emu, nil, 10, 0)
+	fresh := line.SnapshotRowInto(emu, nil, 10, 0)
 	for x := range fresh {
 		if !fresh[x].Equal(&refilled[x]) {
 			t.Fatalf("reused row differs from a fresh snapshot at x=%d", x)
@@ -66,7 +68,7 @@ func TestSnapshotRowInto_ReusesTruncatedRow(t *testing.T) {
 func TestRowEqualsGrid_TruncatedRowForcesRewrite(t *testing.T) {
 	emu := allocTestEmu(t)
 
-	row := snapshotRowInto(emu, nil, 10, 0)
+	row := line.SnapshotRowInto(emu, nil, 10, 0)
 	if !rowEqualsGrid(emu, row, 10, 0) {
 		t.Fatal("a fresh snapshot should compare equal to its own row")
 	}
@@ -81,11 +83,11 @@ func TestRowEqualsGrid_TruncatedRowForcesRewrite(t *testing.T) {
 func TestSnapshotRowInto_GrowsWhenDstTooSmall(t *testing.T) {
 	emu := allocTestEmu(t)
 
-	got := snapshotRowInto(emu, make([]uv.Cell, 0, 4), 10, 0)
+	got := line.SnapshotRowInto(emu, make([]uv.Cell, 0, 4), 10, 0)
 	if len(got) != 10 {
 		t.Fatalf("len = %d, want 10", len(got))
 	}
-	fresh := snapshotRowInto(emu, nil, 10, 0)
+	fresh := line.SnapshotRowInto(emu, nil, 10, 0)
 	for x := range fresh {
 		if !fresh[x].Equal(&got[x]) {
 			t.Fatalf("grown row differs from a fresh snapshot at x=%d", x)

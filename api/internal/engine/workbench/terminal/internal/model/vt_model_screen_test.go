@@ -4,14 +4,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-var _ ScreenReader = (*vtModel)(nil)
+var _ trait.ScreenReader = (*vtModel)(nil)
 
 func TestVtModel_ScreenText_RendersWrittenTextAtRowCol(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	m.Write([]byte("hello"))
 	m.Write([]byte("\x1b[3;10Hworld"))
 
@@ -23,7 +25,7 @@ func TestVtModel_ScreenText_RendersWrittenTextAtRowCol(t *testing.T) {
 }
 
 func TestVtModel_ScreenText_TrimsTrailingBlanksButPreservesInteriorSpaces(t *testing.T) {
-	m := newVTModel(20, 3, 100, newVTEmu)
+	m := newVTModel(20, 3, 100, emulator.NewVT)
 	m.Write([]byte("a  b"))
 
 	lines := strings.Split(m.ScreenText(), "\n")
@@ -33,7 +35,7 @@ func TestVtModel_ScreenText_TrimsTrailingBlanksButPreservesInteriorSpaces(t *tes
 }
 
 func TestVtModel_ScreenText_UntouchedScreenIsBlankLinesMatchingRowCount(t *testing.T) {
-	m := newVTModel(10, 5, 100, newVTEmu)
+	m := newVTModel(10, 5, 100, emulator.NewVT)
 
 	lines := strings.Split(m.ScreenText(), "\n")
 	require.Len(t, lines, m.Rows(), "row count must match Rows() even with nothing painted")
@@ -43,7 +45,7 @@ func TestVtModel_ScreenText_UntouchedScreenIsBlankLinesMatchingRowCount(t *testi
 }
 
 func TestVtModel_ScreenText_StripsSGRButKeepsLetters(t *testing.T) {
-	m := newVTModel(20, 3, 100, newVTEmu)
+	m := newVTModel(20, 3, 100, emulator.NewVT)
 	m.Write([]byte("\x1b[31mred\x1b[0m text"))
 
 	text := m.ScreenText()
@@ -51,10 +53,10 @@ func TestVtModel_ScreenText_StripsSGRButKeepsLetters(t *testing.T) {
 	assert.Contains(t, text, "red text", "the SGR-wrapped letters must still render")
 }
 
-var _ ScreenStateReader = (*vtModel)(nil)
+var _ trait.ScreenStateReader = (*vtModel)(nil)
 
 func TestVtModel_ScreenState_BracketedPasteFollowsMode2004(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	assert.False(t, m.ScreenState().BracketedPaste, "off until an app asks for it")
 
 	m.Write([]byte("\x1b[?2004h"))
@@ -69,7 +71,7 @@ func TestVtModel_ScreenState_BracketedPasteFollowsMode2004(t *testing.T) {
 }
 
 func TestVtModel_ScreenState_CursorSitsAfterTheWrittenPrompt(t *testing.T) {
-	m := newVTModel(20, 5, 100, newVTEmu)
+	m := newVTModel(20, 5, 100, emulator.NewVT)
 	m.Write([]byte("\x1b[3;1H❯ "))
 
 	st := m.ScreenState()
@@ -79,7 +81,7 @@ func TestVtModel_ScreenState_CursorSitsAfterTheWrittenPrompt(t *testing.T) {
 }
 
 func TestVtModel_ScreenState_GhostTextLeavesTheCursorBehindIt(t *testing.T) {
-	m := newVTModel(30, 3, 100, newVTEmu)
+	m := newVTModel(30, 3, 100, emulator.NewVT)
 	m.Write([]byte("❯ \x1b[2mrun the tests\x1b[0m\x1b[13D"))
 
 	st := m.ScreenState()
@@ -92,7 +94,7 @@ func TestVtModel_ScreenState_GhostTextLeavesTheCursorBehindIt(t *testing.T) {
 }
 
 func TestVtModel_ScreenState_MarksFaintCells(t *testing.T) {
-	m := newVTModel(20, 3, 100, newVTEmu)
+	m := newVTModel(20, 3, 100, emulator.NewVT)
 	m.Write([]byte("❯ \x1b[2mghost\x1b[22m hi"))
 
 	st := m.ScreenState()
@@ -103,7 +105,7 @@ func TestVtModel_ScreenState_MarksFaintCells(t *testing.T) {
 }
 
 func TestVtModel_ScreenState_WideCharacterCountsTwoCells(t *testing.T) {
-	m := newVTModel(20, 3, 100, newVTEmu)
+	m := newVTModel(20, 3, 100, emulator.NewVT)
 	m.Write([]byte("日本"))
 
 	assert.Equal(t, 4, m.ScreenState().CursorCol, "each double-width character occupies two cells")

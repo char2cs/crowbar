@@ -10,6 +10,11 @@ func New(
 	rows int,
 	scrollbackLines int,
 ) screen.Screen {
-	vm := newVTModel(cols, rows, scrollbackLines, emulator.NewVT)
+	return screenOf(newVTModel(cols, rows, scrollbackLines, emulator.NewVT))
+}
+
+func screenOf(
+	vm *vtModel,
+) screen.Screen {
 	return screen.Screen{Input: vm, Geometry: vm, Resources: vm, Titled: vm}
 }

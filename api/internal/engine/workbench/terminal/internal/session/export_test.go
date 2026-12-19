@@ -3,7 +3,6 @@ package session
 import (
 	"bytes"
 	"fmt"
-	"image/color"
 	"math/rand/v2"
 	"os"
 	"slices"
@@ -11,117 +10,18 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/render"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
+	"github.com/stretchr/testify/require"
 )
 
 const shellPrompt = "<<CRWB-RDY>>"
 
-type wrappedModel struct {
-	model.TerminalModel
-}
-
-func (w *wrappedModel) SetDefaultColors(
-	bg color.Color,
-	fg color.Color,
-) {
-	themed, ok := w.Input.(model.ThemeAware)
-	if ok {
-		themed.SetDefaultColors(bg, fg)
-	}
-}
-
-func (w *wrappedModel) ThemeNotifyEnabled() bool {
-	themed, ok := w.Input.(model.ThemeAware)
-	return ok && themed.ThemeNotifyEnabled()
-}
-
-func (w *wrappedModel) ScreenText() string {
-	reader, _ := w.Input.(model.ScreenReader)
-	return reader.ScreenText()
-}
-
-func (w *wrappedModel) ScreenState() ScreenState {
-	reader, _ := w.Input.(model.ScreenStateReader)
-	return reader.ScreenState()
-}
-
-func (w *wrappedModel) Degraded() bool {
-	health, _ := w.Input.(model.Health)
-	return health.Degraded()
-}
-
-func (w *wrappedModel) ParsePanics() int {
-	health, _ := w.Input.(model.Health)
-	return health.ParsePanics()
-}
-
-type wrappedSerializer struct {
-	inner model.Serializer
-}
-
-func (w wrappedSerializer) Serialize(
-	screen Screen,
-) []byte {
-	wrapped, _ := screen.Input.(*wrappedModel)
-	return w.inner.Serialize(wrapped.TerminalModel)
-}
-
-type wrappedEmitter struct {
-	inner *model.DiffEmitter
-}
-
-func (w wrappedEmitter) Invalidate() {
-	w.inner.Invalidate()
-}
-
-func (w wrappedEmitter) Prime(
-	screen Screen,
-) {
-	wrapped, ok := screen.Input.(*wrappedModel)
-	if ok {
-		w.inner.Prime(wrapped.TerminalModel)
-	}
-}
-
-func (w wrappedEmitter) Emit(
-	screen Screen,
-) (
-	data []byte,
-	needKeyframe bool,
-) {
-	wrapped, ok := screen.Input.(*wrappedModel)
-	if !ok {
-		return nil, true
-	}
-	return w.inner.Emit(wrapped.TerminalModel)
-}
-
-type realRenderer struct{}
-
-func (realRenderer) NewScreen(
-	cols int,
-	rows int,
-	scrollbackLines int,
-) (
-	Screen,
-	Serializer,
-) {
-	terminalModel, serializer := model.New(cols, rows, scrollbackLines)
-	wrapped := &wrappedModel{TerminalModel: terminalModel}
-	return screenOf(wrapped), wrappedSerializer{inner: serializer}
-}
-
-func (realRenderer) NewEmitter() Emitter {
-	return wrappedEmitter{inner: model.NewDiffEmitter()}
-}
-
-func (realRenderer) GridBytes(
-	cols int,
-	rows int,
-) int64 {
-	return model.EmitterGridBytes(cols, rows)
+func newRealRenderer() render.Renderer {
+	return renderer.New()
 }
 
 func crash() {
@@ -200,7 +100,7 @@ type fakeSerializer struct {
 	text   string
 }
 
-func (s fakeSerializer) Serialize(Screen) []byte {
+func (s fakeSerializer) Serialize(screen.Screen) []byte {
 	if s.panics != nil && s.panics.serialize.Load() {
 		crash()
 	}
@@ -208,18 +108,18 @@ func (s fakeSerializer) Serialize(Screen) []byte {
 }
 
 func screenOf[M interface {
-	Input
-	Geometry
-	Resources
+	screen.Input
+	screen.Geometry
+	screen.Resources
 }](
 	parts M,
-) Screen {
-	return Screen{Input: parts, Geometry: parts, Resources: parts}
+) screen.Screen {
+	return screen.Screen{Input: parts, Geometry: parts, Resources: parts}
 }
 
 type fixedRenderer struct {
-	screen     Screen
-	serializer Serializer
+	screen     screen.Screen
+	serializer render.Serializer
 }
 
 func (r fixedRenderer) NewScreen(
@@ -227,13 +127,13 @@ func (r fixedRenderer) NewScreen(
 	rows int,
 	scrollbackLines int,
 ) (
-	Screen,
-	Serializer,
+	screen.Screen,
+	render.Serializer,
 ) {
 	return r.screen, r.serializer
 }
 
-func (fixedRenderer) NewEmitter() Emitter {
+func (fixedRenderer) NewEmitter() render.Emitter {
 	return fakeEmitter{}
 }
 
@@ -253,15 +153,15 @@ func (r *recordingRenderer) NewScreen(
 	rows int,
 	scrollbackLines int,
 ) (
-	Screen,
-	Serializer,
+	screen.Screen,
+	render.Serializer,
 ) {
 	m := &fakeModel{cols: cols, rows: rows}
 	r.built = append(r.built, m)
 	return screenOf(m), fakeSerializer{text: "REDRAW"}
 }
 
-func (*recordingRenderer) NewEmitter() Emitter {
+func (*recordingRenderer) NewEmitter() render.Emitter {
 	return fakeEmitter{}
 }
 
@@ -276,9 +176,9 @@ type fakeEmitter struct{}
 
 func (fakeEmitter) Invalidate() {}
 
-func (fakeEmitter) Prime(Screen) {}
+func (fakeEmitter) Prime(screen.Screen) {}
 
-func (fakeEmitter) Emit(Screen) (
+func (fakeEmitter) Emit(screen.Screen) (
 	data []byte,
 	needKeyframe bool,
 ) {
@@ -302,7 +202,7 @@ func newTestSession(
 	error,
 ) {
 	t.Helper()
-	return New(realRenderer{}, id, "/bin/sh", dir, "", testEnv(), 80, 24, 0)
+	return New(newRealRenderer(), id, "/bin/sh", dir, "", testEnv(), 80, 24, 0)
 }
 
 func newLiveBareSession(
@@ -311,15 +211,15 @@ func newLiveBareSession(
 	scrollback int,
 ) (s *Session) {
 	t.Helper()
-	s = newBareSession(realRenderer{}, id, "/bin/sh", t.TempDir(), "")
-	s.model, s.serializer = realRenderer{}.NewScreen(80, 24, scrollback)
+	s = newBareSession(newRealRenderer(), id, "/bin/sh", t.TempDir(), "")
+	s.model, s.serializer = newRealRenderer().NewScreen(80, 24, scrollback)
 	return s
 }
 
 func newFakeBareSession(
 	t *testing.T,
 	id string,
-	screen Screen,
+	screen screen.Screen,
 ) (s *Session) {
 	t.Helper()
 	s = newBareSession(fixedRenderer{screen: screen, serializer: fakeSerializer{text: "REDRAW"}}, id, "/bin/sh", t.TempDir(), "")
@@ -398,7 +298,7 @@ func skipString(
 		if b[i] == 0x07 {
 			return i + 1
 		}
-		if isStringTerminator(b, i) {
+		if b[i] == 0x1b && i+1 < len(b) && b[i+1] == '\\' {
 			return i + 2
 		}
 	}
@@ -525,9 +425,9 @@ func waitForegroundSampled(
 
 func waitFrame(
 	t *testing.T,
-	ch <-chan OutputFrame,
+	ch <-chan frame.Output,
 ) (
-	OutputFrame,
+	frame.Output,
 	bool,
 ) {
 	t.Helper()
@@ -546,7 +446,7 @@ func containsAny(
 
 func collectUntil(
 	t *testing.T,
-	ch <-chan OutputFrame,
+	ch <-chan frame.Output,
 	wants ...string,
 ) (data string) {
 	t.Helper()
@@ -558,7 +458,7 @@ func collectUntil(
 	return data
 }
 
-func drainFrames(ch <-chan OutputFrame) {
+func drainFrames(ch <-chan frame.Output) {
 	for len(ch) > 0 {
 		<-ch
 	}
@@ -567,7 +467,7 @@ func drainFrames(ch <-chan OutputFrame) {
 func quiesce(
 	t *testing.T,
 	s *Session,
-	ch <-chan OutputFrame,
+	ch <-chan frame.Output,
 ) {
 	t.Helper()
 	waitPrompt(t, s)
@@ -588,7 +488,7 @@ func firstLine(b []byte) string {
 
 func altBit(blob []byte) string {
 	fields := strings.Fields(firstLine(blob))
-	if len(fields) < blobHeaderFields {
+	if len(fields) < 4 {
 		return ""
 	}
 	return fields[3]

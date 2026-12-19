@@ -4,100 +4,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
 )
-
-func wrapFlags(
-	t *testing.T,
-	m TerminalModel,
-) string {
-	t.Helper()
-	vm := asVT(t, m)
-	var b strings.Builder
-	b.WriteString("grid")
-	for y := 0; y < vm.emu.Height(); y++ {
-		b.WriteString(" " + flagLetter(RowWrap(vm.emu.RowWrapped(y))))
-	}
-	b.WriteString(" | scrollback")
-	for i := 0; i < vm.emu.ScrollbackLen(); i++ {
-		b.WriteString(" " + flagLetter(RowWrap(vm.emu.ScrollbackRowWrapped(i))))
-	}
-	return b.String()
-}
-
-func TestSerialize_RoundTripPreservesWrapFlags(t *testing.T) {
-	const cols, rows = 20, 5
-	url := "see " + wrapTestURL
-	hardBreak := "see " + wrapTestURL[:16] + "\r\n" + wrapTestURL[16:]
-	chain3 := strings.Repeat("0123456789", 5)
-	spaceHead := "0123456789012345678 abc"
-	blankCont := strings.Repeat("x", 20) + " "
-	redCont := "1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n8\r\n9\x1b[H" + strings.Repeat("x", 20) + "\x1b[41mAB\x1b[m"
-	fullCont := strings.Repeat("x", 20) + strings.Repeat("y", 20)
-	wideCont := strings.Repeat("x", 20) + strings.Repeat("y", 18) + "日"
-	earlyWide := strings.Repeat("x", 19) + "日y"
-	tests := []struct {
-		name, bytes string
-		flags       string
-		holds       string
-	}{
-		{name: "a soft-wrapped URL", bytes: url, flags: "grid F T T T F | scrollback"},
-		{name: "an exact-fit hard break", bytes: hardBreak, flags: "grid F F T T F | scrollback"},
-		{name: "a 3-row chain", bytes: chain3, flags: "grid F T T F F | scrollback"},
-		{name: "a head in the scrollback, its tail on screen", bytes: url + "\r\n\r\n", flags: "grid T T T F F | scrollback F"},
-		{name: "a head ending in a printed space", bytes: spaceHead + strings.Repeat("\r\n", 5), flags: "grid F F F F F | scrollback F T"},
-		{name: "a blank continuation", bytes: blankCont + "\r\nnext", flags: "grid F T F F F | scrollback"},
-		{name: "a styled URL", bytes: "\x1b[4;34m" + url + "\x1b[m", flags: "grid F T T T F | scrollback"},
-		{name: "the alternate screen", bytes: "\x1b[?1049h" + url, flags: "grid F T T T F | scrollback"},
-		{name: "a coloured continuation the client reaches by a scroll", bytes: redCont, flags: "grid F T F F F | scrollback F F F F"},
-		{name: "a continuation that fills its row", bytes: fullCont + "\r\nz", flags: "grid F T F F F | scrollback"},
-		{name: "a continuation ending in a wide glyph at the last column", bytes: wideCont + "\r\nz", flags: "grid F T F F F | scrollback"},
-		{name: "a wide glyph wrapped early", bytes: earlyWide, flags: "grid F T F F F | scrollback", holds: "日"},
-		{
-			name: "a styled wide glyph wrapped early", bytes: "\x1b[41m" + earlyWide + "\x1b[m",
-			flags: "grid F T F F F | scrollback", holds: "日",
-		},
-		{
-			name: "a wide glyph wrapped early, in the scrollback", bytes: earlyWide + strings.Repeat("\r\n", 5),
-			flags: "grid F F F F F | scrollback F T", holds: "日",
-		},
-		{
-			name:  "chains deep in the scrollback",
-			bytes: strings.Join([]string{url, hardBreak, chain3, blankCont, spaceHead, url}, "\r\n"),
-			flags: "grid T F T T T | scrollback F T T T F F T T F T T F T F",
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) { assertRoundTripWrapFlags(t, cols, rows, tc.bytes, tc.flags, tc.holds) })
-	}
-}
-
-func assertRoundTripWrapFlags(
-	t *testing.T,
-	cols int,
-	rows int,
-	bytes string,
-	flags string,
-	holds string,
-) {
-	t.Helper()
-	m, s := New(cols, rows, 100)
-	t.Cleanup(m.Close)
-	m.Write([]byte(bytes))
-	require.Equal(t, flags, wrapFlags(t, m), "test setup: the model's wrap bits")
-	require.Contains(t, strings.Join(logicalLines(t, m), "\n"), holds, "test setup: the model's text")
-
-	fresh, _ := New(cols, rows, 100)
-	t.Cleanup(fresh.Close)
-	fresh.Write(s.Serialize(m))
-
-	require.Equal(t, wrapFlags(t, m), wrapFlags(t, fresh), "wrap bits")
-	require.Equal(t, gridString(m), gridString(fresh), "grid")
-	require.Equal(t, scrollbackStrings(m), scrollbackStrings(fresh), "scrollback")
-	assertSameCells(t, m, fresh)
-}
 
 func TestPadToCols(t *testing.T) {
 	ab := []uv.Cell{{Content: "a", Width: 1}, {Content: "b", Width: 1}}
@@ -196,40 +108,23 @@ func TestChainEnd(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			m, _ := New(20, 6, 100)
+			m := model.New(20, 6, 100)
 			t.Cleanup(m.Close)
 			m.Write([]byte(tc.bytes))
-			require.Equal(t, tc.want, ChainEnd(asVT(t, m).emu, tc.y, 6))
+			emu := m.Input.(trait.Observed).Emulator()
+			require.Equal(t, tc.want, ChainEnd(emu, tc.y, 6))
 		})
 	}
 }
 
-func assertSameCells(
-	t *testing.T,
-	want TerminalModel,
-	got TerminalModel,
-) {
-	t.Helper()
-	w, g := asVT(t, want).emu, asVT(t, got).emu
-	for y := 0; y < w.Height(); y++ {
-		for x := 0; x < w.Width(); x++ {
-			assertCellEqual(t, x, y, w.CellAt(x, y), g.CellAt(x, y))
+func plainText(cells []uv.Cell) string {
+	var b strings.Builder
+	for i := range cells {
+		c := cells[i].Content
+		if c == "" {
+			c = " "
 		}
+		b.WriteString(c)
 	}
-	n := w.ScrollbackLen()
-	for i := 0; i < n; i++ {
-		for x := 0; x < w.Width(); x++ {
-			assertCellEqual(t, x, i-n, lineCellAt(w.ScrollbackLine(i), x), lineCellAt(g.ScrollbackLine(i), x))
-		}
-	}
-}
-
-func asVT(
-	t *testing.T,
-	m TerminalModel,
-) *vtModel {
-	t.Helper()
-	vm, ok := m.Input.(*vtModel)
-	require.True(t, ok, "%T is not the x/vt model", m)
-	return vm
+	return b.String()
 }
