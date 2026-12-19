@@ -7,34 +7,50 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestTracker_DrainWithNothingInFlightIsImmediate(t *testing.T) {
-	var tracker Tracker
-	<-tracker.Drain()
-}
-
-func TestTracker_DrainWaitsForEveryAdmittedBirth(t *testing.T) {
-	var tracker Tracker
-	require.NoError(t, tracker.Admit())
-	tracker.Settle()
-	idle := tracker.Drain()
-	select {
-	case <-idle:
-		t.Fatal("drain finished while a reaper was still running")
-	default:
+func TestTracker(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(t *testing.T, tracker *Tracker)
+	}{
+		{
+			name: "drain with nothing in flight is immediate",
+			run:  func(_ *testing.T, tracker *Tracker) { <-tracker.Drain() },
+		},
+		{
+			name: "drain waits for every admitted birth",
+			run: func(t *testing.T, tracker *Tracker) {
+				require.NoError(t, tracker.Admit())
+				tracker.Settle()
+				idle := tracker.Drain()
+				select {
+				case <-idle:
+					t.Fatal("drain finished while a reaper was still running")
+				default:
+				}
+				tracker.Done()
+				<-idle
+			},
+		},
+		{
+			name: "births are refused once draining",
+			run: func(t *testing.T, tracker *Tracker) {
+				<-tracker.Drain()
+				assert.ErrorIs(t, tracker.Admit(), ErrShuttingDown)
+			},
+		},
+		{
+			name: "abandon releases the birth",
+			run: func(t *testing.T, tracker *Tracker) {
+				require.NoError(t, tracker.Admit())
+				tracker.Abandon()
+				<-tracker.Drain()
+			},
+		},
 	}
-	tracker.Done()
-	<-idle
-}
-
-func TestTracker_RefusesBirthsOnceDraining(t *testing.T) {
-	var tracker Tracker
-	<-tracker.Drain()
-	assert.ErrorIs(t, tracker.Admit(), ErrShuttingDown)
-}
-
-func TestTracker_AbandonReleasesTheBirth(t *testing.T) {
-	var tracker Tracker
-	require.NoError(t, tracker.Admit())
-	tracker.Abandon()
-	<-tracker.Drain()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var tracker Tracker
+			tt.run(t, &tracker)
+		})
+	}
 }

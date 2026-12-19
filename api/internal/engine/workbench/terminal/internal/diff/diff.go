@@ -1,4 +1,4 @@
-package render
+package diff
 
 import "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 
@@ -15,4 +15,8 @@ type Emitter interface {
 		data []byte,
 		needKeyframe bool,
 	)
+}
+
+func New() Emitter {
+	return &differ{}
 }

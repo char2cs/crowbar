@@ -7,5 +7,13 @@ import (
 )
 
 func TestRow_TableName(t *testing.T) {
-	assert.Equal(t, "terminal_theme", Row{}.TableName())
+	tests := []struct {
+		name string
+		want string
+	}{
+		{name: "table", want: "terminal_theme"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { assert.Equal(t, tt.want, Row{}.TableName()) })
+	}
 }

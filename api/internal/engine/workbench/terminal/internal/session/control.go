@@ -5,8 +5,8 @@ import (
 	"image/color"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/internal/tty"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/theme"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 )
 
@@ -68,18 +68,18 @@ func (s *Session) Write(
 func (s *Session) SetTheme(
 	bg color.Color,
 	fg color.Color,
-	mode theme.Mode,
+	mode palette.Mode,
 ) error {
 	if !s.applyTheme(bg, fg, mode) {
 		return nil
 	}
-	return s.Write(theme.NotifySequence(mode))
+	return s.Write(palette.NotifySequence(mode))
 }
 
 func (s *Session) applyTheme(
 	bg color.Color,
 	fg color.Color,
-	mode theme.Mode,
+	mode palette.Mode,
 ) (notify bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

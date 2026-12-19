@@ -5,20 +5,24 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"os/exec"
-
-	"github.com/google/uuid"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/env"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/profile"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/render"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/session"
+	"github.com/google/uuid"
 )
 
 const (
@@ -32,7 +36,7 @@ type Birth struct {
 	life        *lifecycle.Lifecycle
 	store       *persist.Persister
 	reaps       *reap.Tracker
-	renderer    render.Renderer
+	renderer    renderer.Renderer
 	themes      Themes
 	profiles    Profiles
 	maxSessions int
@@ -43,7 +47,7 @@ func New(
 	life *lifecycle.Lifecycle,
 	store *persist.Persister,
 	reaps *reap.Tracker,
-	renderer render.Renderer,
+	renderer renderer.Renderer,
 	themes Themes,
 	profiles Profiles,
 	maxSessions int,
@@ -84,7 +88,7 @@ func (b *Birth) Create(
 	if err != nil {
 		return "", fmt.Errorf("terminal: create: %w", err)
 	}
-	resolved := profile.Resolve(chosen, cwd)
+	resolved := catalog.Resolve(chosen, cwd)
 	if err := b.reaps.Admit(); err != nil {
 		return "", fmt.Errorf("terminal: create: %w", err)
 	}
@@ -163,4 +167,180 @@ func commandFailure(
 		return fmt.Errorf("%w: %s", domain.ErrTerminalCommandNotFound, argv[0])
 	}
 	return fmt.Errorf("terminal: create command: %w", err)
+}
+
+type outcome uint8
+
+const (
+	outcomeRestored outcome = iota + 1
+	outcomeDropped
+	outcomeEvicted
+)
+
+func (b *Birth) RestorePersisted(
+	ctx context.Context,
+) error {
+	rows, err := b.store.List(ctx)
+	if err != nil {
+		return fmt.Errorf("terminal: restore: list: %w", err)
+	}
+	slices.SortStableFunc(rows, newestFirst)
+	counts := make(map[outcome]int)
+	for _, row := range rows {
+		counts[b.restoreRow(ctx, row)]++
+	}
+	if len(rows) > 0 {
+		slog.InfoContext(ctx, "terminal: restored persisted sessions",
+			"restored", counts[outcomeRestored],
+			"dropped_orphans", counts[outcomeDropped],
+			"evicted_over_cap", counts[outcomeEvicted],
+		)
+	}
+	return nil
+}
+
+func (b *Birth) restoreRow(
+	ctx context.Context,
+	row sessionrow.Row,
+) outcome {
+	owner := entry.Owner{SpaceID: row.SpaceID, ThreadID: row.ThreadID, FolderID: row.FolderID}
+	if owner.Key() == "" {
+		b.store.DeleteRow(ctx, row.ID)
+		return outcomeDropped
+	}
+	if len(b.reg.IDs()) >= b.maxSessions {
+		b.store.DeleteRow(ctx, row.ID)
+		b.store.DeleteScrollback(owner, row.ID)
+		return outcomeEvicted
+	}
+	b.reg.Register(&entry.Entry{
+		ID:         row.ID,
+		Owner:      owner,
+		State:      entry.Suspended,
+		Shell:      row.Shell,
+		CWD:        row.CWD,
+		ProfileID:  row.ProfileID,
+		Blob:       b.store.ReadScrollback(owner, row.ID),
+		LastActive: row.LastActiveAt,
+	})
+	return outcomeRestored
+}
+
+func newestFirst(
+	a sessionrow.Row,
+	b sessionrow.Row,
+) int {
+	return b.LastActiveAt.Compare(a.LastActiveAt)
+}
+
+const restoreHomeNotice = "\r\n[crowbar] previous directory unavailable; restored in %s\r\n"
+
+func (b *Birth) Restore(
+	ctx context.Context,
+	ent *entry.Entry,
+) (
+	effects []func(),
+	err error,
+) {
+	if err := b.reaps.Admit(); err != nil {
+		return nil, fmt.Errorf("terminal: restore: %w", err)
+	}
+	cwd, notice := resolveRestoreCWD(ent.CWD)
+	s, err := b.respawnShell(ctx, ent, cwd, notice)
+	if err != nil {
+		b.reaps.Abandon()
+		return b.life.End(ctx, ent, entry.Removed, lifecycle.NoExitCode), fmt.Errorf("terminal: restore: spawn: %w", err)
+	}
+	ent.State = entry.Live
+	ent.Sess.Store(s)
+	ent.CWD = cwd
+	ent.Blob = nil
+	b.life.Watch(ctx, ent, s)
+	b.reaps.Settle()
+	b.store.SaveMeta(ctx, ent, persist.RowDetached)
+	return nil, nil
+}
+
+func resolveRestoreCWD(
+	cwd string,
+) (
+	resolved string,
+	notice []byte,
+) {
+	if dirExists(cwd) {
+		return cwd, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		home = ""
+	}
+	return home, fmt.Appendf(nil, restoreHomeNotice, home)
+}
+
+func dirExists(
+	path string,
+) bool {
+	if path == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+func (b *Birth) birthTheme(
+	ctx context.Context,
+) spec.Option {
+	stored, ok, err := b.themes.Get(ctx)
+	if err != nil {
+		slog.Warn("terminal: host theme unavailable at birth", "err", err)
+	}
+	if !ok {
+		return spec.WithTheme(nil, nil)
+	}
+	return spec.WithTheme(palette.ParseHex(stored.Background), palette.ParseHex(stored.Foreground))
+}
+
+func (b *Birth) respawnShell(
+	ctx context.Context,
+	ent *entry.Entry,
+	cwd string,
+	notice []byte,
+) (
+	s *session.Session,
+	err error,
+) {
+	s, err = session.NewRestored(
+		b.renderer, ent.ID, ent.Shell, cwd, ent.ProfileID, env.Pty(), ent.Blob, b.birthTheme(ctx),
+	)
+	if err != nil {
+		return nil, err
+	}
+	if len(notice) > 0 {
+		s.InjectLocal(notice)
+	}
+	return s, nil
+}
+
+func (b *Birth) profileFor(
+	ctx context.Context,
+	profileID string,
+) (
+	catalog.Profile,
+	error,
+) {
+	if profileID == "" {
+		return catalog.Profile{}, nil
+	}
+	row, ok, err := b.profiles.Get(ctx, profileID)
+	if err != nil {
+		return catalog.Profile{}, err
+	}
+	if !ok {
+		return catalog.Profile{}, fmt.Errorf("%w: %s", catalog.ErrNotFound, profileID)
+	}
+	return catalog.Profile{
+		Shell:            row.Shell,
+		StartupDirectory: row.StartupDirectory,
+		StartupCommands:  row.StartupCommands,
+	}, nil
 }

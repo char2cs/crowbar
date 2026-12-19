@@ -1,4 +1,4 @@
-package theme
+package palette
 
 const (
 	notifyDark  = "\x1b[?997;1n"

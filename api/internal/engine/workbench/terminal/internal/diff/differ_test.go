@@ -13,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/render"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
@@ -175,7 +174,7 @@ func newTestModel(
 	rows int,
 ) (
 	screen.Screen,
-	render.Serializer,
+	serialize.Serializer,
 ) {
 	t.Helper()
 	m := model.New(cols, rows, 200)
@@ -679,8 +678,8 @@ func gridString(m screen.Screen) string {
 func conformanceStep(
 	t *testing.T,
 	m screen.Screen,
-	e render.Emitter,
-	ser render.Serializer,
+	e Emitter,
+	ser serialize.Serializer,
 	sim *clientSim,
 	chunk []byte,
 ) (needKeyframe bool) {
@@ -927,8 +926,8 @@ func feedSplits(
 	t *testing.T,
 	rng *rand.Rand,
 	m screen.Screen,
-	e render.Emitter,
-	ser render.Serializer,
+	e Emitter,
+	ser serialize.Serializer,
 	sim *clientSim,
 	pending []byte,
 ) []byte {
@@ -948,9 +947,9 @@ func newWrapConformance(
 	t *testing.T,
 ) (
 	screen.Screen,
-	render.Serializer,
+	serialize.Serializer,
 	*clientSim,
-	render.Emitter,
+	Emitter,
 ) {
 	t.Helper()
 	m, ser := newTestModel(t, 20, 6)
@@ -1297,8 +1296,8 @@ func TestConformance_XtermReplayFixture(t *testing.T) {
 func resizeStep(
 	t *testing.T,
 	m screen.Screen,
-	e render.Emitter,
-	ser render.Serializer,
+	e Emitter,
+	ser serialize.Serializer,
 	sim *clientSim,
 	cols int,
 	rows int,

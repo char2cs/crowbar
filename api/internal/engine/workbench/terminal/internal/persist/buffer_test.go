@@ -1,4 +1,4 @@
-package persistence_test
+package persist
 
 import (
 	"bytes"
@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persistence"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -60,15 +59,15 @@ func (f *faultyFile) Close() error {
 
 func injectFile(
 	t *testing.T,
-	buf *persistence.Buffer,
-	wrap func(real *os.File) persistence.TempFile,
+	buf *Buffer,
+	wrap func(real *os.File) tempFile,
 ) {
 	t.Helper()
-	buf.SetTempCreator(func(
+	buf.createTemp = (func(
 		dir string,
 		pattern string,
 	) (
-		persistence.TempFile,
+		tempFile,
 		error,
 	) {
 		real, err := os.CreateTemp(dir, pattern)
@@ -88,7 +87,7 @@ func occupy(
 
 func writeRepeatedly(
 	t *testing.T,
-	buf *persistence.Buffer,
+	buf *Buffer,
 	payload []byte,
 ) {
 	t.Helper()
@@ -108,7 +107,7 @@ func TestBuffer_WriteReadRoundTrip(t *testing.T) {
 	}
 	for _, tt := range tests {
 		dir := filepath.Join(append([]string{t.TempDir()}, tt.subdirs...)...)
-		buf := persistence.New(dir)
+		buf := NewBuffer(dir)
 
 		require.NoError(t, buf.Write("sess", tt.data), tt.name)
 
@@ -122,14 +121,14 @@ func TestBuffer_WriteReadRoundTrip(t *testing.T) {
 }
 
 func TestBuffer_ReadMissingIsEmpty(t *testing.T) {
-	got, err := persistence.New(t.TempDir()).Read("absent")
+	got, err := NewBuffer(t.TempDir()).Read("absent")
 
 	require.NoError(t, err)
 	assert.Nil(t, got)
 }
 
 func TestBuffer_DeleteRemovesFile(t *testing.T) {
-	buf := persistence.New(t.TempDir())
+	buf := NewBuffer(t.TempDir())
 	require.NoError(t, buf.Write("s", []byte("data")))
 
 	require.NoError(t, buf.Delete("s"))
@@ -140,20 +139,20 @@ func TestBuffer_DeleteRemovesFile(t *testing.T) {
 }
 
 func TestBuffer_DeleteMissingFileIsNotAnError(t *testing.T) {
-	require.NoError(t, persistence.New(t.TempDir()).Delete("absent"))
+	require.NoError(t, NewBuffer(t.TempDir()).Delete("absent"))
 }
 
 func TestBuffer_DeleteWrapsIOError(t *testing.T) {
 	dir := t.TempDir()
 	occupy(t, filepath.Join(dir, "s.buf"))
 
-	err := persistence.New(dir).Delete("s")
+	err := NewBuffer(dir).Delete("s")
 
 	require.ErrorContains(t, err, "delete s")
 }
 
 func TestBuffer_ConcurrentWritesLeaveOnePayload(t *testing.T) {
-	buf := persistence.New(t.TempDir())
+	buf := NewBuffer(t.TempDir())
 	payloads := [][]byte{bytes.Repeat([]byte("A"), 1024), bytes.Repeat([]byte("B"), 1024)}
 
 	var wg sync.WaitGroup
@@ -170,16 +169,16 @@ func TestBuffer_ConcurrentWritesLeaveOnePayload(t *testing.T) {
 func TestBuffer_WriteFailuresLeaveNothingBehind(t *testing.T) {
 	tests := []struct {
 		name string
-		wrap func(real *os.File) persistence.TempFile
+		wrap func(real *os.File) tempFile
 		want string
 	}{
-		{name: "write", wrap: func(r *os.File) persistence.TempFile { return &faultyFile{real: r, failWrite: true} }, want: "write temp"},
-		{name: "sync", wrap: func(r *os.File) persistence.TempFile { return &faultyFile{real: r, failSync: true} }, want: "sync temp"},
-		{name: "close", wrap: func(r *os.File) persistence.TempFile { return &faultyFile{real: r, failClose: true} }, want: "close temp"},
+		{name: "write", wrap: func(r *os.File) tempFile { return &faultyFile{real: r, failWrite: true} }, want: "write temp"},
+		{name: "sync", wrap: func(r *os.File) tempFile { return &faultyFile{real: r, failSync: true} }, want: "sync temp"},
+		{name: "close", wrap: func(r *os.File) tempFile { return &faultyFile{real: r, failClose: true} }, want: "close temp"},
 	}
 	for _, tt := range tests {
 		dir := t.TempDir()
-		buf := persistence.New(dir)
+		buf := NewBuffer(dir)
 		injectFile(t, buf, tt.wrap)
 
 		err := buf.Write("s", []byte("data"))
@@ -192,12 +191,12 @@ func TestBuffer_WriteFailuresLeaveNothingBehind(t *testing.T) {
 }
 
 func TestBuffer_WriteCreateTempFailure(t *testing.T) {
-	buf := persistence.New(t.TempDir())
-	buf.SetTempCreator(func(
+	buf := NewBuffer(t.TempDir())
+	buf.createTemp = (func(
 		string,
 		string,
 	) (
-		persistence.TempFile,
+		tempFile,
 		error,
 	) {
 		return nil, errInjected
@@ -213,7 +212,7 @@ func TestBuffer_WriteMkdirFailure(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "iam-a-file")
 	require.NoError(t, os.WriteFile(blocker, []byte("x"), 0o600))
 
-	err := persistence.New(filepath.Join(blocker, "child")).Write("s", []byte("data"))
+	err := NewBuffer(filepath.Join(blocker, "child")).Write("s", []byte("data"))
 
 	assert.ErrorContains(t, err, "mkdir")
 }
@@ -222,7 +221,7 @@ func TestBuffer_WriteRenameFailureRemovesTemp(t *testing.T) {
 	dir := t.TempDir()
 	occupy(t, filepath.Join(dir, "s.buf"))
 
-	err := persistence.New(dir).Write("s", []byte("data"))
+	err := NewBuffer(dir).Write("s", []byte("data"))
 
 	require.ErrorContains(t, err, "rename")
 	matches, globErr := filepath.Glob(filepath.Join(dir, "s.buf-*"))
@@ -234,8 +233,8 @@ func TestBuffer_WriteReportsCleanupFailureWithRenameFailure(t *testing.T) {
 	testutil.RequirePermissionEnforcement(t)
 	dir := t.TempDir()
 	t.Cleanup(func() { require.NoError(t, os.Chmod(dir, 0o700)) })
-	buf := persistence.New(dir)
-	injectFile(t, buf, func(real *os.File) persistence.TempFile {
+	buf := NewBuffer(dir)
+	injectFile(t, buf, func(real *os.File) tempFile {
 		return &faultyFile{real: real, afterClose: func() { require.NoError(t, os.Chmod(dir, 0o500)) }}
 	})
 

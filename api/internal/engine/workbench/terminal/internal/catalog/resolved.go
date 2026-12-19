@@ -1,4 +1,4 @@
-package profile
+package catalog
 
 type Resolved struct {
 	Shell   string

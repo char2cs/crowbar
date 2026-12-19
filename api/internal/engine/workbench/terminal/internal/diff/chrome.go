@@ -42,7 +42,7 @@ func captureChromeModes(
 	}
 }
 
-func (e *emitter) recaptureChrome(
+func (e *differ) recaptureChrome(
 	sh *shadow.State,
 ) chromeBase {
 	modes := e.chrome.modes
@@ -64,7 +64,7 @@ func colorsEqual(
 	return ar == br && ag == bg && ab == bb && aa == ba
 }
 
-func (e *emitter) writeChromeDelta(
+func (e *differ) writeChromeDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -78,7 +78,7 @@ func (e *emitter) writeChromeDelta(
 	e.writeCursorChromeDelta(b, sh)
 }
 
-func (e *emitter) writeModeDelta(
+func (e *differ) writeModeDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -111,7 +111,7 @@ func modeEmitOrder(
 	return append(known, extra...)
 }
 
-func (e *emitter) modeChanged(
+func (e *differ) modeChanged(
 	sh *shadow.State,
 	mode int,
 ) bool {
@@ -120,7 +120,7 @@ func (e *emitter) modeChanged(
 	return nowSet != wasSet || now != was
 }
 
-func (e *emitter) writeCursorChromeDelta(
+func (e *differ) writeCursorChromeDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -131,7 +131,7 @@ func (e *emitter) writeCursorChromeDelta(
 	e.writeCursorColorDelta(b, sh)
 }
 
-func (e *emitter) writeCursorVisibilityDelta(
+func (e *differ) writeCursorVisibilityDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -145,7 +145,7 @@ func (e *emitter) writeCursorVisibilityDelta(
 	b.WriteString(ansi.ResetMode(ansi.DECMode(shadow.DecModeCursorVisible)))
 }
 
-func (e *emitter) writeCursorShapeDelta(
+func (e *differ) writeCursorShapeDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -160,7 +160,7 @@ func (e *emitter) writeCursorShapeDelta(
 	}
 }
 
-func (e *emitter) writeForegroundDelta(
+func (e *differ) writeForegroundDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -174,7 +174,7 @@ func (e *emitter) writeForegroundDelta(
 	}
 }
 
-func (e *emitter) writeBackgroundDelta(
+func (e *differ) writeBackgroundDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {
@@ -188,7 +188,7 @@ func (e *emitter) writeBackgroundDelta(
 	}
 }
 
-func (e *emitter) writeCursorColorDelta(
+func (e *differ) writeCursorColorDelta(
 	b *bytes.Buffer,
 	sh *shadow.State,
 ) {

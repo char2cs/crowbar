@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persistence"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/session"
 )
 
@@ -32,11 +32,11 @@ func New(
 
 func (p *Persister) Buffer(
 	owner entry.Owner,
-) *persistence.Buffer {
+) *Buffer {
 	if owner.ThreadID != "" {
-		return persistence.New(paths.TerminalDir(p.home, owner.ThreadID))
+		return NewBuffer(paths.TerminalDir(p.home, owner.ThreadID))
 	}
-	return persistence.New(paths.SpaceTerminalsDir(p.home, owner.SpaceID))
+	return NewBuffer(paths.SpaceTerminalsDir(p.home, owner.SpaceID))
 }
 
 func (p *Persister) SaveMeta(
@@ -90,4 +90,74 @@ func (p *Persister) List(
 	error,
 ) {
 	return p.store.List(ctx)
+}
+
+func (p *Persister) OnDetach(
+	ctx context.Context,
+	ent *entry.Entry,
+	s *session.Session,
+) {
+	ent.Mu.Lock()
+	defer ent.Mu.Unlock()
+	superseded := ent.State != entry.Live || ent.Live() != s
+	inUse := ent.Command || s.AttachedCount() > 0
+	if superseded || inUse {
+		return
+	}
+	ent.LastActive = p.clock()
+	blob, _ := s.Snapshot()
+	if err := p.WriteBuf(ent, blob); err != nil {
+		slog.Warn("terminal: detach: persist scrollback", "session", ent.ID, "err", err)
+	}
+	p.SaveMeta(ctx, ent, RowDetached)
+}
+
+func (p *Persister) Flush(
+	ctx context.Context,
+	ent *entry.Entry,
+) {
+	ent.Mu.Lock()
+	defer ent.Mu.Unlock()
+	if ent.State != entry.Live || ent.Command {
+		return
+	}
+	blob, changed := ent.Live().Snapshot()
+	if !changed {
+		return
+	}
+	if err := p.WriteBuf(ent, blob); err != nil {
+		slog.Warn("terminal: maintenance: flush scrollback", "session", ent.ID, "err", err)
+		return
+	}
+	p.SaveMeta(ctx, ent, ent.StateNameLocked())
+}
+
+func (p *Persister) DeleteRow(
+	ctx context.Context,
+	sessionID string,
+) {
+	if err := p.store.Delete(ctx, sessionID); err != nil {
+		slog.WarnContext(ctx, "terminal: restore: delete row", "session", sessionID, "err", err)
+	}
+}
+
+func (p *Persister) DeleteScrollback(
+	owner entry.Owner,
+	sessionID string,
+) {
+	if err := p.Buffer(owner).Delete(sessionID); err != nil {
+		slog.Warn("terminal: restore: remove scrollback", "session", sessionID, "err", err)
+	}
+}
+
+func (p *Persister) ReadScrollback(
+	owner entry.Owner,
+	sessionID string,
+) []byte {
+	data, err := p.Buffer(owner).Read(sessionID)
+	if err != nil {
+		slog.Warn("terminal: restore: read scrollback", "session", sessionID, "err", err)
+		return nil
+	}
+	return data
 }

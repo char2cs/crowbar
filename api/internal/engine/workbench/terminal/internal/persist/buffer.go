@@ -1,8 +1,9 @@
-package persistence
+package persist
 
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -15,12 +16,19 @@ const (
 	tempInfix                = ".buf-*"
 )
 
+type tempFile interface {
+	io.Writer
+	Name() string
+	Sync() error
+	Close() error
+}
+
 type Buffer struct {
 	dir        string
 	createTemp func(string, string) (tempFile, error)
 }
 
-func New(
+func NewBuffer(
 	dir string,
 ) *Buffer {
 	return &Buffer{

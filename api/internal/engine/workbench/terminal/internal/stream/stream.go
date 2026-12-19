@@ -2,16 +2,24 @@ package stream
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
+	"net"
+	"os"
+	"time"
 
+	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/wire"
+	"github.com/gorilla/websocket"
 )
 
 type Stream struct {
@@ -109,4 +117,126 @@ func exitStatus(
 	suspended := ent.State == entry.Suspended
 	ent.Mu.Unlock()
 	return s.ExitCode(), !suspended
+}
+
+func (st *Stream) readPump(
+	ctx context.Context,
+	reader wire.Reader,
+	s *session.Session,
+) {
+	for {
+		_, raw, err := reader.ReadMessage()
+		if err != nil {
+			return
+		}
+		var message wire.Input
+		if json.Unmarshal(raw, &message) != nil {
+			continue
+		}
+		st.dispatch(ctx, s, message)
+	}
+}
+
+func (st *Stream) dispatch(
+	ctx context.Context,
+	s *session.Session,
+	message wire.Input,
+) {
+	var err error
+	switch message.Type {
+	case wire.ResizeType:
+		err = s.Resize(message.Cols, message.Rows)
+	case wire.ThemeType:
+		err = st.applyTheme(ctx, s, message)
+	default:
+		err = s.Write([]byte(message.Data))
+	}
+	if err != nil {
+		slog.Warn("terminal: input dropped", "session", s.ID(), "type", message.Type, "err", err)
+	}
+}
+
+func (st *Stream) applyTheme(
+	ctx context.Context,
+	s *session.Session,
+	message wire.Input,
+) error {
+	hostErr := st.themer.Set(ctx, palette.Theme{Background: message.Bg, Foreground: message.Fg})
+	sessionErr := s.SetTheme(palette.ParseHex(message.Bg), palette.ParseHex(message.Fg), modeOf(message))
+	return errors.Join(hostErr, sessionErr)
+}
+
+func modeOf(
+	message wire.Input,
+) palette.Mode {
+	if message.Dark {
+		return palette.Dark
+	}
+	return palette.Light
+}
+
+const writeWait = 10 * time.Second
+
+func writeExit(
+	writer wire.Writer,
+	code int,
+) error {
+	payload, err := json.Marshal(wire.Exit{Type: wire.ExitType, Code: code})
+	if err != nil {
+		return fmt.Errorf("terminal: encode exit frame: %w", err)
+	}
+	return writeFrame(writer, websocket.TextMessage, payload)
+}
+
+func writeFrame(
+	writer wire.Writer,
+	messageType int,
+	payload []byte,
+) error {
+	if err := writer.SetWriteDeadline(time.Now().Add(writeWait)); err != nil {
+		return fmt.Errorf("terminal: set write deadline: %w", err)
+	}
+	if err := writer.WriteMessage(messageType, payload); err != nil {
+		return fmt.Errorf("terminal: write message: %w", err)
+	}
+	return nil
+}
+
+func warnUnlessClosed(
+	message string,
+	err error,
+) {
+	closed := errors.Is(err, net.ErrClosed) || errors.Is(err, os.ErrClosed)
+	if err != nil && !closed {
+		slog.Warn(message, "err", err)
+	}
+}
+
+func (st *Stream) writePump(
+	writer wire.Writer,
+	frames <-chan frame.Output,
+	ent *entry.Entry,
+	s *session.Session,
+	done chan<- struct{},
+) {
+	defer safego.Recover("terminal.writePump")
+	defer func() {
+		warnUnlessClosed("terminal: write pump: close conn", writer.Close())
+		close(done)
+	}()
+	coalescer := frame.NewCoalescer(frames)
+	for {
+		payload, ok := coalescer.Next()
+		if !ok {
+			break
+		}
+		err := writeFrame(writer, websocket.BinaryMessage, payload)
+		warnUnlessClosed("terminal: write pump: client write failed", err)
+		if err != nil {
+			return
+		}
+	}
+	if code, exited := exitStatus(ent, s); exited {
+		warnUnlessClosed("terminal: write pump: exit frame not delivered", writeExit(writer, code))
+	}
 }

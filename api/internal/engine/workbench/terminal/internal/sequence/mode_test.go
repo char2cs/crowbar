@@ -9,15 +9,25 @@ import (
 )
 
 func TestSerializedModeOrder(t *testing.T) {
-	want := []int{
-		shadow.DecModeCursorKeys,
-		shadow.DecModeMouseNormal,
-		shadow.DecModeMouseButton,
-		shadow.DecModeMouseAny,
-		shadow.DecModeMouseSGR,
-		shadow.DecModeMouseURXVT,
-		shadow.DecModeFocusEvents,
-		shadow.DecModeBracketedPaste,
+	tests := []struct {
+		name string
+		want []int
+	}{
+		{
+			name: "cursor keys, mouse modes, focus, then bracketed paste",
+			want: []int{
+				shadow.DecModeCursorKeys,
+				shadow.DecModeMouseNormal,
+				shadow.DecModeMouseButton,
+				shadow.DecModeMouseAny,
+				shadow.DecModeMouseSGR,
+				shadow.DecModeMouseURXVT,
+				shadow.DecModeFocusEvents,
+				shadow.DecModeBracketedPaste,
+			},
+		},
 	}
-	assert.Equal(t, want, SerializedModeOrder())
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { assert.Equal(t, tt.want, SerializedModeOrder()) })
+	}
 }

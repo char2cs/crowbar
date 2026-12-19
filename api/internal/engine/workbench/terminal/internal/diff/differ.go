@@ -5,7 +5,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/line"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/render"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/sequence"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
@@ -18,7 +17,7 @@ const (
 	gridCellBytes     = 32
 )
 
-type emitter struct {
+type differ struct {
 	valid bool
 
 	cols, rows     int
@@ -31,15 +30,11 @@ type emitter struct {
 	chrome         chromeBase
 }
 
-func New() render.Emitter {
-	return &emitter{}
-}
-
-func (e *emitter) Invalidate() {
+func (e *differ) Invalidate() {
 	e.valid = false
 }
 
-func (e *emitter) Prime(
+func (e *differ) Prime(
 	m screen.Screen,
 ) {
 	vm, ok := viewOf(m)
@@ -64,7 +59,7 @@ func (e *emitter) Prime(
 	e.valid = true
 }
 
-func (e *emitter) Emit(
+func (e *differ) Emit(
 	m screen.Screen,
 ) (
 	data []byte,
@@ -95,7 +90,7 @@ func (e *emitter) Emit(
 	return b.Bytes(), false
 }
 
-func (e *emitter) mustKeyframe(
+func (e *differ) mustKeyframe(
 	vm view,
 ) bool {
 	if !e.valid {
@@ -107,7 +102,7 @@ func (e *emitter) mustKeyframe(
 	return e.chromeDrifted(vm.shadow)
 }
 
-func (e *emitter) geometryChanged(
+func (e *differ) geometryChanged(
 	emu emulator.Emulator,
 ) bool {
 	resized := emu.Width() != e.cols || emu.Height() != e.rows
@@ -116,7 +111,7 @@ func (e *emitter) geometryChanged(
 	return resized || switched || shrunk
 }
 
-func (e *emitter) chromeDrifted(
+func (e *differ) chromeDrifted(
 	sh *shadow.State,
 ) bool {
 	regionMoved := sh.ScrollRegionSet != e.chrome.scrollRegionSet || sh.ScrollTop != e.chrome.scrollTop
@@ -130,13 +125,13 @@ func scrollsInsideRegion(
 	return sh.ScrollRegionSet || sh.Modes[shadow.DecModeOrigin]
 }
 
-func (e *emitter) forgetGridContent() {
+func (e *differ) forgetGridContent() {
 	for y := range e.lastGrid {
 		e.lastGrid[y] = e.lastGrid[y][:0]
 	}
 }
 
-func (e *emitter) writeDelta(
+func (e *differ) writeDelta(
 	b *bytes.Buffer,
 	vm view,
 	sbStart int,
@@ -151,7 +146,7 @@ func (e *emitter) writeDelta(
 	e.writeChromeDelta(b, vm.shadow)
 }
 
-func (e *emitter) commit(
+func (e *differ) commit(
 	vm view,
 	newLines int,
 ) {
@@ -164,7 +159,7 @@ func (e *emitter) commit(
 	e.chrome = e.recaptureChrome(vm.shadow)
 }
 
-func (e *emitter) scrollbackNewStart(
+func (e *differ) scrollbackNewStart(
 	vm view,
 	sbLen int,
 ) (
@@ -183,7 +178,7 @@ func (e *emitter) scrollbackNewStart(
 	return e.rotatedStart(vm.emu, sbLen)
 }
 
-func (e *emitter) rotatedStart(
+func (e *differ) rotatedStart(
 	emu emulator.Emulator,
 	sbLen int,
 ) (
@@ -206,7 +201,7 @@ func GridBytes(
 	return int64(cols) * int64(rows) * gridCellBytes
 }
 
-func (e *emitter) writeScrollbackDelta(
+func (e *differ) writeScrollbackDelta(
 	b *bytes.Buffer,
 	emu emulator.Emulator,
 	start int,
@@ -243,7 +238,7 @@ func (e *emitter) writeScrollbackDelta(
 	e.lastWrapped[0] = top
 }
 
-func (e *emitter) writeScrollbackRow(
+func (e *differ) writeScrollbackRow(
 	b *bytes.Buffer,
 	emu emulator.Emulator,
 	i int,
@@ -264,7 +259,7 @@ func (e *emitter) writeScrollbackRow(
 	b.Write(line.AppendChainRow(b.AvailableBuffer(), emu.ScrollbackLine(i), cols, line.RowWrap(wrapped), next, ""))
 }
 
-func (e *emitter) writeScreenDiff(
+func (e *differ) writeScreenDiff(
 	b *bytes.Buffer,
 	emu emulator.Emulator,
 	cols int,
@@ -282,7 +277,7 @@ func (e *emitter) writeScreenDiff(
 	return dirty
 }
 
-func (e *emitter) flowStart(
+func (e *differ) flowStart(
 	emu emulator.Emulator,
 	y0 int,
 	end int,
@@ -299,7 +294,7 @@ func (e *emitter) flowStart(
 	return end + 1
 }
 
-func (e *emitter) writeChain(
+func (e *differ) writeChain(
 	b *bytes.Buffer,
 	emu emulator.Emulator,
 	y0 int,
@@ -342,12 +337,12 @@ func writeCursorPosition(
 	b.WriteString(cup(cur.Y+1, cur.X+1))
 }
 
-func (e *emitter) clientAutowrapOff() bool {
+func (e *differ) clientAutowrapOff() bool {
 	on, ok := e.chrome.modes[shadow.DecModeAutowrap]
 	return ok && !on
 }
 
-func (e *emitter) regionEndsInside(
+func (e *differ) regionEndsInside(
 	y0 int,
 	end int,
 ) bool {

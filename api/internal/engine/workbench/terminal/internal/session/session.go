@@ -12,12 +12,14 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/render"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/internal/tty"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/theme"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 )
 
@@ -33,8 +35,8 @@ type Session struct {
 	ptmx                   *os.File
 	cmd                    *exec.Cmd
 	model                  screen.Screen
-	serializer             render.Serializer
-	renderer               render.Renderer
+	serializer             serialize.Serializer
+	renderer               renderer.Renderer
 	mu                     sync.Mutex
 	hub                    *frame.Hub
 	done                   chan struct{}
@@ -58,16 +60,16 @@ type Session struct {
 	pgidOf                 func(pid int) (int, error)
 	now                    func() time.Time
 	pumpNotify             chan struct{}
-	emitter                render.Emitter
+	emitter                diff.Emitter
 	lastEmitAt             time.Time
 	emitTimer              *time.Timer
 
 	themeEmitted     bool
-	themeEmittedMode theme.Mode
+	themeEmittedMode palette.Mode
 }
 
 func newBareSession(
-	renderer render.Renderer,
+	renderer renderer.Renderer,
 	id string,
 	shell string,
 	cwd string,
@@ -93,7 +95,7 @@ func newBareSession(
 }
 
 func New(
-	renderer render.Renderer,
+	renderer renderer.Renderer,
 	id string,
 	shell string,
 	cwd string,
@@ -112,7 +114,7 @@ func New(
 }
 
 func NewRestored(
-	renderer render.Renderer,
+	renderer renderer.Renderer,
 	id string,
 	shell string,
 	cwd string,
@@ -131,7 +133,7 @@ func NewRestored(
 }
 
 func NewCommand(
-	renderer render.Renderer,
+	renderer renderer.Renderer,
 	id string,
 	argv []string,
 	cwd string,

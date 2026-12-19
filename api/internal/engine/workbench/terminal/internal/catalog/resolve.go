@@ -1,4 +1,4 @@
-package profile
+package catalog
 
 import "os"
 
