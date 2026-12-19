@@ -19,7 +19,7 @@ func assemble(
 	err error,
 ) {
 	integrateActions, integrateRetry := w.integrate.Actions()
-	retry := newRetryRoutes(w.provision.Retry, route.ActionFunc(integrateRetry), r.discard.Retry)
+	retry := newRetryRoutes(w.provision.Retry, integrateRetry, r.discard.Retry)
 	actions, err := union(
 		"action",
 		w.branchimport.Actions(),

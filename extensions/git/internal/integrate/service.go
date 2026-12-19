@@ -21,7 +21,7 @@ type Integrator interface {
 	)
 	Actions() (
 		routes map[string]route.ActionFunc,
-		retryFunc retry.Func,
+		retryFunc route.ActionFunc,
 	)
 }
 

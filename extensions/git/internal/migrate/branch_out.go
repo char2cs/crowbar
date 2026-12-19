@@ -16,9 +16,6 @@ const (
 	textBecoming  = "Becoming a branch after this turn"
 	ownerBoundary = "/"
 
-	branchSeparator = "/"
-	slugSeparator   = "-"
-
 	noThreadReason      = "no thread id"
 	noSourceReason      = "no source folder"
 	notRepositoryReason = "source folder is not a repository"
@@ -29,41 +26,41 @@ func (s *service) carryMove(entry record.Entry) error {
 	if !found {
 		return nil
 	}
-	record, err := decodeMove(entry)
+	move, err := decodeMove(entry)
 	if err != nil {
 		return err
 	}
-	if record.Branch == "" {
+	if move.Branch == "" {
 		return nil
 	}
 	root, err := s.sourceRoot(entry.Key, rest)
 	if err != nil {
 		return err
 	}
-	thread, known, err := s.deps.Threads.Get(record.ThreadID)
+	owner, known, err := s.deps.Threads.Get(move.ThreadID)
 	if err != nil {
-		return fmt.Errorf("migrate: read thread %s: %w", record.ThreadID, err)
+		return fmt.Errorf("migrate: read thread %s: %w", move.ThreadID, err)
 	}
 	if !known {
 		return nil
 	}
-	if err = s.cutUnlessPending(record, thread, root); err != nil {
+	if err = s.cutUnlessPending(move, owner, root); err != nil {
 		return err
 	}
-	return s.announce(record, thread)
+	return s.announce(move, owner)
 }
 
 func decodeMove(entry record.Entry) (
-	recordValue thread.MoveRecord,
+	move thread.MoveRecord,
 	err error,
 ) {
-	if err = codec.DecodeJSON(entry.Value, &recordValue); err != nil {
+	if err = codec.DecodeJSON(entry.Value, &move); err != nil {
 		return thread.MoveRecord{}, record.Error{Key: entry.Key, Reason: err.Error()}
 	}
-	if recordValue.ThreadID == "" {
+	if move.ThreadID == "" {
 		return thread.MoveRecord{}, record.Error{Key: entry.Key, Reason: noThreadReason}
 	}
-	return recordValue, nil
+	return move, nil
 }
 
 func (s *service) sourceRoot(
@@ -85,52 +82,56 @@ func (s *service) sourceRoot(
 }
 
 func (s *service) cutUnlessPending(
-	record thread.MoveRecord,
-	threadValue thread.Thread,
+	move thread.MoveRecord,
+	owner thread.Thread,
 	root string,
 ) error {
-	if threadValue.PendingMove != "" {
+	if owner.PendingMove != "" {
 		return nil
 	}
-	return s.requestCut(record, threadValue, root)
+	return s.requestCut(move, owner, root)
 }
 
 func branchSlug(branch string) string {
+	const (
+		branchSeparator = "/"
+		slugSeparator   = "-"
+	)
 	return strings.ReplaceAll(branch, branchSeparator, slugSeparator)
 }
 
 func (s *service) requestCut(
-	record thread.MoveRecord,
-	threadValue thread.Thread,
+	move thread.MoveRecord,
+	owner thread.Thread,
 	root string,
 ) error {
-	path, err := s.deps.Allocator.AllocatePath(threadValue.SpaceID, branchSlug(record.Branch))
+	path, err := s.deps.Allocator.AllocatePath(owner.SpaceID, branchSlug(move.Branch))
 	if err != nil {
-		return fmt.Errorf("migrate: allocate path for thread %s: %w", record.ThreadID, err)
+		return fmt.Errorf("migrate: allocate path for thread %s: %w", move.ThreadID, err)
 	}
-	values, err := codec.EncodeJSON(thread.CutValues{Branch: record.Branch})
+	values, err := codec.EncodeJSON(thread.CutValues{Branch: move.Branch})
 	if err != nil {
 		return fmt.Errorf("migrate: encode branch-out values: %w", err)
 	}
 	target := s.deps.Keys.Worktree(root, path)
-	if err = s.deps.Threads.Move(record.ThreadID, target, cutAction, string(values)); err != nil {
-		return fmt.Errorf("migrate: queue move of thread %s: %w", record.ThreadID, err)
+	if err = s.deps.Threads.Move(move.ThreadID, target, cutAction, string(values)); err != nil {
+		return fmt.Errorf("migrate: queue move of thread %s: %w", move.ThreadID, err)
 	}
 	return nil
 }
 
 func (s *service) announce(
-	record thread.MoveRecord,
-	thread thread.Thread,
+	move thread.MoveRecord,
+	owner thread.Thread,
 ) error {
 	notice := report.Notice{
 		Text:   textBecoming,
 		Tone:   report.ToneNeutral,
-		TurnID: thread.LastTurn,
-		Params: []report.Param{{Key: branchParam, Value: record.Branch}},
+		TurnID: owner.LastTurn,
+		Params: []report.Param{{Key: branchParam, Value: move.Branch}},
 	}
-	if err := s.deps.Notices.Set(record.ThreadID, notice); err != nil {
-		return fmt.Errorf("migrate: set notice on thread %s: %w", record.ThreadID, err)
+	if err := s.deps.Notices.Set(move.ThreadID, notice); err != nil {
+		return fmt.Errorf("migrate: set notice on thread %s: %w", move.ThreadID, err)
 	}
 	return nil
 }
