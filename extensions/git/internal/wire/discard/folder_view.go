@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -71,7 +71,7 @@ func (f folderView) Remove(
 }
 
 func (f folderView) viewOf(
-	specValue spec.Spec,
+	specValue hostfolder.Spec,
 	branches map[string][]worktree.Entry,
 ) (
 	view discard.Folder,
@@ -81,7 +81,7 @@ func (f folderView) viewOf(
 		Key:   specValue.Key,
 		Label: specValue.Style.Label,
 		Kind:  discard.KindUser,
-		Busy:  specValue.State.Phase == spec.PhaseBusy,
+		Busy:  specValue.State.Phase == hostfolder.PhaseBusy,
 	}
 	if specValue.Parent != nil {
 		view.Parent = *specValue.Parent

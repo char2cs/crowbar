@@ -6,8 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
@@ -15,30 +14,30 @@ import (
 )
 
 type folderSource struct {
-	folders  []spec.Folder
-	upserted []spec.Spec
+	folders  []hostfolder.Folder
+	upserted []hostfolder.Spec
 	revs     []uint64
 	removed  []string
 	err      error
 }
 
 func (s *folderSource) List(space string) (
-	folders []spec.Folder,
+	folders []hostfolder.Folder,
 	err error,
 ) {
 	return s.folders, s.err
 }
 
 func (s *folderSource) Upsert(
-	specValue spec.Spec,
+	specValue hostfolder.Spec,
 	expectedRev *uint64,
 ) (
-	folder spec.Folder,
+	folder hostfolder.Folder,
 	err error,
 ) {
 	s.upserted = append(s.upserted, specValue)
 	s.revs = append(s.revs, *expectedRev)
-	return spec.Folder{Spec: specValue}, s.err
+	return hostfolder.Folder{Spec: specValue}, s.err
 }
 
 func (s *folderSource) Remove(
@@ -90,16 +89,16 @@ func folderSpec(
 	parent *string,
 	path *string,
 	label string,
-	phase spec.Phase,
-) spec.Folder {
-	return spec.Folder{
+	phase hostfolder.Phase,
+) hostfolder.Folder {
+	return hostfolder.Folder{
 		Rev: 4,
-		Spec: spec.Spec{
+		Spec: hostfolder.Spec{
 			Key:    key,
 			Parent: parent,
 			Path:   path,
-			Style:  style.Style{Label: label},
-			State:  spec.State{Phase: phase},
+			Style:  hostfolder.Style{Label: label},
+			State:  hostfolder.State{Phase: phase},
 		},
 	}
 }
@@ -111,12 +110,12 @@ func TestFoldersListReadsOwnerKindBranchLockAndBusy(t *testing.T) {
 		lockedKey = "repo:/work/app/wt:/alloc/main"
 		holdKey   = "repo:/work/app/branch:release"
 	)
-	source := &folderSource{folders: []spec.Folder{
-		folderSpec(repoKey, nil, pointerTo("/work/app"), "app", spec.PhaseReady),
-		folderSpec(wtKey, pointerTo(repoKey), pointerTo("/alloc/feat"), "feat", spec.PhaseBusy),
-		folderSpec(lockedKey, pointerTo(repoKey), pointerTo("/alloc/main"), "main", spec.PhaseReady),
-		folderSpec(holdKey, pointerTo(repoKey), nil, "release", spec.PhaseReady),
-		folderSpec("notes", pointerTo(repoKey), nil, "Notes", spec.PhaseReady),
+	source := &folderSource{folders: []hostfolder.Folder{
+		folderSpec(repoKey, nil, pointerTo("/work/app"), "app", hostfolder.PhaseReady),
+		folderSpec(wtKey, pointerTo(repoKey), pointerTo("/alloc/feat"), "feat", hostfolder.PhaseBusy),
+		folderSpec(lockedKey, pointerTo(repoKey), pointerTo("/alloc/main"), "main", hostfolder.PhaseReady),
+		folderSpec(holdKey, pointerTo(repoKey), nil, "release", hostfolder.PhaseReady),
+		folderSpec("notes", pointerTo(repoKey), nil, "Notes", hostfolder.PhaseReady),
 	}}
 	lister := &worktreeLister{entries: map[string][]worktree.Entry{"/work/app": {
 		{Path: "/work/app", Branch: "main"},
@@ -150,8 +149,8 @@ func TestFoldersListReadsOwnerKindBranchLockAndBusy(t *testing.T) {
 
 func TestFoldersListKeepsGoingWhenWorktreesCannotBeListed(t *testing.T) {
 	const wtKey = "repo:/gone/wt:/alloc/feat"
-	source := &folderSource{folders: []spec.Folder{
-		folderSpec(wtKey, nil, pointerTo("/alloc/feat"), "feat", spec.PhaseReady),
+	source := &folderSource{folders: []hostfolder.Folder{
+		folderSpec(wtKey, nil, pointerTo("/alloc/feat"), "feat", hostfolder.PhaseReady),
 	}}
 	logs := &warnings{}
 	deps := wire.NewDeps(wire.Ports{
@@ -191,8 +190,8 @@ func checkReparent(
 	t *testing.T,
 	tc reparentCase,
 ) {
-	source := &folderSource{folders: []spec.Folder{
-		folderSpec(reparentChild, pointerTo("repo:/old"), nil, "feat", spec.PhaseReady),
+	source := &folderSource{folders: []hostfolder.Folder{
+		folderSpec(reparentChild, pointerTo("repo:/old"), nil, "feat", hostfolder.PhaseReady),
 	}}
 	deps := wire.NewDeps(wire.Ports{Folders: source})
 	err := deps.Folders.Reparent("space", tc.key, tc.parent)

@@ -2,7 +2,7 @@ package folder
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
 type Ports struct {
@@ -10,7 +10,7 @@ type Ports struct {
 	Upserter  Upserter
 	Remover   Remover
 	Pusher    Pusher
-	Files     entry.Files
+	Files     hostfs.Files
 	Runner    Runner
 	Lister    Lister
 	Locks     Checker

@@ -6,12 +6,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/net"
@@ -27,7 +24,7 @@ import (
 type ports struct {
 	process         cli.Process
 	clock           cli.Clock
-	files           entry.Files
+	files           fs.Files
 	folders         *folder.Port
 	spaces          *space.Port
 	threads         *thread.Port
@@ -36,9 +33,9 @@ type ports struct {
 	badges          decoration.Badges
 	actions         decoration.Actions
 	scheduleDecor   decoration.Schedule
-	branchNotices   alert.BranchOutNotices
-	migrateNotices  alert.MigrateNotices
-	decorationTable surface.Imports
+	branchNotices   decoration.BranchOutNotices
+	migrateNotices  decoration.MigrateNotices
+	decorationTable decoration.Imports
 	lockStore       storage.LockStore
 	marked          storage.Marked
 	migrateStore    storage.MigrateStore
@@ -68,8 +65,8 @@ func newPorts(host Imports) ports {
 		badges:          decoration.NewBadges(host.Decoration),
 		actions:         decoration.NewActions(host.Decoration),
 		scheduleDecor:   decoration.NewSchedule(host.Decoration),
-		branchNotices:   alert.NewBranchOutNotices(host.Decoration),
-		migrateNotices:  alert.NewMigrateNotices(host.Decoration),
+		branchNotices:   decoration.NewBranchOutNotices(host.Decoration),
+		migrateNotices:  decoration.NewMigrateNotices(host.Decoration),
 		decorationTable: host.Decoration,
 		lockStore:       storage.NewLockStore(host.Storage),
 		marked:          storage.NewMarked(host.Storage),

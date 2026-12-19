@@ -1,7 +1,7 @@
 package branchimport
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
 type threadCreator struct {
@@ -15,5 +15,5 @@ func (t threadCreator) Create(
 	id string,
 	err error,
 ) {
-	return t.threads.Create(state.Spec{SpaceID: space, Folder: folder})
+	return t.threads.Create(hostthread.Spec{SpaceID: space, Folder: folder})
 }

@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
@@ -114,7 +114,7 @@ func (r Refresher) pullOf(
 
 func (r Refresher) threadsOf(
 	at target,
-	listed []spec.Folder,
+	listed []hostfolder.Folder,
 ) (
 	ids []string,
 	err error,
@@ -132,7 +132,7 @@ func (r Refresher) threadsOf(
 }
 
 func userKeysUnder(
-	listed []spec.Folder,
+	listed []hostfolder.Folder,
 	owned string,
 ) (keys []string) {
 	keys = []string{owned}
@@ -155,7 +155,7 @@ func appendNew(
 }
 
 func userChildren(
-	listed []spec.Folder,
+	listed []hostfolder.Folder,
 	parent string,
 ) (keys []string) {
 	for _, candidate := range listed {
@@ -170,7 +170,7 @@ func userChildren(
 
 func (r Refresher) placeOf(
 	at target,
-	listed []spec.Folder,
+	listed []hostfolder.Folder,
 ) (place decorate.Place) {
 	if repo, found := find(listed, folder.RepoKey(at.owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
@@ -183,7 +183,7 @@ func (r Refresher) placeOf(
 }
 
 func (r Refresher) branchOf(
-	listed []spec.Folder,
+	listed []hostfolder.Folder,
 	key string,
 ) string {
 	parent, found := find(listed, key)
@@ -210,10 +210,10 @@ func (r Refresher) branchOf(
 }
 
 func find(
-	listed []spec.Folder,
+	listed []hostfolder.Folder,
 	key string,
 ) (
-	found spec.Folder,
+	found hostfolder.Folder,
 	ok bool,
 ) {
 	for _, candidate := range listed {
@@ -221,7 +221,7 @@ func find(
 			return candidate, true
 		}
 	}
-	return spec.Folder{}, false
+	return hostfolder.Folder{}, false
 }
 
 func entriesOf(snap status.Snapshot) (entries []decorate.Entry) {

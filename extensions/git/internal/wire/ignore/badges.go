@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	hostdecoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 )
@@ -15,12 +15,12 @@ const surfaceBadges = "row.badges"
 
 type Badges struct {
 	index   Index
-	imports surface.Imports
+	imports hostdecoration.Imports
 }
 
 func NewBadges(
 	index Index,
-	imports surface.Imports,
+	imports hostdecoration.Imports,
 ) Badges {
 	return Badges{index: index, imports: imports}
 }

@@ -8,14 +8,14 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
 
 type disk struct {
 	content []byte
-	entries []entry.Entry
+	entries []hostfs.Entry
 	failure error
 }
 
@@ -38,7 +38,7 @@ func (d disk) ReadFile(path string) (
 }
 
 func (d disk) ReadDir(path string) (
-	entries []entry.Entry,
+	entries []hostfs.Entry,
 	err error,
 ) {
 	return d.entries, d.failure
@@ -56,7 +56,7 @@ func (d disk) Remove(path string) error {
 }
 
 func TestFilesReadContentAndEntries(t *testing.T) {
-	files := wire.NewFiles(disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
+	files := wire.NewFiles(disk{content: []byte("*.log\n"), entries: []hostfs.Entry{{Name: "a"}, {Name: "d", Dir: true}}})
 	content, err := files.ReadFile("/r/.gitignore")
 	if err != nil || string(content) != "*.log\n" {
 		t.Fatalf("content = %q err = %v", content, err)

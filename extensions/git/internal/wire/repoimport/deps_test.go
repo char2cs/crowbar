@@ -7,10 +7,10 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
@@ -21,11 +21,11 @@ import (
 )
 
 type store struct {
-	folders map[string]spec.Folder
+	folders map[string]hostfolder.Folder
 }
 
 func (s *store) List(space string) (
-	folders []spec.Folder,
+	folders []hostfolder.Folder,
 	err error,
 ) {
 	for _, stored := range s.folders {
@@ -35,10 +35,10 @@ func (s *store) List(space string) (
 }
 
 func (s *store) Upsert(
-	spec spec.Spec,
+	spec hostfolder.Spec,
 	expectedRev *uint64,
 ) (
-	folder spec.Folder,
+	folder hostfolder.Folder,
 	err error,
 ) {
 	stored := s.folders[spec.Key]
@@ -89,7 +89,7 @@ func (noFiles) ReadFile(path string) (
 }
 
 func (noFiles) ReadDir(path string) (
-	entries []entry.Entry,
+	entries []hostfs.Entry,
 	err error,
 ) {
 	return nil, nil
@@ -182,7 +182,7 @@ func (idle) Warn(message string) {}
 func newWorld() *world {
 	return &world{
 		spaces:  spaceSource{spaces: []hostspace.Space{{ID: "space-1", Name: "Main", Root: "/work"}}},
-		store:   &store{folders: map[string]spec.Folder{}},
+		store:   &store{folders: map[string]hostfolder.Folder{}},
 		threads: &threadSource{},
 		git:     &runner{result: cli.Result{Stdout: "/work/app\n"}},
 	}
@@ -240,7 +240,7 @@ func checkImport(
 	if stored.ForThread == nil || *stored.ForThread != "thread-1" {
 		t.Fatalf("for-thread = %v, want thread-1", stored.ForThread)
 	}
-	want := []state.Spec{{SpaceID: "space-1", Folder: key}}
+	want := []hostthread.Spec{{SpaceID: "space-1", Folder: key}}
 	if !reflect.DeepEqual(w.threads.specs, want) {
 		t.Fatalf("threads = %+v, want %+v", w.threads.specs, want)
 	}

@@ -18,7 +18,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
@@ -143,7 +142,7 @@ func filesOver(source *fake.Fs) fs.Imports {
 type world struct {
 	host   *fake.Host
 	runner *cli.Runner
-	files  entry.Files
+	files  fs.Files
 }
 
 func newWorld(repo *fake.Repo) world {

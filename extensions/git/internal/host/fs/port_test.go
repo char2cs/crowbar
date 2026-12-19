@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/fixture/rootfix"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/view"
 )
 
 const chunkBytes = 1 << 20
@@ -20,7 +20,7 @@ type readFileCase struct {
 }
 
 func (tc readFileCase) run(t *testing.T) {
-	files, source, _ := rootfix.NewFiles(t)
+	files, source, _ := fsfake.NewFiles()
 	if err := source.Write("/repo/.gitignore", tc.data); err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestReadFileReturnsTheWholeContent(t *testing.T) {
 }
 
 func TestReadReturnsTheRequestedWindow(t *testing.T) {
-	files, source, _ := rootfix.NewFiles(t)
+	files, source, _ := fsfake.NewFiles()
 	if err := source.Write("/a.txt", []byte("0123456789")); err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestReadReturnsTheRequestedWindow(t *testing.T) {
 }
 
 func TestReadDirListsNamesAndKinds(t *testing.T) {
-	files, source, _ := rootfix.NewFiles(t)
+	files, source, _ := fsfake.NewFiles()
 	for _, name := range []string{"/repo/b.txt", "/repo/sub/c.txt"} {
 		if err := source.Write(name, nil); err != nil {
 			t.Fatal(err)
@@ -76,7 +76,7 @@ type faultCase struct {
 }
 
 func (tc faultCase) run(t *testing.T) {
-	files, _, faults := rootfix.NewFiles(t)
+	files, _, faults := fsfake.NewFiles()
 	faults.Inject(tc.call, fake.NewError(tc.kind, "fs grant does not reach"), 1)
 	requireKind(t, tc.act(files), tc.want)
 }
@@ -128,7 +128,7 @@ func TestFaultsSurfaceAsTheMappedKind(t *testing.T) {
 }
 
 func TestViewsSurfaceListFailures(t *testing.T) {
-	files, _, _ := rootfix.NewFiles(t)
+	files, _, _ := fsfake.NewFiles()
 	_, folderErr := view.Folder(files).ReadDir("/missing")
 	requireKind(t, folderErr, problem.KindNotFound)
 	_, ignoreErr := view.Ignore(files).ReadDir("/missing")

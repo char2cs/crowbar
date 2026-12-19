@@ -1,19 +1,19 @@
 package branchout
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
 type Folders interface {
 	List(space string) (
-		folders []spec.Folder,
+		folders []hostfolder.Folder,
 		err error,
 	)
 	Upsert(
-		spec spec.Spec,
+		spec hostfolder.Spec,
 		expectedRev *uint64,
 	) (
-		folder spec.Folder,
+		folder hostfolder.Folder,
 		err error,
 	)
 	Remove(

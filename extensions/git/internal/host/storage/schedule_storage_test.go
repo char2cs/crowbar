@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
 )
 
 func TestScheduleStorageListsAndDeletesWithoutARevision(t *testing.T) {
@@ -22,11 +22,11 @@ func TestScheduleStorageListsAndDeletesWithoutARevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			schedule := storage.NewScheduleStorage(kvfix.TableOf(kvfix.Seeded(t, "schedule/a", "schedule/b", "other/c")))
-			kvfix.RequireNoError(t, schedule.Delete(tc.Delete))
+			schedule := storage.NewScheduleStorage(storagefake.TableOf(seeded(t, "schedule/a", "schedule/b", "other/c")))
+			requireNoError(t, schedule.Delete(tc.Delete))
 			keys, err := schedule.List(tc.prefix)
-			kvfix.RequireNoError(t, err)
-			kvfix.RequireEqual(t, keys, tc.want)
+			requireNoError(t, err)
+			requireEqual(t, keys, tc.want)
 		})
 	}
 }
@@ -49,8 +49,8 @@ func TestScheduleStoragePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fake.NewFaults()
 			faults.Inject(tc.call, fake.NewError(fake.KindUnavailable, "down"), 1)
-			schedule := storage.NewScheduleStorage(kvfix.TableOf(fake.NewStorage(faults)))
-			kvfix.RequireKind(t, tc.run(schedule), problem.KindUnavailable)
+			schedule := storage.NewScheduleStorage(storagefake.TableOf(fake.NewStorage(faults)))
+			requireKind(t, tc.run(schedule), problem.KindUnavailable)
 		})
 	}
 }

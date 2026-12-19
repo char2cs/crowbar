@@ -3,14 +3,14 @@ package storage
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/kv"
 )
 
 type MigrateStore struct {
 	store kv.Client
 }
 
-func NewMigrateStore(imports kv.Imports) MigrateStore {
+func NewMigrateStore(imports Imports) MigrateStore {
 	return MigrateStore{store: kv.Client{Imports: imports}}
 }
 

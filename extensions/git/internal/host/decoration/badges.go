@@ -4,8 +4,8 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/option"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/option"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 )
 
@@ -15,7 +15,7 @@ type Badges struct {
 	store surface.Client
 }
 
-func NewBadges(imports surface.Imports) Badges {
+func NewBadges(imports Imports) Badges {
 	return Badges{store: surface.Client{Imports: imports}}
 }
 

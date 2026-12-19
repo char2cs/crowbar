@@ -6,8 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/migrate"
 )
@@ -20,13 +19,13 @@ type movedThread struct {
 }
 
 type scriptedThreads struct {
-	found state.Thread
+	found hostthread.Thread
 	err   error
 	moved []movedThread
 }
 
 func (s *scriptedThreads) Get(string) (
-	found state.Thread,
+	found hostthread.Thread,
 	err error,
 ) {
 	return s.found, s.err
@@ -72,12 +71,12 @@ func TestThreadGetMapsTheHostThread(t *testing.T) {
 	cases := []getCase{
 		{
 			name: "idle thread",
-			host: &scriptedThreads{found: state.Thread{SpaceID: "s", LastTurn: &turn.Turn{ID: "t1"}}},
+			host: &scriptedThreads{found: hostthread.Thread{SpaceID: "s", LastTurn: &hostthread.Turn{ID: "t1"}}},
 			want: thread.Thread{SpaceID: "s", LastTurn: "t1"}, wantFound: true,
 		},
 		{
 			name: "pending move",
-			host: &scriptedThreads{found: state.Thread{SpaceID: "s", PendingMove: text("folder-1")}},
+			host: &scriptedThreads{found: hostthread.Thread{SpaceID: "s", PendingMove: text("folder-1")}},
 			want: thread.Thread{SpaceID: "s", PendingMove: "folder-1"}, wantFound: true,
 		},
 		{name: "unknown thread", host: &scriptedThreads{err: problem.Error{Kind: problem.KindNotFound}}},

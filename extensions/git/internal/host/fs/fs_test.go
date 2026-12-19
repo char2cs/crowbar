@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
@@ -24,13 +24,13 @@ func requireKind(
 }
 
 func TestNewServesTheCliFiles(t *testing.T) {
-	files, source, _ := rootfix.NewFiles(t)
+	files, source, _ := fsfake.NewFiles()
 	if err := source.Write("/repo/.git/index.lock", nil); err != nil {
 		t.Fatal(err)
 	}
 	var port cli.Files = files
 	entry, err := port.Stat("/repo/.git/index.lock")
-	if err != nil || entry.ModifiedMs != rootfix.ModifiedMs {
+	if err != nil || entry.ModifiedMs != fsfake.ModifiedMs {
 		t.Fatalf("got %+v, %v", entry, err)
 	}
 	if err := port.Remove("/repo/.git/index.lock"); err != nil {
@@ -41,7 +41,7 @@ func TestNewServesTheCliFiles(t *testing.T) {
 }
 
 func TestNewSatisfiesEveryConsumerPort(t *testing.T) {
-	files, _, _ := rootfix.NewFiles(t)
+	files, _, _ := fsfake.NewFiles()
 	var (
 		forSide  side.Files = files
 		forMerge dep.Files  = files

@@ -16,11 +16,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchout"
@@ -45,16 +43,16 @@ type hostThreads struct {
 }
 
 func (h hostThreads) Get(id string) (
-	found state.Thread,
+	found hostthread.Thread,
 	err error,
 ) {
 	info, err := h.host.Threads.Get(id)
 	if err != nil {
-		return state.Thread{}, err
+		return hostthread.Thread{}, err
 	}
-	found = state.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove, MoveFailed: info.MoveFailed}
+	found = hostthread.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove, MoveFailed: info.MoveFailed}
 	if info.LastTurn != nil {
-		found.LastTurn = &turn.Turn{ID: info.LastTurn.ID}
+		found.LastTurn = &hostthread.Turn{ID: info.LastTurn.ID}
 	}
 	return found, nil
 }
@@ -73,7 +71,7 @@ type hostFolders struct {
 }
 
 func (h hostFolders) List(space string) (
-	folders []spec.Folder,
+	folders []hostfolder.Folder,
 	err error,
 ) {
 	listed, err := h.host.Folders.List(space)
@@ -84,10 +82,10 @@ func (h hostFolders) List(space string) (
 }
 
 func (h hostFolders) Upsert(
-	spec spec.Spec,
+	spec hostfolder.Spec,
 	expectedRev *uint64,
 ) (
-	stored spec.Folder,
+	stored hostfolder.Folder,
 	err error,
 ) {
 	upserted, err := h.host.Folders.Upsert(fakeSpecOf(spec), expectedRev)
@@ -111,31 +109,31 @@ func (h hostFolders) AllocatePath(
 	return h.host.Folders.AllocatePath(space, hint)
 }
 
-func hostFolderOf(entry fake.Folder) spec.Folder {
+func hostFolderOf(entry fake.Folder) hostfolder.Folder {
 	specValue := entry.Spec
-	return spec.Folder{
+	return hostfolder.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: spec.Spec{
+		Spec: hostfolder.Spec{
 			SpaceID: specValue.SpaceID,
 			Key:     specValue.Key,
 			Parent:  specValue.Parent,
 			Path:    specValue.Path,
-			Style: style.Style{
+			Style: hostfolder.Style{
 				Icon:      specValue.Style.Icon,
-				Font:      style.Font(specValue.Style.Font),
+				Font:      hostfolder.Font(specValue.Style.Font),
 				Label:     specValue.Style.Label,
 				Subtext:   specValue.Style.Subtext,
-				TitleFrom: style.TitleFrom(specValue.Style.TitleFrom),
+				TitleFrom: hostfolder.TitleFrom(specValue.Style.TitleFrom),
 				View:      specValue.Style.View,
 			},
-			State:     spec.State{Phase: spec.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
+			State:     hostfolder.State{Phase: hostfolder.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
 			ForThread: specValue.ForThread,
 		},
 	}
 }
 
-func fakeSpecOf(spec spec.Spec) fake.FolderSpec {
+func fakeSpecOf(spec hostfolder.Spec) fake.FolderSpec {
 	return fake.FolderSpec{
 		SpaceID: spec.SpaceID,
 		Key:     spec.Key,

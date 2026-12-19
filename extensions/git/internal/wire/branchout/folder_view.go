@@ -2,8 +2,7 @@ package branchout
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
 type folderView struct {
@@ -40,7 +39,7 @@ func (v folderView) Remove(
 	return v.folders.Remove(space, key)
 }
 
-func specOf(spec spec.Spec) branchout.Spec {
+func specOf(spec hostfolder.Spec) branchout.Spec {
 	return branchout.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -61,21 +60,21 @@ func specOf(spec spec.Spec) branchout.Spec {
 func hostSpecOf(
 	space string,
 	specValue branchout.Spec,
-) spec.Spec {
-	return spec.Spec{
+) hostfolder.Spec {
+	return hostfolder.Spec{
 		SpaceID: space,
 		Key:     specValue.Key,
 		Parent:  specValue.Parent,
 		Path:    specValue.Path,
-		Style: style.Style{
+		Style: hostfolder.Style{
 			Icon:      specValue.Style.Icon,
-			Font:      style.Font(specValue.Style.Font),
+			Font:      hostfolder.Font(specValue.Style.Font),
 			Label:     specValue.Style.Label,
 			Subtext:   specValue.Style.Subtext,
-			TitleFrom: style.TitleFrom(specValue.Style.TitleFrom),
+			TitleFrom: hostfolder.TitleFrom(specValue.Style.TitleFrom),
 			View:      specValue.Style.View,
 		},
-		State:     spec.State{Phase: spec.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
+		State:     hostfolder.State{Phase: hostfolder.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
 		ForThread: specValue.ForThread,
 	}
 }

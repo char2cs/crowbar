@@ -10,9 +10,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
@@ -35,7 +34,7 @@ type hostFolders struct {
 }
 
 func (h hostFolders) List(space string) (
-	folders []spec.Folder,
+	folders []hostfolder.Folder,
 	err error,
 ) {
 	listed, err := h.host.Folders.List(space)
@@ -59,18 +58,18 @@ func (h hostFolders) Move(
 	return err
 }
 
-func hostFolderOf(entry fake.Folder) spec.Folder {
+func hostFolderOf(entry fake.Folder) hostfolder.Folder {
 	specValue := entry.Spec
-	return spec.Folder{
+	return hostfolder.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: spec.Spec{
+		Spec: hostfolder.Spec{
 			SpaceID: specValue.SpaceID,
 			Key:     specValue.Key,
 			Parent:  specValue.Parent,
 			Path:    specValue.Path,
-			Style:   style.Style{Label: specValue.Style.Label, Icon: specValue.Style.Icon},
-			State:   spec.State{Phase: spec.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
+			Style:   hostfolder.Style{Label: specValue.Style.Label, Icon: specValue.Style.Icon},
+			State:   hostfolder.State{Phase: hostfolder.Phase(specValue.State.Phase), Detail: specValue.State.Detail},
 		},
 	}
 }
@@ -80,22 +79,22 @@ type hostThreads struct {
 }
 
 func (h hostThreads) List(folder string) (
-	listed []state.Thread,
+	listed []hostthread.Thread,
 	err error,
 ) {
 	infos, err := h.host.Threads.List(folder)
 	for _, info := range infos {
-		listed = append(listed, state.Thread{ID: info.ID, SpaceID: info.SpaceID, FolderID: info.FolderID})
+		listed = append(listed, hostthread.Thread{ID: info.ID, SpaceID: info.SpaceID, FolderID: info.FolderID})
 	}
 	return listed, err
 }
 
 func (h hostThreads) Get(id string) (
-	found state.Thread,
+	found hostthread.Thread,
 	err error,
 ) {
 	info, err := h.host.Threads.Get(id)
-	return state.Thread{ID: info.ID, SpaceID: info.SpaceID, FolderID: info.FolderID}, err
+	return hostthread.Thread{ID: info.ID, SpaceID: info.SpaceID, FolderID: info.FolderID}, err
 }
 
 type execGit struct {

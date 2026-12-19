@@ -10,8 +10,8 @@ import (
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	hostdecoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 )
@@ -30,8 +30,8 @@ type screen struct {
 	failure *types.Error
 }
 
-func (s *screen) imports() surface.Imports {
-	return surface.Imports{
+func (s *screen) imports() hostdecoration.Imports {
+	return hostdecoration.Imports{
 		Set: func(
 			target witdecorations.Target,
 			surface string,
@@ -58,7 +58,7 @@ func (s *screen) settle() outcome {
 }
 
 func repoFolders() *folders {
-	return &folders{listed: []spec.Folder{{ID: "f1", Spec: spec.Spec{Key: "repo:/r"}}}}
+	return &folders{listed: []hostfolder.Folder{{ID: "f1", Spec: hostfolder.Spec{Key: "repo:/r"}}}}
 }
 
 func TestBadgesSetShowsTheWarningOnTheRepoRow(t *testing.T) {

@@ -3,7 +3,7 @@ package storage
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
@@ -12,7 +12,7 @@ type LockStore struct {
 	store kv.Client
 }
 
-func NewLockStore(imports kv.Imports) LockStore {
+func NewLockStore(imports Imports) LockStore {
 	return LockStore{store: kv.Client{Imports: imports}}
 }
 

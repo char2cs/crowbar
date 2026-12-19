@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/kv"
 )
 
 const markedRoot = "badged/"
@@ -15,7 +15,7 @@ type Marked struct {
 	store kv.Client
 }
 
-func NewMarked(imports kv.Imports) Marked {
+func NewMarked(imports Imports) Marked {
 	return Marked{store: kv.Client{Imports: imports}}
 }
 

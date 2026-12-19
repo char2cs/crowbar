@@ -3,14 +3,14 @@ package storage
 import (
 	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/kv"
 )
 
 type ScheduleStorage struct {
 	store kv.Client
 }
 
-func NewScheduleStorage(imports kv.Imports) ScheduleStorage {
+func NewScheduleStorage(imports Imports) ScheduleStorage {
 	return ScheduleStorage{store: kv.Client{Imports: imports}}
 }
 

@@ -1,12 +1,12 @@
 package schedule
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
 type Folders interface {
 	List(space string) (
-		folders []spec.Folder,
+		folders []hostfolder.Folder,
 		err error,
 	)
 	Move(

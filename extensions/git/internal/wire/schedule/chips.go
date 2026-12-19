@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -98,7 +98,7 @@ func (c chips) checkoutOf(
 
 func (c chips) placeOf(
 	owner folder.Owner,
-	target spec.Folder,
+	target hostfolder.Folder,
 	listed tree,
 ) (
 	place decorate.Place,

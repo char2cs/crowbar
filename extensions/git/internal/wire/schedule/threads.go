@@ -1,16 +1,16 @@
 package schedule
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
 type Threads interface {
 	List(folder string) (
-		listed []state.Thread,
+		listed []hostthread.Thread,
 		err error,
 	)
 	Get(id string) (
-		thread state.Thread,
+		thread hostthread.Thread,
 		err error,
 	)
 }

@@ -1,16 +1,16 @@
 package repoimport
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
 type Threads interface {
-	Create(spec state.Spec) (
+	Create(spec hostthread.Spec) (
 		id string,
 		err error,
 	)
 	List(folder string) (
-		listed []state.Thread,
+		listed []hostthread.Thread,
 		err error,
 	)
 }

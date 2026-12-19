@@ -2,12 +2,13 @@ package storage_test
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
@@ -24,13 +25,13 @@ func TestLockStoreGet(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := storage.NewLockStore(kvfix.TableOf(fake.NewStorage(fake.NewFaults())))
-			kvfix.RequireNoError(t, locks.Set("locks/a", []byte("one"), 0))
+			locks := storage.NewLockStore(storagefake.TableOf(fake.NewStorage(fake.NewFaults())))
+			requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
 			entry, found, err := locks.Get(tc.key)
-			kvfix.RequireNoError(t, err)
-			kvfix.RequireEqual(t, found, tc.wantFound)
-			kvfix.RequireEqual(t, string(entry.Value), tc.wantValue)
-			kvfix.RequireEqual(t, entry.Revision, tc.wantRev)
+			requireNoError(t, err)
+			requireEqual(t, found, tc.wantFound)
+			requireEqual(t, string(entry.Value), tc.wantValue)
+			requireEqual(t, entry.Revision, tc.wantRev)
 		})
 	}
 }
@@ -59,12 +60,12 @@ func TestLockStoreSetGuardsByRevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := storage.NewLockStore(kvfix.TableOf(kvfix.Seeded(t, tc.seed...)))
+			locks := storage.NewLockStore(storagefake.TableOf(seeded(t, tc.seed...)))
 			err := locks.Set("locks/a", []byte("two"), tc.Revision)
 			revision, conflicted := lockConflictOf(err)
-			kvfix.RequireEqual(t, conflicted, tc.wantConflict)
-			kvfix.RequireEqual(t, revision, tc.wantRevision)
-			kvfix.RequireEqual(t, err == nil, !tc.wantConflict)
+			requireEqual(t, conflicted, tc.wantConflict)
+			requireEqual(t, revision, tc.wantRevision)
+			requireEqual(t, err == nil, !tc.wantConflict)
 		})
 	}
 }
@@ -89,8 +90,62 @@ func TestLockStorePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fake.NewFaults()
 			faults.Inject(tc.call, fake.NewError(tc.kind, "fault"), 1)
-			locks := storage.NewLockStore(kvfix.TableOf(fake.NewStorage(faults)))
-			kvfix.RequireKind(t, tc.run(locks), tc.want)
+			locks := storage.NewLockStore(storagefake.TableOf(fake.NewStorage(faults)))
+			requireKind(t, tc.run(locks), tc.want)
 		})
 	}
+}
+
+func requireEqual[T any](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}
+
+func requireError(
+	t *testing.T,
+	err error,
+) {
+	t.Helper()
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+}
+
+func requireNoError(
+	t *testing.T,
+	err error,
+) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func requireKind(
+	t *testing.T,
+	err error,
+	want problem.ErrorKind,
+) {
+	t.Helper()
+	var failure problem.Error
+	if !errors.As(err, &failure) {
+		t.Fatalf("got %v, want a guest error of kind %q", err, want)
+	}
+	requireEqual(t, failure.Kind, want)
+}
+
+func seeded(
+	t *testing.T,
+	keys ...string,
+) *fake.Storage {
+	t.Helper()
+	store, err := storagefake.Seeded(keys...)
+	requireNoError(t, err)
+	return store
 }

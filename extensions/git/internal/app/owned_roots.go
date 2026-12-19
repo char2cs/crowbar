@@ -6,7 +6,6 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 type ownedRoots struct {
@@ -36,7 +35,7 @@ func (r ownedRoots) Roots(spaceID string) (
 func withWorktreeDir(
 	roots []string,
 	spaceRoot string,
-	spec spec.Spec,
+	spec hostfolder.Spec,
 ) []string {
 	owner, owned := folder.ParseKey(spec.Key)
 	notWorktree := !owned || owner.Kind != folder.KindWorktree

@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/fixture/rootfix"
 )
 
 type runningCase struct {
@@ -16,12 +16,12 @@ type runningCase struct {
 }
 
 func (c runningCase) run(t *testing.T) {
-	port, host := rootfix.NewPort(t)
+	port, host := threadfake.NewPort(t.TempDir())
 	for index, state := range c.states {
 		host.Threads.Seed(fake.ThreadInfo{ID: "t" + strconv.Itoa(index), SpaceID: "s1", State: state}, "wt:/a")
 	}
 	running, err := port.Running("wt:/a")
-	rootfix.RequireNoError(t, err)
+	requireNoError(t, err)
 	if running != c.want {
 		t.Fatalf("running = %v, want %v", running, c.want)
 	}
@@ -39,7 +39,7 @@ func TestRunning(t *testing.T) {
 }
 
 func TestRunningReturnsListFailures(t *testing.T) {
-	port, host := rootfix.NewPort(t)
+	port, host := threadfake.NewPort(t.TempDir())
 	host.Faults.Inject(fake.CallThreadsList, fake.NewError(fake.KindUnavailable, "down"), 1)
 	_, err := port.Running("wt:/a")
 	requireKind(t, err, problem.KindUnavailable)

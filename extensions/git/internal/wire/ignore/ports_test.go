@@ -6,7 +6,6 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
@@ -24,13 +23,13 @@ type patternPush struct {
 }
 
 type folders struct {
-	listed  []spec.Folder
+	listed  []hostfolder.Folder
 	pushed  []patternPush
 	failure error
 }
 
 func (f *folders) List(space string) (
-	listed []spec.Folder,
+	listed []hostfolder.Folder,
 	err error,
 ) {
 	return f.listed, f.failure

@@ -4,7 +4,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 )
 
@@ -14,7 +14,7 @@ type Actions struct {
 	store surface.Client
 }
 
-func NewActions(imports surface.Imports) Actions {
+func NewActions(imports Imports) Actions {
 	return Actions{store: surface.Client{Imports: imports}}
 }
 

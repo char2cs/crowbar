@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
@@ -47,14 +47,14 @@ func (v folderView) Reparent(
 }
 
 func (v folderView) viewOf(
-	entry spec.Folder,
+	entry hostfolder.Folder,
 	known map[string][]worktree.Entry,
 ) (
 	view schedule.Folder,
 	err error,
 ) {
 	specValue := entry.Spec
-	view = schedule.Folder{ID: entry.ID, Key: specValue.Key, Busy: specValue.State.Phase == spec.PhaseBusy}
+	view = schedule.Folder{ID: entry.ID, Key: specValue.Key, Busy: specValue.State.Phase == hostfolder.PhaseBusy}
 	if specValue.Parent != nil {
 		view.Parent = *specValue.Parent
 	}
