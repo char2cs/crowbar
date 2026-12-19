@@ -4,7 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
@@ -20,9 +21,9 @@ type decodeCase struct {
 
 func (c decodeCase) run(t *testing.T) {
 	port, host := rootfix.NewPort(t)
-	host.Threads.Seed(fake.ThreadInfo{
+	host.Threads.Seed(domainthread.ThreadInfo{
 		ID: "t1", SpaceID: "s1", Title: "title", Provider: "claude", State: c.fakeState,
-		LastTurn:    &fake.TurnInfo{ID: "turn-1", Status: c.status, Text: rootfix.Text("reply")},
+		LastTurn:    &domainturn.TurnInfo{ID: "turn-1", Status: c.status, Text: rootfix.Text("reply")},
 		PendingMove: rootfix.Text("wt:/b"), MoveFailed: rootfix.Text("nope"),
 	}, "wt:/a")
 	found, err := port.Get("t1")
@@ -51,7 +52,7 @@ func TestGetDecodesEveryField(t *testing.T) {
 
 func TestGetDecodesAbsentOptionals(t *testing.T) {
 	port, host := rootfix.NewPort(t)
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
 	found, err := port.Get("t1")
 	rootfix.RequireNoError(t, err)
 	want := state.Thread{ID: "t1", SpaceID: "s1", State: state.Ready}

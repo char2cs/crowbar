@@ -17,10 +17,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	domainstate "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -78,7 +79,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]lock.ActionState{}},
+		Actions:    memoryActions{states: map[string][]action.State{}},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})
@@ -101,8 +102,8 @@ type rig struct {
 	deps    branchimport.Deps
 }
 
-func (r *rig) call() guest.Call {
-	return guest.Call{SpaceID: spaceID, FolderKey: owner.RepoKey(r.repo.Dir()), PendingThreadID: pendingID}
+func (r *rig) call() invocation.Call {
+	return invocation.Call{SpaceID: spaceID, FolderKey: owner.RepoKey(r.repo.Dir()), PendingThreadID: pendingID}
 }
 
 const remoteTip = "feat"
@@ -173,10 +174,10 @@ func (f hostFolders) AllocatePath(
 }
 
 type recordingLocks struct {
-	locked []lock.Folder
+	locked []site.Folder
 }
 
-func (l *recordingLocks) Lock(folder lock.Folder) error {
+func (l *recordingLocks) Lock(folder site.Folder) error {
 	l.locked = append(l.locked, folder)
 	return nil
 }
@@ -185,7 +186,7 @@ type hostThreads struct {
 	host *fake.Host
 }
 
-func (h hostThreads) Create(spec hostthread.Spec) (
+func (h hostThreads) Create(spec domainstate.Spec) (
 	id string,
 	err error,
 ) {
@@ -250,16 +251,16 @@ func (f stubForge) OpenPullRequests(string) []pull.PRLink {
 }
 
 type memoryActions struct {
-	states map[string][]lock.ActionState
+	states map[string][]action.State
 }
 
-func (a memoryActions) Get(folder string) []lock.ActionState {
+func (a memoryActions) Get(folder string) []action.State {
 	return a.states[folder]
 }
 
 func (a memoryActions) Set(
 	folder string,
-	items []lock.ActionState,
+	items []action.State,
 ) error {
 	a.states[folder] = items
 	return nil

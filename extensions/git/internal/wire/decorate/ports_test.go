@@ -17,8 +17,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	domainsurface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 )
 
@@ -48,8 +50,8 @@ func (s *screen) key(
 	return "file:" + file[0] + file[1] + " " + surface
 }
 
-func (s *screen) imports() decoration.Imports {
-	return decoration.Imports{
+func (s *screen) imports() domainsurface.Imports {
+	return domainsurface.Imports{
 		Set: func(
 			target witdecorations.Target,
 			surface string,
@@ -68,8 +70,8 @@ func (s *screen) imports() decoration.Imports {
 	}
 }
 
-func storeOver(store *fakestorage.Storage) storage.Imports {
-	return storage.Imports{
+func storeOver(store *fakestorage.Storage) kv.Imports {
+	return kv.Imports{
 		Get: func(key string) getResult {
 			entry, found, _ := store.Get(key)
 			if !found {

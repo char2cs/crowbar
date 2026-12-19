@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/change/blocker"
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -25,7 +25,7 @@ func (s *Service) Read(req Request) (
 		return changepayload.Payload{}, fmt.Errorf("changes: find %s: %w", req.Key, err)
 	}
 	if !found || !hasWorktree(folder) {
-		return changepayload.Payload{}, guest.Refused(noWorktreeRefusal)
+		return changepayload.Payload{}, problem.Refused(noWorktreeRefusal)
 	}
 	parent, err := s.parentOf(req, folder)
 	if err != nil {

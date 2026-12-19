@@ -3,7 +3,7 @@ package post_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/post"
 )
@@ -15,5 +15,5 @@ func TestNewPosterReportsAPortFailureFromItsDeps(t *testing.T) {
 	if err == nil {
 		t.Fatal("a failing port produced no error")
 	}
-	contains(t, guest.AsError(err).Message, "port down")
+	contains(t, problem.AsError(err).Message, "port down")
 }

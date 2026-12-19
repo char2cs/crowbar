@@ -121,8 +121,8 @@ func TestSearchActionCodec(t *testing.T) {
 
 func TestRequestRefusesWhatItCannotDecode(t *testing.T) {
 	cases := []actionCase{
-		{name: "no folder", values: `{"query":"x"}`, bare: true, kind: guest.KindInvalid},
-		{name: "malformed values", values: `{`, kind: guest.KindInvalid},
+		{name: "no folder", values: `{"query":"x"}`, bare: true, kind: problem.KindInvalid},
+		{name: "malformed values", values: `{`, kind: problem.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

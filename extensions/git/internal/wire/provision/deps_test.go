@@ -18,9 +18,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -180,12 +184,12 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 }
 
 type recordingImporter struct {
-	requests []provision.ImportRequest
+	requests []intake.ImportRequest
 }
 
 func (i *recordingImporter) Import(
-	_ guest.Call,
-	request provision.ImportRequest,
+	_ invocation.Call,
+	request intake.ImportRequest,
 ) (
 	key string,
 	err error,
@@ -248,16 +252,16 @@ func (r *rig) repoKey() string {
 	return owner.RepoKey(r.repo.Dir())
 }
 
-func (r *rig) call() guest.Call {
-	return guest.Call{SpaceID: spaceID, FolderKey: r.repoKey(), PendingThreadID: threadID}
+func (r *rig) call() invocation.Call {
+	return invocation.Call{SpaceID: spaceID, FolderKey: r.repoKey(), PendingThreadID: threadID}
 }
 
-func (r *rig) createdFolder(result guest.ActionResult) folder.Folder {
+func (r *rig) createdFolder(result answer.ActionResult) folder.Folder {
 	r.t.Helper()
 	var value struct {
 		Folder string `json:"folder"`
 	}
-	if err := guest.DecodeJSON([]byte(result.Value), &value); err != nil {
+	if err := codec.DecodeJSON([]byte(result.Value), &value); err != nil {
 		r.t.Fatalf("decode %q: %v", result.Value, err)
 	}
 	found, ok := r.host.Folders.Find(spaceID, value.Folder)
@@ -295,7 +299,7 @@ func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 	r := newRig(t)
 	_, err := r.service.NewThread(r.call(), `{"where":"new-branch","name":"main"}`)
-	var failure guest.Error
+	var failure problem.Error
 	if !errors.As(err, &failure) {
 		t.Fatalf("err = %v", err)
 	}
@@ -326,7 +330,7 @@ func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
-	if len(r.importer.requests) != 1 || r.importer.requests[0] != (provision.ImportRequest{Branch: "feature/tax", Lock: true}) {
+	if len(r.importer.requests) != 1 || r.importer.requests[0] != (intake.ImportRequest{Branch: "feature/tax", Lock: true}) {
 		t.Fatalf("requests = %+v", r.importer.requests)
 	}
 	if result.Value != `{"folder":"imported"}` {

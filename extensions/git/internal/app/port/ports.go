@@ -7,9 +7,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/net"
@@ -25,7 +28,7 @@ import (
 type Ports struct {
 	Process         spawn.Process
 	Clock           cliclock.Clock
-	Files           fs.Files
+	Files           entry.Files
 	Folders         *folder.Port
 	Spaces          *space.Port
 	Threads         *thread.Port
@@ -34,9 +37,9 @@ type Ports struct {
 	Badges          decoration.Badges
 	Actions         decoration.Actions
 	ScheduleDecor   decoration.Schedule
-	BranchNotices   decoration.BranchOutNotices
-	MigrateNotices  decoration.MigrateNotices
-	DecorationTable decoration.Imports
+	BranchNotices   alert.BranchOutNotices
+	MigrateNotices  alert.MigrateNotices
+	DecorationTable surface.Imports
 	LockStore       storage.LockStore
 	Marked          storage.Marked
 	MigrateStore    storage.MigrateStore
@@ -66,8 +69,8 @@ func New(host Imports) Ports {
 		Badges:          decoration.NewBadges(host.Decoration),
 		Actions:         decoration.NewActions(host.Decoration),
 		ScheduleDecor:   decoration.NewSchedule(host.Decoration),
-		BranchNotices:   decoration.NewBranchOutNotices(host.Decoration),
-		MigrateNotices:  decoration.NewMigrateNotices(host.Decoration),
+		BranchNotices:   alert.NewBranchOutNotices(host.Decoration),
+		MigrateNotices:  alert.NewMigrateNotices(host.Decoration),
 		DecorationTable: host.Decoration,
 		LockStore:       storage.NewLockStore(host.Storage),
 		Marked:          storage.NewMarked(host.Storage),

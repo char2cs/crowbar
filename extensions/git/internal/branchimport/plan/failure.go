@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -29,7 +29,7 @@ func Refusal(
 	reason string,
 	actions ...string,
 ) Failure {
-	return Failure{Reason: reason, Actions: actions, Err: guest.Failed(reason)}
+	return Failure{Reason: reason, Actions: actions, Err: problem.Failed(reason)}
 }
 
 func ReasonOf(
@@ -43,6 +43,6 @@ func ReasonOf(
 	return cause.Error()
 }
 
-func IsRepair(state lock.ActionState) bool {
+func IsRepair(state action.State) bool {
 	return state.ID == RetryAction || state.ID == DetachAction
 }

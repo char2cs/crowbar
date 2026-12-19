@@ -1,7 +1,7 @@
 package thread
 
 import (
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 type ThreadCreator struct {
@@ -15,5 +15,5 @@ func (t ThreadCreator) Create(
 	id string,
 	err error,
 ) {
-	return t.Threads.Create(hostthread.Spec{SpaceID: space, Folder: folder})
+	return t.Threads.Create(state.Spec{SpaceID: space, Folder: folder})
 }

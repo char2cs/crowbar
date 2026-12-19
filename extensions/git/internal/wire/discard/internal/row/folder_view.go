@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -72,7 +72,7 @@ func (f FolderView) Remove(
 }
 
 func (f FolderView) viewOf(
-	spec hostfolder.Spec,
+	spec domainspec.Spec,
 	branches map[string][]worktree.Entry,
 ) (
 	view tree.Folder,
@@ -82,7 +82,7 @@ func (f FolderView) viewOf(
 		Key:   spec.Key,
 		Label: spec.Style.Label,
 		Kind:  tree.KindUser,
-		Busy:  spec.State.Phase == hostfolder.PhaseBusy,
+		Busy:  spec.State.Phase == domainspec.PhaseBusy,
 	}
 	if spec.Parent != nil {
 		view.Parent = *spec.Parent

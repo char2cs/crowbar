@@ -4,17 +4,20 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	domainslot "github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 )
 
 type enterCase struct {
 	name string
-	run  func(calls *session.Session, call guest.Call) error
+	run  func(calls *session.Session, call invocation.Call) error
 }
 
 func (tc enterCase) check(t *testing.T) {
 	calls := &session.Session{}
-	call := guest.Call{SpaceID: "s9", ThreadID: "t9"}
+	call := invocation.Call{SpaceID: "s9", ThreadID: "t9"}
 	if err := tc.run(calls, call); err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -26,34 +29,34 @@ func (tc enterCase) check(t *testing.T) {
 
 func enterAction(
 	calls *session.Session,
-	call guest.Call,
+	call invocation.Call,
 ) error {
 	idle := func(
-		guest.Call,
+		invocation.Call,
 		string,
 	) (
-		guest.ActionResult,
+		answer.ActionResult,
 		error,
 	) {
-		return guest.ActionResult{}, nil
+		return answer.ActionResult{}, nil
 	}
-	routes := session.Entering(calls, map[string]guest.ActionFunc{"a": idle}, session.EnteringAction)
+	routes := session.Entering(calls, map[string]route.ActionFunc{"a": idle}, session.EnteringAction)
 	_, err := routes["a"](call, "")
 	return err
 }
 
 func enterTool(
 	calls *session.Session,
-	call guest.Call,
+	call invocation.Call,
 ) error {
 	idle := func(
-		guest.Call,
+		invocation.Call,
 		string,
 	) (
-		guest.ToolOutcome,
+		answer.ToolOutcome,
 		error,
 	) {
-		return guest.ToolOutcome{}, nil
+		return answer.ToolOutcome{}, nil
 	}
 	_, err := session.EnteringTool(idle, calls.Enter)(call, "")
 	return err
@@ -61,23 +64,23 @@ func enterTool(
 
 func enterEvent(
 	calls *session.Session,
-	call guest.Call,
+	call invocation.Call,
 ) error {
 	idle := func(
-		guest.Call,
-		guest.Event,
+		invocation.Call,
+		invocation.Event,
 	) error {
 		return nil
 	}
-	return session.EnteringEvent(idle, calls.Enter)(call, guest.Event{})
+	return session.EnteringEvent(idle, calls.Enter)(call, invocation.Event{})
 }
 
 func enterSlot(
 	calls *session.Session,
-	call guest.Call,
+	call invocation.Call,
 ) error {
-	idle := func(guest.Call) (
-		[]guest.SlotItem,
+	idle := func(invocation.Call) (
+		[]domainslot.Item,
 		error,
 	) {
 		return nil, nil

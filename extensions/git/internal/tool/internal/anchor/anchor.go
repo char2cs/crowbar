@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
 )
@@ -42,10 +42,10 @@ func CheckBody(
 	body string,
 ) error {
 	if strings.TrimSpace(body) == "" {
-		return guest.Invalid(fmt.Sprintf(emptyBody, tool))
+		return problem.Invalid(fmt.Sprintf(emptyBody, tool))
 	}
 	if count := utf8.RuneCountInString(body); count > maxBodyChars {
-		return guest.Invalid(fmt.Sprintf(longBody, tool, count, maxBodyChars))
+		return problem.Invalid(fmt.Sprintf(longBody, tool, count, maxBodyChars))
 	}
 	return nil
 }
@@ -58,7 +58,7 @@ func ParseSide(raw string) (
 	if side == thread.SideLeft || side == thread.SideRight {
 		return side, nil
 	}
-	return "", guest.Invalid(fmt.Sprintf(badSide, raw))
+	return "", problem.Invalid(fmt.Sprintf(badSide, raw))
 }
 
 func CheckRange(
@@ -66,7 +66,7 @@ func CheckRange(
 	end int,
 ) error {
 	if start < 1 || end < start {
-		return guest.Invalid(fmt.Sprintf(badRange, start, end))
+		return problem.Invalid(fmt.Sprintf(badRange, start, end))
 	}
 	return nil
 }
@@ -82,7 +82,7 @@ func ValidateAnchor(
 		return file.Named(path)
 	})
 	if index < 0 {
-		return guest.Invalid(fmt.Sprintf(unreviewed, path))
+		return problem.Invalid(fmt.Sprintf(unreviewed, path))
 	}
 	file := outline[index]
 	if file.Holds(start, end, side) {
@@ -103,7 +103,7 @@ func rejection(
 		return sidelessRejection(file, path, start, end, side)
 	}
 	shown, hidden := nearestRanges(ranges, start, end)
-	return guest.Invalid(fmt.Sprintf(
+	return problem.Invalid(fmt.Sprintf(
 		outsideHunk,
 		start, end, path, side, path, side, filescope.JoinSpans(shown), caveat(hidden, file),
 	))
@@ -119,10 +119,10 @@ func sidelessRejection(
 	other := side.Other()
 	elsewhere := file.Ranges(other)
 	if len(elsewhere) == 0 {
-		return guest.Invalid(fmt.Sprintf(binaryFile, start, end, path))
+		return problem.Invalid(fmt.Sprintf(binaryFile, start, end, path))
 	}
 	shown, hidden := nearestRanges(elsewhere, start, end)
-	return guest.Invalid(fmt.Sprintf(
+	return problem.Invalid(fmt.Sprintf(
 		wrongSide,
 		start, end, path, side, other, filescope.JoinSpans(shown), caveat(hidden, file), other,
 	))

@@ -6,37 +6,39 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type folderSource struct {
-	folders  []hostfolder.Folder
-	upserted []hostfolder.Spec
+	folders  []domainspec.Folder
+	upserted []domainspec.Spec
 	revs     []uint64
 	removed  []string
 	err      error
 }
 
 func (s *folderSource) List(space string) (
-	folders []hostfolder.Folder,
+	folders []domainspec.Folder,
 	err error,
 ) {
 	return s.folders, s.err
 }
 
 func (s *folderSource) Upsert(
-	spec hostfolder.Spec,
+	spec domainspec.Spec,
 	expectedRev *uint64,
 ) (
-	folder hostfolder.Folder,
+	folder domainspec.Folder,
 	err error,
 ) {
 	s.upserted = append(s.upserted, spec)
 	s.revs = append(s.revs, *expectedRev)
-	return hostfolder.Folder{Spec: spec}, s.err
+	return domainspec.Folder{Spec: spec}, s.err
 }
 
 func (s *folderSource) Remove(
@@ -51,10 +53,10 @@ type lockChecker map[string]bool
 
 func (c lockChecker) Check(
 	owner string,
-	operation lock.Operation,
+	operation scope.Operation,
 ) error {
 	if c[owner] {
-		return lock.RefusedError{Operation: operation, Reason: "locked"}
+		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }
@@ -88,16 +90,16 @@ func folderSpec(
 	parent *string,
 	path *string,
 	label string,
-	phase hostfolder.Phase,
-) hostfolder.Folder {
-	return hostfolder.Folder{
+	phase domainspec.Phase,
+) domainspec.Folder {
+	return domainspec.Folder{
 		Rev: 4,
-		Spec: hostfolder.Spec{
+		Spec: domainspec.Spec{
 			Key:    key,
 			Parent: parent,
 			Path:   path,
-			Style:  hostfolder.Style{Label: label},
-			State:  hostfolder.State{Phase: phase},
+			Style:  style.Style{Label: label},
+			State:  domainspec.State{Phase: phase},
 		},
 	}
 }
@@ -109,12 +111,12 @@ func TestFoldersListReadsOwnerKindBranchLockAndBusy(t *testing.T) {
 		lockedKey = "repo:/work/app/wt:/alloc/main"
 		holdKey   = "repo:/work/app/branch:release"
 	)
-	source := &folderSource{folders: []hostfolder.Folder{
-		folderSpec(repoKey, nil, pointerTo("/work/app"), "app", hostfolder.PhaseReady),
-		folderSpec(wtKey, pointerTo(repoKey), pointerTo("/alloc/feat"), "feat", hostfolder.PhaseBusy),
-		folderSpec(lockedKey, pointerTo(repoKey), pointerTo("/alloc/main"), "main", hostfolder.PhaseReady),
-		folderSpec(holdKey, pointerTo(repoKey), nil, "release", hostfolder.PhaseReady),
-		folderSpec("notes", pointerTo(repoKey), nil, "Notes", hostfolder.PhaseReady),
+	source := &folderSource{folders: []domainspec.Folder{
+		folderSpec(repoKey, nil, pointerTo("/work/app"), "app", domainspec.PhaseReady),
+		folderSpec(wtKey, pointerTo(repoKey), pointerTo("/alloc/feat"), "feat", domainspec.PhaseBusy),
+		folderSpec(lockedKey, pointerTo(repoKey), pointerTo("/alloc/main"), "main", domainspec.PhaseReady),
+		folderSpec(holdKey, pointerTo(repoKey), nil, "release", domainspec.PhaseReady),
+		folderSpec("notes", pointerTo(repoKey), nil, "Notes", domainspec.PhaseReady),
 	}}
 	lister := &worktreeLister{entries: map[string][]worktree.Entry{"/work/app": {
 		{Path: "/work/app", Branch: "main"},
@@ -148,8 +150,8 @@ func TestFoldersListReadsOwnerKindBranchLockAndBusy(t *testing.T) {
 
 func TestFoldersListKeepsGoingWhenWorktreesCannotBeListed(t *testing.T) {
 	const wtKey = "repo:/gone/wt:/alloc/feat"
-	source := &folderSource{folders: []hostfolder.Folder{
-		folderSpec(wtKey, nil, pointerTo("/alloc/feat"), "feat", hostfolder.PhaseReady),
+	source := &folderSource{folders: []domainspec.Folder{
+		folderSpec(wtKey, nil, pointerTo("/alloc/feat"), "feat", domainspec.PhaseReady),
 	}}
 	logs := &warnings{}
 	deps := wire.NewDeps(wire.Ports{
@@ -189,8 +191,8 @@ func checkReparent(
 	t *testing.T,
 	tc reparentCase,
 ) {
-	source := &folderSource{folders: []hostfolder.Folder{
-		folderSpec(reparentChild, pointerTo("repo:/old"), nil, "feat", hostfolder.PhaseReady),
+	source := &folderSource{folders: []domainspec.Folder{
+		folderSpec(reparentChild, pointerTo("repo:/old"), nil, "feat", domainspec.PhaseReady),
 	}}
 	deps := wire.NewDeps(wire.Ports{Folders: source})
 	err := deps.Folders.Reparent("space", tc.key, tc.parent)

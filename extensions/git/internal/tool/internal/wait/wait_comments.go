@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/render"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
@@ -20,33 +21,33 @@ const (
 )
 
 func (s *Waiter) Handle(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	in, err := invoke.Decode[waitArgs](raw)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	owner := invoke.OwnerOf(call)
 	threads, err := s.deps.Reader.List(owner)
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(waitFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(waitFailed, err)
 	}
 	if waiting := needingAttention(threads); len(waiting) > 0 {
 		return invoke.Done(render.RenderPending(waiting)), nil
 	}
 	waitID, err := s.deps.Pending.Pending(
 		waitMillis(in.TimeoutSeconds),
-		guest.ToolResult{Text: waitTimedOut},
+		answer.ToolResult{Text: waitTimedOut},
 		owner,
 	)
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(waitFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(waitFailed, err)
 	}
-	return guest.ToolOutcome{WaitID: waitID}, nil
+	return answer.ToolOutcome{WaitID: waitID}, nil
 }
 
 func needingAttention(threads []thread.Thread) []thread.Thread {

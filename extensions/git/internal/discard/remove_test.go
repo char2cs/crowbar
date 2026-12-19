@@ -9,7 +9,7 @@ import (
 	discardrequest "github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
 	discardtree "github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func (tc repoCase) runSpace(t *testing.T) {
@@ -87,7 +87,7 @@ func TestRemoveSumsWorkAtRiskOverEveryRepoBeforeStoppingAnything(t *testing.T) {
 type removeActionCase struct {
 	name      string
 	id        string
-	consent   guest.Consent
+	consent   invocation.Consent
 	wantErr   bool
 	wantCalls []string
 }
@@ -95,7 +95,7 @@ type removeActionCase struct {
 func (tc removeActionCase) run(t *testing.T) {
 	w := newWorld()
 	atRisk(w)
-	_, err := invoke(t, w, tc.id, guest.Call{FolderKey: repoKey, Consent: tc.consent}, ``)
+	_, err := invoke(t, w, tc.id, invocation.Call{FolderKey: repoKey, Consent: tc.consent}, ``)
 	if (err != nil) != tc.wantErr {
 		t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
 	}
@@ -108,12 +108,12 @@ func (tc removeActionCase) run(t *testing.T) {
 
 func TestRemoveActionsPassTheConsentThrough(t *testing.T) {
 	cases := []removeActionCase{
-		{name: "remove under keep refuses work at risk", id: discard.ActionRemove, consent: guest.ConsentKeep, wantErr: true},
-		{name: "remove-done under keep refuses work at risk", id: discard.ActionRemoveDone, consent: guest.ConsentKeep, wantErr: true},
+		{name: "remove under keep refuses work at risk", id: discard.ActionRemove, consent: invocation.ConsentKeep, wantErr: true},
+		{name: "remove-done under keep refuses work at risk", id: discard.ActionRemoveDone, consent: invocation.ConsentKeep, wantErr: true},
 		{
 			name:      "remove-done with delete anyway removes the repo",
 			id:        discard.ActionRemoveDone,
-			consent:   guest.ConsentDiscard,
+			consent:   invocation.ConsentDiscard,
 			wantCalls: []string{"folder.remove repo:/r"},
 		},
 	}

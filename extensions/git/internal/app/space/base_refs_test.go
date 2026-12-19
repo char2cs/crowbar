@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func TestBaseRefsBase(t *testing.T) {
@@ -15,22 +15,22 @@ func TestBaseRefsBase(t *testing.T) {
 	head := strings.TrimSpace(stack.world.Repo.Git("rev-parse", "HEAD"))
 	tests := []struct {
 		name string
-		call guest.Call
+		call invocation.Call
 		want string
 	}{
 		{
 			name: "worktree forks at its parent's commit",
-			call: guest.Call{FolderKey: key, CWD: world.WorktreePath(key)},
+			call: invocation.Call{FolderKey: key, CWD: world.WorktreePath(key)},
 			want: head,
 		},
 		{
 			name: "owned folder wins over the folder key",
-			call: guest.Call{FolderKey: "plain", OwnedFolder: key, CWD: world.WorktreePath(key)},
+			call: invocation.Call{FolderKey: "plain", OwnedFolder: key, CWD: world.WorktreePath(key)},
 			want: head,
 		},
 		{
 			name: "folder without an owned parent falls back to HEAD",
-			call: guest.Call{FolderKey: stack.world.RepoKey(), CWD: stack.world.Repo.Dir()},
+			call: invocation.Call{FolderKey: stack.world.RepoKey(), CWD: stack.world.Repo.Dir()},
 			want: "HEAD",
 		},
 	}

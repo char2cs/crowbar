@@ -10,7 +10,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -50,9 +51,9 @@ type world struct {
 	protected       []string
 	links           []pull.PRLink
 	defaultName     string
-	locks           []lock.Folder
+	locks           []site.Folder
 	lockErr         error
-	actions         map[string][]lock.ActionState
+	actions         map[string][]action.State
 	warnings        []string
 	allocated       []string
 	threadErr       error
@@ -69,7 +70,7 @@ func newWorld() *world {
 		createErr:   map[string]error{},
 		holders:     map[string]worktree.Holder{},
 		tips:        map[string]string{},
-		actions:     map[string][]lock.ActionState{},
+		actions:     map[string][]action.State{},
 		defaultName: main,
 	}
 }
@@ -196,7 +197,7 @@ func (o operationView) Fail(reason string) error {
 	return nil
 }
 
-func (w *world) Lock(locked lock.Folder) error {
+func (w *world) Lock(locked site.Folder) error {
 	if w.lockErr != nil {
 		return w.lockErr
 	}
@@ -204,13 +205,13 @@ func (w *world) Lock(locked lock.Folder) error {
 	return nil
 }
 
-func (w *world) Get(folderID string) []lock.ActionState {
+func (w *world) Get(folderID string) []action.State {
 	return w.actions[folderID]
 }
 
 func (w *world) Set(
 	folderID string,
-	items []lock.ActionState,
+	items []action.State,
 ) error {
 	w.actions[folderID] = items
 	return nil

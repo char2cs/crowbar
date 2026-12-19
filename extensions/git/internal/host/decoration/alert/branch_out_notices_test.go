@@ -3,8 +3,11 @@ package alert_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/fixture/rootfix"
 )
@@ -12,26 +15,26 @@ import (
 func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 	cases := []struct {
 		name   string
-		notice branchout.Notice
-		want   fake.Notice
+		notice domainnotice.Notice
+		want   view.Notice
 	}{
 		{
 			"retryable failure",
-			branchout.Notice{Text: "Making a branch failed", Tone: branchout.ToneNegative, Action: "git.branch-out-retry", TurnID: "turn-1", Params: []branchout.Param{{Key: "branch", Value: "feat"}}},
-			fake.Notice{Text: "Making a branch failed", Tone: "negative", Action: rootfix.PointerTo("git.branch-out-retry"), TurnID: rootfix.PointerTo("turn-1"), Params: []fake.Pair{{Key: "branch", Value: "feat"}}},
+			domainnotice.Notice{Text: "Making a branch failed", Tone: domainnotice.ToneNegative, Action: "git.branch-out-retry", TurnID: "turn-1", Params: []domainnotice.Param{{Key: "branch", Value: "feat"}}},
+			view.Notice{Text: "Making a branch failed", Tone: "negative", Action: rootfix.PointerTo("git.branch-out-retry"), TurnID: rootfix.PointerTo("turn-1"), Params: []pair.Pair{{Key: "branch", Value: "feat"}}},
 		},
 		{
 			"plain",
-			branchout.Notice{Text: "Branch cancelled", Tone: branchout.ToneNeutral},
-			fake.Notice{Text: "Branch cancelled", Tone: "neutral"},
+			domainnotice.Notice{Text: "Branch cancelled", Tone: domainnotice.ToneNeutral},
+			view.Notice{Text: "Branch cancelled", Tone: "neutral"},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			source := fake.NewDecorations(fake.NewFaults())
+			source := decoration.NewDecorations(fault.NewFaults())
 			notices := alert.NewBranchOutNotices(rootfix.TableOf(source))
 			rootfix.RequireEqual(t, notices.Set("t1", tc.notice), nil)
-			stored := source.Get(fake.Target{Kind: fake.TargetThread, ID: "t1"}, "thread.notices")
+			stored := source.Get(view.Target{Kind: view.TargetThread, ID: "t1"}, "thread.notices")
 			rootfix.RequireEqual(t, len(stored), 1)
 			rootfix.RequireEqual(t, *stored[0].Notice, tc.want)
 			got, found, err := notices.Get("t1")
@@ -47,7 +50,7 @@ func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 }
 
 func TestBranchOutNoticesGetReportsNotFoundBeforeAnyPush(t *testing.T) {
-	notices := alert.NewBranchOutNotices(rootfix.TableOf(fake.NewDecorations(fake.NewFaults())))
+	notices := alert.NewBranchOutNotices(rootfix.TableOf(decoration.NewDecorations(fault.NewFaults())))
 	_, found, err := notices.Get("t1")
 	rootfix.RequireEqual(t, err, nil)
 	rootfix.RequireEqual(t, found, false)

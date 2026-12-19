@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	domainfailure "github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
 )
 
@@ -41,9 +41,9 @@ func (tc refusalCase) run(t *testing.T) {
 
 func TestPatternsMapDenialsToRefusals(t *testing.T) {
 	cases := []refusalCase{
-		{"refused", denied(guest.KindRefused), true},
-		{"needs approval", denied(guest.KindNeedsApproval), true},
-		{"failed", denied(guest.KindFailed), false},
+		{"refused", denied(problem.KindRefused), true},
+		{"needs approval", denied(problem.KindNeedsApproval), true},
+		{"failed", denied(problem.KindFailed), false},
 		{"plain", errors.New("boom"), false},
 	}
 	for _, tc := range cases {
@@ -52,8 +52,8 @@ func TestPatternsMapDenialsToRefusals(t *testing.T) {
 }
 
 type folders struct {
-	listed    []hostfolder.Folder
-	upserted  []hostfolder.Spec
+	listed    []domainspec.Folder
+	upserted  []domainspec.Spec
 	revisions []*uint64
 	removed   []removal
 	pushed    []patternPush
@@ -61,17 +61,17 @@ type folders struct {
 }
 
 func (f *folders) List(space string) (
-	listed []hostfolder.Folder,
+	listed []domainspec.Folder,
 	err error,
 ) {
 	return f.listed, f.failure
 }
 
 func (f *folders) Upsert(
-	spec hostfolder.Spec,
+	spec domainspec.Spec,
 	expectedRev *uint64,
 ) (
-	folder hostfolder.Folder,
+	folder domainspec.Folder,
 	err error,
 ) {
 	f.upserted = append(f.upserted, spec)
@@ -80,7 +80,7 @@ func (f *folders) Upsert(
 	if expectedRev != nil {
 		held = *expectedRev
 	}
-	return hostfolder.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
+	return domainspec.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
 }
 
 func (f *folders) Remove(
@@ -106,8 +106,8 @@ type patternPush struct {
 	patterns []string
 }
 
-func denied(kind guest.ErrorKind) error {
-	return guest.Error{Kind: kind, Message: "no"}
+func denied(kind problem.ErrorKind) error {
+	return problem.Error{Kind: kind, Message: "no"}
 }
 
 type removal struct {

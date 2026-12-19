@@ -3,7 +3,7 @@ package codec_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
@@ -19,7 +19,7 @@ func (c encodeCase) run(t *testing.T) {
 	rootfix.RequireNoError(t, err)
 	listed, err := host.Threads.List(c.spec.Folder)
 	rootfix.RequireNoError(t, err)
-	want := fake.ThreadInfo{ID: id, SpaceID: c.spec.SpaceID, State: "pending"}
+	want := thread.ThreadInfo{ID: id, SpaceID: c.spec.SpaceID, State: "pending"}
 	if c.spec.Prompt != nil {
 		want.Title = *c.spec.Prompt
 	}
@@ -29,7 +29,7 @@ func (c encodeCase) run(t *testing.T) {
 	if len(listed) != 1 || listed[0].ID != id {
 		t.Fatalf("listed = %+v", listed)
 	}
-	got := fake.ThreadInfo{ID: listed[0].ID, SpaceID: listed[0].SpaceID, State: listed[0].State, Title: listed[0].Title, Provider: listed[0].Provider}
+	got := thread.ThreadInfo{ID: listed[0].ID, SpaceID: listed[0].SpaceID, State: listed[0].State, Title: listed[0].Title, Provider: listed[0].Provider}
 	if got != want {
 		t.Fatalf("created = %+v, want %+v", got, want)
 	}

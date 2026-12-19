@@ -3,7 +3,7 @@ package invoke_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 )
 
@@ -14,7 +14,7 @@ func TestFinishedToolsAnswerWithPlainTextOnly(t *testing.T) {
 			equal(t, nil, err)
 			equal(t, "", outcome.WaitID)
 			equal(t, false, outcome.Result.IsError)
-			equal(t, []guest.Image(nil), outcome.Result.Images)
+			equal(t, []answer.Image(nil), outcome.Result.Images)
 			equal(t, true, outcome.Result.Text != "")
 		})
 	}

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
@@ -54,11 +55,11 @@ func TestReviewScopeActionReturnsTheScopeAsJSON(t *testing.T) {
 	}
 }
 
-func worktreeCall() guest.Call {
-	return guest.Call{
+func worktreeCall() invocation.Call {
+	return invocation.Call{
 		FolderKey:   "folder",
 		OwnedFolder: "worktree",
 		ThreadID:    "chat-1",
-		Origin:      guest.Origin{Kind: guest.OriginAgent, Name: "claude"},
+		Origin:      invocation.Origin{Kind: invocation.OriginAgent, Name: "claude"},
 	}
 }

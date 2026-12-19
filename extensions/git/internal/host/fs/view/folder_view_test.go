@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainrepo "github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
 )
@@ -12,7 +12,7 @@ import (
 func TestFolderViewListsAndReads(t *testing.T) {
 	view := view.Folder(rootfix.Seeded(t))
 	got, err := view.ReadDir("/repo")
-	want := []folder.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
+	want := []domainrepo.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("got %+v, %v; want %+v", got, err, want)
 	}

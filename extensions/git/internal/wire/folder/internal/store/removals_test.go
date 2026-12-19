@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
 
@@ -27,8 +27,8 @@ func TestRemovalsReturnHostFailure(t *testing.T) {
 }
 
 type folders struct {
-	listed    []hostfolder.Folder
-	upserted  []hostfolder.Spec
+	listed    []domainspec.Folder
+	upserted  []domainspec.Spec
 	revisions []*uint64
 	removed   []removal
 	pushed    []patternPush
@@ -36,17 +36,17 @@ type folders struct {
 }
 
 func (f *folders) List(space string) (
-	listed []hostfolder.Folder,
+	listed []domainspec.Folder,
 	err error,
 ) {
 	return f.listed, f.failure
 }
 
 func (f *folders) Upsert(
-	spec hostfolder.Spec,
+	spec domainspec.Spec,
 	expectedRev *uint64,
 ) (
-	folder hostfolder.Folder,
+	folder domainspec.Folder,
 	err error,
 ) {
 	f.upserted = append(f.upserted, spec)
@@ -55,7 +55,7 @@ func (f *folders) Upsert(
 	if expectedRev != nil {
 		held = *expectedRev
 	}
-	return hostfolder.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
+	return domainspec.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
 }
 
 func (f *folders) Remove(

@@ -7,7 +7,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const operationKind = "git.worktree-add"
@@ -30,15 +32,15 @@ type breakage struct {
 	name  string
 	setup func(r *rig)
 	fault fault.CallName
-	want  guest.ErrorKind
+	want  problem.ErrorKind
 }
 
 func TestCutFailureLeavesNothingBehind(t *testing.T) {
 	tests := []breakage{
-		{name: "branch already exists", setup: takeBranch, want: guest.KindFailed},
-		{name: "notice cannot be set", fault: fault.CallDecorationsSet, want: guest.KindFailed},
-		{name: "folder cannot be upserted", fault: fault.CallFoldersUpsert, want: guest.KindFailed},
-		{name: "the grant is not approved", setup: denyProcess, want: guest.KindNeedsApproval},
+		{name: "branch already exists", setup: takeBranch, want: problem.KindFailed},
+		{name: "notice cannot be set", fault: fault.CallDecorationsSet, want: problem.KindFailed},
+		{name: "folder cannot be upserted", fault: fault.CallFoldersUpsert, want: problem.KindFailed},
+		{name: "the grant is not approved", setup: denyProcess, want: problem.KindNeedsApproval},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -52,7 +54,7 @@ func takeBranch(r *rig) {
 }
 
 func denyProcess(r *rig) {
-	r.worktrees.failure = guest.NeedsApproval("process:git")
+	r.worktrees.failure = problem.NeedsApproval("process:git")
 }
 
 func requireClean(
@@ -85,7 +87,7 @@ func TestCutReportsAnOperationThatCannotStart(t *testing.T) {
 	r.queue()
 	r.fail(fault.CallOperationsStart)
 	_, err := r.service.Cut(r.call(), cutValues)
-	requireKind(t, err, guest.KindFailed)
+	requireKind(t, err, problem.KindFailed)
 	requireEqual(t, len(r.host.Operations.Started()), 0)
 }
 
@@ -124,7 +126,7 @@ func TestRetryQueuesAFreshCutOnANewPath(t *testing.T) {
 func TestRetryRefusesOutsideARepository(t *testing.T) {
 	r := newRig(t)
 	_, err := r.service.Retry(r.callAt("folder-1"), cutValues)
-	requireKind(t, err, guest.KindRefused)
+	requireKind(t, err, problem.KindRefused)
 	r.requireNothingQueued()
 }
 
@@ -139,7 +141,7 @@ func TestCutReturnsTheNoteForTheMoveReminder(t *testing.T) {
 	var value struct {
 		Note string `json:"note"`
 	}
-	if err = guest.DecodeJSON([]byte(result.Value), &value); err != nil {
+	if err = codec.DecodeJSON([]byte(result.Value), &value); err != nil {
 		t.Fatalf("decode %q: %v", result.Value, err)
 	}
 	requireEqual(t, value.Note, "You are on branch feat, which starts from commit "+fork+". This branch is yours: "+
@@ -162,7 +164,7 @@ func TestCutNeedsWellFormedValues(t *testing.T) {
 			r := newRig(t)
 			r.queue()
 			_, err := r.service.Cut(r.call(), values)
-			requireKind(t, err, guest.KindInvalid)
+			requireKind(t, err, problem.KindInvalid)
 			requireEqual(t, len(r.host.Operations.Started()), 0)
 		})
 	}
@@ -171,7 +173,7 @@ func TestCutNeedsWellFormedValues(t *testing.T) {
 func TestRetryNeedsWellFormedValues(t *testing.T) {
 	r := newRig(t)
 	_, err := r.service.Retry(r.call(), `{`)
-	requireKind(t, err, guest.KindInvalid)
+	requireKind(t, err, problem.KindInvalid)
 	r.requireNothingQueued()
 }
 
@@ -195,23 +197,23 @@ func TestCutValuesCodec(t *testing.T) {
 	}
 	requireEqual(t, branch, "feat")
 	_, err = branchout.DecodeCutValues(`{"branch":3}`)
-	requireKind(t, err, guest.KindInvalid)
+	requireKind(t, err, problem.KindInvalid)
 }
 
 type unusable struct {
 	name   string
 	queued bool
-	call   func(r *rig) guest.Call
+	call   func(r *rig) invocation.Call
 	fault  fault.CallName
-	want   guest.ErrorKind
+	want   problem.ErrorKind
 }
 
 func TestCutRejectsWhatItCannotRun(t *testing.T) {
 	tests := []unusable{
-		{name: "nothing pending", call: (*rig).call, want: guest.KindInvalid},
-		{name: "no working directory", queued: true, call: withoutCheckout, want: guest.KindInvalid},
-		{name: "no folder to hang the branch under", queued: true, call: withoutFolder, want: guest.KindInvalid},
-		{name: "thread unreadable", queued: true, call: (*rig).call, fault: fault.CallThreadsGet, want: guest.KindFailed},
+		{name: "nothing pending", call: (*rig).call, want: problem.KindInvalid},
+		{name: "no working directory", queued: true, call: withoutCheckout, want: problem.KindInvalid},
+		{name: "no folder to hang the branch under", queued: true, call: withoutFolder, want: problem.KindInvalid},
+		{name: "thread unreadable", queued: true, call: (*rig).call, fault: fault.CallThreadsGet, want: problem.KindFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -220,13 +222,13 @@ func TestCutRejectsWhatItCannotRun(t *testing.T) {
 	}
 }
 
-func withoutCheckout(r *rig) guest.Call {
+func withoutCheckout(r *rig) invocation.Call {
 	call := r.call()
 	call.CWD = ""
 	return call
 }
 
-func withoutFolder(r *rig) guest.Call {
+func withoutFolder(r *rig) invocation.Call {
 	call := r.call()
 	call.FolderKey = ""
 	return call
@@ -245,7 +247,7 @@ func requireUnusable(
 		r.fail(tt.fault)
 	}
 	_, err := r.service.Cut(tt.call(r), cutValues)
-	requireKind(t, guest.AsError(err), tt.want)
+	requireKind(t, problem.AsError(err), tt.want)
 	requireEqual(t, len(r.host.Operations.Started()), 0)
 }
 

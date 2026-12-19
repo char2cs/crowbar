@@ -3,7 +3,8 @@ package folder
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
 
@@ -40,21 +41,21 @@ func expectedRev(rev uint64) *uint64 {
 func hostSpecOf(
 	space string,
 	spec record.Spec,
-) hostfolder.Spec {
-	return hostfolder.Spec{
+) domainspec.Spec {
+	return domainspec.Spec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: hostfolder.Style{
+		Style: style.Style{
 			Icon:      spec.Style.Icon,
-			Font:      hostfolder.Font(spec.Style.Font),
+			Font:      style.Font(spec.Style.Font),
 			Label:     spec.Style.Label,
 			Subtext:   spec.Style.Subtext,
-			TitleFrom: hostfolder.TitleFrom(spec.Style.TitleFrom),
+			TitleFrom: style.TitleFrom(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     hostfolder.State{Phase: hostfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		State:     domainspec.State{Phase: domainspec.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

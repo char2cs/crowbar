@@ -9,10 +9,10 @@ import (
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	domainsurface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	domainbadge "github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
 )
 
@@ -30,8 +30,8 @@ type screen struct {
 	failure *types.Error
 }
 
-func (s *screen) imports() decoration.Imports {
-	return decoration.Imports{
+func (s *screen) imports() domainsurface.Imports {
+	return domainsurface.Imports{
 		Set: func(
 			target witdecorations.Target,
 			surface string,
@@ -58,13 +58,13 @@ func (s *screen) settle() outcome {
 }
 
 func repoFolders() *folders {
-	return &folders{listed: []hostfolder.Folder{{ID: "f1", Spec: hostfolder.Spec{Key: "repo:/r"}}}}
+	return &folders{listed: []spec.Folder{{ID: "f1", Spec: spec.Spec{Key: "repo:/r"}}}}
 }
 
 func TestBadgesSetShowsTheWarningOnTheRepoRow(t *testing.T) {
 	display := &screen{}
 	badges := badge.NewBadges(repoFolders(), display.imports())
-	badge := ignore.Badge{Icon: ignore.IconWarning, Tone: ignore.ToneNegative, Tooltip: "too many patterns"}
+	badge := domainbadge.Badge{Icon: domainbadge.IconWarning, Tone: domainbadge.ToneNegative, Tooltip: "too many patterns"}
 	if err := badges.Set("space", "repo:/r", badge); err != nil {
 		t.Fatalf("set: %v", err)
 	}
@@ -95,7 +95,7 @@ type badgeFailureCase struct {
 	name    string
 	folders *folders
 	display *screen
-	kind    guest.ErrorKind
+	kind    problem.ErrorKind
 }
 
 func (tc badgeFailureCase) check(
@@ -103,7 +103,7 @@ func (tc badgeFailureCase) check(
 	err error,
 ) {
 	t.Helper()
-	var host guest.Error
+	var host problem.Error
 	hostFailed := errors.As(err, &host) && host.Kind == tc.kind
 	unexpected := tc.kind != "" && !hostFailed
 	if err == nil || unexpected {
@@ -113,7 +113,7 @@ func (tc badgeFailureCase) check(
 
 func (tc badgeFailureCase) run(t *testing.T) {
 	badges := badge.NewBadges(tc.folders, tc.display.imports())
-	tc.check(t, badges.Set("space", "repo:/r", ignore.Badge{}))
+	tc.check(t, badges.Set("space", "repo:/r", domainbadge.Badge{}))
 	tc.check(t, badges.Clear("space", "repo:/r"))
 }
 
@@ -122,7 +122,7 @@ func TestBadgesFailWhenTheFolderOrTheHostFails(t *testing.T) {
 	cases := []badgeFailureCase{
 		{"unknown folder", &folders{}, &screen{}, ""},
 		{"listing fails", &folders{failure: errors.New("boom")}, &screen{}, ""},
-		{"host fails", repoFolders(), &screen{failure: &failure}, guest.KindFull},
+		{"host fails", repoFolders(), &screen{failure: &failure}, problem.KindFull},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -130,13 +130,13 @@ func TestBadgesFailWhenTheFolderOrTheHostFails(t *testing.T) {
 }
 
 type folders struct {
-	listed  []hostfolder.Folder
+	listed  []spec.Folder
 	pushed  []patternPush
 	failure error
 }
 
 func (f *folders) List(space string) (
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	err error,
 ) {
 	return f.listed, f.failure

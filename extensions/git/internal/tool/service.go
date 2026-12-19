@@ -1,7 +1,7 @@
 package tool
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/list"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
@@ -34,8 +34,8 @@ func New(deps port.Deps) *Service {
 	}
 }
 
-func (s *Service) Tools() map[string]guest.ToolFunc {
-	return map[string]guest.ToolFunc{
+func (s *Service) Tools() map[string]route.ToolFunc {
+	return map[string]route.ToolFunc{
 		invoke.NameBranchOut:    s.deps.BranchOut.BranchOut,
 		invoke.NameSetBranch:    s.deps.Rename.SetBranchName,
 		invoke.NamePost:         s.poster.Handle,
@@ -47,6 +47,6 @@ func (s *Service) Tools() map[string]guest.ToolFunc {
 	}
 }
 
-func (s *Service) Actions() map[string]guest.ActionFunc {
-	return map[string]guest.ActionFunc{invoke.ActionScope: s.scoper.Action}
+func (s *Service) Actions() map[string]route.ActionFunc {
+	return map[string]route.ActionFunc{invoke.ActionScope: s.scoper.Action}
 }

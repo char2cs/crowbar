@@ -1,7 +1,7 @@
 package request
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 )
 
 const (
@@ -16,7 +16,7 @@ type checkedState struct {
 
 func isChecked(raw string) bool {
 	var state checkedState
-	if err := guest.DecodeJSON([]byte(raw), &state); err != nil {
+	if err := codec.DecodeJSON([]byte(raw), &state); err != nil {
 		return false
 	}
 	return state.Kind == RetryKind && state.Checked

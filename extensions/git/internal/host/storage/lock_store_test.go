@@ -4,7 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
@@ -24,7 +25,7 @@ func TestLockStoreGet(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := storage.NewLockStore(kvfix.TableOf(fake.NewStorage(fake.NewFaults())))
+			locks := storage.NewLockStore(kvfix.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))
 			kvfix.RequireNoError(t, locks.Set("locks/a", []byte("one"), 0))
 			entry, found, err := locks.Get(tc.key)
 			kvfix.RequireNoError(t, err)
@@ -72,24 +73,24 @@ func TestLockStoreSetGuardsByRevision(t *testing.T) {
 func TestLockStorePropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
-		call fake.CallName
-		kind fake.ErrorKind
+		call domainfault.CallName
+		kind domainfault.ErrorKind
 		want problem.ErrorKind
 		run  func(storage.LockStore) error
 	}{
-		{"get unavailable", fake.CallStorageGet, fake.KindUnavailable, problem.KindUnavailable, func(l storage.LockStore) error {
+		{"get unavailable", domainfault.CallStorageGet, domainfault.KindUnavailable, problem.KindUnavailable, func(l storage.LockStore) error {
 			_, _, err := l.Get("locks/a")
 			return err
 		}},
-		{"set full", fake.CallStorageSet, fake.KindFull, problem.KindFull, func(l storage.LockStore) error {
+		{"set full", domainfault.CallStorageSet, domainfault.KindFull, problem.KindFull, func(l storage.LockStore) error {
 			return l.Set("locks/a", nil, 0)
 		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			faults := fake.NewFaults()
-			faults.Inject(tc.call, fake.NewError(tc.kind, "fault"), 1)
-			locks := storage.NewLockStore(kvfix.TableOf(fake.NewStorage(faults)))
+			faults := domainfault.NewFaults()
+			faults.Inject(tc.call, domainfault.NewError(tc.kind, "fault"), 1)
+			locks := storage.NewLockStore(kvfix.TableOf(domainstorage.NewStorage(faults)))
 			kvfix.RequireKind(t, tc.run(locks), tc.want)
 		})
 	}

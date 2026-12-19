@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
 )
 
@@ -29,8 +29,8 @@ func TestCutThroughTheWiredDepsFailsTheOperationWhenTheBranchExists(t *testing.T
 	_, path := r.Queue()
 	r.Repo.Git("branch", "feat")
 	_, err := branchout.New(r.Deps()).Cut(r.Call(), rig.CutValues)
-	var failure guest.Error
-	if !errors.As(err, &failure) || failure.Kind != guest.KindFailed {
+	var failure problem.Error
+	if !errors.As(err, &failure) || failure.Kind != problem.KindFailed {
 		t.Fatalf("err = %v, want a failed guest error", err)
 	}
 	outcome, finished := r.Host.Operations.Started()[0].Result()

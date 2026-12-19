@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type stack struct {
@@ -21,7 +21,7 @@ func newStack(t *testing.T) stack {
 	t.Helper()
 	w := world.New(t)
 	calls := &appsession.Session{}
-	calls.Enter(guest.Call{SpaceID: world.Space})
+	calls.Enter(invocation.Call{SpaceID: world.Space})
 	p := port.New(world.ImportsOver(w.Host, w.Repo))
 	return stack{world: w, ports: p, calls: calls, core: flow.NewCore(p, calls)}
 }

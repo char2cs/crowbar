@@ -3,7 +3,7 @@ package branchout
 import (
 	branchoutcutting "github.com/char2cs/crowbar/extensions/git/internal/branchout/cutting"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 )
 
 func DecodeCutValues(raw string) (
@@ -29,7 +29,7 @@ func DecodeName(raw string) (
 }
 
 func NoteResult(note string) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	return branchoutcutting.NoteResult(note)

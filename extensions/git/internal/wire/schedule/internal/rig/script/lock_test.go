@@ -4,7 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type lockCase struct {
@@ -14,13 +15,13 @@ type lockCase struct {
 }
 
 func (tc lockCase) run(t *testing.T) {
-	if err := tc.check.Check("a", lock.Operation("")); !tc.want(err) {
+	if err := tc.check.Check("a", scope.Operation("")); !tc.want(err) {
 		t.Fatalf("Check = %v", err)
 	}
 }
 
 func isRefused(err error) bool {
-	var refused lock.RefusedError
+	var refused veto.RefusedError
 	return errors.As(err, &refused)
 }
 

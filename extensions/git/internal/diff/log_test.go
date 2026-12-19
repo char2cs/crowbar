@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 )
 
 const emptyRepoStderr = "fatal: your current branch 'main' does not have any commits yet"
@@ -143,7 +143,7 @@ func encoded(
 	commits []commit.Commit,
 ) string {
 	t.Helper()
-	raw, err := guest.EncodeJSON(commits)
+	raw, err := codec.EncodeJSON(commits)
 	if err != nil {
 		t.Fatalf("encode: %v", err)
 	}

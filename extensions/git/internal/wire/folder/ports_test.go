@@ -20,16 +20,22 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	domainsurface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	domainentry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	decorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
@@ -60,8 +66,8 @@ type patternPush struct {
 }
 
 type folders struct {
-	listed    []hostfolder.Folder
-	upserted  []hostfolder.Spec
+	listed    []domainspec.Folder
+	upserted  []domainspec.Spec
 	revisions []*uint64
 	removed   []removal
 	pushed    []patternPush
@@ -69,17 +75,17 @@ type folders struct {
 }
 
 func (f *folders) List(space string) (
-	listed []hostfolder.Folder,
+	listed []domainspec.Folder,
 	err error,
 ) {
 	return f.listed, f.failure
 }
 
 func (f *folders) Upsert(
-	spec hostfolder.Spec,
+	spec domainspec.Spec,
 	expectedRev *uint64,
 ) (
-	folder hostfolder.Folder,
+	folder domainspec.Folder,
 	err error,
 ) {
 	f.upserted = append(f.upserted, spec)
@@ -88,7 +94,7 @@ func (f *folders) Upsert(
 	if expectedRev != nil {
 		held = *expectedRev
 	}
-	return hostfolder.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
+	return domainspec.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
 }
 
 func (f *folders) Remove(
@@ -108,8 +114,8 @@ func (f *folders) SetIgnorePatterns(
 	return f.failure
 }
 
-func denied(kind guest.ErrorKind) error {
-	return guest.Error{Kind: kind, Message: "no"}
+func denied(kind problem.ErrorKind) error {
+	return problem.Error{Kind: kind, Message: "no"}
 }
 
 func pointerTo[T any](value T) *T {
@@ -132,10 +138,10 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 	repo := hostFolder("f1", repoKey, repoRoot, "crowbar")
 	tree := hostFolder("f2", treeKey, treePath, "old")
 	tree.Spec.Parent = pointerTo(repoKey)
-	tree.Spec.State = hostfolder.State{Phase: hostfolder.PhaseReady}
-	source := &folders{listed: []hostfolder.Folder{repo, tree}}
+	tree.Spec.State = domainspec.State{Phase: domainspec.PhaseReady}
+	source := &folders{listed: []domainspec.Folder{repo, tree}}
 	after := &refreshed{}
-	var files hostfs.Files = disk{content: []byte("*.log\n"), entries: []hostfs.Entry{{Name: ".gitignore"}}}
+	var files domainentry.Files = disk{content: []byte("*.log\n"), entries: []domainentry.Entry{{Name: ".gitignore"}}}
 	deps := wire.NewDeps(wire.Ports{
 		Index:     source,
 		Upserter:  source,
@@ -144,14 +150,14 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 		Files:     files,
 		Runner:    &runner{result: cli.Result{}},
 		Lister:    lister{entries: []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
-		Locks:     checker{failure: lock.RefusedError{Operation: lock.Rename}},
+		Locks:     checker{failure: veto.RefusedError{Operation: scope.Rename}},
 		Refresher: after,
 	})
 	if err := folder.New(deps).Reconcile(spaceID); err != nil {
 		t.Fatalf("reconcile: %v", err)
 	}
 	restyled := source.upserted[len(source.upserted)-1]
-	locked := restyled.Style.Font == hostfolder.FontMono
+	locked := restyled.Style.Font == style.FontMono
 	renamed := restyled.Key == treeKey && restyled.Style.Label == "feat"
 	if !renamed || !locked {
 		t.Fatalf("restyled = %+v", restyled)
@@ -190,8 +196,8 @@ func targetName(target witdecorations.Target) string {
 	return "file:" + file[0] + file[1]
 }
 
-func (h *hostSurface) decorationImports() decoration.Imports {
-	return decoration.Imports{
+func (h *hostSurface) decorationImports() domainsurface.Imports {
+	return domainsurface.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,
@@ -236,8 +242,8 @@ func (h *hostSurface) constraintImports() constraint.Imports {
 	}
 }
 
-func storeOver(store *fakestorage.Storage) storage.Imports {
-	return storage.Imports{
+func storeOver(store *fakestorage.Storage) kv.Imports {
+	return kv.Imports{
 		Get: func(key string) getResult {
 			entry, found, _ := store.Get(key)
 			if !found {
@@ -283,10 +289,10 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	placeholder.Spec.Parent = pointerTo(repoKey)
 	tree := hostFolder("f2", treeKey, treePath, "feat")
 	tree.Spec.Parent = pointerTo(repoKey)
-	source := &folders{listed: []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
+	source := &folders{listed: []domainspec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
 	surface := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
 	store := fakestorage.NewStorage(fault.NewFaults())
-	var files hostfs.Files = disk{content: []byte("*.log\n"), entries: []hostfs.Entry{{Name: ".gitignore"}}}
+	var files domainentry.Files = disk{content: []byte("*.log\n"), entries: []domainentry.Entry{{Name: ".gitignore"}}}
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       storage.NewLockStore(storeOver(store)),
 		Badges:      decoration.NewBadges(surface.decorationImports()),
@@ -296,7 +302,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	service := lock.New(locks)
 	run := &recorder{
 		snapshot: status.Snapshot{Branch: "feat", Added: 2, Entries: []status.Entry{{Path: "a.go", Kind: status.KindModified}}},
-		threads:  map[string][]hostthread.Thread{treeKey: {{ID: "t1"}}},
+		threads:  map[string][]state.Thread{treeKey: {{ID: "t1"}}},
 		pull:     &pull.PRInfo{Status: "open"},
 	}
 	refresher := wire.NewRefresher(refresh.Refreshing{
@@ -364,7 +370,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 
 type disk struct {
 	content []byte
-	entries []hostfs.Entry
+	entries []domainentry.Entry
 	failure error
 }
 
@@ -387,7 +393,7 @@ func (d disk) ReadFile(path string) (
 }
 
 func (d disk) ReadDir(path string) (
-	entries []hostfs.Entry,
+	entries []domainentry.Entry,
 	err error,
 ) {
 	return d.entries, d.failure

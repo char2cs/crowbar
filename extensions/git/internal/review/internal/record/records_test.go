@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
 )
@@ -72,9 +72,9 @@ func TestConflictRereadsAndReappliesSoNoReplyIsLost(t *testing.T) {
 	stored, _, err := r.host.Storage.Get(key)
 	requireNoError(t, err)
 	var concurrent discussion.Thread
-	requireNoError(t, guest.DecodeJSON(stored.Value, &concurrent))
+	requireNoError(t, codec.DecodeJSON(stored.Value, &concurrent))
 	concurrent.Messages = append(concurrent.Messages, discussion.Message{ID: "other", Body: "from another instance"})
-	raced, err := guest.EncodeJSON(concurrent)
+	raced, err := codec.EncodeJSON(concurrent)
 	requireNoError(t, err)
 	r.host.Storage.RaceWrite(key, raced)
 	thread, err := r.service.Reply(ownerOne, posted.ID, agentComment("mine"))

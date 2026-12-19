@@ -15,7 +15,9 @@ import (
 	fakeconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"gopkg.in/yaml.v3"
 )
 
@@ -149,7 +151,7 @@ func TestBuildRoutesEveryManifestEntryAndNothingElse(t *testing.T) {
 func listThreadsText(
 	t *testing.T,
 	w *world.World,
-	call guest.Call,
+	call invocation.Call,
 ) string {
 	outcome, err := w.Router.Tool("list_review_threads", call, "{}")
 	if err != nil {
@@ -160,7 +162,7 @@ func listThreadsText(
 
 func TestAgentToolsSeeWhatTheReviewPagePosted(t *testing.T) {
 	w := world.New(t)
-	call := guest.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), OwnedFolder: "o1"}
+	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), OwnedFolder: "o1"}
 	if text := listThreadsText(t, w, call); strings.Contains(text, "note") {
 		t.Fatalf("before the post: %q", text)
 	}
@@ -176,7 +178,7 @@ func TestIdentityComesFromTheGitConfigOfTheCheckout(t *testing.T) {
 	w := world.New(t)
 	w.Repo.Git("config", "user.name", "Ana")
 	w.Repo.Git("config", "user.email", "ana@example.com")
-	result, err := w.Router.Action("git.identity", guest.Call{SpaceID: world.Space, CWD: w.Repo.Dir()}, "")
+	result, err := w.Router.Action("git.identity", invocation.Call{SpaceID: world.Space, CWD: w.Repo.Dir()}, "")
 	if err != nil || !strings.Contains(result.Value, "ana@example.com") {
 		t.Fatalf("identity = %q, %v", result.Value, err)
 	}
@@ -188,13 +190,13 @@ func listedThreads(
 	t *testing.T,
 	w *world.World,
 ) int {
-	call := guest.Call{SpaceID: world.Space, FolderKey: w.RepoKey()}
+	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey()}
 	result, err := w.Router.Action("git.review-list", call, `{"workspace":"o1"}`)
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
 	var listed []map[string]any
-	if err = guest.DecodeJSON([]byte(result.Value), &listed); err != nil {
+	if err = codec.DecodeJSON([]byte(result.Value), &listed); err != nil {
 		t.Fatalf("payload %q: %v", result.Value, err)
 	}
 	return len(listed)
@@ -205,7 +207,7 @@ func TestReviewThreadsPostedThroughTheRouterAreStoredAndListed(t *testing.T) {
 	if got := listedThreads(t, w); got != 0 {
 		t.Fatalf("before the post: %d threads", got)
 	}
-	call := guest.Call{SpaceID: world.Space, FolderKey: w.RepoKey()}
+	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey()}
 	if _, err := w.Router.Action("git.review-post", call, reviewPost); err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -216,8 +218,8 @@ func TestReviewThreadsPostedThroughTheRouterAreStoredAndListed(t *testing.T) {
 
 func TestAddRepoRefusesAFolderOutsideTheSpace(t *testing.T) {
 	w := world.New(t)
-	_, err := w.Router.Action("git.add-repo", guest.Call{SpaceID: world.Space}, `{"path":"/elsewhere"}`)
-	if guest.AsError(err).Kind != guest.KindRefused {
+	_, err := w.Router.Action("git.add-repo", invocation.Call{SpaceID: world.Space}, `{"path":"/elsewhere"}`)
+	if problem.AsError(err).Kind != problem.KindRefused {
 		t.Fatalf("err = %v, want refused", err)
 	}
 }
@@ -257,7 +259,7 @@ type lockCase struct {
 
 func (tc lockCase) in(
 	w *world.World,
-	call guest.Call,
+	call invocation.Call,
 	target view.Target,
 ) func(t *testing.T) {
 	return func(t *testing.T) {
@@ -281,7 +283,7 @@ func TestLockActionsWriteAndLiftTheFolderConstraints(t *testing.T) {
 	w.SeedRepo(t)
 	key, id := w.SeedWorktree(t, "feat")
 	target := view.Target{Kind: view.TargetFolder, ID: id}
-	call := guest.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
+	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
 	cases := []lockCase{
 		{"lock", "git.lock", true},
 		{"unlock", "git.unlock", false},
@@ -294,7 +296,7 @@ func TestLockActionsWriteAndLiftTheFolderConstraints(t *testing.T) {
 func TestSpaceOpenedReconcilesTheRepositoryFoldersOfTheSpace(t *testing.T) {
 	w := world.New(t)
 	w.SeedRepo(t)
-	if err := w.Router.Event(guest.Call{SpaceID: world.Space}, guest.Event{Name: "space.opened"}); err != nil {
+	if err := w.Router.Event(invocation.Call{SpaceID: world.Space}, invocation.Event{Name: "space.opened"}); err != nil {
 		t.Fatalf("space.opened: %v", err)
 	}
 	if listed, err := w.Host.Folders.List(world.Space); err != nil || len(listed) == 0 {
@@ -318,7 +320,7 @@ func (tc workingCase) run(t *testing.T) {
 	if tc.fault != nil {
 		w.Host.Faults.Inject(fakefault.CallFsRead, *tc.fault, 1)
 	}
-	call := guest.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), CWD: w.Repo.Dir()}
+	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), CWD: w.Repo.Dir()}
 	result, err := w.Router.Action("git.diff", call, `{"view":"sides","path":"scratch.txt"}`)
 	if err != nil {
 		t.Fatalf("sides: %v", err)
@@ -335,7 +337,7 @@ func newSide(
 	var texts struct {
 		New *string `json:"new"`
 	}
-	if err := guest.DecodeJSON([]byte(value), &texts); err != nil || texts.New == nil {
+	if err := codec.DecodeJSON([]byte(value), &texts); err != nil || texts.New == nil {
 		t.Fatalf("sides = %s: %v", value, err)
 	}
 	return *texts.New

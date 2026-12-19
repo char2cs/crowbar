@@ -2,7 +2,7 @@ package thread
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
 
 type ThreadView struct {
@@ -18,7 +18,7 @@ func (t ThreadView) List(folder string) (
 		return nil, err
 	}
 	for _, thread := range found {
-		listed = append(listed, tree.Thread{ID: thread.ID, Running: thread.State == hostthread.StateRunning})
+		listed = append(listed, tree.Thread{ID: thread.ID, Running: thread.State == state.Running})
 	}
 	return listed, nil
 }

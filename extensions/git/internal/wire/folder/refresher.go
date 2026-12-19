@@ -9,9 +9,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/refresh"
 )
@@ -72,14 +73,14 @@ func (r Refresher) sync(at refresh.Target) error {
 	if at.Owner.Kind == domainowner.KindPlaceholder {
 		return nil
 	}
-	checkout := ignore.Checkout{
+	checkout := listing.Checkout{
 		Key:      at.Stored.Spec.Key,
 		Root:     at.Path,
-		Kind:     ignore.KindWorktree,
+		Kind:     listing.KindWorktree,
 		BadgeKey: domainowner.RepoKey(at.Owner.Root),
 	}
 	if at.Owner.Kind == domainowner.KindRepo {
-		checkout.Kind = ignore.KindRepo
+		checkout.Kind = listing.KindRepo
 	}
 	if err := r.refreshing.Ignores.Sync(at.Space, checkout); err != nil {
 		return fmt.Errorf("folder: sync ignores %s: %w", at.Stored.Spec.Key, err)
@@ -88,7 +89,7 @@ func (r Refresher) sync(at refresh.Target) error {
 }
 
 func (r Refresher) present(at refresh.Target) error {
-	presented := lock.Folder{ID: at.Stored.ID, Owner: at.Stored.Spec.Key, Kind: lock.Kind(at.Owner.Kind)}
+	presented := site.Folder{ID: at.Stored.ID, Owner: at.Stored.Spec.Key, Kind: scope.Kind(at.Owner.Kind)}
 	if err := r.refreshing.Locks.SyncUnprotected(presented); err != nil {
 		return fmt.Errorf("folder: sync lock %s: %w", at.Stored.Spec.Key, err)
 	}
@@ -116,7 +117,7 @@ func (r Refresher) pullOf(
 
 func (r Refresher) threadsOf(
 	at refresh.Target,
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 ) (
 	ids []string,
 	err error,
@@ -134,7 +135,7 @@ func (r Refresher) threadsOf(
 }
 
 func userKeysUnder(
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	owned string,
 ) (keys []string) {
 	keys = []string{owned}
@@ -157,7 +158,7 @@ func appendNew(
 }
 
 func userChildren(
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	parent string,
 ) (keys []string) {
 	for _, candidate := range listed {
@@ -172,7 +173,7 @@ func userChildren(
 
 func (r Refresher) placeOf(
 	at refresh.Target,
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 ) (place domaincheckout.Place) {
 	if repo, found := find(listed, domainowner.RepoKey(at.Owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
@@ -185,7 +186,7 @@ func (r Refresher) placeOf(
 }
 
 func (r Refresher) branchOf(
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	key string,
 ) string {
 	parent, found := find(listed, key)
@@ -212,10 +213,10 @@ func (r Refresher) branchOf(
 }
 
 func find(
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	key string,
 ) (
-	found hostfolder.Folder,
+	found spec.Folder,
 	ok bool,
 ) {
 	for _, candidate := range listed {
@@ -223,7 +224,7 @@ func find(
 			return candidate, true
 		}
 	}
-	return hostfolder.Folder{}, false
+	return spec.Folder{}, false
 }
 
 func entriesOf(snap status.Snapshot) (entries []mark.Entry) {

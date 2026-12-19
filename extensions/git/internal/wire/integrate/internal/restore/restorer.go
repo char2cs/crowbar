@@ -6,11 +6,11 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/repo"
 )
 
 type Restorer struct {
-	Git   integrate.Git
+	Git   repo.Git
 	Files Files
 }
 

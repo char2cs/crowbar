@@ -7,6 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
+	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/option"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
@@ -21,9 +23,9 @@ func NewDecorate(imports surface.Imports) Decorate {
 }
 
 func (d Decorate) Set(
-	target decorate.Target,
+	target domaintarget.Target,
 	surface string,
-	items []decorate.Decoration,
+	items []view.Decoration,
 ) error {
 	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
@@ -38,7 +40,7 @@ func (d Decorate) Set(
 }
 
 func (d Decorate) Clear(
-	target decorate.Target,
+	target domaintarget.Target,
 	surface string,
 ) error {
 	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
@@ -48,7 +50,7 @@ func (d Decorate) Clear(
 	return d.store.Clear(encoded, surface)
 }
 
-func encodeDecorations(items []decorate.Decoration) (encoded []types.Decoration) {
+func encodeDecorations(items []view.Decoration) (encoded []types.Decoration) {
 	encoded = make([]types.Decoration, 0, len(items))
 	for _, item := range items {
 		if item.Subtitle != nil {
@@ -64,11 +66,11 @@ func encodeDecorations(items []decorate.Decoration) (encoded []types.Decoration)
 	return encoded
 }
 
-func encodeSubtitle(subtitle decorate.Subtitle) types.Subtitle {
+func encodeSubtitle(subtitle view.Subtitle) types.Subtitle {
 	return types.Subtitle{Segments: encodeSegments(subtitle.Segments), Priority: subtitle.Priority}
 }
 
-func encodeBadge(badge decorate.Badge) types.Badge {
+func encodeBadge(badge view.Badge) types.Badge {
 	return types.Badge{
 		Icon:    cm.None[string](),
 		Text:    option.Of(badge.Text),
@@ -78,7 +80,7 @@ func encodeBadge(badge decorate.Badge) types.Badge {
 	}
 }
 
-func encodeChip(chip decorate.Chip) types.Chip {
+func encodeChip(chip view.Chip) types.Chip {
 	return types.Chip{
 		Icon:     option.Of(chip.Icon),
 		Segments: encodeSegments(chip.Segments),
@@ -87,7 +89,7 @@ func encodeChip(chip decorate.Chip) types.Chip {
 	}
 }
 
-func encodeSegments(segments []decorate.Segment) cm.List[types.Segment] {
+func encodeSegments(segments []view.Segment) cm.List[types.Segment] {
 	encoded := make([]types.Segment, 0, len(segments))
 	for _, segment := range segments {
 		encoded = append(encoded, types.Segment{Text: segment.Text, Tone: option.ToneOf(string(segment.Tone)), Mono: segment.Mono})

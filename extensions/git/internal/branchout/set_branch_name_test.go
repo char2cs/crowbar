@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestSetBranchNameRenamesTheBranchAndRedrawsTheFolder(t *testing.T) {
@@ -44,19 +44,19 @@ func TestSetBranchNameWithTheSameNameChangesNothing(t *testing.T) {
 type renameRefusal struct {
 	name  string
 	where func(s sandbox) string
-	want  guest.ErrorKind
+	want  problem.ErrorKind
 	text  string
 }
 
 func TestSetBranchNameRefusals(t *testing.T) {
 	tests := []renameRefusal{
-		{name: "outside a repository", where: elsewhere, want: guest.KindRefused, text: notInRepository},
-		{name: "an adopted checkout", where: repoRoot, want: guest.KindRefused, text: "adopted checkout"},
-		{name: "a branch with no worktree yet", where: unborn, want: guest.KindRefused, text: "no worktree yet"},
-		{name: "a locked worktree", where: locked, want: guest.KindRefused, text: "locked"},
-		{name: "a name another branch holds", where: taken, want: guest.KindRefused, text: `"taken" already exists`},
-		{name: "a worktree with no folder", where: unlisted, want: guest.KindNotFound, text: "no folder"},
-		{name: "a detached worktree", where: detached, want: guest.KindRefused, text: "not on a branch"},
+		{name: "outside a repository", where: elsewhere, want: problem.KindRefused, text: notInRepository},
+		{name: "an adopted checkout", where: repoRoot, want: problem.KindRefused, text: "adopted checkout"},
+		{name: "a branch with no worktree yet", where: unborn, want: problem.KindRefused, text: "no worktree yet"},
+		{name: "a locked worktree", where: locked, want: problem.KindRefused, text: "locked"},
+		{name: "a name another branch holds", where: taken, want: problem.KindRefused, text: `"taken" already exists`},
+		{name: "a worktree with no folder", where: unlisted, want: problem.KindNotFound, text: "no folder"},
+		{name: "a detached worktree", where: detached, want: problem.KindRefused, text: "not on a branch"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -146,7 +146,7 @@ func requireRenameFails(
 func TestSetBranchNameReportsGitFailures(t *testing.T) {
 	r := newRig(t)
 	key, _ := r.worktree()
-	r.git.failure = guest.Failed("no process")
+	r.git.failure = problem.Failed("no process")
 	if _, err := r.service.SetBranchName(r.callAt(key), `{"name":"x"}`); err == nil {
 		t.Fatal("SetBranchName should report the failure")
 	}
@@ -166,7 +166,7 @@ func TestMalformedArgumentsAreInvalid(t *testing.T) {
 		t.Run(args, func(t *testing.T) {
 			r := newRig(t)
 			_, err := r.service.BranchOut(r.call(), args)
-			requireKind(t, err, guest.KindInvalid)
+			requireKind(t, err, problem.KindInvalid)
 			r.requireNothingQueued()
 		})
 	}
@@ -179,7 +179,7 @@ func TestSetBranchNameNeedsAName(t *testing.T) {
 			r := newRig(t)
 			key, _ := r.worktree()
 			_, err := r.service.SetBranchName(r.callAt(key), args)
-			requireKind(t, err, guest.KindInvalid)
+			requireKind(t, err, problem.KindInvalid)
 		})
 	}
 }
@@ -192,6 +192,6 @@ func TestNameCodec(t *testing.T) {
 	requireEqual(t, name, "fix-login")
 	for _, raw := range []string{`{"name":`, `[]`, `{"name":3}`} {
 		_, err = rename.DecodeName(raw)
-		requireKind(t, err, guest.KindInvalid)
+		requireKind(t, err, problem.KindInvalid)
 	}
 }

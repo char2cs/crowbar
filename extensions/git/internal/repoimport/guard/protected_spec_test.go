@@ -3,7 +3,7 @@ package guard_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/fixture/rootfix"
@@ -15,7 +15,7 @@ const placeholderKey = rootfix.RepoKey + "/branch:develop"
 type heldCase struct {
 	name   string
 	holder worktree.Holder
-	state  folder.State
+	state  record.State
 }
 
 func (c heldCase) run(t *testing.T) {
@@ -32,7 +32,7 @@ func (c heldCase) run(t *testing.T) {
 	if spec.ForThread == nil {
 		t.Fatalf("spec = %+v", spec)
 	}
-	if spec.Style.Font != folder.FontMono || *spec.Parent != rootfix.RepoKey {
+	if spec.Style.Font != record.FontMono || *spec.Parent != rootfix.RepoKey {
 		t.Fatalf("spec = %+v", spec)
 	}
 	want := site.Folder{ID: stored.ID, Owner: placeholderKey, Kind: scope.KindPlaceholder}
@@ -45,7 +45,7 @@ func (c heldCase) run(t *testing.T) {
 }
 
 func TestHeldBranchesBecomePlaceholders(t *testing.T) {
-	ready := folder.State{Phase: folder.PhaseReady}
+	ready := record.State{Phase: record.PhaseReady}
 	tests := []heldCase{
 		{
 			name:   "held by the main checkout",
@@ -60,13 +60,13 @@ func TestHeldBranchesBecomePlaceholders(t *testing.T) {
 		{
 			name:   "held outside the space",
 			holder: worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"},
-			state:  folder.State{Phase: folder.PhaseFailed, Detail: "held outside this Space"},
+			state:  record.State{Phase: record.PhaseFailed, Detail: "held outside this Space"},
 		},
 		{
 			name:   "held by another Crowbar worktree",
 			holder: worktree.Holder{Kind: worktree.HeldByManaged, Path: "/home/u/.crowbar/x"},
-			state: folder.State{
-				Phase:  folder.PhaseFailed,
+			state: record.State{
+				Phase:  record.PhaseFailed,
 				Detail: "branch is checked out in another Crowbar workspace",
 			},
 		},

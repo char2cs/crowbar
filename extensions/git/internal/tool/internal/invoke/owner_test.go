@@ -3,7 +3,7 @@ package invoke_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
 )
@@ -11,12 +11,12 @@ import (
 func TestOwnerIsOwnedFolderElseFolderKey(t *testing.T) {
 	tests := []struct {
 		name string
-		call guest.Call
+		call invocation.Call
 		want string
 	}{
-		{"owned folder wins", guest.Call{OwnedFolder: "owned", FolderKey: "folder"}, "owned"},
-		{"folder key fallback", guest.Call{FolderKey: "folder"}, "folder"},
-		{"neither", guest.Call{}, ""},
+		{"owned folder wins", invocation.Call{OwnedFolder: "owned", FolderKey: "folder"}, "owned"},
+		{"folder key fallback", invocation.Call{FolderKey: "folder"}, "folder"},
+		{"neither", invocation.Call{}, ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -31,17 +31,17 @@ func TestOwnerIsOwnedFolderElseFolderKey(t *testing.T) {
 func TestCommentIsAuthoredByTheCallingAgent(t *testing.T) {
 	tests := []struct {
 		name string
-		call guest.Call
+		call invocation.Call
 		want thread.Comment
 	}{
 		{
 			"named provider",
-			guest.Call{OwnedFolder: "w", ThreadID: "chat-7", Origin: guest.Origin{Kind: guest.OriginAgent, Name: "codex"}},
+			invocation.Call{OwnedFolder: "w", ThreadID: "chat-7", Origin: invocation.Origin{Kind: invocation.OriginAgent, Name: "codex"}},
 			thread.Comment{Author: "codex", ProviderID: "codex", ChatID: "chat-7", Body: "hello"},
 		},
 		{
 			"anonymous agent",
-			guest.Call{OwnedFolder: "w", ThreadID: "chat-8"},
+			invocation.Call{OwnedFolder: "w", ThreadID: "chat-8"},
 			thread.Comment{Author: "agent", ChatID: "chat-8", Body: "hello"},
 		},
 	}

@@ -9,6 +9,8 @@ import (
 	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
@@ -28,10 +30,10 @@ func NewPort(t *testing.T) (
 	return thread.New(tableOver(host.Threads)), host
 }
 
-func tableOver(store *fake.Threads) thread.Imports {
+func tableOver(store *domainthread.Threads) thread.Imports {
 	return thread.Imports{
 		Create: func(spec types.ThreadSpec) idResult {
-			id, err := store.Create(fake.ThreadSpec{
+			id, err := store.Create(domainthread.ThreadSpec{
 				SpaceID:  spec.SpaceID,
 				Folder:   string(spec.Folder),
 				Prompt:   spec.Prompt.Some(),
@@ -93,34 +95,34 @@ func toUnit(err error) unitResult {
 }
 
 func toBindingError(err error) types.Error {
-	var failure fake.Error
+	var failure fault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func toBindingInfo(info fake.ThreadInfo) (bound types.ThreadInfo) {
+func toBindingInfo(info domainthread.ThreadInfo) (bound types.ThreadInfo) {
 	bound = types.ThreadInfo{
 		ID:         info.ID,
 		SpaceID:    info.SpaceID,

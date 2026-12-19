@@ -7,6 +7,7 @@ import (
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -53,14 +54,14 @@ func (f ChangeFolders) OwnedParent(
 }
 
 func (f ChangeFolders) viewOf(
-	listed []hostfolder.Folder,
+	listed []domainspec.Folder,
 	key string,
 ) (
 	view changefolder.Folder,
 	ok bool,
 	err error,
 ) {
-	index := slices.IndexFunc(listed, func(candidate hostfolder.Folder) bool {
+	index := slices.IndexFunc(listed, func(candidate domainspec.Folder) bool {
 		return candidate.Spec.Key == key
 	})
 	owner, owned := folderowner.ParseKey(key)
@@ -71,7 +72,7 @@ func (f ChangeFolders) viewOf(
 	view = changefolder.Folder{
 		Key:     key,
 		Kind:    changefolder.Kind(owner.Kind),
-		Merging: spec.State.Phase == hostfolder.PhaseBusy,
+		Merging: spec.State.Phase == domainspec.PhaseBusy,
 	}
 	if spec.Path != nil {
 		view.Path = *spec.Path
@@ -109,7 +110,7 @@ func (f ChangeFolders) branchOf(
 }
 
 func ancestorsOf(
-	listed []hostfolder.Folder,
+	listed []domainspec.Folder,
 	key string,
 ) (keys []string) {
 	for next := parentKey(listed, key); next != "" && !slices.Contains(keys, next); next = parentKey(listed, next) {
@@ -119,10 +120,10 @@ func ancestorsOf(
 }
 
 func parentKey(
-	listed []hostfolder.Folder,
+	listed []domainspec.Folder,
 	key string,
 ) string {
-	index := slices.IndexFunc(listed, func(candidate hostfolder.Folder) bool {
+	index := slices.IndexFunc(listed, func(candidate domainspec.Folder) bool {
 		return candidate.Spec.Key == key
 	})
 	if index < 0 || listed[index].Spec.Parent == nil {

@@ -8,7 +8,8 @@ import (
 	discardplan "github.com/char2cs/crowbar/extensions/git/internal/discard/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func (s *Service) Remove(req request.RepoRequest) error {
@@ -43,30 +44,30 @@ func (s *Service) refuseSpaceLoss(all []tree.Folder) error {
 }
 
 func (s *Service) removeAction(
-	call guest.Call,
+	call invocation.Call,
 	_ string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	return removal(call, s.Remove)
 }
 
 func (s *Service) removeDoneAction(
-	call guest.Call,
+	call invocation.Call,
 	_ string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	return removal(call, s.RemoveDone)
 }
 
 func removal(
-	call guest.Call,
+	call invocation.Call,
 	run func(request.RepoRequest) error,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	err = run(request.RepoRequest{
@@ -75,9 +76,9 @@ func removal(
 		Consent: request.Consent(call.Consent),
 	})
 	if err != nil {
-		return guest.ActionResult{}, fault.ActionError(err)
+		return answer.ActionResult{}, fault.ActionError(err)
 	}
-	return guest.ActionResult{}, nil
+	return answer.ActionResult{}, nil
 }
 
 func (s *Service) RemoveDone(req request.RepoRequest) error {

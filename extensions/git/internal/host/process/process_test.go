@@ -10,7 +10,10 @@ import (
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainpair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+	domainprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 )
@@ -22,16 +25,16 @@ type (
 )
 
 type table struct {
-	exec     *fake.Exec
-	children map[uint32]*fake.Child
+	exec     *domainprocess.Exec
+	children map[uint32]*domainprocess.Child
 	dropped  []uint32
 	next     uint32
 }
 
-func newTable(faults *fake.Faults) *table {
+func newTable(faults *fault.Faults) *table {
 	return &table{
-		exec:     fake.NewExec(faults, ""),
-		children: map[uint32]*fake.Child{},
+		exec:     domainprocess.NewExec(faults, ""),
+		children: map[uint32]*domainprocess.Child{},
 	}
 }
 
@@ -76,8 +79,8 @@ func (tb *table) wait(handle uint32) (result waitResult) {
 	return result
 }
 
-func fakeCommand(cmd witprocess.Command) (converted fake.Command) {
-	converted = fake.Command{
+func fakeCommand(cmd witprocess.Command) (converted domainprocess.Command) {
+	converted = domainprocess.Command{
 		Template:  cmd.Template,
 		Args:      cmd.Args.Slice(),
 		Cwd:       cmd.CWD,
@@ -85,34 +88,34 @@ func fakeCommand(cmd witprocess.Command) (converted fake.Command) {
 		TimeoutMs: cmd.TimeoutMs.Some(),
 	}
 	for _, pair := range cmd.Env.Slice() {
-		converted.Env = append(converted.Env, fake.Pair{Key: pair[0], Value: pair[1]})
+		converted.Env = append(converted.Env, domainpair.Pair{Key: pair[0], Value: pair[1]})
 	}
 	return converted
 }
 
 func witError(err error) types.Error {
-	var failure fake.Error
+	var failure fault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
@@ -137,8 +140,8 @@ type runnerCase struct {
 }
 
 func (tc runnerCase) run(t *testing.T) {
-	table := newTable(fake.NewFaults())
-	runner := cli.New(process.New(table.imports()), fake.NewClock(time.Time{}), nil)
+	table := newTable(fault.NewFaults())
+	runner := cli.New(process.New(table.imports()), clock.New(time.Time{}), nil)
 	got, err := runner.Run(cli.Request{Template: "sh", Args: []string{"-c", tc.script}, Cwd: t.TempDir()})
 	if err != nil || got != tc.want {
 		t.Fatalf("got %+v, %v; want %+v", got, err, tc.want)

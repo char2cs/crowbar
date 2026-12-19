@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 type baseRefs struct {
@@ -13,7 +13,7 @@ type baseRefs struct {
 	err error
 }
 
-func (b baseRefs) Base(guest.Call) (string, error) {
+func (b baseRefs) Base(invocation.Call) (string, error) {
 	return b.ref, b.err
 }
 
@@ -32,13 +32,13 @@ func TestResolve(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := arg.Resolve(tc.refs, guest.Call{}, tc.commit)
+			got, err := arg.Resolve(tc.refs, invocation.Call{}, tc.commit)
 			if !errors.Is(err, tc.wantErr) || got != tc.want {
 				t.Fatalf("Resolve = %q, %v", got, err)
 			}
 		})
 	}
-	if _, err := arg.Resolve(baseRefs{}, guest.Call{}, "-x"); !errors.As(err, new(arg.InvalidError)) {
+	if _, err := arg.Resolve(baseRefs{}, invocation.Call{}, "-x"); !errors.As(err, new(arg.InvalidError)) {
 		t.Fatalf("option commit error = %v", err)
 	}
 }

@@ -3,7 +3,7 @@ package mint_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
@@ -26,7 +26,7 @@ func (c createCase) run(t *testing.T) {
 	if spec.Style.Label != c.label || *spec.Path != rootfix.RepoPath {
 		t.Fatalf("spec = %+v", spec)
 	}
-	if spec.Style.Font != folder.FontMono {
+	if spec.Style.Font != record.FontMono {
 		t.Fatalf("font = %q", spec.Style.Font)
 	}
 	if spec.ForThread == nil || *spec.ForThread != "thread-1" {
@@ -55,7 +55,7 @@ func TestAddCreatesTheRepoFolder(t *testing.T) {
 func TestAddRefusesARepoOfAnotherSpace(t *testing.T) {
 	w := rootfix.NewWorld()
 	w.Spaces = append(w.Spaces, locale.Space{ID: "space-2", Name: "Other", Root: "/work"})
-	_, _ = w.Upsert("space-2", folder.Spec{Key: rootfix.RepoKey}, 0)
+	_, _ = w.Upsert("space-2", record.Spec{Key: rootfix.RepoKey}, 0)
 	_, err := w.Add(rootfix.RepoPath)
 	rootfix.RequireRefusal(t, err, "this repository is already added in the Space “Other”")
 	if len(w.Keys()) != 0 || len(w.Threads) != 0 {

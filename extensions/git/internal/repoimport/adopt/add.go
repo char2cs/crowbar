@@ -4,7 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/reject"
 )
@@ -26,7 +27,7 @@ func (s *Adder) Add(req locale.Request) (
 	if err != nil {
 		return "", err
 	}
-	key = folder.RepoKey(top)
+	key = owner.RepoKey(top)
 	stored, found, err := s.Stored(req.Space, key)
 	if err != nil {
 		return "", err
@@ -50,7 +51,7 @@ func (s *Adder) topLevel(
 	top string,
 	err error,
 ) {
-	if !folder.Inside(space.Root, path) {
+	if !owner.Inside(space.Root, path) {
 		return "", reject.RefusedError{Reason: reasonOutsideSpace}
 	}
 	top, found, err := s.Deps.Repos.TopLevel(path)
@@ -60,7 +61,7 @@ func (s *Adder) topLevel(
 	if !found {
 		return "", reject.RefusedError{Reason: reasonNotRepository}
 	}
-	if !folder.Inside(space.Root, top) {
+	if !owner.Inside(space.Root, top) {
 		return "", reject.RefusedError{Reason: reasonOutsideSpace}
 	}
 	return top, nil
@@ -68,7 +69,7 @@ func (s *Adder) topLevel(
 
 func (s *Adder) finish(
 	space locale.Space,
-	stored folder.Stored,
+	stored store.Stored,
 	top string,
 ) error {
 	stored, err := s.Mint(space.ID, stored)

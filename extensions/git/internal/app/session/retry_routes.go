@@ -2,9 +2,13 @@ package session
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 )
 
 const (
@@ -14,29 +18,29 @@ const (
 )
 
 func NewRetryRoutes(
-	provisionRetry guest.ActionFunc,
-	integrateRetry guest.ActionFunc,
-	discardRetry guest.ActionFunc,
-) guest.ActionFunc {
-	byKind := map[string]guest.ActionFunc{
-		provision.RetryKind: provisionRetry,
-		integrate.RetryKind: integrateRetry,
+	provisionRetry route.ActionFunc,
+	integrateRetry route.ActionFunc,
+	discardRetry route.ActionFunc,
+) route.ActionFunc {
+	byKind := map[string]route.ActionFunc{
+		trial.RetryKind:     provisionRetry,
+		lifecycle.RetryKind: integrateRetry,
 		request.RetryKind:   discardRetry,
 	}
 	return func(
-		call guest.Call,
+		call invocation.Call,
 		values string,
 	) (
-		result guest.ActionResult,
+		result answer.ActionResult,
 		err error,
 	) {
 		var state retryKind
-		if err = guest.DecodeJSON([]byte(call.RetryState), &state); err != nil {
-			return guest.ActionResult{}, guest.Invalid(unreadableKind + err.Error())
+		if err = codec.DecodeJSON([]byte(call.RetryState), &state); err != nil {
+			return answer.ActionResult{}, problem.Invalid(unreadableKind + err.Error())
 		}
 		handler, found := byKind[state.Kind]
 		if !found {
-			return guest.ActionResult{}, guest.Invalid(unknownRetry)
+			return answer.ActionResult{}, problem.Invalid(unknownRetry)
 		}
 		return handler(call, values)
 	}

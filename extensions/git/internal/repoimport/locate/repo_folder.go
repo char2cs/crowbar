@@ -1,7 +1,8 @@
 package locate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/reject"
 )
 
@@ -11,19 +12,19 @@ func (s *Locator) RepoFolder(
 	space string,
 	key string,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
-	owner, isOwned := folder.ParseKey(key)
-	if !isOwned || owner.Kind != folder.KindRepo {
-		return folder.Stored{}, reject.RefusedError{Reason: reasonNoRepo}
+	owner, isOwned := domainowner.ParseKey(key)
+	if !isOwned || owner.Kind != domainowner.KindRepo {
+		return store.Stored{}, reject.RefusedError{Reason: reasonNoRepo}
 	}
 	stored, found, err := s.Stored(space, key)
 	if err != nil {
-		return folder.Stored{}, err
+		return store.Stored{}, err
 	}
 	if !found {
-		return folder.Stored{}, reject.RefusedError{Reason: reasonNoRepo}
+		return store.Stored{}, reject.RefusedError{Reason: reasonNoRepo}
 	}
 	return stored, nil
 }

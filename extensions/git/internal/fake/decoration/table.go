@@ -8,7 +8,7 @@ import (
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	hostdecoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	domainsurface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -128,8 +128,8 @@ func tdecorationWireOf(item Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func Table(source *Decorations) hostdecoration.Imports {
-	return hostdecoration.Imports{
+func Table(source *Decorations) domainsurface.Imports {
+	return domainsurface.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,

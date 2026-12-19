@@ -17,10 +17,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	domainkind "github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -44,15 +46,15 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	byKey := map[string]integrate.Folder{}
+	byKey := map[string]domainkind.Folder{}
 	for _, entry := range listed {
 		byKey[entry.Key] = entry
 	}
-	want := map[string]integrate.Folder{
-		r.repoKey(): {Key: r.repoKey(), Kind: integrate.KindRepo, Root: r.repo.Dir(), Path: r.repo.Dir(), Branch: mainBranch},
-		key:         {Key: key, Parent: r.repoKey(), Kind: integrate.KindWorktree, Root: r.repo.Dir(), Path: path, Branch: "feat", Busy: true},
-		placeholder: {Key: placeholder, Parent: r.repoKey(), Kind: integrate.KindPlaceholder, Root: r.repo.Dir(), Branch: "held", Locked: true},
-		"user:1":    {Key: "user:1", Parent: key, Kind: integrate.KindUser, Path: "/somewhere"},
+	want := map[string]domainkind.Folder{
+		r.repoKey(): {Key: r.repoKey(), Kind: domainkind.Repo, Root: r.repo.Dir(), Path: r.repo.Dir(), Branch: mainBranch},
+		key:         {Key: key, Parent: r.repoKey(), Kind: domainkind.Worktree, Root: r.repo.Dir(), Path: path, Branch: "feat", Busy: true},
+		placeholder: {Key: placeholder, Parent: r.repoKey(), Kind: domainkind.Placeholder, Root: r.repo.Dir(), Branch: "held", Locked: true},
+		"user:1":    {Key: "user:1", Parent: key, Kind: domainkind.User, Path: "/somewhere"},
 	}
 	requireEqual(t, len(byKey), len(want))
 	for name, expected := range want {
@@ -97,7 +99,7 @@ func TestFolderViewSetStateAndMoveWriteTheHostFolder(t *testing.T) {
 	r.setup()
 	key, _ := r.branch("feat", "")
 	folders := r.deps().Folders
-	if err := folders.SetState(spaceID, key, integrate.State{Phase: integrate.PhaseBusy, Detail: "Merging"}); err != nil {
+	if err := folders.SetState(spaceID, key, domainkind.State{Phase: domainkind.PhaseBusy, Detail: "Merging"}); err != nil {
 		t.Fatalf("SetState: %v", err)
 	}
 	if err := folders.Move(spaceID, key, r.repoKey()); err != nil {
@@ -166,7 +168,7 @@ type rig struct {
 	ports     wire.Ports
 }
 
-func (r *rig) deps() integrate.Deps {
+func (r *rig) deps() lifecycle.Deps {
 	r.ports.Locks = r.locks
 	r.ports.Threads = r.threads
 	r.ports.Listing = r.listing
@@ -250,13 +252,13 @@ type lockChecker struct {
 
 func (c lockChecker) Check(
 	owner string,
-	operation lock.Operation,
+	operation scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
 	if c.refused[owner] {
-		return lock.RefusedError{Operation: operation, Reason: "locked"}
+		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }
@@ -290,7 +292,7 @@ type hostFolders struct {
 }
 
 func (h hostFolders) List(space string) (
-	folders []hostfolder.Folder,
+	folders []domainspec.Folder,
 	err error,
 ) {
 	listed, err := h.host.Folders.List(space)
@@ -303,7 +305,7 @@ func (h hostFolders) List(space string) (
 func (h hostFolders) SetState(
 	space string,
 	key string,
-	state hostfolder.State,
+	state domainspec.State,
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
@@ -413,32 +415,32 @@ func (diskFiles) Stat(path string) (
 type fixedStrategy struct{}
 
 func (fixedStrategy) Strategy(string) (
-	strategy lock.Strategy,
+	strategy scope.Strategy,
 	err error,
 ) {
-	return lock.StrategyMerge, nil
+	return scope.StrategyMerge, nil
 }
 
 func (fixedStrategy) SetStrategy(
 	string,
-	lock.Strategy,
+	scope.Strategy,
 ) error {
 	return nil
 }
 
 const gitTemplate = "git"
 
-func hostFolderOf(entry domainfolder.Folder) hostfolder.Folder {
+func hostFolderOf(entry domainfolder.Folder) domainspec.Folder {
 	spec := entry.Spec
-	return hostfolder.Folder{
+	return domainspec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: hostfolder.Spec{
+		Spec: domainspec.Spec{
 			SpaceID: spec.SpaceID,
 			Key:     spec.Key,
 			Parent:  spec.Parent,
 			Path:    spec.Path,
-			State:   hostfolder.State{Phase: hostfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+			State:   domainspec.State{Phase: domainspec.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		},
 	}
 }

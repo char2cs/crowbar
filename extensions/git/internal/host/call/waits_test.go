@@ -10,7 +10,10 @@ import (
 
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domaincall "github.com/char2cs/crowbar/extensions/git/internal/fake/call"
+	domainclock "github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	call "github.com/char2cs/crowbar/extensions/git/internal/host/call"
@@ -19,29 +22,29 @@ import (
 
 type completeResult = cm.Result[witcalls.Error, struct{}, witcalls.Error]
 
-func decodeResult(value witcalls.ToolResult) (decoded fake.ToolResult) {
-	decoded = fake.ToolResult{Text: value.Text, IsError: value.IsError}
+func decodeResult(value witcalls.ToolResult) (decoded turn.ToolResult) {
+	decoded = turn.ToolResult{Text: value.Text, IsError: value.IsError}
 	for _, image := range value.Images.Slice() {
-		decoded.Images = append(decoded.Images, fake.ToolImage{Name: image.F0, Data: image.F1.Slice()})
+		decoded.Images = append(decoded.Images, turn.ToolImage{Name: image.F0, Data: image.F1.Slice()})
 	}
 	return decoded
 }
 
 func encodeFault(err error) types.Error {
-	var fault fake.Error
+	var fault domainfault.Error
 	if !errors.As(err, &fault) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch fault.Kind {
-	case fake.KindNotFound:
+	case domainfault.KindNotFound:
 		return types.ErrorNotFound(fault.Message)
-	case fake.KindUnavailable:
+	case domainfault.KindUnavailable:
 		return types.ErrorUnavailable(fault.Message)
 	}
 	return types.ErrorFailed(fault.Message)
 }
 
-func tableOf(source *fake.Calls) call.Imports {
+func tableOf(source *domaincall.Calls) call.Imports {
 	return call.Imports{
 		Pending: func(
 			timeoutMs uint64,
@@ -78,12 +81,12 @@ func requireEqual[T any](
 }
 
 func newWaits() (
-	source *fake.Calls,
-	clock *fake.Clock,
+	source *domaincall.Calls,
+	clock *domainclock.Clock,
 	waits call.Waits,
 ) {
-	clock = fake.NewClock(time.Unix(0, 0))
-	source = fake.NewCalls(fake.NewFaults(), clock)
+	clock = domainclock.New(time.Unix(0, 0))
+	source = domaincall.NewCalls(domainfault.NewFaults(), clock)
 	return source, clock, call.New(tableOf(source))
 }
 
@@ -120,11 +123,11 @@ func TestPendingCarriesTheTimeoutResultIncludingImages(t *testing.T) {
 	requireEqual(t, err, nil)
 	clock.Advance(time.Second)
 	source.Expire()
-	requireEqual(t, source.Completions(), []fake.Completion{{
+	requireEqual(t, source.Completions(), []domaincall.Completion{{
 		WaitID: waitID,
-		Result: fake.ToolResult{
+		Result: turn.ToolResult{
 			Text:    "still waiting",
-			Images:  []fake.ToolImage{{Name: "shot.png", Data: []byte{1, 2}}},
+			Images:  []turn.ToolImage{{Name: "shot.png", Data: []byte{1, 2}}},
 			IsError: true,
 		},
 		TimedOut: true,
@@ -137,9 +140,9 @@ func TestCompleteSettlesTheWaitOnce(t *testing.T) {
 	requireEqual(t, err, nil)
 	requireEqual(t, waits.Complete(waitID, review.ToolResult{Text: "unresolved comments"}), nil)
 	requireEqual(t, len(waits.List("owner-a")), 0)
-	requireEqual(t, source.Completions(), []fake.Completion{{
+	requireEqual(t, source.Completions(), []domaincall.Completion{{
 		WaitID: waitID,
-		Result: fake.ToolResult{Text: "unresolved comments", Images: nil},
+		Result: turn.ToolResult{Text: "unresolved comments", Images: nil},
 	}})
 	var failure problem.Error
 	err = waits.Complete(waitID, review.ToolResult{})
@@ -150,17 +153,17 @@ func TestCompleteSettlesTheWaitOnce(t *testing.T) {
 func TestCompletePropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
-		kind fake.ErrorKind
+		kind domainfault.ErrorKind
 		want problem.ErrorKind
 	}{
-		{"unavailable", fake.KindUnavailable, problem.KindUnavailable},
-		{"not found", fake.KindNotFound, problem.KindNotFound},
+		{"unavailable", domainfault.KindUnavailable, problem.KindUnavailable},
+		{"not found", domainfault.KindNotFound, problem.KindNotFound},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			faults := fake.NewFaults()
-			faults.Inject(fake.CallCallsComplete, fake.NewError(tc.kind, "fault"), 1)
-			source := fake.NewCalls(faults, fake.NewClock(time.Unix(0, 0)))
+			faults := domainfault.NewFaults()
+			faults.Inject(domainfault.CallCallsComplete, domainfault.NewError(tc.kind, "fault"), 1)
+			source := domaincall.NewCalls(faults, domainclock.New(time.Unix(0, 0)))
 			waits := call.New(tableOf(source))
 			waitID, err := waits.Pending(1000, answer.ToolResult{}, "owner-a")
 			requireEqual(t, err, nil)

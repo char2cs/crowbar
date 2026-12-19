@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/render"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
@@ -17,19 +19,19 @@ const (
 )
 
 func (s *Lister) Handle(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	in, err := invoke.Decode[listArgs](raw)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	threads, err := s.deps.Reader.List(invoke.OwnerOf(call))
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(listFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(listFailed, err)
 	}
 	if in.ThreadID != "" {
 		return singleThread(threads, in.ThreadID)
@@ -61,14 +63,14 @@ func singleThread(
 	threads []thread.Thread,
 	id string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	index := slices.IndexFunc(threads, func(thread thread.Thread) bool {
 		return thread.ID == id
 	})
 	if index < 0 {
-		return guest.ToolOutcome{}, guest.Error{Kind: guest.KindNotFound, Message: noThread + id}
+		return answer.ToolOutcome{}, problem.Error{Kind: problem.KindNotFound, Message: noThread + id}
 	}
 	thread := threads[index]
 	return invoke.Done(fmt.Sprintf(oneThread, thread.ID, len(thread.Messages)) + render.RenderThread(thread)), nil

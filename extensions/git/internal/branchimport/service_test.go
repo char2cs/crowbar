@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -22,8 +23,8 @@ const (
 
 var errBoom = errors.New("boom")
 
-func call(branchRow string) guest.Call {
-	return guest.Call{SpaceID: space, SpaceRoot: spaceRoot, FolderKey: branchRow, PendingThreadID: pending}
+func call(branchRow string) invocation.Call {
+	return invocation.Call{SpaceID: space, SpaceRoot: spaceRoot, FolderKey: branchRow, PendingThreadID: pending}
 }
 
 func deref(value *string) string {
@@ -74,10 +75,10 @@ func expectDeep(
 func requireKind(
 	t *testing.T,
 	err error,
-	kind guest.ErrorKind,
+	kind problem.ErrorKind,
 ) (message string) {
 	t.Helper()
-	var failure guest.Error
+	var failure problem.Error
 	if !errors.As(err, &failure) {
 		t.Fatalf("err = %v, want a %s error", err, kind)
 	}

@@ -9,7 +9,8 @@ import (
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 )
 
@@ -33,11 +34,11 @@ func TestListingReturnsTheSpecsOfTheSpace(t *testing.T) {
 	if err != nil || len(specs) != 1 {
 		t.Fatalf("specs = %+v err %v", specs, err)
 	}
-	want := provision.Spec{
+	want := domainspec.Spec{
 		Key:       spec.Key,
 		Path:      &path,
-		Style:     provision.Style{Font: "text", Label: label, TitleFrom: "thread"},
-		State:     provision.State{Phase: provision.PhaseBusy, Detail: "Creating"},
+		Style:     style.Style{Font: "text", Label: label, TitleFrom: "thread"},
+		State:     domainspec.State{Phase: domainspec.PhaseBusy, Detail: "Creating"},
 		ForThread: &label,
 	}
 	if !reflect.DeepEqual(specs[0], want) {

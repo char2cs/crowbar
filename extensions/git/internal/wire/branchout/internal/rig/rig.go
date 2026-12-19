@@ -10,7 +10,7 @@ import (
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/exec"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig/host"
@@ -80,8 +80,8 @@ func (r *Rig) RepoKey() string {
 	return owner.RepoKey(r.Repo.Dir())
 }
 
-func (r *Rig) Call() guest.Call {
-	return guest.Call{SpaceID: SpaceID, FolderKey: r.RepoKey(), ThreadID: ThreadID, CWD: r.Repo.Dir()}
+func (r *Rig) Call() invocation.Call {
+	return invocation.Call{SpaceID: SpaceID, FolderKey: r.RepoKey(), ThreadID: ThreadID, CWD: r.Repo.Dir()}
 }
 
 func (r *Rig) Queue() (

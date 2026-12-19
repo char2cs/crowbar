@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/fixture/rootfix"
@@ -167,7 +168,7 @@ func TestAllocatePathRecordsTheHint(t *testing.T) {
 	second, err := port.AllocatePath("s1", "repo")
 	rootfix.RequireNoError(t, err)
 	recorded := host.Folders.Allocations()
-	want := []fake.Allocation{
+	want := []domainfolder.Allocation{
 		{SpaceID: "s1", Hint: "repo", Path: first},
 		{SpaceID: "s1", Hint: "repo", Path: second},
 	}

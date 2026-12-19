@@ -2,7 +2,8 @@ package host
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
 )
 
 type Threads struct {
@@ -10,16 +11,16 @@ type Threads struct {
 }
 
 func (h Threads) Get(id string) (
-	found hostthread.Thread,
+	found state.Thread,
 	err error,
 ) {
 	info, err := h.Host.Threads.Get(id)
 	if err != nil {
-		return hostthread.Thread{}, err
+		return state.Thread{}, err
 	}
-	found = hostthread.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove, MoveFailed: info.MoveFailed}
+	found = state.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove, MoveFailed: info.MoveFailed}
 	if info.LastTurn != nil {
-		found.LastTurn = &hostthread.Turn{ID: info.LastTurn.ID}
+		found.LastTurn = &turn.Turn{ID: info.LastTurn.ID}
 	}
 	return found, nil
 }

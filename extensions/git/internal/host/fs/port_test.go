@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/fixture/rootfix"
@@ -69,15 +69,15 @@ func TestReadDirListsNamesAndKinds(t *testing.T) {
 
 type faultCase struct {
 	name string
-	call fake.CallName
-	kind fake.ErrorKind
+	call fault.CallName
+	kind fault.ErrorKind
 	want problem.ErrorKind
 	act  func(files entry.Files) error
 }
 
 func (tc faultCase) run(t *testing.T) {
 	files, _, faults := rootfix.NewFiles(t)
-	faults.Inject(tc.call, fake.NewError(tc.kind, "fs grant does not reach"), 1)
+	faults.Inject(tc.call, fault.NewError(tc.kind, "fs grant does not reach"), 1)
 	requireKind(t, tc.act(files), tc.want)
 }
 
@@ -107,20 +107,20 @@ func remove(files entry.Files) error {
 
 func TestFaultsSurfaceAsTheMappedKind(t *testing.T) {
 	cases := []faultCase{
-		{"read refused", fake.CallFsRead, fake.KindDeniedRefused, problem.KindRefused, readFile},
-		{"window refused", fake.CallFsRead, fake.KindDeniedRefused, problem.KindRefused, readWindow},
-		{"list refused", fake.CallFsList, fake.KindDeniedRefused, problem.KindRefused, readDir},
-		{"stat refused", fake.CallFsStat, fake.KindDeniedRefused, problem.KindRefused, stat},
-		{"remove refused", fake.CallFsRemove, fake.KindDeniedRefused, problem.KindRefused, remove},
-		{"needs approval", fake.CallFsStat, fake.KindDeniedNeedsApproval, problem.KindNeedsApproval, stat},
-		{"unavailable", fake.CallFsStat, fake.KindUnavailable, problem.KindUnavailable, stat},
-		{"invalid", fake.CallFsStat, fake.KindInvalid, problem.KindInvalid, stat},
-		{"not found", fake.CallFsStat, fake.KindNotFound, problem.KindNotFound, stat},
-		{"conflict", fake.CallFsRemove, fake.KindConflict, problem.KindConflict, remove},
-		{"timeout", fake.CallFsStat, fake.KindTimeout, problem.KindTimeout, stat},
-		{"cancelled", fake.CallFsStat, fake.KindCancelled, problem.KindCancelled, stat},
-		{"failed", fake.CallFsRemove, fake.KindFailed, problem.KindFailed, remove},
-		{"full", fake.CallFsStat, fake.KindFull, problem.KindFull, stat},
+		{"read refused", fault.CallFsRead, fault.KindDeniedRefused, problem.KindRefused, readFile},
+		{"window refused", fault.CallFsRead, fault.KindDeniedRefused, problem.KindRefused, readWindow},
+		{"list refused", fault.CallFsList, fault.KindDeniedRefused, problem.KindRefused, readDir},
+		{"stat refused", fault.CallFsStat, fault.KindDeniedRefused, problem.KindRefused, stat},
+		{"remove refused", fault.CallFsRemove, fault.KindDeniedRefused, problem.KindRefused, remove},
+		{"needs approval", fault.CallFsStat, fault.KindDeniedNeedsApproval, problem.KindNeedsApproval, stat},
+		{"unavailable", fault.CallFsStat, fault.KindUnavailable, problem.KindUnavailable, stat},
+		{"invalid", fault.CallFsStat, fault.KindInvalid, problem.KindInvalid, stat},
+		{"not found", fault.CallFsStat, fault.KindNotFound, problem.KindNotFound, stat},
+		{"conflict", fault.CallFsRemove, fault.KindConflict, problem.KindConflict, remove},
+		{"timeout", fault.CallFsStat, fault.KindTimeout, problem.KindTimeout, stat},
+		{"cancelled", fault.CallFsStat, fault.KindCancelled, problem.KindCancelled, stat},
+		{"failed", fault.CallFsRemove, fault.KindFailed, problem.KindFailed, remove},
+		{"full", fault.CallFsStat, fault.KindFull, problem.KindFull, stat},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

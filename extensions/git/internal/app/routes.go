@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
 const firstMigration uint32 = 0
@@ -20,7 +21,7 @@ func assemble(
 	err error,
 ) {
 	integrateActions, integrateRetry := w.Integrate.Actions()
-	retry := appsession.NewRetryRoutes(w.Provision.Retry, guest.ActionFunc(integrateRetry), r.Discard.Retry)
+	retry := appsession.NewRetryRoutes(w.Provision.Retry, route.ActionFunc(integrateRetry), r.Discard.Retry)
 	actions, err := appsession.Union(
 		"action",
 		w.Branchimport.Actions(),
@@ -36,7 +37,7 @@ func assemble(
 		c.Diff.Actions(q.Refs, c.Sides),
 		c.Search.Actions(q.Refs),
 		q.Tool.Actions(),
-		map[string]guest.ActionFunc{appsession.ActionRetry: retry},
+		map[string]route.ActionFunc{appsession.ActionRetry: retry},
 	)
 	if err != nil {
 		return guest.Routes{}, err
@@ -50,6 +51,6 @@ func assemble(
 		Tools:      appsession.Entering(calls, q.Tool.Tools(), appsession.EnteringTool),
 		Events:     appsession.Entering(calls, events, appsession.EnteringEvent),
 		Slots:      appsession.Entering(calls, w.Provision.Slots(), appsession.EnteringSlot),
-		Migrations: map[uint32]guest.MigrateFunc{firstMigration: r.Migrate.Run},
+		Migrations: map[uint32]route.MigrateFunc{firstMigration: r.Migrate.Run},
 	}, nil
 }

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/fixture/codecfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -13,14 +13,14 @@ import (
 
 func TestListDecodesEverySpecField(t *testing.T) {
 	port, host := rootfix.NewPort(t)
-	seeded := fake.FolderSpec{
+	seeded := folder.FolderSpec{
 		SpaceID: "s1", Key: "wt:/b", Parent: codecfix.Text("repo:/a"), Path: codecfix.Text("/work/b"), ForThread: codecfix.Text("thread-1"),
-		Style: fake.Style{Icon: "git", Font: "heading", Label: "b", Subtext: codecfix.Text("main"), TitleFrom: "thread", View: codecfix.Text("tree")},
-		State: fake.FolderState{Phase: fake.PhaseFailed, Detail: "boom"},
+		Style: folder.Style{Icon: "git", Font: "heading", Label: "b", Subtext: codecfix.Text("main"), TitleFrom: "thread", View: codecfix.Text("tree")},
+		State: folder.FolderState{Phase: folder.PhaseFailed, Detail: "boom"},
 	}
 	_, err := host.Folders.Upsert(seeded, nil)
 	rootfix.RequireNoError(t, err)
-	_, err = host.Folders.Upsert(fake.FolderSpec{SpaceID: "s1", Key: "wt:/c", Style: fake.Style{Font: "mono", TitleFrom: "label"}, State: fake.FolderState{Phase: fake.PhaseBusy, Detail: "Creating"}}, nil)
+	_, err = host.Folders.Upsert(folder.FolderSpec{SpaceID: "s1", Key: "wt:/c", Style: folder.Style{Font: "mono", TitleFrom: "label"}, State: folder.FolderState{Phase: folder.PhaseBusy, Detail: "Creating"}}, nil)
 	rootfix.RequireNoError(t, err)
 
 	listed, err := port.List("s1")

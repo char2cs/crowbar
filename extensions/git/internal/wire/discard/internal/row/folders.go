@@ -1,19 +1,19 @@
 package row
 
 import (
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 type Folders interface {
 	List(space string) (
-		folders []hostfolder.Folder,
+		folders []domainspec.Folder,
 		err error,
 	)
 	Upsert(
-		spec hostfolder.Spec,
+		spec domainspec.Spec,
 		expectedRev *uint64,
 	) (
-		folder hostfolder.Folder,
+		folder domainspec.Folder,
 		err error,
 	)
 	Remove(

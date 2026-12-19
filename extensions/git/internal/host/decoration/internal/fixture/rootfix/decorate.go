@@ -9,7 +9,10 @@ import (
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainpair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 )
 
@@ -31,8 +34,8 @@ func PointerTo[T any](value T) *T {
 }
 
 func encodeFault(err error) types.Error {
-	var fault fake.Error
-	if errors.As(err, &fault) && fault.Kind == fake.KindFull {
+	var fault domainfault.Error
+	if errors.As(err, &fault) && fault.Kind == domainfault.KindFull {
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(err.Error())
@@ -45,52 +48,52 @@ func settled(err error) outcome {
 	return cm.Err[outcome](encodeFault(err))
 }
 
-func targetOf(target witdecorations.Target) fake.Target {
+func targetOf(target witdecorations.Target) view.Target {
 	switch {
 	case target.Folder() != nil:
-		return fake.Target{Kind: fake.TargetFolder, ID: *target.Folder()}
+		return view.Target{Kind: view.TargetFolder, ID: *target.Folder()}
 	case target.Thread() != nil:
-		return fake.Target{Kind: fake.TargetThread, ID: *target.Thread()}
+		return view.Target{Kind: view.TargetThread, ID: *target.Thread()}
 	case target.Space() != nil:
-		return fake.Target{Kind: fake.TargetSpace, ID: *target.Space()}
+		return view.Target{Kind: view.TargetSpace, ID: *target.Space()}
 	}
 	file := target.File()
-	return fake.Target{Kind: fake.TargetFile, ID: file[0], Path: file[1]}
+	return view.Target{Kind: view.TargetFile, ID: file[0], Path: file[1]}
 }
 
-func segmentsOf(segments cm.List[types.Segment]) (mapped []fake.Segment) {
+func segmentsOf(segments cm.List[types.Segment]) (mapped []view.Segment) {
 	for _, segment := range segments.Slice() {
-		mapped = append(mapped, fake.Segment{Text: segment.Text, Tone: segment.Tone.String(), Mono: segment.Mono})
+		mapped = append(mapped, view.Segment{Text: segment.Text, Tone: segment.Tone.String(), Mono: segment.Mono})
 	}
 	return mapped
 }
 
-func pairsOf(params cm.List[[2]string]) (mapped []fake.Pair) {
+func pairsOf(params cm.List[[2]string]) (mapped []domainpair.Pair) {
 	for _, param := range params.Slice() {
-		mapped = append(mapped, fake.Pair{Key: param[0], Value: param[1]})
+		mapped = append(mapped, domainpair.Pair{Key: param[0], Value: param[1]})
 	}
 	return mapped
 }
 
-func fakeOf(item types.Decoration) fake.Decoration {
+func fakeOf(item types.Decoration) decoration.Decoration {
 	switch {
 	case item.Subtitle() != nil:
-		return fake.Decoration{Subtitle: &fake.Subtitle{Segments: segmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
+		return decoration.Decoration{Subtitle: &view.Subtitle{Segments: segmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
 	case item.Badge() != nil:
 		badge := item.Badge()
-		return fake.Decoration{Badge: &fake.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
+		return decoration.Decoration{Badge: &decoration.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
 	case item.Chip() != nil:
 		chip := item.Chip()
-		return fake.Decoration{Chip: &fake.Chip{Icon: chip.Icon.Some(), Segments: segmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
+		return decoration.Decoration{Chip: &decoration.Chip{Icon: chip.Icon.Some(), Segments: segmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
 	case item.Notice() != nil:
 		notice := item.Notice()
-		return fake.Decoration{Notice: &fake.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: pairsOf(notice.Params)}}
+		return decoration.Decoration{Notice: &view.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: pairsOf(notice.Params)}}
 	}
-	var states []fake.ActionState
+	var states []decoration.ActionState
 	for _, state := range item.Actions().Slice() {
-		states = append(states, fake.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: pairsOf(state.Params)})
+		states = append(states, decoration.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: pairsOf(state.Params)})
 	}
-	return fake.Decoration{Actions: states}
+	return decoration.Decoration{Actions: states}
 }
 
 func toneNamed(name string) types.Tone {
@@ -109,7 +112,7 @@ func optionOf(value *string) cm.Option[string] {
 	return cm.Some(*value)
 }
 
-func wireSegments(segments []fake.Segment) cm.List[types.Segment] {
+func wireSegments(segments []view.Segment) cm.List[types.Segment] {
 	var mapped []types.Segment
 	for _, segment := range segments {
 		mapped = append(mapped, types.Segment{Text: segment.Text, Tone: toneNamed(segment.Tone), Mono: segment.Mono})
@@ -117,7 +120,7 @@ func wireSegments(segments []fake.Segment) cm.List[types.Segment] {
 	return cm.ToList(mapped)
 }
 
-func wirePairs(pairs []fake.Pair) cm.List[[2]string] {
+func wirePairs(pairs []domainpair.Pair) cm.List[[2]string] {
 	var mapped [][2]string
 	for _, pair := range pairs {
 		mapped = append(mapped, [2]string{pair.Key, pair.Value})
@@ -125,7 +128,7 @@ func wirePairs(pairs []fake.Pair) cm.List[[2]string] {
 	return cm.ToList(mapped)
 }
 
-func wireOf(item fake.Decoration) types.Decoration {
+func wireOf(item decoration.Decoration) types.Decoration {
 	switch {
 	case item.Chip != nil:
 		chip := item.Chip
@@ -144,7 +147,7 @@ func wireOf(item fake.Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func TableOf(source *fake.Decorations) surface.Imports {
+func TableOf(source *decoration.Decorations) surface.Imports {
 	return surface.Imports{
 		Get: func(
 			target witdecorations.Target,
@@ -161,7 +164,7 @@ func TableOf(source *fake.Decorations) surface.Imports {
 			surface string,
 			items cm.List[witdecorations.Decoration],
 		) outcome {
-			var mapped []fake.Decoration
+			var mapped []decoration.Decoration
 			for _, item := range items.Slice() {
 				mapped = append(mapped, fakeOf(item))
 			}

@@ -9,7 +9,8 @@ import (
 	discardrisk "github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	discardvalue "github.com/char2cs/crowbar/extensions/git/internal/discard/value"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	domainanswer "github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func (s *Service) WorkAtRisk(req request.CountRequest) (
@@ -155,15 +156,15 @@ func (s *Service) refuseLoss(tds []discardplan.Teardown) error {
 }
 
 func (s *Service) workAtRiskAction(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result domainanswer.ActionResult,
 	err error,
 ) {
 	values, err := discardvalue.DecodeValues[discardvalue.FolderValues](raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return domainanswer.ActionResult{}, err
 	}
 	answer, err := s.Answer(request.CountRequest{
 		Space:      call.SpaceID,
@@ -171,38 +172,38 @@ func (s *Service) workAtRiskAction(
 		DropBranch: values.DropBranch,
 	})
 	if err != nil {
-		return guest.ActionResult{}, fault.ActionError(err)
+		return domainanswer.ActionResult{}, fault.ActionError(err)
 	}
 	return encoded(answer)
 }
 
 func (s *Service) folderLabelAction(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result domainanswer.ActionResult,
 	err error,
 ) {
 	values, err := discardvalue.DecodeValues[discardvalue.FolderValues](raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return domainanswer.ActionResult{}, err
 	}
 	label, err := s.Label(call.SpaceID, values.Folder)
 	if err != nil {
-		return guest.ActionResult{}, fault.ActionError(err)
+		return domainanswer.ActionResult{}, fault.ActionError(err)
 	}
 	return encoded(label)
 }
 
 func encoded(value any) (
-	result guest.ActionResult,
+	result domainanswer.ActionResult,
 	err error,
 ) {
 	reply, err := discardvalue.EncodeValue(value)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return domainanswer.ActionResult{}, err
 	}
-	return guest.ActionResult{Value: reply}, nil
+	return domainanswer.ActionResult{Value: reply}, nil
 }
 
 func (s *Service) Label(

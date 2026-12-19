@@ -3,7 +3,7 @@ package swap
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/reject"
 )
@@ -37,7 +37,7 @@ func (s *IconChanger) ChangeIcon(
 }
 
 func (s *IconChanger) resolveIcon(
-	stored folder.Stored,
+	stored domainstore.Stored,
 	change emblem.IconChange,
 ) (
 	icon string,
@@ -54,7 +54,7 @@ func (s *IconChanger) resolveIcon(
 	return "", reject.RefusedError{Reason: reasonUnknownSource}
 }
 
-func (s *IconChanger) forgeIcon(stored folder.Stored) (
+func (s *IconChanger) forgeIcon(stored domainstore.Stored) (
 	icon string,
 	err error,
 ) {

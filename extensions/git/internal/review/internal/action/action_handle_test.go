@@ -11,7 +11,9 @@ import (
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
@@ -34,7 +36,7 @@ func TestActionsRejectValuesThatAreNotJSON(t *testing.T) {
 	} {
 		t.Run(id, func(t *testing.T) {
 			_, err := r.act(id, "{")
-			requireEqual(t, guest.AsError(err).Kind, guest.KindInvalid)
+			requireEqual(t, problem.AsError(err).Kind, problem.KindInvalid)
 		})
 	}
 }
@@ -42,7 +44,7 @@ func TestActionsRejectValuesThatAreNotJSON(t *testing.T) {
 func TestActionsTreatEmptyValuesAsNoOwner(t *testing.T) {
 	r := newRig(t)
 	_, err := r.act(review.ActionList, "")
-	requireEqual(t, guest.AsError(err).Kind, guest.KindInvalid)
+	requireEqual(t, problem.AsError(err).Kind, problem.KindInvalid)
 }
 
 func newRig(t *testing.T) *rig {
@@ -84,7 +86,7 @@ func (r *rig) act(
 	id string,
 	values string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	r.t.Helper()
@@ -92,7 +94,7 @@ func (r *rig) act(
 	if !found {
 		r.t.Fatalf("no action %s", id)
 	}
-	return handler(guest.Call{}, values)
+	return handler(invocation.Call{}, values)
 }
 
 func (r *rig) actValue(

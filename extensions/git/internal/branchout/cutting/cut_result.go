@@ -3,7 +3,8 @@ package cutting
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 )
 
 type cutResult struct {
@@ -11,12 +12,12 @@ type cutResult struct {
 }
 
 func NoteResult(note string) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
-	encoded, err := guest.EncodeJSON(cutResult{Note: note})
+	encoded, err := codec.EncodeJSON(cutResult{Note: note})
 	if err != nil {
-		return guest.ActionResult{}, fmt.Errorf("branchout: encode result: %w", err)
+		return answer.ActionResult{}, fmt.Errorf("branchout: encode result: %w", err)
 	}
-	return guest.ActionResult{Value: string(encoded)}, nil
+	return answer.ActionResult{Value: string(encoded)}, nil
 }

@@ -11,7 +11,9 @@ import (
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
@@ -27,17 +29,17 @@ func TestActionErrorsMapToGuestKinds(t *testing.T) {
 		name   string
 		id     string
 		values string
-		want   guest.ErrorKind
+		want   problem.ErrorKind
 	}{
-		{"unknown thread", review.ActionResolve, `{"workspace":"o1","thread":"nope","resolved":true}`, guest.KindNotFound},
-		{"missing owner", review.ActionList, `{}`, guest.KindInvalid},
-		{"incomplete anchor", review.ActionPost, `{"workspace":"o1","filePath":"","lineNumber":2,"side":"right","body":"x"}`, guest.KindInvalid},
-		{"unknown message", review.ActionDeleteMessage, `{"workspace":"o1","thread":"` + posted.ID + `","message":"nope"}`, guest.KindInvalid},
+		{"unknown thread", review.ActionResolve, `{"workspace":"o1","thread":"nope","resolved":true}`, problem.KindNotFound},
+		{"missing owner", review.ActionList, `{}`, problem.KindInvalid},
+		{"incomplete anchor", review.ActionPost, `{"workspace":"o1","filePath":"","lineNumber":2,"side":"right","body":"x"}`, problem.KindInvalid},
+		{"unknown message", review.ActionDeleteMessage, `{"workspace":"o1","thread":"` + posted.ID + `","message":"nope"}`, problem.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := r.act(tc.id, tc.values)
-			requireEqual(t, guest.AsError(err).Kind, tc.want)
+			requireEqual(t, problem.AsError(err).Kind, tc.want)
 		})
 	}
 }
@@ -92,7 +94,7 @@ func (r *rig) act(
 	id string,
 	values string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	r.t.Helper()
@@ -100,7 +102,7 @@ func (r *rig) act(
 	if !found {
 		r.t.Fatalf("no action %s", id)
 	}
-	return handler(guest.Call{}, values)
+	return handler(invocation.Call{}, values)
 }
 
 func (r *rig) actValue(

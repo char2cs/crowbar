@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
@@ -77,8 +77,8 @@ type listCase struct {
 
 func (c listCase) run(t *testing.T) {
 	port, host := rootfix.NewPort(t)
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
-	host.Threads.Seed(fake.ThreadInfo{ID: "t2", SpaceID: "s1", State: "ready"}, "wt:/b")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t2", SpaceID: "s1", State: "ready"}, "wt:/b")
 	listed, err := port.List(c.folder)
 	rootfix.RequireNoError(t, err)
 	ids := make([]string, 0, len(listed))
@@ -110,14 +110,14 @@ type moveCase struct {
 
 func (c moveCase) run(t *testing.T) {
 	port, host := rootfix.NewPort(t)
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
 	err := port.Move(c.id, "wt:/b", c.prepare, c.prepareValues)
 	if c.want != "" {
 		requireKind(t, err, c.want)
 		return
 	}
 	rootfix.RequireNoError(t, err)
-	want := []fake.ThreadMove{{ID: c.id, Folder: "wt:/b", Prepare: c.prepare, PrepareValues: c.prepareValues}}
+	want := []domainthread.ThreadMove{{ID: c.id, Folder: "wt:/b", Prepare: c.prepare, PrepareValues: c.prepareValues}}
 	if moves := host.Threads.Moves(); !reflect.DeepEqual(moves, want) {
 		t.Fatalf("moves = %+v, want %+v", moves, want)
 	}
@@ -136,9 +136,9 @@ func TestMove(t *testing.T) {
 
 func TestPostAndDelete(t *testing.T) {
 	port, host := rootfix.NewPort(t)
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
 	rootfix.RequireNoError(t, port.Post("t1", "continue"))
-	want := []fake.ThreadPost{{ID: "t1", Text: "continue"}}
+	want := []domainthread.ThreadPost{{ID: "t1", Text: "continue"}}
 	if posts := host.Threads.Posts(); !reflect.DeepEqual(posts, want) {
 		t.Fatalf("posts = %+v", posts)
 	}

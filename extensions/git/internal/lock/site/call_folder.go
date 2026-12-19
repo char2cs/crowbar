@@ -1,7 +1,7 @@
 package site
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -13,7 +13,7 @@ func CallFolder(call invocation.Call) (
 	target Folder,
 	err error,
 ) {
-	owner, owned := folder.ParseKey(call.FolderKey)
+	owner, owned := domainowner.ParseKey(call.FolderKey)
 	if !owned {
 		return Folder{}, problem.Invalid(reasonNotGitFolder + call.FolderKey)
 	}

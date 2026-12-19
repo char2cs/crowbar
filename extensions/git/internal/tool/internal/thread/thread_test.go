@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
@@ -142,7 +144,7 @@ type fakePending struct {
 
 func (f *fakePending) Pending(
 	timeoutMS uint64,
-	onTimeout guest.ToolResult,
+	onTimeout answer.ToolResult,
 	topic string,
 ) (
 	waitID string,
@@ -155,27 +157,27 @@ func (f *fakePending) Pending(
 type fakeBranch struct{}
 
 func (fakeBranch) BranchOut(
-	_ guest.Call,
+	_ invocation.Call,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: "out:" + args}}, nil
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: "out:" + args}}, nil
 }
 
 func (fakeBranch) SetBranchName(
-	_ guest.Call,
+	_ invocation.Call,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: "name:" + args}}, nil
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: "name:" + args}}, nil
 }
 
 type pendingCall struct {
 	timeoutMS uint64
-	onTimeout guest.ToolResult
+	onTimeout answer.ToolResult
 	topic     string
 }

@@ -7,9 +7,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -67,7 +67,7 @@ func (s *Service) save(
 	if err != nil {
 		return fmt.Errorf("branchimport: resolve tip of %s: %w", a.Branch, err)
 	}
-	encoded, err := guest.EncodeJSON(provision.RetryState{Kind: provision.RetryKind, Branch: a.Branch, Sha: sha})
+	encoded, err := codec.EncodeJSON(trial.RetryState{Kind: trial.RetryKind, Branch: a.Branch, Sha: sha})
 	if err != nil {
 		return fmt.Errorf("branchimport: encode retry state: %w", err)
 	}

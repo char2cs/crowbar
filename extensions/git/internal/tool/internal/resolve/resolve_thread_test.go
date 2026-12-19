@@ -7,6 +7,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
@@ -25,7 +28,7 @@ func TestResolveFailure(t *testing.T) {
 	built := newRig()
 	built.threads.writeErr = errPort
 	failure := built.failure(t, invoke.NameResolve, `{"threadId":"t5"}`)
-	equal(t, guest.KindFailed, failure.Kind)
+	equal(t, problem.KindFailed, failure.Kind)
 	contains(t, failure.Message, "agenttools: resolve_review_thread: port down")
 }
 
@@ -82,7 +85,7 @@ func (r *rig) call(
 	name string,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	return r.router.Tool(name, worktreeCall(), args)
@@ -108,13 +111,13 @@ func (r *rig) failure(
 	t *testing.T,
 	name string,
 	args string,
-) guest.Error {
+) problem.Error {
 	t.Helper()
 	_, err := r.call(name, args)
 	if err == nil {
 		t.Fatalf("%s: expected an error", name)
 	}
-	return guest.AsError(err)
+	return problem.AsError(err)
 }
 
 type fakeThreads struct {
@@ -191,7 +194,7 @@ type fakePending struct {
 
 func (f *fakePending) Pending(
 	timeoutMS uint64,
-	onTimeout guest.ToolResult,
+	onTimeout answer.ToolResult,
 	topic string,
 ) (
 	waitID string,
@@ -204,36 +207,36 @@ func (f *fakePending) Pending(
 type fakeBranch struct{}
 
 func (fakeBranch) BranchOut(
-	_ guest.Call,
+	_ invocation.Call,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: "out:" + args}}, nil
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: "out:" + args}}, nil
 }
 
 func (fakeBranch) SetBranchName(
-	_ guest.Call,
+	_ invocation.Call,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: "name:" + args}}, nil
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: "name:" + args}}, nil
 }
 
-func worktreeCall() guest.Call {
-	return guest.Call{
+func worktreeCall() invocation.Call {
+	return invocation.Call{
 		FolderKey:   "folder",
 		OwnedFolder: "worktree",
 		ThreadID:    "chat-1",
-		Origin:      guest.Origin{Kind: guest.OriginAgent, Name: "claude"},
+		Origin:      invocation.Origin{Kind: invocation.OriginAgent, Name: "claude"},
 	}
 }
 
 type pendingCall struct {
 	timeoutMS uint64
-	onTimeout guest.ToolResult
+	onTimeout answer.ToolResult
 	topic     string
 }

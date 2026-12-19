@@ -5,12 +5,13 @@ import (
 
 	branchoutnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
 func (s *Service) Changed(
-	call guest.Call,
-	_ guest.Event,
+	call invocation.Call,
+	_ invocation.Event,
 ) error {
 	if call.ThreadID == "" {
 		return nil
@@ -47,15 +48,15 @@ func settled(
 
 const threadChangedEvent = "thread.changed"
 
-func (s *Service) Actions() map[string]guest.ActionFunc {
-	return map[string]guest.ActionFunc{
+func (s *Service) Actions() map[string]route.ActionFunc {
+	return map[string]route.ActionFunc{
 		branchoutnotice.CutAction:   s.Cut,
 		branchoutnotice.RetryAction: s.Retry,
 	}
 }
 
-func (s *Service) Events() map[string]guest.EventFunc {
-	return map[string]guest.EventFunc{
+func (s *Service) Events() map[string]route.EventFunc {
+	return map[string]route.EventFunc{
 		threadChangedEvent: s.Changed,
 	}
 }

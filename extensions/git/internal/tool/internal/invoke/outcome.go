@@ -1,9 +1,9 @@
 package invoke
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 )
 
-func Done(text string) guest.ToolOutcome {
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: text}}
+func Done(text string) answer.ToolOutcome {
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: text}}
 }

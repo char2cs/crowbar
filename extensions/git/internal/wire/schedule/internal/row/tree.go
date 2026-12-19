@@ -4,29 +4,29 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
-type Tree []hostfolder.Folder
+type Tree []spec.Folder
 
 func (t Tree) ByID(id string) (
-	found hostfolder.Folder,
+	found spec.Folder,
 	ok bool,
 ) {
-	at := slices.IndexFunc(t, func(candidate hostfolder.Folder) bool { return candidate.ID == id })
+	at := slices.IndexFunc(t, func(candidate spec.Folder) bool { return candidate.ID == id })
 	if at < 0 {
-		return hostfolder.Folder{}, false
+		return spec.Folder{}, false
 	}
 	return t[at], true
 }
 
 func (t Tree) ByKey(key string) (
-	found hostfolder.Folder,
+	found spec.Folder,
 	ok bool,
 ) {
-	at := slices.IndexFunc(t, func(candidate hostfolder.Folder) bool { return candidate.Spec.Key == key })
+	at := slices.IndexFunc(t, func(candidate spec.Folder) bool { return candidate.Spec.Key == key })
 	if at < 0 {
-		return hostfolder.Folder{}, false
+		return spec.Folder{}, false
 	}
 	return t[at], true
 }

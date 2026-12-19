@@ -9,8 +9,9 @@ import (
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
@@ -36,7 +37,7 @@ func text(value *string) string {
 
 func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 	w := newWorld()
-	w.strategy = lock.StrategySquash
+	w.strategy = scope.StrategySquash
 	w.summaries = []summary.Summary{
 		{Path: "a.ts", Status: summary.StatusModified, Additions: 3, Deletions: 1},
 		{Path: "b.ts", Status: summary.StatusAdded, Additions: 4, Uncommitted: true},
@@ -52,7 +53,7 @@ func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 		Threads: map[string]int{},
 		Merge: &changepayload.MergeBox{
 			Parent:      ptr(parentName),
-			Strategy:    lock.StrategySquash,
+			Strategy:    scope.StrategySquash,
 			Blocked:     ptr("1 uncommitted change — commit them first."),
 			Uncommitted: []string{"b.ts"},
 			Work:        changepayload.WorkIdle,
@@ -104,7 +105,7 @@ func requireRefused(
 	err error,
 ) {
 	t.Helper()
-	if guest.AsError(err).Kind != guest.KindRefused {
+	if problem.AsError(err).Kind != problem.KindRefused {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -199,7 +200,7 @@ func TestReadWorkIsMergingWhileTheFolderMerges(t *testing.T) {
 func TestPayloadFixtureMatchesTheChangesPanelStatus(t *testing.T) {
 	w := newWorld()
 	w.summaries = []summary.Summary{{Path: "src/a.ts", OldPath: "src/b.ts", Status: summary.StatusRenamed, Additions: 2, Deletions: 1}}
-	encoded, err := guest.EncodeJSON(read(t, w, childKey))
+	encoded, err := codec.EncodeJSON(read(t, w, childKey))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestActionErrorMapsEachFailureToItsGuestKind(t *testing.T) {
@@ -15,18 +15,18 @@ func TestActionErrorMapsEachFailureToItsGuestKind(t *testing.T) {
 	tests := []struct {
 		name     string
 		in       error
-		wantKind guest.ErrorKind
+		wantKind problem.ErrorKind
 		wantMsg  string
 	}{
-		{name: "work at risk", in: fault.WorkAtRiskError{Risks: []risk.BranchRisk{{Risk: risk.Risk{UncommittedFiles: 2}}}}, wantKind: guest.KindRefused, wantMsg: guest.WorkAtRiskReason + " 2 uncommitted files"},
-		{name: "refused", in: fmt.Errorf("wrapped: %w", fault.RefusedError{Key: "k", Reason: "no"}), wantKind: guest.KindRefused, wantMsg: "no"},
-		{name: "busy", in: fault.BusyError{Key: "k"}, wantKind: guest.KindRefused, wantMsg: fault.BusyError{Key: "k"}.Error()},
-		{name: "missing", in: fault.NotFoundError{Key: "k"}, wantKind: guest.KindNotFound, wantMsg: fault.NotFoundError{Key: "k"}.Error()},
-		{name: "working", in: fault.ErrWorking, wantKind: guest.KindRefused, wantMsg: fault.ErrWorking.Error()},
+		{name: "work at risk", in: fault.WorkAtRiskError{Risks: []risk.BranchRisk{{Risk: risk.Risk{UncommittedFiles: 2}}}}, wantKind: problem.KindRefused, wantMsg: problem.WorkAtRiskReason + " 2 uncommitted files"},
+		{name: "refused", in: fmt.Errorf("wrapped: %w", fault.RefusedError{Key: "k", Reason: "no"}), wantKind: problem.KindRefused, wantMsg: "no"},
+		{name: "busy", in: fault.BusyError{Key: "k"}, wantKind: problem.KindRefused, wantMsg: fault.BusyError{Key: "k"}.Error()},
+		{name: "missing", in: fault.NotFoundError{Key: "k"}, wantKind: problem.KindNotFound, wantMsg: fault.NotFoundError{Key: "k"}.Error()},
+		{name: "working", in: fault.ErrWorking, wantKind: problem.KindRefused, wantMsg: fault.ErrWorking.Error()},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			var got guest.Error
+			var got problem.Error
 			if !errors.As(fault.ActionError(tc.in), &got) || got.Kind != tc.wantKind || got.Message != tc.wantMsg {
 				t.Fatalf("ActionError = %+v", got)
 			}

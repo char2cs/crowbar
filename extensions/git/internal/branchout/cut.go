@@ -7,7 +7,9 @@ import (
 	branchoutcutting "github.com/char2cs/crowbar/extensions/git/internal/branchout/cutting"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -24,25 +26,25 @@ const (
 )
 
 func (s *Service) Cut(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	c, err := s.prepare(call, raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
 	note, err := s.run(c)
 	if err != nil {
-		return guest.ActionResult{}, s.fail(c, err)
+		return answer.ActionResult{}, s.fail(c, err)
 	}
 	return branchoutcutting.NoteResult(note)
 }
 
 func (s *Service) prepare(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
 	c branchoutcutting.Cutting,
@@ -53,13 +55,13 @@ func (s *Service) prepare(
 		return branchoutcutting.Cutting{}, err
 	}
 	if values.Branch == "" {
-		return branchoutcutting.Cutting{}, guest.Invalid(noBranch)
+		return branchoutcutting.Cutting{}, problem.Invalid(noBranch)
 	}
 	if call.CWD == "" {
-		return branchoutcutting.Cutting{}, guest.Invalid(noCheckout)
+		return branchoutcutting.Cutting{}, problem.Invalid(noCheckout)
 	}
 	if ownedKey(call) == "" {
-		return branchoutcutting.Cutting{}, guest.Invalid(noParent)
+		return branchoutcutting.Cutting{}, problem.Invalid(noParent)
 	}
 	thread, err := s.deps.Threads.Get(call.ThreadID)
 	if err != nil {
@@ -67,7 +69,7 @@ func (s *Service) prepare(
 	}
 	target, found := s.deps.Keys.Parse(thread.PendingMove)
 	if !found || target.Kind != owner.KindWorktree {
-		return branchoutcutting.Cutting{}, guest.Invalid(noPending)
+		return branchoutcutting.Cutting{}, problem.Invalid(noPending)
 	}
 	return branchoutcutting.Cutting{
 		Space:  call.SpaceID,
@@ -130,11 +132,11 @@ func (s *Service) fail(
 	cause error,
 ) error {
 	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(c.Branch, cause.Error(), c.Turn)))
-	var denied guest.Error
-	if errors.As(cause, &denied) && denied.Kind == guest.KindNeedsApproval {
+	var denied problem.Error
+	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return denied
 	}
-	return guest.Failed(cause.Error())
+	return problem.Failed(cause.Error())
 }
 
 func (s *Service) warn(err error) {
@@ -145,15 +147,15 @@ func (s *Service) warn(err error) {
 }
 
 func (s *Service) Retry(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	values, err := branchoutcutting.DecodeCutValues(raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
-	return guest.ActionResult{}, s.schedule(call, values.Branch)
+	return answer.ActionResult{}, s.schedule(call, values.Branch)
 }

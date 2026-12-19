@@ -9,7 +9,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/value"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -127,15 +129,15 @@ func (s *Service) teardowns(
 }
 
 func (s *Service) discardAction(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	values, err := value.DecodeValues[value.DiscardValues](raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
 	err = s.Discard(request.Request{
 		Space:      call.SpaceID,
@@ -145,26 +147,26 @@ func (s *Service) discardAction(
 		DropBranch: values.DropBranch,
 	})
 	if err != nil {
-		return guest.ActionResult{}, fault.ActionError(err)
+		return answer.ActionResult{}, fault.ActionError(err)
 	}
-	return guest.ActionResult{}, nil
+	return answer.ActionResult{}, nil
 }
 
 const retryNeedsFolder = "retry needs the folder to repair"
 
 func (s *Service) Retry(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	if call.RetryOf == "" {
-		return guest.ActionResult{}, guest.Invalid(retryNeedsFolder)
+		return answer.ActionResult{}, problem.Invalid(retryNeedsFolder)
 	}
 	values, err := value.DecodeValues[value.DiscardValues](raw)
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
 	err = s.Discard(request.Request{
 		Space:      call.SpaceID,
@@ -174,9 +176,9 @@ func (s *Service) Retry(
 		DropBranch: values.DropBranch,
 	})
 	if err != nil {
-		return guest.ActionResult{}, fault.ActionError(err)
+		return answer.ActionResult{}, fault.ActionError(err)
 	}
-	return guest.ActionResult{}, nil
+	return answer.ActionResult{}, nil
 }
 
 func (s *Service) refuseWorking(scope []tree.Folder) error {

@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
 )
@@ -26,7 +27,7 @@ func (tc checkoutCase) run(t *testing.T) {
 	source, refs := &scriptedDiff{}, &fixedRefs{}
 	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: refs}).Scopes.Scope(tc.owner)
 	if tc.invalid {
-		if guest.AsError(err).Kind != guest.KindInvalid {
+		if problem.AsError(err).Kind != problem.KindInvalid {
 			t.Fatalf("err = %v, want invalid", err)
 		}
 		return
@@ -40,7 +41,7 @@ func (tc checkoutCase) run(t *testing.T) {
 	if source.dirs[0] != tc.wantDir {
 		t.Fatalf("diff dir = %q, want %q", source.dirs[0], tc.wantDir)
 	}
-	want := guest.Call{FolderKey: tc.owner, OwnedFolder: tc.owner, CWD: tc.wantDir}
+	want := invocation.Call{FolderKey: tc.owner, OwnedFolder: tc.owner, CWD: tc.wantDir}
 	if !reflect.DeepEqual(refs.calls[0], want) {
 		t.Fatalf("base asked with %+v, want %+v", refs.calls[0], want)
 	}
@@ -141,10 +142,10 @@ func (d *scriptedDiff) Outline(
 
 type fixedRefs struct {
 	err   error
-	calls []guest.Call
+	calls []invocation.Call
 }
 
-func (f *fixedRefs) Base(call guest.Call) (
+func (f *fixedRefs) Base(call invocation.Call) (
 	ref string,
 	err error,
 ) {

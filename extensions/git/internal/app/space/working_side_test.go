@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type reading struct {
@@ -29,8 +29,8 @@ func TestWorkingSideFallsBackToGitOnlyWhenTheGrantDoesNotReach(t *testing.T) {
 		wantError bool
 	}{
 		{name: "files readable", wantText: "files", wantGit: 0},
-		{name: "refused", filesErr: guest.Refused("no"), wantText: "git", wantGit: 1},
-		{name: "needs approval", filesErr: guest.Error{Kind: guest.KindNeedsApproval}, wantText: "git", wantGit: 1},
+		{name: "refused", filesErr: problem.Refused("no"), wantText: "git", wantGit: 1},
+		{name: "needs approval", filesErr: problem.Error{Kind: problem.KindNeedsApproval}, wantText: "git", wantGit: 1},
 		{name: "other failure", filesErr: errors.New("io"), wantText: "files", wantGit: 0, wantError: true},
 	}
 	for _, tc := range tests {

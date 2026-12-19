@@ -1,14 +1,14 @@
 package integrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/integrate/internal/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/integrate/internal/restore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/integrate/internal/row"
 )
 
-func NewDeps(ports Ports) integrate.Deps {
-	return integrate.Deps{
+func NewDeps(ports Ports) lifecycle.Deps {
+	return lifecycle.Deps{
 		Folders:    row.FolderView{Folders: ports.Folders, Lister: ports.Lister, Checker: ports.Locks},
 		Threads:    ports.Threads,
 		Operations: operation.Starter{Operations: ports.Operations},

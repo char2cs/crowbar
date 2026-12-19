@@ -71,7 +71,7 @@ func TestListIsEmptyWithoutThreadsAndThreadsAfterPost(t *testing.T) {
 	requireEqual(t, r.actValue(review.ActionList, `{"workspace":"o1"}`), "[]")
 	posted := decodedThread(t, r.actValue(review.ActionPost, uiPost))
 	var listed []discussion.Thread
-	requireNoError(t, guest.DecodeJSON([]byte(r.actValue(review.ActionList, `{"workspace":"o1"}`)), &listed))
+	requireNoError(t, codec.DecodeJSON([]byte(r.actValue(review.ActionList, `{"workspace":"o1"}`)), &listed))
 	requireEqual(t, listed, []discussion.Thread{posted})
 	requireEqual(t, r.actValue(review.ActionList, `{"workspace":"o2"}`), "[]")
 }

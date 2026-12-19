@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
 )
 
@@ -55,7 +55,7 @@ func attempt[T any](
 	if err != nil {
 		return next, err
 	}
-	data, err := guest.EncodeJSON(next)
+	data, err := codec.EncodeJSON(next)
 	if err != nil {
 		return next, fmt.Errorf("review: encode %s: %w", key, err)
 	}
@@ -73,7 +73,7 @@ func Decode[T any](
 	err error,
 ) {
 	decoded = new(T)
-	if err = guest.DecodeJSON(value, decoded); err != nil {
+	if err = codec.DecodeJSON(value, decoded); err != nil {
 		return nil, fmt.Errorf("review: decode %s: %w", key, err)
 	}
 	return decoded, nil

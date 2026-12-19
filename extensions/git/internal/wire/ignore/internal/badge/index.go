@@ -1,12 +1,12 @@
 package badge
 
 import (
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
 type Index interface {
 	List(space string) (
-		folders []hostfolder.Folder,
+		folders []spec.Folder,
 		err error,
 	)
 }

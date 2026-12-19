@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"maps"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
@@ -117,7 +117,7 @@ func (s *Service) touchViewed(values value.ViewedValues) (
 	clearing := len(values.Clear) > 0
 	switch {
 	case marking && clearing:
-		return nil, guest.Invalid(markAndClear)
+		return nil, problem.Invalid(markAndClear)
 	case marking:
 		return s.MarkViewed(values.Workspace, values.Mark)
 	case clearing:

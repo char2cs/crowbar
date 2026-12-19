@@ -6,7 +6,7 @@ import (
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	hoststorage "github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -47,8 +47,8 @@ func tstorageEncodeFault(err error) types.Error {
 	return types.ErrorFailed(fault.Message)
 }
 
-func Table(store *Storage) hoststorage.Imports {
-	return hoststorage.Imports{
+func Table(store *Storage) kv.Imports {
+	return kv.Imports{
 		Get: func(key string) tstorageGetResult {
 			entry, found, err := store.Get(key)
 			if err != nil {

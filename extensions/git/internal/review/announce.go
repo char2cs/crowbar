@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/record"
@@ -44,7 +44,7 @@ func (s *Service) emitChanged(
 	owner string,
 	marks map[string]string,
 ) error {
-	payload, err := guest.EncodeJSON(render.ChangedFrame{Workspace: owner, Viewed: marks})
+	payload, err := codec.EncodeJSON(render.ChangedFrame{Workspace: owner, Viewed: marks})
 	if err != nil {
 		return fmt.Errorf("review: encode %s: %w", changedEvent, err)
 	}

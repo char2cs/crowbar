@@ -3,7 +3,8 @@ package row
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
 )
 
 type Listing struct {
@@ -11,34 +12,34 @@ type Listing struct {
 }
 
 func (l Listing) List(space string) (
-	specs []provision.Spec,
+	specs []domainspec.Spec,
 	err error,
 ) {
 	stored, err := l.Listing.List(space)
 	if err != nil {
 		return nil, err
 	}
-	specs = make([]provision.Spec, 0, len(stored))
+	specs = make([]domainspec.Spec, 0, len(stored))
 	for _, entry := range stored {
 		specs = append(specs, specOf(entry.Spec))
 	}
 	return specs, nil
 }
 
-func specOf(spec record.Spec) provision.Spec {
-	return provision.Spec{
+func specOf(spec record.Spec) domainspec.Spec {
+	return domainspec.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
 		Path:   spec.Path,
-		Style: provision.Style{
+		Style: style.Style{
 			Icon:      spec.Style.Icon,
-			Font:      provision.Font(spec.Style.Font),
+			Font:      style.Font(spec.Style.Font),
 			Label:     spec.Style.Label,
 			Subtext:   spec.Style.Subtext,
-			TitleFrom: provision.TitleFrom(spec.Style.TitleFrom),
+			TitleFrom: style.TitleFrom(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     provision.State{Phase: provision.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		State:     domainspec.State{Phase: domainspec.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }

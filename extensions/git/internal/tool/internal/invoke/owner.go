@@ -1,13 +1,13 @@
 package invoke
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
 )
 
 const anonymousAgent = "agent"
 
-func OwnerOf(call guest.Call) string {
+func OwnerOf(call invocation.Call) string {
 	if call.OwnedFolder != "" {
 		return call.OwnedFolder
 	}
@@ -15,7 +15,7 @@ func OwnerOf(call guest.Call) string {
 }
 
 func CommentBy(
-	call guest.Call,
+	call invocation.Call,
 	body string,
 ) thread.Comment {
 	author := anonymousAgent

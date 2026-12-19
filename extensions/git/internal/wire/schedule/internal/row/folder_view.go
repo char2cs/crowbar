@@ -5,8 +5,9 @@ import (
 	"fmt"
 
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -47,14 +48,14 @@ func (v FolderView) Reparent(
 }
 
 func (v FolderView) viewOf(
-	entry hostfolder.Folder,
+	entry domainspec.Folder,
 	known map[string][]worktree.Entry,
 ) (
 	view schedule.Folder,
 	err error,
 ) {
 	spec := entry.Spec
-	view = schedule.Folder{ID: entry.ID, Key: spec.Key, Busy: spec.State.Phase == hostfolder.PhaseBusy}
+	view = schedule.Folder{ID: entry.ID, Key: spec.Key, Busy: spec.State.Phase == domainspec.PhaseBusy}
 	if spec.Parent != nil {
 		view.Parent = *spec.Parent
 	}
@@ -81,8 +82,8 @@ func (v FolderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.Checker.Check(key, lock.Rename)
-	var refused lock.RefusedError
+	err = v.Checker.Check(key, scope.Rename)
+	var refused veto.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}

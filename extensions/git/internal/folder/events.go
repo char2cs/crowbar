@@ -4,7 +4,9 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
 const (
@@ -14,8 +16,8 @@ const (
 	eventFsChanged         = "fs.changed"
 )
 
-func (s *Service) Events() map[string]guest.EventFunc {
-	return map[string]guest.EventFunc{
+func (s *Service) Events() map[string]route.EventFunc {
+	return map[string]route.EventFunc{
 		eventSpaceOpened:       s.reopened,
 		eventExtensionActive:   s.reopened,
 		eventPermissionGranted: s.reopened,
@@ -24,21 +26,21 @@ func (s *Service) Events() map[string]guest.EventFunc {
 }
 
 func (s *Service) reopened(
-	call guest.Call,
-	_ guest.Event,
+	call invocation.Call,
+	_ invocation.Event,
 ) error {
 	if call.SpaceID == "" {
-		return guest.Invalid("event carries no space")
+		return problem.Invalid("event carries no space")
 	}
 	return errors.Join(s.Reconcile(call.SpaceID), s.refreshRepos(call.SpaceID))
 }
 
 func (s *Service) signalled(
-	call guest.Call,
-	_ guest.Event,
+	call invocation.Call,
+	_ invocation.Event,
 ) error {
 	if call.SpaceID == "" || call.FolderKey == "" {
-		return guest.Invalid("event carries no space or folder")
+		return problem.Invalid("event carries no space or folder")
 	}
 	return s.Refresh(call.SpaceID, call.FolderKey)
 }

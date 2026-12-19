@@ -9,7 +9,7 @@ import (
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
 
@@ -25,7 +25,7 @@ func newChangeStack(t *testing.T) changeStack {
 	w := world.New(t)
 	p := port.New(world.ImportsOver(w.Host, w.Repo))
 	calls := &appsession.Session{}
-	calls.Enter(guest.Call{SpaceID: world.Space})
+	calls.Enter(invocation.Call{SpaceID: world.Space})
 	core := flow.NewCore(p, calls)
 	state := flow.NewState(p, core)
 	folders := space.ChangeFolders{

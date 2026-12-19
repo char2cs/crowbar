@@ -10,7 +10,8 @@ import (
 	discardrequest "github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
 	discardtree "github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 type errorCheck func(
@@ -205,7 +206,7 @@ func (tc discardCase) run(t *testing.T) {
 type discardActionCase struct {
 	name      string
 	id        string
-	call      guest.Call
+	call      invocation.Call
 	values    string
 	wantCalls []string
 	wantErr   bool
@@ -231,27 +232,27 @@ func TestDiscardActionsReachDiscardWithConsentRetryStateAndBranchChoice(t *testi
 		{
 			name:    "the hold run refuses work at risk under keep",
 			id:      discard.ActionDiscard,
-			call:    guest.Call{Consent: guest.ConsentKeep},
+			call:    invocation.Call{Consent: invocation.ConsentKeep},
 			values:  `{}`,
 			wantErr: true,
 		},
 		{
 			name:      "delete anyway removes it and ticks the branch",
 			id:        discard.ActionDiscardDone,
-			call:      guest.Call{Consent: guest.ConsentDiscard},
+			call:      invocation.Call{Consent: invocation.ConsentDiscard},
 			values:    `{"dropBranch":true}`,
 			wantCalls: []string{"folder.remove wt:a", "git /r branch -D feat/a"},
 		},
 		{
 			name:      "a checked retry state removes without checking again",
 			id:        discard.ActionDiscard,
-			call:      guest.Call{Consent: guest.ConsentKeep, RetryState: checkedJSON},
+			call:      invocation.Call{Consent: invocation.ConsentKeep, RetryState: checkedJSON},
 			wantCalls: []string{"folder.remove wt:a"},
 		},
 		{
 			name:      "the owned folder wins over the call folder",
 			id:        discard.ActionDiscardDone,
-			call:      guest.Call{Consent: guest.ConsentDiscard, OwnedFolder: bKey},
+			call:      invocation.Call{Consent: invocation.ConsentDiscard, OwnedFolder: bKey},
 			values:    `{}`,
 			wantCalls: []string{"folder.remove wt:b"},
 		},
@@ -263,9 +264,9 @@ func TestDiscardActionsReachDiscardWithConsentRetryStateAndBranchChoice(t *testi
 
 type retryActionCase struct {
 	name      string
-	call      guest.Call
+	call      invocation.Call
 	values    string
-	wantKind  guest.ErrorKind
+	wantKind  problem.ErrorKind
 	wantCalls []string
 }
 
@@ -291,32 +292,32 @@ func TestRetryDiscardsTheFolderTheRetryNamesWithoutCheckingAgain(t *testing.T) {
 	cases := []retryActionCase{
 		{
 			name:      "a checked state removes the retried folder",
-			call:      guest.Call{RetryOf: aKey, Consent: guest.ConsentKeep, RetryState: checkedJSON},
+			call:      invocation.Call{RetryOf: aKey, Consent: invocation.ConsentKeep, RetryState: checkedJSON},
 			values:    `{}`,
 			wantCalls: []string{"folder.remove wt:a"},
 		},
 		{
 			name:      "the branch choice survives the retry",
-			call:      guest.Call{RetryOf: aKey, RetryState: checkedJSON},
+			call:      invocation.Call{RetryOf: aKey, RetryState: checkedJSON},
 			values:    `{"dropBranch":true}`,
 			wantCalls: []string{"folder.remove wt:a", "git /r branch -D feat/a"},
 		},
 		{
 			name:     "a retry without a folder is invalid",
-			call:     guest.Call{RetryState: checkedJSON},
-			wantKind: guest.KindInvalid,
+			call:     invocation.Call{RetryState: checkedJSON},
+			wantKind: problem.KindInvalid,
 		},
 		{
 			name:     "unreadable values are invalid",
-			call:     guest.Call{RetryOf: aKey, RetryState: checkedJSON},
+			call:     invocation.Call{RetryOf: aKey, RetryState: checkedJSON},
 			values:   "{",
-			wantKind: guest.KindInvalid,
+			wantKind: problem.KindInvalid,
 		},
 		{
 			name:     "an unchecked state still refuses work at risk",
-			call:     guest.Call{RetryOf: aKey, Consent: guest.ConsentKeep},
+			call:     invocation.Call{RetryOf: aKey, Consent: invocation.ConsentKeep},
 			values:   `{}`,
-			wantKind: guest.KindRefused,
+			wantKind: problem.KindRefused,
 		},
 	}
 	for _, tc := range cases {
@@ -492,8 +493,8 @@ func TestRequestConsentDecidesWhetherTheCheckRuns(t *testing.T) {
 func TestMalformedValuesAreInvalid(t *testing.T) {
 	for _, id := range []string{discard.ActionDiscard, discard.ActionWorkAtRisk, discard.ActionFolderLabel} {
 		t.Run(id, func(t *testing.T) {
-			_, err := invoke(t, newWorld(), id, guest.Call{FolderKey: aKey}, `{`)
-			requireKind(t, err, guest.KindInvalid)
+			_, err := invoke(t, newWorld(), id, invocation.Call{FolderKey: aKey}, `{`)
+			requireKind(t, err, problem.KindInvalid)
 		})
 	}
 }

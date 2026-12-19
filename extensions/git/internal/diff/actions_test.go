@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
@@ -164,10 +165,10 @@ func TestDiffActionServesTheUIPayloads(t *testing.T) {
 
 func TestDiffActionRefuses(t *testing.T) {
 	cases := []actionCase{
-		{name: "unknown view", action: diff.ActionDiff, values: `{"view":"blame"}`, kind: guest.KindInvalid},
-		{name: "option as commit", action: diff.ActionDiff, values: `{"view":"files","commit":"--all"}`, kind: guest.KindInvalid},
+		{name: "unknown view", action: diff.ActionDiff, values: `{"view":"blame"}`, kind: problem.KindInvalid},
+		{name: "option as commit", action: diff.ActionDiff, values: `{"view":"files","commit":"--all"}`, kind: problem.KindInvalid},
 		{
-			name: "base cannot be resolved", action: diff.ActionDiff, values: `{"view":"files"}`, kind: guest.KindFailed,
+			name: "base cannot be resolved", action: diff.ActionDiff, values: `{"view":"files"}`, kind: problem.KindFailed,
 			refs: func(string) fixedRefs { return fixedRefs{err: errBase} },
 		},
 	}
@@ -180,7 +181,7 @@ func TestSidesReceiveTheRenameAndTheResolvedRef(t *testing.T) {
 	repo := fake.NewRepo(t)
 	sides := &fixedSides{texts: side.Texts{}}
 	routes := diff.New(diff.NewExecGit(repo)).Actions(fixedRefs{ref: "base"}, sides)
-	_, err := routes[diff.ActionDiff](guest.Call{CWD: repo.Dir()}, `{"view":"sides","path":"n.ts","oldPath":"o.ts"}`)
+	_, err := routes[diff.ActionDiff](invocation.Call{CWD: repo.Dir()}, `{"view":"sides","path":"n.ts","oldPath":"o.ts"}`)
 	if err != nil {
 		t.Fatalf("sides: %v", err)
 	}
@@ -202,12 +203,12 @@ func TestLogActionServesThePages(t *testing.T) {
 func TestLogActionRepliesWithAJSONList(t *testing.T) {
 	repo := fake.NewRepo(t)
 	routes := diff.New(diff.NewExecGit(repo)).Actions(fixedRefs{}, &fixedSides{})
-	result, err := routes[diff.ActionLog](guest.Call{CWD: repo.Dir()}, `{"limit":1}`)
+	result, err := routes[diff.ActionLog](invocation.Call{CWD: repo.Dir()}, `{"limit":1}`)
 	if err != nil {
 		t.Fatalf("log: %v", err)
 	}
 	var commits []commit.Commit
-	if err = guest.DecodeJSON([]byte(result.Value), &commits); err != nil || len(commits) != 1 {
+	if err = codec.DecodeJSON([]byte(result.Value), &commits); err != nil || len(commits) != 1 {
 		t.Fatalf("log value = %s (%v)", result.Value, err)
 	}
 }
@@ -215,17 +216,17 @@ func TestLogActionRepliesWithAJSONList(t *testing.T) {
 func TestFailuresMapToGuestKinds(t *testing.T) {
 	const sidesValues = `{"view":"sides","path":"x"}`
 	cases := []actionCase{
-		{name: "patch without a path", action: diff.ActionDiff, values: `{"view":"patch"}`, kind: guest.KindInvalid},
+		{name: "patch without a path", action: diff.ActionDiff, values: `{"view":"patch"}`, kind: problem.KindInvalid},
 		{
-			name: "sides invalid", action: diff.ActionDiff, values: sidesValues, kind: guest.KindInvalid,
+			name: "sides invalid", action: diff.ActionDiff, values: sidesValues, kind: problem.KindInvalid,
 			sides: &fixedSides{err: side.InvalidError{Reason: "path leaves the repository"}},
 		},
 		{
-			name: "sides not regular", action: diff.ActionDiff, values: sidesValues, kind: guest.KindRefused,
+			name: "sides not regular", action: diff.ActionDiff, values: sidesValues, kind: problem.KindRefused,
 			sides: &fixedSides{err: side.NotRegularError{Path: "x"}},
 		},
 		{
-			name: "sides too large", action: diff.ActionDiff, values: sidesValues, kind: guest.KindFailed,
+			name: "sides too large", action: diff.ActionDiff, values: sidesValues, kind: problem.KindFailed,
 			sides: &fixedSides{err: side.TooLargeError{Path: "x"}},
 		},
 	}
@@ -369,7 +370,7 @@ type resolveCase struct {
 }
 
 func (tc resolveCase) run(t *testing.T) {
-	got, err := arg.Resolve(tc.refs, guest.Call{}, tc.commit)
+	got, err := arg.Resolve(tc.refs, invocation.Call{}, tc.commit)
 	if (err != nil) != tc.wantErr || got != tc.want {
 		t.Fatalf("Resolve = %q, %v; want %q (error %v)", got, err, tc.want, tc.wantErr)
 	}
@@ -389,10 +390,10 @@ func TestResolve(t *testing.T) {
 
 func TestRequestRefusesWhatItCannotDecode(t *testing.T) {
 	cases := []actionCase{
-		{name: "diff without a folder", action: diff.ActionDiff, bare: true, values: `{"view":"files"}`, kind: guest.KindInvalid},
-		{name: "log without a folder", action: diff.ActionLog, bare: true, values: `{}`, kind: guest.KindInvalid},
-		{name: "malformed diff values", action: diff.ActionDiff, values: `{`, kind: guest.KindInvalid},
-		{name: "malformed log values", action: diff.ActionLog, values: `[`, kind: guest.KindInvalid},
+		{name: "diff without a folder", action: diff.ActionDiff, bare: true, values: `{"view":"files"}`, kind: problem.KindInvalid},
+		{name: "log without a folder", action: diff.ActionLog, bare: true, values: `{}`, kind: problem.KindInvalid},
+		{name: "malformed diff values", action: diff.ActionDiff, values: `{`, kind: problem.KindInvalid},
+		{name: "malformed log values", action: diff.ActionLog, values: `[`, kind: problem.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

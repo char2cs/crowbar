@@ -1,15 +1,15 @@
 package repoimport
 
 import (
-	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/thread"
 )
 
-func NewDeps(ports Ports) repoimport.Deps {
-	return repoimport.Deps{
+func NewDeps(ports Ports) setup.Deps {
+	return setup.Deps{
 		Spaces:     space.SpaceView{Source: ports.Spaces},
 		Listing:    ports.Listing,
 		Upserts:    ports.Upserts,
@@ -21,7 +21,7 @@ func NewDeps(ports Ports) repoimport.Deps {
 		Checkouts:  ports.Checkouts,
 		Forge:      ports.Forge,
 		Avatars:    ports.Avatars,
-		Files:      hostfs.RepoImport(ports.Files),
+		Files:      view.RepoImport(ports.Files),
 		Locks:      ports.Locks,
 		Reconciler: ports.Reconciler,
 		Logger:     ports.Logger,

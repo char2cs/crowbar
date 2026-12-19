@@ -6,9 +6,10 @@ import (
 	"slices"
 
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -19,7 +20,7 @@ type FolderView struct {
 }
 
 func (v FolderView) List(space string) (
-	folders []integrate.Folder,
+	folders []kind.Folder,
 	err error,
 ) {
 	listed, err := v.Folders.List(space)
@@ -27,7 +28,7 @@ func (v FolderView) List(space string) (
 		return nil, err
 	}
 	branches := map[string][]worktree.Entry{}
-	folders = make([]integrate.Folder, 0, len(listed))
+	folders = make([]kind.Folder, 0, len(listed))
 	for _, entry := range listed {
 		view, viewErr := v.viewOf(entry, branches)
 		if viewErr != nil {
@@ -41,9 +42,9 @@ func (v FolderView) List(space string) (
 func (v FolderView) SetState(
 	space string,
 	key string,
-	state integrate.State,
+	state kind.State,
 ) error {
-	return v.Folders.SetState(space, key, hostfolder.State{Phase: hostfolder.Phase(state.Phase), Detail: state.Detail})
+	return v.Folders.SetState(space, key, domainspec.State{Phase: domainspec.Phase(state.Phase), Detail: state.Detail})
 }
 
 func (v FolderView) Move(
@@ -55,14 +56,14 @@ func (v FolderView) Move(
 }
 
 func (v FolderView) viewOf(
-	entry hostfolder.Folder,
+	entry domainspec.Folder,
 	branches map[string][]worktree.Entry,
 ) (
-	view integrate.Folder,
+	view kind.Folder,
 	err error,
 ) {
 	spec := entry.Spec
-	view = integrate.Folder{Key: spec.Key, Kind: integrate.KindUser, Busy: spec.State.Phase == hostfolder.PhaseBusy}
+	view = kind.Folder{Key: spec.Key, Kind: kind.User, Busy: spec.State.Phase == domainspec.PhaseBusy}
 	if spec.Parent != nil {
 		view.Parent = *spec.Parent
 	}
@@ -73,7 +74,7 @@ func (v FolderView) viewOf(
 	if !owned {
 		return view, nil
 	}
-	view.Kind = integrate.Kind(owner.Kind)
+	view.Kind = kind.Kind(owner.Kind)
 	view.Root = owner.Root
 	view.Branch, err = v.branchOf(owner, view.Path, branches)
 	if err != nil {
@@ -116,8 +117,8 @@ func (v FolderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.Checker.Check(key, lock.Rename)
-	var refused lock.RefusedError
+	err = v.Checker.Check(key, scope.Rename)
+	var refused veto.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}

@@ -11,7 +11,8 @@ import (
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
@@ -122,7 +123,7 @@ func (r *rig) act(
 	id string,
 	values string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	r.t.Helper()
@@ -130,7 +131,7 @@ func (r *rig) act(
 	if !found {
 		r.t.Fatalf("no action %s", id)
 	}
-	return handler(guest.Call{}, values)
+	return handler(invocation.Call{}, values)
 }
 
 func (r *rig) actValue(

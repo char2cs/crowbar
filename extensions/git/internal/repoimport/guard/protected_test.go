@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/fixture/guardfix"
@@ -57,7 +57,7 @@ func TestProtectedWorktreeIsLockedAndOwnsAThread(t *testing.T) {
 	w.Repo(t, "")
 	stored := w.Get(guardfix.DevelopKey)
 	spec := stored.Spec
-	if spec.Style.Font != folder.FontMono || spec.Style.TitleFrom != folder.TitleFromLabel {
+	if spec.Style.Font != record.FontMono || spec.Style.TitleFrom != record.TitleFromLabel {
 		t.Fatalf("style = %+v", spec.Style)
 	}
 	if spec.Style.Label != "develop" {
@@ -114,14 +114,14 @@ func TestProtectedWorktreesAreNotProvisionedTwice(t *testing.T) {
 	parent := rootfix.RepoKey
 	path := guardfix.DevelopPath
 	top := rootfix.RepoPath
-	_, _ = w.Upsert(rootfix.Space, folder.Spec{Key: rootfix.RepoKey, Path: &top}, 0)
-	_, _ = w.Upsert(rootfix.Space, folder.Spec{
+	_, _ = w.Upsert(rootfix.Space, record.Spec{Key: rootfix.RepoKey, Path: &top}, 0)
+	_, _ = w.Upsert(rootfix.Space, record.Spec{
 		Key:    guardfix.DevelopKey,
 		Parent: &parent,
 		Path:   &path,
-		Style:  folder.Style{Label: "develop"},
+		Style:  record.Style{Label: "develop"},
 	}, 0)
-	_, _ = w.Upsert(rootfix.Space, folder.Spec{Key: rootfix.RepoKey + "/branch:main"}, 0)
+	_, _ = w.Upsert(rootfix.Space, record.Spec{Key: rootfix.RepoKey + "/branch:main"}, 0)
 	w.Repo(t, "")
 	if len(w.CheckedOut) != 0 || len(w.Locks) != 0 {
 		t.Fatalf("provisioned again: %v %v", w.CheckedOut, w.Locks)

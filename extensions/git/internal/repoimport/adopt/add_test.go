@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
@@ -94,7 +94,7 @@ func TestAddResumesAnInterruptedImport(t *testing.T) {
 func TestAddAdoptsTheThreadMintedBeforeAKill(t *testing.T) {
 	path := rootfix.RepoPath
 	w := rootfix.NewWorld()
-	_, _ = w.Upsert(rootfix.Space, folder.Spec{Key: rootfix.RepoKey, Path: &path}, 0)
+	_, _ = w.Upsert(rootfix.Space, record.Spec{Key: rootfix.RepoKey, Path: &path}, 0)
 	w.Threads = []string{rootfix.RepoKey}
 	key, err := w.Add(rootfix.RepoPath)
 	if err != nil || key != rootfix.RepoKey {

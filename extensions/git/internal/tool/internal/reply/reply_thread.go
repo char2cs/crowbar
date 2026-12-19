@@ -3,7 +3,8 @@ package reply
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/anchor"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 )
@@ -14,21 +15,21 @@ const (
 )
 
 func (s *Replier) Handle(
-	call guest.Call,
+	call invocation.Call,
 	raw string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
 	in, err := invoke.Decode[replyArgs](raw)
 	if err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	if err = anchor.CheckBody(invoke.NameReply, in.Body); err != nil {
-		return guest.ToolOutcome{}, err
+		return answer.ToolOutcome{}, err
 	}
 	if err = s.deps.Writer.Reply(invoke.OwnerOf(call), in.ThreadID, invoke.CommentBy(call, in.Body)); err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf(replyFailed, err)
+		return answer.ToolOutcome{}, fmt.Errorf(replyFailed, err)
 	}
 	return invoke.Done(fmt.Sprintf(repliedText, in.ThreadID)), nil
 }

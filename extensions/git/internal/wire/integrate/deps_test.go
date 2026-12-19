@@ -20,10 +20,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -45,7 +50,7 @@ type hostFolders struct {
 }
 
 func (h hostFolders) List(space string) (
-	folders []hostfolder.Folder,
+	folders []domainspec.Folder,
 	err error,
 ) {
 	listed, err := h.host.Folders.List(space)
@@ -58,7 +63,7 @@ func (h hostFolders) List(space string) (
 func (h hostFolders) SetState(
 	space string,
 	key string,
-	state hostfolder.State,
+	state domainspec.State,
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
@@ -83,17 +88,17 @@ func (h hostFolders) Move(
 	return err
 }
 
-func hostFolderOf(entry folder.Folder) hostfolder.Folder {
+func hostFolderOf(entry folder.Folder) domainspec.Folder {
 	spec := entry.Spec
-	return hostfolder.Folder{
+	return domainspec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: hostfolder.Spec{
+		Spec: domainspec.Spec{
 			SpaceID: spec.SpaceID,
 			Key:     spec.Key,
 			Parent:  spec.Parent,
 			Path:    spec.Path,
-			State:   hostfolder.State{Phase: hostfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+			State:   domainspec.State{Phase: domainspec.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		},
 	}
 }
@@ -225,13 +230,13 @@ type lockChecker struct {
 
 func (c lockChecker) Check(
 	owner string,
-	operation lock.Operation,
+	operation scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
 	if c.refused[owner] {
-		return lock.RefusedError{Operation: operation, Reason: "locked"}
+		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }
@@ -250,15 +255,15 @@ func (t idleThreads) Running(key string) (
 type fixedStrategy struct{}
 
 func (fixedStrategy) Strategy(string) (
-	strategy lock.Strategy,
+	strategy scope.Strategy,
 	err error,
 ) {
-	return lock.StrategyMerge, nil
+	return scope.StrategyMerge, nil
 }
 
 func (fixedStrategy) SetStrategy(
 	string,
-	lock.Strategy,
+	scope.Strategy,
 ) error {
 	return nil
 }
@@ -331,7 +336,7 @@ func newRig(t *testing.T) (r *rig) {
 	return r
 }
 
-func (r *rig) deps() integrate.Deps {
+func (r *rig) deps() lifecycle.Deps {
 	r.ports.Locks = r.locks
 	r.ports.Threads = r.threads
 	r.ports.Listing = r.listing
@@ -393,7 +398,7 @@ func TestMergeThroughTheWiredDepsLandsTheChildInItsParent(t *testing.T) {
 	r := newRig(t)
 	r.setup()
 	key, _ := r.branch("feat", r.repoKey())
-	result, err := integrate.New(r.deps()).Merge(integrate.MergeRequest{Space: spaceID, Key: key})
+	result, err := integrate.New(r.deps()).Merge(combine.MergeRequest{Space: spaceID, Key: key})
 	if err != nil {
 		t.Fatalf("Merge: %v", err)
 	}
@@ -411,8 +416,8 @@ func TestMergeThroughTheWiredDepsRefusesALockedParent(t *testing.T) {
 	r.setup()
 	key, _ := r.branch("feat", r.repoKey())
 	r.locks.refused[r.repoKey()] = true
-	_, err := integrate.New(r.deps()).Merge(integrate.MergeRequest{Space: spaceID, Key: key})
-	var refused integrate.RefusedError
+	_, err := integrate.New(r.deps()).Merge(combine.MergeRequest{Space: spaceID, Key: key})
+	var refused refuse.RefusedError
 	if !errors.As(err, &refused) || refused.Reason != "parent is locked" {
 		t.Fatalf("err = %v, want the parent-is-locked refusal", err)
 	}
@@ -425,7 +430,7 @@ func TestReparentThroughTheWiredDepsReplaysTheChildOntoTheNewParent(t *testing.T
 	parentKey, parentPath := r.branch("base", r.repoKey())
 	r.repo.Git("-C", parentPath, "commit", "--allow-empty", "-m", "base two")
 	childKey, childPath := r.branch("child", r.repoKey())
-	result, err := integrate.New(r.deps()).Reparent(integrate.ReparentRequest{Space: spaceID, Key: childKey, ToOwnedKey: parentKey})
+	result, err := integrate.New(r.deps()).Reparent(reparent.Request{Space: spaceID, Key: childKey, ToOwnedKey: parentKey})
 	if err != nil {
 		t.Fatalf("Reparent: %v", err)
 	}

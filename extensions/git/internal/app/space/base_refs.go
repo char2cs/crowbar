@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
@@ -17,7 +17,7 @@ type BaseRefs struct {
 	Status  *status.Reader
 }
 
-func (b BaseRefs) Base(call guest.Call) (
+func (b BaseRefs) Base(call invocation.Call) (
 	ref string,
 	err error,
 ) {
