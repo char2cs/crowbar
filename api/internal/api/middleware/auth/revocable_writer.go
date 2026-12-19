@@ -35,3 +35,11 @@ func (w *revocableWriter) Hijack() (
 	}
 	return nil, nil, errors.Join(ErrClientRevoked, err, tracked.Close())
 }
+
+type failure string
+
+const ErrClientRevoked = failure("auth: client was revoked during the upgrade")
+
+func (f failure) Error() (message string) {
+	return string(f)
+}

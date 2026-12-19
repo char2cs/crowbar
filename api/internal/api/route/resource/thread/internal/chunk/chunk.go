@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
@@ -23,4 +24,20 @@ func Register(
 	guarded.PUT(pathUpload, appendUpload(threads.Reads, threads.Uploads))
 	guarded.POST(pathComplete, completeUpload(threads.Reads, threads.Uploads))
 	guarded.DELETE(pathUpload, abortUpload(threads.Reads, threads.Attachments))
+}
+
+type failure string
+
+const (
+	ErrBeginBodyInvalid    = failure("id and fileName required")
+	ErrCompleteBodyInvalid = failure("fileName required")
+	ErrOffsetRequired      = failure("offset required")
+)
+
+func (f failure) Error() (message string) {
+	return string(f)
+}
+
+func (f failure) Unwrap() (err error) {
+	return problem.New(problem.InvalidArgument, string(f))
 }
