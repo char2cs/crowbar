@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 var _ newthread.SubmitExtensions = (*extension.Submits)(nil)
@@ -50,9 +50,9 @@ func TestSubmitsSubmit(t *testing.T) {
 			require.Len(t, calls, 1)
 			assert.Equal(t, "demo.new-thread", calls[0].args[0])
 			assert.JSONEq(t, `{"branch":"x"}`, fmt.Sprint(calls[0].args[2]))
-			built, isContext := calls[0].args[1].(runtime.Context)
+			built, isContext := calls[0].args[1].(wittypes.Context)
 			require.True(t, isContext)
-			assert.Equal(t, runtime.OriginUser{}, built.Origin)
+			assert.Equal(t, wittypes.OriginUser{}, built.Origin)
 			assert.Equal(t, "folder-1", *built.FolderId)
 			assert.Equal(t, "repo:/work", *built.FolderKey)
 			assert.Equal(t, "thread-1", *built.ThreadId)

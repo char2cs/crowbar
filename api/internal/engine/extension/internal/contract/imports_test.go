@@ -12,7 +12,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type countingStarter struct{ started int }
@@ -38,7 +40,7 @@ type importsRig struct {
 	world    *world
 	starter  *countingStarter
 	statuses *contract.LogStatuses
-	host     runtime.Host
+	host     wit.Imports
 	contract *contract.Contract
 }
 
@@ -90,7 +92,7 @@ func TestImportsAnswerThroughTheHost(t *testing.T) {
 	require.Len(t, spaces, 1)
 	require.Equal(t, spaceID, spaces[0].Id)
 
-	require.NoError(t, rig.host.Log.Status(ctx, []runtime.Tuple2[runtime.Tone, string]{{F1: "Ready"}}))
+	require.NoError(t, rig.host.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F1: "Ready"}}))
 	require.Equal(t, []contract.LogStatusLine{{Text: "Ready"}}, rig.statuses.Lines(gitOwner))
 
 	catalogue, err := rig.host.Interop.Catalogue(ctx)
@@ -100,7 +102,7 @@ func TestImportsAnswerThroughTheHost(t *testing.T) {
 
 func TestImportsKeepPerCallStateAcrossRepeatedCalls(t *testing.T) {
 	rig := newImportsRig(t)
-	instance := &fakeInstance{results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
+	instance := &fakeInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
 	instance.inspect = func(ctx context.Context) {
 		got, err := rig.host.Operations.Start(ctx, "git.merge", "Merge", nil, nil)
 		require.NoError(t, err)

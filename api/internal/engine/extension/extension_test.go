@@ -36,7 +36,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	extensionstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
+	runguest "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -211,13 +217,13 @@ type guest struct {
 	opened     int
 	compiles   int
 	compileErr error
-	hosts      []runtime.Host
+	hosts      []wit.Imports
 	during     func()
 	within     func(ctx context.Context)
-	outcome    runtime.ToolOutcome
-	migrated   runtime.Result[runtime.Unit, string]
+	outcome    wittypes.ToolOutcome
+	migrated   witabi.Result[witabi.Unit, string]
 	failure    error
-	items      []runtime.SlotItem
+	items      []wittypes.SlotItem
 	value      string
 }
 
@@ -282,23 +288,23 @@ func (i guestInstance) Call(
 		if i.guest.failure != nil {
 			return nil, i.guest.failure
 		}
-		return []any{runtime.Result[runtime.ActionResult, runtime.Error]{Ok: runtime.ActionResult{Value: i.guest.answer()}}}, nil
+		return []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{Ok: wittypes.ActionResult{Value: i.guest.answer()}}}, nil
 	case "mcp-call":
-		return []any{runtime.Result[runtime.ToolOutcome, runtime.Error]{Ok: i.guest.outcome}}, nil
+		return []any{witabi.Result[wittypes.ToolOutcome, wittypes.Error]{Ok: i.guest.outcome}}, nil
 	case "on-event":
-		return []any{runtime.Result[runtime.Unit, runtime.Error]{}}, nil
+		return []any{witabi.Result[witabi.Unit, wittypes.Error]{}}, nil
 	case "slot":
-		return []any{[][]runtime.SlotItem{i.guest.items}}, nil
+		return []any{[][]wittypes.SlotItem{i.guest.items}}, nil
 	case "serve":
-		return []any{runtime.Result[string, runtime.Error]{Ok: "{}"}}, nil
+		return []any{witabi.Result[string, wittypes.Error]{Ok: "{}"}}, nil
 	case "migrate":
 		return []any{i.guest.migrated}, nil
 	}
 	return nil, nil
 }
 
-func (guestInstance) Usage() runtime.Usage {
-	return runtime.Usage{Held: true, Memory: 4096}
+func (guestInstance) Usage() runguest.Usage {
+	return runguest.Usage{Held: true, Memory: 4096}
 }
 
 func (guestInstance) Close(
@@ -316,7 +322,7 @@ func (f fakeWasm) Compile(
 	_ context.Context,
 	_ []byte,
 ) (
-	runtime.Module,
+	loader.Module,
 	error,
 ) {
 	f.guest.mu.Lock()
@@ -327,10 +333,10 @@ func (f fakeWasm) Compile(
 
 func (f fakeWasm) Instantiate(
 	_ context.Context,
-	_ runtime.Module,
-	imports runtime.Host,
+	_ loader.Module,
+	imports wit.Imports,
 ) (
-	runtime.Instance,
+	runguest.Instance,
 	error,
 ) {
 	f.guest.mu.Lock()
@@ -531,7 +537,7 @@ func newRig(
 	spaces := openSpaces{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignore := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
-	taken := &guest{outcome: runtime.ToolOutcomeDone{Value: runtime.ToolResult{Text: "ok"}}}
+	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
 	ports := extension.Ports{
 		Registry: reg,
@@ -835,7 +841,7 @@ func TestLifecycle(t *testing.T) {
 	require.NoError(t, r.callTimes(t, 1))
 	require.Equal(t, 1, r.guest.instances())
 
-	r.guest.failure = &runtime.CrashError{Action: "action", Cause: errors.New("trap")}
+	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
 	require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
 	r.guest.failure = nil
 	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
@@ -855,9 +861,9 @@ func TestStatus_CountsCallsATimeoutAndACrash(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 	require.NoError(t, r.callTimes(t, 1))
-	r.guest.failure = runtime.ErrWallClock
-	require.ErrorIs(t, r.callTimes(t, 1), runtime.ErrWallClock)
-	r.guest.failure = &runtime.CrashError{Action: "action", Cause: runtime.ErrWallClock}
+	r.guest.failure = budget.ErrWallClock
+	require.ErrorIs(t, r.callTimes(t, 1), budget.ErrWallClock)
+	r.guest.failure = &crash.Error{Action: "action", Cause: budget.ErrWallClock}
 	require.Error(t, r.callTimes(t, 1))
 
 	status, err := r.ext.Status(demoID)

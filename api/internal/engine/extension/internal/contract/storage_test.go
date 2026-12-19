@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
 )
 
 const owner domain.ExtensionID = "git"
@@ -202,7 +203,7 @@ func TestImportsFillTheRuntimeHost(t *testing.T) {
 	rig := newConstraintRig()
 	decorations := newDecorationRig()
 
-	host := runtime.Host{
+	host := wit.Imports{
 		Storage:     newStorage(memory),
 		Settings:    contract.NewSettings(owner, &fakeSettings{}),
 		Events:      newEvents(&recordedFacts{}, &steppingClock{now: epoch()}),
@@ -225,9 +226,9 @@ func TestStorageGet(t *testing.T) {
 		name    string
 		key     string
 		wantErr bool
-		want    *runtime.StorageEntry
+		want    *witstorage.Entry
 	}{
-		{name: "present key returns value and revision", key: "a", want: &runtime.StorageEntry{Value: []byte("one"), Revision: 1}},
+		{name: "present key returns value and revision", key: "a", want: &witstorage.Entry{Value: []byte("one"), Revision: 1}},
 		{name: "missing key returns none", key: "b"},
 		{name: "empty key is invalid", key: "", wantErr: true},
 	}

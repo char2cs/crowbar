@@ -7,7 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witfs "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/fs"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -35,7 +37,7 @@ func (f *Fsimport) Read(
 	offset uint64,
 	length uint32,
 ) (
-	result runtime.Result[[]uint8, runtime.Error],
+	result witabi.Result[[]uint8, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.reading(ctx)
@@ -57,12 +59,12 @@ func (f *Fsimport) Write(
 	path string,
 	data []uint8,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return brokerFailed[runtime.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
 	return unit(f.broker.Write(scope, path, data)), nil
 }
@@ -71,18 +73,18 @@ func (f *Fsimport) List(
 	ctx context.Context,
 	path string,
 ) (
-	result runtime.Result[[]runtime.FsEntry, runtime.Error],
+	result witabi.Result[[]witfs.Entry, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return brokerFailed[[]runtime.FsEntry](err), nil
+		return brokerFailed[[]witfs.Entry](err), nil
 	}
 	entries, err := f.broker.List(scope, path)
 	if err != nil {
-		return brokerFailed[[]runtime.FsEntry](err), nil
+		return brokerFailed[[]witfs.Entry](err), nil
 	}
-	wired := make([]runtime.FsEntry, 0, len(entries))
+	wired := make([]witfs.Entry, 0, len(entries))
 	for _, entry := range entries {
 		wired = append(wired, wireEntry(entry))
 	}
@@ -93,16 +95,16 @@ func (f *Fsimport) Stat(
 	ctx context.Context,
 	path string,
 ) (
-	result runtime.Result[runtime.FsEntry, runtime.Error],
+	result witabi.Result[witfs.Entry, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return brokerFailed[runtime.FsEntry](err), nil
+		return brokerFailed[witfs.Entry](err), nil
 	}
 	entry, err := f.broker.Stat(scope, path)
 	if err != nil {
-		return brokerFailed[runtime.FsEntry](err), nil
+		return brokerFailed[witfs.Entry](err), nil
 	}
 	return succeeded(wireEntry(entry)), nil
 }
@@ -110,14 +112,14 @@ func (f *Fsimport) Stat(
 func (f *Fsimport) Remove(
 	ctx context.Context,
 	path string,
-	depth runtime.FsDepth,
+	depth witfs.Depth,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return brokerFailed[runtime.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
 	return unit(f.broker.Remove(scope, path, brokerDepth(depth))), nil
 }
@@ -127,12 +129,12 @@ func (f *Fsimport) Rename(
 	from string,
 	to string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return brokerFailed[runtime.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
 	return unit(f.broker.Rename(scope, from, to)), nil
 }
@@ -141,12 +143,12 @@ func (f *Fsimport) Mkdir(
 	ctx context.Context,
 	path string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return brokerFailed[runtime.Unit](err), nil
+		return brokerFailed[witabi.Unit](err), nil
 	}
 	return unit(f.broker.Mkdir(scope, path)), nil
 }
@@ -184,14 +186,14 @@ func (f *Fsimport) scope(
 }
 
 func brokerDepth(
-	depth runtime.FsDepth,
+	depth witfs.Depth,
 ) (
 	wired broker.Depth,
 ) {
-	if depth == runtime.FsDepthSingle {
+	if depth == witfs.DepthSingle {
 		return broker.DepthSingle
 	}
-	if depth == runtime.FsDepthTree {
+	if depth == witfs.DepthTree {
 		return broker.DepthTree
 	}
 	return unknownDepth

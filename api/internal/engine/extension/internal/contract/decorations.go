@@ -7,7 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type Decorations struct {
@@ -24,7 +25,7 @@ func NewDecorations(
 
 func (d *Decorations) key(
 	ctx context.Context,
-	target runtime.Target,
+	target wittypes.Target,
 	surface string,
 ) (
 	key decoration.Key,
@@ -43,15 +44,15 @@ func (d *Decorations) key(
 
 func (d *Decorations) Get(
 	ctx context.Context,
-	target runtime.Target,
+	target wittypes.Target,
 	surface string,
 ) (
-	result []runtime.Decoration,
+	result []wittypes.Decoration,
 	err error,
 ) {
 	key, err := d.key(ctx, target, surface)
 	if errors.Is(err, model.ErrInvalid) {
-		return []runtime.Decoration{}, nil
+		return []wittypes.Decoration{}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -60,7 +61,7 @@ func (d *Decorations) Get(
 	if err != nil {
 		return nil, err
 	}
-	result = make([]runtime.Decoration, 0, len(items))
+	result = make([]wittypes.Decoration, 0, len(items))
 	for _, item := range items {
 		restored, restoreErr := storedDecoration(item)
 		if restoreErr != nil {
@@ -73,11 +74,11 @@ func (d *Decorations) Get(
 
 func (d *Decorations) Set(
 	ctx context.Context,
-	target runtime.Target,
+	target wittypes.Target,
 	surface string,
-	items []runtime.Decoration,
+	items []wittypes.Decoration,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	return settledUnit(d.set(ctx, target, surface, items)), nil
@@ -85,9 +86,9 @@ func (d *Decorations) Set(
 
 func (d *Decorations) set(
 	ctx context.Context,
-	target runtime.Target,
+	target wittypes.Target,
 	surface string,
-	items []runtime.Decoration,
+	items []wittypes.Decoration,
 ) (
 	err error,
 ) {
@@ -111,15 +112,15 @@ func (d *Decorations) set(
 
 func (d *Decorations) Clear(
 	ctx context.Context,
-	target runtime.Target,
+	target wittypes.Target,
 	surface string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
 	key, err := d.key(ctx, target, surface)
 	if err != nil {
-		return failed[runtime.Unit](err), nil
+		return failed[witabi.Unit](err), nil
 	}
 	return settledUnit(d.ports.Store.Clear(ctx, key)), nil
 }

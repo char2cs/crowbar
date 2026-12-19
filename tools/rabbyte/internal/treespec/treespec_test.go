@@ -53,6 +53,8 @@ func TestDirectoriesNameTheRFCTree(t *testing.T) {
 		{name: "repository stage", dir: "internal/app/repository/folder/internal/command"},
 		{name: "wit package", dir: "wit/crowbar-extension@1"},
 		{name: "witbind", dir: "tools/witbind"},
+		{name: "witbind model", dir: "tools/witbind/internal/model"},
+		{name: "owned lease stage", dir: "internal/engine/extension/runtime/internal/owned/internal/lease"},
 		{name: "flows suite", dir: "tests/flows"},
 		{name: "domain root", dir: "internal/domain"},
 		{name: "domain ledger value types", dir: "internal/domain/ledger"},
@@ -83,6 +85,8 @@ func TestAllowedAddsOptionalLeaves(t *testing.T) {
 	}{
 		{name: "port of a sub-engine", dir: "internal/engine/extension/broker/port"},
 		{name: "model of the bus", dir: "internal/engine/bus/internal/model"},
+		{name: "generated wit interface package", dir: "internal/engine/extension/runtime/wit/fs"},
+		{name: "generated wit shared abi package", dir: "internal/engine/extension/runtime/wit/abi"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

@@ -9,15 +9,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type testThreadsListCase struct {
 	name   string
 	folder string
 	held   []model.ThreadInfo
-	want   []runtime.ThreadInfo
-	err    runtime.Error
+	want   []wittypes.ThreadInfo
+	err    wittypes.Error
 }
 
 func TestThreadsList(t *testing.T) {
@@ -32,22 +32,22 @@ func TestThreadsList(t *testing.T) {
 				{ID: rigMinted, State: model.ThreadReady},
 				{ID: "thread-p", State: model.ThreadPending},
 			},
-			want: []runtime.ThreadInfo{
+			want: []wittypes.ThreadInfo{
 				{
-					Id: "thread-9", FolderId: ptr("id-" + rigFolderKey), Title: "one", Provider: "claude", State: runtime.ThreadStateRunning,
-					LastTurn:    &runtime.TurnInfo{Id: "turn-1", Status: runtime.TurnStatusDone, Text: ptr("done")},
+					Id: "thread-9", FolderId: ptr("id-" + rigFolderKey), Title: "one", Provider: "claude", State: wittypes.ThreadStateRunning,
+					LastTurn:    &wittypes.TurnInfo{Id: "turn-1", Status: wittypes.TurnStatusDone, Text: ptr("done")},
 					PendingMove: ptr("wt:/b"), MoveFailed: ptr("busy"),
 				},
-				{Id: "thread-8", State: runtime.ThreadStateFailed},
-				{Id: "thread-new", State: runtime.ThreadStateReady},
-				{Id: "thread-p", State: runtime.ThreadStatePending},
+				{Id: "thread-8", State: wittypes.ThreadStateFailed},
+				{Id: "thread-new", State: wittypes.ThreadStateReady},
+				{Id: "thread-p", State: wittypes.ThreadStatePending},
 			},
 		},
-		{name: "an owned folder with none", folder: rigFolderKey, want: []runtime.ThreadInfo{}},
+		{name: "an owned folder with none", folder: rigFolderKey, want: []wittypes.ThreadInfo{}},
 		{
 			name:   "a folder it does not own is invalid",
 			folder: "wt:/other",
-			err:    runtime.ErrorInvalid{Value: "the folder is not one this extension owns"},
+			err:    wittypes.ErrorInvalid{Value: "the folder is not one this extension owns"},
 		},
 	}
 	for _, tt := range tests {
@@ -76,5 +76,5 @@ func TestThreadsListInsideMigrateHasNoSpace(t *testing.T) {
 	result, err := rig.api().List(ctx, rigFolderKey)
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorInvalid{Value: "a Space is required"}, failedWith(t, result))
+	require.Equal(t, wittypes.ErrorInvalid{Value: "a Space is required"}, failedWith(t, result))
 }

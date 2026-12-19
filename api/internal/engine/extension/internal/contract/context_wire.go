@@ -6,7 +6,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const originWireFailure = "origin kind %q has no wire form"
@@ -14,14 +15,14 @@ const originWireFailure = "origin kind %q has no wire form"
 func wireContext(
 	built model.Context,
 ) (
-	wired runtime.Context,
+	wired wittypes.Context,
 	err error,
 ) {
 	origin, err := wireOrigin(built.Origin)
 	if err != nil {
-		return runtime.Context{}, err
+		return wittypes.Context{}, err
 	}
-	return runtime.Context{
+	return wittypes.Context{
 		HostId:          built.HostID,
 		SpaceId:         built.SpaceID,
 		SpaceRoot:       built.SpaceRoot,
@@ -58,18 +59,18 @@ func optional[T ~string](
 func wireOrigin(
 	origin domain.Origin,
 ) (
-	wired runtime.Origin,
+	wired wittypes.Origin,
 	err error,
 ) {
 	switch origin.Kind() {
 	case domain.OriginKindUser:
-		return runtime.OriginUser{}, nil
+		return wittypes.OriginUser{}, nil
 	case domain.OriginKindAgent:
-		return runtime.OriginAgent{Value: origin.Name()}, nil
+		return wittypes.OriginAgent{Value: origin.Name()}, nil
 	case domain.OriginKindEvent:
-		return runtime.OriginEvent{Value: origin.Name()}, nil
+		return wittypes.OriginEvent{Value: origin.Name()}, nil
 	case domain.OriginKindPage:
-		return runtime.OriginPage{Value: origin.Name()}, nil
+		return wittypes.OriginPage{Value: origin.Name()}, nil
 	}
 	return nil, model.Invalid{Reason: fmt.Sprintf(originWireFailure, origin.Kind())}
 }
@@ -77,11 +78,11 @@ func wireOrigin(
 func wireParams(
 	params []model.Param,
 ) (
-	wired []runtime.Tuple2[string, string],
+	wired []witabi.Tuple2[string, string],
 ) {
-	wired = make([]runtime.Tuple2[string, string], 0, len(params))
+	wired = make([]witabi.Tuple2[string, string], 0, len(params))
 	for _, param := range params {
-		wired = append(wired, runtime.Tuple2[string, string]{F0: param.Name, F1: param.Value})
+		wired = append(wired, witabi.Tuple2[string, string]{F0: param.Name, F1: param.Value})
 	}
 	return wired
 }
@@ -89,14 +90,14 @@ func wireParams(
 func wireConsent(
 	consent *operation.DeleteConsent,
 ) (
-	wired *runtime.DeleteConsent,
+	wired *wittypes.DeleteConsent,
 ) {
 	if consent == nil {
 		return nil
 	}
-	value := runtime.DeleteConsentKeepWorkAtRisk
+	value := wittypes.DeleteConsentKeepWorkAtRisk
 	if *consent == operation.DiscardWorkAtRisk {
-		value = runtime.DeleteConsentDiscardWorkAtRisk
+		value = wittypes.DeleteConsentDiscardWorkAtRisk
 	}
 	return &value
 }

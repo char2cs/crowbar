@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
@@ -34,7 +33,7 @@ type layers struct {
 	agent     *agent.Agent
 	state     *os.Root
 	broker    *broker.Broker
-	wasm      *runtime.Wacogo
+	wasm      extension.Wasm
 	storage   *adapterextension.Storage
 	extension *extension.Extension
 	stores    extension.Stores

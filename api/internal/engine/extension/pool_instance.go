@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 )
 
 type poolInstance struct {
@@ -33,9 +33,9 @@ func (p poolInstance) Call(
 	})
 }
 
-func (p poolInstance) Usage() runtime.Usage {
+func (p poolInstance) Usage() guest.Usage {
 	stats := p.instances.Stats()
-	return runtime.Usage{Held: stats.Instances > 0, Memory: stats.Memory}
+	return guest.Usage{Held: stats.Instances > 0, Memory: stats.Memory}
 }
 
 func (p poolInstance) Close(

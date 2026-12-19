@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func inSpaceOne() extension.CallContext {
@@ -132,8 +132,8 @@ func TestTool_PendingOutcomeWaitsForCompletion(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
 	waitID := r.ext.Pending(demoID, 1<<40, []byte(`{"Text":"late"}`), "review")
-	r.guest.outcome = runtime.ToolOutcomePending{Value: waitID}
-	completed, err := json.Marshal(runtime.ToolResult{Text: "settled"})
+	r.guest.outcome = wittypes.ToolOutcomePending{Value: waitID}
+	completed, err := json.Marshal(wittypes.ToolResult{Text: "settled"})
 	require.NoError(t, err)
 	require.NoError(t, r.ext.Complete(demoID, waitID, completed))
 

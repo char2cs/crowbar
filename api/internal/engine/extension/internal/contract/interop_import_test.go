@@ -8,7 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func newInteropImport(
@@ -58,7 +60,7 @@ func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
 	providers := &fakeProviders{result: `{}`}
 	imported := newInteropImport(providers, forgeDirectory())
 	var keys []domain.IdempotencyKey
-	instance := &fakeInstance{results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
+	instance := &fakeInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
 	instance.inspect = func(ctx context.Context) {
 		for range 2 {
 			_, err := imported.Call(ctx, forge, "pull-request-for", `{}`)
@@ -116,7 +118,7 @@ func TestInteropImportCatalogue(t *testing.T) {
 	got, err := imported.Catalogue(context.Background())
 
 	require.NoError(t, err)
-	require.Equal(t, []runtime.InteropEntry{{
+	require.Equal(t, []witinterop.Entry{{
 		Iface:     forge,
 		Functions: []string{"pull-request-for"},
 		Events:    []string{"forge.pr-changed"},

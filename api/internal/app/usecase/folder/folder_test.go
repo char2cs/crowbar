@@ -21,7 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -221,11 +221,11 @@ func (e *extensions) Action(
 	call extension.CallContext,
 	values string,
 ) (
-	runtime.ActionResult,
+	wittypes.ActionResult,
 	error,
 ) {
 	e.calls = append(e.calls, actionCall{owner: id, action: action, origin: origin, call: call, values: values})
-	return runtime.ActionResult{}, e.actionErr
+	return wittypes.ActionResult{}, e.actionErr
 }
 
 type creates struct {

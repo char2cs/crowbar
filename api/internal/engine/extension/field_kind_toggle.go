@@ -1,5 +1,7 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+import (
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+)
 
-type FieldKindToggle = runtime.FieldKindToggle
+type FieldKindToggle = wittypes.FieldKindToggle

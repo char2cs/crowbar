@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
 func TestCrashedInstanceIsDiscarded(t *testing.T) {
@@ -15,8 +16,8 @@ func TestCrashedInstanceIsDiscarded(t *testing.T) {
 		name string
 		err  error
 	}{
-		{name: "trap", err: &runtime.CrashError{Action: actionExport, Cause: errors.New("unreachable")}},
-		{name: "cpu budget", err: runtime.ErrCPUBudget},
+		{name: "trap", err: &crash.Error{Action: actionExport, Cause: errors.New("unreachable")}},
+		{name: "cpu budget", err: budget.ErrCPUBudget},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

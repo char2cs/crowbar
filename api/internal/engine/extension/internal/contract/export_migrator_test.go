@@ -10,7 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 )
 
 type migrateTrace struct{ steps []string }
@@ -63,10 +64,10 @@ func (s traceSwap) Restore(
 
 func TestMigrate(t *testing.T) {
 	errSwap := errors.New("pointer locked")
-	guestNo := runtime.Result[runtime.Unit, string]{Err: "bad schema", Failed: true}
+	guestNo := witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
 	tests := []struct {
 		name     string
-		result   runtime.Result[runtime.Unit, string]
+		result   witabi.Result[witabi.Unit, string]
 		callErr  error
 		swap     traceSwap
 		steps    []string
@@ -87,9 +88,9 @@ func TestMigrate(t *testing.T) {
 		},
 		{
 			name:    "a trap rolls back and reports no previous version",
-			callErr: runtime.ErrWallClock,
+			callErr: budget.ErrWallClock,
 			steps:   []string{"exclusive", "begin", "rollback", "released", "swap"},
-			is:      runtime.ErrWallClock,
+			is:      budget.ErrWallClock,
 		},
 		{
 			name:   "a swap failure is reported with the migrate failure",
@@ -121,7 +122,7 @@ func TestMigrate(t *testing.T) {
 
 func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	trace := &migrateTrace{}
-	instance := &fakeInstance{results: []any{runtime.Result[runtime.Unit, string]{}}}
+	instance := &fakeInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
 	migrator := newContract().Migrator(tracePool{trace}, traceStorage{trace}, traceSwap{trace: trace})
 
 	_, err := migrator.Migrate(context.Background(), contract.ExportMigrateRequest{Extension: "git", From: 3, Instance: instance})

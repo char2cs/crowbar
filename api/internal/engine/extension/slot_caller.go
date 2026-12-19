@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const modeParam = "mode"
@@ -26,7 +26,7 @@ func (c *SlotCaller) Slot(
 	surface string,
 	call domain.SlotCall,
 ) (
-	[]runtime.SlotItem,
+	[]wittypes.SlotItem,
 	error,
 ) {
 	built, err := c.extension.callIn(ctx, call.Space)

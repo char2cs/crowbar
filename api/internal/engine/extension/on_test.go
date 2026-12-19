@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
 func TestOn(t *testing.T) {
@@ -19,7 +19,7 @@ func TestOn(t *testing.T) {
 		r *rig,
 	) {
 		t.Helper()
-		r.guest.failure = &runtime.CrashError{Action: "action", Cause: errors.New("trap")}
+		r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
 		require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
 		r.guest.failure = nil
 		r.clock.advance(model.CrashBackoffThird)

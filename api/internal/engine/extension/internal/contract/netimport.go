@@ -13,7 +13,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witnet "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/net"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -39,21 +41,21 @@ func NewNetimport(
 
 func (n *Netimport) Fetch(
 	ctx context.Context,
-	req runtime.NetRequest,
+	req witnet.Request,
 ) (
-	result runtime.Result[runtime.NetResponse, runtime.Error],
+	result witabi.Result[witnet.Response, wittypes.Error],
 	err error,
 ) {
 	res, err := n.fetch(ctx, req)
 	if err != nil {
-		return brokerFailed[runtime.NetResponse](err), nil
+		return brokerFailed[witnet.Response](err), nil
 	}
 	return succeeded(wireResponse(res)), nil
 }
 
 func (n *Netimport) fetch(
 	ctx context.Context,
-	req runtime.NetRequest,
+	req witnet.Request,
 ) (
 	res broker.Response,
 	err error,
@@ -76,7 +78,7 @@ func (n *Netimport) fetch(
 }
 
 func brokerRequest(
-	req runtime.NetRequest,
+	req witnet.Request,
 	granted []string,
 ) (
 	wired broker.Request,
@@ -97,12 +99,12 @@ func brokerRequest(
 func wireResponse(
 	res broker.Response,
 ) (
-	wired runtime.NetResponse,
+	wired witnet.Response,
 ) {
-	wired = runtime.NetResponse{Status: uint16(res.Status & math.MaxUint16), Body: res.Body}
+	wired = witnet.Response{Status: uint16(res.Status & math.MaxUint16), Body: res.Body}
 	for _, name := range slices.Sorted(maps.Keys(res.Header)) {
 		for _, value := range res.Header[name] {
-			wired.Headers = append(wired.Headers, runtime.Tuple2[string, string]{F0: name, F1: value})
+			wired.Headers = append(wired.Headers, witabi.Tuple2[string, string]{F0: name, F1: value})
 		}
 	}
 	return wired

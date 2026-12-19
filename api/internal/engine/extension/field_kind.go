@@ -1,5 +1,7 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+import (
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+)
 
-type FieldKind = runtime.FieldKind
+type FieldKind = wittypes.FieldKind

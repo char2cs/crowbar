@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type ExtcallExtensions interface {
@@ -17,7 +17,7 @@ type ExtcallExtensions interface {
 		provider string,
 		call extension.CallContext,
 	) (
-		runtime.ToolResult,
+		wittypes.ToolResult,
 		error,
 	)
 }

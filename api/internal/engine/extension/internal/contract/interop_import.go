@@ -5,7 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witinterop "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/interop"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type InteropImport struct {
@@ -28,7 +30,7 @@ func (i *InteropImport) Call(
 	function string,
 	args string,
 ) (
-	result runtime.Result[string, runtime.Error],
+	result witabi.Result[string, wittypes.Error],
 	err error,
 ) {
 	caller, found := Bound(ctx)
@@ -59,13 +61,13 @@ func (i *InteropImport) Available(
 func (i *InteropImport) Catalogue(
 	_ context.Context,
 ) (
-	entries []runtime.InteropEntry,
+	entries []witinterop.Entry,
 	err error,
 ) {
 	listed := i.interop.Catalogue()
-	entries = make([]runtime.InteropEntry, 0, len(listed))
+	entries = make([]witinterop.Entry, 0, len(listed))
 	for _, entry := range listed {
-		entries = append(entries, runtime.InteropEntry{
+		entries = append(entries, witinterop.Entry{
 			Iface:     entry.Iface,
 			Functions: entry.Functions,
 			Events:    entry.Events,

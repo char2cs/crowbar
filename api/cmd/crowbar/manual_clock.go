@@ -6,7 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
 )
 
 type manualClock struct {
@@ -39,7 +40,7 @@ func (c *manualClock) AfterFunc(
 	delay time.Duration,
 	fire func(),
 ) (
-	timer runtime.Timer,
+	timer budget.Timer,
 ) {
 	armed := &manualTimer{clock: c, fire: fire}
 	armed.arm(delay)
@@ -47,10 +48,10 @@ func (c *manualClock) AfterFunc(
 }
 
 func (c *manualClock) ThreadCPU() (
-	cpu runtime.ThreadCPU,
+	thread cpu.Thread,
 	err error,
 ) {
-	return runtime.NewThreadCPU()
+	return cpu.New()
 }
 
 func (c *manualClock) Advance(

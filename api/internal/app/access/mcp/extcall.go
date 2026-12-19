@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -174,7 +174,7 @@ func argumentsOf(
 
 func shape(
 	extensionID string,
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 ) extcallShaped {
 	text, images, truncated := capped(stripped(result.Text), result)
 	if truncated {
@@ -185,7 +185,7 @@ func shape(
 
 func capped(
 	text string,
-	result runtime.ToolResult,
+	result wittypes.ToolResult,
 ) (
 	kept string,
 	images []mcp.Image,

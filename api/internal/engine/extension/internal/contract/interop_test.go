@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
 
 const forge = "crowbar:forge/hosting"
@@ -254,7 +254,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    domain.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
-			providers: &fakeProviders{err: runtime.ErrCPUBudget},
+			providers: &fakeProviders{err: budget.ErrCPUBudget},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
 			served:    1,
 			wantErr:   model.ErrFailed,

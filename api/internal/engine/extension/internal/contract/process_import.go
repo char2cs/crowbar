@@ -10,7 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -39,16 +41,16 @@ func NewProcessImport(
 
 func (p *ProcessImport) Run(
 	ctx context.Context,
-	cmd runtime.ProcessCommand,
+	cmd witprocess.Command,
 ) (
-	result runtime.Result[runtime.ProcessChild, runtime.Error],
+	result witabi.Result[witprocess.Child, wittypes.Error],
 	err error,
 ) {
 	proc, err := p.start(ctx, cmd)
 	if err != nil {
-		return brokerFailed[runtime.ProcessChild](err), nil
+		return brokerFailed[witprocess.Child](err), nil
 	}
-	return succeeded[runtime.ProcessChild](processChild{proc: proc}), nil
+	return succeeded[witprocess.Child](processChild{proc: proc}), nil
 }
 
 func (p *ProcessImport) Drain(
@@ -64,7 +66,7 @@ func (p *ProcessImport) Drain(
 
 func (p *ProcessImport) start(
 	ctx context.Context,
-	cmd runtime.ProcessCommand,
+	cmd witprocess.Command,
 ) (
 	proc *broker.Process,
 	err error,
@@ -91,7 +93,7 @@ func (p *ProcessImport) spec(
 	call model.Context,
 	scope broker.Scope,
 	command broker.Command,
-	cmd runtime.ProcessCommand,
+	cmd witprocess.Command,
 ) (
 	spec broker.Spec,
 ) {
@@ -117,7 +119,7 @@ func (p *ProcessImport) spec(
 
 func passedEnv(
 	command broker.Command,
-	passed []runtime.Tuple2[string, string],
+	passed []witabi.Tuple2[string, string],
 ) (
 	env []string,
 ) {

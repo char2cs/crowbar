@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type RetryExtensions interface {
@@ -24,7 +24,7 @@ type RetryExtensions interface {
 		call extension.CallContext,
 		values string,
 	) (
-		result runtime.ActionResult,
+		result wittypes.ActionResult,
 		err error,
 	)
 }

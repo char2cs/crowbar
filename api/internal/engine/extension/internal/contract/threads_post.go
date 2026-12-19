@@ -6,7 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const notCreated = "only threads this extension created"
@@ -16,10 +17,10 @@ func (t *Threads) Post(
 	id string,
 	body string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return importResult(runtime.Unit{}, t.post(ctx, domain.ThreadID(id), body)), nil
+	return importResult(witabi.Unit{}, t.post(ctx, domain.ThreadID(id), body)), nil
 }
 
 func (t *Threads) post(

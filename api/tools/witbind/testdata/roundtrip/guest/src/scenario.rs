@@ -1,22 +1,7 @@
-mod calls;
-mod constraints;
-mod decorations;
-mod errors;
-mod events;
-mod folders;
-mod fs;
-mod interop;
-mod log;
-mod migration;
-mod net;
-mod operations;
-mod process;
-mod secret;
-mod settings;
-mod spaces;
-mod storage;
-mod threads;
-mod wasi;
+mod contract;
+mod store;
+mod sys;
+mod work;
 
 use crate::check::Outcome;
 
@@ -25,25 +10,25 @@ pub const TRAP: &str = "trap";
 type Scenario = (&'static str, fn() -> Outcome);
 
 const SCENARIOS: &[Scenario] = &[
-    ("calls", calls::run),
-    ("constraints", constraints::run),
-    ("decorations", decorations::run),
-    ("errors", errors::run),
-    ("events", events::run),
-    ("folders", folders::run),
-    ("fs", fs::run),
-    ("interop", interop::run),
-    ("log", log::run),
-    ("migration", migration::run),
-    ("net", net::run),
-    ("operations", operations::run),
-    ("process", process::run),
-    ("secret", secret::run),
-    ("settings", settings::run),
-    ("spaces", spaces::run),
-    ("storage", storage::run),
-    ("threads", threads::run),
-    ("wasi", wasi::run),
+    ("calls", contract::calls::run),
+    ("constraints", contract::constraints::run),
+    ("decorations", contract::decorations::run),
+    ("errors", work::errors::run),
+    ("events", contract::events::run),
+    ("folders", store::folders::run),
+    ("fs", sys::fs::run),
+    ("interop", contract::interop::run),
+    ("log", work::log::run),
+    ("migration", contract::migration::run),
+    ("net", sys::net::run),
+    ("operations", work::operations::run),
+    ("process", work::process::run),
+    ("secret", store::secret::run),
+    ("settings", store::settings::run),
+    ("spaces", store::spaces::run),
+    ("storage", store::storage::run),
+    ("threads", store::threads::run),
+    ("wasi", sys::wasi::run),
 ];
 
 pub fn run(name: &str) -> Option<Outcome> {

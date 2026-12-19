@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 )
 
 func TestPoolInstance_Call(t *testing.T) {
@@ -43,16 +43,16 @@ func TestPoolInstance_Usage(t *testing.T) {
 	tests := []struct {
 		name    string
 		prepare func(t *testing.T)
-		want    runtime.Usage
+		want    guest.Usage
 	}{
 		{"nothing is held before the first call", func(t *testing.T) {
 			t.Helper()
-		}, runtime.Usage{}},
+		}, guest.Usage{}},
 		{"an open instance is held and counted", func(t *testing.T) {
 			t.Helper()
 			_, err := instances.Call(context.Background(), pool.User, "action")
 			require.NoError(t, err)
-		}, runtime.Usage{Held: true, Memory: 512}},
+		}, guest.Usage{Held: true, Memory: 512}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

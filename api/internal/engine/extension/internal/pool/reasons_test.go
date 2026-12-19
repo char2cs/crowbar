@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 )
 
 func TestCallRejectsUnknownLane(t *testing.T) {
@@ -34,7 +34,7 @@ func TestCallRejectsUnknownLane(t *testing.T) {
 
 func TestMemoryRefusalIsUnavailableMemory(t *testing.T) {
 	r := newRig()
-	r.opener.err = fmt.Errorf("admit: %w", runtime.ErrMemoryUnavailable)
+	r.opener.err = fmt.Errorf("admit: %w", memory.ErrUnavailable)
 
 	_, err := r.pool.Call(context.Background(), pool.User, actionExport)
 

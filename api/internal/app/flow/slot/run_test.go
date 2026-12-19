@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
 
 func TestPullReportsFailuresPerExtension(t *testing.T) {
@@ -17,7 +17,7 @@ func TestPullReportsFailuresPerExtension(t *testing.T) {
 		want slot.Status
 	}{
 		{"deadline is a timeout", context.DeadlineExceeded, slot.StatusTimedOut},
-		{"wall clock is a timeout", runtime.ErrWallClock, slot.StatusTimedOut},
+		{"wall clock is a timeout", budget.ErrWallClock, slot.StatusTimedOut},
 		{"anything else is a failure", errBoom, slot.StatusFailed},
 	}
 	for _, tc := range tests {

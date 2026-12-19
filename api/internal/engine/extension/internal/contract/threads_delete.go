@@ -7,17 +7,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func (t *Threads) Delete(
 	ctx context.Context,
 	id string,
 ) (
-	result runtime.Result[runtime.Unit, runtime.Error],
+	result witabi.Result[witabi.Unit, wittypes.Error],
 	err error,
 ) {
-	return importResult(runtime.Unit{}, t.delete(ctx, domain.ThreadID(id))), nil
+	return importResult(witabi.Unit{}, t.delete(ctx, domain.ThreadID(id))), nil
 }
 
 func (t *Threads) delete(

@@ -7,23 +7,23 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type testThreadsWireStateCase struct {
 	name   string
 	state  model.ThreadState
 	status model.TurnStatus
-	want   runtime.ThreadState
-	turn   runtime.TurnStatus
+	want   wittypes.ThreadState
+	turn   wittypes.TurnStatus
 }
 
 func TestThreadsWireStates(t *testing.T) {
 	tests := []testThreadsWireStateCase{
-		{name: "pending and running", state: model.ThreadPending, status: model.TurnRunning, want: runtime.ThreadStatePending, turn: runtime.TurnStatusRunning},
-		{name: "ready and done", state: model.ThreadReady, status: model.TurnDone, want: runtime.ThreadStateReady, turn: runtime.TurnStatusDone},
-		{name: "running and failed", state: model.ThreadRunning, status: model.TurnFailed, want: runtime.ThreadStateRunning, turn: runtime.TurnStatusFailed},
-		{name: "failed and cancelled", state: model.ThreadFailed, status: model.TurnCancelled, want: runtime.ThreadStateFailed, turn: runtime.TurnStatusCancelled},
+		{name: "pending and running", state: model.ThreadPending, status: model.TurnRunning, want: wittypes.ThreadStatePending, turn: wittypes.TurnStatusRunning},
+		{name: "ready and done", state: model.ThreadReady, status: model.TurnDone, want: wittypes.ThreadStateReady, turn: wittypes.TurnStatusDone},
+		{name: "running and failed", state: model.ThreadRunning, status: model.TurnFailed, want: wittypes.ThreadStateRunning, turn: wittypes.TurnStatusFailed},
+		{name: "failed and cancelled", state: model.ThreadFailed, status: model.TurnCancelled, want: wittypes.ThreadStateFailed, turn: wittypes.TurnStatusCancelled},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)

@@ -10,25 +10,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 var _ newthread.PullFooters = (*extension.Footers)(nil)
 
 func TestFootersFooter(t *testing.T) {
 	branch := "main"
-	footer := runtime.SlotItemFooter{Value: runtime.Footer{
+	footer := wittypes.SlotItemFooter{Value: wittypes.Footer{
 		Submit: "demo.new-thread",
-		Fields: []runtime.Field{{Id: "branch", Default: &branch}, {Id: "name"}},
+		Fields: []wittypes.Field{{Id: "branch", Default: &branch}, {Id: "name"}},
 	}}
 	tests := []struct {
 		name  string
-		items []runtime.SlotItem
+		items []wittypes.SlotItem
 		want  domain.PullAnswer
 	}{
 		{
 			name:  "a footer carries its submit action and field defaults",
-			items: []runtime.SlotItem{footer},
+			items: []wittypes.SlotItem{footer},
 			want: domain.PullAnswer{
 				Submit: "demo.new-thread",
 				Fields: []domain.PullField{{ID: "branch", Default: &branch}, {ID: "name"}},

@@ -6,7 +6,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -56,27 +58,27 @@ func (s *Storage) Get(
 	ctx context.Context,
 	key string,
 ) (
-	result runtime.Result[*runtime.StorageEntry, runtime.Error],
+	result witabi.Result[*witstorage.Entry, wittypes.Error],
 	err error,
 ) {
 	if err = checkStorageKey(key); err != nil {
-		return failed[*runtime.StorageEntry](err), nil
+		return failed[*witstorage.Entry](err), nil
 	}
 	entry, found, err := s.ports.Entries.Get(ctx, s.owner, key)
 	if err != nil {
-		return failed[*runtime.StorageEntry](err), nil
+		return failed[*witstorage.Entry](err), nil
 	}
 	if !found {
-		return succeeded[*runtime.StorageEntry](nil), nil
+		return succeeded[*witstorage.Entry](nil), nil
 	}
-	return succeeded(&runtime.StorageEntry{Value: entry.Value, Revision: entry.Revision}), nil
+	return succeeded(&witstorage.Entry{Value: entry.Value, Revision: entry.Revision}), nil
 }
 
 func (s *Storage) List(
 	ctx context.Context,
 	prefix string,
 ) (
-	result runtime.Result[[]string, runtime.Error],
+	result witabi.Result[[]string, wittypes.Error],
 	err error,
 ) {
 	keys, listErr := s.ports.Entries.List(ctx, s.owner, prefix)

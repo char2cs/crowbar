@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 )
 
 const openFailure = "pool: open instance: %w"
@@ -20,8 +20,8 @@ func (p *Pool) instantiate(
 	instance, err := p.opener.Open(ctx)
 	if err != nil {
 		p.forget(m)
-		if errors.Is(err, runtime.ErrMemoryUnavailable) {
-			return nil, memory()
+		if errors.Is(err, memory.ErrUnavailable) {
+			return nil, memoryExhausted()
 		}
 		return nil, fmt.Errorf(openFailure, err)
 	}

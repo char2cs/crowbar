@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 func (d *Decorations) admit(
 	ctx context.Context,
 	key decoration.Key,
-	items []runtime.Decoration,
+	items []wittypes.Decoration,
 ) (
 	err error,
 ) {
@@ -29,7 +29,7 @@ func (d *Decorations) admit(
 		return model.Invalid{Reason: fmt.Sprintf(foreignPanel, key.Target.ID)}
 	}
 	for _, item := range items {
-		badge, isBadge := item.(runtime.DecorationBadge)
+		badge, isBadge := item.(wittypes.DecorationBadge)
 		if !isBadge {
 			continue
 		}
@@ -43,14 +43,14 @@ func (d *Decorations) admit(
 func (d *Decorations) admitBadge(
 	ctx context.Context,
 	key decoration.Key,
-	badge runtime.Badge,
+	badge wittypes.Badge,
 ) (
 	err error,
 ) {
 	if badge.Lead {
 		return d.admitLead(ctx, key)
 	}
-	dimming := badge.Tone == runtime.ToneMuted && badge.Text == nil && badge.Icon == nil
+	dimming := badge.Tone == wittypes.ToneMuted && badge.Text == nil && badge.Icon == nil
 	if dimming && key.Target.Kind == decoration.TargetFile {
 		return d.admitDim(ctx, key)
 	}

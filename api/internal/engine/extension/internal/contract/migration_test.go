@@ -9,10 +9,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
-type handoffResult = runtime.Result[[]runtime.Tuple2[string, []uint8], runtime.Error]
+type handoffResult = witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Error]
 
 func keptStore(
 	t *testing.T,
@@ -86,18 +87,18 @@ func captureHandoff(
 }
 
 func TestMigrationHandoff(t *testing.T) {
-	invalid := runtime.ErrorInvalid{Value: "handoff is valid only inside migrate"}
+	invalid := wittypes.ErrorInvalid{Value: "handoff is valid only inside migrate"}
 	tests := []struct {
 		name   string
 		run    handoffRun
 		failed bool
-		want   []runtime.Tuple2[string, []uint8]
-		err    runtime.Error
+		want   []witabi.Tuple2[string, []uint8]
+		err    wittypes.Error
 	}{
 		{
 			name: "inside migrate it returns the records in key order",
 			run:  runInsideOwner,
-			want: []runtime.Tuple2[string, []uint8]{{F0: "a", F1: []byte("1")}, {F0: "b", F1: []byte("2")}},
+			want: []witabi.Tuple2[string, []uint8]{{F0: "a", F1: []byte("1")}, {F0: "b", F1: []byte("2")}},
 		},
 		{name: "outside migrate it is invalid", run: runOutside, failed: true, err: invalid},
 		{name: "inside another extension's migrate it is invalid", run: runInsideOther, failed: true, err: invalid},
@@ -123,5 +124,5 @@ func TestMigrationHandoffSurfacesStoreFailure(t *testing.T) {
 	result := handoffInside(t, failing, contract.NewMigrationStore(newMemoryRecords()), owner)
 
 	require.True(t, result.Failed)
-	require.IsType(t, runtime.ErrorFailed{}, result.Err)
+	require.IsType(t, wittypes.ErrorFailed{}, result.Err)
 }

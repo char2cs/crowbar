@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
 const crashAction = "crash"
@@ -31,5 +31,5 @@ func requestCrash(
 	results []any,
 	err error,
 ) {
-	return nil, &runtime.CrashError{Action: crashAction, Cause: errCrashRequested}
+	return nil, &crash.Error{Action: crashAction, Cause: errCrashRequested}
 }

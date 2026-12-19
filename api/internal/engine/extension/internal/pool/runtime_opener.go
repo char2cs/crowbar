@@ -3,19 +3,20 @@ package pool
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 )
 
 type RuntimeOpener struct {
-	runtime runtime.Runtime
-	module  runtime.Module
-	imports runtime.Host
+	runtime Runtime
+	module  loader.Module
+	imports wit.Imports
 }
 
 func NewRuntimeOpener(
-	engine runtime.Runtime,
-	module runtime.Module,
-	imports runtime.Host,
+	engine Runtime,
+	module loader.Module,
+	imports wit.Imports,
 ) *RuntimeOpener {
 	return &RuntimeOpener{runtime: engine, module: module, imports: imports}
 }

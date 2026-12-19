@@ -6,11 +6,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func modelSpec(
-	wired runtime.FolderSpec,
+	wired wittypes.FolderSpec,
 	operation string,
 ) (
 	spec model.FolderSpec,
@@ -39,10 +39,10 @@ func wireFolder(
 	stored folder.Folder,
 	keys map[string]model.FolderKey,
 ) (
-	wired runtime.Folder,
+	wired wittypes.Folder,
 ) {
-	return runtime.Folder{
-		Spec: runtime.FolderSpec{
+	return wittypes.Folder{
+		Spec: wittypes.FolderSpec{
 			SpaceId:   stored.Space,
 			Key:       stored.OwnerKey,
 			Parent:    optional(keys[stored.Parent]),
