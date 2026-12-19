@@ -1,8 +1,10 @@
 package terminal
 
 import (
+	"errors"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/ceiling"
@@ -12,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/stream"
 )
 
@@ -69,3 +72,17 @@ func maintenanceTicks(
 	ticker := time.NewTicker(opts.Limits.MaintenanceTick)
 	return ticker.C, ticker.Stop
 }
+
+var ErrSessionNotFound = domain.ErrTerminalSessionNotFound
+
+var ErrShuttingDown = reap.ErrShuttingDown
+
+var ErrCommandNotFound = domain.ErrTerminalCommandNotFound
+
+var ErrScreenStateUnavailable = errors.New("terminal: screen state unavailable")
+
+var ErrProfileNotFound = catalog.ErrNotFound
+
+var ErrThemeUnparseable = palette.ErrUnparseable
+
+var ErrProfileIDMissing = profilerow.ErrIDMissing

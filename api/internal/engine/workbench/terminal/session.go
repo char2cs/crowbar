@@ -133,3 +133,12 @@ func (e *Engine) Resize(
 	}
 	return s.Resize(cols, rows)
 }
+
+func (e *Engine) Attach(
+	ctx context.Context,
+	sessionID string,
+	reader InputReader,
+	writer OutputWriter,
+) error {
+	return e.stream.Attach(ctx, sessionID, reader, writer)
+}
