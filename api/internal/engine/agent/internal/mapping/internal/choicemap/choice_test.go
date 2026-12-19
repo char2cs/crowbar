@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcheck"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/telemetrymap"
@@ -244,4 +244,4 @@ func TestParse_AskChannelSelectsItsOwnBlock(t *testing.T) {
 	assert.Equal(t, "hooks-tool", ev.Choice.ToolName)
 }
 
-var _ lifecycle.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)
+var _ capability.CapabilitiesChannels = telemetrymap.SurfaceTelemetry(telemetrymap.TelemetryOnSurface)
