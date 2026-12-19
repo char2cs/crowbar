@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	styleTooLarge = "folder appearance exceeds %d bytes"
+	styleTooLarge = "folder style exceeds %d bytes"
 	unknownEnum   = "unknown %s %d"
 	fontName      = "font"
 	titleFromName = "title-from"

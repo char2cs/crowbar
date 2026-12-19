@@ -258,7 +258,7 @@ func TestServe_AFailedWriteEndsTheConnection(t *testing.T) {
 }
 
 func TestServe_WritesEveryFrameKindWithTheGoldenJSON(t *testing.T) {
-	golden, err := os.ReadFile("../../../../domain/event/testdata/frames.json")
+	golden, err := os.ReadFile("../../../../domain/event/wire/testdata/frames.json")
 	require.NoError(t, err)
 	var frames []wire.Frame
 	require.NoError(t, json.Unmarshal(golden, &frames))
