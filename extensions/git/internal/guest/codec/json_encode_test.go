@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/internal/fixture/codecfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/tag"
 )
 
@@ -68,7 +67,7 @@ func TestEncodeJSON(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
-			codecfix.RequireEncoded(t, tc.value, tc.want)
+			requireEncoded(t, tc.value, tc.want)
 		})
 	}
 }
@@ -109,4 +108,16 @@ func requireEncodeRefused(
 func nan() float64 {
 	zero := 0.0
 	return zero / zero
+}
+
+func requireEncoded(
+	t *testing.T,
+	value any,
+	want string,
+) {
+	t.Helper()
+	got, err := codec.EncodeJSON(value)
+	if err != nil || string(got) != want {
+		t.Fatalf("EncodeJSON() = %s, %v; want %s", got, err, want)
+	}
 }

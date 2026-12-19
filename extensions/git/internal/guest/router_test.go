@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"runtime"
 	"strings"
@@ -12,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/form"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
@@ -215,13 +215,13 @@ func TestRouterRoutesEveryManifestID(t *testing.T) {
 	actions := manifestActions(text)
 	tools := firstGroups(toolPattern, text)
 	events := manifestEvents(text)
-	rootfix.RequireEqual(t, len(actions) >= minimumActions, true)
-	rootfix.RequireEqual(t, len(tools), toolCount)
-	rootfix.RequireEqual(t, len(events), eventCount)
+	requireEqual(t, len(actions) >= minimumActions, true)
+	requireEqual(t, len(tools), toolCount)
+	requireEqual(t, len(events), eventCount)
 	router := guest.NewRouter(manifestRoutes(text))
-	rootfix.RequireEqual(t, dispatchedActions(router, actions), expected(actions, routed))
-	rootfix.RequireEqual(t, dispatchedTools(router, tools), expected(tools, routed))
-	rootfix.RequireEqual(t, dispatchedEvents(router, events), expected(events, routedEvent))
+	requireEqual(t, dispatchedActions(router, actions), expected(actions, routed))
+	requireEqual(t, dispatchedTools(router, tools), expected(tools, routed))
+	requireEqual(t, dispatchedEvents(router, events), expected(events, routedEvent))
 }
 
 func unroutedError(
@@ -256,7 +256,7 @@ func TestRouterRejectsUnroutedIDs(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.kind, func(t *testing.T) {
-			rootfix.RequireEqual(t, problem.AsError(unroutedError(router, tc.kind)), tc.want)
+			requireEqual(t, problem.AsError(unroutedError(router, tc.kind)), tc.want)
 		})
 	}
 }
@@ -268,11 +268,11 @@ func TestRouterPassesCallAndPayload(t *testing.T) {
 	})
 	call := invocation.Call{SpaceID: "space-1", FolderKey: "repo:/a"}
 	result, err := router.Action("git.status", call, `{"a":1}`)
-	rootfix.RequireEqual(t, err, nil)
-	rootfix.RequireEqual(t, result.Value, `space-1/repo:/a/{"a":1}`)
+	requireEqual(t, err, nil)
+	requireEqual(t, result.Value, `space-1/repo:/a/{"a":1}`)
 	served, err := router.Serve(slot.ServeKey{Interface: "forge", Function: "pr"}, invocation.Call{Caller: "ext-"}, "7")
-	rootfix.RequireEqual(t, err, nil)
-	rootfix.RequireEqual(t, served, "ext-7")
+	requireEqual(t, err, nil)
+	requireEqual(t, served, "ext-7")
 }
 
 func TestRouterEventAcksNeedsApproval(t *testing.T) {
@@ -294,7 +294,7 @@ func TestRouterEventAcksNeedsApproval(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
 			router := guest.NewRouter(guest.Routes{Events: map[string]route.EventFunc{"fs.changed": failingEvent(tc.failure)}})
-			rootfix.RequireEqual(t, router.Event(invocation.Call{}, invocation.Event{Name: "fs.changed"}), tc.want)
+			requireEqual(t, router.Event(invocation.Call{}, invocation.Event{Name: "fs.changed"}), tc.want)
 		})
 	}
 }
@@ -316,7 +316,7 @@ func TestRouterSlot(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
-			rootfix.RequireEqual(t, router.Slot(tc.surface, calls), tc.want)
+			requireEqual(t, router.Slot(tc.surface, calls), tc.want)
 		})
 	}
 }
@@ -334,7 +334,18 @@ func TestRouterMigrate(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
-			rootfix.RequireEqual(t, router.Migrate(tc.from), tc.want)
+			requireEqual(t, router.Migrate(tc.from), tc.want)
 		})
+	}
+}
+
+func requireEqual[T any](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }

@@ -3,7 +3,7 @@ package tag_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/internal/fixture/codecfix"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 )
 
 type fieldRules struct {
@@ -27,7 +27,19 @@ func TestFieldRules(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
-			codecfix.RequireEncoded(t, tc.value, tc.want)
+			requireEncoded(t, tc.value, tc.want)
 		})
+	}
+}
+
+func requireEncoded(
+	t *testing.T,
+	value any,
+	want string,
+) {
+	t.Helper()
+	got, err := codec.EncodeJSON(value)
+	if err != nil || string(got) != want {
+		t.Fatalf("EncodeJSON() = %s, %v; want %s", got, err, want)
 	}
 }

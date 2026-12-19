@@ -3,10 +3,10 @@ package problem_test
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
@@ -24,7 +24,7 @@ func TestErrorConstructors(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
-			rootfix.RequireEqual(t, tc.got, tc.want)
+			requireEqual(t, tc.got, tc.want)
 		})
 	}
 }
@@ -40,7 +40,7 @@ func TestErrorText(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
-			rootfix.RequireEqual(t, tc.got.Error(), tc.want)
+			requireEqual(t, tc.got.Error(), tc.want)
 		})
 	}
 }
@@ -57,8 +57,8 @@ func TestWorkAtRiskReasonStartsWithTheOpensWhenValue(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
 			got := problem.WorkAtRisk(tc.counts)
-			rootfix.RequireEqual(t, got, tc.want)
-			rootfix.RequireEqual(t, strings.HasPrefix(got.Message, problem.WorkAtRiskReason), true)
+			requireEqual(t, got, tc.want)
+			requireEqual(t, strings.HasPrefix(got.Message, problem.WorkAtRiskReason), true)
 		})
 	}
 }
@@ -75,7 +75,18 @@ func TestAsError(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
-			rootfix.RequireEqual(t, problem.AsError(tc.err), tc.want)
+			requireEqual(t, problem.AsError(tc.err), tc.want)
 		})
+	}
+}
+
+func requireEqual[T any](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }
