@@ -37,11 +37,11 @@ func TestReparentAction(t *testing.T) {
 	cases := []reparentActionCase{
 		{
 			name:   "moves onto the owned target",
-			values: `{"to-folder-id":"f2","to-owned-key":"wt:a","index":2}`,
+			values: `{"to-owned-key":"wt:a"}`,
 			Moves:  []string{"wt:c>wt:a"},
 		},
-		{name: "a target outside any owned folder", values: `{"to-folder-id":"f2","index":0}`, Kind: problem.KindRefused},
-		{name: "malformed values", values: `{"index":"x"}`, Kind: problem.KindInvalid},
+		{name: "a target outside any owned folder", values: `{}`, Kind: problem.KindRefused},
+		{name: "malformed values", values: `{"to-owned-key":5}`, Kind: problem.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

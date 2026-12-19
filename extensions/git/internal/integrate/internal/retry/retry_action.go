@@ -9,7 +9,7 @@ import (
 
 const retryNeedsFolder = "retry needs the folder to repair"
 
-func (s *Retrier) RetryAction(
+func (s *retrier) RetryAction(
 	call invocation.Call,
 	_ string,
 ) (
@@ -20,10 +20,9 @@ func (s *Retrier) RetryAction(
 		return answer.ActionResult{}, problem.Invalid(retryNeedsFolder)
 	}
 	err = s.Retry(Request{
-		Space:          call.SpaceID,
-		Key:            call.RetryOf,
-		RetryState:     call.RetryState,
-		IdempotencyKey: call.IdempotencyKey,
+		Space:      call.SpaceID,
+		Key:        call.RetryOf,
+		RetryState: call.RetryState,
 	})
 	if err != nil {
 		return answer.ActionResult{}, refuse.ActionError(err)

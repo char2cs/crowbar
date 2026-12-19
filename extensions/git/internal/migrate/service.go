@@ -13,15 +13,19 @@ const (
 	movePrefix   = "move/"
 )
 
-type Service struct {
+type Migrator interface {
+	Run() error
+}
+
+type service struct {
 	deps Deps
 }
 
-func New(deps Deps) *Service {
-	return &Service{deps: deps}
+func New(deps Deps) Migrator {
+	return &service{deps: deps}
 }
 
-func (s *Service) Run() error {
+func (s *service) Run() error {
 	entries, err := s.deps.Handoff.Handoff()
 	if err != nil {
 		return fmt.Errorf("migrate: read hand-off: %w", err)
@@ -39,7 +43,7 @@ func (s *Service) Run() error {
 	return nil
 }
 
-func (s *Service) carry(entry record.Entry) error {
+func (s *service) carry(entry record.Entry) error {
 	if owner, found := strings.CutPrefix(entry.Key, lockPrefix); found {
 		return s.carryLock(owner, entry)
 	}

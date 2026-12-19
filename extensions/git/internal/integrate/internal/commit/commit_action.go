@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
 )
 
-func (s *Committer) CommitAction(
+func (s *committer) CommitAction(
 	call invocation.Call,
 	raw string,
 ) (

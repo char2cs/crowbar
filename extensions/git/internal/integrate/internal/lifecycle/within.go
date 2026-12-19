@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retrystate"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
 )
@@ -19,7 +20,7 @@ func (s *Session) Open(
 	if err != nil {
 		return nil, fmt.Errorf("integrate: start %s: %w", j.Kind, err)
 	}
-	saved, err := retryState{Kind: RetryKind, Folders: j.Keys}.encode()
+	saved, err := retrystate.Encode(j.Keys)
 	if err != nil {
 		return nil, s.conclude(operation, "", err)
 	}

@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/combine"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
@@ -27,7 +27,7 @@ const (
 	notMovableRefusal    = "This row cannot be moved."
 )
 
-func (s *Reparenter) Reparent(req Request) (
+func (s *reparenter) Reparent(req Request) (
 	result Result,
 	err error,
 ) {
@@ -53,7 +53,7 @@ func (s *Reparenter) Reparent(req Request) (
 	return s.runReparent(req.Space, child, target, current)
 }
 
-func (s *Reparenter) runReparent(
+func (s *reparenter) runReparent(
 	space string,
 	child kind.Folder,
 	target kind.Folder,
@@ -68,15 +68,15 @@ func (s *Reparenter) runReparent(
 		return Result{}, err
 	}
 	outcome, err := s.replay(space, child, target, current)
-	err = s.session.Finish(space, j, operation, combine.NoteFor(outcome), err)
+	err = s.session.Finish(space, j, operation, lifecycle.NoteFor(outcome), err)
 	if err != nil {
 		return Result{}, err
 	}
 	return Result{Moved: true, ConflictsPending: outcome.ConflictsPending}, nil
 }
 
-func (s *Reparenter) refuseMove(
-	all lifecycle.Tree,
+func (s *reparenter) refuseMove(
+	all tree.Tree,
 	child kind.Folder,
 	target kind.Folder,
 ) error {
@@ -101,7 +101,7 @@ func (s *Reparenter) refuseMove(
 	return s.refuseWorking(child)
 }
 
-func (s *Reparenter) refuseWorking(child kind.Folder) error {
+func (s *reparenter) refuseWorking(child kind.Folder) error {
 	running, err := s.session.Deps().Threads.Running(child.Key)
 	if err != nil {
 		return fmt.Errorf("integrate: threads of %s: %w", child.Key, err)
@@ -112,7 +112,7 @@ func (s *Reparenter) refuseWorking(child kind.Folder) error {
 	return nil
 }
 
-func (s *Reparenter) replay(
+func (s *reparenter) replay(
 	space string,
 	child kind.Folder,
 	target kind.Folder,
@@ -144,7 +144,7 @@ func (s *Reparenter) replay(
 	return outcome, nil
 }
 
-func (s *Reparenter) replayBase(
+func (s *reparenter) replayBase(
 	child kind.Folder,
 	current kind.Folder,
 	tip string,
@@ -168,7 +168,7 @@ func reparentJob(child kind.Folder) lifecycle.Job {
 	return lifecycle.Job{Kind: Kind, Label: reparentLabel, Busy: reparentBusy, Keys: []string{child.Key}}
 }
 
-func (s *Reparenter) output(
+func (s *reparenter) output(
 	dir string,
 	args ...string,
 ) (

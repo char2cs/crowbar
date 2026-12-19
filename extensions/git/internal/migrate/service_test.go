@@ -150,7 +150,7 @@ type rig struct {
 	t       *testing.T
 	host    *fake.Host
 	threads hostThreads
-	service *migrate.Service
+	service migrate.Migrator
 }
 
 func newRig(t *testing.T) *rig {

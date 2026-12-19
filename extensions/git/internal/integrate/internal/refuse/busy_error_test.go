@@ -7,8 +7,19 @@ import (
 )
 
 func TestBusyErrorNamesTheFolder(t *testing.T) {
-	err := refuse.BusyError{Key: "wt:a"}
-	if err.Error() != "Something in here is busy; try again when it is done: wt:a" {
-		t.Fatalf("error = %q", err.Error())
+	cases := []struct {
+		name string
+		key  string
+		want string
+	}{
+		{name: "a worktree", key: "wt:a", want: "Something in here is busy; try again when it is done: wt:a"},
+		{name: "no key", want: "Something in here is busy; try again when it is done: "},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := (refuse.BusyError{Key: tc.key}).Error(); got != tc.want {
+				t.Fatalf("error = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

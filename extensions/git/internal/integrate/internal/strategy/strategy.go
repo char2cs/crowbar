@@ -6,7 +6,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 )
 
-func (s *Strategist) SetMergeStrategy(
+const Kind = "git.set-merge-strategy"
+
+func (s *strategist) SetMergeStrategy(
 	key string,
 	strategy scope.Strategy,
 ) error {

@@ -7,8 +7,18 @@ import (
 )
 
 func TestRefusedErrorReadsAsItsReason(t *testing.T) {
-	err := refuse.RefusedError{Reason: "parent is locked"}
-	if err.Error() != "parent is locked" {
-		t.Fatalf("error = %q", err.Error())
+	cases := []struct {
+		name   string
+		reason string
+	}{
+		{name: "a reason", reason: "parent is locked"},
+		{name: "no reason", reason: ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := (refuse.RefusedError{Reason: tc.reason}).Error(); got != tc.reason {
+				t.Fatalf("error = %q, want %q", got, tc.reason)
+			}
+		})
 	}
 }

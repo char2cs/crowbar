@@ -1,9 +1,9 @@
-package strategy
+package value
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 )
 
-type Values struct {
+type StrategyValues struct {
 	Strategy scope.Strategy `json:"strategy"`
 }

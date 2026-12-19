@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
 )
 
-func (s *Reparenter) ReparentAction(
+func (s *reparenter) ReparentAction(
 	call invocation.Call,
 	raw string,
 ) (
@@ -19,10 +19,9 @@ func (s *Reparenter) ReparentAction(
 		return answer.ActionResult{}, err
 	}
 	_, err = s.Reparent(Request{
-		Space:          call.SpaceID,
-		Key:            value.OwnedKey(call),
-		ToOwnedKey:     values.ToOwnedKey,
-		IdempotencyKey: call.IdempotencyKey,
+		Space:      call.SpaceID,
+		Key:        value.OwnedKey(call),
+		ToOwnedKey: values.ToOwnedKey,
 	})
 	if err != nil {
 		return answer.ActionResult{}, refuse.ActionError(err)

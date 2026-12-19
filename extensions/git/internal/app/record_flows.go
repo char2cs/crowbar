@@ -20,7 +20,7 @@ type recordFlows struct {
 	discard    *discard.Service
 	repoimport *repoimport.Service
 	schedule   *schedule.Service
-	migrate    *migrate.Service
+	migrate    migrate.Migrator
 }
 
 func newRecordFlows(

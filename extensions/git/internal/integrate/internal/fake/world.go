@@ -91,19 +91,19 @@ func (w *World) Deps() lifecycle.Deps {
 	}
 }
 
-func (w *World) Service() *integrate.Service {
+func (w *World) Service() integrate.Integrator {
 	return integrate.New(w.Deps())
 }
 
-func (w *World) Committer() *commit.Committer {
+func (w *World) Committer() commit.Committer {
 	return commit.New(lifecycle.NewSession(w.Deps()))
 }
 
-func (w *World) Retrier() *retry.Retrier {
+func (w *World) Retrier() retry.Retrier {
 	return retry.New(lifecycle.NewSession(w.Deps()))
 }
 
-func (w *World) Strategist() *strategy.Strategist {
+func (w *World) Strategist() strategy.Strategist {
 	return strategy.New(lifecycle.NewSession(w.Deps()))
 }
 

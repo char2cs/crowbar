@@ -5,8 +5,7 @@ import (
 )
 
 type MergeRequest struct {
-	Space          string
-	Key            string
-	Strategy       scope.Strategy
-	IdempotencyKey string
+	Space    string
+	Key      string
+	Strategy scope.Strategy
 }

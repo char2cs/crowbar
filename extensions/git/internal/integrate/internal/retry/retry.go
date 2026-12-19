@@ -4,15 +4,15 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retrystate"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
 )
 
-func (s *Retrier) Retry(req Request) error {
-	state, err := lifecycle.DecodeRetryState(req.RetryState)
+func (s *retrier) Retry(req Request) error {
+	keys, err := retrystate.Decode(req.RetryState)
 	if err != nil {
 		return err
 	}
-	keys := state.Folders
 	if len(keys) == 0 {
 		keys = []string{req.Key}
 	}
@@ -29,8 +29,8 @@ func (s *Retrier) Retry(req Request) error {
 	return s.session.Ready(req.Space, keys)
 }
 
-func (s *Retrier) restore(
-	all lifecycle.Tree,
+func (s *retrier) restore(
+	all tree.Tree,
 	keys []string,
 ) error {
 	var failures []error
@@ -46,7 +46,7 @@ func (s *Retrier) restore(
 	return errors.Join(failures...)
 }
 
-func (s *Retrier) refresh(
+func (s *retrier) refresh(
 	space string,
 	key string,
 ) {

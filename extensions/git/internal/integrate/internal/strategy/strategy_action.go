@@ -7,14 +7,14 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
 )
 
-func (s *Strategist) StrategyAction(
+func (s *strategist) StrategyAction(
 	call invocation.Call,
 	raw string,
 ) (
 	result answer.ActionResult,
 	err error,
 ) {
-	values, err := value.DecodeValues[Values](raw)
+	values, err := value.DecodeValues[value.StrategyValues](raw)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}

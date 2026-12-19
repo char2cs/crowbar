@@ -1,12 +1,27 @@
-package lifecycle
+package tree
 
 import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
 )
 
 type Tree []kind.Folder
+
+func Load(
+	folders port.Folders,
+	space string,
+) (
+	loaded Tree,
+	err error,
+) {
+	listed, err := folders.List(space)
+	if err != nil {
+		return nil, fmt.Errorf("integrate: list folders: %w", err)
+	}
+	return Tree(listed), nil
+}
 
 func (t Tree) Find(key string) (
 	folder kind.Folder,
@@ -51,34 +66,4 @@ func (t Tree) HasOwnedChild(key string) bool {
 		}
 	}
 	return false
-}
-
-func (t Tree) Descends(
-	key string,
-	ancestor string,
-) bool {
-	visited := map[string]bool{}
-	for key != "" && !visited[key] {
-		visited[key] = true
-		folder, found := t.Find(key)
-		if !found {
-			return false
-		}
-		if folder.Parent == ancestor {
-			return true
-		}
-		key = folder.Parent
-	}
-	return false
-}
-
-func (s *Session) Tree(space string) (
-	folders Tree,
-	err error,
-) {
-	listed, err := s.deps.Folders.List(space)
-	if err != nil {
-		return nil, fmt.Errorf("integrate: list folders: %w", err)
-	}
-	return Tree(listed), nil
 }

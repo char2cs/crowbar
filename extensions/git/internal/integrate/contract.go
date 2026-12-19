@@ -5,9 +5,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/reparent"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retrystate"
 )
 
-const RetryKind = lifecycle.RetryKind
+const RetryKind = retrystate.Kind
 
 type (
 	Deps            = lifecycle.Deps
