@@ -3,7 +3,7 @@ package power
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type powerService struct {
@@ -14,7 +14,7 @@ func (s *powerService) Enable(
 	ctx context.Context,
 	id string,
 ) error {
-	parsed, err := domain.NewExtensionID(id)
+	parsed, err := extension.NewID(id)
 	if err != nil {
 		return err
 	}
@@ -25,7 +25,7 @@ func (s *powerService) Disable(
 	ctx context.Context,
 	id string,
 ) error {
-	parsed, err := domain.NewExtensionID(id)
+	parsed, err := extension.NewID(id)
 	if err != nil {
 		return err
 	}
@@ -35,7 +35,7 @@ func (s *powerService) Disable(
 func (s *powerService) Restart(
 	id string,
 ) error {
-	parsed, err := domain.NewExtensionID(id)
+	parsed, err := extension.NewID(id)
 	if err != nil {
 		return err
 	}

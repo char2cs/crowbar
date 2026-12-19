@@ -7,8 +7,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
@@ -75,7 +74,7 @@ func (r *Relay) relayPage(
 	ctx context.Context,
 	name string,
 	source port.Source,
-	entries []event.Entry,
+	entries []journal.Entry,
 ) error {
 	for _, entry := range entries {
 		if err := r.relayEntry(ctx, name, entry); err != nil {
@@ -92,13 +91,13 @@ func (r *Relay) relayPage(
 func (r *Relay) relayEntry(
 	ctx context.Context,
 	name string,
-	entry event.Entry,
+	entry journal.Entry,
 ) error {
 	header, err := r.decoder.Decode(entry.Fact)
 	if err != nil {
 		return fmt.Errorf("outbox: drain %s/%d: decode: %w", name, entry.Seq, err)
 	}
-	fact := event.LogFact{
+	fact := journal.LogFact{
 		Source:  name,
 		Seq:     entry.Seq,
 		ID:      header.ID,

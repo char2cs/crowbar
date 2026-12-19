@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainprompt "github.com/char2cs/crowbar/api/internal/domain/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -24,7 +24,7 @@ func (s *promptService) Send(
 	if err = argument.RequireThread(req.Thread); err != nil {
 		return model.ThreadPromptSubmissionView{}, fmt.Errorf("thread: send: %w", err)
 	}
-	retryCtx := domain.WithPromptRetryOf(ctx, req.RetryOf)
+	retryCtx := domainprompt.WithRetryOf(ctx, req.RetryOf)
 	sent, err := s.prompter.Send(retryCtx, req.Thread, req.Text, req.RequestID, req.Provider, engineSelection(req.Selection))
 	if err != nil {
 		return model.ThreadPromptSubmissionView{}, fmt.Errorf("thread: send %s: %w", req.Thread, err)

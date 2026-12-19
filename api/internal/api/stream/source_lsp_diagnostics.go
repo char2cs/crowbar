@@ -1,6 +1,8 @@
 package stream
 
-import "github.com/char2cs/crowbar/api/internal/domain/lsp"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+)
 
 type SourceLspDiagnostics interface {
 	DiagnosticsSnapshot(

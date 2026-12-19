@@ -9,7 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/fake"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/tree"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/registry"
@@ -110,9 +111,9 @@ func TestNewTreeProcs_ReportsWorkspaceAuthority(t *testing.T) {
 
 	write(t, filepath.Join(root, "f.txt"), "x")
 
-	assert.Equal(t, domain.FileChangeEvent{
-		Type:      domain.FileChangeCreated,
-		Authority: domain.DocumentAuthorityWorkspace,
+	assert.Equal(t, filechange.Event{
+		Type:      filechange.Created,
+		Authority: document.AuthorityWorkspace,
 		Path:      "f.txt",
 		WsID:      "key",
 	}, rec.WaitFor(fake.PathIs("f.txt")))

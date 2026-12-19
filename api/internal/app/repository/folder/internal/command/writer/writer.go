@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Writer struct {
@@ -55,12 +55,12 @@ func (w *Writer) tree(
 	ctx context.Context,
 	cmd asynxModels.Command[ledger.Aggregate],
 ) (
-	folder.Tree,
+	domaintree.Tree,
 	error,
 ) {
 	evt, err := w.send(ctx, cmd)
 	if err != nil {
-		return folder.Tree{}, err
+		return domaintree.Tree{}, err
 	}
 	if evt.AggregateID == "" {
 		held, err := w.rows.Get(ctx, cmd.AggregateID())

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
@@ -77,7 +77,7 @@ func Numbered(
 	turns []model.LedgerTurn,
 ) {
 	for i := 1; i <= n; i++ {
-		turns = append(turns, TurnAt(i, domain.TurnRoleAssistant, "turn-"+strconv.Itoa(i)))
+		turns = append(turns, TurnAt(i, chat.TurnRoleAssistant, "turn-"+strconv.Itoa(i)))
 	}
 	return turns
 }

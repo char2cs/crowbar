@@ -2,7 +2,9 @@
 
 package roundtrip
 
-import "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+import (
+	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+)
 
 func ToolResult() bindings.ToolResult {
 	return bindings.ToolResult{

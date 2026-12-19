@@ -10,7 +10,7 @@ import (
 	setting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -117,7 +117,7 @@ func TestInvalidExtensionDeclarationsAreRefused(t *testing.T) {
 	}
 }
 
-const gitID domain.ExtensionID = "git"
+const gitID domainextension.ID = "git"
 
 const (
 	coreFont    = "shell.fontSize"
@@ -183,14 +183,14 @@ func (f *fakeStore) Delete(
 	return nil
 }
 
-type fakeDeclarations map[domain.ExtensionID][]registry.Setting
+type fakeDeclarations map[domainextension.ID][]registry.Setting
 
-func (f fakeDeclarations) Installed() []domain.ExtensionID {
+func (f fakeDeclarations) Installed() []domainextension.ID {
 	return slices.Sorted(maps.Keys(f))
 }
 
 func (f fakeDeclarations) Settings(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) []registry.Setting {
 	return f[id]
 }

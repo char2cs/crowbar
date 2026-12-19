@@ -1,6 +1,8 @@
 package registry
 
-import "github.com/char2cs/crowbar/api/tests/flows/scenario"
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+)
 
 type Result struct {
 	ID       scenario.ID

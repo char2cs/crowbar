@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestTreeEdit_RejectsAMissingSpace(t *testing.T) {
@@ -48,7 +48,7 @@ func TestTreeEdit_KeepsOwnedFoldersAcrossEdits(t *testing.T) {
 
 func TestTreeEdit_ConcurrentEditsInOneSpaceNeverInterleave(t *testing.T) {
 	ax := spy.NewAsynx(t)
-	tree := folder.Empty(spy.TestSpace)
+	tree := domaintree.Empty(spy.TestSpace)
 	const folders = 24
 	for i := range folders {
 		tree = spy.WithFolder(t, tree, fmt.Sprintf("u-%02d", i), spy.NoParent, spy.UserOwner)

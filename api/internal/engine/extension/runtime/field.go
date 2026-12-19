@@ -1,5 +1,7 @@
 package runtime
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/wacogo"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/wacogo"
+)
 
 type Field = wacogo.Field

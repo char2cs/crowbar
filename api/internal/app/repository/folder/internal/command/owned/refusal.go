@@ -1,6 +1,8 @@
 package owned
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrFolderMissing        = problem.New(problem.NotFound, "no such folder")

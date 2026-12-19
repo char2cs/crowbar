@@ -3,7 +3,7 @@ package entry
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/capability"
 )
 
@@ -14,7 +14,7 @@ func (g Grant) ID() string {
 }
 
 func ParseID(id string) (
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	granted capability.Permission,
 	err error,
 ) {
@@ -22,7 +22,7 @@ func ParseID(id string) (
 	if !found || rest == "" {
 		return "", "", Unknown{ID: id}
 	}
-	extension, err = domain.NewExtensionID(owner)
+	extension, err = domainextension.NewID(owner)
 	if err != nil {
 		return "", "", Unknown{ID: id}
 	}

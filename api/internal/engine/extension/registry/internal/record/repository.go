@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
@@ -15,15 +15,15 @@ import (
 const factSource = "extension.registry"
 
 type Repository struct {
-	reads   store.Keyed[Entry, domain.ExtensionID]
-	writes  store.Atomic[Entry, domain.ExtensionID]
+	reads   store.Keyed[Entry, domainextension.ID]
+	writes  store.Atomic[Entry, domainextension.ID]
 	emitter signal.Emitter
 	ids     func() string
 }
 
 func NewRepository(
-	reads store.Keyed[Entry, domain.ExtensionID],
-	writes store.Atomic[Entry, domain.ExtensionID],
+	reads store.Keyed[Entry, domainextension.ID],
+	writes store.Atomic[Entry, domainextension.ID],
 	emitter signal.Emitter,
 	ids func() string,
 ) *Repository {
@@ -32,7 +32,7 @@ func NewRepository(
 
 func (r *Repository) Find(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	found *Entry,
 	err error,
@@ -63,7 +63,7 @@ func (r *Repository) Put(
 	next Entry,
 ) error {
 	return r.atomically(ctx, next.ID, func(
-		tx store.Tx[Entry, domain.ExtensionID],
+		tx store.Tx[Entry, domainextension.ID],
 	) error {
 		return r.write(ctx, tx, next)
 	})
@@ -71,11 +71,11 @@ func (r *Repository) Put(
 
 func (r *Repository) Change(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	mutate func(*Entry) error,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx store.Tx[Entry, domain.ExtensionID],
+		tx store.Tx[Entry, domainextension.ID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -93,10 +93,10 @@ func (r *Repository) Change(
 
 func (r *Repository) Remove(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx store.Tx[Entry, domain.ExtensionID],
+		tx store.Tx[Entry, domainextension.ID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -123,8 +123,8 @@ func beginUninstall(
 
 func (r *Repository) atomically(
 	ctx context.Context,
-	id domain.ExtensionID,
-	fn func(tx store.Tx[Entry, domain.ExtensionID]) error,
+	id domainextension.ID,
+	fn func(tx store.Tx[Entry, domainextension.ID]) error,
 ) error {
 	if err := r.writes.Atomically(ctx, fn); err != nil {
 		return fmt.Errorf("record: write %s: %w", id, err)
@@ -134,7 +134,7 @@ func (r *Repository) atomically(
 
 func (r *Repository) write(
 	ctx context.Context,
-	tx store.Tx[Entry, domain.ExtensionID],
+	tx store.Tx[Entry, domainextension.ID],
 	next Entry,
 ) error {
 	next.Identify(r.ids)
@@ -146,8 +146,8 @@ func (r *Repository) write(
 
 func (r *Repository) announce(
 	ctx context.Context,
-	tx store.Tx[Entry, domain.ExtensionID],
-	id domain.ExtensionID,
+	tx store.Tx[Entry, domainextension.ID],
+	id domainextension.ID,
 	state State,
 	version Version,
 ) error {
@@ -167,7 +167,7 @@ func (r *Repository) IdentifyAll(
 	ctx context.Context,
 ) error {
 	err := r.writes.Atomically(ctx, func(
-		tx store.Tx[Entry, domain.ExtensionID],
+		tx store.Tx[Entry, domainextension.ID],
 	) error {
 		return r.identifyEach(ctx, tx)
 	})
@@ -179,7 +179,7 @@ func (r *Repository) IdentifyAll(
 
 func (r *Repository) identifyEach(
 	ctx context.Context,
-	tx store.Tx[Entry, domain.ExtensionID],
+	tx store.Tx[Entry, domainextension.ID],
 ) error {
 	all, err := tx.FindAll(ctx)
 	if err != nil {
@@ -195,7 +195,7 @@ func (r *Repository) identifyEach(
 
 func (r *Repository) identify(
 	ctx context.Context,
-	tx store.Tx[Entry, domain.ExtensionID],
+	tx store.Tx[Entry, domainextension.ID],
 	held Entry,
 ) error {
 	if held.InstallID != "" || !held.hasRelease() {
@@ -211,7 +211,7 @@ func (r *Repository) List(
 	err error,
 ) {
 	err = r.writes.Atomically(ctx, func(
-		tx store.Tx[Entry, domain.ExtensionID],
+		tx store.Tx[Entry, domainextension.ID],
 	) error {
 		all, findErr := tx.FindAll(ctx)
 		if findErr != nil {
@@ -230,11 +230,11 @@ func (r *Repository) List(
 
 func (r *Repository) Fail(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	reason string,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx store.Tx[Entry, domain.ExtensionID],
+		tx store.Tx[Entry, domainextension.ID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {

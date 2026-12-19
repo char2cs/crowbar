@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
@@ -14,7 +14,7 @@ const (
 )
 
 func (r *Reader) provides(
-	id domain.ExtensionID,
+	id extension.ID,
 	refs []string,
 ) (
 	provided []interop.Interface,

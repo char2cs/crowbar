@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
@@ -24,14 +24,14 @@ const writesPerChange = 2
 var errCrash = errors.New("killed")
 
 type fakeBackend struct {
-	rows    map[domain.ExtensionID]record.Entry
+	rows    map[extension.ID]record.Entry
 	facts   []event.Fact
 	writes  int
 	crashAt int
 }
 
 func newBackend() *fakeBackend {
-	return &fakeBackend{rows: map[domain.ExtensionID]record.Entry{}}
+	return &fakeBackend{rows: map[extension.ID]record.Entry{}}
 }
 
 func (b *fakeBackend) crashNow() error {
@@ -44,7 +44,7 @@ func (b *fakeBackend) crashNow() error {
 
 func (b *fakeBackend) FindByKey(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	*record.Entry,
 	error,
@@ -69,7 +69,7 @@ func (b *fakeBackend) Save(
 
 func (b *fakeBackend) Delete(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := b.crashNow(); err != nil {
 		return err
@@ -103,9 +103,9 @@ func (b *fakeBackend) Emit(
 
 func (b *fakeBackend) Atomically(
 	ctx context.Context,
-	fn func(tx store.Tx[record.Entry, domain.ExtensionID]) error,
+	fn func(tx store.Tx[record.Entry, extension.ID]) error,
 ) error {
-	rows := map[domain.ExtensionID]record.Entry{}
+	rows := map[extension.ID]record.Entry{}
 	for id, row := range b.rows {
 		rows[id] = row
 	}
@@ -342,7 +342,7 @@ type failingReads struct{}
 
 func (failingReads) FindByKey(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) (
 	*record.Entry,
 	error,
@@ -359,13 +359,13 @@ func (failingReads) Save(
 
 func (failingReads) Delete(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) error {
 	return errCrash
 }
 
 func released(
-	id domain.ExtensionID,
+	id extension.ID,
 	installID string,
 ) record.Entry {
 	held := record.New(candidate("1.0.0", "a"))
@@ -385,7 +385,7 @@ func TestRepository_IdentifyAll(t *testing.T) {
 	require.NoError(t, repo.IdentifyAll(ctx))
 
 	tests := []struct {
-		id   domain.ExtensionID
+		id   extension.ID
 		want string
 	}{
 		{"legacy", "install-1"},
@@ -423,7 +423,7 @@ type unreadableStore struct {
 
 func (s unreadableStore) Atomically(
 	_ context.Context,
-	fn func(tx store.Tx[record.Entry, domain.ExtensionID]) error,
+	fn func(tx store.Tx[record.Entry, extension.ID]) error,
 ) error {
 	return fn(unreadableTx(s))
 }
@@ -432,18 +432,18 @@ func TestRepositoryList(t *testing.T) {
 	ctx := context.Background()
 	backend := newBackend()
 	repo := repositoryOn(backend)
-	for _, id := range []domain.ExtensionID{"alpha", "beta"} {
+	for _, id := range []extension.ID{"alpha", "beta"} {
 		require.NoError(t, repo.Put(ctx, record.New(record.Candidate{ID: id})))
 	}
 
 	listed, err := repo.List(ctx)
 
 	require.NoError(t, err)
-	var ids []domain.ExtensionID
+	var ids []extension.ID
 	for _, held := range listed {
 		ids = append(ids, held.ID)
 	}
-	assert.ElementsMatch(t, []domain.ExtensionID{"alpha", "beta"}, ids)
+	assert.ElementsMatch(t, []extension.ID{"alpha", "beta"}, ids)
 }
 
 func TestRepositoryListWrapsAFailedRead(t *testing.T) {
@@ -479,7 +479,7 @@ func (c failCase) check(t *testing.T) {
 
 	require.NoError(t, repo.Fail(t.Context(), "quill", "bad digest"))
 
-	found, err := repo.Find(t.Context(), domain.ExtensionID("quill"))
+	found, err := repo.Find(t.Context(), extension.ID("quill"))
 	require.NoError(t, err)
 	require.NotNil(t, found)
 	assert.Equal(t, c.want, found.State)

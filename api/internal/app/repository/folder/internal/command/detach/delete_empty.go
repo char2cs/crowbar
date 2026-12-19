@@ -6,12 +6,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type DetachDeleteEmpty struct {
 	Space   string
 	Owner   folder.Owner
-	Working folder.Working
+	Working threadview.Working
 }
 
 func (c DetachDeleteEmpty) AggregateID() string {
@@ -64,9 +66,9 @@ func (c DetachDeleteEmpty) next(
 }
 
 func (c DetachDeleteEmpty) sweep(
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) (
-	swept folder.Tree,
+	swept domaintree.Tree,
 	err error,
 ) {
 	swept = tree
@@ -76,13 +78,13 @@ func (c DetachDeleteEmpty) sweep(
 			return swept, nil
 		}
 		if swept, err = swept.RemoveFolder(leaf, c.Working); err != nil {
-			return folder.Tree{}, err
+			return domaintree.Tree{}, err
 		}
 	}
 }
 
 func (c DetachDeleteEmpty) emptyLeaf(
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) (
 	id string,
 	found bool,

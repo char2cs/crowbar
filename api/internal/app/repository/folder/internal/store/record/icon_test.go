@@ -10,13 +10,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestIconRow_ListsEachImageOnceAndForgetsReplacedIcons(t *testing.T) {
 	f := spy.Open(t)
 	ctx := context.Background()
-	tree := folder.Empty(spy.TestSpace)
+	tree := domaintree.Empty(spy.TestSpace)
 	for name, icon := range map[string]string{"a": "image:sha-b", "b": "image:sha-b", "c": "image:sha-a", "d": "folder"} {
 		created := spy.UserFolder(t, name)
 		created.Style.Icon = icon

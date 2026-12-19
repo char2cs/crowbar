@@ -2,7 +2,9 @@
 
 package main
 
-import "github.com/char2cs/crowbar/api/internal"
+import (
+	"github.com/char2cs/crowbar/api/internal"
+)
 
 func newHookStats() hookStats {
 	return nil

@@ -1,11 +1,13 @@
 package testutil
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+)
 
 func NewProviderPreferences(
-	stored ...domain.AgentProviderPreference,
-) *MemoryStore[domain.AgentProviderPreference] {
-	store := NewMemoryStore(func(p domain.AgentProviderPreference) string { return p.ProviderID })
+	stored ...agent.ProviderPreference,
+) *MemoryStore[agent.ProviderPreference] {
+	store := NewMemoryStore(func(p agent.ProviderPreference) string { return p.ProviderID })
 	for _, pref := range stored {
 		store.Rows[pref.ProviderID] = pref
 	}

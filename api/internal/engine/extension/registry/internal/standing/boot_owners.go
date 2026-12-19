@@ -3,7 +3,7 @@ package standing
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type BootOwners struct {
@@ -18,14 +18,14 @@ func NewBootOwners(
 
 func (o *BootOwners) Standing(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
-	domain.BootOpStanding,
+	extension.BootOpStanding,
 	error,
 ) {
 	held, err := o.reader.Of(ctx, id)
 	if err != nil {
-		return domain.BootOpStanding{}, err
+		return extension.BootOpStanding{}, err
 	}
-	return domain.BootOpStanding{Name: held.Name, On: held.On, Approved: held.Approved}, nil
+	return extension.BootOpStanding{Name: held.Name, On: held.On, Approved: held.Approved}, nil
 }

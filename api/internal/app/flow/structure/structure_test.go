@@ -9,15 +9,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 const (
 	spaceID    = "s1"
-	gitOwner   = domain.ExtensionID("git")
+	gitOwner   = domainextension.ID("git")
 	lockReason = "Read-only: this branch is locked"
 	folderRev  = 7
 	folderSeq  = 11
@@ -59,20 +61,20 @@ func (f fakeThreads) Snapshot(
 }
 
 type fakeExtensions struct {
-	on    []domain.ExtensionID
+	on    []domainextension.ID
 	rules map[string][]extension.ConstraintRule
 	err   error
 }
 
 func (f fakeExtensions) On(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) bool {
 	return slices.Contains(f.on, id)
 }
 
 func (f fakeExtensions) Constraints(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	folderID string,
 ) (
 	rules []extension.ConstraintRule,
@@ -112,7 +114,7 @@ func (w world) tree(
 	return structure.New(w.folders, w.threads, w.extensions, w.operations).Tree(context.Background(), spaceID)
 }
 
-func owned(
+func ownedFixture(
 	id string,
 	parent string,
 ) domainfolder.Folder {
@@ -126,7 +128,7 @@ func owned(
 func detached(
 	id string,
 ) domainfolder.Folder {
-	gone := owned(id, "")
+	gone := ownedFixture(id, "")
 	gone.Detached = true
 	return gone
 }
@@ -144,18 +146,18 @@ func user(
 
 func newWorld(
 	folders []domainfolder.Folder,
-	placements map[domain.ThreadID]domainfolder.Placement,
+	placements map[thread.ID]domainfolder.Placement,
 	records ...agent.Thread,
 ) world {
 	return world{
 		folders: fakeFolders{snapshot: folder.Snapshot{
-			Tree:   domainfolder.Load(spaceID, folders, placements),
+			Tree:   domaintree.Load(spaceID, folders, placements),
 			Rev:    folderRev,
 			Offset: folderSeq,
 		}},
 		threads: fakeThreads{records: records, offset: threadSeq},
 		extensions: fakeExtensions{
-			on:    []domain.ExtensionID{gitOwner},
+			on:    []domainextension.ID{gitOwner},
 			rules: map[string][]extension.ConstraintRule{},
 		},
 	}

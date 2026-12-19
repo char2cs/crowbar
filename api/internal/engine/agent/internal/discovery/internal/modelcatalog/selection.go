@@ -1,6 +1,8 @@
 package modelcatalog
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
 
 type Selection struct {
 	Model           string

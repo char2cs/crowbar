@@ -2,7 +2,9 @@
 
 package roundtrip
 
-import "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+import (
+	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+)
 
 const deadlineMs = uint64(1)<<40 | 123
 

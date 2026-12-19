@@ -1,5 +1,7 @@
 package descriptor
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+)
 
 type Report = conform.Report

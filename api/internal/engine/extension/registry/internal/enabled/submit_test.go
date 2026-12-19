@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -20,7 +20,7 @@ func TestDeclaresSubmit(t *testing.T) {
 	tests := []struct {
 		name      string
 		disabled  bool
-		extension domain.ExtensionID
+		extension domainextension.ID
 		submit    string
 		want      bool
 	}{

@@ -11,18 +11,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/narrow"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainstyle "github.com/char2cs/crowbar/api/internal/domain/folder/style"
 )
 
 func repoStyle(
 	r workspace.Repository,
 ) (
-	style folder.Style,
+	style domainstyle.Style,
 ) {
-	return folder.Style{
+	return domainstyle.Style{
 		Icon:      r.AvatarEmoji,
-		TitleFrom: folder.TitleFromLabel,
-		Font:      folder.FontMono,
+		TitleFrom: domainstyle.TitleFromLabel,
+		Font:      domainstyle.FontMono,
 		Label:     cmp.Or(r.Name, r.AvatarLabel, r.ID),
 	}
 }
@@ -30,12 +30,12 @@ func repoStyle(
 func worktreeStyle(
 	w workspace.Workspace,
 ) (
-	style folder.Style,
+	style domainstyle.Style,
 ) {
-	style = folder.Style{TitleFrom: folder.TitleFromThread, Label: cmp.Or(w.RefName, w.ID)}
+	style = domainstyle.Style{TitleFrom: domainstyle.TitleFromThread, Label: cmp.Or(w.RefName, w.ID)}
 	if w.Status == workspace.StatusLocked {
-		style.TitleFrom = folder.TitleFromLabel
-		style.Font = folder.FontMono
+		style.TitleFrom = domainstyle.TitleFromLabel
+		style.Font = domainstyle.FontMono
 	}
 	return style
 }

@@ -21,8 +21,10 @@ import (
 	commandwriter "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/writer"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -33,7 +35,7 @@ const (
 type idleThreads struct{}
 
 func (idleThreads) IsWorking(
-	_ domain.ThreadID,
+	_ domainthread.ID,
 ) bool {
 	return false
 }
@@ -103,7 +105,7 @@ func closeOne(
 func (w writing) tree(
 	t *testing.T,
 	space string,
-) folder.Tree {
+) domaintree.Tree {
 	t.Helper()
 	held, err := w.rows.Get(context.Background(), space)
 	require.NoError(t, err)
@@ -115,14 +117,14 @@ func (w writing) upsertOwned(
 	space string,
 	id string,
 	key string,
-) folder.Tree {
+) domaintree.Tree {
 	t.Helper()
 	tree, err := w.writer.Upsert(context.Background(), commandowner.OwnerUpsert{
 		Space: space,
 		Owner: spy.ExtensionOwner(t, spy.GitOwner),
 		Key:   key,
 		ID:    id,
-		Spec:  commandowner.OwnerSpec{Style: folder.Style{Label: id}, State: folder.Ready()},
+		Spec:  commandowner.OwnerSpec{Style: style.Style{Label: id}, State: folder.Ready()},
 	})
 	require.NoError(t, err)
 	return tree
@@ -176,7 +178,7 @@ func (w writing) everyCommand(
 			return err
 		},
 		func(i int) error {
-			thread := domain.ThreadID(fmt.Sprintf("t-%d", i))
+			thread := domainthread.ID(fmt.Sprintf("t-%d", i))
 			return w.writer.Place(ctx, spy.TestSpace, thread, folder.Placement{Folder: "home", Order: spy.EndOfLevel}, spy.WorkingSet{})
 		},
 		func(i int) error {
@@ -245,7 +247,7 @@ func TestWriter_ForgetRemovesOnlyThatSpacesData(t *testing.T) {
 	image := []byte("space icon")
 	for _, space := range []string{spy.TestSpace, spy.OtherSpace} {
 		w.upsertOwned(t, space, space+"-own", "key")
-		require.NoError(t, w.writer.Place(ctx, space, domain.ThreadID("t-"+space), folder.Placement{Folder: space + "-own"}, spy.WorkingSet{}))
+		require.NoError(t, w.writer.Place(ctx, space, domainthread.ID("t-"+space), folder.Placement{Folder: space + "-own"}, spy.WorkingSet{}))
 	}
 	_, err := w.writer.PutIcon(ctx, spy.TestSpace, spy.ExtensionOwner(t, spy.GitOwner), spy.TestSpace+"-own", image)
 	require.NoError(t, err)

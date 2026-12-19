@@ -1,6 +1,8 @@
 package argument
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrSpaceRequired = problem.New(problem.InvalidArgument, "folder: space is required")

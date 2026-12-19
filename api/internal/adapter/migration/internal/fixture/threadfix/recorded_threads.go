@@ -6,13 +6,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type recordedThreads struct {
-	Threads  map[domain.ThreadID]threadplan.Write
+	Threads  map[domainthread.ID]threadplan.Write
 	Puts     []string
-	FailAt   domain.ThreadID
+	FailAt   domainthread.ID
 	FailOnce bool
 	Closed   int
 }

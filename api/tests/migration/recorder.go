@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Recorder struct {
@@ -58,7 +58,7 @@ func (r *Recorder) Put(
 
 func (r *Recorder) Move(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 	_ string,
 ) error {
 	return r.put("move:" + thread.String())

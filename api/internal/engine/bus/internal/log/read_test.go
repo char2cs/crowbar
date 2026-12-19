@@ -7,15 +7,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 )
 
 func TestReadFromCursorWithFilter(t *testing.T) {
-	onlyFolders := func(f event.LogFact) bool { return f.Name == "folder.created" }
+	onlyFolders := func(f journal.LogFact) bool { return f.Name == "folder.created" }
 	tests := []struct {
 		name     string
 		query    page.Query
@@ -129,11 +128,11 @@ func (b behindRetention) ReadFrom(
 	after int64,
 	_ int,
 ) (
-	[]event.LogFact,
+	[]journal.LogFact,
 	error,
 ) {
 	if after < b.floor {
-		return nil, event.ErrBehindRetention
+		return nil, journal.ErrBehindRetention
 	}
 	return nil, b.head
 }

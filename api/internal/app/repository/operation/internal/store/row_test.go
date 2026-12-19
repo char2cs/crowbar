@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -65,13 +65,13 @@ func TestRowTableName(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, tableName, row{}.TableName())
-	assert.Equal(t, domain.Origin{}, mustOrigin(t, row{}))
+	assert.Equal(t, domainorigin.Origin{}, mustOrigin(t, row{}))
 }
 
 func mustOrigin(
 	t *testing.T,
 	r row,
-) domain.Origin {
+) domainorigin.Origin {
 	t.Helper()
 	origin, err := originOf(r)
 	require.NoError(t, err)

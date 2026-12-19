@@ -10,8 +10,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -23,7 +23,7 @@ var (
 func TestAgentPlacement_Place(t *testing.T) {
 	tests := []struct {
 		name      string
-		thread    domain.ThreadID
+		thread    domainthread.ID
 		placement domainfolder.Placement
 	}{
 		{"a new thread under a folder", "t4", domainfolder.Placement{Folder: fixture.Loose}},

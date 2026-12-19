@@ -12,8 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	operationagent "github.com/char2cs/crowbar/api/internal/app/repository/operation/agent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/probe"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -98,7 +98,7 @@ func TestAgentOperationsFailRecordsAFailedOperationOnTheThread(t *testing.T) {
 	require.Len(t, all, 1)
 	assert.Equal(t, domainoperation.Kind("thread.save"), all[0].Kind)
 	assert.Equal(t, "Save chat", all[0].Label)
-	assert.Equal(t, domain.ThreadID("t1"), all[0].Thread)
+	assert.Equal(t, domainthread.ID("t1"), all[0].Thread)
 	assert.Equal(t, domainoperation.Failed, all[0].State)
 	assert.False(t, all[0].Dismissed)
 }
@@ -117,9 +117,9 @@ func TestAgentOperationsDismissHidesTheFailedOperationOfTheThread(t *testing.T) 
 
 	all, err := repo.Snapshot(ctx)
 	require.NoError(t, err)
-	dismissed := map[domain.ThreadID]bool{}
+	dismissed := map[domainthread.ID]bool{}
 	for _, op := range all {
 		dismissed[op.Thread] = op.Dismissed
 	}
-	assert.Equal(t, map[domain.ThreadID]bool{"t1": true, "t2": false}, dismissed)
+	assert.Equal(t, map[domainthread.ID]bool{"t1": true, "t2": false}, dismissed)
 }

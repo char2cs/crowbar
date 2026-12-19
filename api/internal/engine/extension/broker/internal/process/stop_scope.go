@@ -1,6 +1,8 @@
 package process
 
-import brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+import (
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+)
 
 func covers(
 	scope brokermodel.StopScope,

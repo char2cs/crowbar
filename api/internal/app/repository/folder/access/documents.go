@@ -5,8 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/spot"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Documents struct {
@@ -24,12 +24,12 @@ func (d *Documents) Place(
 	ctx context.Context,
 	threadID string,
 ) (
-	place domainfolder.DocumentPlace,
+	place domainplace.Document,
 	err error,
 ) {
-	found, err := d.places.Of(ctx, domain.ThreadID(threadID))
+	found, err := d.places.Of(ctx, thread.ID(threadID))
 	if err != nil {
-		return domainfolder.DocumentPlace{}, err
+		return domainplace.Document{}, err
 	}
-	return domainfolder.DocumentPlace{Root: found.Root, Owner: found.Owner, FolderKey: found.OwnerKey}, nil
+	return domainplace.Document{Root: found.Root, Owner: found.Owner, FolderKey: found.OwnerKey}, nil
 }

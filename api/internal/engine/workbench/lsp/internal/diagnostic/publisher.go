@@ -4,10 +4,11 @@ import (
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 )
 
-const signalName = event.Name(event.SignalDiagnostics)
+const signalName = event.Name(wire.SignalDiagnostics)
 
 type Emitter interface {
 	Signal(

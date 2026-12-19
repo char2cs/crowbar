@@ -16,9 +16,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -71,7 +71,7 @@ func (r *Repository) Tree(
 func (r *Repository) Placement(
 	ctx context.Context,
 	space string,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) (
 	at domainfolder.Placement,
 	found bool,
@@ -88,9 +88,9 @@ func (r *Repository) Placement(
 func (r *Repository) Placements(
 	ctx context.Context,
 	space string,
-	ids []domain.ThreadID,
+	ids []domainthread.ID,
 ) (
-	map[domain.ThreadID]domainfolder.Placement,
+	map[domainthread.ID]domainfolder.Placement,
 	error,
 ) {
 	held, err := r.rows.Get(ctx, space)
@@ -154,9 +154,9 @@ func (r *Repository) NearestOwned(
 func (r *Repository) RowsWithoutThread(
 	ctx context.Context,
 	space string,
-	known []domain.ThreadID,
+	known []domainthread.ID,
 ) (
-	[]domain.ThreadID,
+	[]domainthread.ID,
 	error,
 ) {
 	held, err := r.rows.Get(ctx, space)

@@ -3,7 +3,8 @@ package provider_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -15,11 +16,11 @@ import (
 func TestNewToolSwitchReadsStoredPreferences(t *testing.T) {
 	tests := []struct {
 		name   string
-		stored []domain.AgentProviderPreference
+		stored []agent.ProviderPreference
 		want   bool
 	}{
 		{name: "unset means on", want: true},
-		{name: "switched off", stored: []domain.AgentProviderPreference{{ProviderID: "alpha", MCPDisabled: true}}},
+		{name: "switched off", stored: []agent.ProviderPreference{{ProviderID: "alpha", MCPDisabled: true}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -32,7 +33,7 @@ func TestNewToolSwitchReadsStoredPreferences(t *testing.T) {
 }
 
 func TestNewLevelDefaultsToFullAuto(t *testing.T) {
-	store := testutil.NewMemoryStore(func(p domain.AgentPermissionDefault) string { return p.ID })
+	store := testutil.NewMemoryStore(func(p permission.Default) string { return p.ID })
 
 	got, err := provider.NewLevel(store).Get(t.Context())
 

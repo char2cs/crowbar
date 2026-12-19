@@ -10,8 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainowned "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -20,7 +21,7 @@ var _ agentport.OwnedFolders = (*agent.Owned)(nil)
 func TestOwnedFolders_FolderID(t *testing.T) {
 	tests := []struct {
 		name    string
-		owner   domain.ExtensionID
+		owner   domainextension.ID
 		space   string
 		key     domainfolder.Key
 		want    string
@@ -48,7 +49,7 @@ func TestOwnedFolders_TargetID(t *testing.T) {
 		want string
 	}{
 		{"an existing folder keeps its id", fixture.RepoKey, "repo"},
-		{"a key its owner will create gets the reserved id", "ghost", domainfolder.ReservedID(domainfolder.ExtensionOwner(fixture.Extension), fixture.Space, "ghost")},
+		{"a key its owner will create gets the reserved id", "ghost", domainowned.ReservedID(domainfolder.ExtensionOwner(fixture.Extension), fixture.Space, "ghost")},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

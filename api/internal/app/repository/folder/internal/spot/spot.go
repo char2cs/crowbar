@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/lookup"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Spot struct {
@@ -23,7 +23,7 @@ func New(
 
 func (p Spot) Of(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) (
 	found Placed,
 	err error,

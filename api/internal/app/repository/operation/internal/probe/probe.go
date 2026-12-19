@@ -3,8 +3,8 @@ package probe
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -14,7 +14,7 @@ const (
 	Space    = "space-1"
 )
 
-const ThreadID = domain.ThreadID("thread-1")
+const ThreadID = domainthread.ID("thread-1")
 
 func LeaseEpoch() time.Time {
 	return time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)

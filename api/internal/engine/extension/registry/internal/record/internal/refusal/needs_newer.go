@@ -1,7 +1,7 @@
 package refusal
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
@@ -13,7 +13,7 @@ const (
 var ErrNeedsNewer = manifest.ErrNeedsNewer
 
 type NeedsNewer struct {
-	ID domain.ExtensionID
+	ID extension.ID
 }
 
 func (e NeedsNewer) Error() string { return ErrNeedsNewer.Error() + ": " + e.ID.String() }

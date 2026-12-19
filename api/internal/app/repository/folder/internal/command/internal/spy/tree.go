@@ -11,16 +11,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func Fixture(
 	t *testing.T,
 	space string,
-) folder.Tree {
+) domaintree.Tree {
 	t.Helper()
-	tree := folder.Empty(space)
+	tree := domaintree.Empty(space)
 	tree = WithFolder(t, tree, "u-a", NoParent, UserOwner)
 	tree = WithFolder(t, tree, "u-b", NoParent, UserOwner)
 	tree = WithFolder(t, tree, "repo", NoParent, GitOwner)
@@ -33,7 +34,7 @@ func Fixture(
 
 func GapFree(
 	t *testing.T,
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) {
 	t.Helper()
 	parents := map[string]bool{"": true}
@@ -86,7 +87,7 @@ func NewFolder(
 }
 
 func Orders(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	parent string,
 ) (
 	ids []string,
@@ -100,7 +101,7 @@ func Orders(
 func Seed(
 	t *testing.T,
 	ax asynx.Asynx[ledger.Aggregate],
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) {
 	t.Helper()
 	_, err := Send(t, ax, Seeding{tree: tree})
@@ -121,13 +122,13 @@ func Send(
 	ax asynx.Asynx[ledger.Aggregate],
 	cmd asynxModels.Command[ledger.Aggregate],
 ) (
-	folder.Tree,
+	domaintree.Tree,
 	error,
 ) {
 	t.Helper()
 	evt, err := ax.SendWait(context.Background(), cmd)
 	if err != nil {
-		return folder.Tree{}, err
+		return domaintree.Tree{}, err
 	}
 	tree, err := evt.Aggregate.Tree()
 	require.NoError(t, err)
@@ -144,18 +145,18 @@ const (
 
 func WithThread(
 	t *testing.T,
-	tree folder.Tree,
+	tree domaintree.Tree,
 	id string,
 	at folder.Placement,
-) folder.Tree {
+) domaintree.Tree {
 	t.Helper()
-	next, err := tree.InsertThread(domain.ThreadID(id), at, EndOfLevel)
+	next, err := tree.InsertThread(thread.ID(id), at, EndOfLevel)
 	require.NoError(t, err)
 	return next
 }
 
 type Seeding struct {
-	tree folder.Tree
+	tree domaintree.Tree
 }
 
 func (s Seeding) AggregateID() string {
@@ -188,11 +189,11 @@ func (s Seeding) EmitEvent(
 
 func WithFolder(
 	t *testing.T,
-	tree folder.Tree,
+	tree domaintree.Tree,
 	id string,
 	parent string,
 	ownerName string,
-) folder.Tree {
+) domaintree.Tree {
 	t.Helper()
 	next, err := tree.InsertFolder(NewFolder(t, tree.Space(), id, parent, ownerName), EndOfLevel)
 	require.NoError(t, err)

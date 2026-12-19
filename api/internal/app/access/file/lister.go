@@ -1,6 +1,8 @@
 package file
 
-import workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
+import (
+	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
+)
 
 type Lister interface {
 	Tree(

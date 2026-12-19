@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestMoveFolder_ReparentsAndRenumbersBothLevels(t *testing.T) {
@@ -54,7 +54,7 @@ func TestMoveFolder_Refusals(t *testing.T) {
 		{"inside itself", "u-a", "u-a", spy.WorkingSet{}, problem.TreeCycle},
 		{"inside a descendant", "u-a", "u-deep", spy.WorkingSet{}, problem.TreeCycle},
 		{"under a thread", "u-b", "t-a", spy.WorkingSet{}, problem.TreeNotAContainer},
-		{"working subtree", "u-a", "u-b", spy.WorkingSet{domain.ThreadID("t-a"): true}, problem.TreeSubtreeWorking},
+		{"working subtree", "u-a", "u-b", spy.WorkingSet{domainthread.ID("t-a"): true}, problem.TreeSubtreeWorking},
 		{"user folder into an owned folder", "u-b", "repo", spy.WorkingSet{}, problem.TreeCrossContext},
 		{"user folder out of an owned folder", "u-in", "", spy.WorkingSet{}, problem.TreeCrossContext},
 	}

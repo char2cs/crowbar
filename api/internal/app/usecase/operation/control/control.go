@@ -1,6 +1,8 @@
 package control
 
-import repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
+import (
+	repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
+)
 
 func New(
 	settler repooperation.Settler,

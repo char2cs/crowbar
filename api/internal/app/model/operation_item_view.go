@@ -1,6 +1,8 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/operation"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
+)
 
 type OperationItemView struct {
 	ID    string                `json:"id"`

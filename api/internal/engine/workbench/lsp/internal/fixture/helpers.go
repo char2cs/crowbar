@@ -5,11 +5,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
-func Pos() domlsp.Position {
-	return domlsp.Position{Line: 2, Character: 5}
+func Pos() span.Position {
+	return span.Position{Line: 2, Character: 5}
 }
 
 func As[T any](
@@ -32,7 +32,7 @@ func MethodsOf(
 }
 
 func FilePaths(
-	locs []domlsp.Location,
+	locs []span.Location,
 ) (paths []string) {
 	for _, loc := range locs {
 		paths = append(paths, loc.FilePath)

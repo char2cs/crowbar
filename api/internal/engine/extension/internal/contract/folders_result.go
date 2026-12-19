@@ -1,6 +1,8 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
 
 func folderResult[O any](
 	ok O,

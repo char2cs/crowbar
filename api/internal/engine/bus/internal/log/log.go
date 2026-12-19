@@ -1,6 +1,8 @@
 package log
 
-import "github.com/char2cs/crowbar/api/internal/engine/bus/port"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+)
 
 type Log struct {
 	store  Store

@@ -1,6 +1,8 @@
 package migration
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 type legacyOperationItem struct {
 	Ref   legacyEntityRef  `json:"ref"`

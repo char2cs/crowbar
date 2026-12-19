@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
@@ -20,7 +20,7 @@ const (
 type Provision struct {
 	Interface string
 	Version   string
-	Provider  domain.ExtensionID
+	Provider  extension.ID
 	Available bool
 	Functions []contribution.Function
 	Events    []contribution.Event

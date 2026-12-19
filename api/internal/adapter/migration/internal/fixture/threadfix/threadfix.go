@@ -20,14 +20,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 var ErrThreadRefused = errors.New("destination refused the thread")
 
 func NewRecordedThreads() *recordedThreads {
-	return &recordedThreads{Threads: map[domain.ThreadID]threadplan.Write{}}
+	return &recordedThreads{Threads: map[domainthread.ID]threadplan.Write{}}
 }
 
 func RunThreads(

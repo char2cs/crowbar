@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -12,7 +12,7 @@ const slotNewThreadFooter = "new-thread.footer"
 
 func (e *Contributions) DeclaresFooter(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 ) (
 	declared bool,
 	err error,
@@ -31,12 +31,12 @@ func declaresSlot(
 func (e *Contributions) Footers(
 	_ context.Context,
 ) (
-	footers []domain.ExtensionID,
+	footers []domainextension.ID,
 	err error,
 ) {
 	for _, entry := range e.catalog.Snapshot().Entries {
 		if declaresSlot(entry, slotNewThreadFooter) {
-			footers = append(footers, domain.ExtensionID(entry.ID))
+			footers = append(footers, domainextension.ID(entry.ID))
 		}
 	}
 	return footers, nil

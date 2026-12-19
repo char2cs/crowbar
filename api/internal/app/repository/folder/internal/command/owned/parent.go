@@ -1,9 +1,12 @@
 package owned
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+)
 
 func KeptPlacement(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	stored folder.Folder,
 	wanted string,
 ) string {

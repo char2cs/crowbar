@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type IgnoreSet struct {
@@ -66,7 +67,7 @@ func (c IgnoreSet) next(
 }
 
 func (c IgnoreSet) permitted(
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) error {
 	stored, err := owned.OwnedByID(tree, c.Owner, c.ID)
 	if err != nil {

@@ -1,6 +1,8 @@
 package create
 
-import repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+import (
+	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+)
 
 func New(
 	creator repospace.Creator,

@@ -10,8 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -45,10 +45,10 @@ func TestImport(t *testing.T) {
 	open.State = domainoperation.Running
 	lapsed := carriedFailure(spy.OtherID)
 	lapsed.State = domainoperation.Lapsed
-	lapsed.Origin = domain.UserOrigin()
+	lapsed.Origin = origin.User()
 	lapsed.Action = &domainoperation.Action{ID: "space.delete", Target: "s1"}
 	unattributed := lapsed
-	unattributed.Origin = domain.Origin{}
+	unattributed.Origin = origin.Origin{}
 	actionless := lapsed
 	actionless.Action = nil
 	tests := []importCase{

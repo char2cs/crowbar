@@ -1,6 +1,8 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+)
 
 type eventRouting struct {
 	routing  mapping.OutboundRouting

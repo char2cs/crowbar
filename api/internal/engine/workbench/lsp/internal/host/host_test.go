@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/diagnostic"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/fixture"
@@ -60,8 +61,8 @@ func TestDiagnostics_EmitSignalsKeyedByCwdAndKeepLatestSnapshot(t *testing.T) {
 	publish(domlsp.DiagnosticsEvent{WsID: fixture.Cwd, Diagnostics: []domlsp.Diagnostic{{Message: "again"}}})
 
 	assert.Equal(t, []event.Signal{
-		{Name: event.Name(event.SignalDiagnostics), Target: fixture.Cwd, Revision: 1},
-		{Name: event.Name(event.SignalDiagnostics), Target: fixture.Cwd, Revision: 2},
+		{Name: event.Name(wire.SignalDiagnostics), Target: fixture.Cwd, Revision: 1},
+		{Name: event.Name(wire.SignalDiagnostics), Target: fixture.Cwd, Revision: 2},
 	}, emitter.Emitted())
 	snapshot := e.DiagnosticsSnapshot(fixture.Cwd)
 	require.Len(t, snapshot, 1)

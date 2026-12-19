@@ -6,6 +6,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type OwnerRemove struct {
@@ -13,7 +15,7 @@ type OwnerRemove struct {
 	Owner   folder.Owner
 	Key     string
 	Removal OwnerRemoval
-	Working folder.Working
+	Working threadview.Working
 }
 
 func (c OwnerRemove) AggregateID() string {
@@ -90,7 +92,7 @@ func (c OwnerRemove) permitted(
 
 func (c OwnerRemove) apply(
 	aggregate ledger.Aggregate,
-	tree folder.Tree,
+	tree domaintree.Tree,
 	stored folder.Folder,
 ) (
 	next ledger.Aggregate,
@@ -107,7 +109,7 @@ func (c OwnerRemove) apply(
 }
 
 func (c OwnerRemove) leavesDetached(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	stored folder.Folder,
 ) bool {
 	pathGone := !c.Removal.PathExists
@@ -117,7 +119,7 @@ func (c OwnerRemove) leavesDetached(
 
 func (c OwnerRemove) detach(
 	aggregate ledger.Aggregate,
-	tree folder.Tree,
+	tree domaintree.Tree,
 	stored folder.Folder,
 ) (
 	next ledger.Aggregate,

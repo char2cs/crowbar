@@ -1,6 +1,8 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 type OperationProblemView struct {
 	Code    string `json:"code"`

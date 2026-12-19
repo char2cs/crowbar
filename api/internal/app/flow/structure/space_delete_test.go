@@ -7,8 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 func gitSpaceWorld() *spaceWorld {
@@ -20,8 +20,8 @@ func requireKeepConsent(
 	intent fact.Intent,
 ) {
 	t.Helper()
-	keepsOnStore := intent.Consent == domainoperation.KeepWorkAtRisk
-	keepsOnResume := intent.ResumeConsent == domainoperation.KeepWorkAtRisk
+	keepsOnStore := intent.Consent == consent.KeepWorkAtRisk
+	keepsOnResume := intent.ResumeConsent == consent.KeepWorkAtRisk
 	if !keepsOnStore || !keepsOnResume {
 		t.Fatalf("consents = %v/%v, want keep-work-at-risk", intent.Consent, intent.ResumeConsent)
 	}
@@ -59,7 +59,7 @@ func TestSpaceDelete_StoresTheConfirmedOperationBeforeAnyOwnerRuns(t *testing.T)
 	requireKeepConsent(t, w.intents[0])
 	assertLog(t, w.log, []string{"remove:git:repo", "forget", "record", "finish"})
 	removal := w.removals[0]
-	if removal.Consent != domainoperation.KeepWorkAtRisk || !removal.Origin.Equal(domain.UserOrigin()) {
+	if removal.Consent != consent.KeepWorkAtRisk || !removal.Origin.Equal(origin.User()) {
 		t.Fatalf("removal = %+v", removal)
 	}
 }

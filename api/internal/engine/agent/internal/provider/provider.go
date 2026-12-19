@@ -1,7 +1,8 @@
 package provider
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/level"
@@ -27,7 +28,7 @@ func NewDescriptors(
 }
 
 func NewLevel(
-	store port.Store[domain.AgentPermissionDefault, string],
+	store port.Store[permission.Default, string],
 ) *Level {
 	return level.New(store)
 }
@@ -42,7 +43,7 @@ func NewOffers(
 }
 
 func NewToolSwitch(
-	prefs port.Store[domain.AgentProviderPreference, string],
+	prefs port.Store[agent.ProviderPreference, string],
 ) *ToolSwitch {
 	return toolswitch.NewSwitch(prefs)
 }

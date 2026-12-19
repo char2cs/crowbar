@@ -10,12 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-
 	"github.com/stretchr/testify/require"
 
 	adapteroutbox "github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
@@ -27,18 +26,18 @@ func epoch() time.Time {
 }
 
 type memoryLog struct {
-	facts   map[string]event.LogFact
+	facts   map[string]journal.LogFact
 	appends int
 	failAt  int
 }
 
 func newMemoryLog() *memoryLog {
-	return &memoryLog{facts: map[string]event.LogFact{}}
+	return &memoryLog{facts: map[string]journal.LogFact{}}
 }
 
 func (m *memoryLog) Append(
 	_ context.Context,
-	fact event.LogFact,
+	fact journal.LogFact,
 ) error {
 	m.appends++
 	if m.failAt > 0 && m.appends == m.failAt {

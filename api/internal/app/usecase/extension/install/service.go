@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type installService struct {
@@ -54,7 +54,7 @@ func (s *installService) Uninstall(
 	ctx context.Context,
 	id string,
 ) error {
-	parsed, err := domain.NewExtensionID(id)
+	parsed, err := domainextension.NewID(id)
 	if err != nil {
 		return err
 	}

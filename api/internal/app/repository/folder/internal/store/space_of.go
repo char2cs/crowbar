@@ -8,8 +8,8 @@ import (
 	"gorm.io/gorm"
 
 	recordpkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 var (
@@ -37,7 +37,7 @@ func (s Store) SpaceOfFolder(
 
 func (s Store) SpaceOfThread(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) (
 	space string,
 	err error,

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 func TestDrainRejectsAnOutboxRowItCannotDecode(
@@ -25,7 +26,7 @@ func TestDrainRejectsAnOutboxRowItCannotDecode(
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig()
 			b := r.open(t)
-			r.table.entries = append(r.table.entries, event.Entry{Seq: 1, Fact: tt.raw})
+			r.table.entries = append(r.table.entries, journal.Entry{Seq: 1, Fact: tt.raw})
 			require.Error(t, b.Drain(context.Background()))
 		})
 	}

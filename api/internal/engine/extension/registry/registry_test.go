@@ -15,8 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
@@ -31,17 +31,17 @@ const (
 )
 
 type backend struct {
-	rows  map[domain.ExtensionID]registry.Record
+	rows  map[domainextension.ID]registry.Record
 	facts []event.Fact
 }
 
 func newBackend() *backend {
-	return &backend{rows: map[domain.ExtensionID]registry.Record{}}
+	return &backend{rows: map[domainextension.ID]registry.Record{}}
 }
 
 func (b *backend) FindByKey(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	*registry.Record,
 	error,
@@ -63,7 +63,7 @@ func (b *backend) Save(
 
 func (b *backend) Delete(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	delete(b.rows, id)
 	return nil
@@ -71,7 +71,7 @@ func (b *backend) Delete(
 
 func (b *backend) Atomically(
 	_ context.Context,
-	fn func(tx store.Tx[registry.Record, domain.ExtensionID]) error,
+	fn func(tx store.Tx[registry.Record, domainextension.ID]) error,
 ) error {
 	return fn(b)
 }
@@ -97,13 +97,13 @@ func (b *backend) Emit(
 }
 
 func candidate(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) registry.Candidate {
 	return registry.Candidate{ID: id, Release: registry.Release{Version: "1.0.0", Digest: "d"}}
 }
 
 func offer(
-	id domain.ExtensionID,
+	id domainextension.ID,
 	refs ...string,
 ) registry.Offer {
 	provides := make([]registry.Interface, 0, len(refs))

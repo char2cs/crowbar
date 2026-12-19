@@ -2,7 +2,9 @@
 
 package roundtrip
 
-import "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+import (
+	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+)
 
 func followUps() map[string]*bindings.FollowUp {
 	followUp := func(value bindings.FollowUp) *bindings.FollowUp { return &value }

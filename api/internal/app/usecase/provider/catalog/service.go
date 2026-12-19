@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
 type catalogService struct {
@@ -15,7 +15,7 @@ type catalogService struct {
 func (s *catalogService) List(
 	ctx context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 	err error,
 ) {
 	providers, err = s.offers.List(ctx)
@@ -34,7 +34,7 @@ func (s *catalogService) Models(
 func (s *catalogService) Choices(
 	ctx context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 	err error,
 ) {
 	providers, err = s.choices.Choices(ctx)

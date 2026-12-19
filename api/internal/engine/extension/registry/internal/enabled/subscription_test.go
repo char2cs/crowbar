@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -22,7 +22,7 @@ func TestSubscribes(t *testing.T) {
 	tests := []struct {
 		name     string
 		disabled bool
-		id       domain.ExtensionID
+		id       domainextension.ID
 		event    event.Name
 		want     bool
 	}{
@@ -51,5 +51,5 @@ func TestSubscribes(t *testing.T) {
 func TestSubscribingIsTheEnabledExtensions(t *testing.T) {
 	held := enabling(t, subscriber())
 
-	assert.Equal(t, []domain.ExtensionID{"alpha"}, held.Subscribing())
+	assert.Equal(t, []domainextension.ID{"alpha"}, held.Subscribing())
 }

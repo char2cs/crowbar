@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/query"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestOpenByThread(t *testing.T) {
@@ -26,7 +26,7 @@ func TestOpenByThread(t *testing.T) {
 
 type openByThreadCase struct {
 	name   string
-	thread domain.ThreadID
+	thread domainthread.ID
 	want   []string
 }
 

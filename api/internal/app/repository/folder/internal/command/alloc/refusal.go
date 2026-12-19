@@ -1,6 +1,8 @@
 package alloc
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrHintInvalid        = problem.New(problem.InvalidArgument, "the allocation hint must be a relative name inside the extension directory")

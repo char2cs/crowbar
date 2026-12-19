@@ -1,6 +1,8 @@
 package rule
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+)
 
 func checkCatalogBounds(d *spec.Descriptor) error {
 	sc := d.Presentation.SlashCatalog

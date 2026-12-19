@@ -1,11 +1,13 @@
 package trust
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
-type Idle map[domain.ThreadID]bool
+type Idle map[domainthread.ID]bool
 
 func (i Idle) IsWorking(
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) bool {
 	return i[thread]
 }

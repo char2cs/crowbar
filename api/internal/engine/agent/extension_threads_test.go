@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -81,7 +81,7 @@ func TestExtensionThreadsGet_ReadsTheThreadTheLedgerAndItsMove(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()
 	w.create(t, "t1")
-	w.threadsAt.at = map[thread.ID]string{"t1": folderKey}
+	w.threadsAt.at = map[domainthread.ID]string{"t1": folderKey}
 	started, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RequestID: requestID})
 	require.NoError(t, err)
 	ended, err := ledger.NewRow(ledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(ledger.TurnStatusDone)})
@@ -93,7 +93,7 @@ func TestExtensionThreadsGet_ReadsTheThreadTheLedgerAndItsMove(t *testing.T) {
 	info, err := w.agent.ExtensionThreads().Get(t.Context(), "t1")
 
 	require.NoError(t, err)
-	assert.Equal(t, thread.ID("t1"), info.ID)
+	assert.Equal(t, domainthread.ID("t1"), info.ID)
 	assert.Equal(t, spaceID, info.SpaceID)
 	assert.Equal(t, folderKey, info.FolderID)
 	assert.Equal(t, claude, info.Provider)
@@ -144,14 +144,14 @@ func TestExtensionThreadsList_ReadsTheThreadsOfTheFolderAndSkipsGoneOnes(t *test
 	w := newWorld(t)
 	w.create(t, "t1")
 	w.create(t, "t2")
-	w.threadsAt.in = map[folder.Key][]thread.ID{ownedKey: {"t1", "gone", "t2"}}
+	w.threadsAt.in = map[folder.Key][]domainthread.ID{ownedKey: {"t1", "gone", "t2"}}
 
 	infos, err := w.agent.ExtensionThreads().List(t.Context(), owner, spaceID, ownedKey)
 
 	require.NoError(t, err)
 	require.Len(t, infos, 2)
-	assert.Equal(t, thread.ID("t1"), infos[0].ID)
-	assert.Equal(t, thread.ID("t2"), infos[1].ID)
+	assert.Equal(t, domainthread.ID("t1"), infos[0].ID)
+	assert.Equal(t, domainthread.ID("t2"), infos[1].ID)
 }
 
 func TestExtensionThreadsMove_TheMoveAppliesWhenTheThreadIsQuiet(t *testing.T) {

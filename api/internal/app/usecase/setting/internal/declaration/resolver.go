@@ -3,7 +3,7 @@ package declaration
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
@@ -26,7 +26,7 @@ func (r Resolver) Resolve(
 	if found, ok := Find(r.Core, key); ok {
 		return found, nil
 	}
-	decls, err := r.Extension(domain.ExtensionID(key.Prefix()))
+	decls, err := r.Extension(extension.ID(key.Prefix()))
 	if err != nil {
 		return Declaration{}, err
 	}
@@ -37,7 +37,7 @@ func (r Resolver) Resolve(
 }
 
 func (r Resolver) Extension(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	decls []Declaration,
 	err error,

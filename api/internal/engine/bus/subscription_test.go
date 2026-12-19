@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 func TestSubscriptionReplaysStoredFactsThenFollowsLiveWithoutDuplicates(
@@ -30,7 +31,7 @@ func TestCursorBehindRetentionGetsOneResyncPerSpace(
 	r.spaces = spaces{"space-1", "space-2"}
 	r.store.floor[folderSource] = 5
 	for seq := int64(6); seq <= 7; seq++ {
-		row := event.LogFact{
+		row := journal.LogFact{
 			Source:  folderSource,
 			Seq:     seq,
 			ID:      "kept",

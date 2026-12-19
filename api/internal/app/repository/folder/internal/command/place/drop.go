@@ -5,22 +5,24 @@ import (
 
 	treepkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainrow "github.com/char2cs/crowbar/api/internal/domain/folder/row"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func DropThread(
 	space string,
-	thread domain.ThreadID,
-	working folder.Working,
+	thread domainthread.ID,
+	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
 	return treepkg.TreeEdit{
 		Space: space,
 		Name:  "dropped",
 		Apply: func(
-			tree folder.Tree,
+			tree domaintree.Tree,
 		) (
-			folder.Tree,
+			domaintree.Tree,
 			error,
 		) {
 			if _, placed := tree.Placement(thread); !placed {
@@ -28,7 +30,7 @@ func DropThread(
 			}
 			lifted, err := liftSubThreads(tree, thread, working)
 			if err != nil {
-				return folder.Tree{}, err
+				return domaintree.Tree{}, err
 			}
 			dropped, _, err := lifted.RemoveThread(thread, working)
 			return dropped, err
@@ -37,34 +39,34 @@ func DropThread(
 }
 
 func liftSubThreads(
-	tree folder.Tree,
-	thread domain.ThreadID,
-	working folder.Working,
+	tree domaintree.Tree,
+	thread domainthread.ID,
+	working threadview.Working,
 ) (
-	lifted folder.Tree,
+	lifted domaintree.Tree,
 	err error,
 ) {
 	dropped, _ := tree.Placement(thread)
 	lifted = tree
 	for offset, row := range subThreadRows(tree, thread) {
-		child, _ := tree.Placement(domain.ThreadID(row.ID))
+		child, _ := tree.Placement(domainthread.ID(row.ID))
 		child.ParentThread = dropped.ParentThread
-		lifted, err = lifted.MoveThread(domain.ThreadID(row.ID), child, dropped.Order+offset, working)
+		lifted, err = lifted.MoveThread(domainthread.ID(row.ID), child, dropped.Order+offset, working)
 		if err != nil {
-			return folder.Tree{}, err
+			return domaintree.Tree{}, err
 		}
 	}
 	return lifted, nil
 }
 
 func subThreadRows(
-	tree folder.Tree,
-	thread domain.ThreadID,
+	tree domaintree.Tree,
+	thread domainthread.ID,
 ) (
-	rows []folder.Row,
+	rows []domainrow.Row,
 ) {
 	for _, row := range tree.Children(thread.String()) {
-		if row.Kind == folder.RowThread {
+		if row.Kind == domainrow.Thread {
 			rows = append(rows, row)
 		}
 	}

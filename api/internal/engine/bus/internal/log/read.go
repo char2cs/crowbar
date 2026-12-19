@@ -5,9 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
-
-	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 func (l *Log) Read(
@@ -18,7 +17,7 @@ func (l *Log) Read(
 	err error,
 ) {
 	facts, err := l.store.ReadFrom(ctx, query.Source, query.After, query.Limit)
-	if errors.Is(err, event.ErrBehindRetention) {
+	if errors.Is(err, journal.ErrBehindRetention) {
 		return l.resync(ctx, query.Source, query.After)
 	}
 	if err != nil {

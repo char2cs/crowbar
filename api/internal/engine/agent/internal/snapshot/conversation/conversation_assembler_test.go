@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
@@ -52,8 +52,8 @@ func since(
 func TestConversationAssemblerAssembles(t *testing.T) {
 	turns := []model.LedgerTurn{
 		conversationfix.TurnAt(1, model.TurnRoleUser, "hi"),
-		{Role: domain.TurnRoleAssistant, Provider: "claude", Text: "hello", At: time.Unix(2, 0).UTC()},
-		{Role: domain.TurnRoleHarness, Provider: "codex", Text: "tick", At: time.Unix(3, 0).UTC()},
+		{Role: chat.TurnRoleAssistant, Provider: "claude", Text: "hello", At: time.Unix(2, 0).UTC()},
+		{Role: chat.TurnRoleHarness, Provider: "codex", Text: "tick", At: time.Unix(3, 0).UTC()},
 	}
 	everything := "user: hi\n\nassistant (claude): hello\n\ncodex harness (injected, NOT the user): tick\n\n"
 	tick := "codex harness (injected, NOT the user): tick\n\n"

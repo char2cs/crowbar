@@ -13,14 +13,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
-	gitID      = domain.ExtensionID("git")
+	gitID      = extension.ID("git")
 	capWrite   = registry.Capability("fs:read-write")
 	capMCP     = registry.Capability("mcp")
 	baseMCP    = "  - mcp\n"
@@ -36,16 +36,16 @@ func stamp() time.Time {
 }
 
 type shelf struct {
-	items map[domain.ExtensionID]registry.Book
+	items map[extension.ID]registry.Book
 }
 
 func newShelf() *shelf {
-	return &shelf{items: map[domain.ExtensionID]registry.Book{}}
+	return &shelf{items: map[extension.ID]registry.Book{}}
 }
 
 func (s *shelf) FindByKey(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	*registry.Book,
 	error,
@@ -68,7 +68,7 @@ func (s *shelf) Save(
 
 func (s *shelf) Delete(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	delete(s.items, id)
 	return nil
@@ -76,7 +76,7 @@ func (s *shelf) Delete(
 
 func (s *shelf) Atomically(
 	_ context.Context,
-	fn func(tx store.Tx[registry.Book, domain.ExtensionID]) error,
+	fn func(tx store.Tx[registry.Book, extension.ID]) error,
 ) error {
 	snapshot := maps.Clone(s.items)
 	if err := fn(shelfTx{shelf: s}); err != nil {
@@ -108,7 +108,7 @@ type pack struct {
 }
 
 func (p *pack) Manifest(
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) (
 	[]byte,
 	error,
@@ -117,7 +117,7 @@ func (p *pack) Manifest(
 }
 
 func (p *pack) File(
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 ) (
 	[]byte,

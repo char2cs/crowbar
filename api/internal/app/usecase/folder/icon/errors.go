@@ -1,6 +1,8 @@
 package icon
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrIconNotOffered = problem.New(problem.Conflict, "folder: the owner of this row declares no icon")

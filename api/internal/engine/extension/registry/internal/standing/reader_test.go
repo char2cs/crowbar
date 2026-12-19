@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
@@ -19,13 +19,13 @@ import (
 var errRead = errors.New("read failed")
 
 type fakeRecords struct {
-	rows map[domain.ExtensionID]record.Entry
+	rows map[domainextension.ID]record.Entry
 	err  error
 }
 
 func (f fakeRecords) Find(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	*record.Entry,
 	error,
@@ -41,13 +41,13 @@ func (f fakeRecords) Find(
 }
 
 type fakeGrants struct {
-	held map[domain.ExtensionID][]grant.Grant
+	held map[domainextension.ID][]grant.Grant
 	err  error
 }
 
 func (f fakeGrants) List(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	[]grant.Grant,
 	error,
@@ -55,10 +55,10 @@ func (f fakeGrants) List(
 	return f.held[id], f.err
 }
 
-type fakeDeclarations map[domain.ExtensionID]directory.Declaration
+type fakeDeclarations map[domainextension.ID]directory.Declaration
 
 func (f fakeDeclarations) Lookup(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	directory.Declaration,
 	bool,
@@ -93,27 +93,27 @@ func TestReaderOf(t *testing.T) {
 	}{
 		{
 			name:    "an enabled and approved extension",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
-			grants:  fakeGrants{held: map[domain.ExtensionID][]grant.Grant{"alpha": approved(grant.Approved)}},
+			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
+			grants:  fakeGrants{held: map[domainextension.ID][]grant.Grant{"alpha": approved(grant.Approved)}},
 			decls:   fakeDeclarations{"alpha": declared("Alpha", "does things", true)},
 			want:    standing.Held{Name: "Alpha", Description: "does things", On: true, Approved: true},
 		},
 		{
 			name:    "a revoked grant is not approved",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
-			grants:  fakeGrants{held: map[domain.ExtensionID][]grant.Grant{"alpha": approved(grant.Revoked)}},
+			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}},
+			grants:  fakeGrants{held: map[domainextension.ID][]grant.Grant{"alpha": approved(grant.Revoked)}},
 			decls:   fakeDeclarations{"alpha": declared("Alpha", "", true)},
 			want:    standing.Held{Name: "Alpha", On: true},
 		},
 		{
 			name:    "a disabled extension",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredDisabled}}},
+			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredDisabled}}},
 			decls:   fakeDeclarations{"alpha": declared("Alpha", "", false)},
 			want:    standing.Held{Name: "Alpha", Approved: true},
 		},
 		{
 			name:    "an undeclared extension is named by its id",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha"}}},
+			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha"}}},
 			want:    standing.Held{Name: "alpha", Approved: true},
 		},
 		{
@@ -127,7 +127,7 @@ func TestReaderOf(t *testing.T) {
 		},
 		{
 			name:    "a grant read failure",
-			records: fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha"}}},
+			records: fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha"}}},
 			grants:  fakeGrants{err: errRead},
 			failure: true,
 		},

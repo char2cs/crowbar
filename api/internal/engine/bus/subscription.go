@@ -19,6 +19,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
@@ -144,7 +145,7 @@ func (s *subscription) catchUpSource(
 }
 
 func (s *subscription) submitRows(
-	rows []event.LogFact,
+	rows []journal.LogFact,
 ) error {
 	for _, row := range rows {
 		fact, _, err := decodeFact(row.Payload)

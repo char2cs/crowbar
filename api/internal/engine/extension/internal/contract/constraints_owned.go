@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
@@ -15,7 +15,7 @@ const notOwned = "folder %s is not owned by %s"
 func ownedFolders(
 	ctx context.Context,
 	folders extensionfolder.Lister,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	spaceID string,
 ) (
 	owned []folder.Folder,
@@ -31,7 +31,7 @@ func ownedFolders(
 func ownedFolder(
 	ctx context.Context,
 	folders extensionfolder.Lister,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	spaceID string,
 	id string,
 ) (

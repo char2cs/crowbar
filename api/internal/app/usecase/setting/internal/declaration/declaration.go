@@ -3,7 +3,7 @@ package declaration
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -41,7 +41,7 @@ func New(
 }
 
 func FromRegistry(
-	id domain.ExtensionID,
+	id extension.ID,
 	setting registry.Setting,
 ) (
 	decl Declaration,

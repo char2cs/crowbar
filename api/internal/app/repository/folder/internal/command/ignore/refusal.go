@@ -1,6 +1,8 @@
 package ignore
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrIgnoreNeedsPath   = problem.New(problem.Forbidden, "ignore patterns apply only to a folder at a path its owner allocated or may reach")

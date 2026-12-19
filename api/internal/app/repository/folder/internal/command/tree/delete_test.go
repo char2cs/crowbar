@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestDeleteFolder_PromotesChildrenInPlaceOfTheFolder(t *testing.T) {
@@ -52,7 +52,7 @@ func TestDeleteFolder_Refusals(t *testing.T) {
 	}{
 		{"unknown folder", "nowhere", spy.WorkingSet{}, problem.NotFound},
 		{"owned folder", "repo", spy.WorkingSet{}, problem.Forbidden},
-		{"working subtree", "u-a", spy.WorkingSet{domain.ThreadID("t-a"): true}, problem.TreeSubtreeWorking},
+		{"working subtree", "u-a", spy.WorkingSet{thread.ID("t-a"): true}, problem.TreeSubtreeWorking},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

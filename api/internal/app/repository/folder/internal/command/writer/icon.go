@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func (w *Writer) PutIcon(
@@ -23,12 +24,12 @@ func (w *Writer) PutIcon(
 	id string,
 	image []byte,
 ) (
-	folder.Tree,
+	domaintree.Tree,
 	error,
 ) {
 	evt, err := w.sendWithBlob(ctx, icon.IconPut{Space: space, Owner: owner, ID: id, Image: image}, image)
 	if err != nil {
-		return folder.Tree{}, err
+		return domaintree.Tree{}, err
 	}
 	w.collect(ctx, replacedBlobs(evt))
 	return evt.Aggregate.Tree()
@@ -63,16 +64,16 @@ func replacedBlobs(
 
 func treeOf(
 	aggregate ledger.Aggregate,
-) folder.Tree {
+) domaintree.Tree {
 	tree, err := aggregate.Tree()
 	if err != nil {
-		return folder.Empty(aggregate.Space)
+		return domaintree.Empty(aggregate.Space)
 	}
 	return tree
 }
 
 func blobRefs(
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) (
 	refs []string,
 ) {

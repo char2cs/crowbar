@@ -46,7 +46,7 @@ type Outline interface {
 		cwd string,
 		worktreePath string,
 		filePath string,
-		rng domlsp.Range,
+		rng span.Range,
 	) (json.RawMessage, error)
 	DocumentSymbol(
 		ctx context.Context,

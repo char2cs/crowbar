@@ -3,11 +3,10 @@ package choice_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestRankingCompare(t *testing.T) {
@@ -30,7 +29,7 @@ func TestRankingCompare(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ranking.Compare(domain.AgentProvider{ID: tt.a}, domain.AgentProvider{ID: tt.b})
+			got := ranking.Compare(agent.Provider{ID: tt.a}, agent.Provider{ID: tt.b})
 
 			require.Equal(t, tt.want, got)
 		})

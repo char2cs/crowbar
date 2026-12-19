@@ -1,7 +1,7 @@
 package read
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/set"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
@@ -9,7 +9,7 @@ import (
 )
 
 type Offer struct {
-	ID        domain.ExtensionID
+	ID        extension.ID
 	Entry     set.Entry
 	Provides  []interop.Interface
 	Uses      []string

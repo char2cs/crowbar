@@ -1,6 +1,8 @@
 package spy
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
 
 func RichEntry() (
 	entry registry.Entry,

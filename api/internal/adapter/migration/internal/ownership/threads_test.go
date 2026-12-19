@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/folderfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -20,7 +20,7 @@ func TestFoldersImpl_MakesTheOwningChatTheThreadAFolderWasMadeFor(t *testing.T) 
 	tests := []struct {
 		name   string
 		id     string
-		thread domain.ThreadID
+		thread domainthread.ID
 	}{
 		{"a chat flagged as owner is the folder's thread", "w1", "c2"},
 		{"the main checkout's owner is the repo folder's thread", "r1", "c1"},
@@ -41,7 +41,7 @@ func TestFoldersImpl_MintsAThreadOnlyWhenNoChatQualifies(t *testing.T) {
 	tests := []struct {
 		name   string
 		chats  []chat.Record
-		thread domain.ThreadID
+		thread domainthread.ID
 		minted bool
 	}{
 		{"nothing to adopt", nil, "owner-w1", true},

@@ -6,14 +6,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-const extensionID = domain.ExtensionID("flow")
+const extensionID = extension.ID("flow")
 
 var (
 	_ extensionlife.QueueInstaller     = (*extensionlife.Extensionlife)(nil)
@@ -52,7 +54,7 @@ func (f *fakePackages) Install(
 
 func (f *fakePackages) BeginRemoval(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add("begin " + id.String())
 	return f.fail
@@ -60,7 +62,7 @@ func (f *fakePackages) BeginRemoval(
 
 func (f *fakePackages) Remove(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add("remove " + id.String())
 	return f.fail
@@ -73,7 +75,7 @@ type fakePower struct {
 
 func (f *fakePower) Enable(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add("enable " + id.String())
 	return f.fail
@@ -81,14 +83,14 @@ func (f *fakePower) Enable(
 
 func (f *fakePower) Disable(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add("disable " + id.String())
 	return f.fail
 }
 
 func (f *fakePower) Restart(
-	id domain.ExtensionID,
+	id extension.ID,
 ) {
 	f.journal.add("restart " + id.String())
 }
@@ -100,7 +102,7 @@ type fakeCancel struct {
 
 func (f *fakeCancel) Cancel(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add("cancel " + id.String())
 	return f.fail
@@ -124,7 +126,7 @@ type fakeFolders struct {
 	journal *journal
 	detach  error
 	sweep   error
-	working domainfolder.Working
+	working threadview.Working
 }
 
 func (f *fakeFolders) DetachAllOf(
@@ -132,25 +134,25 @@ func (f *fakeFolders) DetachAllOf(
 	spaceID string,
 	owner domainfolder.Owner,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	f.journal.add("detach " + spaceID + " " + owner.String())
-	return domainfolder.Tree{}, f.detach
+	return tree.Tree{}, f.detach
 }
 
 func (f *fakeFolders) DeleteEmptyOf(
 	_ context.Context,
 	spaceID string,
 	owner domainfolder.Owner,
-	working domainfolder.Working,
+	working threadview.Working,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	f.journal.add("sweep " + spaceID + " " + owner.String())
 	f.working = working
-	return domainfolder.Tree{}, f.sweep
+	return tree.Tree{}, f.sweep
 }
 
 type fakeSettings struct {
@@ -162,7 +164,7 @@ type fakeSettings struct {
 
 func (f *fakeSettings) ListByPrefix(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) (
 	[]domainsetting.Value,
 	error,
@@ -186,7 +188,7 @@ type fakePurger struct {
 
 func (f *fakePurger) Purge(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add(f.name + " " + id.String())
 	return f.fail

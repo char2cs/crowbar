@@ -10,19 +10,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestAggregate_SurvivesASnapshotRoundTrip(t *testing.T) {
-	owned, err := folder.New("wt", spy.TestSpace, folder.ExtensionOwner(domain.ExtensionID("git")), "key:wt")
+	owned, err := folder.New("wt", spy.TestSpace, folder.ExtensionOwner(extension.ID("git")), "key:wt")
 	require.NoError(t, err)
 	owned.Path = "/work/wt"
 	owned.State = folder.Busy("op-1")
 	owned.Style.Icon = "image:abc"
-	tree, err := folder.Empty(spy.TestSpace).InsertFolder(owned, 0)
+	tree, err := domaintree.Empty(spy.TestSpace).InsertFolder(owned, 0)
 	require.NoError(t, err)
-	tree, err = tree.InsertThread(domain.ThreadID("t1"), folder.Placement{Folder: "wt"}, 0)
+	tree, err = tree.InsertThread(thread.ID("t1"), folder.Placement{Folder: "wt"}, 0)
 	require.NoError(t, err)
 	original := ledger.NewAggregate(spy.TestSpace).WithTree(tree)
 	original.Ignore = map[string][]string{"wt": {"dist"}}
@@ -48,7 +50,7 @@ func TestAggregate_WithTreeDropsPatternsOfRemovedFolders(t *testing.T) {
 	gone := spy.UserFolder(t, "gone")
 	full := spy.AggregateOf(t, kept, gone)
 	full.Ignore = map[string][]string{"kept": {"a"}, "gone": {"b"}}
-	smaller, err := folder.Empty(spy.TestSpace).InsertFolder(kept, 0)
+	smaller, err := domaintree.Empty(spy.TestSpace).InsertFolder(kept, 0)
 	require.NoError(t, err)
 
 	got := full.WithTree(smaller)

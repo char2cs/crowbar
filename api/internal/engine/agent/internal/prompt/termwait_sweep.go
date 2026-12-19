@@ -3,7 +3,7 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -67,7 +67,7 @@ func departed(
 		if still || !was.published.Waiting {
 			continue
 		}
-		changes = append(changes, termwaitChange{threadID: threadID, wait: domain.AgentTerminalWait{}})
+		changes = append(changes, termwaitChange{threadID: threadID, wait: terminal.Wait{}})
 	}
 	return changes
 }

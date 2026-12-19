@@ -8,11 +8,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestFolderByPath(t *testing.T) {
-	tree := folder.Empty(spy.TestSpace)
+	tree := domaintree.Empty(spy.TestSpace)
 	for _, id := range []string{"a", "b"} {
 		made := spy.NewFolder(t, spy.TestSpace, id, spy.NoParent, spy.UserOwner)
 		made.Path = "/work/" + id

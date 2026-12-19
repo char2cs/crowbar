@@ -15,7 +15,7 @@ type ReadTurns interface {
 		ctx context.Context,
 		threadID string,
 	) (
-		[]domain.LedgerTurn,
+		[]chat.LedgerTurn,
 		error,
 	)
 }

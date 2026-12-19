@@ -10,9 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func withThreadIn(
@@ -22,7 +22,7 @@ func withThreadIn(
 	t.Helper()
 	tree, err := aggregate.Tree()
 	require.NoError(t, err)
-	tree, err = tree.InsertThread(domain.ThreadID("t1"), folder.Placement{Folder: spy.WorktreeID}, spy.EndOfLevel)
+	tree, err = tree.InsertThread(domainthread.ID("t1"), folder.Placement{Folder: spy.WorktreeID}, spy.EndOfLevel)
 	require.NoError(t, err)
 	return aggregate.WithTree(tree)
 }
@@ -183,7 +183,7 @@ func TestOwnerUpsert_ForThreadIsKeptWhenALaterWriteOmitsIt(t *testing.T) {
 	got := spy.Settle(t, spy.UpsertOf(t, func(c *commandowner.OwnerUpsert) { c.Spec.Style.Label = "renamed" }), &first)
 
 	stored, _ := spy.TreeOf(t, got).Folder(spy.WorktreeID)
-	assert.Equal(t, domain.ThreadID("t1"), stored.ForThread())
+	assert.Equal(t, domainthread.ID("t1"), stored.ForThread())
 }
 
 func TestOwnerUpsert_TheSameKeyUnderAnotherOwnerIsAnotherFolder(t *testing.T) {

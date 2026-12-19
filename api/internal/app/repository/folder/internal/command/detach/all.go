@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type DetachAll struct {
@@ -64,7 +65,7 @@ func (c DetachAll) next(
 }
 
 func ownedIDs(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	owner folder.Owner,
 ) (
 	ids []string,

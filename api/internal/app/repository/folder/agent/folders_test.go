@@ -10,8 +10,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -20,7 +21,7 @@ var _ agentport.ThreadFolders = (*agent.Folders)(nil)
 func TestThreadFolders_FolderOf(t *testing.T) {
 	tests := []struct {
 		name   string
-		thread domain.ThreadID
+		thread domainthread.ID
 		want   string
 	}{
 		{"a thread in a folder", "t1", fixture.InsideRepo},
@@ -41,12 +42,12 @@ func TestThreadFolders_FolderOf(t *testing.T) {
 func TestThreadFolders_ThreadsIn(t *testing.T) {
 	tests := []struct {
 		name    string
-		owner   domain.ExtensionID
+		owner   domainextension.ID
 		key     domainfolder.Key
-		want    []domain.ThreadID
+		want    []domainthread.ID
 		wantErr error
 	}{
-		{"an owned folder's threads in order", fixture.Extension, fixture.RepoKey, []domain.ThreadID{"t7", "t8"}, nil},
+		{"an owned folder's threads in order", fixture.Extension, fixture.RepoKey, []domainthread.ID{"t7", "t8"}, nil},
 		{"an owned folder with none", fixture.Extension, "empty-key", nil, nil},
 		{"another extension", "flow", fixture.RepoKey, nil, folder.ErrUnknownFolder},
 		{"an unknown key", fixture.Extension, "ghost", nil, folder.ErrUnknownFolder},

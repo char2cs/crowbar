@@ -1,11 +1,11 @@
 package page
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 type Batch struct {
-	Facts  []event.LogFact
+	Facts  []journal.LogFact
 	Resync []Marker
 	Next   int64
 }

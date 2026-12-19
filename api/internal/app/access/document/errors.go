@@ -1,6 +1,8 @@
 package document
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrHostNeedsLocalTransport = problem.New(problem.HostDocumentRequiresLocalTransport,

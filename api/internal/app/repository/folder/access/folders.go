@@ -8,8 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/spot"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainignore "github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+	domainplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Folders struct {
@@ -28,14 +29,14 @@ func (a *Folders) Place(
 	ctx context.Context,
 	threadID string,
 ) (
-	place domainfolder.Place,
+	place domainplace.Place,
 	err error,
 ) {
-	found, err := a.places.Of(ctx, domain.ThreadID(threadID))
+	found, err := a.places.Of(ctx, thread.ID(threadID))
 	if err != nil {
-		return domainfolder.Place{}, err
+		return domainplace.Place{}, err
 	}
-	return domainfolder.Place{
+	return domainplace.Place{
 		Root:      found.Root,
 		Space:     found.Space,
 		Owner:     found.Owner,
@@ -47,21 +48,21 @@ func (a *Folders) SpacePlace(
 	ctx context.Context,
 	space string,
 ) (
-	place domainfolder.Place,
+	place domainplace.Place,
 	err error,
 ) {
 	root, err := a.places.SpaceRoot(ctx, space)
 	if err != nil {
-		return domainfolder.Place{}, err
+		return domainplace.Place{}, err
 	}
-	return domainfolder.Place{Root: root, Space: space}, nil
+	return domainplace.Place{Root: root, Space: space}, nil
 }
 
 func (a *Folders) IgnoreSources(
 	ctx context.Context,
 	space string,
 ) (
-	sources []domainfolder.IgnoreSource,
+	sources []domainignore.Source,
 	err error,
 ) {
 	held, err := a.repo.Lookup().OfSpace(ctx, space)
@@ -71,7 +72,7 @@ func (a *Folders) IgnoreSources(
 	for _, id := range slices.Sorted(maps.Keys(held.Ignore)) {
 		stored, found := held.Tree.Folder(id)
 		if found && stored.Path != "" {
-			sources = append(sources, domainfolder.IgnoreSource{Base: stored.Path, Lines: held.Ignore[id]})
+			sources = append(sources, domainignore.Source{Base: stored.Path, Lines: held.Ignore[id]})
 		}
 	}
 	return sources, nil

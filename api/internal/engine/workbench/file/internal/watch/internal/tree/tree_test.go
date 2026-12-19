@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/fake"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/tree"
@@ -19,9 +20,9 @@ import (
 
 func change(
 	rel string,
-	kind domain.FileChangeType,
-) func(domain.FileChangeEvent) bool {
-	return func(evt domain.FileChangeEvent) bool {
+	kind filechange.Type,
+) func(filechange.Event) bool {
+	return func(evt filechange.Event) bool {
 		return evt.Path == rel && evt.Type == kind
 	}
 }
@@ -79,9 +80,9 @@ func TestTreeWatcher_ReportsCreate(t *testing.T) {
 
 	write(t, filepath.Join(root, "new.txt"), "x")
 
-	want := domain.FileChangeEvent{
-		Type:      domain.FileChangeCreated,
-		Authority: domain.DocumentAuthorityWorkspace,
+	want := filechange.Event{
+		Type:      filechange.Created,
+		Authority: document.AuthorityWorkspace,
 		Path:      "new.txt",
 		WsID:      "key",
 	}
@@ -95,7 +96,7 @@ func TestTreeWatcher_ReportsDelete(t *testing.T) {
 
 	require.NoError(t, os.Remove(filepath.Join(root, "old.txt")))
 
-	rec.WaitFor(change("old.txt", domain.FileChangeDeleted))
+	rec.WaitFor(change("old.txt", filechange.Deleted))
 }
 
 func TestTreeWatcher_FileInNewNestedDirIsReported(t *testing.T) {
@@ -106,7 +107,7 @@ func TestTreeWatcher_FileInNewNestedDirIsReported(t *testing.T) {
 	rec.WaitFor(fake.PathIs("a"))
 	write(t, filepath.Join(root, "a", "b", "c.txt"), "x")
 
-	rec.WaitFor(change(filepath.Join("a", "b", "c.txt"), domain.FileChangeCreated))
+	rec.WaitFor(change(filepath.Join("a", "b", "c.txt"), filechange.Created))
 }
 
 func TestTreeWatcher_RewriteOfNewFileIsModified(t *testing.T) {
@@ -115,10 +116,10 @@ func TestTreeWatcher_RewriteOfNewFileIsModified(t *testing.T) {
 	path := filepath.Join(root, "fresh.txt")
 
 	write(t, path, "v1")
-	rec.WaitFor(change("fresh.txt", domain.FileChangeCreated))
+	rec.WaitFor(change("fresh.txt", filechange.Created))
 	write(t, path, "v2")
 
-	rec.WaitFor(change("fresh.txt", domain.FileChangeModified))
+	rec.WaitFor(change("fresh.txt", filechange.Modified))
 }
 
 func TestTreeWatcher_SkipsWhatTheMatcherSkips(t *testing.T) {
@@ -182,8 +183,8 @@ func TestTreeWatcher_MovedFileIsRenamedAtTheOldPathAndCreatedAtTheNew(t *testing
 
 	require.NoError(t, os.Rename(filepath.Join(root, "from.txt"), filepath.Join(root, "to.txt")))
 
-	rec.WaitFor(change("from.txt", domain.FileChangeRenamed))
-	rec.WaitFor(change("to.txt", domain.FileChangeCreated))
+	rec.WaitFor(change("from.txt", filechange.Renamed))
+	rec.WaitFor(change("to.txt", filechange.Created))
 }
 
 func TestTreeWatcher_BurstOfWritesToOnePathIsOneEvent(t *testing.T) {

@@ -1,6 +1,8 @@
 package runstep
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
 
 const (
 	DescriptorChannelAPI           = descriptor.ChannelAPI

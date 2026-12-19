@@ -1,6 +1,8 @@
 package icon
 
-import repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+import (
+	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+)
 
 func New(
 	icons repospace.Icons,

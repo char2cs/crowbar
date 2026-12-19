@@ -1,6 +1,8 @@
 package rule
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+)
 
 func checkSelectionStrategy(d *spec.Descriptor) error {
 	if d.Model != nil && d.Model.Strategy != spec.DeliveryRestartTUI {

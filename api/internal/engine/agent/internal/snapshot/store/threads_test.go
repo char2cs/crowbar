@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/runstate"
@@ -82,7 +82,7 @@ type fakeRuntime struct {
 	phases   map[string]thread.LivePhase
 	Live     map[string]thread.AliasModelRunner
 	sessions map[string]string
-	waits    map[string]domain.AgentTerminalWait
+	waits    map[string]terminal.Wait
 }
 
 func newFakeRuntime() *fakeRuntime {
@@ -90,7 +90,7 @@ func newFakeRuntime() *fakeRuntime {
 		phases:   map[string]thread.LivePhase{},
 		Live:     map[string]thread.AliasModelRunner{},
 		sessions: map[string]string{},
-		waits:    map[string]domain.AgentTerminalWait{},
+		waits:    map[string]terminal.Wait{},
 	}
 }
 
@@ -112,7 +112,7 @@ func (r *fakeRuntime) Of(
 
 func (r *fakeRuntime) TerminalWait(
 	threadID string,
-) domain.AgentTerminalWait {
+) terminal.Wait {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.waits[threadID]
@@ -210,7 +210,7 @@ func TestThreadsGetBuildsTheViewFromRecordLedgerAndRuntime(t *testing.T) {
 	o.runtime.place(liveRunnerOf())
 	o.runtime.sessions["r1"] = "term-1"
 	o.runtime.phases["t1"] = thread.PhaseSwitching
-	o.runtime.waits["t1"] = domain.AgentTerminalWait{Waiting: true, Kind: domain.AgentTerminalWaitTrust}
+	o.runtime.waits["t1"] = terminal.Wait{Waiting: true, Kind: terminal.WaitTrust}
 
 	got, err := o.threads.Get(t.Context(), "t1")
 

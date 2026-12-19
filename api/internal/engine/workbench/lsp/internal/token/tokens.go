@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/outbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
@@ -79,7 +79,7 @@ func (t *Tokens[S]) SemanticTokensRange(
 	cwd string,
 	worktreePath string,
 	filePath string,
-	rng domlsp.Range,
+	rng span.Range,
 ) (
 	out json.RawMessage,
 	err error,

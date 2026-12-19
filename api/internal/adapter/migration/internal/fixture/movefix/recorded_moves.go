@@ -3,19 +3,19 @@ package movefix
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type recordedMoves struct {
-	Moves  map[domain.ThreadID]string
+	Moves  map[domainthread.ID]string
 	Calls  []string
-	FailAt domain.ThreadID
+	FailAt domainthread.ID
 	failed bool
 }
 
 func (r *recordedMoves) Move(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 	folder string,
 ) error {
 	if r.FailAt == thread && !r.failed {

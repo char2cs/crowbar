@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
@@ -15,7 +15,7 @@ import (
 
 type Watcher struct {
 	path string
-	emit func(change domain.FileChangeType)
+	emit func(change filechange.Type)
 
 	mu       sync.Mutex
 	cancel   context.CancelFunc
@@ -26,7 +26,7 @@ type Watcher struct {
 
 func New(
 	path string,
-	emit func(change domain.FileChangeType),
+	emit func(change filechange.Type),
 ) *Watcher {
 	return &Watcher{path: path, emit: emit, loopDone: make(chan struct{})}
 }

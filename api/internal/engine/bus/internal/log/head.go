@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 const headPage = 1000
@@ -19,7 +19,7 @@ func (l *Log) Head(
 	err error,
 ) {
 	_, err = l.store.ReadFrom(ctx, source, 0, 1)
-	if errors.Is(err, event.ErrBehindRetention) {
+	if errors.Is(err, journal.ErrBehindRetention) {
 		return l.head(ctx, source, 0)
 	}
 	if err != nil {
@@ -77,7 +77,7 @@ func (l *Log) floor(
 		mid := low + (high-low)>>1
 		_, err = l.store.ReadFrom(ctx, source, mid, 1)
 		switch {
-		case errors.Is(err, event.ErrBehindRetention):
+		case errors.Is(err, journal.ErrBehindRetention):
 			low = mid
 		case err != nil:
 			return 0, fmt.Errorf("log: floor: %s: %w", source, err)

@@ -1,24 +1,24 @@
 package file
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainignore "github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/ignore"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/registry"
 )
 
 type Matchers func(
-	sources []folder.IgnoreSource,
-) folder.Matcher
+	sources []domainignore.Source,
+) domainignore.Matcher
 
 func NewMatchers() Matchers {
-	return func(sources []folder.IgnoreSource) folder.Matcher {
+	return func(sources []domainignore.Source) domainignore.Matcher {
 		return ignore.New(sources)
 	}
 }
 
 func (m Matchers) Build(
-	sources []folder.IgnoreSource,
-) folder.Matcher {
+	sources []domainignore.Source,
+) domainignore.Matcher {
 	return m(sources)
 }
 

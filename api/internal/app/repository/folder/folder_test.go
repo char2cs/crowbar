@@ -10,9 +10,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/ignore"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestTree_CarriesFolderRevsTheSpaceRevAndTheBusOffset(t *testing.T) {
@@ -77,16 +77,16 @@ func TestPlacements_ReadWhatPlaceWrote(t *testing.T) {
 	require.NoError(t, err)
 	_, missing, err := repo.Placement(ctx, fixture.Space, "t9")
 	require.NoError(t, err)
-	many, err := repo.Placements(ctx, fixture.Space, []domain.ThreadID{"t1", "t2", "t9"})
+	many, err := repo.Placements(ctx, fixture.Space, []thread.ID{"t1", "t2", "t9"})
 	require.NoError(t, err)
-	orphans, err := repo.RowsWithoutThread(ctx, fixture.Space, []domain.ThreadID{"t2"})
+	orphans, err := repo.RowsWithoutThread(ctx, fixture.Space, []thread.ID{"t2"})
 	require.NoError(t, err)
 
 	assert.True(t, found)
 	assert.Equal(t, "u-a", one.Folder)
 	assert.False(t, missing)
 	assert.Len(t, many, 2)
-	assert.Equal(t, []domain.ThreadID{"t1"}, orphans)
+	assert.Equal(t, []thread.ID{"t1"}, orphans)
 
 	require.NoError(t, repo.Drop(ctx, fixture.Space, "t1", fixture.Idle{}))
 	_, found, err = repo.Placement(ctx, fixture.Space, "t1")
@@ -179,7 +179,7 @@ func TestForget_RemovesTheSpaceAndKeepsTheOthers(t *testing.T) {
 	for _, name := range []string{fixture.Space, fixture.Other} {
 		_, err := repo.Create(ctx, name, name+"-u", fixture.NoParent, "U", 0)
 		require.NoError(t, err)
-		require.NoError(t, repo.Place(ctx, name, "t-"+domain.ThreadID(name), domainfolder.Placement{Folder: name + "-u"}, fixture.Idle{}))
+		require.NoError(t, repo.Place(ctx, name, "t-"+thread.ID(name), domainfolder.Placement{Folder: name + "-u"}, fixture.Idle{}))
 	}
 
 	require.NoError(t, repo.Forget(ctx, fixture.Space))

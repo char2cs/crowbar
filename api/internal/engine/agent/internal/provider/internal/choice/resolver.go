@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/toolswitch"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -31,7 +31,7 @@ func NewResolver(
 func (c *Resolver) List(
 	ctx context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []domainagent.Provider,
 	err error,
 ) {
 	offered, err := c.catalog.Providers(ctx)
@@ -46,7 +46,7 @@ func (c *Resolver) List(
 	if err != nil {
 		return nil, fmt.Errorf("agent: list providers: gate: %w", err)
 	}
-	providers = make([]domain.AgentProvider, 0, len(offered))
+	providers = make([]domainagent.Provider, 0, len(offered))
 	for _, candidate := range offered {
 		if blocked[candidate.ID] == nil {
 			providers = append(providers, withPreference(candidate, stored[candidate.ID]))
@@ -107,7 +107,7 @@ func (c *Resolver) MCPEnabled(
 
 func (c *Resolver) Replace(
 	ctx context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []domainagent.ProviderPreference,
 ) error {
 	if err := c.requireKnown(ctx, prefs); err != nil {
 		return err
@@ -138,7 +138,7 @@ func (c *Resolver) Replace(
 
 func (c *Resolver) requireKnown(
 	ctx context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []domainagent.ProviderPreference,
 ) error {
 	offered, err := c.catalog.Providers(ctx)
 	if err != nil {
@@ -160,14 +160,14 @@ func (c *Resolver) requireKnown(
 func (c *Resolver) stored(
 	ctx context.Context,
 ) (
-	byID map[string]domain.AgentProviderPreference,
+	byID map[string]domainagent.ProviderPreference,
 	err error,
 ) {
 	prefs, err := c.prefs.FindAll(ctx)
 	if err != nil {
 		return nil, err
 	}
-	byID = make(map[string]domain.AgentProviderPreference, len(prefs))
+	byID = make(map[string]domainagent.ProviderPreference, len(prefs))
 	for _, pref := range prefs {
 		byID[pref.ProviderID] = pref
 	}
@@ -175,9 +175,9 @@ func (c *Resolver) stored(
 }
 
 func withPreference(
-	provider domain.AgentProvider,
-	pref domain.AgentProviderPreference,
-) domain.AgentProvider {
+	provider domainagent.Provider,
+	pref domainagent.ProviderPreference,
+) domainagent.Provider {
 	provider.Enabled = !pref.Disabled
 	provider.MCPEnabled = !pref.MCPDisabled
 	return provider

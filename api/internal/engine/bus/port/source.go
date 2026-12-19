@@ -3,7 +3,7 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 type Source interface {
@@ -12,7 +12,7 @@ type Source interface {
 		after int64,
 		limit int,
 	) (
-		entries []event.Entry,
+		entries []journal.Entry,
 		err error,
 	)
 	Trim(

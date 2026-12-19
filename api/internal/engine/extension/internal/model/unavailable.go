@@ -1,6 +1,8 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var ErrUnavailable = problem.New(problem.Unavailable, "unavailable")
 

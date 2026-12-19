@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestReorderFolder_MovesWithinItsParent(t *testing.T) {
@@ -47,7 +47,7 @@ func TestReorderFolder_Refusals(t *testing.T) {
 		code    problem.Code
 	}{
 		{"unknown folder", "nowhere", spy.WorkingSet{}, problem.NotFound},
-		{"working subtree", "u-a", spy.WorkingSet{domain.ThreadID("t-a"): true}, problem.TreeSubtreeWorking},
+		{"working subtree", "u-a", spy.WorkingSet{thread.ID("t-a"): true}, problem.TreeSubtreeWorking},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

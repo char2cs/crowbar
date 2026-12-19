@@ -8,8 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -28,7 +29,7 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 	placement := domainfolder.Placement{Folder: "u", Order: 2}
 	w := newWorld(
 		[]domainfolder.Folder{user("u", "")},
-		map[domain.ThreadID]domainfolder.Placement{"t1": placement},
+		map[domainthread.ID]domainfolder.Placement{"t1": placement},
 		record("t1"),
 		record("unplaced"),
 	)
@@ -44,16 +45,16 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 func TestTree_OwnerEnabledComesFromTheExtensionHost(t *testing.T) {
 	tests := []struct {
 		name string
-		on   []domain.ExtensionID
+		on   []domainextension.ID
 		want bool
 	}{
-		{"owner on", []domain.ExtensionID{gitOwner}, true},
+		{"owner on", []domainextension.ID{gitOwner}, true},
 		{"owner off keeps its folders listed", nil, false},
-		{"only another owner on keeps its folders listed", []domain.ExtensionID{otherOwner}, false},
+		{"only another owner on keeps its folders listed", []domainextension.ID{otherOwner}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := newWorld([]domainfolder.Folder{owned("repo", ""), user("u", "")}, nil)
+			w := newWorld([]domainfolder.Folder{ownedFixture("repo", ""), user("u", "")}, nil)
 			w.extensions.on = tc.on
 
 			got, err := w.tree(t)
@@ -67,7 +68,7 @@ func TestTree_OwnerEnabledComesFromTheExtensionHost(t *testing.T) {
 }
 
 func TestTree_DetachedFoldersAreFlaggedNotDropped(t *testing.T) {
-	w := newWorld([]domainfolder.Folder{detached("gone"), owned("here", "")}, nil)
+	w := newWorld([]domainfolder.Folder{detached("gone"), ownedFixture("here", "")}, nil)
 
 	got, err := w.tree(t)
 
@@ -96,7 +97,7 @@ func TestTree_FileWriteDenyWithReason(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := newWorld([]domainfolder.Folder{owned("wt", "")}, nil)
+			w := newWorld([]domainfolder.Folder{ownedFixture("wt", "")}, nil)
 			w.extensions.rules["wt"] = tc.rules
 
 			got, err := w.tree(t)
@@ -109,7 +110,7 @@ func TestTree_FileWriteDenyWithReason(t *testing.T) {
 
 func TestTree_UserFolderInsideLockedFolderInheritsTheDeny(t *testing.T) {
 	w := newWorld([]domainfolder.Folder{
-		owned("wt", ""),
+		ownedFixture("wt", ""),
 		user("inside", "wt"),
 		user("outside", ""),
 	}, nil)
@@ -164,8 +165,8 @@ func TestTree_UnfinishedDeleteHidesTheSubtree(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(
-				[]domainfolder.Folder{owned("repo", ""), user("u", ""), owned("wt", "repo")},
-				map[domain.ThreadID]domainfolder.Placement{
+				[]domainfolder.Folder{ownedFixture("repo", ""), user("u", ""), ownedFixture("wt", "repo")},
+				map[domainthread.ID]domainfolder.Placement{
 					"t-root": {Folder: ""},
 					"t-wt":   {Folder: "wt"},
 					"t-sub":  {ParentThread: "t-wt"},
@@ -205,7 +206,7 @@ func TestTree_SourceErrorsSurface(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := newWorld([]domainfolder.Folder{owned("wt", "")}, nil)
+			w := newWorld([]domainfolder.Folder{ownedFixture("wt", "")}, nil)
 			tc.breakIt(&w)
 
 			_, err := w.tree(t)

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Allocations struct {
@@ -19,7 +19,7 @@ func NewAllocations(
 
 func (l *Allocations) Allocated(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	space string,
 ) (
 	paths []string,

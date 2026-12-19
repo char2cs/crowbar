@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const mintedThreadPrefix = "owner-"
@@ -31,17 +31,17 @@ func NewFolderThreads(
 func (t Threads) Of(
 	w workspace.Workspace,
 ) (
-	owner domain.ThreadID,
-	mint domain.ThreadID,
+	owner thread.ID,
+	mint thread.ID,
 ) {
 	rows := t.byWorkspace[w.ID]
 	if resolved, found := resolveOwningChat(rows); found {
-		return domain.ThreadID(resolved.ID), ""
+		return thread.ID(resolved.ID), ""
 	}
 	if adopted, found := adoptedOwner(rows, w); found {
-		return domain.ThreadID(adopted.ID), ""
+		return thread.ID(adopted.ID), ""
 	}
-	minted := domain.ThreadID(mintedThreadPrefix + w.ID)
+	minted := thread.ID(mintedThreadPrefix + w.ID)
 	return minted, minted
 }
 

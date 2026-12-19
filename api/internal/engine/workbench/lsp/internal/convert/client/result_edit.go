@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	domainedit "github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/wire"
@@ -13,15 +13,15 @@ import (
 func WorkspaceEditFromResult(
 	raw json.RawMessage,
 ) (
-	result lsp.WorkspaceEdit,
+	result domainedit.WorkspaceEdit,
 	err error,
 ) {
 	if isNull(raw) {
-		return lsp.WorkspaceEdit{}, nil
+		return domainedit.WorkspaceEdit{}, nil
 	}
 	var edit wire.WorkspaceEdit
 	if err := json.Unmarshal(raw, &edit); err != nil {
-		return lsp.WorkspaceEdit{}, fmt.Errorf("convert: workspace edit: %w", err)
+		return domainedit.WorkspaceEdit{}, fmt.Errorf("convert: workspace edit: %w", err)
 	}
 	return inbound.WorkspaceEditFromLSP(edit), nil
 }

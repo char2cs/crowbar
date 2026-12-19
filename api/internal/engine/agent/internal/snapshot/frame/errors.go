@@ -1,6 +1,8 @@
 package frame
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrThreadNotFound = problem.New(problem.NotFound, "snapshot: thread not found")

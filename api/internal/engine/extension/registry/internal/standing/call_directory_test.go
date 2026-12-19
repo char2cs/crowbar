@@ -7,21 +7,21 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 )
 
 func TestCallDirectoryStanding(t *testing.T) {
-	enabled := fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
+	enabled := fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
 	tests := []struct {
 		name    string
 		records fakeRecords
-		want    domain.ExtcallStanding
+		want    domainextension.ExtcallStanding
 		failure bool
 	}{
-		{"an enabled extension", enabled, domain.ExtcallStanding{Name: "Alpha", Description: "does things", Enabled: true, Granted: true}, false},
-		{"a read failure", fakeRecords{err: errRead}, domain.ExtcallStanding{}, true},
+		{"an enabled extension", enabled, domainextension.ExtcallStanding{Name: "Alpha", Description: "does things", Enabled: true, Granted: true}, false},
+		{"a read failure", fakeRecords{err: errRead}, domainextension.ExtcallStanding{}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

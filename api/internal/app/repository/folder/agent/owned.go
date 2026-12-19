@@ -5,8 +5,9 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 )
 
 type Owned struct {
@@ -21,7 +22,7 @@ func NewOwned(
 
 func (o *Owned) FolderID(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	key domainfolder.Key,
 ) (
@@ -41,7 +42,7 @@ func (o *Owned) FolderID(
 
 func (o *Owned) TargetID(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	key domainfolder.Key,
 ) (
@@ -56,7 +57,7 @@ func (o *Owned) TargetID(
 	if stored, found := held.Tree.Owned(extensionOwner, key); found {
 		return stored.ID, nil
 	}
-	return domainfolder.ReservedID(extensionOwner, space, key), nil
+	return owned.ReservedID(extensionOwner, space, key), nil
 }
 
 func (o *Owned) KeyOf(

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -52,7 +52,7 @@ const reasonNotListed = "not in manifest"
 
 func (a *Approvals) Check(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	capability Capability,
 ) error {
 	book, err := a.books.FindByKey(ctx, extension)
@@ -74,7 +74,7 @@ func (a *Approvals) Check(
 
 func (a *Approvals) Hosts(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 ) (
 	hosts []string,
 	err error,

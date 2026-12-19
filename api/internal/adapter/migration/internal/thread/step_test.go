@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -58,7 +58,7 @@ func TestThreadsImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 		assert.Equal(t, 1, n, put)
 	}
 	assert.Greater(t, len(written.Puts), first)
-	assert.Contains(t, written.Threads, domain.ThreadID("c3"))
+	assert.Contains(t, written.Threads, domainthread.ID("c3"))
 	assert.Equal(t, 2, written.Closed)
 }
 

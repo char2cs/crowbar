@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type OwnerUpsert struct {
@@ -69,10 +70,10 @@ func (c OwnerUpsert) next(
 }
 
 func (c OwnerUpsert) write(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	spec OwnerSpec,
 ) (
-	written folder.Tree,
+	written domaintree.Tree,
 	err error,
 ) {
 	stored, found := owned.FindOwned(tree, c.Owner, c.Key)
@@ -103,21 +104,21 @@ func (c OwnerUpsert) checked() (
 }
 
 func (c OwnerUpsert) create(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	spec OwnerSpec,
 ) (
-	created folder.Tree,
+	created domaintree.Tree,
 	err error,
 ) {
 	if c.ExpectedRev != 0 {
-		return folder.Tree{}, owned.ErrStale
+		return domaintree.Tree{}, owned.ErrStale
 	}
 	if err = c.checkPath(spec.Path, ""); err != nil {
-		return folder.Tree{}, err
+		return domaintree.Tree{}, err
 	}
 	made, err := folder.New(c.ID, c.Space, c.Owner, c.Key)
 	if err != nil {
-		return folder.Tree{}, err
+		return domaintree.Tree{}, err
 	}
 	made.Parent = spec.Parent
 	made.Path = spec.Path
@@ -128,20 +129,20 @@ func (c OwnerUpsert) create(
 }
 
 func (c OwnerUpsert) update(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	stored folder.Folder,
 	spec OwnerSpec,
 ) (
-	updated folder.Tree,
+	updated domaintree.Tree,
 	err error,
 ) {
 	if c.ExpectedRev != 0 && c.ExpectedRev != stored.Rev {
-		return folder.Tree{}, owned.ErrStale
+		return domaintree.Tree{}, owned.ErrStale
 	}
 	if err = c.checkPath(spec.Path, stored.Path); err != nil {
-		return folder.Tree{}, err
+		return domaintree.Tree{}, err
 	}
-	update := folder.Update{
+	update := domaintree.Update{
 		Rev:       stored.Rev,
 		Parent:    owned.KeptPlacement(tree, stored, spec.Parent),
 		Path:      spec.Path,
@@ -170,7 +171,7 @@ func (c OwnerUpsert) checkPath(
 
 func sameAs(
 	stored folder.Folder,
-	update folder.Update,
+	update domaintree.Update,
 ) bool {
 	keepsForThread := update.ForThread == "" || update.ForThread == stored.ForThread()
 	return !stored.Detached &&

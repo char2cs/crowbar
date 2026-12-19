@@ -1,6 +1,8 @@
 package storm
 
-import "github.com/char2cs/crowbar/api/tests/flows/client"
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/client"
+)
 
 type Env struct {
 	Caller   Caller

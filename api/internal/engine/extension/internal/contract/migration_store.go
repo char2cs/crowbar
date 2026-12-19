@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
@@ -23,7 +23,7 @@ func NewMigrationStore(
 
 func (s *MigrationStore) Put(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	key string,
 	value []byte,
 ) error {
@@ -46,7 +46,7 @@ func (s *MigrationStore) Put(
 
 func (s *MigrationStore) Read(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	kept map[string][]byte,
 	err error,
@@ -58,7 +58,7 @@ func (s *MigrationStore) Read(
 
 func (s *MigrationStore) Discard(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -70,7 +70,7 @@ func (s *MigrationStore) Discard(
 
 func (s *MigrationStore) load(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	kept map[string][]byte,
 	err error,

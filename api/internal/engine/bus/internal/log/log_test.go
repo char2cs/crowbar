@@ -9,12 +9,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-
 	"github.com/stretchr/testify/require"
 
 	adapterlog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 )
 
@@ -51,7 +50,7 @@ type failing struct {
 
 func (f failing) Append(
 	context.Context,
-	event.LogFact,
+	journal.LogFact,
 ) error {
 	return f.err
 }
@@ -62,7 +61,7 @@ func (f failing) ReadFrom(
 	int64,
 	int,
 ) (
-	[]event.LogFact,
+	[]journal.LogFact,
 	error,
 ) {
 	return nil, f.err
@@ -115,8 +114,8 @@ func fact(
 	seq int64,
 	name string,
 	created time.Time,
-) event.LogFact {
-	return event.LogFact{
+) journal.LogFact {
+	return journal.LogFact{
 		Source:  source,
 		Seq:     seq,
 		ID:      source + "-event",

@@ -9,9 +9,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -104,7 +108,7 @@ func (w *spaceWorld) Tree(
 	folder.Snapshot,
 	error,
 ) {
-	return folder.Snapshot{Tree: domainfolder.Load(spaceID, w.folders, nil)}, w.treeErr
+	return folder.Snapshot{Tree: tree.Load(spaceID, w.folders, nil)}, w.treeErr
 }
 
 func (w *spaceWorld) Forget(
@@ -186,16 +190,16 @@ func (w *spaceWorld) space() *structure.Space {
 	return structure.NewSpace(spaceOperations{world: w}, spaceOperations{world: w}, w, w, w, w, spaceRecords{world: w})
 }
 
-func (w *spaceWorld) task() domainfolder.Task {
-	return domainfolder.Task{
-		Operation: domainoperation.Operation{ID: opID, Kind: structure.SpaceDeleteKind, Space: spaceID, Origin: domain.UserOrigin()},
+func (w *spaceWorld) task() owned.Task {
+	return owned.Task{
+		Operation: domainoperation.Operation{ID: opID, Kind: structure.SpaceDeleteKind, Space: spaceID, Origin: origin.User()},
 		Key:       "op-1/attempt-1",
-		Consent:   domainoperation.KeepWorkAtRisk,
+		Consent:   consent.KeepWorkAtRisk,
 	}
 }
 
 func spaceOwned(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	id string,
 	parent string,
 ) domainfolder.Folder {
@@ -207,13 +211,13 @@ func spaceOwned(
 }
 
 func removingOwner(
-	id domain.ExtensionID,
+	id extension.ID,
 ) structure.SpaceOwner {
 	return structure.SpaceOwner{ID: id, Name: id.String(), Enabled: true, Removes: true}
 }
 
 func recordsOnlyOwner(
-	id domain.ExtensionID,
+	id extension.ID,
 ) structure.SpaceOwner {
 	return structure.SpaceOwner{ID: id, Name: id.String(), Enabled: true}
 }
@@ -230,7 +234,7 @@ func newSpaceWorld(
 	}
 }
 
-func thread(
+func threadFixture(
 	id string,
 	state string,
 ) agent.Thread {

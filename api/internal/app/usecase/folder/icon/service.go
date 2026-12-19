@@ -7,9 +7,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/internal/argument"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -50,7 +52,7 @@ func (s *iconService) handOverIcon(
 	stored domainfolder.Folder,
 	choice IconChoice,
 ) error {
-	owner := domain.ExtensionID(stored.Owner().String())
+	owner := domainextension.ID(stored.Owner().String())
 	action, declared := s.extensions.IconAction(owner)
 	if stored.Owner().IsUser() || !declared {
 		return ErrIconNotOffered
@@ -66,15 +68,15 @@ func (s *iconService) handOverIcon(
 	call.SpaceID = space
 	call.FolderID = stored.ID
 	call.FolderKey = extension.FolderKey(stored.OwnerKey)
-	call.TraceID, _ = domain.TraceIDFrom(ctx)
-	if _, err = s.extensions.Action(ctx, owner, action, domain.UserOrigin(), call, string(values)); err != nil {
+	call.TraceID, _ = trace.IDFrom(ctx)
+	if _, err = s.extensions.Action(ctx, owner, action, origin.User(), call, string(values)); err != nil {
 		return fmt.Errorf("%s %s: %w", owner, action, err)
 	}
 	return nil
 }
 
 func (s *iconService) ownerOn(
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 ) bool {
 	for _, provision := range s.extensions.Catalogue().Interfaces {
 		if provision.Provider == owner && provision.Available {

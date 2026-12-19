@@ -4,7 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func (w *Writer) Create(
@@ -15,7 +16,7 @@ func (w *Writer) Create(
 	label string,
 	index int,
 ) (
-	folder.Tree,
+	domaintree.Tree,
 	error,
 ) {
 	return w.tree(ctx, tree.CreateFolder(space, id, parent, label, index))
@@ -27,9 +28,9 @@ func (w *Writer) Move(
 	id string,
 	parent string,
 	index int,
-	working folder.Working,
+	working threadview.Working,
 ) (
-	folder.Tree,
+	domaintree.Tree,
 	error,
 ) {
 	return w.tree(ctx, tree.MoveFolder(space, id, parent, index, working))
@@ -40,9 +41,9 @@ func (w *Writer) Reorder(
 	space string,
 	id string,
 	index int,
-	working folder.Working,
+	working threadview.Working,
 ) (
-	folder.Tree,
+	domaintree.Tree,
 	error,
 ) {
 	return w.tree(ctx, tree.ReorderFolder(space, id, index, working))
@@ -54,7 +55,7 @@ func (w *Writer) Rename(
 	id string,
 	label string,
 ) (
-	folder.Tree,
+	domaintree.Tree,
 	error,
 ) {
 	return w.tree(ctx, tree.RenameFolder(space, id, label))
@@ -64,9 +65,9 @@ func (w *Writer) Delete(
 	ctx context.Context,
 	space string,
 	id string,
-	working folder.Working,
+	working threadview.Working,
 ) (
-	folder.Tree,
+	domaintree.Tree,
 	error,
 ) {
 	return w.tree(ctx, tree.DeleteFolder(space, id, working))

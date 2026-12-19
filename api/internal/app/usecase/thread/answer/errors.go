@@ -1,6 +1,8 @@
 package answer
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrChoiceRequired  = problem.New(problem.InvalidArgument, "choice id is required")

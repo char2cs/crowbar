@@ -1,7 +1,7 @@
 package grant
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/activation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/ask"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/capability"
@@ -63,7 +63,7 @@ func Use(
 func ParseID(
 	id string,
 ) (
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	granted Capability,
 	err error,
 ) {

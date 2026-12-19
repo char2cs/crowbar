@@ -1,6 +1,8 @@
 package attachment
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+)
 
 type Storage interface {
 	Upload(

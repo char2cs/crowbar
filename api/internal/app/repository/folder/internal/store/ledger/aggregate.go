@@ -5,8 +5,9 @@ import (
 	"slices"
 
 	recordpkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Aggregate struct {
@@ -24,26 +25,26 @@ func NewAggregate(
 }
 
 func (a Aggregate) Tree() (
-	tree folder.Tree,
+	tree domaintree.Tree,
 	err error,
 ) {
 	folders := make([]folder.Folder, 0, len(a.Folders))
 	for _, record := range a.Folders {
 		restored, err := record.Folder()
 		if err != nil {
-			return folder.Tree{}, err
+			return domaintree.Tree{}, err
 		}
 		folders = append(folders, restored)
 	}
-	threads := make(map[domain.ThreadID]folder.Placement, len(a.Threads))
+	threads := make(map[domainthread.ID]folder.Placement, len(a.Threads))
 	for _, record := range a.Threads {
-		threads[domain.ThreadID(record.Thread)] = record.Placement()
+		threads[domainthread.ID(record.Thread)] = record.Placement()
 	}
-	return folder.Load(a.Space, folders, threads), nil
+	return domaintree.Load(a.Space, folders, threads), nil
 }
 
 func (a Aggregate) WithTree(
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) Aggregate {
 	a.Space = tree.Space()
 	a.Folders = nil
@@ -60,7 +61,7 @@ func (a Aggregate) WithTree(
 }
 
 func (a Aggregate) ignoreWithin(
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) (
 	kept map[string][]string,
 ) {

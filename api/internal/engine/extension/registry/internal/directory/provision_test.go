@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 )
@@ -34,7 +34,7 @@ func TestRoute(t *testing.T) {
 		name      string
 		requested string
 		serve     bool
-		provider  domain.ExtensionID
+		provider  extension.ID
 		code      problem.Code
 	}{
 		{"compatible minor", forge10, true, "alpha", ""},
@@ -70,7 +70,7 @@ func TestProvisionsAreSortedByInterfaceThenProvider(t *testing.T) {
 
 	require.Len(t, got, 3)
 	assert.Equal(t, "crowbar:aaa/x", got[0].Interface)
-	assert.Equal(t, []domain.ExtensionID{"alpha", "beta"}, []domain.ExtensionID{got[1].Provider, got[2].Provider})
+	assert.Equal(t, []extension.ID{"alpha", "beta"}, []extension.ID{got[1].Provider, got[2].Provider})
 	assert.Equal(t, []bool{false, true}, []bool{got[1].Available, got[2].Available})
 }
 

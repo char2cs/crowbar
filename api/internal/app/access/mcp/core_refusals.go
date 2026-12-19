@@ -1,6 +1,8 @@
 package mcp
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrOutOfScope = problem.New(problem.Forbidden, "that chat is outside the folders this chat can see")

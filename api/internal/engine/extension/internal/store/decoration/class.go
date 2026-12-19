@@ -1,6 +1,8 @@
 package decoration
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
 
 type Class int
 

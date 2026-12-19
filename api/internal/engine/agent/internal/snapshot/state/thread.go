@@ -1,8 +1,8 @@
 package state
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -12,7 +12,7 @@ type Thread struct {
 	Phase   thread.LivePhase
 	Version int64
 
-	TerminalWait      domain.AgentTerminalWait
+	TerminalWait      terminal.Wait
 	AttachedSessionID string
 	Ledger            LedgerFacts
 }

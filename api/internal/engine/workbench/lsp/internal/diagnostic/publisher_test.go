@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/diagnostic"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/fixture"
@@ -21,15 +22,15 @@ func TestPublisher_Publish(t *testing.T) {
 		{
 			name:   "an event signals its target",
 			events: []domlsp.DiagnosticsEvent{{WsID: fixture.Cwd}},
-			want:   []event.Signal{{Name: event.Name(event.SignalDiagnostics), Target: fixture.Cwd, Revision: 1}},
+			want:   []event.Signal{{Name: event.Name(wire.SignalDiagnostics), Target: fixture.Cwd, Revision: 1}},
 		},
 		{
 			name:   "revisions keep rising across targets",
 			events: []domlsp.DiagnosticsEvent{{WsID: fixture.Cwd}, {WsID: fixture.OtherCwd}, {WsID: fixture.Cwd}},
 			want: []event.Signal{
-				{Name: event.Name(event.SignalDiagnostics), Target: fixture.Cwd, Revision: 1},
-				{Name: event.Name(event.SignalDiagnostics), Target: fixture.OtherCwd, Revision: 2},
-				{Name: event.Name(event.SignalDiagnostics), Target: fixture.Cwd, Revision: 3},
+				{Name: event.Name(wire.SignalDiagnostics), Target: fixture.Cwd, Revision: 1},
+				{Name: event.Name(wire.SignalDiagnostics), Target: fixture.OtherCwd, Revision: 2},
+				{Name: event.Name(wire.SignalDiagnostics), Target: fixture.Cwd, Revision: 3},
 			},
 		},
 	}

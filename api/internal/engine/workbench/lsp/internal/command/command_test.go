@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/fixture"
 )
@@ -93,7 +93,7 @@ func TestCodeAction_ForwardsDiagnosticsAndRelativizesEdits(t *testing.T) {
 	r := fixture.NewRig(fake)
 	diags := json.RawMessage(`[{"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":4}},"message":"unused"}]`)
 
-	got, err := r.Commands.CodeAction(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile, domlsp.Range{}, diags)
+	got, err := r.Commands.CodeAction(context.Background(), fixture.Cwd, fixture.Tree, fixture.GoFile, span.Range{}, diags)
 
 	require.NoError(t, err)
 	req := fake.Requests()[0]

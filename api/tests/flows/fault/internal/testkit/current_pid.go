@@ -1,6 +1,8 @@
 package testkit
 
-import "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
+)
 
 func CurrentPID(
 	host *boot.Host,

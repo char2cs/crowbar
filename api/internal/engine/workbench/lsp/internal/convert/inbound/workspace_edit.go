@@ -1,30 +1,30 @@
 package inbound
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	domainedit "github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/wire"
 )
 
 func WorkspaceEditFromLSP(
 	raw wire.WorkspaceEdit,
-) lsp.WorkspaceEdit {
+) domainedit.WorkspaceEdit {
 	if len(raw.Changes) == 0 {
-		return lsp.WorkspaceEdit{}
+		return domainedit.WorkspaceEdit{}
 	}
-	changes := make(map[string][]lsp.TextEdit, len(raw.Changes))
+	changes := make(map[string][]domainedit.TextEdit, len(raw.Changes))
 	for uri, edits := range raw.Changes {
 		changes[fileuri.PathFromURI(uri)] = textEditsFromLSP(edits)
 	}
-	return lsp.WorkspaceEdit{Changes: changes}
+	return domainedit.WorkspaceEdit{Changes: changes}
 }
 
 func textEditsFromLSP(
 	raw []wire.TextEdit,
-) (out []lsp.TextEdit) {
-	out = make([]lsp.TextEdit, len(raw))
+) (out []domainedit.TextEdit) {
+	out = make([]domainedit.TextEdit, len(raw))
 	for i, edit := range raw {
-		out[i] = lsp.TextEdit{
+		out[i] = domainedit.TextEdit{
 			Range:   rangeFromLSP(edit.Range),
 			NewText: edit.NewText,
 		}

@@ -6,8 +6,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/prompt"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -59,7 +60,7 @@ func (f *Agent) Submit(
 
 func (f *Agent) Retry(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) error {
 	return f.record("retry %s", thread)
 }
@@ -157,7 +158,7 @@ func (f *Agent) Send(
 	agent.PromptSubmission,
 	error,
 ) {
-	f.RetryOf = domain.PromptRetryOf(ctx)
+	f.RetryOf = prompt.RetryOf(ctx)
 	f.Selection = selection
 	return agent.PromptSubmission{RunnerID: f.Runner, TerminalSessionID: f.Terminal}, f.record("send %s %s %s %s", threadID, text, requestID, provider)
 }

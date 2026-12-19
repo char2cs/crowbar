@@ -1,6 +1,8 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+)
 
 type injectionRecords struct {
 	injections *prompt.Injections

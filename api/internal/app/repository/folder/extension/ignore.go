@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/ignore"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/trust"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -23,7 +23,7 @@ func NewIgnore(
 
 func (e *Ignore) SetIgnorePatterns(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 	spaceID string,
 	key domainfolder.Key,
 	patterns []string,

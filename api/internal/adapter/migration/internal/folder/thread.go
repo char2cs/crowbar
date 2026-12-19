@@ -1,11 +1,11 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Thread struct {
-	ID     domain.ThreadID
+	ID     thread.ID
 	Space  string
 	Folder string
 	Cwd    string

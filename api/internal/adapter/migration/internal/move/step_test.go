@@ -17,8 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/move"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -52,7 +52,7 @@ func TestMoveImpl_ReissuesOnlyThePlainMovesWhoseTargetWasMigrated(t *testing.T) 
 
 	require.NoError(t, movefix.RunMoves(t, h, threadfix.NewThreadsCorpus(t, h), ledgers, moves))
 
-	assert.Equal(t, map[domain.ThreadID]string{"c2": "w3", "c3": "r1"}, moves.Moves)
+	assert.Equal(t, map[thread.ID]string{"c2": "w3", "c3": "r1"}, moves.Moves)
 }
 
 func TestMoveImpl_ARerunAfterAFailureIssuesNothingTwice(t *testing.T) {

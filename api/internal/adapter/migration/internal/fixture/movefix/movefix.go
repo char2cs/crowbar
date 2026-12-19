@@ -18,8 +18,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -29,7 +29,7 @@ var (
 )
 
 func NewRecordedMoves() *recordedMoves {
-	return &recordedMoves{Moves: map[domain.ThreadID]string{}}
+	return &recordedMoves{Moves: map[thread.ID]string{}}
 }
 
 func RunMoves(

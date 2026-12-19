@@ -8,9 +8,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/detach"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestDeleteEmptyOf_DeletesDetachedEmptyFoldersChildrenFirst(t *testing.T) {
@@ -30,7 +30,7 @@ func TestDeleteEmptyOf_DeletesDetachedEmptyFoldersChildrenFirst(t *testing.T) {
 func TestDeleteEmptyOf_KeepsAFolderThatHoldsAThreadAndItsAncestors(t *testing.T) {
 	base := twoOwners(t)
 	tree := spy.TreeOf(t, base)
-	tree, err := tree.InsertThread(domain.ThreadID("t1"), folder.Placement{Folder: "wt"}, spy.EndOfLevel)
+	tree, err := tree.InsertThread(thread.ID("t1"), folder.Placement{Folder: "wt"}, spy.EndOfLevel)
 	require.NoError(t, err)
 	current := base.WithTree(tree)
 	owner := spy.ExtensionOwner(t, "git")

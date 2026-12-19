@@ -1,6 +1,8 @@
 package store
 
-import "github.com/char2cs/crowbar/api/internal/domain/space"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+)
 
 type Record struct {
 	ID           string `gorm:"primaryKey"`

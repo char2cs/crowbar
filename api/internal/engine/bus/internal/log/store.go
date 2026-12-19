@@ -4,13 +4,13 @@ import (
 	"context"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 type Store interface {
 	Append(
 		ctx context.Context,
-		fact event.LogFact,
+		fact journal.LogFact,
 	) error
 	ReadFrom(
 		ctx context.Context,
@@ -18,7 +18,7 @@ type Store interface {
 		after int64,
 		limit int,
 	) (
-		facts []event.LogFact,
+		facts []journal.LogFact,
 		err error,
 	)
 	Retain(

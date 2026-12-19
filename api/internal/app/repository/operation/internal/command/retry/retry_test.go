@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/retry"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -64,7 +64,7 @@ func (c attemptCase) check(t *testing.T) {
 	var key string
 	var err error
 	for range c.begins {
-		var begun domain.IdempotencyKey
+		var begun idempotency.Key
 		begun, err = retry.BeginAttempt(ctx, ops, clock, id)
 		key = begun.String()
 	}

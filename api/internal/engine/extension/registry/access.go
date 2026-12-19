@@ -3,7 +3,7 @@ package registry
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Catalogue struct {
@@ -21,7 +21,7 @@ func (r *Registry) Contributions() Snapshot {
 
 func (r *Registry) Find(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	*Record,
 	error,
@@ -46,7 +46,7 @@ func (r *Registry) IdentifyAll(
 
 func (r *Registry) Fail(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	reason string,
 ) error {
 	r.writer.Lock()
@@ -60,7 +60,7 @@ func (r *Registry) Grants() *Grants {
 
 func (r *Registry) Hosts(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	[]string,
 	error,
@@ -69,7 +69,7 @@ func (r *Registry) Hosts(
 }
 
 func (r *Registry) Tools(
-	id domain.ExtensionID,
+	id extension.ID,
 ) []ToolDefinition {
 	return r.tools.Tools(id.String())
 }
@@ -101,7 +101,7 @@ func (r *Registry) Stage(
 
 func (r *Registry) Accept(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	storageVersion int,
 ) error {
 	return r.records.Change(ctx, id, func(held *Record) error {
@@ -115,7 +115,7 @@ func (r *Registry) Accept(
 
 func (r *Registry) Unstage(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	return r.records.Change(ctx, id, func(held *Record) error {
 		held.Staged = nil

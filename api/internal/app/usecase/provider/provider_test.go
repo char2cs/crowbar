@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -18,22 +18,22 @@ import (
 var errEngine = errors.New("engine failed")
 
 type fakeEngine struct {
-	providers []domain.AgentProvider
-	choices   []domain.AgentProvider
+	providers []domainagent.Provider
+	choices   []domainagent.Provider
 	models    map[string][]string
 	level     string
 	manifest  bool
 	reports   []descriptor.Report
 	uploaded  []byte
 	catalog   agent.SlashCatalog
-	saved     []domain.AgentProviderPreference
+	saved     []domainagent.ProviderPreference
 	err       error
 }
 
 func (f *fakeEngine) List(
 	_ context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []domainagent.Provider,
 	err error,
 ) {
 	return f.providers, f.err
@@ -48,7 +48,7 @@ func (f *fakeEngine) Models(
 func (f *fakeEngine) Choices(
 	_ context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []domainagent.Provider,
 	err error,
 ) {
 	return f.choices, f.err
@@ -56,7 +56,7 @@ func (f *fakeEngine) Choices(
 
 func (f *fakeEngine) SetChoices(
 	_ context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []domainagent.ProviderPreference,
 ) error {
 	f.saved = prefs
 	return f.err
@@ -137,10 +137,10 @@ func TestNewServesTheEngineProviders(t *testing.T) {
 
 	tests := []struct {
 		name string
-		want []domain.AgentProvider
+		want []domainagent.Provider
 	}{
 		{name: "none offered", want: nil},
-		{name: "one offered", want: []domain.AgentProvider{{ID: "claude"}}},
+		{name: "one offered", want: []domainagent.Provider{{ID: "claude"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -167,12 +167,12 @@ func TestReplaceChoicesRefusesBadPreferences(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		prefs []domain.AgentProviderPreference
+		prefs []domainagent.ProviderPreference
 	}{
-		{name: "empty id", prefs: []domain.AgentProviderPreference{{ProviderID: ""}}},
+		{name: "empty id", prefs: []domainagent.ProviderPreference{{ProviderID: ""}}},
 		{
 			name: "duplicate id",
-			prefs: []domain.AgentProviderPreference{
+			prefs: []domainagent.ProviderPreference{
 				{ProviderID: "claude"},
 				{ProviderID: "claude", Priority: 1},
 			},
@@ -196,8 +196,8 @@ func TestReplaceChoicesRefusesBadPreferences(t *testing.T) {
 func TestReplaceChoicesReturnsTheResolvedChoices(t *testing.T) {
 	t.Parallel()
 
-	prefs := []domain.AgentProviderPreference{{ProviderID: "claude", Disabled: true}}
-	engine := &fakeEngine{choices: []domain.AgentProvider{{ID: "claude"}}}
+	prefs := []domainagent.ProviderPreference{{ProviderID: "claude", Disabled: true}}
+	engine := &fakeEngine{choices: []domainagent.Provider{{ID: "claude"}}}
 	usecase := newUsecase(engine)
 
 	got, err := usecase.Selection.ReplaceChoices(t.Context(), prefs)
@@ -211,7 +211,7 @@ func TestReadsMapToTheEngine(t *testing.T) {
 	t.Parallel()
 
 	engine := &fakeEngine{
-		choices:  []domain.AgentProvider{{ID: "claude", Enabled: true}},
+		choices:  []domainagent.Provider{{ID: "claude", Enabled: true}},
 		models:   map[string][]string{"claude": {"opus"}},
 		level:    "trusted",
 		manifest: true,

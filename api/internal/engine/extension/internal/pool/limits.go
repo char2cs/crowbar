@@ -1,6 +1,8 @@
 package pool
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
 
 func (p *Pool) canOpen(
 	lane Lane,

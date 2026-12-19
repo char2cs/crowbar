@@ -11,25 +11,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/permission"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 var (
-	_ install.Records = (*registry.Registry)(nil)
-	_ permission.Records   = (*registry.Registry)(nil)
+	_ install.Records    = (*registry.Registry)(nil)
+	_ permission.Records = (*registry.Registry)(nil)
 )
 
 type listCase struct {
 	name      string
-	installed []domain.ExtensionID
+	installed []domainextension.ID
 }
 
 func TestList(t *testing.T) {
 	tests := []listCase{
 		{name: "no extension"},
-		{name: "every installed extension", installed: []domain.ExtensionID{"alpha", "beta"}},
+		{name: "every installed extension", installed: []domainextension.ID{"alpha", "beta"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -46,7 +46,7 @@ func (c listCase) check(t *testing.T) {
 	listed, err := reg.List(ctx)
 
 	require.NoError(t, err)
-	var ids []domain.ExtensionID
+	var ids []domainextension.ID
 	for _, held := range listed {
 		ids = append(ids, held.ID)
 	}
@@ -355,7 +355,7 @@ func liveName(
 
 func providedBy(
 	reg *registry.Registry,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) string {
 	for _, held := range reg.Catalogue().Interfaces {
 		if held.Provider == id {

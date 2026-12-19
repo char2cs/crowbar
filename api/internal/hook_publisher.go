@@ -1,6 +1,8 @@
 package internal
 
-import "github.com/char2cs/crowbar/api/internal/core/hookurl"
+import (
+	"github.com/char2cs/crowbar/api/internal/core/hookurl"
+)
 
 type hookPublisher struct {
 	home string

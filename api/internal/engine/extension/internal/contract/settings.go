@@ -4,18 +4,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 )
 
 type Settings struct {
-	owner  domain.ExtensionID
+	owner  extension.ID
 	reader space.SettingReader
 }
 
 func NewSettings(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	reader space.SettingReader,
 ) *Settings {
 	return &Settings{owner: owner, reader: reader}

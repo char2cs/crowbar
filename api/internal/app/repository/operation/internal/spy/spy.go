@@ -15,9 +15,10 @@ import (
 	startpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -127,14 +128,14 @@ func FactsOf(
 
 func ConfirmedDelete() fact.Intent {
 	return fact.Intent{
-		Origin: domain.UserOrigin(),
+		Origin: origin.User(),
 		Action: &domainoperation.Action{
 			ID:     "git.remove-done",
 			Target: TestFolder,
 			Values: []byte(`{"force":true}`),
 		},
-		Consent:       domainoperation.DiscardWorkAtRisk,
-		ResumeConsent: domainoperation.KeepWorkAtRisk,
+		Consent:       consent.DiscardWorkAtRisk,
+		ResumeConsent: consent.KeepWorkAtRisk,
 	}
 }
 

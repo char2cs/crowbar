@@ -5,8 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/spot"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Terminal struct {
@@ -24,14 +24,14 @@ func (t *Terminal) ThreadPlace(
 	ctx context.Context,
 	threadID string,
 ) (
-	place domainfolder.TerminalPlace,
+	place domainplace.Terminal,
 	err error,
 ) {
-	found, err := t.places.Of(ctx, domain.ThreadID(threadID))
+	found, err := t.places.Of(ctx, thread.ID(threadID))
 	if err != nil {
-		return domainfolder.TerminalPlace{}, err
+		return domainplace.Terminal{}, err
 	}
-	return domainfolder.TerminalPlace{SpaceID: found.Space, FolderID: found.FolderID, Cwd: found.Root}, nil
+	return domainplace.Terminal{SpaceID: found.Space, FolderID: found.FolderID, Cwd: found.Root}, nil
 }
 
 func (t *Terminal) SpaceRoot(

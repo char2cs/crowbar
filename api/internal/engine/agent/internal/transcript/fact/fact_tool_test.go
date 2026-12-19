@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/mapfix"
 )
@@ -54,13 +54,13 @@ func TestMap_AToolCallRecordsWhatItsPhasesSay(
 	rows, _ = c.Mapped(post, mapfix.HooksSource())
 	body = mapfix.BodyOf[ledger.ToolCall](t, rows[0])
 	assert.Equal(t, "t1", body.ToolID, "an id-less end closes the open call of its name")
-	assert.Equal(t, domain.ToolStatusOK, body.Status)
+	assert.Equal(t, domaintool.StatusOK, body.Status)
 }
 
 func TestMap_AFailedToolSaysWhy(
 	t *testing.T,
 ) {
-	for status, want := range map[string]string{"": domain.ToolStatusError, domain.ToolStatusDeclined: domain.ToolStatusDeclined} {
+	for status, want := range map[string]string{"": domaintool.StatusError, domaintool.StatusDeclined: domaintool.StatusDeclined} {
 		c := mapfix.LiveChatRows(t)
 		c.Typed("go")
 		ev := mapfix.ToolEvent(model.HookToolFail, "t1", "Bash")

@@ -5,9 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyoperation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const carriedAttempt = 1
@@ -27,9 +29,9 @@ func carriedOperation(
 		Items:         carriedItems(legacy.Items),
 		Error:         carriedProblem(legacy.Error),
 		Version:       legacy.Version,
-		Origin:        domain.UserOrigin(),
-		Consent:       operation.KeepWorkAtRisk,
-		ResumeConsent: operation.KeepWorkAtRisk,
+		Origin:        origin.User(),
+		Consent:       consent.KeepWorkAtRisk,
+		ResumeConsent: consent.KeepWorkAtRisk,
 		Attempt:       carriedAttempt,
 		CreatedAt:     legacy.CreatedAt,
 		UpdatedAt:     legacy.UpdatedAt,
@@ -39,12 +41,12 @@ func carriedOperation(
 func threadOf(
 	subject legacyoperation.EntityRef,
 ) (
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) {
 	if subject.Kind != legacyoperation.EntityChat {
 		return ""
 	}
-	return domain.ThreadID(subject.ID)
+	return domainthread.ID(subject.ID)
 }
 
 func carriedItems(

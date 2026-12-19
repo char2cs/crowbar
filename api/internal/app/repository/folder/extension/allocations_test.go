@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/extension"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -25,7 +25,7 @@ func TestAllocationLister_ListsOnlyThePairsOwnPaths(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		extension domain.ExtensionID
+		extension domainextension.ID
 		space     string
 		want      []string
 	}{

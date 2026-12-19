@@ -1,6 +1,8 @@
 package argument
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrThreadRequired = problem.New(problem.InvalidArgument, "thread id is required")

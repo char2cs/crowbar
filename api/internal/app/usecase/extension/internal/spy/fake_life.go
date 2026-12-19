@@ -3,7 +3,7 @@ package spy
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -27,7 +27,7 @@ func (f *FakeLife) Install(
 
 func (f *FakeLife) Uninstall(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.Steps = append(f.Steps, "uninstall "+id.String())
 	return f.Fail
@@ -35,7 +35,7 @@ func (f *FakeLife) Uninstall(
 
 func (f *FakeLife) Enable(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.Steps = append(f.Steps, "enable "+id.String())
 	return f.Fail
@@ -43,14 +43,14 @@ func (f *FakeLife) Enable(
 
 func (f *FakeLife) Disable(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.Steps = append(f.Steps, "disable "+id.String())
 	return f.Fail
 }
 
 func (f *FakeLife) Restart(
-	id domain.ExtensionID,
+	id extension.ID,
 ) {
 	f.Steps = append(f.Steps, "restart "+id.String())
 }
@@ -65,7 +65,7 @@ func (f *FakeLife) List(
 }
 
 func (f *FakeLife) Entry(
-	domain.ExtensionID,
+	extension.ID,
 ) (
 	registry.Entry,
 	bool,

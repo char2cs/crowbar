@@ -1,6 +1,8 @@
 package apistate
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiframe"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiframe"
+)
 
 func (m *Memory) Store(
 	field string,

@@ -5,14 +5,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/capability"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/entry"
 )
 
 var (
-	gitID       = domain.ExtensionID("git")
-	workflowsID = domain.ExtensionID("workflows")
+	gitID       = domainextension.ID("git")
+	workflowsID = domainextension.ID("workflows")
 )
 
 func TestID(t *testing.T) {

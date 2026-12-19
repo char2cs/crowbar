@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/alloc"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/ignore"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func (w *Writer) Allocate(
@@ -61,7 +62,7 @@ func (w *Writer) SetIgnorePatterns(
 	ctx context.Context,
 	cmd ignore.IgnoreSet,
 ) (
-	folder.Tree,
+	tree.Tree,
 	error,
 ) {
 	return w.tree(ctx, cmd)

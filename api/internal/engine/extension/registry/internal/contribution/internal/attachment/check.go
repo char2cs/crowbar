@@ -1,6 +1,8 @@
 package attachment
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/check"
+)
 
 func CheckOpens(
 	attachments []Type,

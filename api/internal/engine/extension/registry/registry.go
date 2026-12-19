@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -97,7 +97,7 @@ func (r *Registry) validate(
 
 func (r *Registry) Enable(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
@@ -128,7 +128,7 @@ func (r *Registry) Enable(
 
 func (r *Registry) Disable(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
@@ -143,7 +143,7 @@ func (r *Registry) Disable(
 
 func (r *Registry) BeginRemoval(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
@@ -152,7 +152,7 @@ func (r *Registry) BeginRemoval(
 
 func (r *Registry) Remove(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
@@ -205,19 +205,19 @@ func (r *Registry) Route(
 }
 
 func (r *Registry) Settings(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) []Setting {
 	return r.declarations.Settings(id)
 }
 
 func (r *Registry) Uses(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) []string {
 	return r.declarations.Uses(id)
 }
 
 func (r *Registry) Entry(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	entry Entry,
 	declared bool,
@@ -226,7 +226,7 @@ func (r *Registry) Entry(
 }
 
 func (r *Registry) Display(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	name string,
 	enabled bool,
@@ -235,12 +235,12 @@ func (r *Registry) Display(
 }
 
 func (r *Registry) On(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) bool {
 	return r.declarations.On(id)
 }
 
-func (r *Registry) Installed() []domain.ExtensionID {
+func (r *Registry) Installed() []domainextension.ID {
 	return r.declarations.Installed()
 }
 
@@ -249,7 +249,7 @@ func (r *Registry) FolderOwners() []FolderOwner {
 }
 
 func (r *Registry) Template(
-	id domain.ExtensionID,
+	id domainextension.ID,
 	name string,
 ) (
 	command broker.Command,
@@ -259,14 +259,14 @@ func (r *Registry) Template(
 }
 
 func (r *Registry) OwnsPanel(
-	id domain.ExtensionID,
+	id domainextension.ID,
 	panel string,
 ) bool {
 	return r.declarations.OwnsPanel(id, panel)
 }
 
 func (r *Registry) EventSchema(
-	id domain.ExtensionID,
+	id domainextension.ID,
 	name string,
 ) (
 	schema json.RawMessage,
@@ -276,7 +276,7 @@ func (r *Registry) EventSchema(
 }
 
 func (r *Registry) RenameAction(
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 ) (
 	action string,
 	declared bool,
@@ -285,7 +285,7 @@ func (r *Registry) RenameAction(
 }
 
 func (r *Registry) IconAction(
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 ) (
 	action string,
 	declared bool,
@@ -294,7 +294,7 @@ func (r *Registry) IconAction(
 }
 
 func (r *Registry) RetryAction(
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 ) (
 	action string,
 	declared bool,
@@ -303,7 +303,7 @@ func (r *Registry) RetryAction(
 }
 
 func (r *Registry) HeldAction(
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 	action string,
 ) bool {
 	return r.contributions.HeldAction(owner, action)
@@ -311,7 +311,7 @@ func (r *Registry) HeldAction(
 
 func (r *Registry) DeclaresFooter(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 ) (
 	declared bool,
 	err error,
@@ -322,7 +322,7 @@ func (r *Registry) DeclaresFooter(
 func (r *Registry) Footers(
 	ctx context.Context,
 ) (
-	footers []domain.ExtensionID,
+	footers []domainextension.ID,
 	err error,
 ) {
 	return r.contributions.Footers(ctx)
@@ -330,7 +330,7 @@ func (r *Registry) Footers(
 
 func (r *Registry) DeclaresSubmit(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	submit string,
 ) (
 	declared bool,
@@ -340,14 +340,14 @@ func (r *Registry) DeclaresSubmit(
 }
 
 func (r *Registry) Subscribing() (
-	subscribing []domain.ExtensionID,
+	subscribing []domainextension.ID,
 ) {
 	return r.contributions.Subscribing()
 }
 
 func (r *Registry) Subscribes(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	name event.Name,
 ) (
 	subscribed bool,

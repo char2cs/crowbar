@@ -1,6 +1,8 @@
 package spec
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
 
 const (
 	HookSessionStart    = model.HookSessionStart

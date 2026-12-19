@@ -9,8 +9,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type agentService struct {
@@ -31,7 +31,7 @@ func (a *agentService) Fail(
 	ctx context.Context,
 	kind domainoperation.Kind,
 	label string,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 	cause error,
 ) error {
 	_, err := start.Record(ctx, a.rows, a.clock, fact.Spec{
@@ -45,7 +45,7 @@ func (a *agentService) Fail(
 func (a *agentService) Dismiss(
 	ctx context.Context,
 	kind domainoperation.Kind,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) error {
 	return dismiss.DismissFailed(ctx, a.rows, a.clock, kind, fact.Subject{Thread: thread})
 }

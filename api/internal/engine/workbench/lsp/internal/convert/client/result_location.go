@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/wire"
 )
@@ -12,7 +12,7 @@ import (
 func LocationsFromResult(
 	raw json.RawMessage,
 ) (
-	locs []lsp.Location,
+	locs []span.Location,
 	err error,
 ) {
 	if isNull(raw) {
@@ -27,7 +27,7 @@ func LocationsFromResult(
 func locationsFromArray(
 	raw json.RawMessage,
 ) (
-	locs []lsp.Location,
+	locs []span.Location,
 	err error,
 ) {
 	var arr []wire.Location
@@ -40,7 +40,7 @@ func locationsFromArray(
 func locationFromObject(
 	raw json.RawMessage,
 ) (
-	locs []lsp.Location,
+	locs []span.Location,
 	err error,
 ) {
 	var one wire.Location

@@ -1,6 +1,8 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+)
 
 type TreeThreadView struct {
 	Thread       string `json:"thread"`

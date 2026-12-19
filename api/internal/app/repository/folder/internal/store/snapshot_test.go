@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestGet_ReturnsTheSpaceRevAndTheOutboxOffsetItReflects(t *testing.T) {
@@ -38,7 +38,7 @@ func TestGet_UnknownSpaceIsEmpty(t *testing.T) {
 	snapshot, err := f.Store.Get(context.Background(), "nobody")
 
 	require.NoError(t, err)
-	assert.Equal(t, folder.Empty("nobody"), snapshot.Tree)
+	assert.Equal(t, tree.Empty("nobody"), snapshot.Tree)
 	assert.Zero(t, snapshot.Rev)
 	assert.Zero(t, snapshot.Offset)
 }
@@ -77,7 +77,7 @@ func TestGet_ReadsWhileAWriterHoldsTheDatabase(t *testing.T) {
 
 	require.NoError(t, writeErr)
 	require.NoError(t, readErr)
-	assert.Equal(t, folder.Empty(spy.TestSpace), snapshot.Tree)
+	assert.Equal(t, tree.Empty(spy.TestSpace), snapshot.Tree)
 }
 
 const readWindow = 2 * time.Second

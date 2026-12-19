@@ -1,6 +1,8 @@
 package mcp
 
-import "github.com/char2cs/crowbar/api/internal/app/repository/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+)
 
 func New(
 	engine DispatchEngine,

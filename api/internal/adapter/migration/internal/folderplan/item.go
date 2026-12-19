@@ -2,8 +2,8 @@ package folderplan
 
 import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Item struct {
@@ -12,6 +12,6 @@ type Item struct {
 	Folder     folder.Folder
 	Icon       []byte
 	Allocation string
-	Mint       domain.ThreadID
+	Mint       thread.ID
 	flattened  bool
 }

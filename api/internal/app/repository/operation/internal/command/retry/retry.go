@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	txpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -19,7 +19,7 @@ func BeginAttempt(
 	clock fact.Clock,
 	id string,
 ) (
-	key domain.IdempotencyKey,
+	key idempotency.Key,
 	err error,
 ) {
 	now := clock.Now()

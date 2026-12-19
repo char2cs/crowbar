@@ -6,8 +6,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/trust"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Placement struct {
@@ -23,7 +23,7 @@ func NewPlacement(
 func (p *Placement) Place(
 	ctx context.Context,
 	space string,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 	placement domainfolder.Placement,
 ) error {
 	return p.repo.Place(ctx, space, thread, placement, trust.Idle(nil))

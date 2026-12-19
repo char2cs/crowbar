@@ -5,8 +5,9 @@ import (
 	"encoding/json"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Keeper interface {
@@ -38,12 +39,12 @@ type Keeper interface {
 		ctx context.Context,
 		id string,
 	) (
-		domain.IdempotencyKey,
+		idempotency.Key,
 		error,
 	)
 	OpenByThread(
 		ctx context.Context,
-		thread domain.ThreadID,
+		thread domainthread.ID,
 	) (
 		[]domainoperation.Operation,
 		error,

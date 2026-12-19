@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 type Actions interface {
@@ -13,7 +14,7 @@ type Actions interface {
 		cwd string,
 		worktreePath string,
 		filePath string,
-		rng domlsp.Range,
+		rng span.Range,
 		diagnostics json.RawMessage,
 	) (json.RawMessage, error)
 	CodeLens(
@@ -37,21 +38,21 @@ type Assistant interface {
 		cwd string,
 		worktreePath string,
 		filePath string,
-		pos domlsp.Position,
+		pos span.Position,
 	) (json.RawMessage, error)
 	Hover(
 		ctx context.Context,
 		cwd string,
 		worktreePath string,
 		filePath string,
-		pos domlsp.Position,
+		pos span.Position,
 	) (json.RawMessage, error)
 	SignatureHelp(
 		ctx context.Context,
 		cwd string,
 		worktreePath string,
 		filePath string,
-		pos domlsp.Position,
+		pos span.Position,
 	) (json.RawMessage, error)
 }
 

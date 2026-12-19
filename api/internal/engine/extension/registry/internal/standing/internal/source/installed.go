@@ -1,7 +1,9 @@
 package source
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Installed interface {
-	Installed() []domain.ExtensionID
+	Installed() []extension.ID
 }

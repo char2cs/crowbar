@@ -1,6 +1,8 @@
 package action
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/open"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/open"
+)
 
 type Declaration struct {
 	ID        string

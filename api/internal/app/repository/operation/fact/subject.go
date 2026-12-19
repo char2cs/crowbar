@@ -1,14 +1,14 @@
 package fact
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Subject struct {
 	Space  string
 	Folder string
-	Thread domain.ThreadID
+	Thread thread.ID
 }
 
 func SubjectOf(

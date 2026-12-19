@@ -3,12 +3,12 @@ package enabled
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
 func (e *Contributions) RenameAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -19,7 +19,7 @@ func (e *Contributions) RenameAction(
 }
 
 func (e *Contributions) IconAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -30,7 +30,7 @@ func (e *Contributions) IconAction(
 }
 
 func (e *Contributions) RetryAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -47,7 +47,7 @@ func (e *Contributions) RetryAction(
 }
 
 func (e *Contributions) HeldAction(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	action string,
 ) bool {
 	entry, found := e.find(owner.String())

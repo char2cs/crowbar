@@ -8,8 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/trust"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Folders struct {
@@ -24,7 +26,7 @@ func NewFolders(
 
 func (e *Folders) List(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 	spaceID string,
 ) (
 	[]domainfolder.Folder,
@@ -39,8 +41,8 @@ func (e *Folders) List(
 
 func (e *Folders) Upsert(
 	ctx context.Context,
-	owner domain.ExtensionID,
-	spec domainfolder.Spec,
+	owner domainextension.ID,
+	spec owned.Spec,
 	expectedRev uint64,
 ) (
 	written domainfolder.Folder,
@@ -64,7 +66,7 @@ func (e *Folders) Upsert(
 
 func (e *Folders) Remove(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 	spaceID string,
 	key domainfolder.Key,
 ) error {
@@ -85,9 +87,9 @@ func (e *Folders) Remove(
 }
 
 func upsertCommand(
-	tree domainfolder.Tree,
+	tree domaintree.Tree,
 	owner domainfolder.Owner,
-	spec domainfolder.Spec,
+	spec owned.Spec,
 	expectedRev uint64,
 ) (
 	cmd commandowner.OwnerUpsert,
@@ -97,7 +99,7 @@ func upsertCommand(
 	if err != nil {
 		return commandowner.OwnerUpsert{}, err
 	}
-	id := domainfolder.ReservedID(owner, spec.SpaceID, spec.Key)
+	id := owned.ReservedID(owner, spec.SpaceID, spec.Key)
 	if stored, found := tree.Owned(owner, spec.Key); found {
 		id = stored.ID
 	}
@@ -119,7 +121,7 @@ func upsertCommand(
 }
 
 func parentID(
-	tree domainfolder.Tree,
+	tree domaintree.Tree,
 	owner domainfolder.Owner,
 	key domainfolder.Key,
 ) (

@@ -6,8 +6,8 @@ import (
 
 	txpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -55,6 +55,6 @@ func unfinishedDelete(
 ) bool {
 	return imported.State == domainoperation.Lapsed &&
 		imported.Action != nil &&
-		imported.Origin == domain.UserOrigin() &&
+		imported.Origin == origin.User() &&
 		imported.Consent == imported.ResumeConsent
 }

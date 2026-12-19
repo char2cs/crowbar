@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/intent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -22,7 +22,7 @@ func TestStoreIntent(t *testing.T) {
 
 	tests := []storeIntentCase{
 		{name: "stores the intent on a running operation"},
-		{name: "stores an intent with no action", intent: fact.Intent{Origin: domain.UserOrigin()}, noAction: true},
+		{name: "stores an intent with no action", intent: fact.Intent{Origin: origin.User()}, noAction: true},
 		{name: "unknown operation", missing: true, wantCode: problem.NotFound},
 		{name: "refused once cancelled", cancelled: true, wantCode: problem.Conflict},
 	}

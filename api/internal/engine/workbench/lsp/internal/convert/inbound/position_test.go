@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 )
 
@@ -21,7 +21,7 @@ func TestPositionFromLSPKeepsZeroBasedCoordinates(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := inbound.PositionFromLSP(tc.line, tc.character)
-			assert.Equal(t, lsp.Position{Line: tc.line, Character: tc.character}, got)
+			assert.Equal(t, span.Position{Line: tc.line, Character: tc.character}, got)
 		})
 	}
 }

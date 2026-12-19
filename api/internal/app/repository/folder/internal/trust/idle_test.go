@@ -6,14 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/trust"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestIdle_OnlyThreadsMarkedWorkingAreWorking(t *testing.T) {
 	tests := []struct {
 		name   string
 		idle   trust.Idle
-		thread domain.ThreadID
+		thread domainthread.ID
 		want   bool
 	}{
 		{"nil set", nil, "t1", false},

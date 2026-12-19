@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/extension"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
@@ -52,7 +52,7 @@ func TestExtensionPaths_Allocated(t *testing.T) {
 	require.NoError(t, err)
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner domainextension.ID
 		space string
 		path  string
 		want  bool

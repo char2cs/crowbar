@@ -7,13 +7,13 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 func (r *retryRun) answer(
 	ctx context.Context,
-	ext domain.ExtensionID,
+	ext extension.ID,
 ) (
 	entry CreateFooter,
 	err error,

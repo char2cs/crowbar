@@ -2,7 +2,9 @@
 
 package internal
 
-import "github.com/char2cs/crowbar/api/internal/engine/bus"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/bus"
+)
 
 func WithBusIdle(
 	bind func(idle BusIdle),

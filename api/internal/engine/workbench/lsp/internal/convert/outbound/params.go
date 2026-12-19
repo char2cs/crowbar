@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 )
 
 func TextDocumentPositionParams(
 	path string,
-	pos lsp.Position,
+	pos span.Position,
 ) map[string]any {
 	return map[string]any{
 		"textDocument": textDocument(path),
@@ -19,7 +20,7 @@ func TextDocumentPositionParams(
 
 func ReferenceParams(
 	path string,
-	pos lsp.Position,
+	pos span.Position,
 ) map[string]any {
 	return map[string]any{
 		"textDocument": textDocument(path),
@@ -30,7 +31,7 @@ func ReferenceParams(
 
 func RenameParams(
 	path string,
-	pos lsp.Position,
+	pos span.Position,
 	newName string,
 ) map[string]any {
 	return map[string]any{
@@ -42,7 +43,7 @@ func RenameParams(
 
 func CodeActionParams(
 	path string,
-	rng lsp.Range,
+	rng span.Range,
 	diagnostics json.RawMessage,
 ) map[string]any {
 	var diags any = []any{}
@@ -89,7 +90,7 @@ func SemanticTokensDeltaParams(
 
 func SemanticTokensRangeParams(
 	path string,
-	rng lsp.Range,
+	rng span.Range,
 ) map[string]any {
 	return map[string]any{
 		"textDocument": textDocument(path),
@@ -115,7 +116,7 @@ func textDocument(
 }
 
 func position(
-	pos lsp.Position,
+	pos span.Position,
 ) map[string]any {
 	return map[string]any{
 		"line":      pos.Line,
@@ -124,7 +125,7 @@ func position(
 }
 
 func rangeObject(
-	rng lsp.Range,
+	rng span.Range,
 ) map[string]any {
 	return map[string]any{
 		"start": position(rng.Start),

@@ -7,21 +7,21 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 )
 
 func TestBootOwnersStanding(t *testing.T) {
-	records := fakeRecords{rows: map[domain.ExtensionID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
+	records := fakeRecords{rows: map[domainextension.ID]record.Entry{"alpha": {ID: "alpha", Desired: record.DesiredEnabled}}}
 	tests := []struct {
 		name    string
 		records fakeRecords
-		want    domain.BootOpStanding
+		want    domainextension.BootOpStanding
 		failure bool
 	}{
-		{"an enabled extension", records, domain.BootOpStanding{Name: "Alpha", On: true, Approved: true}, false},
-		{"a read failure", fakeRecords{err: errRead}, domain.BootOpStanding{}, true},
+		{"an enabled extension", records, domainextension.BootOpStanding{Name: "Alpha", On: true, Approved: true}, false},
+		{"a read failure", fakeRecords{err: errRead}, domainextension.BootOpStanding{}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
@@ -38,7 +39,7 @@ func (b *bridge) Decode(
 
 func (b *bridge) Append(
 	ctx context.Context,
-	fact event.LogFact,
+	fact journal.LogFact,
 ) error {
 	return b.record(ctx, fact)
 }
@@ -62,7 +63,7 @@ func (b *bridge) Dead(
 
 func (b *bridge) record(
 	ctx context.Context,
-	fact event.LogFact,
+	fact journal.LogFact,
 ) error {
 	if err := b.log.Append(ctx, fact); err != nil {
 		return fmt.Errorf("bus: record %s/%d: %w", fact.Source, fact.Seq, err)

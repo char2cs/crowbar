@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
 func (d *Declarations) Template(
-	id domain.ExtensionID,
+	id extension.ID,
 	name string,
 ) (
 	command broker.Command,
@@ -30,7 +30,7 @@ func (d *Declarations) Template(
 }
 
 func (d *Declarations) OwnsPanel(
-	id domain.ExtensionID,
+	id extension.ID,
 	panel string,
 ) bool {
 	held, _ := d.Lookup(id)
@@ -55,7 +55,7 @@ func panelIDs(
 }
 
 func (d *Declarations) EventSchema(
-	id domain.ExtensionID,
+	id extension.ID,
 	name string,
 ) (
 	schema json.RawMessage,
@@ -74,7 +74,7 @@ func (d *Declarations) EventSchema(
 }
 
 func (d *Declarations) Entry(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	entry contribution.Entry,
 	declared bool,
@@ -87,21 +87,21 @@ func (d *Declarations) Entry(
 }
 
 func (d *Declarations) Settings(
-	id domain.ExtensionID,
+	id extension.ID,
 ) []contribution.Setting {
 	held, _ := d.Lookup(id)
 	return slices.Clone(held.Offer.Entry.Contributions.Settings)
 }
 
 func (d *Declarations) Uses(
-	id domain.ExtensionID,
+	id extension.ID,
 ) []string {
 	held, _ := d.Lookup(id)
 	return slices.Clone(held.Offer.Uses)
 }
 
 func (d *Declarations) Display(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	name string,
 	enabled bool,
@@ -111,7 +111,7 @@ func (d *Declarations) Display(
 }
 
 func (d *Declarations) On(
-	id domain.ExtensionID,
+	id extension.ID,
 ) bool {
 	held, declared := d.Lookup(id)
 	return declared && held.Available

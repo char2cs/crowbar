@@ -1,6 +1,8 @@
 package rule
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+)
 
 func checkAuth(d *spec.Descriptor) error {
 	a := d.Runtime.API.Auth

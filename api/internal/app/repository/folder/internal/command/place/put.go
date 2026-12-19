@@ -5,23 +5,25 @@ import (
 
 	treepkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func PlaceThread(
 	space string,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 	at folder.Placement,
-	working folder.Working,
+	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
 	return treepkg.TreeEdit{
 		Space: space,
 		Name:  "placed",
 		Apply: func(
-			tree folder.Tree,
+			tree domaintree.Tree,
 		) (
-			folder.Tree,
+			domaintree.Tree,
 			error,
 		) {
 			current, placed := tree.Placement(thread)

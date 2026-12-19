@@ -9,8 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -49,7 +49,7 @@ func TestWriter_RemoveDeletesAReadyFolder(t *testing.T) {
 		Space:   spy.TestSpace,
 		Owner:   spy.ExtensionOwner(t, spy.GitOwner),
 		Key:     "key",
-		Removal: commandowner.OwnerRemoval{Origin: domain.UserOrigin()},
+		Removal: commandowner.OwnerRemoval{Origin: origin.User()},
 		Working: idleThreads{},
 	})
 

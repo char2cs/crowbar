@@ -7,23 +7,23 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestPlacementsOf(t *testing.T) {
 	tree := spy.WithThread(t, spy.Fixture(t, spy.TestSpace), "t-b", folder.Placement{Folder: "u-b"})
 	cases := []struct {
 		name string
-		ids  []domain.ThreadID
-		want map[domain.ThreadID]folder.Placement
+		ids  []thread.ID
+		want map[thread.ID]folder.Placement
 	}{
-		{"both placed", []domain.ThreadID{"t-a", "t-b"}, map[domain.ThreadID]folder.Placement{
+		{"both placed", []thread.ID{"t-a", "t-b"}, map[thread.ID]folder.Placement{
 			"t-a": {Folder: "u-a", Order: 2},
 			"t-b": {Folder: "u-b"},
 		}},
-		{"unknown skipped", []domain.ThreadID{"t-a", "nowhere"}, map[domain.ThreadID]folder.Placement{"t-a": {Folder: "u-a", Order: 2}}},
-		{"no ids", nil, map[domain.ThreadID]folder.Placement{}},
+		{"unknown skipped", []thread.ID{"t-a", "nowhere"}, map[thread.ID]folder.Placement{"t-a": {Folder: "u-a", Order: 2}}},
+		{"no ids", nil, map[thread.ID]folder.Placement{}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

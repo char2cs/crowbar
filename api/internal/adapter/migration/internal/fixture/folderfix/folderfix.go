@@ -21,8 +21,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -33,7 +33,7 @@ func NewRecordedFolders() *RecordedFolders {
 		Folders:     map[string]folder.Folder{},
 		Allocations: map[string]string{},
 		Icons:       map[string][]byte{},
-		Threads:     map[domain.ThreadID]folderpkg.Thread{},
+		Threads:     map[thread.ID]folderpkg.Thread{},
 	}
 }
 

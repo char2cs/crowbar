@@ -8,7 +8,7 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 const eventPrefix = "folder."
@@ -19,9 +19,9 @@ type TreeEdit struct {
 	Space string
 	Name  string
 	Apply func(
-		tree folder.Tree,
+		tree domaintree.Tree,
 	) (
-		folder.Tree,
+		domaintree.Tree,
 		error,
 	)
 }

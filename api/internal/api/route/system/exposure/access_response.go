@@ -1,6 +1,8 @@
 package exposure
 
-import coreexposure "github.com/char2cs/crowbar/api/internal/core/exposure"
+import (
+	coreexposure "github.com/char2cs/crowbar/api/internal/core/exposure"
+)
 
 type accessResponse struct {
 	Enabled     bool     `json:"enabled"`

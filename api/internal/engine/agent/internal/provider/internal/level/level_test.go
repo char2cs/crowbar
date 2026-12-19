@@ -9,12 +9,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func newLevelStore() *testutil.MemoryStore[domain.AgentPermissionDefault] {
-	return testutil.NewMemoryStore(func(p domain.AgentPermissionDefault) string { return p.ID })
+func newLevelStore() *testutil.MemoryStore[permission.Default] {
+	return testutil.NewMemoryStore(func(p permission.Default) string { return p.ID })
 }
 
 func TestLevelGet_DefaultsToFullAuto(t *testing.T) {

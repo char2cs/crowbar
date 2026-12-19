@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -70,7 +70,7 @@ func (t *telemetry) Set(
 		slog.ErrorContext(ctx, "snapshot: telemetry encode", "thread_id", threadID, "err", err)
 		return
 	}
-	row := domain.AgentChatTelemetry{ChatID: threadID, ReportJSON: string(encoded), ObservedAt: report.ObservedAt}
+	row := agent.ChatTelemetry{ChatID: threadID, ReportJSON: string(encoded), ObservedAt: report.ObservedAt}
 	if err := t.persist.Save(ctx, row); err != nil {
 		slog.ErrorContext(ctx, "snapshot: telemetry persist", "thread_id", threadID, "err", err)
 	}

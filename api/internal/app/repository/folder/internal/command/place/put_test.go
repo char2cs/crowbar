@@ -9,15 +9,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestPlaceThread_PlacesAtTheRequestedPosition(t *testing.T) {
 	cases := []struct {
 		name  string
-		id    domain.ThreadID
+		id    domainthread.ID
 		at    folder.Placement
 		level string
 		want  []string
@@ -76,7 +76,7 @@ func TestPlaceThread_IdenticalCallsLeaveOneRow(t *testing.T) {
 	_, err = spy.Send(t, ax, place.PlaceThread(spy.TestSpace, "t-new", at, spy.WorkingSet{}))
 
 	require.ErrorIs(t, err, commandtree.ErrUnchanged)
-	assert.Contains(t, first.Placements(), domain.ThreadID("t-new"))
+	assert.Contains(t, first.Placements(), domainthread.ID("t-new"))
 }
 
 func TestPlaceThread_ToTheSamePlacementLeavesTheTreeUnchanged(t *testing.T) {
@@ -92,7 +92,7 @@ func TestPlaceThread_ToTheSamePlacementLeavesTheTreeUnchanged(t *testing.T) {
 func TestPlaceThread_Refusals(t *testing.T) {
 	cases := []struct {
 		name    string
-		id      domain.ThreadID
+		id      domainthread.ID
 		at      folder.Placement
 		working spy.WorkingSet
 		code    problem.Code

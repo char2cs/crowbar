@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
@@ -33,7 +33,7 @@ func viewed() *directory.Declarations {
 func TestTemplate(t *testing.T) {
 	tests := []struct {
 		name     string
-		id       domain.ExtensionID
+		id       domainextension.ID
 		template string
 		declared bool
 	}{
@@ -62,7 +62,7 @@ func TestTemplateCarriesTheDeclaredLimits(t *testing.T) {
 func TestOwnsPanel(t *testing.T) {
 	tests := []struct {
 		name  string
-		id    domain.ExtensionID
+		id    domainextension.ID
 		panel string
 		owns  bool
 	}{
@@ -83,7 +83,7 @@ func TestOwnsPanel(t *testing.T) {
 func TestEventSchema(t *testing.T) {
 	tests := []struct {
 		name     string
-		id       domain.ExtensionID
+		id       domainextension.ID
 		event    string
 		declared bool
 	}{
@@ -105,7 +105,7 @@ func TestEventSchema(t *testing.T) {
 func TestEntry(t *testing.T) {
 	tests := []struct {
 		name     string
-		id       domain.ExtensionID
+		id       domainextension.ID
 		declared bool
 		author   string
 	}{
@@ -136,7 +136,7 @@ func TestDisplayAndOn(t *testing.T) {
 	tests := []struct {
 		name    string
 		serve   bool
-		id      domain.ExtensionID
+		id      domainextension.ID
 		display string
 		on      bool
 	}{

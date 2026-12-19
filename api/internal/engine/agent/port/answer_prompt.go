@@ -1,6 +1,8 @@
 package port
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
 
 const MaxAnswerPayload = 128 << 10
 

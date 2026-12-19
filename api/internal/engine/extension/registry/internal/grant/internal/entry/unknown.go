@@ -1,6 +1,8 @@
 package entry
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var ErrUnknown = problem.New(problem.NotFound, "unknown grant")
 

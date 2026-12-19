@@ -7,12 +7,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 )
 
 type Recorder struct {
 	mu      sync.Mutex
-	changes []domain.FileChangeEvent
+	changes []filechange.Event
 	pulse   chan struct{}
 }
 
@@ -22,7 +22,7 @@ func NewRecorder() *Recorder {
 
 func (r *Recorder) OnFileChange(
 	_ context.Context,
-	evt domain.FileChangeEvent,
+	evt filechange.Event,
 ) {
 	r.mu.Lock()
 	r.changes = append(r.changes, evt)
@@ -34,22 +34,22 @@ func (r *Recorder) OnFileChange(
 }
 
 func (r *Recorder) Find(
-	match func(domain.FileChangeEvent) bool,
+	match func(filechange.Event) bool,
 ) (
-	evt domain.FileChangeEvent,
+	evt filechange.Event,
 	found bool,
 ) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	i := slices.IndexFunc(r.changes, match)
 	if i < 0 {
-		return domain.FileChangeEvent{}, false
+		return filechange.Event{}, false
 	}
 	return r.changes[i], true
 }
 
 func (r *Recorder) Count(
-	match func(domain.FileChangeEvent) bool,
+	match func(filechange.Event) bool,
 ) (
 	n int,
 ) {
@@ -64,8 +64,8 @@ func (r *Recorder) Count(
 }
 
 func (r *Recorder) WaitFor(
-	match func(domain.FileChangeEvent) bool,
-) domain.FileChangeEvent {
+	match func(filechange.Event) bool,
+) filechange.Event {
 	for {
 		if evt, found := r.Find(match); found {
 			return evt
@@ -76,16 +76,16 @@ func (r *Recorder) WaitFor(
 
 func PathIs(
 	rel string,
-) func(domain.FileChangeEvent) bool {
-	return func(evt domain.FileChangeEvent) bool {
+) func(filechange.Event) bool {
+	return func(evt filechange.Event) bool {
 		return evt.Path == rel
 	}
 }
 
 func Under(
 	rel string,
-) func(domain.FileChangeEvent) bool {
-	return func(evt domain.FileChangeEvent) bool {
+) func(filechange.Event) bool {
+	return func(evt filechange.Event) bool {
 		return strings.HasPrefix(evt.Path, rel+string(filepath.Separator))
 	}
 }

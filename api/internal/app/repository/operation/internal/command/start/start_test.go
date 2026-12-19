@@ -11,8 +11,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -96,10 +97,10 @@ func TestStartWithAnIntentStoresItInTheSameWrite(t *testing.T) {
 	ops, db := spy.NewOps(t)
 	spec := spy.TestSpec(id)
 	spec.Intent = &fact.Intent{
-		Origin:        domain.UserOrigin(),
+		Origin:        origin.User(),
 		Action:        &domainoperation.Action{ID: "thread.create", Target: id, Values: []byte(`{"prompt":"hi"}`)},
-		Consent:       domainoperation.DiscardWorkAtRisk,
-		ResumeConsent: domainoperation.DiscardWorkAtRisk,
+		Consent:       consent.DiscardWorkAtRisk,
+		ResumeConsent: consent.DiscardWorkAtRisk,
 	}
 
 	op, err := start.Start(context.Background(), ops, spy.NewClock(), spec)
@@ -110,6 +111,6 @@ func TestStartWithAnIntentStoresItInTheSameWrite(t *testing.T) {
 	assert.Equal(t, op, found)
 	assert.True(t, found.Origin.IsUser())
 	assert.Equal(t, spec.Intent.Action, found.Action)
-	assert.Equal(t, domainoperation.DiscardWorkAtRisk, found.Consent)
-	assert.Equal(t, domainoperation.DiscardWorkAtRisk, found.ResumeConsent)
+	assert.Equal(t, consent.DiscardWorkAtRisk, found.Consent)
+	assert.Equal(t, consent.DiscardWorkAtRisk, found.ResumeConsent)
 }

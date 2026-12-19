@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/wire"
 )
@@ -30,9 +31,9 @@ func TestDiagnosticFromLSPMapsEveryField(t *testing.T) {
 			},
 			want: lsp.Diagnostic{
 				FilePath: "/project/main.go",
-				Range: lsp.Range{
-					Start: lsp.Position{Line: 2, Character: 4},
-					End:   lsp.Position{Line: 2, Character: 10},
+				Range: span.Range{
+					Start: span.Position{Line: 2, Character: 4},
+					End:   span.Position{Line: 2, Character: 10},
 				},
 				Severity: "error",
 				Message:  "undefined: foo",

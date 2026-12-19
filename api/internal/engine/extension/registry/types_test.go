@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -98,16 +98,16 @@ func (c changed) apply(
 type bootOwnersCase struct {
 	name string
 	changed
-	id   domain.ExtensionID
-	want domain.BootOpStanding
+	id   domainextension.ID
+	want domainextension.BootOpStanding
 }
 
 func TestBootOwnersStanding(t *testing.T) {
 	tests := []bootOwnersCase{
-		{name: "an enabled extension with every grant approved", id: gitID, want: domain.BootOpStanding{Name: "Git", On: true, Approved: true}},
-		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: domain.BootOpStanding{Name: "Git", On: true}},
-		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: domain.BootOpStanding{Name: "Git", Approved: true}},
-		{name: "an extension that is not installed", id: "other", want: domain.BootOpStanding{Name: "other"}},
+		{name: "an enabled extension with every grant approved", id: gitID, want: domainextension.BootOpStanding{Name: "Git", On: true, Approved: true}},
+		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: domainextension.BootOpStanding{Name: "Git", On: true}},
+		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: domainextension.BootOpStanding{Name: "Git", Approved: true}},
+		{name: "an extension that is not installed", id: "other", want: domainextension.BootOpStanding{Name: "other"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -133,16 +133,16 @@ const gitDescription = "Branches, worktrees and branch review for your threads."
 type callDirectoryCase struct {
 	name string
 	changed
-	id   domain.ExtensionID
-	want domain.ExtcallStanding
+	id   domainextension.ID
+	want domainextension.ExtcallStanding
 }
 
 func TestCallDirectoryStanding(t *testing.T) {
 	tests := []callDirectoryCase{
-		{name: "an enabled extension with every grant approved", id: gitID, want: domain.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true, Granted: true}},
-		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: domain.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true}},
-		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: domain.ExtcallStanding{Name: "Git", Description: gitDescription, Granted: true}},
-		{name: "an extension that is not installed", id: "other", want: domain.ExtcallStanding{Name: "other"}},
+		{name: "an enabled extension with every grant approved", id: gitID, want: domainextension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true, Granted: true}},
+		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: domainextension.ExtcallStanding{Name: "Git", Description: gitDescription, Enabled: true}},
+		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: domainextension.ExtcallStanding{Name: "Git", Description: gitDescription, Granted: true}},
+		{name: "an extension that is not installed", id: "other", want: domainextension.ExtcallStanding{Name: "other"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -214,13 +214,13 @@ var _ extensionlife.ReconcileRecords = (*registry.RecordList)(nil)
 
 type recordListCase struct {
 	name      string
-	installed []domain.ExtensionID
+	installed []domainextension.ID
 }
 
 func TestRecordListList(t *testing.T) {
 	tests := []recordListCase{
 		{name: "no extension"},
-		{name: "every installed extension", installed: []domain.ExtensionID{"alpha", "beta"}},
+		{name: "every installed extension", installed: []domainextension.ID{"alpha", "beta"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -237,7 +237,7 @@ func (c recordListCase) check(t *testing.T) {
 	listed, err := registry.NewRecordList(reg).List(ctx)
 
 	require.NoError(t, err)
-	var ids []domain.ExtensionID
+	var ids []domainextension.ID
 	for _, held := range listed {
 		ids = append(ids, held.ID)
 	}
@@ -250,7 +250,7 @@ type unreadableRecords struct {
 
 func (unreadableRecords) FindByKey(
 	context.Context,
-	domain.ExtensionID,
+	domainextension.ID,
 ) (
 	*registry.Record,
 	error,

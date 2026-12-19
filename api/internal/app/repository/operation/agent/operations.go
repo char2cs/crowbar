@@ -3,8 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Operations interface {
@@ -18,12 +18,12 @@ type Operations interface {
 		ctx context.Context,
 		kind domainoperation.Kind,
 		label string,
-		thread domain.ThreadID,
+		thread domainthread.ID,
 		cause error,
 	) error
 	Dismiss(
 		ctx context.Context,
 		kind domainoperation.Kind,
-		thread domain.ThreadID,
+		thread domainthread.ID,
 	) error
 }

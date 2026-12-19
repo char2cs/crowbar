@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/internal/spy"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -70,7 +70,7 @@ func TestSafeModeView(t *testing.T) {
 		want model.SafeModeView
 	}{
 		{name: "normal boot", want: model.SafeModeView{Blamed: []string{}}},
-		{name: "blamed ids", safe: engine.SafeMode{Active: true, Blamed: []domain.ExtensionID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
+		{name: "blamed ids", safe: engine.SafeMode{Active: true, Blamed: []domainextension.ID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

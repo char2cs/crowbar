@@ -1,6 +1,8 @@
 package ext
 
-import "github.com/char2cs/crowbar/api/internal/app/model"
+import (
+	"github.com/char2cs/crowbar/api/internal/app/model"
+)
 
 type actionView struct {
 	Value string                `json:"value"`

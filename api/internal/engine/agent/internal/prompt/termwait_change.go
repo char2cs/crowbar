@@ -1,10 +1,10 @@
 package prompt
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
 type termwaitChange struct {
 	threadID string
-	wait     domain.AgentTerminalWait
+	wait     terminal.Wait
 }

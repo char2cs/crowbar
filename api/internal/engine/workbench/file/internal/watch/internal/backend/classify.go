@@ -1,21 +1,21 @@
 package backend
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
 )
 
 func Classify(
 	o stream.Op,
-) domain.FileChangeType {
+) filechange.Type {
 	if o&stream.OpCreate != 0 {
-		return domain.FileChangeCreated
+		return filechange.Created
 	}
 	if o&stream.OpRemove != 0 {
-		return domain.FileChangeDeleted
+		return filechange.Deleted
 	}
 	if o&stream.OpRename != 0 {
-		return domain.FileChangeRenamed
+		return filechange.Renamed
 	}
-	return domain.FileChangeModified
+	return filechange.Modified
 }

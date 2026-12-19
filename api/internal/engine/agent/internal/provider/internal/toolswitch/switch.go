@@ -4,16 +4,16 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Switch struct {
-	prefs port.Store[domain.AgentProviderPreference, string]
+	prefs port.Store[domainagent.ProviderPreference, string]
 }
 
 func NewSwitch(
-	prefs port.Store[domain.AgentProviderPreference, string],
+	prefs port.Store[domainagent.ProviderPreference, string],
 ) *Switch {
 	return &Switch{prefs: prefs}
 }

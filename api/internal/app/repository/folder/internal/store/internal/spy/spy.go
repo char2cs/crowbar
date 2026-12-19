@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 const TestSpace = "space-1"
@@ -99,7 +100,7 @@ func AggregateOf(
 	folders ...folder.Folder,
 ) ledger.Aggregate {
 	t.Helper()
-	tree := folder.Empty(TestSpace)
+	tree := domaintree.Empty(TestSpace)
 	for _, created := range folders {
 		var err error
 		tree, err = tree.InsertFolder(created, 0)

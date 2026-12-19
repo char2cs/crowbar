@@ -1,6 +1,8 @@
 package slot
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrUnknownMode   = problem.New(problem.InvalidArgument, "slot: mode must be new or import")

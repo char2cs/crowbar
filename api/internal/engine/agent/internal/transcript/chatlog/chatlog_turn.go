@@ -1,7 +1,7 @@
 package chatlog
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 )
 
-type Turn = domain.ChatTurn
+type Turn = chat.Turn

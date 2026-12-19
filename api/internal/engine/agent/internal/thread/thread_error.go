@@ -1,6 +1,8 @@
 package thread
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrDeleted          = problem.New(problem.NotFound, "thread: deleted")

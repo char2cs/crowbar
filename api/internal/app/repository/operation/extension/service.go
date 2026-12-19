@@ -13,9 +13,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type extensionService struct {
@@ -25,13 +27,13 @@ type extensionService struct {
 
 func (e *extensionService) Start(
 	ctx context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	space string,
 	kind domainoperation.Kind,
 	label string,
 	folder domainfolder.Key,
-	thread domain.ThreadID,
-	origin domain.Origin,
+	thread domainthread.ID,
+	origin domainorigin.Origin,
 ) (
 	id string,
 	err error,

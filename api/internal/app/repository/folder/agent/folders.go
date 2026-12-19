@@ -9,8 +9,9 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Folders struct {
@@ -25,7 +26,7 @@ func NewFolders(
 
 func (t *Folders) FolderOf(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) (
 	folderID string,
 	err error,
@@ -43,11 +44,11 @@ func (t *Folders) FolderOf(
 
 func (t *Folders) ThreadsIn(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	key domainfolder.Key,
 ) (
-	threads []domain.ThreadID,
+	threads []domainthread.ID,
 	err error,
 ) {
 	held, err := t.repo.Lookup().OfSpace(ctx, space)
@@ -69,14 +70,14 @@ func (t *Folders) ThreadsIn(
 }
 
 func byOrder(
-	placements map[domain.ThreadID]domainfolder.Placement,
+	placements map[domainthread.ID]domainfolder.Placement,
 ) func(
-	a domain.ThreadID,
-	b domain.ThreadID,
+	a domainthread.ID,
+	b domainthread.ID,
 ) int {
 	return func(
-		a domain.ThreadID,
-		b domain.ThreadID,
+		a domainthread.ID,
+		b domainthread.ID,
 	) int {
 		return cmp.Or(placements[a].Order-placements[b].Order, strings.Compare(a.String(), b.String()))
 	}

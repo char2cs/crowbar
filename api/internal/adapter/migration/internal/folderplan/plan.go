@@ -16,8 +16,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -62,7 +63,7 @@ func New(
 	plan Plan,
 	err error,
 ) {
-	extension, err := domain.NewExtensionID(gitExtension)
+	extension, err := domainextension.NewID(gitExtension)
 	if err != nil {
 		return Plan{}, fmt.Errorf("migration: folders: owner: %w", err)
 	}
@@ -260,8 +261,8 @@ func (p Plan) repoItem(
 func (p Plan) repoThreads(
 	r workspace.Repository,
 ) (
-	owner domain.ThreadID,
-	mint domain.ThreadID,
+	owner thread.ID,
+	mint thread.ID,
 ) {
 	checkout, found := p.Checkouts[r.ID]
 	if !found {
@@ -315,8 +316,8 @@ func (p Plan) placement(
 
 func (p Plan) ownedItem(
 	f folder.Folder,
-	owner domain.ThreadID,
-	mint domain.ThreadID,
+	owner thread.ID,
+	mint thread.ID,
 ) (
 	item Item,
 ) {

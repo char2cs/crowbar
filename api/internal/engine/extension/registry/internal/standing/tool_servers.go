@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing/internal/source"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
@@ -28,7 +28,7 @@ func NewToolServers(
 func (s *ToolServers) Extensions(
 	ctx context.Context,
 ) (
-	servers []domain.ToolServer,
+	servers []domaintool.Server,
 	err error,
 ) {
 	for _, id := range s.installed.Installed() {
@@ -37,7 +37,7 @@ func (s *ToolServers) Extensions(
 			return nil, fmt.Errorf("registry: tool server %s: %w", id, listErr)
 		}
 		held, _ := s.declarations.Lookup(id)
-		servers = append(servers, domain.ToolServer{
+		servers = append(servers, domaintool.Server{
 			ID:      id.String(),
 			Enabled: held.Available,
 			Granted: allApproved(grants),
@@ -50,10 +50,10 @@ func (s *ToolServers) Extensions(
 func toolsOf(
 	definitions []tool.Definition,
 ) (
-	tools []domain.Tool,
+	tools []domaintool.Tool,
 ) {
 	for _, definition := range definitions {
-		tools = append(tools, domain.Tool{
+		tools = append(tools, domaintool.Tool{
 			Name:        definition.Name,
 			Description: definition.Description,
 			InputSchema: definition.Schema,

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -22,10 +22,10 @@ func TestFootersListsEnabledExtensionsDeclaringTheSlotInEnableOrder(t *testing.T
 	tests := []struct {
 		name    string
 		entries []contribution.Entry
-		want    []domain.ExtensionID
+		want    []domainextension.ID
 	}{
-		{"in enable order", []contribution.Entry{slotted("beta", "new-thread.footer"), slotted("alpha", "new-thread.footer")}, []domain.ExtensionID{"beta", "alpha"}},
-		{"an extension without the slot", []contribution.Entry{slotted("alpha"), slotted("beta", "new-thread.footer")}, []domain.ExtensionID{"beta"}},
+		{"in enable order", []contribution.Entry{slotted("beta", "new-thread.footer"), slotted("alpha", "new-thread.footer")}, []domainextension.ID{"beta", "alpha"}},
+		{"an extension without the slot", []contribution.Entry{slotted("alpha"), slotted("beta", "new-thread.footer")}, []domainextension.ID{"beta"}},
 		{"nothing enabled", nil, nil},
 	}
 	for _, tt := range tests {
@@ -42,7 +42,7 @@ func TestDeclaresFooter(t *testing.T) {
 	tests := []struct {
 		name      string
 		entries   []contribution.Entry
-		extension domain.ExtensionID
+		extension domainextension.ID
 		want      bool
 	}{
 		{"an enabled extension declaring the slot", []contribution.Entry{slotted("alpha", "new-thread.footer")}, "alpha", true},

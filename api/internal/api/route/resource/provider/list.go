@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	providercatalog "github.com/char2cs/crowbar/api/internal/app/usecase/provider/catalog"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
 func list(
@@ -25,7 +25,7 @@ func list(
 }
 
 func viewsOf(
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 ) (
 	views []model.ProviderView,
 ) {

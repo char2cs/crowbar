@@ -7,8 +7,11 @@ import (
 
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type AllowedPaths map[string]bool
@@ -63,7 +66,7 @@ func RemoveOf(
 		Space:   TestSpace,
 		Owner:   ExtensionOwner(t, "git"),
 		Key:     WorktreeKey,
-		Removal: commandowner.OwnerRemoval{Origin: domain.UserOrigin()},
+		Removal: commandowner.OwnerRemoval{Origin: origin.User()},
 		Working: WorkingSet{},
 	}
 	change(&cmd)
@@ -75,7 +78,7 @@ func Seeded(
 	folders ...folder.Folder,
 ) ledger.Aggregate {
 	t.Helper()
-	tree := folder.Empty(TestSpace)
+	tree := domaintree.Empty(TestSpace)
 	for _, stored := range folders {
 		var err error
 		tree, err = tree.InsertFolder(stored, EndOfLevel)
@@ -97,7 +100,7 @@ func Settle(
 func TreeOf(
 	t *testing.T,
 	aggregate ledger.Aggregate,
-) folder.Tree {
+) domaintree.Tree {
 	t.Helper()
 	tree, err := aggregate.Tree()
 	require.NoError(t, err)
@@ -118,7 +121,7 @@ func UpsertOf(
 		ID:    WorktreeID,
 		Spec: commandowner.OwnerSpec{
 			Path:  "/src/crowbar",
-			Style: folder.Style{Label: "crowbar"},
+			Style: style.Style{Label: "crowbar"},
 			State: folder.Ready(),
 		},
 		Paths: AllowedPaths{"/src/crowbar": true, "/src/other": true},
@@ -127,10 +130,10 @@ func UpsertOf(
 	return cmd
 }
 
-type WorkingSet map[domain.ThreadID]bool
+type WorkingSet map[domainthread.ID]bool
 
 func (w WorkingSet) IsWorking(
-	thread domain.ThreadID,
+	thread domainthread.ID,
 ) bool {
 	return w[thread]
 }

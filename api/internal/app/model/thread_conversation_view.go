@@ -1,6 +1,8 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/ledger"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
 
 type ThreadConversationView struct {
 	Provider  string `json:"providerId"`

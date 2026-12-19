@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type threadPlan struct {
@@ -94,7 +94,7 @@ func (p threadPlan) itemOf(
 	item Item,
 ) {
 	record := Record{
-		ID:                      domain.ThreadID(c.ID),
+		ID:                      thread.ID(c.ID),
 		Space:                   space,
 		Title:                   c.Title,
 		TitleLocked:             c.TitleLocked,

@@ -1,6 +1,8 @@
 package thread
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrStopped       = problem.New(problem.Conflict, "thread: stopped while this request waited")

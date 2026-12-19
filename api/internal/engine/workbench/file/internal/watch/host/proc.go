@@ -3,7 +3,7 @@ package host
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/file"
 )
 
@@ -16,12 +16,12 @@ type Proc interface {
 
 type FileProcFactory func(
 	path string,
-	emit func(change domain.FileChangeType),
+	emit func(change filechange.Type),
 ) Proc
 
 func NewFileProc(
 	path string,
-	emit func(change domain.FileChangeType),
+	emit func(change filechange.Type),
 ) Proc {
 	return file.New(path, emit)
 }

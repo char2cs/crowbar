@@ -8,7 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -38,14 +39,14 @@ func NewSource(
 func (o *Source) Providers(
 	ctx context.Context,
 ) (
-	offered []domain.AgentProvider,
+	offered []domainagent.Provider,
 	err error,
 ) {
 	listed, err := o.descriptors.List(ctx, nil)
 	if err != nil {
 		return nil, fmt.Errorf("agent: offered providers: descriptors: %w", err)
 	}
-	offered = make([]domain.AgentProvider, 0, len(listed))
+	offered = make([]domainagent.Provider, 0, len(listed))
 	for _, d := range listed {
 		o.models.Refresh(ctx, d)
 		offered = append(offered, o.offer(d))
@@ -55,9 +56,9 @@ func (o *Source) Providers(
 
 func (o *Source) offer(
 	d *descriptor.Descriptor,
-) domain.AgentProvider {
+) domainagent.Provider {
 	models := o.models.Models(d)
-	return domain.AgentProvider{
+	return domainagent.Provider{
 		ID:                  d.ID,
 		DisplayName:         d.DisplayName,
 		Icon:                d.Icon,
@@ -160,7 +161,7 @@ func permissionLevels(
 	if d.PermissionLevels == nil {
 		return nil
 	}
-	for _, level := range domain.PermissionLevels() {
+	for _, level := range permission.Levels() {
 		if _, declared := d.PermissionLevels.Levels[level]; declared {
 			levels = append(levels, level)
 		}

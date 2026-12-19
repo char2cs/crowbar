@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
 type selectionService struct {
@@ -14,9 +14,9 @@ type selectionService struct {
 
 func (s *selectionService) ReplaceChoices(
 	ctx context.Context,
-	prefs []domain.AgentProviderPreference,
+	prefs []agent.ProviderPreference,
 ) (
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 	err error,
 ) {
 	if err = checkPreferences(prefs); err != nil {
@@ -54,7 +54,7 @@ func (s *selectionService) SetDefaultPermissionLevel(
 func (s *selectionService) currentChoices(
 	ctx context.Context,
 ) (
-	providers []domain.AgentProvider,
+	providers []agent.Provider,
 	err error,
 ) {
 	providers, err = s.choices.Choices(ctx)

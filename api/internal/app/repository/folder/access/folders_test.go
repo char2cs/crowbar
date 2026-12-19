@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/access"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/ignore"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainignore "github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/place"
 )
 
 var (
@@ -25,12 +26,12 @@ func TestAccessFolders_Place(t *testing.T) {
 	tests := []struct {
 		name    string
 		thread  string
-		want    domainfolder.Place
+		want    place.Place
 		wantErr error
 	}{
-		{"inside an owned folder", "t1", domainfolder.Place{Root: fixture.RepoPath, Space: fixture.Space, Owner: fixture.Extension, FolderKey: "repo-key"}, nil},
-		{"in a user folder with no path above", "t3", domainfolder.Place{Root: fixture.SpaceRoot, Space: fixture.Space}, nil},
-		{"a thread nobody placed", "ghost", domainfolder.Place{}, folder.ErrUnknownThread},
+		{"inside an owned folder", "t1", place.Place{Root: fixture.RepoPath, Space: fixture.Space, Owner: fixture.Extension, FolderKey: "repo-key"}, nil},
+		{"in a user folder with no path above", "t3", place.Place{Root: fixture.SpaceRoot, Space: fixture.Space}, nil},
+		{"a thread nobody placed", "ghost", place.Place{}, folder.ErrUnknownThread},
 	}
 	access := access.NewFolders(fixture.Seeded(t), fixture.Roots{fixture.Space: fixture.SpaceRoot})
 	for _, tc := range tests {
@@ -47,11 +48,11 @@ func TestAccessFolders_SpacePlace(t *testing.T) {
 	tests := []struct {
 		name    string
 		space   string
-		want    domainfolder.Place
+		want    place.Place
 		wantErr error
 	}{
-		{"a known space", fixture.Space, domainfolder.Place{Root: fixture.SpaceRoot, Space: fixture.Space}, nil},
-		{"an unknown space", fixture.Other, domainfolder.Place{}, fixture.ErrSpaceGone},
+		{"a known space", fixture.Space, place.Place{Root: fixture.SpaceRoot, Space: fixture.Space}, nil},
+		{"an unknown space", fixture.Other, place.Place{}, fixture.ErrSpaceGone},
 	}
 	access := access.NewFolders(fixture.Seeded(t), fixture.Roots{fixture.Space: fixture.SpaceRoot})
 	for _, tc := range tests {
@@ -78,9 +79,9 @@ func TestAccessFolders_IgnoreSources(t *testing.T) {
 	tests := []struct {
 		name  string
 		space string
-		want  []domainfolder.IgnoreSource
+		want  []domainignore.Source
 	}{
-		{"a fixture.Space with patterns", fixture.Space, []domainfolder.IgnoreSource{{Base: fixture.RepoPath, Lines: []string{"build/", "*.log"}}}},
+		{"a fixture.Space with patterns", fixture.Space, []domainignore.Source{{Base: fixture.RepoPath, Lines: []string{"build/", "*.log"}}}},
 		{"a fixture.Space with none", fixture.Other, nil},
 	}
 	access := access.NewFolders(repo, fixture.Roots{})

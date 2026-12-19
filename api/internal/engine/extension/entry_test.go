@@ -10,12 +10,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 	extensionoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
@@ -30,7 +32,7 @@ type batchWriter struct{}
 
 func (batchWriter) Batch(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ []extension.StorageOp,
 ) error {
 	return nil
@@ -40,7 +42,7 @@ type blobReader struct{}
 
 func (blobReader) GetBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	data []byte,
@@ -52,7 +54,7 @@ func (blobReader) GetBlob(
 
 func (blobReader) ListBlobs(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	[]string,
@@ -65,7 +67,7 @@ type blobWriter struct{}
 
 func (blobWriter) PutBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ []byte,
 ) error {
@@ -74,7 +76,7 @@ func (blobWriter) PutBlob(
 
 func (blobWriter) DeleteBlob(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) error {
 	return nil
@@ -123,7 +125,7 @@ type entryReader struct{}
 
 func (entryReader) Get(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	entry extension.Entry,
@@ -135,7 +137,7 @@ func (entryReader) Get(
 
 func (entryReader) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	[]string,
@@ -148,7 +150,7 @@ type entryWriter struct{}
 
 func (entryWriter) Set(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ []byte,
 	_ *uint64,
@@ -161,7 +163,7 @@ func (entryWriter) Set(
 
 func (entryWriter) Delete(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ *uint64,
 ) error {
@@ -172,7 +174,7 @@ type folderLister struct{}
 
 func (folderLister) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	[]folder.Folder,
@@ -185,7 +187,7 @@ type folderWriter struct{}
 
 func (folderWriter) Upsert(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ extension.FolderSpec,
 	_ uint64,
 ) (
@@ -197,7 +199,7 @@ func (folderWriter) Upsert(
 
 func (folderWriter) Remove(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ extension.FolderKey,
 ) error {
@@ -220,7 +222,7 @@ type ignoreSetter struct{}
 
 func (ignoreSetter) SetIgnorePatterns(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ extension.FolderKey,
 	_ []string,
@@ -293,13 +295,13 @@ type operationStarter struct{}
 
 func (operationStarter) Start(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ operation.Kind,
 	_ string,
 	_ extension.FolderKey,
-	_ domain.ThreadID,
-	_ domain.Origin,
+	_ domainthread.ID,
+	_ origin.Origin,
 ) (
 	string,
 	error,
@@ -311,7 +313,7 @@ type pathAllocator struct{}
 
 func (pathAllocator) AllocatePath(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ string,
 	_ extension.FolderKey,
@@ -411,10 +413,10 @@ type threadCreator struct{}
 
 func (threadCreator) Create(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ extension.ThreadSpec,
 ) (
-	domain.ThreadID,
+	domainthread.ID,
 	error,
 ) {
 	return "", nil
@@ -424,7 +426,7 @@ type threadDeleter struct{}
 
 func (threadDeleter) Delete(
 	_ context.Context,
-	_ domain.ThreadID,
+	_ domainthread.ID,
 ) error {
 	return nil
 }
@@ -433,8 +435,8 @@ type threadMover struct{}
 
 func (threadMover) Move(
 	_ context.Context,
-	_ domain.ExtensionID,
-	_ domain.ThreadID,
+	_ domainextension.ID,
+	_ domainthread.ID,
 	_ extension.FolderKey,
 	_ string,
 	_ json.RawMessage,
@@ -446,7 +448,7 @@ type threadPoster struct{}
 
 func (threadPoster) Post(
 	_ context.Context,
-	_ domain.ThreadID,
+	_ domainthread.ID,
 	_ string,
 ) error {
 	return nil
@@ -456,7 +458,7 @@ type threadReader struct{}
 
 func (threadReader) Get(
 	_ context.Context,
-	_ domain.ThreadID,
+	_ domainthread.ID,
 ) (
 	extension.ThreadInfo,
 	error,
@@ -466,7 +468,7 @@ func (threadReader) Get(
 
 func (threadReader) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ extension.FolderKey,
 ) (
@@ -477,32 +479,32 @@ func (threadReader) List(
 }
 
 var (
-	_ storage.BatchWriter                                 = batchWriter{}
-	_ storage.BlobReader                                  = blobReader{}
-	_ storage.BlobWriter                                  = blobWriter{}
-	_ signal.Emitter                                      = emitter{}
-	_ signal.Sender                                     = signaler{}
-	_ storage.EntryReader                                 = entryReader{}
-	_ storage.EntryWriter                                 = entryWriter{}
-	_ extensionfolder.Lister                        = folderLister{}
-	_ extensionfolder.Writer                        = folderWriter{}
-	_ extensionfolder.IconStore                           = iconStore{}
-	_ extensionfolder.IgnoreSetter                        = ignoreSetter{}
-	_ extensionoperation.Canceller                  = operationCancel{}
-	_ extensionoperation.Finisher                = (*operationFinisher)(nil)
-	_ extensionoperation.Lease                   = operationLease{}
-	_ extensionoperation.Starter                 = operationStarter{}
-	_ extensionfolder.PathAllocator                       = pathAllocator{}
-	_ extensionspace.SettingReader                        = settingReader{}
+	_ storage.BatchWriter                            = batchWriter{}
+	_ storage.BlobReader                             = blobReader{}
+	_ storage.BlobWriter                             = blobWriter{}
+	_ signal.Emitter                                 = emitter{}
+	_ signal.Sender                                  = signaler{}
+	_ storage.EntryReader                            = entryReader{}
+	_ storage.EntryWriter                            = entryWriter{}
+	_ extensionfolder.Lister                         = folderLister{}
+	_ extensionfolder.Writer                         = folderWriter{}
+	_ extensionfolder.IconStore                      = iconStore{}
+	_ extensionfolder.IgnoreSetter                   = ignoreSetter{}
+	_ extensionoperation.Canceller                   = operationCancel{}
+	_ extensionoperation.Finisher                    = (*operationFinisher)(nil)
+	_ extensionoperation.Lease                       = operationLease{}
+	_ extensionoperation.Starter                     = operationStarter{}
+	_ extensionfolder.PathAllocator                  = pathAllocator{}
+	_ extensionspace.SettingReader                   = settingReader{}
 	_ extensionspace.Reader                          = spaceReader{}
-	_ extensionstore.Keyed[extension.Entry, string]       = store{}
+	_ extensionstore.Keyed[extension.Entry, string]  = store{}
 	_ extensionstore.Tx[extension.Entry, string]     = storeTx{}
 	_ extensionstore.Atomic[extension.Entry, string] = storeAtomic{}
-	_ thread.Creator                                = threadCreator{}
-	_ thread.Deleter                                = threadDeleter{}
-	_ thread.Mover                                  = threadMover{}
-	_ thread.Poster                                 = threadPoster{}
-	_ thread.Reader                                 = threadReader{}
+	_ thread.Creator                                 = threadCreator{}
+	_ thread.Deleter                                 = threadDeleter{}
+	_ thread.Mover                                   = threadMover{}
+	_ thread.Poster                                  = threadPoster{}
+	_ thread.Reader                                  = threadReader{}
 )
 
 func TestRootAliasesAreIdenticalToModelTypes(t *testing.T) {

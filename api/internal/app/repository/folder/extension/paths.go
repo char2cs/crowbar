@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -20,7 +20,7 @@ func NewPaths(
 
 func (e *Paths) AllocatePath(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 	spaceID string,
 	hint string,
 	retryOf domainfolder.Key,
@@ -33,7 +33,7 @@ func (e *Paths) AllocatePath(
 
 func (e *Paths) Allocated(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 	spaceID string,
 	path string,
 ) (

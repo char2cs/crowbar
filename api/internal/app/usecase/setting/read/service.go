@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/internal/declaration"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
@@ -60,7 +60,7 @@ func (s *readService) ListInstalled(
 
 func (s *readService) installedEntries(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	space string,
 ) (
 	entries []ExtensionEntry,

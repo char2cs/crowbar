@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func Load(
@@ -12,7 +13,7 @@ func Load(
 	space string,
 ) (
 	aggregate ledger.Aggregate,
-	tree folder.Tree,
+	tree domaintree.Tree,
 	err error,
 ) {
 	aggregate = ledger.NewAggregate(space)
@@ -34,7 +35,7 @@ func Unchanged(
 }
 
 func FindOwned(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	owner folder.Owner,
 	key string,
 ) (
@@ -64,7 +65,7 @@ func WithoutIgnore(
 }
 
 func OwnedByID(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	owner folder.Owner,
 	id string,
 ) (

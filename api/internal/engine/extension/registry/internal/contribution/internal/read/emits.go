@@ -3,7 +3,7 @@ package read
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/interop"
 )
 
@@ -14,7 +14,7 @@ const (
 )
 
 func (r *Reader) emits(
-	id domain.ExtensionID,
+	id extension.ID,
 	names []string,
 ) (
 	emits []interop.Event,

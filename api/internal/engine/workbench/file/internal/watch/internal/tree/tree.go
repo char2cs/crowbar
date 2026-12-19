@@ -10,7 +10,8 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
@@ -163,9 +164,9 @@ func (w *Watcher) handle(
 	if w.ignored(evt.Name) {
 		return
 	}
-	w.dispatcher.OnFileChange(ctx, domain.FileChangeEvent{
+	w.dispatcher.OnFileChange(ctx, filechange.Event{
 		Type:      backend.Classify(evt.Op),
-		Authority: domain.DocumentAuthorityWorkspace,
+		Authority: document.AuthorityWorkspace,
 		Path:      w.relPath(evt.Name),
 		WsID:      w.key,
 	})

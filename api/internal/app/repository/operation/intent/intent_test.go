@@ -15,8 +15,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/probe"
 	operationlease "github.com/char2cs/crowbar/api/internal/app/repository/operation/lease"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 var (
@@ -46,10 +47,10 @@ func TestIntentRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	_, _, intents := intentRepo(t)
 	want := fact.Intent{
-		Origin:        domain.UserOrigin(),
+		Origin:        origin.User(),
 		Action:        &domainoperation.Action{ID: "git.remove-done", Target: "folder-1", Values: []byte(`{"force":true}`)},
-		Consent:       domainoperation.DiscardWorkAtRisk,
-		ResumeConsent: domainoperation.KeepWorkAtRisk,
+		Consent:       consent.DiscardWorkAtRisk,
+		ResumeConsent: consent.KeepWorkAtRisk,
 	}
 
 	require.NoError(t, intents.Store(ctx, probe.FirstID, want))
@@ -107,7 +108,7 @@ func TestLapsedThreadCreateStaysOpen(t *testing.T) {
 	_, err := repo.Start(ctx, create)
 	require.NoError(t, err)
 	require.NoError(t, intents.Store(ctx, probe.SecondID, fact.Intent{
-		Origin: domain.UserOrigin(),
+		Origin: origin.User(),
 		Action: &domainoperation.Action{ID: "git.remove-done", Target: "folder-2"},
 	}))
 	_, err = lease.Lapse(ctx, probe.SecondID, "Crowbar restarted")

@@ -4,28 +4,28 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type Approvals struct {
 	books  Books
-	atomic store.Atomic[Book, domain.ExtensionID]
+	atomic store.Atomic[Book, domainextension.ID]
 }
 
 func New(
 	books Books,
-	atomic store.Atomic[Book, domain.ExtensionID],
+	atomic store.Atomic[Book, domainextension.ID],
 ) *Approvals {
 	return &Approvals{books: books, atomic: atomic}
 }
 
 func (a *Approvals) mutate(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	change func(book *Book) error,
 ) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domain.ExtensionID]) error {
+	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domainextension.ID]) error {
 		book, err := tx.FindByKey(ctx, extension)
 		if err != nil {
 			return fmt.Errorf("grant: find %s: %w", extension, err)
@@ -45,7 +45,7 @@ func (a *Approvals) mutate(
 
 func (a *Approvals) Register(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	ask Ask,
 ) error {
 	return a.store(ctx, newBook(extension, ask))
@@ -53,7 +53,7 @@ func (a *Approvals) Register(
 
 func (a *Approvals) RegisterBundled(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	ask Ask,
 	decision Decision,
 ) error {
@@ -66,9 +66,9 @@ func (a *Approvals) RegisterBundled(
 
 func (a *Approvals) Remove(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 ) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domain.ExtensionID]) error {
+	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domainextension.ID]) error {
 		if err := tx.Delete(ctx, extension); err != nil {
 			return fmt.Errorf("grant: remove %s: %w", extension, err)
 		}
@@ -80,7 +80,7 @@ func (a *Approvals) store(
 	ctx context.Context,
 	book Book,
 ) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domain.ExtensionID]) error {
+	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domainextension.ID]) error {
 		if err := tx.Save(ctx, book); err != nil {
 			return fmt.Errorf("grant: register %s: %w", book.Extension, err)
 		}
@@ -91,7 +91,7 @@ func (a *Approvals) store(
 func (a *Approvals) Owner(
 	id string,
 ) (
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 	err error,
 ) {
 	extension, _, err = ParseID(id)
@@ -100,7 +100,7 @@ func (a *Approvals) Owner(
 
 func (a *Approvals) List(
 	ctx context.Context,
-	extension domain.ExtensionID,
+	extension domainextension.ID,
 ) (
 	grants []Grant,
 	err error,

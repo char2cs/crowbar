@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainchat "github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fold"
 )
@@ -89,7 +89,7 @@ func (b *RowBook) Say(
 	b.Add(ledger.KindAssistantText, "T1", scope, ledger.AssistantText{MessageID: messageID, Index: -1, Text: text})
 }
 
-func (b *RowBook) Turns() []domain.LedgerTurn {
+func (b *RowBook) Turns() []domainchat.LedgerTurn {
 	b.T.Helper()
 	got, err := fold.NewReadTurns(b).Turns(b.T.Context(), ReadChat)
 	require.NoError(b.T, err)

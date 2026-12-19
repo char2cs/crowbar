@@ -1,6 +1,8 @@
 package terminal
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
+)
 
 const (
 	maxCoalesceBytes = 256 * 1024

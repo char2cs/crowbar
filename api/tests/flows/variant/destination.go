@@ -1,6 +1,8 @@
 package variant
 
-import "github.com/char2cs/crowbar/api/tests/flows/scenario"
+import (
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+)
 
 type destination struct {
 	host    string

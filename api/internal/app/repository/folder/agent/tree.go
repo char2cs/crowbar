@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Tree struct {
@@ -26,7 +26,7 @@ func (t *Tree) Subtree(
 	members []string,
 	err error,
 ) {
-	thread := domain.ThreadID(threadID)
+	thread := domainthread.ID(threadID)
 	held, err := t.repo.Lookup().OfThread(ctx, thread)
 	if errors.Is(err, folder.ErrUnknownThread) {
 		return []string{threadID}, nil
@@ -47,7 +47,7 @@ func (t *Tree) Ancestors(
 	ancestors []string,
 	err error,
 ) {
-	thread := domain.ThreadID(threadID)
+	thread := domainthread.ID(threadID)
 	held, err := t.repo.Lookup().OfThread(ctx, thread)
 	if errors.Is(err, folder.ErrUnknownThread) {
 		return nil, nil

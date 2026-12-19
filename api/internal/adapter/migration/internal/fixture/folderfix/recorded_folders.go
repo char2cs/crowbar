@@ -5,8 +5,8 @@ import (
 
 	folderpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type RecordedFolders struct {
@@ -14,7 +14,7 @@ type RecordedFolders struct {
 	Puts        []string
 	Allocations map[string]string
 	Icons       map[string][]byte
-	Threads     map[domain.ThreadID]folderpkg.Thread
+	Threads     map[domainthread.ID]folderpkg.Thread
 	FailAt      string
 	FailOnce    bool
 	FailMint    bool

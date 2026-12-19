@@ -9,13 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/read"
 )
 
 const (
-	gitID   = domain.ExtensionID("git")
+	gitID   = extension.ID("git")
 	fixture = "../../../manifest/testdata/git.yaml"
 )
 
@@ -29,7 +29,7 @@ type pack struct {
 }
 
 func (p pack) Manifest(
-	domain.ExtensionID,
+	extension.ID,
 ) (
 	[]byte,
 	error,
@@ -38,7 +38,7 @@ func (p pack) Manifest(
 }
 
 func (p pack) File(
-	_ domain.ExtensionID,
+	_ extension.ID,
 	name string,
 ) (
 	[]byte,

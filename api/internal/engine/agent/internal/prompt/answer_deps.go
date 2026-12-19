@@ -1,6 +1,8 @@
 package prompt
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
 
 type AnswerDeps struct {
 	Desk    *AnswerDesk

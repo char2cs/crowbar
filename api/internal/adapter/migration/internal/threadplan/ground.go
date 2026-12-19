@@ -4,8 +4,8 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func (p threadPlan) ground(
@@ -46,7 +46,7 @@ func (p threadPlan) placementOf(
 	ground, above := p.ground(id)
 	nearest := slices.IndexFunc(above, p.isKept)
 	if nearest >= 0 {
-		placement.ParentThread = domain.ThreadID(above[nearest])
+		placement.ParentThread = thread.ID(above[nearest])
 	}
 	placement.Folder = p.folders.Placed.Parents.Of(node.Node{ParentID: ground}, space)
 	placement.Order = p.folders.Placed.Chats[id].Order

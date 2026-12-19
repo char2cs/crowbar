@@ -9,13 +9,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/spot"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func TestSpot_ThreadsTakeTheNearestPathAboveThenTheSpaceRoot(t *testing.T) {
 	tests := []struct {
 		name   string
-		thread domain.ThreadID
+		thread domainthread.ID
 		root   string
 		owner  string
 		key    string

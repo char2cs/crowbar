@@ -1,6 +1,8 @@
 package read
 
-import repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+import (
+	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
+)
 
 func New(
 	reader repospace.Reader,

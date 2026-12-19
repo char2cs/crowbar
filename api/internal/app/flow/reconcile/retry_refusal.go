@@ -1,6 +1,8 @@
 package reconcile
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrRetryNotFailed = problem.New(problem.Conflict, "only a failed owned folder can be retried")

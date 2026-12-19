@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -46,7 +46,7 @@ func (a *TermwaitAnswer) Answer(
 }
 
 func answerKeys(
-	wait domain.AgentTerminalWait,
+	wait domainterminal.Wait,
 	answerID string,
 ) (
 	keys string,

@@ -1,6 +1,8 @@
 package thread
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrAttachmentIDRequired  = problem.New(problem.InvalidArgument, "id required")

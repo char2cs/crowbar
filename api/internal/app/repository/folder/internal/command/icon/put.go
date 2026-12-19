@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type IconPut struct {
@@ -62,17 +63,17 @@ func (c IconPut) next(
 }
 
 func (c IconPut) styled(
-	tree folder.Tree,
+	tree domaintree.Tree,
 ) (
-	updated folder.Tree,
+	updated domaintree.Tree,
 	err error,
 ) {
 	stored, err := owned.OwnedByID(tree, c.Owner, c.ID)
 	if err != nil {
-		return folder.Tree{}, err
+		return domaintree.Tree{}, err
 	}
 	if len(c.Image) == 0 {
-		return folder.Tree{}, ErrEmptyImage
+		return domaintree.Tree{}, ErrEmptyImage
 	}
 	ref := IconRef(c.Image)
 	if stored.Style.Icon == ref {
@@ -82,16 +83,16 @@ func (c IconPut) styled(
 }
 
 func restyled(
-	tree folder.Tree,
+	tree domaintree.Tree,
 	stored folder.Folder,
 	ref string,
 ) (
-	updated folder.Tree,
+	updated domaintree.Tree,
 	err error,
 ) {
 	style := stored.Style
 	style.Icon = ref
-	updated, err = tree.Update(stored.ID, folder.Update{
+	updated, err = tree.Update(stored.ID, domaintree.Update{
 		Rev:       stored.Rev,
 		Parent:    stored.Parent,
 		Path:      stored.Path,

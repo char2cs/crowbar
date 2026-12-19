@@ -35,7 +35,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
@@ -50,8 +50,8 @@ var (
 	_ busport.Log                                             = (*buslog.Log)(nil)
 	_ busport.DeadLetters                                     = (*buslog.Log)(nil)
 	_ busport.Source                                          = (*outbox.Outbox)(nil)
-	_ registry.Store                                          = adapterstore.Store[registry.Record, domain.ExtensionID](nil)
-	_ registry.GrantStore                                     = adapterstore.Store[registry.Book, domain.ExtensionID](nil)
+	_ registry.Store                                          = adapterstore.Store[registry.Record, domainextension.ID](nil)
+	_ registry.GrantStore                                     = adapterstore.Store[registry.Book, domainextension.ID](nil)
 	_ extensionstore.Atomic[extension.RevisionRecord, string] = adapterstore.Store[extension.RevisionRecord, string](nil)
 	_ terminal.StoreAtomicRows[terminal.StoreSession]         = adapterstore.Store[terminal.StoreSession, string](nil)
 	_ busport.Log                                             = (*buslog.Log)(nil)

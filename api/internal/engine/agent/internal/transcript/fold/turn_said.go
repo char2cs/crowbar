@@ -4,14 +4,14 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 const noteSpeaker = "crowbar"
 
 func (f *turnFold) said() (
-	out []domain.LedgerTurn,
+	out []chat.LedgerTurn,
 ) {
 	var items []turnShown
 	for _, u := range f.users {
@@ -28,7 +28,7 @@ func (f *turnFold) said() (
 		items = append(items, f.noticeTurn(n))
 	}
 	slices.SortStableFunc(items, compareShown)
-	out = make([]domain.LedgerTurn, 0, len(items))
+	out = make([]chat.LedgerTurn, 0, len(items))
 	for _, it := range items {
 		out = append(out, it.turn)
 	}
@@ -38,8 +38,8 @@ func (f *turnFold) said() (
 func (f *turnFold) noticeTurn(
 	n turnRowFact[string],
 ) turnShown {
-	return turnShown{order: n.seq, seq: n.seq, turn: f.ledgerTurn(n.turnID, domain.LedgerTurn{
-		ID: "notice-" + n.turnID, Role: domain.TurnRoleNotice, Text: n.body, At: n.at,
+	return turnShown{order: n.seq, seq: n.seq, turn: f.ledgerTurn(n.turnID, chat.LedgerTurn{
+		ID: "notice-" + n.turnID, Role: chat.TurnRoleNotice, Text: n.body, At: n.at,
 	})}
 }
 
@@ -49,7 +49,7 @@ func (f *turnFold) userTurn(
 	turnShown,
 	bool,
 ) {
-	lt := domain.LedgerTurn{ID: u.turnID, Role: domain.TurnRoleUser, Text: u.body.Text, At: u.at}
+	lt := chat.LedgerTurn{ID: u.turnID, Role: chat.TurnRoleUser, Text: u.body.Text, At: u.at}
 	seq := u.seq
 	switch u.body.Origin {
 	case ledger.OriginCrowbar:
@@ -59,7 +59,7 @@ func (f *turnFold) userTurn(
 		}
 		lt.ID, lt.At, seq = u.body.RequestID, t.startAt, t.startSeq
 	case ledger.OriginHarness:
-		lt.Role = domain.TurnRoleHarness
+		lt.Role = chat.TurnRoleHarness
 	}
 	lt = f.ledgerTurn(u.turnID, lt)
 	if u.body.Origin == ledger.OriginNote {
@@ -71,8 +71,8 @@ func (f *turnFold) userTurn(
 func (f *turnFold) agentTurn(
 	m ledger.MessageText,
 ) turnShown {
-	lt := f.ledgerTurn(m.Key.TurnID, domain.LedgerTurn{
-		ID: "msg-" + m.Key.MessageID, Role: domain.TurnRoleAssistant, Text: m.Text, At: m.At,
+	lt := f.ledgerTurn(m.Key.TurnID, chat.LedgerTurn{
+		ID: "msg-" + m.Key.MessageID, Role: chat.TurnRoleAssistant, Text: m.Text, At: m.At,
 	})
 	if t := f.Turns[m.Key.TurnID]; t != nil {
 		lt.Effort = t.effort
@@ -82,8 +82,8 @@ func (f *turnFold) agentTurn(
 
 func (f *turnFold) ledgerTurn(
 	turnID string,
-	lt domain.LedgerTurn,
-) domain.LedgerTurn {
+	lt chat.LedgerTurn,
+) chat.LedgerTurn {
 	if t := f.Turns[turnID]; t != nil {
 		lt.Provider, lt.RunnerID, lt.SessionID = t.start.Provider, t.start.RunnerID, t.start.SessionID
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owned"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type DetachReattach struct {
@@ -63,7 +64,7 @@ func (c DetachReattach) next(
 	if !stored.Detached {
 		return aggregate, nil
 	}
-	drawn, err := tree.Update(stored.ID, folder.Update{
+	drawn, err := tree.Update(stored.ID, domaintree.Update{
 		Rev:       stored.Rev,
 		Parent:    stored.Parent,
 		Path:      stored.Path,

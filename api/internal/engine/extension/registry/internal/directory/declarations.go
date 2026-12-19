@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
@@ -15,15 +15,15 @@ const reasonEnabled = "extension %s is enabled"
 
 type Declarations struct {
 	mu       sync.RWMutex
-	declared map[domain.ExtensionID]Declaration
+	declared map[domainextension.ID]Declaration
 }
 
 func New() *Declarations {
-	return &Declarations{declared: make(map[domain.ExtensionID]Declaration)}
+	return &Declarations{declared: make(map[domainextension.ID]Declaration)}
 }
 
 func (d *Declarations) Lookup(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	held Declaration,
 	ok bool,
@@ -63,7 +63,7 @@ func (d *Declarations) Serve(
 }
 
 func (d *Declarations) Activate(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) {
 	d.amend(id, func(held Declaration) Declaration {
 		held.Available = true
@@ -72,7 +72,7 @@ func (d *Declarations) Activate(
 }
 
 func (d *Declarations) Deactivate(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) {
 	d.amend(id, func(held Declaration) Declaration {
 		held.Available = false
@@ -81,7 +81,7 @@ func (d *Declarations) Deactivate(
 }
 
 func (d *Declarations) amend(
-	id domain.ExtensionID,
+	id domainextension.ID,
 	change func(Declaration) Declaration,
 ) {
 	d.mu.Lock()
@@ -94,14 +94,14 @@ func (d *Declarations) amend(
 }
 
 func (d *Declarations) Forget(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	delete(d.declared, id)
 }
 
-func (d *Declarations) Installed() []domain.ExtensionID {
+func (d *Declarations) Installed() []domainextension.ID {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	return slices.Sorted(maps.Keys(d.declared))

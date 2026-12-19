@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -26,7 +26,7 @@ func TestFolderActions(t *testing.T) {
 	tests := []struct {
 		name     string
 		disabled bool
-		id       domain.ExtensionID
+		id       domainextension.ID
 		rename   string
 		icon     string
 		retry    string
@@ -58,7 +58,7 @@ func TestHeldAction(t *testing.T) {
 	tests := []struct {
 		name     string
 		disabled bool
-		owner    domain.ExtensionID
+		owner    domainextension.ID
 		action   string
 		want     bool
 	}{

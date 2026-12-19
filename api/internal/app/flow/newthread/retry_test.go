@@ -11,9 +11,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -23,14 +27,14 @@ var errNeedsApproval = problem.New(problem.Conflict, "needs approval")
 type retryRig struct {
 	op          *domainoperation.Operation
 	thread      agent.Thread
-	tree        domainfolder.Tree
+	tree        domaintree.Tree
 	log         []string
 	calls       []newthread.RetryCall
 	stored      []fact.Intent
 	starts      []newthread.StartInput
 	failed      []error
-	pulled      map[domain.ExtensionID]newthread.CreateFooter
-	failing     map[domain.ExtensionID]error
+	pulled      map[extension.ID]newthread.CreateFooter
+	failing     map[extension.ID]error
 	returned    string
 	getErr      error
 	beginErr    error
@@ -57,7 +61,7 @@ func (r *retryRig) BeginAttempt(
 	_ context.Context,
 	id string,
 ) (
-	domain.IdempotencyKey,
+	idempotency.Key,
 	error,
 ) {
 	r.log = append(r.log, "begin")
@@ -218,8 +222,8 @@ func (r *retryRig) flow() *newthread.Retry {
 }
 
 func (r *retryRig) retry(
-	owner domain.ExtensionID,
-	declared []domain.ExtensionID,
+	owner extension.ID,
+	declared []extension.ID,
 ) (
 	agent.Thread,
 	error,
@@ -238,7 +242,7 @@ func newRetryRig(
 		req.Footer = footer
 	}))
 	require.NoError(t, err)
-	tree := insertFolder(t, domainfolder.Empty(spaceID), ownedFolder(t, gitFolder, "", "repo-key", domainfolder.Ready()), 0)
+	tree := insertFolder(t, domaintree.Empty(spaceID), ownedFolder(t, gitFolder, "", "repo-key", domainfolder.Ready()), 0)
 	return &retryRig{
 		op: &domainoperation.Operation{
 			ID:         threadID,
@@ -246,16 +250,16 @@ func newRetryRig(
 			Space:      spaceID,
 			State:      domainoperation.Failed,
 			Attempt:    1,
-			Origin:     domain.UserOrigin(),
-			Consent:    domainoperation.DiscardWorkAtRisk,
+			Origin:     origin.User(),
+			Consent:    consent.DiscardWorkAtRisk,
 			RetryState: json.RawMessage(`{"step":"added"}`),
 			Action:     &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: threadID, Values: values},
 			Items:      items,
 		},
 		thread:      agent.Thread{ID: threadID, State: "failed"},
 		tree:        tree,
-		pulled:      map[domain.ExtensionID]newthread.CreateFooter{},
-		failing:     map[domain.ExtensionID]error{},
+		pulled:      map[extension.ID]newthread.CreateFooter{},
+		failing:     map[extension.ID]error{},
 		placeFolder: "placed",
 	}
 }
@@ -310,7 +314,7 @@ func TestRetryRun_RevokedGrantFailsTheThreadAndApproveThenRetryRunsIt(t *testing
 	_, err = rig.retry(gitExt, nil)
 
 	require.NoError(t, err)
-	assert.Equal(t, domain.AttemptKey(threadID, 3), rig.calls[1].Key)
+	assert.Equal(t, idempotency.AttemptKey(threadID, 3), rig.calls[1].Key)
 	assert.Len(t, rig.starts, 1)
 }
 

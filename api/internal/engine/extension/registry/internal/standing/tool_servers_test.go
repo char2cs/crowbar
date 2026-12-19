@@ -7,15 +7,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
-type fakeInstalled []domain.ExtensionID
+type fakeInstalled []domainextension.ID
 
-func (f fakeInstalled) Installed() []domain.ExtensionID { return f }
+func (f fakeInstalled) Installed() []domainextension.ID { return f }
 
 type fakeTools map[string][]tool.Definition
 
@@ -31,19 +32,19 @@ func TestToolServersExtensions(t *testing.T) {
 		grants  fakeGrants
 		tools   fakeTools
 		decls   fakeDeclarations
-		want    []domain.ToolServer
+		want    []domaintool.Server
 		wantErr error
 	}{
 		{
 			name: "enabled and granted extension carries its tools",
-			grants: fakeGrants{held: map[domain.ExtensionID][]grant.Grant{
+			grants: fakeGrants{held: map[domainextension.ID][]grant.Grant{
 				"alpha": approved(grant.Approved),
 				"beta":  approved(grant.Revoked),
 			}},
 			tools: fakeTools{"alpha": {{Name: "status", Description: "reads status", Schema: []byte(`{}`)}}},
 			decls: fakeDeclarations{"alpha": declared("Alpha", "", true), "beta": declared("Beta", "", false)},
-			want: []domain.ToolServer{
-				{ID: "alpha", Enabled: true, Granted: true, Tools: []domain.Tool{{Name: "status", Description: "reads status", InputSchema: []byte(`{}`)}}},
+			want: []domaintool.Server{
+				{ID: "alpha", Enabled: true, Granted: true, Tools: []domaintool.Tool{{Name: "status", Description: "reads status", InputSchema: []byte(`{}`)}}},
 				{ID: "beta"},
 			},
 		},

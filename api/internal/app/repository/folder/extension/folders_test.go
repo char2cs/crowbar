@@ -9,8 +9,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/extension"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainowned "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
@@ -44,7 +45,7 @@ func keysOf(
 func TestExtensionFolders_List(t *testing.T) {
 	tests := []struct {
 		name  string
-		owner domain.ExtensionID
+		owner domainextension.ID
 		space string
 		want  []string
 	}{
@@ -66,16 +67,16 @@ func TestExtensionFolders_List(t *testing.T) {
 func TestExtensionFolders_Upsert(t *testing.T) {
 	tests := []struct {
 		name       string
-		spec       domainfolder.Spec
+		spec       domainowned.Spec
 		wantParent string
 	}{
 		{
 			name: "a new root folder",
-			spec: domainfolder.Spec{SpaceID: fixture.Space, Key: "wt", Path: worktreePath, State: domainfolder.Ready()},
+			spec: domainowned.Spec{SpaceID: fixture.Space, Key: "wt", Path: worktreePath, State: domainfolder.Ready()},
 		},
 		{
 			name:       "a new folder under an owned one",
-			spec:       domainfolder.Spec{SpaceID: fixture.Space, Key: "wt", Parent: fixture.RepoKey, Path: worktreePath, State: domainfolder.Ready()},
+			spec:       domainowned.Spec{SpaceID: fixture.Space, Key: "wt", Parent: fixture.RepoKey, Path: worktreePath, State: domainfolder.Ready()},
 			wantParent: "repo",
 		},
 	}
@@ -95,7 +96,7 @@ func TestExtensionFolders_Upsert(t *testing.T) {
 
 func TestExtensionFolders_UpsertKeepsTheIdentityOfAnExistingFolder(t *testing.T) {
 	folders := extension.NewFolders(fixture.Seeded(t))
-	spec := domainfolder.Spec{SpaceID: fixture.Space, Key: fixture.RepoKey, Path: fixture.RepoPath, State: domainfolder.Ready()}
+	spec := domainowned.Spec{SpaceID: fixture.Space, Key: fixture.RepoKey, Path: fixture.RepoPath, State: domainfolder.Ready()}
 
 	written, err := folders.Upsert(context.Background(), fixture.Extension, spec, 0)
 
@@ -105,7 +106,7 @@ func TestExtensionFolders_UpsertKeepsTheIdentityOfAnExistingFolder(t *testing.T)
 
 func TestExtensionFolders_UpsertRefusesAParentTheOwnerDoesNotHold(t *testing.T) {
 	folders := extension.NewFolders(fixture.Seeded(t))
-	spec := domainfolder.Spec{SpaceID: fixture.Space, Key: "wt", Parent: "ghost", Path: worktreePath}
+	spec := domainowned.Spec{SpaceID: fixture.Space, Key: "wt", Parent: "ghost", Path: worktreePath}
 
 	_, err := folders.Upsert(context.Background(), fixture.Extension, spec, 0)
 
@@ -124,7 +125,7 @@ func TestExtensionFolders_UpsertChecksTheExpectedRevision(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			folders := extension.NewFolders(fixture.Seeded(t))
-			spec := domainfolder.Spec{SpaceID: fixture.Space, Key: fixture.RepoKey, Path: fixture.RepoPath, State: domainfolder.Failed("boom")}
+			spec := domainowned.Spec{SpaceID: fixture.Space, Key: fixture.RepoKey, Path: fixture.RepoPath, State: domainfolder.Failed("boom")}
 
 			_, err := folders.Upsert(context.Background(), fixture.Extension, spec, tc.rev)
 
@@ -148,7 +149,7 @@ func TestExtensionFolders_Remove(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			folders := extension.NewFolders(fixture.Seeded(t))
-			spec := domainfolder.Spec{SpaceID: fixture.Space, Key: "wt", Path: tc.path(t), State: domainfolder.Ready()}
+			spec := domainowned.Spec{SpaceID: fixture.Space, Key: "wt", Path: tc.path(t), State: domainfolder.Ready()}
 			_, err := folders.Upsert(ctx, fixture.Extension, spec, 0)
 			require.NoError(t, err)
 
@@ -174,7 +175,7 @@ func TestGranted_PathsTheExtensionEngineAdmittedAreNotCheckedAgain(t *testing.T)
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			folders := extension.NewFolders(fixture.Seeded(t))
-			spec := domainfolder.Spec{SpaceID: fixture.Space, Key: "wt", Path: tc.path, State: domainfolder.Ready()}
+			spec := domainowned.Spec{SpaceID: fixture.Space, Key: "wt", Path: tc.path, State: domainfolder.Ready()}
 
 			written, err := folders.Upsert(ctx, fixture.Extension, spec, 0)
 

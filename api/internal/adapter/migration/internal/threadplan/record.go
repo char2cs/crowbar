@@ -3,11 +3,11 @@ package threadplan
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Record struct {
-	ID                      domain.ThreadID
+	ID                      thread.ID
 	Space                   string
 	Title                   string
 	TitleLocked             bool

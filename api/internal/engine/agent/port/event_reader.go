@@ -3,7 +3,7 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 )
 
 type EventReader interface {
@@ -11,7 +11,7 @@ type EventReader interface {
 		ctx context.Context,
 		id string,
 	) (
-		domain.Chat,
+		chat.Chat,
 		error,
 	)
 }

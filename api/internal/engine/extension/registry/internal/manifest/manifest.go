@@ -1,6 +1,8 @@
 package manifest
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/world"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/world"
+)
 
 func Parse(data []byte) (
 	parsed Manifest,

@@ -1,6 +1,8 @@
 package newthread
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 var (
 	ErrNotPlaced      = problem.New(problem.Conflict, "newthread: the owner neither placed the thread nor returned a folder")
