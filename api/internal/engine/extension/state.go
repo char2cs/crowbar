@@ -14,10 +14,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/cover"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/emit"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
 const (
@@ -131,14 +134,14 @@ func (e *Extension) scope(
 	ctx context.Context,
 	spaceID string,
 ) (
-	call CallContext,
+	call contract.ContextCall,
 	err error,
 ) {
 	held, err := e.spaces.Get(ctx, spaceID)
 	if err != nil {
 		return call, err
 	}
-	return CallContext{ContextScope: contract.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
+	return contract.ContextCall{ContextScope: contract.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
 }
 
 func (e *Extension) entry(
@@ -236,51 +239,34 @@ func (e *Extension) Settings(
 	return e.registry.Settings(id)
 }
 
-type SafeMode struct {
-	Active bool
-	Blamed []domain.ExtensionID
-}
-
-func (e *Extension) SafeMode() SafeMode {
+func (e *Extension) SafeMode() model.SafeMode {
 	held := e.bootBlame.Load()
 	if held == nil {
-		return SafeMode{}
+		return model.SafeMode{}
 	}
-	return SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
+	return model.SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
 }
 
 func (e *Extension) keepBlame(
 	blamed []domain.ExtensionID,
 ) {
-	e.bootBlame.Store(&SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
+	e.bootBlame.Store(&model.SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
 }
 
 const cacheFailure = "extension: status of %s: compile cache: %w"
 
-type Status struct {
-	Instances    int
-	Memory       uint64
-	Calls        uint64
-	Timeouts     uint64
-	Crashes      uint64
-	CacheEntries int
-	LastLimit    string
-	P50          time.Duration
-	P95          time.Duration
-}
-
 func (e *Extension) Status(
 	id domain.ExtensionID,
 ) (
-	status Status,
+	status model.Status,
 	err error,
 ) {
-	entries, err := e.wasm.CacheEntries()
+	entries, err := e.cache.CacheEntries()
 	if err != nil {
 		return status, fmt.Errorf(cacheFailure, id, err)
 	}
 	crash := e.containment.Status(id).Counters
-	status = Status{
+	status = model.Status{
 		Calls:        crash.Calls,
 		Timeouts:     crash.Timeouts,
 		Crashes:      crash.Crashes,
@@ -293,7 +279,7 @@ func (e *Extension) Status(
 }
 
 func (e *Extension) importPorts(
-	ports Ports,
+	ports wire.Ports,
 ) (
 	wired contract.ImportPorts,
 ) {
@@ -314,7 +300,7 @@ func (e *Extension) importPorts(
 		Hosts:       ports.Registry,
 		Settings:    ports.Settings,
 		Emitter:     ports.Emitter,
-		EmitAtomic:  eventAtomic{base: ports.Stores.Revisions},
+		EmitAtomic:  emit.NewAtomic(ports.Stores.Revisions),
 		Schemas:     declared,
 		Opener:      e.continuations,
 		Settler:     e.continuations,
@@ -323,12 +309,12 @@ func (e *Extension) importPorts(
 		Allocations: ports.Folders.Allocated,
 		Templates:   ports.Registry,
 		Directory:   ports.Registry,
-		Providers:   providerRouter{extension: e},
+		Providers:   interop.Router(e.serve),
 	}
 }
 
 func folderImports(
-	ports Ports,
+	ports wire.Ports,
 ) contract.FoldersPorts {
 	return contract.FoldersPorts{
 		Lister:      ports.Folders.Lister,
@@ -346,7 +332,7 @@ func folderImports(
 }
 
 func threadImports(
-	ports Ports,
+	ports wire.Ports,
 ) contract.ThreadsPorts {
 	return contract.ThreadsPorts{
 		Creator: ports.Threads.Creator,
@@ -357,7 +343,7 @@ func threadImports(
 }
 
 func operationImports(
-	ports Ports,
+	ports wire.Ports,
 	ledger *operation.Ledger,
 ) contract.OperationsPorts {
 	return contract.OperationsPorts{

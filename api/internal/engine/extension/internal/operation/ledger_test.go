@@ -112,13 +112,27 @@ func TestLedger_End(t *testing.T) {
 	}
 }
 
+func succeed(
+	ctx context.Context,
+	ledger *operation.Ledger,
+) error {
+	return ledger.Succeed(ctx, "op-1", "done")
+}
+
+func fail(
+	ctx context.Context,
+	ledger *operation.Ledger,
+) error {
+	return ledger.Fail(ctx, "op-1", "broke")
+}
+
 func TestLedger_SettlingReleasesTheOperation(t *testing.T) {
 	tests := []struct {
 		name   string
-		settle func(ledger *operation.Ledger, ctx context.Context) error
+		settle func(ctx context.Context, ledger *operation.Ledger) error
 	}{
-		{name: "succeeded", settle: func(l *operation.Ledger, ctx context.Context) error { return l.Succeed(ctx, "op-1", "done") }},
-		{name: "failed", settle: func(l *operation.Ledger, ctx context.Context) error { return l.Fail(ctx, "op-1", "broke") }},
+		{name: "succeeded", settle: succeed},
+		{name: "failed", settle: fail},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -126,7 +140,7 @@ func TestLedger_SettlingReleasesTheOperation(t *testing.T) {
 			ledger := operation.NewLedger(starter{next: "op-1"}, done)
 			start(t, ledger, "demo")
 
-			require.NoError(t, tc.settle(ledger, t.Context()))
+			require.NoError(t, tc.settle(t.Context(), ledger))
 
 			require.Empty(t, ledger.Take("demo"))
 		})

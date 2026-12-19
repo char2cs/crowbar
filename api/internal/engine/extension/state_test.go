@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -94,7 +95,7 @@ func TestDisable(t *testing.T) {
 			r.turnOn(t)
 			require.NoError(t, r.ext.Disable(context.Background(), demoID))
 
-			_, err := r.ext.Action(context.Background(), demoID, "act", domain.UserOrigin(), extension.CallContext{}, "{}")
+			_, err := r.ext.Action(context.Background(), demoID, "act", domain.UserOrigin(), shape.CallContext{}, "{}")
 
 			require.ErrorIs(t, err, model.ErrUnavailable)
 			require.ErrorContains(t, err, "demo is off")
@@ -317,11 +318,11 @@ func TestSafeMode(t *testing.T) {
 		name  string
 		exits string
 		boot  func(*testing.T, *rig)
-		want  extension.SafeMode
+		want  model.SafeMode
 	}{
-		{"inactive before boot", "", skipBoot, extension.SafeMode{}},
-		{"inactive after a clean boot", "", bootOnce, extension.SafeMode{}},
-		{"active after a blamed boot", blamedExits, bootOnce, extension.SafeMode{Active: true, Blamed: []domain.ExtensionID{demoID}}},
+		{"inactive before boot", "", skipBoot, model.SafeMode{}},
+		{"inactive after a clean boot", "", bootOnce, model.SafeMode{}},
+		{"active after a blamed boot", blamedExits, bootOnce, model.SafeMode{Active: true, Blamed: []domain.ExtensionID{demoID}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -354,10 +355,10 @@ func TestStatus(t *testing.T) {
 	tests := []struct {
 		name  string
 		calls int
-		want  extension.Status
+		want  model.Status
 	}{
-		{"an extension that never ran", 0, extension.Status{CacheEntries: 3}},
-		{"an extension that served calls", 2, extension.Status{Instances: 1, Memory: 4096, Calls: 2, CacheEntries: 3}},
+		{"an extension that never ran", 0, model.Status{CacheEntries: 3}},
+		{"an extension that served calls", 2, model.Status{Instances: 1, Memory: 4096, Calls: 2, CacheEntries: 3}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

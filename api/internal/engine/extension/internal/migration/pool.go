@@ -7,11 +7,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
-type MigrationPool struct {
+type Pool struct {
 	Instances *pool.Pool
 }
 
-func (m MigrationPool) Exclusive(
+func (m Pool) Exclusive(
 	ctx context.Context,
 	_ domain.ExtensionID,
 	run func(ctx context.Context) error,

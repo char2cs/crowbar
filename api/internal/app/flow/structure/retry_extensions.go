@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type RetryExtensions interface {
@@ -21,7 +21,7 @@ type RetryExtensions interface {
 		id domain.ExtensionID,
 		action string,
 		origin domain.Origin,
-		call extension.CallContext,
+		call shape.CallContext,
 		values string,
 	) (
 		result runtime.ActionResult,

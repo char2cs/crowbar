@@ -3,7 +3,6 @@ package extension
 import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -39,7 +38,7 @@ func footerViewOf(
 }
 
 func fieldViewOf(
-	field engine.Field,
+	field runtime.Field,
 ) (
 	view model.SlotFieldView,
 ) {
@@ -56,13 +55,13 @@ func fieldViewOf(
 		view.ShowIf = &model.SlotShowIfView{Field: field.ShowIf.F0, Value: field.ShowIf.F1}
 	}
 	switch kind := field.Kind.(type) {
-	case engine.FieldKindToggle:
+	case runtime.FieldKindToggle:
 		view.Kind = "toggle"
 		view.Toggle = &kind.Value
-	case engine.FieldKindSelect:
+	case runtime.FieldKindSelect:
 		view.Kind = "select"
 		view.Options, view.OptionsAction = optionsViewOf(kind.Value)
-	case engine.FieldKindMultiselect:
+	case runtime.FieldKindMultiselect:
 		view.Kind = "multiselect"
 		view.Options, view.OptionsAction = optionsViewOf(kind.Value)
 	}
@@ -70,13 +69,13 @@ func fieldViewOf(
 }
 
 func optionsViewOf(
-	source engine.OptionsSource,
+	source runtime.OptionsSource,
 ) (
 	options []model.SlotChoiceView,
 	action *string,
 ) {
 	switch source := source.(type) {
-	case engine.OptionsSourceFixed:
+	case runtime.OptionsSourceFixed:
 		options = make([]model.SlotChoiceView, 0, len(source.Value))
 		for _, choice := range source.Value {
 			options = append(options, model.SlotChoiceView{
@@ -86,7 +85,7 @@ func optionsViewOf(
 				Enabled: choice.Enabled,
 			})
 		}
-	case engine.OptionsSourceFromAction:
+	case runtime.OptionsSourceFromAction:
 		action = &source.Value
 	}
 	return options, action

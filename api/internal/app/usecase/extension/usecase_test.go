@@ -5,13 +5,14 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -87,7 +88,7 @@ func (f *fakeLife) Entry(
 }
 
 type fakeReads struct {
-	safe engine.SafeMode
+	safe shape.SafeMode
 }
 
 func (fakeReads) Contributions() registry.Snapshot {
@@ -98,7 +99,7 @@ func (fakeReads) Catalogue() registry.Catalogue {
 	return registry.Catalogue{Revision: 9}
 }
 
-func (f fakeReads) SafeMode() engine.SafeMode {
+func (f fakeReads) SafeMode() shape.SafeMode {
 	return f.safe
 }
 

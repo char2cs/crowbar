@@ -8,12 +8,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-type MigrationSwap struct {
+type Swap struct {
 	Unpacker *bundle.Unpacker
 	Registry *registry.Registry
 }
 
-func (s MigrationSwap) Restore(
+func (s Swap) Restore(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (

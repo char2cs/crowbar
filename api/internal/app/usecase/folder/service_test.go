@@ -17,9 +17,9 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -139,14 +139,14 @@ func (operations) HiddenTargets(
 type actionCall struct {
 	owner  domain.ExtensionID
 	action string
-	call   extension.CallContext
+	call   shape.CallContext
 	values string
 	origin domain.Origin
 }
 
 type extensions struct {
 	catalogue    registry.Catalogue
-	rules        map[string][]extension.ConstraintRule
+	rules        map[string][]shape.ConstraintRule
 	renameAction string
 	iconAction   string
 	calls        []actionCall
@@ -170,7 +170,7 @@ func (e *extensions) Constraints(
 	_ domain.ExtensionID,
 	folderID string,
 ) (
-	[]extension.ConstraintRule,
+	[]shape.ConstraintRule,
 	error,
 ) {
 	return e.rules[folderID], nil
@@ -199,7 +199,7 @@ func (e *extensions) Action(
 	id domain.ExtensionID,
 	action string,
 	origin domain.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 	values string,
 ) (
 	runtime.ActionResult,
@@ -305,7 +305,7 @@ func newWorld(
 		threads: threads{records: records},
 		extensions: &extensions{
 			catalogue: catalogueOn(),
-			rules:     map[string][]extension.ConstraintRule{},
+			rules:     map[string][]shape.ConstraintRule{},
 		},
 		creates: &creates{},
 		moves:   &moves{},

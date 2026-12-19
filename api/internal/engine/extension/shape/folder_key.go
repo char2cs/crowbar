@@ -1,0 +1,5 @@
+package shape
+
+import "github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+
+type FolderKey = model.FolderKey

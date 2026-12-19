@@ -17,7 +17,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -45,7 +47,7 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 	state, err := os.OpenRoot(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = state.Close() })
-	host := extension.New(t.Context(), extension.Ports{Registry: reg, Logger: logger, Home: home, State: state})
+	host := extension.New(t.Context(), wire.Ports{Registry: reg, Logger: logger, Home: home, State: state})
 	t.Cleanup(func() { _ = host.Shutdown(t.Context()) })
 	container, err := app.New(app.Inputs{
 		Repositories: repos,
@@ -59,9 +61,9 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 		StateRoot:    t.TempDir(),
 	})
 	require.NoError(t, err)
-	local := extension.NewLocal(home, "", logger)
-	require.NoError(t, local.RequestUninstall(extension.UninstallRequest{ID: "alpha", Version: "1.0.0", Digest: "d"}))
-	incoming := extension.NewIncoming(host)
+	local := local.New(home, "", logger)
+	require.NoError(t, local.RequestUninstall("alpha", "1.0.0", "d"))
+	incoming := host.Local()
 	queued, err := incoming.Pending(t.Context())
 	require.NoError(t, err)
 	require.Len(t, queued, 1)

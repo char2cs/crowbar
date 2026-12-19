@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
@@ -27,8 +26,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
 type Extension struct {
@@ -38,14 +40,15 @@ type Extension struct {
 	home          string
 	bundled       []byte
 	bundles       *bundle.Server
-	incoming      *incoming.Incoming
-	wasm          Wasm
+	local         *local.Local
+	wasm          runtime.Runtime
+	cache         interface{ CacheEntries() (count int, err error) }
 	broker        *broker.Broker
 	contract      *contract.Contract
 	containment   *containment.Containment
 	inflight      *inflight.Inflight
 	safemode      *safemode.Boot
-	bootBlame     atomic.Pointer[SafeMode]
+	bootBlame     atomic.Pointer[model.SafeMode]
 	continuations *continuation.Table
 	timers        *schedule.Timers
 	decorations   *decoration.Store
@@ -72,7 +75,7 @@ func BundledGit() []byte {
 
 func New(
 	ctx context.Context,
-	ports Ports,
+	ports wire.Ports,
 ) (
 	extension *Extension,
 ) {
@@ -87,8 +90,9 @@ func New(
 		home:          ports.Home,
 		bundled:       ports.Bundled,
 		bundles:       bundle.NewServer(ports.Home, declaration.Decoder(registry.Decode)),
-		incoming:      incoming.New(ports.Home, ports.Logger),
+		local:         local.New(ports.Home, "", ports.Logger),
 		wasm:          ports.Wasm,
+		cache:         ports.Wasm,
 		broker:        ports.Broker,
 		contract:      contract.New(clock, idempotency.New(ports.Stores.Idempotency, clock)),
 		containment:   containment.New(clock.Now),
@@ -110,8 +114,8 @@ func New(
 		stopped:       make(chan struct{}),
 	}
 	extension.imports = extension.importPorts(ports)
-	extension.timers = schedule.New(clock, scheduleDispatcher{extension: extension})
-	extension.safemode = safemode.NewBoot(ports.State, clock.Now, safemodeDisabler{extension: extension})
+	extension.timers = schedule.New(clock, schedule.DispatchFunc(extension.dispatch))
+	extension.safemode = safemode.NewBoot(ports.State, clock.Now, extension.disableAll)
 	go extension.runTimers(background)
 	return extension
 }
@@ -121,47 +125,6 @@ func (e *Extension) runTimers(
 ) {
 	defer close(e.stopped)
 	e.timers.Run(ctx)
-}
-
-type eventAtomic struct {
-	base port.StoreAtomic[RevisionRecord, string]
-}
-
-func (a eventAtomic) Atomically(
-	ctx context.Context,
-	fn func(native any) error,
-) error {
-	err := a.base.Atomically(ctx, func(tx port.StoreTx[RevisionRecord, string]) error {
-		return fn(tx.Native())
-	})
-	if err != nil {
-		return fmt.Errorf("extension: emit atomically: %w", err)
-	}
-	return nil
-}
-
-type providerRouter struct {
-	extension *Extension
-}
-
-func (r providerRouter) Serve(
-	ctx context.Context,
-	provider domain.ExtensionID,
-	lane contract.InteropLane,
-	iface string,
-	function string,
-	args string,
-	built model.Context,
-	chain contract.ContextChain,
-) (
-	result string,
-	err error,
-) {
-	exports, err := r.extension.exports(ctx, provider, host.ServeRoute(poolLane(lane)), r.extension.standard)
-	if err != nil {
-		return "", err
-	}
-	return exports.Serve(contract.BindChain(ctx, chain), iface, function, args, built)
 }
 
 func poolLane(
@@ -175,46 +138,57 @@ func poolLane(
 	return pool.User
 }
 
-const installedFailure = "extension: safe mode: list installed: %w"
+const (
+	installedFailure = "extension: safe mode: list installed: %w"
+	dispatchFailure  = "extension: timer dispatch failed"
+	targetSeparator  = "/"
+)
 
-type safemodeDisabler struct {
-	extension *Extension
+func (e *Extension) serve(
+	ctx context.Context,
+	provider domain.ExtensionID,
+	lane contract.InteropLane,
+	iface string,
+	function string,
+	args string,
+	built model.Context,
+	chain contract.ContextChain,
+) (
+	result string,
+	err error,
+) {
+	exports, err := e.exports(ctx, provider, host.ServeRoute(poolLane(lane)), e.standard)
+	if err != nil {
+		return "", err
+	}
+	return exports.Serve(contract.BindChain(ctx, chain), iface, function, args, built)
 }
 
-func (d safemodeDisabler) DisableAll(
+func (e *Extension) disableAll(
 	ctx context.Context,
 ) error {
-	ids, err := d.extension.unpacker.Installed()
+	ids, err := e.unpacker.Installed()
 	if err != nil {
 		return fmt.Errorf(installedFailure, err)
 	}
 	var failures []error
 	for _, id := range ids {
-		failures = append(failures, d.extension.Disable(ctx, id))
+		failures = append(failures, e.Disable(ctx, id))
 	}
 	return errors.Join(failures...)
 }
 
-const (
-	dispatchFailure = "extension: timer dispatch failed"
-	targetSeparator = "/"
-)
-
-type scheduleDispatcher struct {
-	extension *Extension
-}
-
-func (d scheduleDispatcher) Dispatch(
+func (e *Extension) dispatch(
 	ctx context.Context,
 	tick schedule.Tick,
 ) {
-	call, err := d.extension.scope(ctx, tick.SpaceID)
+	call, err := e.scope(ctx, tick.SpaceID)
 	if err == nil {
 		target := tick.Extension.String() + targetSeparator + tick.Event + targetSeparator + tick.SpaceID
-		err = d.extension.Signal(ctx, tick.Extension, tick.Event, target, signalPayload, call)
+		err = e.Signal(ctx, tick.Extension, tick.Event, target, signalPayload, call)
 	}
 	if err != nil {
-		d.extension.logger.WarnContext(ctx, dispatchFailure, "extension", tick.Extension, "timer", tick.Event, "error", err)
+		e.logger.WarnContext(ctx, dispatchFailure, "extension", tick.Extension, "timer", tick.Event, "error", err)
 	}
 }
 
@@ -332,6 +306,10 @@ func (e *Extension) marked(
 		leaveErr = fmt.Errorf(inflightFailure, id, leaveErr)
 	}
 	return results, errors.Join(err, leaveErr)
+}
+
+func (e *Extension) Local() *local.Local {
+	return e.local
 }
 
 func (e *Extension) On(

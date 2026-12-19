@@ -13,27 +13,31 @@ import (
 
 var errRun = errors.New("run failed")
 
-func TestMigrationPool_Exclusive(t *testing.T) {
-	tests := []struct {
-		name    string
-		runErr  error
-		wantRan bool
-	}{
+type exclusiveCase struct {
+	name    string
+	runErr  error
+	wantRan bool
+}
+
+func TestPool_Exclusive(t *testing.T) {
+	tests := []exclusiveCase{
 		{name: "the run happens while the pool is sealed", wantRan: true},
 		{name: "the run error is returned", runErr: errRun, wantRan: true},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			ran := false
-			exclusive := migration.MigrationPool{Instances: pool.New(nil, nil, nil)}
-
-			err := exclusive.Exclusive(t.Context(), "demo", func(_ context.Context) error {
-				ran = true
-				return tc.runErr
-			})
-
-			require.ErrorIs(t, err, tc.runErr)
-			require.Equal(t, tc.wantRan, ran)
-		})
+		t.Run(tc.name, tc.check)
 	}
+}
+
+func (c exclusiveCase) check(t *testing.T) {
+	ran := false
+	exclusive := migration.Pool{Instances: pool.New(nil, nil, nil)}
+
+	err := exclusive.Exclusive(t.Context(), "demo", func(_ context.Context) error {
+		ran = true
+		return c.runErr
+	})
+
+	require.ErrorIs(t, err, c.runErr)
+	require.Equal(t, c.wantRan, ran)
 }

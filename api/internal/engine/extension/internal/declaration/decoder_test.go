@@ -15,7 +15,7 @@ var errRefused = errors.New("refused")
 type decodeCase struct {
 	name     string
 	manifest string
-	decode   func(manifest []byte) (bundle.UnpackSpec, error)
+	decode   declaration.Decoder
 	want     bundle.UnpackSpec
 	wantErr  error
 }
@@ -25,7 +25,10 @@ func TestDecoder_Decode(t *testing.T) {
 		{
 			name:     "the decoded spec is returned",
 			manifest: "demo",
-			decode: func(manifest []byte) (bundle.UnpackSpec, error) {
+			decode: func(manifest []byte) (
+				bundle.UnpackSpec,
+				error,
+			) {
 				return bundle.UnpackSpec{ID: string(manifest)}, nil
 			},
 			want: bundle.UnpackSpec{ID: "demo"},
@@ -33,7 +36,10 @@ func TestDecoder_Decode(t *testing.T) {
 		{
 			name:     "the decoder error is returned",
 			manifest: "bad",
-			decode: func([]byte) (bundle.UnpackSpec, error) {
+			decode: func([]byte) (
+				bundle.UnpackSpec,
+				error,
+			) {
 				return bundle.UnpackSpec{}, errRefused
 			},
 			wantErr: errRefused,
@@ -45,7 +51,7 @@ func TestDecoder_Decode(t *testing.T) {
 }
 
 func (c decodeCase) check(t *testing.T) {
-	got, err := declaration.Decoder(c.decode).Decode([]byte(c.manifest))
+	got, err := c.decode.Decode([]byte(c.manifest))
 
 	require.ErrorIs(t, err, c.wantErr)
 	require.Equal(t, c.want, got)

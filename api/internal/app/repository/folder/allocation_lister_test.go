@@ -4,15 +4,16 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
-var _ = extensionengine.FolderPorts{Allocated: (*folder.AllocationLister)(nil)}
+var _ = wire.FolderPorts{Allocated: (*folder.AllocationLister)(nil)}
 
 func TestAllocationLister_ListsOnlyThePairsOwnPaths(t *testing.T) {
 	ctx := context.Background()

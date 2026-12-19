@@ -12,8 +12,8 @@ import (
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
@@ -35,7 +35,7 @@ func (a *Access) addFiles(
 ) {
 	repos := in.Repositories
 	bench := in.Engines.Workbench
-	constraints := extension.NewFolderConstraints(in.Engines.Extensions)
+	constraints := view.NewFolderConstraints(in.Engines.Extensions.Constraints)
 	folders := folder.NewAccessFolders(repos.Folder, repos.SpaceReader)
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
@@ -93,6 +93,6 @@ func (a *Access) addExtensions(
 	host := in.Engines.Extensions
 	ui := extuiaccess.New(host, host, host, in.Repositories.SpaceReader, in.Repositories.Folder, holds)
 	a.ExtensionFiles, a.ExtensionActions = ui, ui
-	a.ExtensionStatuses = extension.NewStatuses(host)
+	a.ExtensionStatuses = view.NewStatuses(host.Status)
 	a.Decorations = decorationaccess.New(host)
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -82,7 +82,7 @@ func (a *Access) callOf(
 	ctx context.Context,
 	req ActionRequest,
 ) (
-	call extension.CallContext,
+	call shape.CallContext,
 	err error,
 ) {
 	call.FolderID = req.FolderID
@@ -104,9 +104,9 @@ func (a *Access) callOf(
 func (a *Access) placed(
 	ctx context.Context,
 	req ActionRequest,
-	call extension.CallContext,
+	call shape.CallContext,
 ) (
-	placed extension.CallContext,
+	placed shape.CallContext,
 	err error,
 ) {
 	if req.FolderID == "" {
@@ -121,7 +121,7 @@ func (a *Access) placed(
 	}
 	call.Cwd = found.Path
 	if found.Owner().String() == req.Extension.String() {
-		call.FolderKey = extension.FolderKey(found.OwnerKey)
+		call.FolderKey = shape.FolderKey(found.OwnerKey)
 	}
 	return call, nil
 }

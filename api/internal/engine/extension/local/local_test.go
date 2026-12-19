@@ -3,6 +3,7 @@ package local_test
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -15,9 +16,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/local"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
@@ -178,8 +181,50 @@ func (c queueCase) check(t *testing.T) {
 func TestRequestUninstall(t *testing.T) {
 	home := t.TempDir()
 
-	err := newLocal(home).RequestUninstall(incoming.UninstallRequest{ID: "demo", Version: "1.0.0", Digest: "abc"})
+	err := newLocal(home).RequestUninstall("demo", "1.0.0", "abc")
 
 	require.NoError(t, err)
 	require.Equal(t, []string{queuedRequestName}, queuedNames(t, home))
+}
+
+type authorCase struct {
+	name      string
+	installed bool
+	want      string
+}
+
+type noCompiler struct{}
+
+func (noCompiler) Compile(
+	_ context.Context,
+	_ []byte,
+) (
+	runtime.Module,
+	error,
+) {
+	return nil, nil
+}
+
+func TestAuthor(t *testing.T) {
+	tests := []authorCase{
+		{name: "the installed manifest names its author", installed: true, want: "Tester"},
+		{name: "nothing installed has no author"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c authorCase) check(t *testing.T) {
+	home := t.TempDir()
+	if c.installed {
+		unpacker := bundle.NewUnpacker(home, declaration.Decoder(registry.Decode), noCompiler{})
+		_, err := unpacker.Install(t.Context(), packageOf(t))
+		require.NoError(t, err)
+	}
+
+	got, err := newLocal(home).Author("demo")
+
+	require.NoError(t, err)
+	require.Equal(t, c.want, got)
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const emptyPayload = "{}"
@@ -55,7 +55,7 @@ func (r *DeliverRelay) send(
 	ctx context.Context,
 	id domain.ExtensionID,
 	fact event.Fact,
-	call extension.CallContext,
+	call shape.CallContext,
 ) error {
 	payload := payloadOf(fact)
 	if fact.Name.IsSignal() {
@@ -69,7 +69,7 @@ func (r *DeliverRelay) callOf(
 	id domain.ExtensionID,
 	fact event.Fact,
 ) (
-	call extension.CallContext,
+	call shape.CallContext,
 	err error,
 ) {
 	call.TraceID = fact.Trace
@@ -155,9 +155,9 @@ func (r *DeliverRelay) owning(
 func (r *DeliverRelay) placed(
 	ctx context.Context,
 	id domain.ExtensionID,
-	call extension.CallContext,
+	call shape.CallContext,
 ) (
-	placed extension.CallContext,
+	placed shape.CallContext,
 	err error,
 ) {
 	if call.FolderID == "" {
@@ -172,7 +172,7 @@ func (r *DeliverRelay) placed(
 	}
 	call.Cwd = found.Path
 	if found.Owner().String() == id.String() {
-		call.FolderKey = extension.FolderKey(found.OwnerKey)
+		call.FolderKey = shape.FolderKey(found.OwnerKey)
 	}
 	return call, nil
 }
@@ -204,7 +204,7 @@ func targetOf(
 func folderKeyOf(
 	fact event.Fact,
 	folderID string,
-) extension.FolderKey {
+) shape.FolderKey {
 	if folderID == "" || fact.Name.IsSignal() {
 		return ""
 	}
@@ -214,7 +214,7 @@ func folderKeyOf(
 	if json.Unmarshal(fact.Payload, &record) != nil {
 		return ""
 	}
-	return extension.FolderKey(record.OwnerKey)
+	return shape.FolderKey(record.OwnerKey)
 }
 
 func payloadOf(

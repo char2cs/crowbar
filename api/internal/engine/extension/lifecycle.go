@@ -310,9 +310,9 @@ func (e *Extension) migrate(
 		err = errors.Join(err, instance.Close(ctx), instances.Close(ctx))
 	}()
 	migrator := e.contract.Migrator(
-		migration.MigrationPool{Instances: instances},
+		migration.Pool{Instances: instances},
 		e.migrations,
-		migration.MigrationSwap{Unpacker: e.unpacker, Registry: e.registry},
+		migration.Swap{Unpacker: e.unpacker, Registry: e.registry},
 	)
 	_, err = migrator.Migrate(ctx, contract.ExportMigrateRequest{
 		Extension: id,

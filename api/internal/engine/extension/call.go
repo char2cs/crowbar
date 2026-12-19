@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -30,7 +32,7 @@ func (e *Extension) Action(
 	id domain.ExtensionID,
 	action string,
 	origin domain.Origin,
-	call CallContext,
+	call contract.ContextCall,
 	values string,
 ) (
 	result runtime.ActionResult,
@@ -48,7 +50,7 @@ func (e *Extension) Prepare(
 	id domain.ExtensionID,
 	action string,
 	origin domain.Origin,
-	call CallContext,
+	call contract.ContextCall,
 	values string,
 ) (
 	result runtime.ActionResult,
@@ -65,7 +67,7 @@ func (e *Extension) Slot(
 	ctx context.Context,
 	id domain.ExtensionID,
 	surface string,
-	calls []CallContext,
+	calls []contract.ContextCall,
 ) (
 	items [][]runtime.SlotItem,
 	err error,
@@ -91,7 +93,7 @@ func (e *Extension) Tool(
 	name string,
 	args string,
 	provider string,
-	call CallContext,
+	call contract.ContextCall,
 ) (
 	result runtime.ToolResult,
 	err error,
@@ -117,7 +119,7 @@ func (e *Extension) Event(
 	eventID string,
 	name string,
 	payload string,
-	call CallContext,
+	call contract.ContextCall,
 ) error {
 	return e.deliver(ctx, id, host.CallRoute(pool.Background), eventID, name, payload, call)
 }
@@ -128,7 +130,7 @@ func (e *Extension) Signal(
 	name string,
 	target string,
 	payload string,
-	call CallContext,
+	call contract.ContextCall,
 ) error {
 	return e.deliver(ctx, id, host.CoalesceRoute(target), "", name, payload, call)
 }
@@ -140,7 +142,7 @@ func (e *Extension) deliver(
 	eventID string,
 	name string,
 	payload string,
-	call CallContext,
+	call contract.ContextCall,
 ) error {
 	exports, err := e.exports(ctx, id, delivery, e.standard)
 	if err != nil {
@@ -300,11 +302,11 @@ func (e *Extension) SpaceClosed(
 	return e.decorations.CloseSpace(ctx, spaceID)
 }
 
-func (e *Extension) callIn(
+func (e *Extension) CallIn(
 	ctx context.Context,
 	spaceID string,
 ) (
-	call CallContext,
+	call contract.ContextCall,
 	err error,
 ) {
 	held, err := e.spaces.Get(ctx, spaceID)
@@ -314,6 +316,17 @@ func (e *Extension) callIn(
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
 	return call, nil
+}
+
+func (e *Extension) Advance(
+	space string,
+) uint64 {
+	revision, err := e.decorations.Advance(context.Background(), space)
+	if err != nil {
+		e.logger.Error("extension: advance slot revision", slog.String("space", space), slog.Any("error", err))
+		return 0
+	}
+	return revision
 }
 
 func (e *Extension) CloseSpace(
@@ -346,7 +359,7 @@ func (e *Extension) Decorations(
 	ctx context.Context,
 	spaceID string,
 ) (
-	snapshot DecorationSnapshot,
+	snapshot decoration.Snapshot,
 	err error,
 ) {
 	return e.decorations.Snapshot(ctx, spaceID)
@@ -357,7 +370,7 @@ func (e *Extension) Constraints(
 	owner domain.ExtensionID,
 	folder string,
 ) (
-	rules []ConstraintRule,
+	rules []constraint.Rule,
 	err error,
 ) {
 	return e.constraints.Constraints(ctx, owner.String(), folder)

@@ -5,19 +5,20 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
 var (
 	_ extensionport.PathAllocator = (*folder.ExtensionPaths)(nil)
-	_                             = extensionengine.FolderPorts{Allocations: (*folder.ExtensionPaths)(nil)}
+	_                             = wire.FolderPorts{Allocations: (*folder.ExtensionPaths)(nil)}
 )
 
 func TestExtensionPaths_AllocatePathIsIdempotentPerRetryKey(t *testing.T) {

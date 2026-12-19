@@ -10,9 +10,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
@@ -95,7 +96,7 @@ func (d *Dispatch) callContext(
 	call dispatchCall,
 	found dispatchLocation,
 ) (
-	built extension.CallContext,
+	built extshape.CallContext,
 	err error,
 ) {
 	key, err := domain.NewIdempotencyKey(fmt.Sprintf("%s/%s/%s", call.owner, call.session, call.rpcID))
@@ -114,7 +115,7 @@ func (d *Dispatch) callContext(
 	built.TraceID = trace
 	built.IdempotencyKey = key
 	if found.caller.Folder.Owner().String() == id.String() {
-		built.FolderKey = extension.FolderKey(found.caller.Folder.OwnerKey)
+		built.FolderKey = extshape.FolderKey(found.caller.Folder.OwnerKey)
 	}
 	built.OwnedFolder = nearestOwned(found, id)
 	return built, nil
@@ -123,11 +124,11 @@ func (d *Dispatch) callContext(
 func nearestOwned(
 	found dispatchLocation,
 	id domain.ExtensionID,
-) extension.FolderKey {
+) extshape.FolderKey {
 	current := found.caller.Folder
 	for range len(found.tree.Folders()) {
 		if current.Owner().String() == id.String() {
-			return extension.FolderKey(current.OwnerKey)
+			return extshape.FolderKey(current.OwnerKey)
 		}
 		parent, exists := found.tree.Folder(current.Parent)
 		if !exists {

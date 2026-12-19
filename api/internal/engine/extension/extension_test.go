@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"go/build"
@@ -25,7 +26,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
@@ -36,8 +40,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -154,10 +161,10 @@ func (t revisionTx) FindByKey(
 	ctx context.Context,
 	spaceID string,
 ) (
-	*extension.RevisionRecord,
+	*record.Revision,
 	error,
 ) {
-	var records []extension.RevisionRecord
+	var records []record.Revision
 	err := t.db.WithContext(ctx).Where("space = ?", spaceID).Limit(1).Find(&records).Error
 	if err != nil || len(records) == 0 {
 		return nil, err
@@ -168,7 +175,7 @@ func (t revisionTx) FindByKey(
 func (t revisionTx) FindAll(
 	ctx context.Context,
 ) (
-	records []extension.RevisionRecord,
+	records []record.Revision,
 	err error,
 ) {
 	err = t.db.WithContext(ctx).Find(&records).Error
@@ -177,7 +184,7 @@ func (t revisionTx) FindAll(
 
 func (t revisionTx) Save(
 	ctx context.Context,
-	record extension.RevisionRecord,
+	record record.Revision,
 ) error {
 	return t.db.WithContext(ctx).Save(&record).Error
 }
@@ -186,7 +193,7 @@ func (t revisionTx) Delete(
 	ctx context.Context,
 	spaceID string,
 ) error {
-	return t.db.WithContext(ctx).Delete(&extension.RevisionRecord{}, "space = ?", spaceID).Error
+	return t.db.WithContext(ctx).Delete(&record.Revision{}, "space = ?", spaceID).Error
 }
 
 func (t revisionTx) Native() any { return t.db }
@@ -197,7 +204,7 @@ type gormTransactions struct {
 
 func (g gormTransactions) Atomically(
 	ctx context.Context,
-	fn func(tx port.StoreTx[extension.RevisionRecord, string]) error,
+	fn func(tx port.StoreTx[record.Revision, string]) error,
 ) error {
 	return g.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(revisionTx{db: tx})
@@ -381,7 +388,7 @@ func (o Set) List(
 
 type ignoreCall struct {
 	space string
-	key   extension.FolderKey
+	key   shape.FolderKey
 }
 
 type recordingIgnore struct {
@@ -393,7 +400,7 @@ func (r *recordingIgnore) SetIgnorePatterns(
 	_ context.Context,
 	_ domain.ExtensionID,
 	spaceID string,
-	key extension.FolderKey,
+	key shape.FolderKey,
 	_ []string,
 ) error {
 	r.mu.Lock()
@@ -495,7 +502,7 @@ func (storageUsage) Used(
 }
 
 type rig struct {
-	ports   extension.Ports
+	ports   wire.Ports
 	clock   *fakeClock
 	ext     *extension.Extension
 	broker  *broker.Broker
@@ -506,7 +513,7 @@ type rig struct {
 	state   *os.Root
 	records *memory[registry.Record, domain.ExtensionID]
 	books   *memory[registry.Book, domain.ExtensionID]
-	rules   *memory[extension.ConstraintRecord, string]
+	rules   *memory[record.Constraint, string]
 	home    string
 	emits   *txEmitter
 }
@@ -530,21 +537,21 @@ func newRig(
 	engine, err := broker.New([]string{"PATH=" + os.Getenv("PATH")}, broker.DefaultLimits(), clock, t.TempDir(), t.TempDir(), http.DefaultClient, &memoryKeychain{values: map[string]string{}}, logger)
 	require.NoError(t, err)
 	records := newMemory(func(item registry.Record) domain.ExtensionID { return item.ID })
-	rules := newMemory(func(item extension.ConstraintRecord) string { return item.Extension })
+	rules := newMemory(func(item record.Constraint) string { return item.Extension })
 	books := newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension })
 	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignore := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
 	taken := &guest{outcome: runtime.ToolOutcomeDone{Value: runtime.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
-	ports := extension.Ports{
+	ports := wire.Ports{
 		Registry: reg,
 		Wasm:     fakeWasm{guest: taken, entries: 3},
 		Broker:   engine,
 		Logger:   logger,
 		Home:     home,
 		State:    state,
-		Folders: extension.FolderPorts{
+		Folders: wire.FolderPorts{
 			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
 			Writer:      folderWriter{},
 			Ignore:      ignore,
@@ -553,20 +560,20 @@ func newRig(
 			Allocations: unusedAllocations{},
 			Allocated:   unusedPaths{},
 		},
-		Threads: extension.ThreadPorts{
+		Threads: wire.ThreadPorts{
 			Reader:  threadReader{},
 			Creator: threadCreator{},
 			Poster:  threadPoster{},
 			Mover:   threadMover{},
 			Deleter: threadDeleter{},
 		},
-		Operations: extension.OperationPorts{
+		Operations: wire.OperationPorts{
 			Starter:  operationStarter{},
 			Lease:    operationLease{},
 			Cancel:   operationCancel{},
 			Finisher: finisher,
 		},
-		Storage: extension.StoragePorts{
+		Storage: wire.StoragePorts{
 			Entries: entryReader{},
 			Writes:  entryWriter{},
 			Batches: batchWriter{},
@@ -574,9 +581,9 @@ func newRig(
 			Puts:    blobWriter{},
 			Usage:   storageUsage{},
 		},
-		Stores: extension.Stores{
-			Idempotency: newMemory(func(item extension.IdempotencyRecord) string { return item.Key }),
-			Migration:   newMemory(func(item extension.MigrationRecord) string { return item.Extension }),
+		Stores: wire.Stores{
+			Idempotency: newMemory(func(item record.Idempotency) string { return item.Key }),
+			Migration:   newMemory(func(item record.Migration) string { return item.Extension }),
 			Constraints: rules,
 			Revisions:   gormTransactions{db: db},
 		},
@@ -1052,6 +1059,8 @@ func TestRoot_ImportsOnlyItsStagesItsPortAndItsSubEngineRoots(t *testing.T) {
 		rootImport + "/registry",
 		rootImport + "/runtime",
 		rootImport + "/broker",
+		rootImport + "/local",
+		rootImport + "/wire",
 	}
 	pkg, err := build.ImportDir(".", 0)
 	require.NoError(t, err)
@@ -1071,7 +1080,7 @@ func TestRoot_ImportsOnlyItsStagesItsPortAndItsSubEngineRoots(t *testing.T) {
 
 func TestStages_NeverImportTheRoot(t *testing.T) {
 	var offenders []string
-	for _, tree := range []string{"internal", "port", "registry", "runtime", "broker"} {
+	for _, tree := range []string{"internal", "port", "registry", "runtime", "broker", "local", "wire", "submit", "view", "shape", "record"} {
 		offenders = append(offenders, rootImporters(t, tree)...)
 	}
 
@@ -1281,7 +1290,7 @@ func TestContaining(t *testing.T) {
 			return err
 		}},
 		{"a pulled slot marks the extension in flight", func(r *rig) error {
-			_, err := r.ext.Slot(ctx, demoID, "new-thread.footer", []extension.CallContext{inSpaceOne()})
+			_, err := r.ext.Slot(ctx, demoID, "new-thread.footer", []shape.CallContext{inSpaceOne()})
 			return err
 		}},
 	}
@@ -1430,89 +1439,6 @@ func (c displayCase) check(t *testing.T) {
 	assert.Equal(t, c.enabled, enabled)
 }
 
-func TestPathCover(t *testing.T) {
-	ctx := context.Background()
-	tests := []struct {
-		name       string
-		capability registry.Capability
-		build      func(*testing.T, registry.Capability) *registry.Registry
-		path       string
-		want       bool
-	}{
-		{"read grant inside a space", registry.FSReadCapability, registryApproved, "/spaces/one/repo", true},
-		{"read-write grant inside a space", registry.FSReadWriteCapability, registryApproved, "/spaces/two", true},
-		{"grant outside every space", registry.FSReadCapability, registryApproved, "/elsewhere/repo", false},
-		{"sibling directory sharing a name prefix", registry.FSReadCapability, registryApproved, "/spaces/one-other", false},
-		{"grant not approved", registry.FSReadCapability, registryAsking, "/spaces/one/repo", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			reg := tt.build(t, tt.capability)
-			spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
-
-			got := extension.NewPathCover(reg.Grants(), spaces).CoversPath(ctx, demoID, tt.path)
-
-			require.Equal(t, tt.want, got)
-		})
-	}
-}
-
-func registryAsking(
-	t *testing.T,
-	capability registry.Capability,
-) (
-	reg *registry.Registry,
-) {
-	t.Helper()
-	reg = registry.New(
-		newMemory(func(item registry.Record) domain.ExtensionID { return item.ID }),
-		newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension }),
-		emitter{},
-	)
-	require.NoError(t, reg.Grants().Register(context.Background(), demoID, registry.Ask{Capabilities: []registry.Capability{capability}}))
-	return reg
-}
-
-func registryApproved(
-	t *testing.T,
-	capability registry.Capability,
-) (
-	reg *registry.Registry,
-) {
-	t.Helper()
-	reg = registryAsking(t, capability)
-	require.NoError(t, reg.Grants().Approve(context.Background(), string(demoID)+":"+string(capability), decision()))
-	return reg
-}
-
-func TestDeclarations(t *testing.T) {
-	tests := []struct {
-		name       string
-		owner      domain.ExtensionID
-		panel      string
-		event      string
-		wantPanel  bool
-		wantSchema bool
-	}{
-		{"what the package declares", demoID, "side", "demo.changed", true, true},
-		{"a panel and an event nobody declared", demoID, "other", "demo.other", false, false},
-		{"an extension that is not installed", "absent", "side", "absent.changed", false, false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.install(t)
-			declared := extension.NewDeclarations(r.reg)
-
-			schema, hasSchema := declared.Schema(tt.owner, tt.event)
-
-			require.Equal(t, tt.wantPanel, declared.Owns(tt.owner, tt.panel))
-			require.Equal(t, tt.wantSchema, hasSchema)
-			require.Equal(t, tt.wantSchema, len(schema) > 0)
-		})
-	}
-}
-
 func TestOperationLedger(t *testing.T) {
 	tests := []struct {
 		name string
@@ -1551,3 +1477,482 @@ func TestOperationLedger(t *testing.T) {
 		})
 	}
 }
+
+type batchWriter struct{}
+
+func (batchWriter) Batch(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ []model.StorageOp,
+) error {
+	return nil
+}
+
+type blobReader struct{}
+
+func (blobReader) GetBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	data []byte,
+	found bool,
+	err error,
+) {
+	return nil, false, nil
+}
+
+func (blobReader) ListBlobs(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+type blobWriter struct{}
+
+func (blobWriter) PutBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ []byte,
+) error {
+	return nil
+}
+
+func (blobWriter) DeleteBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) error {
+	return nil
+}
+
+type emitter struct{}
+
+func (emitter) Emit(
+	_ context.Context,
+	_ any,
+	_ event.Fact,
+) error {
+	return nil
+}
+
+type txEmitter struct {
+	mu  sync.Mutex
+	txs []any
+}
+
+func (e *txEmitter) Emit(
+	_ context.Context,
+	tx any,
+	_ event.Fact,
+) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.txs = append(e.txs, tx)
+	return nil
+}
+
+func (e *txEmitter) transactions() []any {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return append([]any(nil), e.txs...)
+}
+
+type signaler struct{}
+
+func (signaler) Signal(
+	_ event.Signal,
+) {
+}
+
+type entryReader struct{}
+
+func (entryReader) Get(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	entry record.Entry,
+	found bool,
+	err error,
+) {
+	return record.Entry{}, false, nil
+}
+
+func (entryReader) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+type entryWriter struct{}
+
+func (entryWriter) Set(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ []byte,
+	_ *uint64,
+) (
+	uint64,
+	error,
+) {
+	return 0, nil
+}
+
+func (entryWriter) Delete(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ *uint64,
+) error {
+	return nil
+}
+
+type folderLister struct{}
+
+func (folderLister) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]folder.Folder,
+	error,
+) {
+	return nil, nil
+}
+
+type folderWriter struct{}
+
+func (folderWriter) Upsert(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ model.FolderSpec,
+	_ uint64,
+) (
+	folder.Folder,
+	error,
+) {
+	return folder.Folder{}, nil
+}
+
+func (folderWriter) Remove(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ model.FolderKey,
+) error {
+	return nil
+}
+
+type iconStore struct{}
+
+func (iconStore) PutIcon(
+	_ context.Context,
+	_ []byte,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+type ignoreSetter struct{}
+
+func (ignoreSetter) SetIgnorePatterns(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ model.FolderKey,
+	_ []string,
+) error {
+	return nil
+}
+
+type operationCancel struct{}
+
+func (operationCancel) Cancelled(
+	_ context.Context,
+	_ string,
+) (
+	bool,
+	error,
+) {
+	return false, nil
+}
+
+type operationFinisher struct {
+	mu     sync.Mutex
+	failed map[string]string
+}
+
+func (*operationFinisher) Succeed(
+	_ context.Context,
+	_ string,
+	_ string,
+) error {
+	return nil
+}
+
+func (f *operationFinisher) Fail(
+	_ context.Context,
+	id string,
+	reason string,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.failed[id] = reason
+	return nil
+}
+
+func (f *operationFinisher) reasonOf(
+	id string,
+) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.failed[id]
+}
+
+type operationLease struct{}
+
+func (operationLease) Renew(
+	_ context.Context,
+	_ string,
+) error {
+	return nil
+}
+
+func (operationLease) SaveState(
+	_ context.Context,
+	_ string,
+	_ json.RawMessage,
+) error {
+	return nil
+}
+
+type operationStarter struct{}
+
+func (operationStarter) Start(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ operation.Kind,
+	_ string,
+	_ model.FolderKey,
+	_ domain.ThreadID,
+	_ domain.Origin,
+) (
+	string,
+	error,
+) {
+	return "op-1", nil
+}
+
+type pathAllocator struct{}
+
+func (pathAllocator) AllocatePath(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ string,
+	_ model.FolderKey,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+type settingReader struct{}
+
+func (settingReader) Get(
+	_ context.Context,
+	_ setting.Key,
+	_ string,
+) (
+	value setting.Value,
+	found bool,
+	err error,
+) {
+	return setting.Value{}, false, nil
+}
+
+type spaceReader struct{}
+
+func (spaceReader) Get(
+	_ context.Context,
+	_ string,
+) (
+	space.Space,
+	error,
+) {
+	return space.Space{}, nil
+}
+
+func (spaceReader) List(
+	_ context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return nil, nil
+}
+
+type store struct{}
+
+func (store) FindByKey(
+	_ context.Context,
+	_ string,
+) (
+	*record.Entry,
+	error,
+) {
+	return nil, nil
+}
+
+func (store) Save(
+	_ context.Context,
+	_ record.Entry,
+) error {
+	return nil
+}
+
+func (store) Delete(
+	_ context.Context,
+	_ string,
+) error {
+	return nil
+}
+
+type storeTx struct{ store }
+
+func (storeTx) FindAll(
+	_ context.Context,
+) (
+	[]record.Entry,
+	error,
+) {
+	return nil, nil
+}
+
+func (storeTx) Native() any {
+	return nil
+}
+
+type storeAtomic struct{}
+
+func (storeAtomic) Atomically(
+	_ context.Context,
+	_ func(tx port.StoreTx[record.Entry, string]) error,
+) error {
+	return nil
+}
+
+type threadCreator struct{}
+
+func (threadCreator) Create(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ model.ThreadSpec,
+) (
+	domain.ThreadID,
+	error,
+) {
+	return "", nil
+}
+
+type threadDeleter struct{}
+
+func (threadDeleter) Delete(
+	_ context.Context,
+	_ domain.ThreadID,
+) error {
+	return nil
+}
+
+type threadMover struct{}
+
+func (threadMover) Move(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ domain.ThreadID,
+	_ model.FolderKey,
+	_ string,
+	_ json.RawMessage,
+) error {
+	return nil
+}
+
+type threadPoster struct{}
+
+func (threadPoster) Post(
+	_ context.Context,
+	_ domain.ThreadID,
+	_ string,
+) error {
+	return nil
+}
+
+type threadReader struct{}
+
+func (threadReader) Get(
+	_ context.Context,
+	_ domain.ThreadID,
+) (
+	model.ThreadInfo,
+	error,
+) {
+	return model.ThreadInfo{}, nil
+}
+
+func (threadReader) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ model.FolderKey,
+) (
+	[]model.ThreadInfo,
+	error,
+) {
+	return nil, nil
+}
+
+var (
+	_ port.BatchWriter                       = batchWriter{}
+	_ port.BlobReader                        = blobReader{}
+	_ port.BlobWriter                        = blobWriter{}
+	_ port.Emitter                           = emitter{}
+	_ port.Signaler                          = signaler{}
+	_ port.EntryReader                       = entryReader{}
+	_ port.EntryWriter                       = entryWriter{}
+	_ port.FolderLister                      = folderLister{}
+	_ port.FolderWriter                      = folderWriter{}
+	_ port.IconStore                         = iconStore{}
+	_ port.IgnoreSetter                      = ignoreSetter{}
+	_ port.OperationCancel                   = operationCancel{}
+	_ port.OperationFinisher                 = (*operationFinisher)(nil)
+	_ port.OperationLease                    = operationLease{}
+	_ port.OperationStarter                  = operationStarter{}
+	_ port.PathAllocator                     = pathAllocator{}
+	_ port.SettingReader                     = settingReader{}
+	_ port.SpaceReader                       = spaceReader{}
+	_ port.Store[record.Entry, string]       = store{}
+	_ port.StoreTx[record.Entry, string]     = storeTx{}
+	_ port.StoreAtomic[record.Entry, string] = storeAtomic{}
+	_ port.ThreadCreator                     = threadCreator{}
+	_ port.ThreadDeleter                     = threadDeleter{}
+	_ port.ThreadMover                       = threadMover{}
+	_ port.ThreadPoster                      = threadPoster{}
+	_ port.ThreadReader                      = threadReader{}
+)

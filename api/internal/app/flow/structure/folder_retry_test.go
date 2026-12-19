@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const retryAction = "git.retry"
@@ -64,7 +64,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	assert.Equal(t, domain.UserOrigin(), call.origin)
 	assert.Equal(t, spaceID, call.call.SpaceID)
 	assert.Equal(t, "wt", call.call.FolderID)
-	assert.Equal(t, extension.FolderKey("wt:wt"), call.call.RetryOf)
+	assert.Equal(t, shape.FolderKey("wt:wt"), call.call.RetryOf)
 	assert.Equal(t, domain.AttemptKey("op", 2), call.call.IdempotencyKey)
 	assert.JSONEq(t, `{"step":"rebase"}`, string(call.call.RetryState))
 	assert.Equal(t, "op", call.call.Operation)

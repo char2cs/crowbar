@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 )
 
 const generousTimeout = time.Minute
@@ -64,7 +64,7 @@ func newRig(
 	t.Helper()
 	home := t.TempDir()
 	out := &bytes.Buffer{}
-	local := extension.NewLocal(home, filepath.Join(home, extensionDatabase), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	local := local.New(home, filepath.Join(home, extensionDatabase), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	return rig{
 		deps: ext{socket: socket, timeout: timeout, local: local, out: out, emit: textEmitter(local)},
 		out:  out,

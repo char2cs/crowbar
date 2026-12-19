@@ -4,13 +4,14 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -98,11 +99,11 @@ func TestSafeModeView(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name string
-		safe engine.SafeMode
+		safe shape.SafeMode
 		want model.SafeModeView
 	}{
 		{name: "normal boot", want: model.SafeModeView{Blamed: []string{}}},
-		{name: "blamed ids", safe: engine.SafeMode{Active: true, Blamed: []domain.ExtensionID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
+		{name: "blamed ids", safe: shape.SafeMode{Active: true, Blamed: []domain.ExtensionID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

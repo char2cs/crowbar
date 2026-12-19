@@ -15,15 +15,15 @@ import (
 type Boot struct {
 	root       *os.Root
 	now        func() time.Time
-	extensions Disabler
+	disableAll func(ctx context.Context) error
 }
 
 func NewBoot(
 	root *os.Root,
 	now func() time.Time,
-	extensions Disabler,
+	disableAll func(ctx context.Context) error,
 ) *Boot {
-	return &Boot{root: root, now: now, extensions: extensions}
+	return &Boot{root: root, now: now, disableAll: disableAll}
 }
 
 func (s *Boot) Boot(
@@ -47,7 +47,7 @@ func (s *Boot) Boot(
 	if len(blamed) == 0 {
 		return nil, nil
 	}
-	if err := s.extensions.DisableAll(ctx); err != nil {
+	if err := s.disableAll(ctx); err != nil {
 		return nil, fmt.Errorf("safe mode: disable extensions: %w", err)
 	}
 	if err := log.Clear(); err != nil {
@@ -78,8 +78,4 @@ func (s *Boot) startRun() error {
 		return err
 	}
 	return inflight.WriteMarker(s.root, inflight.Marker{})
-}
-
-type Disabler interface {
-	DisableAll(ctx context.Context) error
 }

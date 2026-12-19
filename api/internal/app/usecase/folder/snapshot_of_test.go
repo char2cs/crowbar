@@ -13,8 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func viewsByID(
@@ -50,7 +50,7 @@ func TestTree(t *testing.T) {
 		},
 		agent.Thread{ID: "t2"}, agent.Thread{ID: "t1"}, agent.Thread{ID: "t0"},
 	)
-	w.extensions.rules["repo"] = []extension.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}}
+	w.extensions.rules["repo"] = []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}}
 
 	got, err := w.usecase().Reader.Tree(context.Background(), spaceID)
 

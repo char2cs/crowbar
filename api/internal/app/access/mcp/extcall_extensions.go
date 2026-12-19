@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type ExtcallExtensions interface {
@@ -15,7 +15,7 @@ type ExtcallExtensions interface {
 		name string,
 		args string,
 		provider string,
-		call extension.CallContext,
+		call extshape.CallContext,
 	) (
 		runtime.ToolResult,
 		error,

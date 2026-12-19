@@ -17,8 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -168,13 +168,13 @@ type actionCall struct {
 	owner  domain.ExtensionID
 	action string
 	origin domain.Origin
-	call   extension.CallContext
+	call   shape.CallContext
 	values string
 }
 
 type extensionsFake struct {
 	on            []domain.ExtensionID
-	rules         map[string][]extension.ConstraintRule
+	rules         map[string][]shape.ConstraintRule
 	renameAction  string
 	retryAction   string
 	actionErr     error
@@ -194,7 +194,7 @@ func (f *extensionsFake) Constraints(
 	_ domain.ExtensionID,
 	folderID string,
 ) (
-	rules []extension.ConstraintRule,
+	rules []shape.ConstraintRule,
 	err error,
 ) {
 	return f.rules[folderID], f.constraintErr
@@ -223,7 +223,7 @@ func (f *extensionsFake) Action(
 	id domain.ExtensionID,
 	action string,
 	origin domain.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 	values string,
 ) (
 	result runtime.ActionResult,
@@ -245,7 +245,7 @@ func ownersOn(
 func newExtensions() *extensionsFake {
 	return &extensionsFake{
 		on:    ownersOn(gitOwner, otherOwner),
-		rules: map[string][]extension.ConstraintRule{},
+		rules: map[string][]shape.ConstraintRule{},
 	}
 }
 

@@ -5,12 +5,14 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 )
 
@@ -46,12 +48,12 @@ func TestEntries_SetIncrementsTheRevisionAndGetReturnsIt(t *testing.T) {
 		name  string
 		owner domain.ExtensionID
 		key   string
-		want  engine.Entry
+		want  record.Entry
 		found bool
 	}{
-		{"latest write", git, "k", engine.Entry{Value: []byte("b"), Revision: 2}, true},
-		{"other owner", flow, "k", engine.Entry{}, false},
-		{"missing key", git, "x", engine.Entry{}, false},
+		{"latest write", git, "k", record.Entry{Value: []byte("b"), Revision: 2}, true},
+		{"other owner", flow, "k", record.Entry{}, false},
+		{"missing key", git, "x", record.Entry{}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -86,7 +88,7 @@ func TestEntries_SetWithAnIfRevision(t *testing.T) {
 
 			_, err = entries.Set(ctx, git, "k", []byte("b"), tt.ifRev)
 
-			var conflict engine.Conflict
+			var conflict shape.Conflict
 			assert.Equal(t, tt.conflict, errors.As(err, &conflict))
 			assert.Equal(t, tt.current, conflict.Revision)
 			entry, _, getErr := entries.Get(ctx, git, "k")
@@ -128,7 +130,7 @@ func TestEntries_Delete(t *testing.T) {
 
 			err = entries.Delete(ctx, git, tt.key, tt.ifRev)
 
-			var conflict engine.Conflict
+			var conflict shape.Conflict
 			assert.Equal(t, tt.conflict, errors.As(err, &conflict))
 			_, found, getErr := entries.Get(ctx, git, "k")
 			require.NoError(t, getErr)
@@ -157,7 +159,7 @@ func TestEntries_RevisionsStayMonotonicAcrossDeleteAndRecreate(t *testing.T) {
 
 			rev, err := entries.Set(ctx, git, "k", []byte("b"), tt.ifRev)
 
-			var conflict engine.Conflict
+			var conflict shape.Conflict
 			assert.Equal(t, tt.conflict, errors.As(err, &conflict))
 			assert.Equal(t, tt.conflict, rev == 0)
 			assert.True(t, tt.conflict || rev > first+1)
@@ -199,33 +201,33 @@ func TestEntries_BatchAppliesEveryOpOrNone(t *testing.T) {
 	ctx := context.Background()
 	tests := []struct {
 		name string
-		ops  []engine.StorageOp
+		ops  []record.StorageOp
 		keys []string
 		fail bool
 	}{
 		{
 			"all apply",
-			[]engine.StorageOp{
-				{Kind: engine.StorageSet, Key: "b", Value: []byte("1")},
-				{Kind: engine.StorageDelete, Key: "a"},
+			[]record.StorageOp{
+				{Kind: record.StorageSet, Key: "b", Value: []byte("1")},
+				{Kind: record.StorageDelete, Key: "a"},
 			},
 			[]string{"b"},
 			false,
 		},
 		{
 			"a stale revision rolls everything back",
-			[]engine.StorageOp{
-				{Kind: engine.StorageSet, Key: "b", Value: []byte("1")},
-				{Kind: engine.StorageDelete, Key: "a", IfRevision: revision(9)},
+			[]record.StorageOp{
+				{Kind: record.StorageSet, Key: "b", Value: []byte("1")},
+				{Kind: record.StorageDelete, Key: "a", IfRevision: revision(9)},
 			},
 			[]string{"a"},
 			true,
 		},
 		{
 			"later ops see earlier ones",
-			[]engine.StorageOp{
-				{Kind: engine.StorageSet, Key: "c", Value: []byte("1")},
-				{Kind: engine.StorageSet, Key: "c", Value: []byte("2"), IfRevision: revision(1)},
+			[]record.StorageOp{
+				{Kind: record.StorageSet, Key: "c", Value: []byte("1")},
+				{Kind: record.StorageSet, Key: "c", Value: []byte("2"), IfRevision: revision(1)},
 			},
 			[]string{"a", "c"},
 			false,

@@ -11,7 +11,6 @@ import (
 	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 const handoffOwner = domain.ExtensionID("git")
@@ -73,7 +72,7 @@ func importArgs(
 		Threads:   migrateThreads{threads: in.agent.Importer()},
 		Pending:   migratePending{migrateFolders: folders, operations: operations},
 		Drop:      migrateDrop{operations: operations},
-		Handoff:   extension.NewHandoff(in.stores, handoffOwner),
+		Handoff:   in.stores.Handoff(handoffOwner),
 		Terminals: migrateTerminals{sessions: in.sessions},
 		Moves:     migrateMoves{threads: in.agent.Threads()},
 		Clock:     e.clock,

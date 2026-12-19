@@ -23,6 +23,7 @@ type Local struct {
 	incoming *incoming.Incoming
 	bundles  *bundle.Server
 	database string
+	logger   *slog.Logger
 }
 
 func New(
@@ -36,6 +37,7 @@ func New(
 		incoming: incoming.New(home, logger),
 		bundles:  bundle.NewServer(home, specs),
 		database: database,
+		logger:   logger,
 	}
 }
 
@@ -57,9 +59,11 @@ func (l *Local) Queue(
 }
 
 func (l *Local) RequestUninstall(
-	request incoming.UninstallRequest,
+	id string,
+	version string,
+	digest string,
 ) error {
-	if err := l.incoming.Request(request); err != nil {
+	if err := l.incoming.Request(incoming.UninstallRequest{ID: id, Version: version, Digest: digest}); err != nil {
 		return fmt.Errorf(requestFailure, err)
 	}
 	return nil

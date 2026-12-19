@@ -16,12 +16,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func inSpaceOne() extension.CallContext {
-	return extension.CallContext{ContextScope: contract.ContextScope{SpaceID: spaceOne, SpaceRoot: "/spaces/one"}}
+func inSpaceOne() shape.CallContext {
+	return shape.CallContext{ContextScope: contract.ContextScope{SpaceID: spaceOne, SpaceRoot: "/spaces/one"}}
 }
 
 func TestCalls(t *testing.T) {
@@ -54,7 +55,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			items, err := r.ext.Slot(ctx, demoID, "new-thread.footer", []extension.CallContext{inSpaceOne()})
+			items, err := r.ext.Slot(ctx, demoID, "new-thread.footer", []shape.CallContext{inSpaceOne()})
 			require.Len(t, items, 1)
 			return err
 		}},
@@ -455,4 +456,34 @@ func TestContributionsListNothingWhenNothingIsEnabled(t *testing.T) {
 	r.install(t)
 
 	assert.Empty(t, r.ext.Contributions().Entries)
+}
+
+func TestCallIn(t *testing.T) {
+	tests := []struct {
+		name     string
+		space    string
+		wantRoot string
+	}{
+		{"a space of the host", spaceOne, "/spaces/one"},
+		{"another space of the host", spaceTwo, "/spaces/two"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			call, err := newRig(t).ext.CallIn(t.Context(), tt.space)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.space, call.SpaceID)
+			assert.Equal(t, tt.wantRoot, call.SpaceRoot)
+		})
+	}
+}
+
+func TestAdvance_CountsRevisionsPerSpace(t *testing.T) {
+	r := newRig(t)
+
+	first := r.ext.Advance(spaceOne)
+	second := r.ext.Advance(spaceOne)
+	other := r.ext.Advance(spaceTwo)
+
+	assert.Equal(t, []uint64{1, 2, 1}, []uint64{first, second, other})
 }
