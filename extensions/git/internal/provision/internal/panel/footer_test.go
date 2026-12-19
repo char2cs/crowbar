@@ -19,7 +19,7 @@ type defaultCase struct {
 
 func (tc defaultCase) run(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	items, err := r.Service.Slot(invocation.Call{FolderKey: r.RepoKey(), Params: tc.params})
+	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey(), Params: tc.params})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
@@ -40,7 +40,7 @@ func TestFooterDefaults(t *testing.T) {
 
 func TestFooterFields(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	items, err := r.Service.Slot(invocation.Call{FolderKey: r.RepoKey()})
+	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey()})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestFooterFields(t *testing.T) {
 
 func TestFooterFieldVisibility(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	items, err := r.Service.Slot(invocation.Call{FolderKey: r.RepoKey()})
+	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey()})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}

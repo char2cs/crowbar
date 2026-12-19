@@ -20,14 +20,14 @@ func (tc unownedCase) run(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	call := r.Call()
 	call.FolderKey = tc.Key
-	_, err := r.Service.NewThread(call, tc.values)
+	_, err := r.NewThread(call, tc.values)
 	rig.RequireKind(t, err, problem.KindInvalid)
 	rig.RequireEqual(t, len(r.Host.Folders.Allocations()), 0)
 }
 
 func TestNewThreadThisWorktreeTouchesNothing(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	result, err := r.Service.NewThread(r.Call(), "")
+	result, err := r.NewThread(r.Call(), "")
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -51,7 +51,7 @@ func TestNewThreadWithoutOwnedRowIsInvalid(t *testing.T) {
 
 func TestNewThreadImportDelegates(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	result, err := r.Service.NewThread(r.Call(), `{"where":"import","remote":"feature/tax","lock":true}`)
+	result, err := r.NewThread(r.Call(), `{"where":"import","remote":"feature/tax","lock":true}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -64,14 +64,14 @@ func TestNewThreadImportDelegates(t *testing.T) {
 
 func TestNewThreadImportNeedsABranch(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	_, err := r.Service.NewThread(r.Call(), `{"where":"import"}`)
+	_, err := r.NewThread(r.Call(), `{"where":"import"}`)
 	rig.RequireKind(t, err, problem.KindInvalid)
 	rig.RequireEqual(t, len(r.Importer.Requests), 0)
 }
 
 func TestNewThreadWithRetryOfRepairsInPlace(t *testing.T) {
 	f := rig.FailedFolder(t, fake.NewRepo(t), t.TempDir())
-	result, err := f.R.Service.NewThread(f.Call(f.State()), rig.NewBranchValues)
+	result, err := f.R.NewThread(f.Call(f.State()), rig.NewBranchValues)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}

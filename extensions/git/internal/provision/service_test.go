@@ -28,7 +28,7 @@ func TestServiceSlotOfAPlaceholderIsEmpty(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			items, err := r.Service.Slot(invocation.Call{FolderKey: tc.key})
+			items, err := r.Slot(invocation.Call{FolderKey: tc.key})
 			if err != nil {
 				t.Fatalf("slot: %v", err)
 			}

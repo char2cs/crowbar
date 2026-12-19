@@ -17,7 +17,7 @@ type slotCase struct {
 
 func (tc slotCase) run(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	items, err := r.Service.Slot(invocation.Call{FolderKey: tc.Key(r)})
+	items, err := r.Slot(invocation.Call{FolderKey: tc.Key(r)})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
@@ -47,7 +47,7 @@ func TestSlotOffering(t *testing.T) {
 func TestSlotDetachedRowShowsNoBranch(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Repo.Git("checkout", "--quiet", "--detach")
-	items, err := r.Service.Slot(invocation.Call{FolderKey: r.RepoKey()})
+	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey()})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestSlotDetachedRowShowsNoBranch(t *testing.T) {
 func TestSlotWithoutGitAccessStillOffersTheFooter(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Git.Failure = problem.NeedsApproval("process:git")
-	items, err := r.Service.Slot(invocation.Call{FolderKey: r.RepoKey()})
+	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey()})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}

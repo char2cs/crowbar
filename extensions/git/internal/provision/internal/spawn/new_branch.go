@@ -107,16 +107,16 @@ func (s *brancher) pendingWorktree(call invocation.Call) (
 }
 
 func pendingFor(
-	spec spec.Spec,
+	listed spec.Spec,
 	call invocation.Call,
 ) bool {
-	if spec.Path == nil || spec.Parent == nil {
+	if listed.Path == nil || listed.Parent == nil {
 		return false
 	}
-	if spec.ForThread == nil {
+	if listed.ForThread == nil {
 		return false
 	}
-	return *spec.Parent == call.FolderKey && *spec.ForThread == call.PendingThreadID
+	return *listed.Parent == call.FolderKey && *listed.ForThread == call.PendingThreadID
 }
 
 func worktreeStyle(branch string) style.Style {

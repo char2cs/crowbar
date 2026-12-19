@@ -12,7 +12,7 @@ func TestNewThreadNeedsPendingThread(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	call := r.Call()
 	call.PendingThreadID = ""
-	_, err := r.Service.NewThread(call, rig.NewBranchValues)
+	_, err := r.NewThread(call, rig.NewBranchValues)
 	rig.RequireKind(t, err, problem.KindInvalid)
 	rig.RequireEqual(t, len(r.Host.Folders.Allocations()), 0)
 }
@@ -29,7 +29,7 @@ func TestNewThreadOnANewBranchCreatesAReadyWorktree(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-			result, err := r.Service.NewThread(r.Call(), tc.values)
+			result, err := r.NewThread(r.Call(), tc.values)
 			if err != nil {
 				t.Fatalf("new thread: %v", err)
 			}

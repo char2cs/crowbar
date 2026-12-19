@@ -19,7 +19,7 @@ type failureCase struct {
 func (tc failureCase) run(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	tc.prepare(r)
-	_, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
+	_, err := r.NewThread(r.Call(), rig.NewBranchValues)
 	rig.RequireKind(t, err, tc.wantKind)
 	rig.RequireEqual(t, len(r.Host.Operations.Started()), 1)
 	operation := r.Host.Operations.Started()[0]
@@ -34,7 +34,7 @@ func (tc failureCase) run(t *testing.T) {
 func TestNewThreadNewBranch(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	start := r.Head()
-	result, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
+	result, err := r.NewThread(r.Call(), rig.NewBranchValues)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestNewThreadOnAWorktreeRowForksItsBranch(t *testing.T) {
 	call := r.Call()
 	call.FolderKey = rig.TestKeys{}.Worktree(r.Repo.Dir(), baseWorktree)
 
-	result, err := r.Service.NewThread(call, rig.NewBranchValues)
+	result, err := r.NewThread(call, rig.NewBranchValues)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -118,7 +118,7 @@ func TestNewThreadFailures(t *testing.T) {
 func TestNewThreadDeniedBeforeAnyFolderLeavesNothing(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Git.Failure = problem.NeedsApproval("process:git")
-	_, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
+	_, err := r.NewThread(r.Call(), rig.NewBranchValues)
 	rig.RequireKind(t, err, problem.KindNeedsApproval)
 	rig.RequireEqual(t, len(r.Host.Operations.Started()), 0)
 	rig.RequireEqual(t, len(r.Host.Folders.Allocations()), 0)

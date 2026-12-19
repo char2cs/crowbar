@@ -4,7 +4,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/preview"
@@ -16,22 +15,11 @@ import (
 type Service interface {
 	Actions() map[string]route.ActionFunc
 	Slots() map[string]route.SlotFunc
-	NewThread(
-		call invocation.Call,
-		raw string,
-	) (
-		result answer.ActionResult,
-		err error,
-	)
 	Retry(
 		call invocation.Call,
 		raw string,
 	) (
 		result answer.ActionResult,
-		err error,
-	)
-	Slot(call invocation.Call) (
-		items []slot.Item,
 		err error,
 	)
 }
@@ -61,16 +49,6 @@ func New(deps setup.Deps) Service {
 	}
 }
 
-func (s *service) NewThread(
-	call invocation.Call,
-	raw string,
-) (
-	result answer.ActionResult,
-	err error,
-) {
-	return s.creator.NewThread(call, raw)
-}
-
 func (s *service) Retry(
 	call invocation.Call,
 	raw string,
@@ -79,11 +57,4 @@ func (s *service) Retry(
 	err error,
 ) {
 	return s.retrier.Retry(call, raw)
-}
-
-func (s *service) Slot(call invocation.Call) (
-	items []slot.Item,
-	err error,
-) {
-	return s.slotter.Slot(call)
 }

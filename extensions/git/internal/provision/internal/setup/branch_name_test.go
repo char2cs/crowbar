@@ -22,7 +22,7 @@ func (tc nameCase) run(t *testing.T) {
 		r.Repo.Git("branch", branch)
 	}
 	r.Names.Queue = tc.Queue
-	result, err := r.Service.NewThread(r.Call(), `{"where":"new-branch"}`)
+	result, err := r.NewThread(r.Call(), `{"where":"new-branch"}`)
 	if tc.wantKind != "" {
 		rig.RequireKind(t, err, tc.wantKind)
 		return
@@ -62,7 +62,7 @@ func TestAutomaticBranchNameGivesUpAfterTwentyCollisions(t *testing.T) {
 	for index := range r.Names.Queue {
 		r.Names.Queue[index] = "same"
 	}
-	_, err := r.Service.NewThread(r.Call(), `{"where":"new-branch"}`)
+	_, err := r.NewThread(r.Call(), `{"where":"new-branch"}`)
 	rig.RequireKind(t, err, problem.KindFailed)
 	rig.RequireEqual(t, len(r.Host.Folders.Allocations()), 0)
 }

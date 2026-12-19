@@ -267,7 +267,7 @@ func (r *rig) createdFolder(result answer.ActionResult) fake.Folder {
 
 func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.NewThread(r.call(), `{"where":"new-branch","name":"feat/x"}`)
+	result, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"new-branch","name":"feat/x"}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -292,7 +292,7 @@ func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 
 func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.NewThread(r.call(), `{"where":"new-branch","name":"main"}`)
+	_, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"new-branch","name":"main"}`)
 	var failure problem.Error
 	if !errors.As(err, &failure) {
 		t.Fatalf("err = %v", err)
@@ -320,7 +320,7 @@ func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 
 func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.NewThread(r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
+	result, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -334,7 +334,7 @@ func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 
 func TestSlotOffersTheFooterForARepoRow(t *testing.T) {
 	r := newRig(t)
-	items, err := r.service.Slot(r.call())
+	items, err := r.service.Slots()[provision.SlotNewThread](r.call())
 	if err != nil || len(items) != 1 {
 		t.Fatalf("items = %+v err %v", items, err)
 	}
@@ -350,7 +350,7 @@ func TestSlotIsEmptyOutsideOwnedRows(t *testing.T) {
 	r := newRig(t)
 	call := r.call()
 	call.FolderKey = filepath.Join("user", "folder")
-	items, err := r.service.Slot(call)
+	items, err := r.service.Slots()[provision.SlotNewThread](call)
 	if err != nil || len(items) != 0 {
 		t.Fatalf("items = %+v err %v", items, err)
 	}

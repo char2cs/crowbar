@@ -17,7 +17,7 @@ type valuesCase struct {
 
 func (tc valuesCase) run(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	result, err := r.Service.NewThread(r.Call(), tc.raw)
+	result, err := r.NewThread(r.Call(), tc.raw)
 	if tc.wantKind != "" {
 		rig.RequireKind(t, err, tc.wantKind)
 		return

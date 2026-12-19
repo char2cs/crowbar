@@ -4,7 +4,9 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
@@ -110,3 +112,20 @@ const (
 	NewBranchValues = `{"where":"new-branch","name":"feat/x"}`
 	FeatBranch      = "feat/x"
 )
+
+func (r *Rig) NewThread(
+	call invocation.Call,
+	raw string,
+) (
+	result answer.ActionResult,
+	err error,
+) {
+	return r.Service.Actions()[provision.ActionNewThread](call, raw)
+}
+
+func (r *Rig) Slot(call invocation.Call) (
+	items []slot.Item,
+	err error,
+) {
+	return r.Service.Slots()[provision.SlotNewThread](call)
+}

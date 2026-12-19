@@ -80,11 +80,11 @@ func TestRetryConvergence(t *testing.T) {
 
 func TestNewThreadReplayAdoptsTheWorktreeItMade(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	first, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
+	first, err := r.NewThread(r.Call(), rig.NewBranchValues)
 	if err != nil {
 		t.Fatalf("first: %v", err)
 	}
-	second, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
+	second, err := r.NewThread(r.Call(), rig.NewBranchValues)
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}
@@ -99,11 +99,11 @@ func TestNewThreadReplayAdoptsTheWorktreeItMade(t *testing.T) {
 func TestNewThreadReplayWithoutANameReusesTheWorktree(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	call := r.Call()
-	first, err := r.Service.NewThread(call, `{"where":"new-branch"}`)
+	first, err := r.NewThread(call, `{"where":"new-branch"}`)
 	if err != nil {
 		t.Fatalf("first: %v", err)
 	}
-	second, err := r.Service.NewThread(call, `{"where":"new-branch"}`)
+	second, err := r.NewThread(call, `{"where":"new-branch"}`)
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}

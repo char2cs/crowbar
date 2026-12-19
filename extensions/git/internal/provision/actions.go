@@ -12,12 +12,12 @@ const (
 
 func (s *service) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
-		ActionNewThread: s.NewThread,
+		ActionNewThread: s.creator.NewThread,
 	}
 }
 
 func (s *service) Slots() map[string]route.SlotFunc {
 	return map[string]route.SlotFunc{
-		SlotNewThread: s.Slot,
+		SlotNewThread: s.slotter.Slot,
 	}
 }
