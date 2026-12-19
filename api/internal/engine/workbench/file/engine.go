@@ -5,23 +5,25 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/content"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/mutate"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/sink"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/tree"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/host"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/registry"
 )
 
 type Engine struct {
-	registry *watch.Registry
-	host     *watch.Host
+	registry *registry.Registry
+	host     *host.Host
 }
 
 func New(
 	emitter Emitter,
 ) *Engine {
 	ctx := context.Background()
-	sink := &dispatcher{emitter: emitter}
+	dispatcher := sink.New(emitter)
 	return &Engine{
-		registry: watch.NewRegistry(ctx, watch.NewTreeProcs(sink, skipFunc(ignoreSkip)), watch.SystemTimer),
-		host:     watch.NewHost(ctx, sink, watch.NewFileProc),
+		registry: registry.NewRegistry(ctx, registry.NewTreeProcs(dispatcher, registry.MatchersFunc(ignoreSkip)), registry.SystemTimer),
+		host:     host.NewHost(ctx, dispatcher, host.NewFileProc),
 	}
 }
 

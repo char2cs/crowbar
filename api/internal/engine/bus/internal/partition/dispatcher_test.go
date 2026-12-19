@@ -97,7 +97,7 @@ func start(
 	t *testing.T,
 	handler partition.Handler[string],
 	sink partition.Sink[string],
-	clock partition.Clock,
+	clock *fakeClock,
 ) (
 	*partition.Dispatcher[string],
 	running,
@@ -118,7 +118,7 @@ func start(
 		tracked,
 		sink,
 		func(_ context.Context, id string) { settled <- id },
-		clock,
+		clock.After,
 		signal.NewGauge(),
 	)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -265,7 +265,7 @@ func TestDispatcherReturnsSinkFailure(t *testing.T) {
 	) partition.Outcome {
 		return partition.Failed
 	}
-	d := partition.NewDispatcher(handler, sink, ignoreSettled, clock, signal.NewGauge())
+	d := partition.NewDispatcher(handler, sink, ignoreSettled, clock.After, signal.NewGauge())
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	done := make(chan error, 1)
@@ -301,5 +301,44 @@ func TestDispatcherSettlesAcknowledgedAndBuriedEventsOnly(t *testing.T) {
 
 	require.Equal(t, "bad", (<-sink.dead).id)
 	require.ElementsMatch(t, []string{"ok", "bad"}, []string{<-run.settled, <-run.settled})
+	run.stop(t)
+}
+
+func TestDispatcherDeliversKeyResubmittedAfterQueueDrained(t *testing.T) {
+	handled := make(chan string, 4)
+	handler := func(
+		_ context.Context,
+		_ partition.Key,
+		id string,
+	) partition.Outcome {
+		handled <- id
+		return partition.Acknowledged
+	}
+	d, run := start(t, handler, newSink(), newFakeClock())
+
+	d.Submit(keyA(), "first")
+	require.Equal(t, "first", <-handled)
+	d.Submit(keyA(), "second")
+	require.Equal(t, "second", <-handled)
+	run.stop(t)
+}
+
+func TestDispatcherDeadLettersAfterFiveAttemptsAndContinuesPartition(t *testing.T) {
+	clock := newFakeClock()
+	sink := newSink()
+	f := &flaky{failures: 5, handled: make(chan string, 4)}
+	d, run := start(t, f.handle, sink, clock)
+
+	d.Submit(keyA(), "bad")
+	d.Submit(keyA(), "next")
+	fireAll(t, clock, []time.Duration{
+		time.Second,
+		5 * time.Second,
+		30 * time.Second,
+		5 * time.Minute,
+	})
+
+	require.Equal(t, deadEvent{key: keyA(), id: "bad"}, <-sink.dead)
+	require.Equal(t, "next", <-f.handled)
 	run.stop(t)
 }

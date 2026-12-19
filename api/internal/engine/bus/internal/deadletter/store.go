@@ -3,19 +3,19 @@ package deadletter
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type Store interface {
 	Put(
 		ctx context.Context,
-		letter port.Letter,
+		letter event.Letter,
 	) error
 	List(
 		ctx context.Context,
 		subscriber string,
 	) (
-		letters []port.Letter,
+		letters []event.Letter,
 		err error,
 	)
 	Delete(

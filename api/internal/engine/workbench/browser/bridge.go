@@ -1,21 +1,5 @@
 package browser
 
-import (
-	"context"
-	"encoding/json"
-)
+import "github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/contract"
 
-type Bridge interface {
-	Attach(peer Peer) Session
-	Do(
-		ctx context.Context,
-		threadID string,
-		op string,
-		tabID string,
-		args json.RawMessage,
-	) (
-		result json.RawMessage,
-		err error,
-	)
-	Tabs(threadID string) json.RawMessage
-}
+type Bridge = contract.Bridge

@@ -22,6 +22,18 @@ var ErrPathOutsideWorkspace = problem.New(problem.InvalidArgument, "path is outs
 
 var ErrBadPattern = problem.New(problem.InvalidArgument, "invalid search pattern")
 
+type Engine struct {
+	exclude    []string
+	maxResults int
+}
+
+func New(
+	exclude []string,
+	maxResults int,
+) *Engine {
+	return &Engine{exclude: exclude, maxResults: maxResults}
+}
+
 const (
 	binarySampleSize = 8192
 	scannerBufSize   = 512 * 1024
@@ -47,7 +59,7 @@ func (e *Engine) Search(
 		return Response{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
 
-	paths, err := walk.Walk(ctx, root, exclusion{names: e.exclude, next: skipper}, req.Include, req.Exclude)
+	paths, err := walk.Walk(ctx, root, walk.Exclude(e.exclude, skipper), req.Include, req.Exclude)
 	if errors.Is(err, walk.ErrBadGlob) {
 		return Response{}, fmt.Errorf("%w: %w", ErrBadPattern, err)
 	}
@@ -203,7 +215,7 @@ func (e *Engine) replaceTargets(
 		return fileTarget(root, strings.TrimPrefix(req.Scope, fileScopePrefix))
 	}
 
-	paths, err := walk.Walk(ctx, root, exclusion{names: e.exclude, next: skipper}, nil, nil)
+	paths, err := walk.Walk(ctx, root, walk.Exclude(e.exclude, skipper), nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("search: walk: %w", err)
 	}

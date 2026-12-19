@@ -1,20 +1,13 @@
 package browser
 
-import "time"
+import (
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/hub"
+)
 
 func New() (
 	bridge Bridge,
 ) {
-	return newHub(time.After)
-}
-
-func newHub(
-	after func(time.Duration) <-chan time.Time,
-) (
-	bridge Bridge,
-) {
-	return &hub{
-		pending: map[string]pendingCall{},
-		after:   after,
-	}
+	return hub.New(time.After)
 }

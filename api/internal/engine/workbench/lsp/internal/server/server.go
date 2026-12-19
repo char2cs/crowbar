@@ -3,10 +3,8 @@ package server
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io"
-	"os/exec"
-	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/transport"
 )
 
 var ErrClosed = errors.New("server: closed")
@@ -26,36 +24,11 @@ func New(
 	error,
 ) {
 	s := newSession(initOptions)
-	s.spawn = commandSpawn(command, args, dir, s.handleProcessExit)
-	transport, err := s.spawn(ctx)
+	s.spawn = transport.Command(command, args, dir, s.handleProcessExit)
+	conn, err := s.spawn(ctx)
 	if err != nil {
 		return nil, err
 	}
-	s.swapTransport(transport)
+	s.swapTransport(conn)
 	return s, nil
-}
-
-func commandSpawn(
-	command string,
-	args []string,
-	dir string,
-	onExit func(),
-) spawnFunc {
-	return func(
-		_ context.Context,
-	) (
-		io.ReadWriteCloser,
-		error,
-	) {
-		path, err := exec.LookPath(command)
-		if err != nil {
-			return nil, fmt.Errorf("process: lookup %s: %w", command, err)
-		}
-		cmd := &exec.Cmd{
-			Path: path,
-			Args: slices.Concat([]string{command}, args),
-			Dir:  dir,
-		}
-		return newProcessTransport(cmd, onExit)
-	}
 }

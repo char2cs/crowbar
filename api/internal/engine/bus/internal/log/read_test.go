@@ -5,46 +5,49 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 func TestReadFromCursorWithFilter(t *testing.T) {
-	onlyFolders := func(f port.Fact) bool { return f.Name == "folder.created" }
+	onlyFolders := func(f event.LogFact) bool { return f.Name == "folder.created" }
 	tests := []struct {
 		name     string
-		query    log.Query
+		query    page.Query
 		wantSeqs []int64
 		wantNext int64
 	}{
 		{
 			name:     "everything after the cursor",
-			query:    log.Query{Source: sourceFolder, After: 1, Limit: pageLimit},
+			query:    page.Query{Source: sourceFolder, After: 1, Limit: pageLimit},
 			wantSeqs: []int64{2, 3, 4},
 			wantNext: 4,
 		},
 		{
 			name:     "filter keeps matches and the cursor passes the rest",
-			query:    log.Query{Source: sourceFolder, Limit: pageLimit, Filter: onlyFolders},
+			query:    page.Query{Source: sourceFolder, Limit: pageLimit, Filter: onlyFolders},
 			wantSeqs: []int64{1, 3},
 			wantNext: 4,
 		},
 		{
 			name:     "limit pages the log",
-			query:    log.Query{Source: sourceFolder, Limit: 2},
+			query:    page.Query{Source: sourceFolder, Limit: 2},
 			wantSeqs: []int64{1, 2},
 			wantNext: 2,
 		},
 		{
 			name:     "caught up keeps the cursor",
-			query:    log.Query{Source: sourceFolder, After: 4, Limit: pageLimit},
+			query:    page.Query{Source: sourceFolder, After: 4, Limit: pageLimit},
 			wantNext: 4,
 		},
 		{
 			name:     "another source is empty",
-			query:    log.Query{Source: sourceThread, Limit: pageLimit},
+			query:    page.Query{Source: sourceThread, Limit: pageLimit},
 			wantNext: 0,
 		},
 	}
@@ -66,12 +69,12 @@ func TestReadBehindRetentionResyncsOncePerSpace(t *testing.T) {
 	tests := []struct {
 		name       string
 		open       []string
-		wantMarker []log.Marker
+		wantMarker []page.Marker
 	}{
 		{
 			name: "one marker per open space",
 			open: []string{"space-a", "space-b"},
-			wantMarker: []log.Marker{
+			wantMarker: []page.Marker{
 				{Source: sourceFolder, Space: "space-a"},
 				{Source: sourceFolder, Space: "space-b"},
 			},
@@ -84,13 +87,13 @@ func TestReadBehindRetentionResyncsOncePerSpace(t *testing.T) {
 			appendSource(t, l, sourceFolder, 5)
 			require.NoError(t, l.Retain(context.Background(), epoch().Add(30*24*time.Hour)))
 
-			batch, err := l.Read(context.Background(), log.Query{Source: sourceFolder, After: 0, Limit: pageLimit})
+			batch, err := l.Read(context.Background(), page.Query{Source: sourceFolder, After: 0, Limit: pageLimit})
 			require.NoError(t, err)
 			require.Empty(t, batch.Facts)
 			require.Equal(t, tc.wantMarker, batch.Resync)
 			require.Equal(t, int64(5), batch.Next)
 
-			again, err := l.Read(context.Background(), log.Query{Source: sourceFolder, After: batch.Next, Limit: pageLimit})
+			again, err := l.Read(context.Background(), page.Query{Source: sourceFolder, After: batch.Next, Limit: pageLimit})
 			require.NoError(t, err)
 			require.Empty(t, again.Resync)
 		})
@@ -102,13 +105,13 @@ func TestReadWrapsFailures(t *testing.T) {
 		name string
 		log  *log.Log
 	}{
-		{name: "read", log: log.New(failing{err: errBoom}, failing{}, spaces{})},
-		{name: "spaces", log: log.New(behindRetention{floor: 5}, failing{}, spaces{err: errBoom})},
-		{name: "head", log: log.New(behindRetention{floor: 5, head: errBoom}, failing{}, spaces{})},
+		{name: "read", log: log.New(failing{err: errBoom}, spaces{})},
+		{name: "spaces", log: log.New(behindRetention{floor: 5}, spaces{err: errBoom})},
+		{name: "head", log: log.New(behindRetention{floor: 5, head: errBoom}, spaces{})},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := tc.log.Read(context.Background(), log.Query{Source: sourceFolder, Limit: pageLimit})
+			_, err := tc.log.Read(context.Background(), page.Query{Source: sourceFolder, Limit: pageLimit})
 			require.ErrorIs(t, err, errBoom)
 		})
 	}
@@ -126,11 +129,11 @@ func (b behindRetention) ReadFrom(
 	after int64,
 	_ int,
 ) (
-	[]port.Fact,
+	[]event.LogFact,
 	error,
 ) {
 	if after < b.floor {
-		return nil, port.ErrBehindRetention
+		return nil, event.ErrBehindRetention
 	}
 	return nil, b.head
 }

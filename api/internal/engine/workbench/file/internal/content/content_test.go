@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/content"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -98,7 +98,7 @@ func TestRead_RejectsOversizeFile(t *testing.T) {
 	require.NoError(t, os.Truncate(filepath.Join(dir, "big.bin"), oversizeBytes))
 
 	_, err := content.Read(dir, "big.bin")
-	require.ErrorIs(t, err, model.ErrFileTooLarge)
+	require.ErrorIs(t, err, safepath.ErrFileTooLarge)
 }
 
 func TestRead_RejectsFileThatGrowsPastCapAfterStat(t *testing.T) {
@@ -117,7 +117,7 @@ func TestRead_RejectsFileThatGrowsPastCapAfterStat(t *testing.T) {
 	}()
 
 	_, err := content.Read(dir, "growing")
-	require.ErrorIs(t, err, model.ErrFileTooLarge)
+	require.ErrorIs(t, err, safepath.ErrFileTooLarge)
 	require.NoError(t, <-writerDone)
 }
 
@@ -136,7 +136,7 @@ func TestRead_RejectsPathEscape(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := content.Read(root, tc.path)
-			require.ErrorIs(t, err, model.ErrPathEscapesWorkspace)
+			require.ErrorIs(t, err, safepath.ErrPathEscapesWorkspace)
 		})
 	}
 }
@@ -153,7 +153,7 @@ func TestReadAbs_RejectsRelativeAndUncleanPaths(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := content.ReadAbs(tc.path)
-			require.ErrorIs(t, err, model.ErrNotAbsolute)
+			require.ErrorIs(t, err, safepath.ErrNotAbsolute)
 		})
 	}
 }
@@ -164,5 +164,5 @@ func TestReadAbs_RejectsOversizeFile(t *testing.T) {
 	require.NoError(t, os.Truncate(abs, oversizeBytes))
 
 	_, err := content.ReadAbs(abs)
-	require.ErrorIs(t, err, model.ErrFileTooLarge)
+	require.ErrorIs(t, err, safepath.ErrFileTooLarge)
 }

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fault"
+
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
@@ -108,14 +110,14 @@ func (s *Subscriber) take() (
 ) {
 	select {
 	case <-s.done:
-		return Event{}, false, ErrClosed
+		return Event{}, false, fault.ErrClosed
 	default:
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.resync {
 		s.resync = false
-		return Event{}, false, ErrResync
+		return Event{}, false, fault.ErrResync
 	}
 	if len(s.queue) == 0 {
 		return Event{}, false, nil

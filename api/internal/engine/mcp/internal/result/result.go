@@ -1,19 +1,19 @@
 package result
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/call"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/image"
-	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/protocol"
 )
 
 func Initialize(
 	name string,
 	version string,
 	instructions string,
-) protocol.InitializeResult {
-	return protocol.InitializeResult{
-		ProtocolVersion: protocol.Version,
+) Initialization {
+	return Initialization{
+		ProtocolVersion: Version,
 		Capabilities:    map[string]any{"tools": map[string]any{"listChanged": true}},
-		ServerInfo:      protocol.ServerInfo{Name: name, Version: version},
+		ServerInfo:      ServerInfo{Name: name, Version: version},
 		Instructions:    instructions,
 	}
 }
@@ -21,17 +21,17 @@ func Initialize(
 func ToolSuccess(
 	text string,
 	attached []image.Image,
-) protocol.CallToolResult {
-	content := []any{protocol.TextContent{Type: "text", Text: text}}
+) call.Result {
+	content := []any{call.Text{Type: "text", Text: text}}
 	for _, img := range attached {
 		content = append(content, image.Content{Type: "image", Data: img.Data, MIMEType: img.MIMEType})
 	}
-	return protocol.CallToolResult{Content: content}
+	return call.Result{Content: content}
 }
 
-func ToolFailure(message string) protocol.CallToolResult {
-	return protocol.CallToolResult{
-		Content: []any{protocol.TextContent{Type: "text", Text: message}},
+func ToolFailure(message string) call.Result {
+	return call.Result{
+		Content: []any{call.Text{Type: "text", Text: message}},
 		IsError: true,
 	}
 }

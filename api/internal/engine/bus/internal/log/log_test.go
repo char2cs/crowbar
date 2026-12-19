@@ -7,12 +7,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+
 	"github.com/stretchr/testify/require"
 
 	adapterlog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const (
@@ -42,13 +45,13 @@ func (s spaces) Open(
 }
 
 type failing struct {
-	log.Facts
+	log.Store
 	err error
 }
 
 func (f failing) Append(
 	context.Context,
-	port.Fact,
+	event.LogFact,
 ) error {
 	return f.err
 }
@@ -59,7 +62,7 @@ func (f failing) ReadFrom(
 	int64,
 	int,
 ) (
-	[]port.Fact,
+	[]event.LogFact,
 	error,
 ) {
 	return nil, f.err
@@ -104,7 +107,7 @@ func newLogAt(
 ) *log.Log {
 	t.Helper()
 	s := openStore(t, path)
-	return log.New(s, s, spaces{ids: open})
+	return log.New(s, spaces{ids: open})
 }
 
 func fact(
@@ -112,8 +115,8 @@ func fact(
 	seq int64,
 	name string,
 	created time.Time,
-) port.Fact {
-	return port.Fact{
+) event.LogFact {
+	return event.LogFact{
 		Source:  source,
 		Seq:     seq,
 		ID:      source + "-event",
@@ -141,7 +144,7 @@ func appendNames(
 }
 
 func namesOf(
-	batch log.Batch,
+	batch page.Batch,
 ) (
 	names []string,
 ) {
@@ -152,7 +155,7 @@ func namesOf(
 }
 
 func seqsOf(
-	batch log.Batch,
+	batch page.Batch,
 ) (
 	seqs []int64,
 ) {

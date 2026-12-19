@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
@@ -24,7 +26,7 @@ func TestAppendStoresFactsAndPresence(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			l := newLog(t, nil)
 			appendNames(t, l, sourceFolder, tc.names)
-			batch, err := l.Read(context.Background(), log.Query{Source: sourceFolder, Limit: pageLimit})
+			batch, err := l.Read(context.Background(), page.Query{Source: sourceFolder, Limit: pageLimit})
 			require.NoError(t, err)
 			require.Equal(t, tc.names, namesOf(batch))
 		})
@@ -36,7 +38,7 @@ func TestAppendIsIdempotentPerSourceAndSeq(t *testing.T) {
 	for range 3 {
 		require.NoError(t, l.Append(context.Background(), fact(sourceFolder, 1, "folder.created", epoch())))
 	}
-	batch, err := l.Read(context.Background(), log.Query{Source: sourceFolder, Limit: pageLimit})
+	batch, err := l.Read(context.Background(), page.Query{Source: sourceFolder, Limit: pageLimit})
 	require.NoError(t, err)
 	require.Len(t, batch.Facts, 1)
 }
@@ -46,7 +48,7 @@ func TestAppendRefusesSignalsAndWrapsFailures(t *testing.T) {
 	err := l.Append(context.Background(), fact(sourceFolder, 1, "fs.changed", epoch()))
 	require.Error(t, err)
 
-	failed := log.New(failing{err: errBoom}, failing{err: errBoom}, spaces{})
+	failed := log.New(failing{err: errBoom}, spaces{})
 	err = failed.Append(context.Background(), fact(sourceFolder, 1, "folder.created", epoch()))
 	require.ErrorIs(t, err, errBoom)
 }
@@ -63,7 +65,7 @@ func TestAppendConcurrentWritersAreAllKept(t *testing.T) {
 	}
 	wg.Wait()
 	for w := range writers {
-		batch, err := l.Read(context.Background(), log.Query{Source: fmt.Sprintf("source-%d", w), Limit: pageLimit})
+		batch, err := l.Read(context.Background(), page.Query{Source: fmt.Sprintf("source-%d", w), Limit: pageLimit})
 		require.NoError(t, err)
 		require.Len(t, batch.Facts, perWriter)
 	}
@@ -72,12 +74,12 @@ func TestAppendConcurrentWritersAreAllKept(t *testing.T) {
 func TestAppendSurvivesReopen(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "bus.db")
 	first := openStore(t, path)
-	written := log.New(first, first, spaces{})
+	written := log.New(first, spaces{})
 	appendSource(t, written, sourceFolder, 3)
 
 	second := openStore(t, path)
-	reopened := log.New(second, second, spaces{})
-	batch, err := reopened.Read(context.Background(), log.Query{Source: sourceFolder, After: 1, Limit: pageLimit})
+	reopened := log.New(second, spaces{})
+	batch, err := reopened.Read(context.Background(), page.Query{Source: sourceFolder, After: 1, Limit: pageLimit})
 	require.NoError(t, err)
 	require.Len(t, batch.Facts, 2)
 	require.Equal(t, int64(3), batch.Next)

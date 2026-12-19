@@ -1,5 +1,5 @@
 package mcp
 
-import "github.com/char2cs/crowbar/api/internal/engine/mcp/internal/protocol"
+import "github.com/char2cs/crowbar/api/internal/engine/mcp/internal/listing"
 
-type Tool = protocol.Tool
+type Tool = listing.Tool

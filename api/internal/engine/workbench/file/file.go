@@ -1,7 +1,7 @@
 package file
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/tree"
+import "github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/exclude"
 
 func DefaultExcludeNames() []string {
-	return tree.DefaultExcludeNames()
+	return exclude.Names()
 }

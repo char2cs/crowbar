@@ -452,3 +452,43 @@ func TestReplace_Errors(
 		t.Run(tt.name, tt.run)
 	}
 }
+
+func TestEngine_Replace_SkipsExcludedNames(t *testing.T) {
+	root := buildRepo(t, map[string]string{"a.txt": "old\n", ".git/b.txt": "old\n"})
+
+	err := search.New([]string{".git"}, limit).Replace(context.Background(), root, search.ReplaceRequest{Query: "old", Replacement: "new"}, nameSkipper{})
+
+	require.NoError(t, err)
+	resp, err := search.New(nil, limit).Search(context.Background(), root, search.Request{Query: "new"}, nameSkipper{})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a.txt"}, paths(resp.Results))
+}
+
+func TestEngine_Search_HonoursItsState(t *testing.T) {
+	root := buildRepo(t, map[string]string{
+		"a.txt":      "needle\n",
+		".git/b.txt": "needle\n",
+		"c.txt":      "needle\nneedle\nneedle\n",
+	})
+	tests := []struct {
+		name      string
+		exclude   []string
+		max       int
+		wantCount int
+		wantPaths []string
+		truncated bool
+	}{
+		{name: "no exclusion walks everything", max: limit, wantCount: 5, wantPaths: []string{".git/b.txt", "a.txt", "c.txt", "c.txt", "c.txt"}},
+		{name: "excluded names are skipped", exclude: []string{".git"}, max: limit, wantCount: 4, wantPaths: []string{"a.txt", "c.txt", "c.txt", "c.txt"}},
+		{name: "result limit truncates", exclude: []string{".git"}, max: 2, wantCount: 2, wantPaths: []string{"a.txt", "c.txt"}, truncated: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp, err := search.New(tt.exclude, tt.max).Search(context.Background(), root, search.Request{Query: "needle"}, nameSkipper{})
+			require.NoError(t, err)
+			assert.Len(t, resp.Results, tt.wantCount)
+			assert.Subset(t, tt.wantPaths, paths(resp.Results))
+			assert.Equal(t, tt.truncated, resp.Truncated)
+		})
+	}
+}

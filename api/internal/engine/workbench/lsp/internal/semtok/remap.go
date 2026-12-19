@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok/internal/legend"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok/internal/shape"
 )
 
 const (
@@ -25,7 +28,7 @@ func (s Support) Remap(
 	if isNull(raw) {
 		return nil, nil
 	}
-	var result serverResult
+	var result shape.Result
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return nil, fmt.Errorf("semtok: decode: %w", err)
 	}
@@ -36,11 +39,11 @@ func (s Support) Remap(
 		result.Data = []uint32{}
 	}
 	s.remapTokens(result.Data)
-	return encode(Tokens{ResultID: result.ResultID, Data: result.Data})
+	return encode(shape.Tokens{ResultID: result.ResultID, Data: result.Data})
 }
 
 func (s Support) remapDeltaResult(
-	result serverResult,
+	result shape.Result,
 ) (
 	json.RawMessage,
 	error,
@@ -48,12 +51,12 @@ func (s Support) remapDeltaResult(
 	if err := s.remapDelta(*result.Edits); err != nil {
 		return nil, err
 	}
-	return encode(Delta{ResultID: result.ResultID, Edits: *result.Edits})
+	return encode(shape.Delta{ResultID: result.ResultID, Edits: *result.Edits})
 }
 
 func compareEditStarts(
-	a Edit,
-	b Edit,
+	a shape.Edit,
+	b shape.Edit,
 ) int {
 	return cmp.Compare(a.Start, b.Start)
 }
@@ -84,7 +87,7 @@ func (s Support) remapTokens(
 }
 
 func (s Support) remapDelta(
-	edits []Edit,
+	edits []shape.Edit,
 ) error {
 	sorted := slices.Clone(edits)
 	slices.SortStableFunc(sorted, compareEditStarts)
@@ -122,7 +125,7 @@ func (s Support) mapType(
 	if int(serverType) < len(s.types) {
 		return s.types[serverType]
 	}
-	return unstyledType
+	return legend.Unstyled
 }
 
 func (s Support) mapModifiers(

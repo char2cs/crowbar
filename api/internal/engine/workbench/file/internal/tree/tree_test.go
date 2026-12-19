@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/tree"
 )
 
@@ -214,7 +215,7 @@ func TestList_RejectsPathsOutsideTheRoot(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := tree.List(t.TempDir(), tc.dir)
-			require.ErrorIs(t, err, model.ErrPathEscapesWorkspace)
+			require.ErrorIs(t, err, safepath.ErrPathEscapesWorkspace)
 		})
 	}
 }

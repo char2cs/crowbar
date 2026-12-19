@@ -2,41 +2,14 @@ package lsp
 
 import (
 	"context"
-	"errors"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
-
-const (
-	otherCwd    = "/threads/two"
-	unknownFile = "/tree/notes.unknownext"
-)
-
-type fakeEmitter struct {
-	mu      sync.Mutex
-	signals []event.Signal
-}
-
-func (f *fakeEmitter) Signal(
-	sig event.Signal,
-) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.signals = append(f.signals, sig)
-}
-
-func (f *fakeEmitter) emitted() []event.Signal {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]event.Signal(nil), f.signals...)
-}
 
 func TestNew_BuildsAnEngine(t *testing.T) {
 	tests := []struct {
@@ -50,7 +23,7 @@ func TestNew_BuildsAnEngine(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.NotNil(t, New(&fakeEmitter{}, tt.overrides))
+			assert.NotNil(t, New(&fixture.Emitter{}, tt.overrides))
 		})
 	}
 }
@@ -64,54 +37,4 @@ func TestSpawnProcess_BadCommandErrors(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "lsp: spawn")
-}
-
-func TestStatus_ReflectsTheServer(t *testing.T) {
-	tests := []struct {
-		name     string
-		filePath string
-		prepare  func(t *testing.T, e *host[*fakeServer])
-		want     domlsp.ServerState
-	}{
-		{"unsupported file", unknownFile, leaveClosed, domlsp.ServerUnsupported},
-		{"installed but not started", goFile, leaveClosed, domlsp.ServerStopped},
-		{"running", goFile, openGoFile, domlsp.ServerRunning},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			e := newTestEngine(newFakeServer(nullResult), &fakeEmitter{})
-			tt.prepare(t, e)
-
-			assert.Equal(t, tt.want, e.Status(cwd, tt.filePath).State)
-		})
-	}
-}
-
-func TestRestart(t *testing.T) {
-	tests := []struct {
-		name       string
-		filePath   string
-		prepare    func(t *testing.T, e *host[*fakeServer])
-		replayErr  error
-		wantReplay int
-		wantErr    bool
-	}{
-		{"no server for the file", unknownFile, leaveClosed, nil, 0, false},
-		{"server not running", goFile, leaveClosed, nil, 0, false},
-		{"running server replays", goFile, openGoFile, nil, 1, false},
-		{"replay failure surfaces", goFile, openGoFile, errors.New("replay failed"), 1, true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			fake := newFakeServer(nullResult)
-			fake.replayErr = tt.replayErr
-			e := newTestEngine(fake, &fakeEmitter{})
-			tt.prepare(t, e)
-
-			_, err := e.Restart(context.Background(), cwd, tt.filePath)
-
-			assert.Equal(t, tt.wantErr, err != nil)
-			assert.Equal(t, tt.wantReplay, fake.replayCount())
-		})
-	}
 }

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 const headPage = 1000
@@ -18,8 +18,8 @@ func (l *Log) Head(
 	seq int64,
 	err error,
 ) {
-	_, err = l.facts.ReadFrom(ctx, source, 0, 1)
-	if errors.Is(err, port.ErrBehindRetention) {
+	_, err = l.store.ReadFrom(ctx, source, 0, 1)
+	if errors.Is(err, event.ErrBehindRetention) {
 		return l.head(ctx, source, 0)
 	}
 	if err != nil {
@@ -53,7 +53,7 @@ func (l *Log) scan(
 ) {
 	seq = from
 	for {
-		facts, err := l.facts.ReadFrom(ctx, source, seq, headPage)
+		facts, err := l.store.ReadFrom(ctx, source, seq, headPage)
 		if err != nil {
 			return 0, fmt.Errorf("log: head: %s: %w", source, err)
 		}
@@ -75,9 +75,9 @@ func (l *Log) floor(
 	low, high := behind, int64(math.MaxInt64)
 	for high-low > 1 {
 		mid := low + (high-low)>>1
-		_, err = l.facts.ReadFrom(ctx, source, mid, 1)
+		_, err = l.store.ReadFrom(ctx, source, mid, 1)
 		switch {
-		case errors.Is(err, port.ErrBehindRetention):
+		case errors.Is(err, event.ErrBehindRetention):
 			low = mid
 		case err != nil:
 			return 0, fmt.Errorf("log: floor: %s: %w", source, err)

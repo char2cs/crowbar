@@ -6,6 +6,7 @@ import (
 	"time"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
 
@@ -16,20 +17,20 @@ const (
 
 var ErrNoServer = errors.New("lsp manager: no server for file")
 
-type Manager[S Server] struct {
+type Manager[S launch.Server] struct {
 	reg        registry.Registry
-	spawn      SpawnFunc[S]
-	lookPath   lookPathFunc
+	spawn      launch.SpawnFunc[S]
+	lookPath   launch.LookPath
 	mu         sync.Mutex
 	pool       map[string]*entry[S]
 	onDiag     func(domlsp.DiagnosticsEvent)
 	onRelEmpty func(cwd string)
 }
 
-func New[S Server](
+func New[S launch.Server](
 	reg registry.Registry,
-	spawn SpawnFunc[S],
-	lookPath lookPathFunc,
+	spawn launch.SpawnFunc[S],
+	lookPath launch.LookPath,
 ) *Manager[S] {
 	return &Manager[S]{
 		reg:      reg,

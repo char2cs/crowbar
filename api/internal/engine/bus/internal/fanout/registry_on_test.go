@@ -6,6 +6,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fault"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
@@ -47,7 +49,7 @@ func TestGaugeSettlesAfterSubscriberDropsQueuedEvents(
 				s *fanout.Subscriber,
 			) {
 				_, err := s.Next(t.Context())
-				require.ErrorIs(t, err, fanout.ErrResync)
+				require.ErrorIs(t, err, fault.ErrResync)
 			},
 		},
 		{

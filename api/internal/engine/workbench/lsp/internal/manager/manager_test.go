@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
 
@@ -250,7 +251,7 @@ func TestStatus_DependsOnWhetherTheBinaryIsInstalled(
 ) {
 	tests := []struct {
 		name     string
-		lookPath lookPathFunc
+		lookPath launch.LookPath
 		want     domlsp.ServerState
 	}{
 		{"found", foundLookPath, domlsp.ServerStopped},
