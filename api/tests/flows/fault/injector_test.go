@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
-	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 )
 
 type recordingHandler struct {
@@ -30,7 +30,7 @@ type recordingArmer struct {
 
 func (a recordingArmer) Arm(
 	_ context.Context,
-	fault scenario.Fault,
+	fault condition.Fault,
 ) error {
 	*a.calls = append(*a.calls, fmt.Sprintf("engine-error:%s:%d:%d", fault.Op, fault.Status, fault.Times))
 	return nil
@@ -51,17 +51,17 @@ func newRecordingInjector(
 func TestInjectorInject(t *testing.T) {
 	cases := []struct {
 		name      string
-		fault     scenario.Fault
+		fault     condition.Fault
 		wantCalls []string
 		wantErr   error
 	}{
-		{name: "kill9", fault: scenario.Fault{Kind: scenario.FaultKill9, On: "tool.started"}, wantCalls: []string{"kill9:tool.started"}},
-		{name: "restart", fault: scenario.Fault{Kind: scenario.FaultRestart}, wantCalls: []string{"restart:"}},
-		{name: "net-drop", fault: scenario.Fault{Kind: scenario.FaultNetDrop}, wantCalls: []string{"net-drop:"}},
-		{name: "corrupt-ledger", fault: scenario.Fault{Kind: scenario.FaultCorruptLedger, On: "chat-1"}, wantCalls: []string{"corrupt-ledger:chat-1"}},
-		{name: "engine-error", fault: scenario.Fault{Kind: scenario.FaultEngineError, Op: "POST /v0/projects", Status: 503, Times: 2}, wantCalls: []string{"engine-error:POST /v0/projects:503:2"}},
-		{name: "engine-error that is incomplete", fault: scenario.Fault{Kind: scenario.FaultEngineError}, wantErr: scenario.ErrBadFaultFields, wantCalls: []string{}},
-		{name: "unknown kind", fault: scenario.Fault{Kind: "meteor"}, wantErr: scenario.ErrUnknownFault, wantCalls: []string{}},
+		{name: "kill9", fault: condition.Fault{Kind: condition.FaultKill9, On: "tool.started"}, wantCalls: []string{"kill9:tool.started"}},
+		{name: "restart", fault: condition.Fault{Kind: condition.FaultRestart}, wantCalls: []string{"restart:"}},
+		{name: "net-drop", fault: condition.Fault{Kind: condition.FaultNetDrop}, wantCalls: []string{"net-drop:"}},
+		{name: "corrupt-ledger", fault: condition.Fault{Kind: condition.FaultCorruptLedger, On: "chat-1"}, wantCalls: []string{"corrupt-ledger:chat-1"}},
+		{name: "engine-error", fault: condition.Fault{Kind: condition.FaultEngineError, Op: "POST /v0/projects", Status: 503, Times: 2}, wantCalls: []string{"engine-error:POST /v0/projects:503:2"}},
+		{name: "engine-error that is incomplete", fault: condition.Fault{Kind: condition.FaultEngineError}, wantErr: condition.ErrBadFaultFields, wantCalls: []string{}},
+		{name: "unknown kind", fault: condition.Fault{Kind: "meteor"}, wantErr: condition.ErrUnknownFault, wantCalls: []string{}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -79,12 +79,12 @@ func TestInjectorWithoutAHandler(t *testing.T) {
 	calls := []string{}
 	injector := fault.NewInjector(recordingHandler{name: "kill9", calls: &calls}, nil, nil, nil, nil)
 
-	err := injector.Inject(context.Background(), scenario.Fault{Kind: scenario.FaultNetDrop})
+	err := injector.Inject(context.Background(), condition.Fault{Kind: condition.FaultNetDrop})
 
 	require.ErrorIs(t, err, fault.ErrNoHandler)
 	require.Empty(t, calls)
 
-	err = injector.Inject(context.Background(), scenario.Fault{Kind: scenario.FaultEngineError, Op: "GET /x", Status: 500, Times: 1})
+	err = injector.Inject(context.Background(), condition.Fault{Kind: condition.FaultEngineError, Op: "GET /x", Status: 500, Times: 1})
 
 	require.ErrorIs(t, err, fault.ErrNoHandler)
 }

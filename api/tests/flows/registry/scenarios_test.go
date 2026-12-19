@@ -6,20 +6,22 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
 func TestLoadScenarios(t *testing.T) {
 	tests := []struct {
 		name    string
 		files   fstest.MapFS
-		wantIDs []scenario.ID
+		wantIDs []kind.ID
 		wantErr error
 	}{
 		{name: "empty tree", files: fstest.MapFS{}},
-		{name: "two areas", files: scenarioFS("UF-THR-03", "UF-GIT-05"), wantIDs: []scenario.ID{"UF-GIT-05", "UF-THR-03"}},
+		{name: "two areas", files: scenarioFS("UF-THR-03", "UF-GIT-05"), wantIDs: []kind.ID{"UF-GIT-05", "UF-THR-03"}},
 		{
 			name:    "file in the wrong area",
 			files:   fstest.MapFS{"GIT/UF-THR-03.yaml": &fstest.MapFile{Data: []byte(scenarioSource("UF-THR-03", "api", "steady"))}},
@@ -42,7 +44,7 @@ func TestLoadScenarios(t *testing.T) {
 	}
 }
 
-func idsOf(loaded registry.Scenarios) (ids []scenario.ID) {
+func idsOf(loaded registry.Scenarios) (ids []kind.ID) {
 	for id := range loaded {
 		ids = append(ids, id)
 	}
@@ -61,6 +63,6 @@ then:
 `
 	loaded, err := registry.LoadScenarios(fstest.MapFS{"THR/UF-THR-03.yaml": &fstest.MapFile{Data: []byte(source)}})
 	require.NoError(t, err)
-	resolved := loaded["UF-THR-03"].ForVariant(scenario.VariantSteady, daemon.V0)
+	resolved := loaded["UF-THR-03"].ForVariant(condition.VariantSteady, engine.V0)
 	require.Equal(t, 201, resolved.When[0].Post.Expect["status"])
 }

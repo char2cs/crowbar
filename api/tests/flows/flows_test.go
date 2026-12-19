@@ -20,15 +20,21 @@ import (
 	flow "github.com/char2cs/crowbar/api/tests/flows"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
-	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
-	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
-	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
-	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
-	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/hold"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/junit"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/result"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/choice"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/live"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/matrix"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/volume"
 )
 
 const (
@@ -93,7 +99,7 @@ func twoFlowFiles() map[string]string {
 }
 
 func ids(
-	jobs []variant.Job,
+	jobs []verdict.Job,
 ) (
 	listed []string,
 ) {
@@ -106,9 +112,9 @@ func ids(
 func settings(
 	t *testing.T,
 	env map[string]string,
-) variant.Settings {
+) choice.Settings {
 	t.Helper()
-	parsed, err := variant.SettingsFromEnv(func(name string) string { return env[name] })
+	parsed, err := choice.SettingsFromEnv(func(name string) string { return env[name] })
 	require.NoError(t, err)
 	return parsed
 }
@@ -126,7 +132,7 @@ func TestPlanByMode(t *testing.T) {
 		},
 		{
 			name: "nightly runs every variant on every surface",
-			env:  map[string]string{variant.EnvMode: "nightly"},
+			env:  map[string]string{choice.EnvMode: "nightly"},
 			want: []string{
 				"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady", "UF-SPC-01 shell/shell-restart",
 				"UF-THR-03 api/steady", "UF-THR-03 api/engine-kill9-step-1", "UF-THR-03 api/provider-hang",
@@ -144,11 +150,11 @@ func TestPlanByMode(t *testing.T) {
 
 func TestPlanShardsPartitionTheSuite(t *testing.T) {
 	files := suite("holds: []\n", twoFlowFiles())
-	whole, err := flow.Plan(files, time.Now(), settings(t, map[string]string{variant.EnvMode: "nightly"}))
+	whole, err := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvMode: "nightly"}))
 	require.NoError(t, err)
 	var union []string
 	for _, shard := range []string{"1/3", "2/3", "3/3"} {
-		jobs, planErr := flow.Plan(files, time.Now(), settings(t, map[string]string{variant.EnvMode: "nightly", variant.EnvShard: shard}))
+		jobs, planErr := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvMode: "nightly", choice.EnvShard: shard}))
 		require.NoError(t, planErr)
 		union = append(union, ids(jobs)...)
 	}
@@ -159,7 +165,7 @@ func TestPlanRepeatRunsTheWholeSelectionEachRound(t *testing.T) {
 	files := suite("holds: []\n", twoFlowFiles())
 	once, err := flow.Plan(files, time.Now(), settings(t, nil))
 	require.NoError(t, err)
-	jobs, err := flow.Plan(files, time.Now(), settings(t, map[string]string{variant.EnvRepeat: "20"}))
+	jobs, err := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvRepeat: "20"}))
 	require.NoError(t, err)
 	require.Len(t, jobs, 20*len(once))
 	require.Equal(t, 1, jobs[0].Repetition)
@@ -175,10 +181,10 @@ func TestPlanSelection(t *testing.T) {
 		env  map[string]string
 		want []string
 	}{
-		{name: "by id", env: map[string]string{variant.EnvIDs: "UF-SPC-01"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady"}},
-		{name: "by tag", env: map[string]string{variant.EnvTags: "@real"}, want: []string{"UF-THR-03 api/steady"}},
-		{name: "by id and tag", env: map[string]string{variant.EnvIDs: "UF-SPC-01", variant.EnvTags: "@real"}},
-		{name: "smoke set is a setting", env: map[string]string{variant.EnvSmoke: "UF-THR-03"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-THR-03 api/steady"}},
+		{name: "by id", env: map[string]string{choice.EnvIDs: "UF-SPC-01"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady"}},
+		{name: "by tag", env: map[string]string{choice.EnvTags: "@real"}, want: []string{"UF-THR-03 api/steady"}},
+		{name: "by id and tag", env: map[string]string{choice.EnvIDs: "UF-SPC-01", choice.EnvTags: "@real"}},
+		{name: "smoke set is a setting", env: map[string]string{choice.EnvSmoke: "UF-THR-03"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-THR-03 api/steady"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -198,7 +204,7 @@ func TestPlanSelectionToleratesIDsWithoutScenario(t *testing.T) {
 		wantErr error
 	}{
 		{name: "the full suite refuses a gap", wantErr: registry.ErrMissingScenario},
-		{name: "a selection plans what exists", env: map[string]string{variant.EnvIDs: "UF-SPC-01"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady"}},
+		{name: "a selection plans what exists", env: map[string]string{choice.EnvIDs: "UF-SPC-01"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -241,11 +247,11 @@ func TestPlanGate(t *testing.T) {
 			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],
 			"THR/UF-THR-99.yaml": scenarioFile("UF-THR-99", "[api]", "[]"),
 		}), wantErr: registry.ErrRetiredScenario},
-		{name: "an expired quarantine", files: suite(expired, twoFlowFiles()), wantErr: registry.ErrQuarantineExpired},
+		{name: "an expired quarantine", files: suite(expired, twoFlowFiles()), wantErr: hold.ErrQuarantineExpired},
 		{name: "a variant that does not apply", files: suite("holds: []\n", map[string]string{
 			"SPC/UF-SPC-01.yaml": reader,
 			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],
-		}), wantErr: variant.ErrNotApplicable},
+		}), wantErr: matrix.ErrNotApplicable},
 		{name: "no registry", files: fstest.MapFS{}, wantErr: os.ErrNotExist},
 		{name: "no quarantine file", files: fstest.MapFS{"flows.yaml": {Data: []byte(twoFlows)}}, wantErr: os.ErrNotExist},
 		{name: "no scenarios directory", files: suite("holds: []\n", nil), wantErr: os.ErrNotExist},
@@ -276,32 +282,32 @@ func (failingWriter) Write(
 }
 
 func TestConclude(t *testing.T) {
-	steady := variant.Job{Case: variant.Case{ID: "UF-SPC-01", Surface: "api", Variant: "steady"}}
-	outcomes := []variant.Outcome{
-		{Job: steady, Status: variant.StatusPassed},
-		{Job: steady, Status: variant.StatusFailed, Err: errBoom},
-		{Job: variant.Job{Case: variant.Case{ID: "UF-SPC-02", Surface: "cli", Variant: "steady"}}, Status: variant.StatusSkipped, Err: variant.ErrSkipped},
+	steady := verdict.Job{Case: verdict.Case{ID: "UF-SPC-01", Surface: "api", Variant: "steady"}}
+	outcomes := []verdict.Outcome{
+		{Job: steady, Status: verdict.StatusPassed},
+		{Job: steady, Status: verdict.StatusFailed, Err: errBoom},
+		{Job: verdict.Job{Case: verdict.Case{ID: "UF-SPC-02", Surface: "cli", Variant: "steady"}}, Status: verdict.StatusSkipped, Err: verdict.ErrSkipped},
 	}
 	var report bytes.Buffer
-	failed, err := flow.Conclude(&report, registry.PlatformLinux, outcomes)
+	failed, err := flow.Conclude(&report, result.PlatformLinux, outcomes)
 	require.NoError(t, err)
 	require.Len(t, failed, 1)
 	require.ErrorIs(t, failed[0].Err, errBoom)
-	results, err := registry.ParseJUnit(&report)
+	results, err := junit.ParseJUnit(&report)
 	require.NoError(t, err)
 	require.Len(t, results, 2)
 	require.False(t, results[0].Passed)
 
-	_, err = flow.Conclude(failingWriter{}, registry.PlatformLinux, outcomes)
+	_, err = flow.Conclude(failingWriter{}, result.PlatformLinux, outcomes)
 	require.ErrorIs(t, err, errBoom)
 }
 
 func TestFlows(t *testing.T) {
-	binary, err := daemon.LocateBinary(os.Getenv)
+	binary, err := engine.LocateBinary(os.Getenv)
 	if err != nil {
 		t.Skipf("the black-box suite drives a built crowbar: %v", err)
 	}
-	config, err := variant.SettingsFromEnv(os.Getenv)
+	config, err := choice.SettingsFromEnv(os.Getenv)
 	require.NoError(t, err)
 	jobs, notApplicable, err := planLive(config)
 	require.NoError(t, err)
@@ -312,13 +318,13 @@ func TestFlows(t *testing.T) {
 }
 
 func planLive(
-	config variant.Settings,
+	config choice.Settings,
 ) (
-	jobs []variant.Job,
-	notApplicable []variant.Outcome,
+	jobs []verdict.Job,
+	notApplicable []verdict.Outcome,
 	err error,
 ) {
-	if config.Version == daemon.V0 {
+	if config.Version == engine.V0 {
 		return flow.PlanBaseline(os.DirFS("."), time.Now(), config)
 	}
 	jobs, err = flow.Plan(os.DirFS("."), time.Now(), config)
@@ -327,11 +333,11 @@ func planLive(
 
 func runLive(
 	t *testing.T,
-	binary daemon.Binary,
-	config variant.Settings,
-	jobs []variant.Job,
-	extra []variant.Outcome,
-) []variant.Outcome {
+	binary engine.Binary,
+	config choice.Settings,
+	jobs []verdict.Job,
+	extra []verdict.Outcome,
+) []verdict.Outcome {
 	t.Helper()
 	fixtures, err := filepath.Abs("fixture")
 	require.NoError(t, err)
@@ -342,7 +348,7 @@ func runLive(
 	if artifacts == "" {
 		artifacts = t.TempDir()
 	}
-	live := variant.NewLive(variant.Config{
+	live := live.NewLive(live.Config{
 		Binary:    binary,
 		Builds:    developBuilds(t),
 		Version:   config.Version,
@@ -350,17 +356,17 @@ func runLive(
 		Scratch:   t.TempDir(),
 		Fixtures:  fixtures,
 		Testdata:  testdata,
-		Artifacts: stage.Artifacts{Dir: artifacts},
+		Artifacts: engine.Artifacts{Dir: artifacts},
 		Resolver:  tables,
-		Start:     boot.StartProcess,
-		DiskFull:  variant.NewTmpfsMounter(diskFullBytes, mount.RunMount, mount.RunUnmount),
-		SlowFS:    variant.NewSlowMounter(slow.Delay(slowFSDelay)),
+		Start:     fault.StartProcess,
+		DiskFull:  volume.NewTmpfsMounter(diskFullBytes, fault.RunMount, fault.RunUnmount),
+		SlowFS:    volume.NewSlowMounter(fault.Delay(slowFSDelay)),
 		Launch:    shell.NewLauncher(shell.ConfigFromEnv(os.Getenv, binary, engine.DefaultTimeouts())),
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), config.Deadline)
 	defer cancel()
-	outcomes := variant.NewRunner(config.Workers, variant.NewPlayer(config.Version, live)).Run(ctx, jobs)
-	platform, err := variant.PlatformOf(runtime.GOOS)
+	outcomes := variant.NewRunner(config.Workers, play.NewActor(config.Version, live)).Run(ctx, jobs)
+	platform, err := matrix.PlatformOf(runtime.GOOS)
 	require.NoError(t, err)
 	failed, err := conclude(t, config.JUnit, platform, append(outcomes, extra...))
 	require.NoError(t, err)
@@ -370,17 +376,17 @@ func runLive(
 func developBuilds(
 	t *testing.T,
 ) (
-	builds map[scenario.HostBuild]daemon.Binary,
+	builds map[arrange.HostBuild]engine.Binary,
 ) {
 	t.Helper()
-	locators := map[scenario.HostBuild]func(func(string) string) (daemon.Binary, error){
-		scenario.BuildDevelopDev:     daemon.LocateDevelopDev,
-		scenario.BuildDevelopRelease: daemon.LocateDevelopRelease,
+	locators := map[arrange.HostBuild]func(func(string) string) (engine.Binary, error){
+		arrange.BuildDevelopDev:     engine.LocateDevelopDev,
+		arrange.BuildDevelopRelease: engine.LocateDevelopRelease,
 	}
-	builds = map[scenario.HostBuild]daemon.Binary{}
+	builds = map[arrange.HostBuild]engine.Binary{}
 	for build, locate := range locators {
 		binary, err := locate(os.Getenv)
-		if errors.Is(err, daemon.ErrNoBinary) {
+		if errors.Is(err, engine.ErrNoBinary) {
 			continue
 		}
 		require.NoError(t, err)
@@ -392,10 +398,10 @@ func developBuilds(
 func conclude(
 	t *testing.T,
 	path string,
-	platform registry.Platform,
-	outcomes []variant.Outcome,
+	platform result.Platform,
+	outcomes []verdict.Outcome,
 ) (
-	[]variant.Outcome,
+	[]verdict.Outcome,
 	error,
 ) {
 	t.Helper()
@@ -418,20 +424,20 @@ func TestTheShippedScenariosLoad(t *testing.T) {
 
 func stageTestdata(
 	t *testing.T,
-	jobs []variant.Job,
+	jobs []verdict.Job,
 ) string {
 	t.Helper()
 	staged := t.TempDir()
 	require.NoError(t, os.CopyFS(staged, os.DirFS(filepath.Join(scenariosDir, "testdata"))))
-	if variant.NeedsSamples(jobs) {
+	if bundled.NeedsSamples(jobs) {
 		guests, err := filepath.Abs(filepath.Join("..", "extkit", "testdata"))
 		require.NoError(t, err)
 		builder := extkit.NewHarnessBuilder(extkit.ExecRun)
-		require.NoError(t, variant.BuildSamples(
+		require.NoError(t, bundled.BuildSamples(
 			context.Background(),
 			builder.Build,
 			guests,
-			filepath.Join(staged, variant.ExtensionsDir),
+			filepath.Join(staged, bundled.ExtensionsDir),
 		))
 	}
 	return staged

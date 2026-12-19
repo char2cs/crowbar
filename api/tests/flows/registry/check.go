@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+
+	"github.com/char2cs/crowbar/api/tests/flows/registry/entry"
 )
 
 var (
@@ -41,7 +43,7 @@ func (r Registry) checkComplete(found Scenarios) error {
 }
 
 func checkRetired(
-	entry Entry,
+	entry entry.Entry,
 	found Scenarios,
 ) error {
 	_, present := found[entry.ID]

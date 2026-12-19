@@ -7,13 +7,14 @@ import (
 	"slices"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/hold"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
 var ErrQuarantineUnknownFlow = errors.New("registry: quarantine names a flow that is not live")
 
 type Quarantine struct {
-	Holds []Hold `yaml:"holds"`
+	Holds []hold.Hold `yaml:"holds"`
 }
 
 func LoadQuarantine(
@@ -42,20 +43,20 @@ func (q Quarantine) Check(
 	flows Registry,
 	now time.Time,
 ) error {
-	for _, hold := range q.Holds {
-		entry, found := flows.Find(hold.ID)
+	for _, held := range q.Holds {
+		entry, found := flows.Find(held.ID)
 		if !found || entry.Destination.IsRetired() {
-			return fmt.Errorf("check quarantine: %s: %w", hold.ID, ErrQuarantineUnknownFlow)
+			return fmt.Errorf("check quarantine: %s: %w", held.ID, ErrQuarantineUnknownFlow)
 		}
-		if hold.Expired(now) {
-			return fmt.Errorf("check quarantine: %s: %w", hold.ID, ErrQuarantineExpired)
+		if held.Expired(now) {
+			return fmt.Errorf("check quarantine: %s: %w", held.ID, hold.ErrQuarantineExpired)
 		}
 	}
 	return nil
 }
 
-func (q Quarantine) Contains(id scenario.ID) bool {
-	return slices.ContainsFunc(q.Holds, func(hold Hold) bool {
+func (q Quarantine) Contains(id kind.ID) bool {
+	return slices.ContainsFunc(q.Holds, func(hold hold.Hold) bool {
 		return hold.ID == id
 	})
 }

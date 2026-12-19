@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 )
 
 const portPrefix = "port."
@@ -22,7 +24,7 @@ func IsPortReference(
 	found bool,
 ) {
 	name, found = strings.CutPrefix(reference, portPrefix)
-	return name, found && name != "" && !strings.Contains(name, namePart)
+	return name, found && name != "" && !strings.Contains(name, arrange.NamePart)
 }
 
 func collectPorts(

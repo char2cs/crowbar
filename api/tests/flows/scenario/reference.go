@@ -7,12 +7,13 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
 const (
 	referenceOpen  = "${"
 	referenceClose = "}"
-	workdirName    = "workdir"
 	fixturePrefix  = "fixture."
 	vocabulary     = "workdir, space.<name>.path, space.<name>.id, repo.<name>.path, host.<name>.url, host.<name>.code, fixture.<path>, port.<name>, or a capture from an earlier step"
 )
@@ -151,4 +152,14 @@ func checkText(
 		return fmt.Errorf("check reference %q, allowed %s: %w", name, vocabulary, ErrUnknownReference)
 	}
 	return nil
+}
+
+func (s Scenario) referenceNames() (known map[string]struct{}) {
+	known = map[string]struct{}{kind.WorkdirName: {}}
+	for _, fixture := range s.Given {
+		for _, name := range fixture.ReferenceNames() {
+			known[name] = struct{}{}
+		}
+	}
+	return known
 }

@@ -13,8 +13,10 @@ import (
 
 	flow "github.com/char2cs/crowbar/api/tests/flows"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
-	"github.com/char2cs/crowbar/api/tests/flows/variant"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/choice"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
 const (
@@ -37,14 +39,14 @@ func baselineSuite() fstest.MapFS {
 
 func reportedAsNotApplicable(
 	t *testing.T,
-	outcomes []variant.Outcome,
+	outcomes []verdict.Outcome,
 ) (
 	reported []string,
 ) {
 	t.Helper()
 	for _, outcome := range outcomes {
-		require.Equal(t, variant.StatusSkipped, outcome.Status)
-		require.ErrorIs(t, outcome.Err, variant.ErrSkipped)
+		require.Equal(t, verdict.StatusSkipped, outcome.Status)
+		require.ErrorIs(t, outcome.Err, verdict.ErrSkipped)
 		require.ErrorIs(t, outcome.Err, flow.ErrNotInBaseline)
 		reported = append(reported, string(outcome.Job.Case.ID)+" "+outcome.Job.Case.Name())
 	}
@@ -54,8 +56,8 @@ func reportedAsNotApplicable(
 func TestBaselineSelectsV0(t *testing.T) {
 	for _, requested := range []string{"", "v0", "v1"} {
 		t.Run("requested "+requested, func(t *testing.T) {
-			chosen := flow.Baseline(settings(t, map[string]string{variant.EnvAPI: requested}))
-			require.Equal(t, daemon.V0, chosen.Version)
+			chosen := flow.Baseline(settings(t, map[string]string{choice.EnvAPI: requested}))
+			require.Equal(t, engine.V0, chosen.Version)
 		})
 	}
 }
@@ -105,8 +107,8 @@ func TestBaselineBindingSpeaksV0(t *testing.T) {
 		method string
 		path   string
 	}{
-		{name: "pairing", action: variant.ActionPairRedeem, args: map[string]any{"code": "abc"}, method: "POST", path: "/v0/pair"},
-		{name: "stream", action: variant.ActionStreamOpen, method: "GET", path: "/v0/stream"},
+		{name: "pairing", action: refuse.ActionPairRedeem, args: map[string]any{"code": "abc"}, method: "POST", path: "/v0/pair"},
+		{name: "stream", action: refuse.ActionStreamOpen, method: "GET", path: "/v0/stream"},
 		{name: "health", action: "health.get", method: "GET", path: "/v0/health"},
 		{
 			name:   "thread under a repo",
@@ -118,14 +120,14 @@ func TestBaselineBindingSpeaksV0(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			request, resolveErr := tables.Resolve(daemon.V0, tc.action, tc.args)
+			request, resolveErr := tables.Resolve(engine.V0, tc.action, tc.args)
 			require.NoError(t, resolveErr)
 			require.Equal(t, tc.method, request.Method)
 			require.Equal(t, tc.path, request.Path)
 		})
 	}
-	for _, action := range []string{variant.ActionExtensionDisable, variant.ActionExtensionEnable, variant.ActionExtensionCrash} {
-		_, resolveErr := tables.Resolve(daemon.V0, action, nil)
+	for _, action := range []string{refuse.ActionExtensionDisable, refuse.ActionExtensionEnable, refuse.ActionExtensionCrash} {
+		_, resolveErr := tables.Resolve(engine.V0, action, nil)
 		require.ErrorIs(t, resolveErr, binding.ErrUnknownAction, action)
 	}
 }
@@ -151,9 +153,9 @@ func TestBaseline(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), buildDeadline)
 	defer cancel()
-	binary, err := daemon.Builder{APIDir: apiDir, OutDir: t.TempDir()}.Build(ctx)
+	binary, err := engine.Builder{APIDir: apiDir, OutDir: t.TempDir()}.Build(ctx)
 	require.NoError(t, err)
-	config, err := variant.SettingsFromEnv(os.Getenv)
+	config, err := choice.SettingsFromEnv(os.Getenv)
 	require.NoError(t, err)
 	config = flow.Baseline(config)
 	jobs, notApplicable, err := flow.PlanBaseline(os.DirFS("."), time.Now(), config)

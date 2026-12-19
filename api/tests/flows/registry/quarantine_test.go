@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/hold"
 )
 
 const quarantineSource = `holds:
@@ -16,6 +17,10 @@ const quarantineSource = `holds:
     since: 2026-12-01
     expires: 2026-12-10
 `
+
+func quarantineStart() time.Time {
+	return time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+}
 
 func loadQuarantine(
 	t *testing.T,
@@ -36,8 +41,8 @@ func TestLoadQuarantine(t *testing.T) {
 	}{
 		{name: "empty", source: "holds: []\n"},
 		{name: "one hold", source: quarantineSource},
-		{name: "no issue link", source: "holds:\n  - id: UF-THR-03\n    since: 2026-12-01\n    expires: 2026-12-10\n", wantErr: registry.ErrInvalidIssue},
-		{name: "more than fourteen days", source: "holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: 2026-12-01\n    expires: 2027-01-30\n", wantErr: registry.ErrInvalidWindow},
+		{name: "no issue link", source: "holds:\n  - id: UF-THR-03\n    since: 2026-12-01\n    expires: 2026-12-10\n", wantErr: hold.ErrInvalidIssue},
+		{name: "more than fourteen days", source: "holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: 2026-12-01\n    expires: 2027-01-30\n", wantErr: hold.ErrInvalidWindow},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -61,18 +66,18 @@ func TestQuarantineCheck(t *testing.T) {
 		now     time.Time
 		wantErr error
 	}{
-		{name: "active", source: quarantineSource, now: holdStart().AddDate(0, 0, 2)},
-		{name: "expired", source: quarantineSource, now: holdStart().AddDate(0, 0, 10), wantErr: registry.ErrQuarantineExpired},
+		{name: "active", source: quarantineSource, now: quarantineStart().AddDate(0, 0, 2)},
+		{name: "expired", source: quarantineSource, now: quarantineStart().AddDate(0, 0, 10), wantErr: hold.ErrQuarantineExpired},
 		{
 			name:    "unknown flow",
 			source:  "holds:\n  - id: UF-THR-99\n    issue: https://example.com/issues/1\n    since: 2026-12-01\n    expires: 2026-12-10\n",
-			now:     holdStart(),
+			now:     quarantineStart(),
 			wantErr: registry.ErrQuarantineUnknownFlow,
 		},
 		{
 			name:    "retired flow",
 			source:  "holds:\n  - id: UF-THR-24\n    issue: https://example.com/issues/1\n    since: 2026-12-01\n    expires: 2026-12-10\n",
-			now:     holdStart(),
+			now:     quarantineStart(),
 			wantErr: registry.ErrQuarantineUnknownFlow,
 		},
 	}

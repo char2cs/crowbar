@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 )
 
 var ErrNoHandler = errors.New("fault: no handler for fault kind")
@@ -24,10 +24,10 @@ func NewInjector(
 ) Injector {
 	return Injector{
 		handlers: map[string]Handler{
-			scenario.FaultKill9:         kill9,
-			scenario.FaultRestart:       restart,
-			scenario.FaultNetDrop:       netDrop,
-			scenario.FaultCorruptLedger: corruptLedger,
+			condition.FaultKill9:         kill9,
+			condition.FaultRestart:       restart,
+			condition.FaultNetDrop:       netDrop,
+			condition.FaultCorruptLedger: corruptLedger,
 		},
 		engineError: engineError,
 	}
@@ -35,12 +35,12 @@ func NewInjector(
 
 func (i Injector) Inject(
 	ctx context.Context,
-	fault scenario.Fault,
+	fault condition.Fault,
 ) error {
 	if err := fault.Validate(); err != nil {
 		return fmt.Errorf("inject: %w", err)
 	}
-	if fault.Kind == scenario.FaultEngineError {
+	if fault.Kind == condition.FaultEngineError {
 		return i.arm(ctx, fault)
 	}
 	handler := i.handlers[fault.Kind]
@@ -52,7 +52,7 @@ func (i Injector) Inject(
 
 func (i Injector) arm(
 	ctx context.Context,
-	fault scenario.Fault,
+	fault condition.Fault,
 ) error {
 	if i.engineError == nil {
 		return fmt.Errorf("inject %q: %w", fault.Kind, ErrNoHandler)

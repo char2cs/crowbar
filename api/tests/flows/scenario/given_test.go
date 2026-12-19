@@ -6,6 +6,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 )
 
 func TestParseChecksGiven(t *testing.T) {
@@ -23,9 +25,9 @@ func TestParseChecksGiven(t *testing.T) {
 		{name: "two engines", given: "given:\n  - engine: {listen: [unix]}\n  - engine: {listen: [tls]}\n", wantErr: scenario.ErrSecondEngine},
 		{name: "unnamed repos", given: "given:\n  - repo: {commits: 1}\n  - repo: {name: r}\n", wantErr: scenario.ErrUnnamedRepo},
 		{name: "a lone unnamed repo", given: "given:\n  - repo: {commits: 1}\n"},
-		{name: "no hosts", given: "given:\n  - hosts: []\n", wantErr: scenario.ErrNoHosts},
-		{name: "no listeners", given: "given:\n  - engine: {listen: []}\n", wantErr: scenario.ErrNoListener},
-		{name: "an unknown listener", given: "given:\n  - engine: {listen: [carrier-pigeon]}\n", wantErr: scenario.ErrUnknownListener},
+		{name: "no hosts", given: "given:\n  - hosts: []\n", wantErr: arrange.ErrNoHosts},
+		{name: "no listeners", given: "given:\n  - engine: {listen: []}\n", wantErr: arrange.ErrNoListener},
+		{name: "an unknown listener", given: "given:\n  - engine: {listen: [carrier-pigeon]}\n", wantErr: condition.ErrUnknownListener},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

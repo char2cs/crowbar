@@ -11,6 +11,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/soak"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/bar"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/env"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
 )
 
 const (
@@ -24,8 +28,8 @@ func TestSoak(t *testing.T) {
 	if err != nil {
 		t.Skipf("the soak suite drives a built crowbar: %v", err)
 	}
-	require.NoError(t, soak.RequireFakes())
-	duration, err := soak.DurationFrom(os.Getenv)
+	require.NoError(t, env.RequireFakes())
+	duration, err := env.DurationFrom(os.Getenv)
 	require.NoError(t, err)
 	workdir, err := os.MkdirTemp("", "soak-*")
 	require.NoError(t, err)
@@ -39,9 +43,9 @@ func TestSoak(t *testing.T) {
 		Duration: duration,
 	}
 
-	series, runErr := soak.Run(t.Context(), config, soak.WallClock())
+	series, runErr := soak.Run(t.Context(), config, harness.WallClock())
 
-	failure := errors.Join(runErr, soak.Verify(series, soak.PlanWindow(duration)))
+	failure := errors.Join(runErr, bar.Verify(series, sampler.PlanWindow(duration)))
 	if failure != nil {
 		keepSeries(t, series)
 	}
@@ -50,7 +54,7 @@ func TestSoak(t *testing.T) {
 
 func keepSeries(
 	t *testing.T,
-	series soak.Series,
+	series sampler.Series,
 ) {
 	t.Helper()
 	var csv bytes.Buffer

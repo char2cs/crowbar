@@ -1,0 +1,329 @@
+package live
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/boot"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/channel"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/look"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/operator"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/stage"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/volume"
+)
+
+const (
+	workdirPattern = "flow-*"
+	engineLogName  = "engine.log"
+	kill9Wait      = 60 * time.Second
+	repetitionFmt  = "%s-%s-%s-%s"
+)
+
+type Live struct {
+	config Config
+}
+
+func NewLive(
+	config Config,
+) Live {
+	return Live{config: config}
+}
+
+func (l Live) Open(
+	ctx context.Context,
+	job verdict.Job,
+) (
+	session stage.Session,
+	err error,
+) {
+	var stack Cleanups
+	session, err = l.assemble(ctx, job, &stack)
+	if err != nil {
+		return stage.Session{}, errors.Join(err, stack.Run(ctx))
+	}
+	session.Close = stack.Run
+	return session, nil
+}
+
+func (l Live) assemble(
+	ctx context.Context,
+	job verdict.Job,
+	stack *Cleanups,
+) (
+	session stage.Session,
+	err error,
+) {
+	workdir, err := l.prepareWorkdir(ctx, job, stack)
+	if err != nil {
+		return stage.Session{}, err
+	}
+	home, err := engine.NewHome(workdir)
+	if err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	placement, err := bundled.Place(ctx, l.config.Fixtures, workdir, job.Scenario.Given)
+	if err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	if err = engine.InstallDescriptors(home, placement.Descriptors); err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	if placement.Host, placement.DeviceURL, err = l.mainDevice(ctx, job.Scenario.Given); err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	if placement.Path, err = isolatedPath(workdir, job.Scenario, placement.Missing); err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	if job.Case.Variant == condition.VariantProviderHang {
+		placement.Provider = bundled.ProviderScript(l.config.Fixtures, string(script.KindHang))
+	}
+	if placement.Provider != "" {
+		isolated, isolateErr := engine.IsolateProvider(workdir, placement.Provider)
+		if isolateErr != nil {
+			return stage.Session{}, fmt.Errorf("assemble: %w", isolateErr)
+		}
+		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
+	}
+	spec := l.specFor(home, placement, job.Scenario)
+	host := fault.NewHost(spec, l.config.Start)
+	if err = host.Boot(ctx); err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	stack.Add(stopper(host))
+	session, err = l.connect(ctx, job, host, home, placement, stack)
+	if err != nil {
+		return stage.Session{}, err
+	}
+	session, err = l.populate(ctx, job, session, placement, stack)
+	if err != nil {
+		return stage.Session{}, err
+	}
+	return l.attachShell(ctx, job, session, boot.ShellHome{Host: host, Home: home}, stack)
+}
+
+func (l Live) attachShell(
+	ctx context.Context,
+	job verdict.Job,
+	session stage.Session,
+	at boot.ShellHome,
+	stack *Cleanups,
+) (
+	attached stage.Session,
+	err error,
+) {
+	session.Shell, err = l.launchShell(ctx, job, at.Host, at.Home, stack)
+	if err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	session.Keep = l.keeper(ctx, job, at.Home, session.Shell)
+	return session, nil
+}
+
+func (l Live) connect(
+	ctx context.Context,
+	job verdict.Job,
+	host *fault.Host,
+	home engine.Home,
+	placement bundled.Placement,
+	stack *Cleanups,
+) (
+	session stage.Session,
+	err error,
+) {
+	cli := client.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
+	locate, drop, err := l.routeLink(ctx, job, host, stack)
+	if err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	link, err := channel.DialLink(ctx, l.config.Resolver, cli, l.config.Version, locate, home.Logs)
+	if err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	stack.Add(func(context.Context) error { return link.Close() })
+	watch, err := link.Watch(ctx)
+	if err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	stack.Add(func(context.Context) error { return watch.Close() })
+	if drop != nil {
+		drop.streams = link
+	}
+	restart := &channel.ReopenAfter{Fault: fault.NewRestart(host), Streams: link}
+	corrupt := &channel.ReopenAfter{Fault: fault.NewCorruptLedger(host, home.Root), Streams: link}
+	control := refuse.ExtensionControl{
+		Resolver: l.config.Resolver,
+		Link:     link,
+		Commands: cli,
+		Version:  l.config.Version,
+		Packages: filepath.Join(l.config.Testdata, bundled.ExtensionsDir),
+	}
+	device, err := channel.DeviceLinkTo(placement.DeviceURL)
+	if err != nil {
+		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	return stage.Session{
+		Version:    l.config.Version,
+		Root:       placement.Root(),
+		Resolver:   l.config.Resolver,
+		Link:       link,
+		Device:     device,
+		Streams:    link,
+		Commands:   cli,
+		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), restart, dropHandler(drop), corrupt, fault.NewEngineError(locateEngine(host))),
+		Engine:     fault.NewEngineClock(locateEngine(host)),
+		Health:     boot.HostHealth{Host: host},
+		Extensions: operator.Extensions{Toggler: control, Crasher: control, Reinstaller: control, Approver: control},
+	}, nil
+}
+
+func (l Live) prepareWorkdir(
+	ctx context.Context,
+	job verdict.Job,
+	stack *Cleanups,
+) (
+	string,
+	error,
+) {
+	created, err := os.MkdirTemp(l.config.Scratch, workdirPattern)
+	if err != nil {
+		return "", fmt.Errorf("prepare workdir: %w", err)
+	}
+	stack.Add(func(context.Context) error {
+		return errors.Join(os.RemoveAll(created), os.RemoveAll(created+volume.BackingSuffix))
+	})
+	mounter := l.mounterFor(job.Case.Variant)
+	if mounter == nil {
+		return created, nil
+	}
+	release, err := mounter.Mount(ctx, created)
+	if err != nil {
+		return "", fmt.Errorf("prepare workdir: %w", err)
+	}
+	stack.Add(release)
+	return created, nil
+}
+
+func (l Live) mounterFor(
+	variant condition.Variant,
+) volume.Mounter {
+	mounters := map[condition.Variant]volume.Mounter{
+		condition.VariantDiskFull: l.config.DiskFull,
+		condition.VariantSlowFS:   l.config.SlowFS,
+	}
+	return mounters[variant]
+}
+
+func isolatedPath(
+	workdir string,
+	declared scenario.Scenario,
+	missing []string,
+) (
+	path string,
+	err error,
+) {
+	if !declared.Real() {
+		return engine.IsolatePath(workdir, missing)
+	}
+	if len(missing) == 0 {
+		return "", nil
+	}
+	return engine.PrunePath(workdir, missing)
+}
+
+func (l Live) specFor(
+	home engine.Home,
+	placement bundled.Placement,
+	declared scenario.Scenario,
+) (
+	spec engine.Spec,
+) {
+	env := map[string]string{}
+	if placement.Provider != "" {
+		env[script.EnvScript] = placement.Provider
+		env[engine.EnvClaudeConfig] = placement.ClaudeConfig
+	}
+	if placement.Path != "" {
+		env[engine.EnvPath] = placement.Path
+	}
+	spec = engine.Spec{
+		Binary:   l.config.Binary,
+		Home:     home,
+		Env:      env,
+		Version:  l.config.Version,
+		Timeouts: l.config.Timeouts,
+		Host:     placement.Host,
+	}
+	if !declared.Real() {
+		spec.Fakes = engine.FakesDir()
+	}
+	return spec
+}
+
+func (l Live) launchShell(
+	ctx context.Context,
+	job verdict.Job,
+	host *fault.Host,
+	home engine.Home,
+	stack *Cleanups,
+) (
+	shell desk.Shell,
+	err error,
+) {
+	if job.Case.Surface != kind.SurfaceShell && job.Case.Surface != kind.SurfacePane {
+		return desk.Shell{}, nil
+	}
+	address, err := boot.AddressOf(host)
+	if err != nil {
+		return desk.Shell{}, err
+	}
+	shell, stop, err := l.config.Launch(ctx, address, home)
+	if err != nil {
+		return desk.Shell{}, err
+	}
+	stack.Add(stop)
+	return shell, nil
+}
+
+func (l Live) keeper(
+	ctx context.Context,
+	job verdict.Job,
+	home engine.Home,
+	shell desk.Shell,
+) func() error {
+	artifacts := engine.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
+	return func() error {
+		return errors.Join(
+			artifacts.KeepFile(engineLogName, home.LogPath()),
+			artifacts.KeepFile(channel.StreamCaptureName, filepath.Join(home.Logs, channel.StreamCaptureName)),
+			look.KeepScreenshot(ctx, artifacts, shell),
+		)
+	}
+}
+
+func jobDirName(
+	job verdict.Job,
+) string {
+	return fmt.Sprintf(repetitionFmt, job.Case.ID, job.Case.Surface, job.Case.Variant, strconv.Itoa(job.Repetition))
+}
+
+func stopper(
+	host *fault.Host,
+) func(ctx context.Context) error {
+	return host.Stop
+}

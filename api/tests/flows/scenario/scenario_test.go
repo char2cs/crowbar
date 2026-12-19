@@ -9,34 +9,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/internal/double"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
-
-const validScenario = `id: UF-THR-03
-surfaces: [api, cli, shell, pane]
-variants: [steady, engine-kill9-step-3, provider-hang, shell-restart]
-given:
-  - space: main
-  - repo: {commits: 2, origin: true}
-  - provider: scripts/claude.yaml
-when:
-  - key: mod+n
-  - type: hello
-  - post: {action: thread.send, args: {text: hi}}
-  - get: {action: thread.get}
-  - cli: {args: [ext, install, pkg.crowbar-ext]}
-  - wait-for: {event: turn.finished, deadline: 30s}
-  - clock.advance: 5s
-  - fault: {kind: kill9, on: tool.started}
-  - pane.query: {label: Chat}
-  - pane.eval: {label: Chat, script: "1"}
-then:
-  - stream: turn.finished
-  - file: {path: README.md, contains: hello}
-  - get: {action: thread.get, expect: {state: idle}}
-  - cli: {args: [pair], exit: 0}
-  - pane.query: {label: Chat, expect: done}
-`
 
 type anyFailure struct{}
 
@@ -62,7 +41,7 @@ func replaceIn(
 	old string,
 	replacement string,
 ) string {
-	return strings.Replace(validScenario, old, replacement, 1)
+	return strings.Replace(double.ValidScenario, old, replacement, 1)
 }
 
 func TestParse(t *testing.T) {
@@ -71,13 +50,13 @@ func TestParse(t *testing.T) {
 		source  string
 		wantErr error
 	}{
-		{name: "full scenario", source: validScenario},
-		{name: "unknown surface", source: replaceIn("surfaces: [api, cli, shell, pane]", "surfaces: [api, mobile]"), wantErr: scenario.ErrUnknownSurface},
+		{name: "full scenario", source: double.ValidScenario},
+		{name: "unknown surface", source: replaceIn("surfaces: [api, cli, shell, pane]", "surfaces: [api, mobile]"), wantErr: kind.ErrUnknownSurface},
 		{name: "no surfaces", source: replaceIn("surfaces: [api, cli, shell, pane]", "surfaces: []"), wantErr: scenario.ErrEmptySection},
-		{name: "unknown variant", source: replaceIn("provider-hang", "chaos"), wantErr: scenario.ErrUnknownVariant},
-		{name: "shell restart without shell", source: replaceIn("surfaces: [api, cli, shell, pane]", "surfaces: [api, cli, pane]"), wantErr: scenario.ErrSurfaceNotDeclared},
-		{name: "bad id", source: replaceIn("UF-THR-03", "THR-3"), wantErr: scenario.ErrInvalidID},
-		{name: "two members in one step", source: replaceIn("  - key: mod+n\n", "  - key: mod+n\n    type: x\n"), wantErr: scenario.ErrMemberCount},
+		{name: "unknown variant", source: replaceIn("provider-hang", "chaos"), wantErr: condition.ErrUnknownVariant},
+		{name: "shell restart without shell", source: replaceIn("surfaces: [api, cli, shell, pane]", "surfaces: [api, cli, pane]"), wantErr: kind.ErrSurfaceNotDeclared},
+		{name: "bad id", source: replaceIn("UF-THR-03", "THR-3"), wantErr: kind.ErrInvalidID},
+		{name: "two members in one step", source: replaceIn("  - key: mod+n\n", "  - key: mod+n\n    type: x\n"), wantErr: kind.ErrMemberCount},
 		{name: "no steps", source: "id: UF-THR-03\nsurfaces: [api]\nwhen: []\nthen: []\n", wantErr: scenario.ErrEmptySection},
 		{name: "unreadable yaml", source: "id: [", wantErr: anyFailure{}},
 		{name: "empty document", source: "", wantErr: anyFailure{}},
@@ -91,9 +70,9 @@ func TestParse(t *testing.T) {
 }
 
 func TestParseKeepsEveryStep(t *testing.T) {
-	parsed, err := scenario.Parse([]byte(validScenario))
+	parsed, err := scenario.Parse([]byte(double.ValidScenario))
 	require.NoError(t, err)
-	require.Equal(t, scenario.ID("UF-THR-03"), parsed.ID)
+	require.Equal(t, kind.ID("UF-THR-03"), parsed.ID)
 	require.Len(t, parsed.Given, 3)
 	require.Len(t, parsed.When, 10)
 	require.Len(t, parsed.Then, 5)
@@ -104,9 +83,9 @@ func TestParseKeepsEveryStep(t *testing.T) {
 
 func TestLoad(t *testing.T) {
 	files := fstest.MapFS{
-		"scenarios/THR/UF-THR-03.yaml": {Data: []byte(validScenario)},
-		"scenarios/GIT/UF-THR-03.yaml": {Data: []byte(validScenario)},
-		"scenarios/THR/UF-THR-04.yaml": {Data: []byte(validScenario)},
+		"scenarios/THR/UF-THR-03.yaml": {Data: []byte(double.ValidScenario)},
+		"scenarios/GIT/UF-THR-03.yaml": {Data: []byte(double.ValidScenario)},
+		"scenarios/THR/UF-THR-04.yaml": {Data: []byte(double.ValidScenario)},
 		"scenarios/THR/UF-THR-05.yaml": {Data: []byte("id: [")},
 		"scenarios/THR/UF-THR-06.yaml": {Data: []byte("")},
 	}
@@ -174,5 +153,47 @@ func TestParseDocumentsTheExpectationDSL(t *testing.T) {
 func TestParseRejectsAMatchWithoutAPointer(t *testing.T) {
 	source := strings.Replace(dslScenario, `"/scope/id": "${thread}"`, `scope: x`, 1)
 	_, err := scenario.Parse([]byte(source))
-	require.ErrorIs(t, err, scenario.ErrBadPointer)
+	require.ErrorIs(t, err, kind.ErrBadPointer)
+}
+
+const overrideScenario = `id: UF-THR-03
+surfaces: [api]
+variants: [steady, engine-kill9-prompt]
+when:
+  - id: prompt
+    post: {action: thread.send, expect: {status: 409, variants: {engine-kill9-prompt: {status: 200}}}}
+then:
+  - get: {action: thread.get, expect: {state: idle, variants: {steady: {state: busy}}}}
+`
+
+func TestScenarioExpectOverrides(t *testing.T) {
+	tests := []struct {
+		name    string
+		mutate  func(string) string
+		wantErr error
+	}{
+		{name: "listed variants", mutate: func(s string) string { return s }},
+		{name: "unlisted variant", mutate: func(s string) string { return strings.Replace(s, "variants: {steady", "variants: {provider-hang", 1) }, wantErr: invoke.ErrUnlistedVariant},
+		{name: "override not a mapping", mutate: func(s string) string {
+			return strings.Replace(s, "engine-kill9-prompt: {status: 200}", "engine-kill9-prompt: 200", 1)
+		}, wantErr: invoke.ErrBadOverride},
+		{name: "variants not a mapping", mutate: func(s string) string {
+			return strings.Replace(s, "variants: {engine-kill9-prompt: {status: 200}}", "variants: 3", 1)
+		}, wantErr: invoke.ErrBadOverride},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := scenario.Parse([]byte(tc.mutate(overrideScenario)))
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}
+
+func TestScenarioForVariantResolvesStepsAndChecks(t *testing.T) {
+	parsed, err := scenario.Parse([]byte(overrideScenario))
+	require.NoError(t, err)
+	resolved := parsed.ForVariant("engine-kill9-prompt", engine.V1)
+	require.Equal(t, map[string]any{"status": 200}, resolved.When[0].Post.Expect)
+	require.Equal(t, map[string]any{"state": "idle"}, resolved.Then[0].Get.Expect)
+	require.Contains(t, parsed.When[0].Post.Expect, "variants")
 }

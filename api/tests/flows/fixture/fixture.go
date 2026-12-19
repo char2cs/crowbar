@@ -9,6 +9,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 )
 
 const (
@@ -118,7 +119,7 @@ func needsOf(
 			needs = append(needs, need{label: spaceNeeded + fixture.Space, location: SpaceDir(fixture.Space)})
 		}
 	}
-	if slices.Contains(s.Variants, scenario.VariantProviderHang) {
+	if slices.Contains(s.Variants, condition.VariantProviderHang) {
 		needs = append(needs, providerNeed(hangFixture))
 	}
 	return needs

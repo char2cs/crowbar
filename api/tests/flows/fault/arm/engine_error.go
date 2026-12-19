@@ -9,7 +9,7 @@ import (
 	"net/http"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
-	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 )
 
 const armPath = "/testhooks/fault"
@@ -28,7 +28,7 @@ func NewEngineError(
 
 func (e EngineError) Arm(
 	ctx context.Context,
-	fault scenario.Fault,
+	fault condition.Fault,
 ) (
 	err error,
 ) {

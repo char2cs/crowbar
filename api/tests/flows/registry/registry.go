@@ -9,13 +9,14 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/entry"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
 var ErrDuplicateID = errors.New("registry: duplicate id")
 
 type Registry struct {
-	Flows []Entry `yaml:"flows"`
+	Flows []entry.Entry `yaml:"flows"`
 }
 
 func Load(
@@ -51,7 +52,7 @@ func decodeStrict(
 }
 
 func (r Registry) Validate() error {
-	seen := make(map[scenario.ID]bool, len(r.Flows))
+	seen := make(map[kind.ID]bool, len(r.Flows))
 	for _, entry := range r.Flows {
 		if err := entry.Validate(); err != nil {
 			return err
@@ -65,21 +66,21 @@ func (r Registry) Validate() error {
 }
 
 func (r Registry) Find(
-	id scenario.ID,
+	id kind.ID,
 ) (
-	entry Entry,
+	flow entry.Entry,
 	found bool,
 ) {
-	index := slices.IndexFunc(r.Flows, func(candidate Entry) bool {
+	index := slices.IndexFunc(r.Flows, func(candidate entry.Entry) bool {
 		return candidate.ID == id
 	})
 	if index < 0 {
-		return Entry{}, false
+		return entry.Entry{}, false
 	}
 	return r.Flows[index], true
 }
 
-func (r Registry) Live() (live []Entry) {
+func (r Registry) Live() (live []entry.Entry) {
 	for _, entry := range r.Flows {
 		if !entry.Destination.IsRetired() {
 			live = append(live, entry)

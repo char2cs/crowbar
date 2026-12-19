@@ -10,7 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
-	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/entry"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
 const validRegistry = `flows:
@@ -66,8 +67,8 @@ func TestLoad(t *testing.T) {
 	}{
 		{name: "valid", source: validRegistry},
 		{name: "duplicate id", source: validRegistry + "  - id: UF-THR-03\n    area: THR\n    destination: shell\n", wantErr: registry.ErrDuplicateID},
-		{name: "retired without reason", source: "flows:\n  - id: UF-GIT-04\n    area: GIT\n    destination: dead\n", wantErr: registry.ErrRetiredWithoutReason},
-		{name: "unknown destination", source: "flows:\n  - id: UF-GIT-04\n    area: GIT\n    destination: mobile\n", wantErr: registry.ErrUnknownDestination},
+		{name: "retired without reason", source: "flows:\n  - id: UF-GIT-04\n    area: GIT\n    destination: dead\n", wantErr: entry.ErrRetiredWithoutReason},
+		{name: "unknown destination", source: "flows:\n  - id: UF-GIT-04\n    area: GIT\n    destination: mobile\n", wantErr: entry.ErrUnknownDestination},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,9 +103,9 @@ func TestLoadMissingFile(t *testing.T) {
 
 func TestFindAndLive(t *testing.T) {
 	loaded := loadRegistry(t)
-	entry, found := loaded.Find("UF-GIT-05")
+	flow, found := loaded.Find("UF-GIT-05")
 	require.True(t, found)
-	require.Equal(t, registry.DestinationGit, entry.Destination)
+	require.Equal(t, entry.DestinationGit, flow.Destination)
 	_, found = loaded.Find("UF-THR-99")
 	require.False(t, found)
 	require.Len(t, loaded.Live(), 2)
@@ -113,7 +114,7 @@ func TestFindAndLive(t *testing.T) {
 func TestShippedRegistry(t *testing.T) {
 	loaded, err := registry.Load(os.DirFS(".."), "flows.yaml")
 	require.NoError(t, err)
-	retired := []scenario.ID{
+	retired := []kind.ID{
 		"UF-CMP-08", "UF-ONB-02", "UF-GIT-04", "UF-GIT-06", "UF-GIT-07", "UF-GIT-08", "UF-GIT-09",
 		"UF-GIT-11", "UF-GIT-12", "UF-GIT-16", "UF-THR-24", "UF-THR-26", "UF-THR-27",
 	}

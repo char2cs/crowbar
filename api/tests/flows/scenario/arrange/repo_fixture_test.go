@@ -1,0 +1,28 @@
+package arrange_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
+)
+
+func TestRepoFixtureValidate(t *testing.T) {
+	tests := []struct {
+		name    string
+		repo    arrange.RepoFixture
+		wantErr error
+	}{
+		{name: "two commits with origin", repo: arrange.RepoFixture{Commits: 2, Origin: true}},
+		{name: "named", repo: arrange.RepoFixture{Name: "lib"}},
+		{name: "bad name", repo: arrange.RepoFixture{Name: "a b"}, wantErr: kind.ErrInvalidName},
+		{name: "negative commits", repo: arrange.RepoFixture{Commits: -1}, wantErr: arrange.ErrNegativeCommits},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.ErrorIs(t, tc.repo.Validate(), tc.wantErr)
+		})
+	}
+}

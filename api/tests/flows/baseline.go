@@ -6,8 +6,9 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
-	"github.com/char2cs/crowbar/api/tests/flows/variant"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/choice"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
 const (
@@ -19,19 +20,19 @@ const (
 var ErrNotInBaseline = errors.New("flow: n/a in the develop baseline, its surface does not exist there")
 
 func Baseline(
-	settings variant.Settings,
-) variant.Settings {
-	settings.Version = daemon.V0
+	settings choice.Settings,
+) choice.Settings {
+	settings.Version = engine.V0
 	return settings
 }
 
 func PlanBaseline(
 	fsys fs.FS,
 	now time.Time,
-	settings variant.Settings,
+	settings choice.Settings,
 ) (
-	jobs []variant.Job,
-	notApplicable []variant.Outcome,
+	jobs []verdict.Job,
+	notApplicable []verdict.Outcome,
 	err error,
 ) {
 	planned, err := Plan(fsys, now, Baseline(settings))
@@ -43,8 +44,8 @@ func PlanBaseline(
 			jobs = append(jobs, job)
 			continue
 		}
-		reason := fmt.Errorf("%s %s: %w: %w", job.Case.ID, job.Case.Name(), variant.ErrSkipped, ErrNotInBaseline)
-		notApplicable = append(notApplicable, variant.Outcome{Job: job, Status: variant.StatusSkipped, Err: reason})
+		reason := fmt.Errorf("%s %s: %w: %w", job.Case.ID, job.Case.Name(), verdict.ErrSkipped, ErrNotInBaseline)
+		notApplicable = append(notApplicable, verdict.Outcome{Job: job, Status: verdict.StatusSkipped, Err: reason})
 	}
 	return jobs, notApplicable, nil
 }

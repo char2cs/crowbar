@@ -9,8 +9,14 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/variant"
+	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/desktop"
+	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/input"
+	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/proc"
+	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/view"
+	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/wire"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
 const (
@@ -35,44 +41,44 @@ var (
 
 func NewLauncher(
 	config Config,
-) variant.Launcher {
+) desk.Launcher {
 	return func(
 		ctx context.Context,
 		_ string,
-		home sandbox.Home,
+		home engine.Home,
 	) (
-		shell variant.Shell,
+		shell desk.Shell,
 		stop func(ctx context.Context) error,
 		err error,
 	) {
 		if config.Binary == "" {
-			return variant.Shell{}, nil, fmt.Errorf("launch shell: set %s: %w: %w", EnvBinary, variant.ErrSkipped, variant.ErrNoShell)
+			return desk.Shell{}, nil, fmt.Errorf("launch shell: set %s: %w: %w", EnvBinary, verdict.ErrSkipped, desk.ErrNoShell)
 		}
 		bus, releaseBus, err := openBus(ctx, config)
 		if err != nil {
-			return variant.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
+			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
 		display, release, err := openDisplay(ctx, config, bus)
 		if err != nil {
-			return variant.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
+			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
 		}
 		env := environment(config, home, display, bus)
-		instance, err := openInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, func() error { return errors.Join(releaseBus(), release()) })
+		instance, err := desktop.OpenInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, func() error { return errors.Join(releaseBus(), release()) })
 		if err != nil {
-			return variant.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
+			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
-		return variant.Shell{
-			Keys:        NewKeys(instance, config.Timeouts.Poll, config.Timeouts.Ready),
-			Clicks:      NewClicks(instance, config.Timeouts.Poll, config.Timeouts.Ready),
-			Drags:       NewDrags(instance, config.Timeouts.Poll, config.Timeouts.Ready),
-			Menus:       NewMenus(instance),
-			Paste:       NewClipboard(instance),
-			Panes:       NewPanes(instance, config.Pane),
-			Clock:       NewClock(instance),
+		return desk.Shell{
+			Keys:        input.NewKeys(instance, config.Timeouts.Poll, config.Timeouts.Ready),
+			Clicks:      input.NewClicks(instance, config.Timeouts.Poll, config.Timeouts.Ready),
+			Drags:       input.NewDrags(instance, config.Timeouts.Poll, config.Timeouts.Ready),
+			Menus:       input.NewMenus(instance),
+			Paste:       input.NewClipboard(instance),
+			Panes:       view.NewPanes(instance, config.Pane),
+			Clock:       view.NewClock(instance),
 			Restarter:   instance,
 			Screenshots: screenshotsOf(config, display),
-			Snapshots:   NewSnapshots(instance),
-			Supervision: NewSupervision(filepath.Join(home.Logs, logFileName), config.Timeouts.Poll, config.Timeouts.Health),
+			Snapshots:   view.NewSnapshots(instance),
+			Supervision: proc.NewSupervision(filepath.Join(home.Logs, logFileName), config.Timeouts.Poll, config.Timeouts.Health),
 		}, instance.Stop, nil
 	}
 }
@@ -80,7 +86,7 @@ func NewLauncher(
 func screenshotsOf(
 	config Config,
 	display string,
-) variant.Screenshots {
+) observe.Screenshots {
 	xwd := toolOf(config.Xwd, defaultXwd)
 	if xwd == "" {
 		return nil
@@ -114,7 +120,7 @@ func openDisplay(
 	if config.Xvfb == "" {
 		return "", func() error { return nil }, nil
 	}
-	display, err := StartDisplay(ctx, config.Xvfb, screenSize)
+	display, err := desktop.StartDisplay(ctx, config.Xvfb, screenSize)
 	if err != nil {
 		return "", nil, err
 	}
@@ -139,9 +145,9 @@ func openBus(
 ) {
 	binary := toolOf(config.DBus, defaultDBus)
 	if binary == "" {
-		return "", nil, fmt.Errorf("%w: set %s or put %s on PATH: %w", ErrNoBus, EnvDBus, defaultDBus, variant.ErrSkipped)
+		return "", nil, fmt.Errorf("%w: set %s or put %s on PATH: %w", ErrNoBus, EnvDBus, defaultDBus, verdict.ErrSkipped)
 	}
-	bus, err := StartBus(ctx, binary)
+	bus, err := desktop.StartBus(ctx, binary)
 	if err != nil {
 		return "", nil, err
 	}
@@ -150,7 +156,7 @@ func openBus(
 
 func environment(
 	config Config,
-	home sandbox.Home,
+	home engine.Home,
 	display string,
 	bus string,
 ) []string {
@@ -170,24 +176,24 @@ func environment(
 }
 
 func socketPath(
-	home sandbox.Home,
+	home engine.Home,
 ) string {
 	return filepath.Join(home.Logs, socketFileName)
 }
 
 func startShell(
 	config Config,
-	home sandbox.Home,
+	home engine.Home,
 	env []string,
-) func(ctx context.Context) (*Process, *Conn, error) {
+) func(ctx context.Context) (*proc.Child, *wire.Conn, error) {
 	return func(
 		ctx context.Context,
 	) (
-		process *Process,
-		conn *Conn,
+		process *proc.Child,
+		conn *wire.Conn,
 		err error,
 	) {
-		process, err = StartProcess(ProcessSpec{
+		process, err = proc.Start(proc.Spec{
 			Path: config.Binary,
 			Env:  env,
 			Dir:  home.Root,
@@ -205,11 +211,11 @@ func startShell(
 
 func dialShell(
 	ctx context.Context,
-	process *Process,
+	process *proc.Child,
 	socket string,
 	timeouts engine.Timeouts,
 ) (
-	conn *Conn,
+	conn *wire.Conn,
 	err error,
 ) {
 	ctx, cancel := context.WithTimeout(ctx, timeouts.Ready)
@@ -223,5 +229,5 @@ func dialShell(
 		case <-ctx.Done():
 		}
 	}()
-	return Dial(ctx, socket, timeouts.Poll)
+	return wire.Dial(ctx, socket, timeouts.Poll)
 }

@@ -1,0 +1,77 @@
+package double
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/shell"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
+)
+
+const (
+	TestPoll    = 5 * time.Millisecond
+	TestTimeout = 10 * time.Second
+
+	StubEnv   = "CROWBAR_SHELL_TEST_STUB"
+	StubShell = "shell"
+	StubXvfb  = "xvfb"
+	StubHang  = "hang"
+	StubBus   = "bus"
+	StubOwner = "owner"
+
+	BusPIDEnv = "CROWBAR_SHELL_TEST_BUS_PID"
+
+	StubBusAddress = "unix:path=/stub-bus"
+	OpsFile        = "ops.log"
+	StartsFile     = "starts.log"
+	StubDisplay    = "99"
+)
+
+func LinesOf(
+	t Reporter,
+	home engine.Home,
+	name string,
+) []string {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join(home.Root, name))
+	if err != nil {
+		t.Fatalf("read %s: %v", name, err)
+	}
+	return strings.Split(strings.TrimSpace(string(content)), "\n")
+}
+
+func StubConfig() shell.Config {
+	return shell.Config{
+		Binary:   os.Args[0],
+		DBus:     os.Args[0],
+		Env:      map[string]string{StubEnv: StubShell, "GORACE": "atexit_sleep_ms=0"},
+		Timeouts: engine.Timeouts{Ready: TestTimeout, Stop: TestTimeout, Poll: TestPoll},
+	}
+}
+
+func LaunchStub(
+	ctx context.Context,
+	t Reporter,
+	config shell.Config,
+) (
+	desk.Shell,
+	engine.Home,
+	func(context.Context) error,
+) {
+	t.Helper()
+	home, err := engine.NewHome(t.TempDir())
+	if err != nil {
+		t.Fatalf("new home: %v", err)
+	}
+	launchCtx, cancel := context.WithTimeout(ctx, TestTimeout)
+	defer cancel()
+	driven, stop, err := shell.NewLauncher(config)(launchCtx, "unix:///engine", home)
+	if err != nil {
+		t.Fatalf("launch stub shell: %v", err)
+	}
+	return driven, home, stop
+}
