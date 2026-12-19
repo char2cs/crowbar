@@ -106,17 +106,19 @@ func TestBuffer_WriteReadRoundTrip(t *testing.T) {
 		{name: "creates nested dir", subdirs: []string{"nested", "subdir"}, data: []byte("hi")},
 	}
 	for _, tt := range tests {
-		dir := filepath.Join(append([]string{t.TempDir()}, tt.subdirs...)...)
-		buf := NewBuffer(dir)
+		t.Run(tt.name, func(t *testing.T) {
+			dir := filepath.Join(append([]string{t.TempDir()}, tt.subdirs...)...)
+			buf := NewBuffer(dir)
 
-		require.NoError(t, buf.Write("sess", tt.data), tt.name)
+			require.NoError(t, buf.Write("sess", tt.data))
 
-		got, err := buf.Read("sess")
-		require.NoError(t, err, tt.name)
-		assert.Equal(t, tt.data, got, tt.name)
-		matches, err := filepath.Glob(filepath.Join(dir, "sess.buf-*"))
-		require.NoError(t, err, tt.name)
-		assert.Empty(t, matches, tt.name)
+			got, err := buf.Read("sess")
+			require.NoError(t, err)
+			assert.Equal(t, tt.data, got)
+			matches, err := filepath.Glob(filepath.Join(dir, "sess.buf-*"))
+			require.NoError(t, err)
+			assert.Empty(t, matches)
+		})
 	}
 }
 
@@ -127,28 +129,43 @@ func TestBuffer_ReadMissingIsEmpty(t *testing.T) {
 	assert.Nil(t, got)
 }
 
-func TestBuffer_DeleteRemovesFile(t *testing.T) {
-	buf := NewBuffer(t.TempDir())
-	require.NoError(t, buf.Write("s", []byte("data")))
+func TestBuffer_Delete(t *testing.T) {
+	tests := []struct {
+		name    string
+		prepare func(t *testing.T, dir string, buf *Buffer)
+		wantErr string
+	}{
+		{
+			name: "removes the file",
+			prepare: func(t *testing.T, _ string, buf *Buffer) {
+				require.NoError(t, buf.Write("s", []byte("data")))
+			},
+		},
+		{name: "missing file is not an error", prepare: func(*testing.T, string, *Buffer) {}},
+		{
+			name:    "wraps an IO error",
+			prepare: func(t *testing.T, dir string, _ *Buffer) { occupy(t, filepath.Join(dir, "s.buf")) },
+			wantErr: "delete s",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			buf := NewBuffer(dir)
+			tt.prepare(t, dir, buf)
 
-	require.NoError(t, buf.Delete("s"))
+			err := buf.Delete("s")
 
-	got, err := buf.Read("s")
-	require.NoError(t, err)
-	assert.Nil(t, got)
-}
-
-func TestBuffer_DeleteMissingFileIsNotAnError(t *testing.T) {
-	require.NoError(t, NewBuffer(t.TempDir()).Delete("absent"))
-}
-
-func TestBuffer_DeleteWrapsIOError(t *testing.T) {
-	dir := t.TempDir()
-	occupy(t, filepath.Join(dir, "s.buf"))
-
-	err := NewBuffer(dir).Delete("s")
-
-	require.ErrorContains(t, err, "delete s")
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			got, readErr := buf.Read("s")
+			require.NoError(t, readErr)
+			assert.Nil(t, got)
+		})
+	}
 }
 
 func TestBuffer_ConcurrentWritesLeaveOnePayload(t *testing.T) {
@@ -177,16 +194,18 @@ func TestBuffer_WriteFailuresLeaveNothingBehind(t *testing.T) {
 		{name: "close", wrap: func(r *os.File) tempFile { return &faultyFile{real: r, failClose: true} }, want: "close temp"},
 	}
 	for _, tt := range tests {
-		dir := t.TempDir()
-		buf := NewBuffer(dir)
-		injectFile(t, buf, tt.wrap)
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			buf := NewBuffer(dir)
+			injectFile(t, buf, tt.wrap)
 
-		err := buf.Write("s", []byte("data"))
+			err := buf.Write("s", []byte("data"))
 
-		require.ErrorContains(t, err, tt.want, tt.name)
-		entries, readErr := os.ReadDir(dir)
-		require.NoError(t, readErr, tt.name)
-		assert.Empty(t, entries, tt.name)
+			require.ErrorContains(t, err, tt.want)
+			entries, readErr := os.ReadDir(dir)
+			require.NoError(t, readErr)
+			assert.Empty(t, entries)
+		})
 	}
 }
 

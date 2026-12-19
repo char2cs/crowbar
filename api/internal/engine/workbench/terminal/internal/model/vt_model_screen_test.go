@@ -1,112 +1,192 @@
 package model
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 )
 
-var _ trait.ScreenReader = (*vtModel)(nil)
+var (
+	_ trait.ScreenReader      = (*vtModel)(nil)
+	_ trait.ScreenStateReader = (*vtModel)(nil)
+)
 
-func TestVtModel_ScreenText_RendersWrittenTextAtRowCol(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	m.Write([]byte("hello"))
-	m.Write([]byte("\x1b[3;10Hworld"))
+func TestVtModel_ScreenText(t *testing.T) {
+	tests := []struct {
+		name   string
+		cols   int
+		rows   int
+		writes []string
+		want   []string
+	}{
+		{
+			name:   "text lands at the written row and column",
+			cols:   20,
+			rows:   5,
+			writes: []string{"hello", "\x1b[3;10Hworld"},
+			want:   []string{"hello", "", strings.Repeat(" ", 9) + "world", "", ""},
+		},
+		{
+			name:   "trailing blanks are trimmed and interior spaces kept",
+			cols:   20,
+			rows:   3,
+			writes: []string{"a  b"},
+			want:   []string{"a  b", "", ""},
+		},
+		{
+			name: "an untouched screen is one blank line per row",
+			cols: 10,
+			rows: 5,
+			want: []string{"", "", "", "", ""},
+		},
+		{
+			name:   "SGR is stripped and letters kept",
+			cols:   20,
+			rows:   3,
+			writes: []string{"\x1b[31mred\x1b[0m text"},
+			want:   []string{"red text", "", ""},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newVTModel(tt.cols, tt.rows, 100, emulator.NewVT)
+			for _, w := range tt.writes {
+				m.Write([]byte(w))
+			}
 
-	lines := strings.Split(m.ScreenText(), "\n")
-	require.Len(t, lines, 5, "one line per Rows()")
-	assert.Equal(t, "hello", lines[0], "row 1 holds the first write, left-anchored at col 1")
-	assert.Equal(t, strings.Repeat(" ", 9)+"world", lines[2],
-		"row 3 holds the CUP-positioned write at col 10 (9 leading blank cells)")
-}
-
-func TestVtModel_ScreenText_TrimsTrailingBlanksButPreservesInteriorSpaces(t *testing.T) {
-	m := newVTModel(20, 3, 100, emulator.NewVT)
-	m.Write([]byte("a  b"))
-
-	lines := strings.Split(m.ScreenText(), "\n")
-	require.Len(t, lines, 3)
-	assert.Equal(t, "a  b", lines[0],
-		"interior double space preserved; trailing nil cells trimmed instead of padded to 20 cols")
-}
-
-func TestVtModel_ScreenText_UntouchedScreenIsBlankLinesMatchingRowCount(t *testing.T) {
-	m := newVTModel(10, 5, 100, emulator.NewVT)
-
-	lines := strings.Split(m.ScreenText(), "\n")
-	require.Len(t, lines, m.Rows(), "row count must match Rows() even with nothing painted")
-	for i, line := range lines {
-		assert.Empty(t, line, "untouched row %d must render blank, not garbage", i)
+			assert.Equal(t, tt.want, strings.Split(m.ScreenText(), "\n"))
+		})
 	}
 }
 
-func TestVtModel_ScreenText_StripsSGRButKeepsLetters(t *testing.T) {
-	m := newVTModel(20, 3, 100, emulator.NewVT)
-	m.Write([]byte("\x1b[31mred\x1b[0m text"))
+func TestVtModel_ScreenState_BracketedPaste(t *testing.T) {
+	tests := []struct {
+		name  string
+		steps func(m *vtModel)
+		want  bool
+	}{
+		{name: "off until an app asks for it", steps: func(*vtModel) {}, want: false},
+		{name: "on after mode 2004 set", steps: func(m *vtModel) { m.Write([]byte("\x1b[?2004h")) }, want: true},
+		{
+			name: "off after mode 2004 reset",
+			steps: func(m *vtModel) {
+				m.Write([]byte("\x1b[?2004h"))
+				m.Write([]byte("\x1b[?2004l"))
+			},
+			want: false,
+		},
+		{
+			name: "a dead app's paste mode does not outlive it",
+			steps: func(m *vtModel) {
+				m.Write([]byte("\x1b[?2004h"))
+				m.OnForegroundReset()
+			},
+			want: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newVTModel(20, 5, 100, emulator.NewVT)
 
-	text := m.ScreenText()
-	assert.NotContains(t, text, "\x1b", "no raw escape byte may reach the plain-text render")
-	assert.Contains(t, text, "red text", "the SGR-wrapped letters must still render")
+			tt.steps(m)
+
+			assert.Equal(t, tt.want, m.ScreenState().BracketedPaste)
+		})
+	}
 }
 
-var _ trait.ScreenStateReader = (*vtModel)(nil)
+func TestVtModel_ScreenState_Cursor(t *testing.T) {
+	tests := []struct {
+		name         string
+		cols         int
+		rows         int
+		writes       []string
+		wantRow      int
+		wantCol      int
+		wantContains string
+	}{
+		{
+			name:    "cursor sits after the written prompt",
+			cols:    20,
+			rows:    5,
+			writes:  []string{"\x1b[3;1H❯ "},
+			wantRow: 2,
+			wantCol: 2,
+		},
+		{
+			name:         "ghost text paints after the cursor without moving it",
+			cols:         30,
+			rows:         3,
+			writes:       []string{"❯ \x1b[2mrun the tests\x1b[0m\x1b[13D"},
+			wantRow:      0,
+			wantCol:      2,
+			wantContains: "❯ run the tests",
+		},
+		{
+			name:    "a typed draft pushes the cursor past the prompt",
+			cols:    30,
+			rows:    3,
+			writes:  []string{"❯ \x1b[2mrun the tests\x1b[0m\x1b[13D", "fix"},
+			wantRow: 0,
+			wantCol: 5,
+		},
+		{
+			name:    "a double-width character occupies two cells",
+			cols:    20,
+			rows:    3,
+			writes:  []string{"日本"},
+			wantRow: 0,
+			wantCol: 4,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newVTModel(tt.cols, tt.rows, 100, emulator.NewVT)
+			for _, w := range tt.writes {
+				m.Write([]byte(w))
+			}
 
-func TestVtModel_ScreenState_BracketedPasteFollowsMode2004(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	assert.False(t, m.ScreenState().BracketedPaste, "off until an app asks for it")
+			st := m.ScreenState()
 
-	m.Write([]byte("\x1b[?2004h"))
-	assert.True(t, m.ScreenState().BracketedPaste)
-
-	m.Write([]byte("\x1b[?2004l"))
-	assert.False(t, m.ScreenState().BracketedPaste)
-
-	m.Write([]byte("\x1b[?2004h"))
-	m.OnForegroundReset()
-	assert.False(t, m.ScreenState().BracketedPaste, "a dead app's paste mode must not outlive it")
+			assert.Equal(t, tt.wantRow, st.CursorRow)
+			assert.Equal(t, tt.wantCol, st.CursorCol)
+			assert.Equal(t, m.ScreenText(), st.Text)
+			assert.Contains(t, st.Text, tt.wantContains)
+		})
+	}
 }
 
-func TestVtModel_ScreenState_CursorSitsAfterTheWrittenPrompt(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	m.Write([]byte("\x1b[3;1H❯ "))
+func TestVtModel_ScreenState_Faint(t *testing.T) {
+	tests := []struct {
+		name       string
+		write      string
+		wantFirst  []bool
+		wantRowTwo bool
+	}{
+		{
+			name:       "faint cells are marked and unpainted rows are not",
+			write:      "❯ \x1b[2mghost\x1b[22m hi",
+			wantFirst:  []bool{false, false, true, true, true, true, true, false, false, false},
+			wantRowTwo: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newVTModel(20, 3, 100, emulator.NewVT)
+			m.Write([]byte(tt.write))
 
-	st := m.ScreenState()
-	assert.Equal(t, 2, st.CursorRow, "0-based row of the prompt")
-	assert.Equal(t, 2, st.CursorCol, "prompt glyph and space are two cells")
-	assert.Equal(t, m.ScreenText(), st.Text, "one read returns the same text ScreenText does")
-}
+			st := m.ScreenState()
 
-func TestVtModel_ScreenState_GhostTextLeavesTheCursorBehindIt(t *testing.T) {
-	m := newVTModel(30, 3, 100, emulator.NewVT)
-	m.Write([]byte("❯ \x1b[2mrun the tests\x1b[0m\x1b[13D"))
-
-	st := m.ScreenState()
-	assert.Equal(t, 0, st.CursorRow)
-	assert.Equal(t, 2, st.CursorCol, "ghost text paints after the cursor, it does not move it")
-	assert.Contains(t, st.Text, "❯ run the tests", "the ghost text is on the row")
-
-	m.Write([]byte("fix"))
-	assert.Equal(t, 5, m.ScreenState().CursorCol, "a typed draft pushes the cursor past the prompt")
-}
-
-func TestVtModel_ScreenState_MarksFaintCells(t *testing.T) {
-	m := newVTModel(20, 3, 100, emulator.NewVT)
-	m.Write([]byte("❯ \x1b[2mghost\x1b[22m hi"))
-
-	st := m.ScreenState()
-	require.Len(t, st.Faint, 3, "one mask per visible row")
-	require.Len(t, st.Faint[0], 20, "one cell per column")
-	assert.Equal(t, []bool{false, false, true, true, true, true, true, false, false, false}, st.Faint[0][:10])
-	assert.NotContains(t, st.Faint[1], true, "an unpainted row is not faint")
-}
-
-func TestVtModel_ScreenState_WideCharacterCountsTwoCells(t *testing.T) {
-	m := newVTModel(20, 3, 100, emulator.NewVT)
-	m.Write([]byte("日本"))
-
-	assert.Equal(t, 4, m.ScreenState().CursorCol, "each double-width character occupies two cells")
+			require.Len(t, st.Faint, 3)
+			require.Len(t, st.Faint[0], 20)
+			assert.Equal(t, tt.wantFirst, st.Faint[0][:10])
+			assert.Equal(t, tt.wantRowTwo, slices.Contains(st.Faint[1], true))
+		})
+	}
 }

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 )
@@ -30,109 +32,117 @@ func queryReportedBackground(
 	return string(<-got)
 }
 
-func TestSetDefaultColors_ReportedViaOSC11Query(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	t.Cleanup(func() { m.Close() })
+func TestVtModel_SetDefaultColors_ReportedViaOSC11Query(t *testing.T) {
+	tests := []struct {
+		name  string
+		apply func(m *vtModel)
+		want  string
+	}{
+		{
+			name:  "light theme reports a white background",
+			apply: func(m *vtModel) { m.SetDefaultColors(white(), black()) },
+			want:  "\x1b]11;rgb:ffff/ffff/ffff",
+		},
+		{
+			name:  "dark theme reports a black background",
+			apply: func(m *vtModel) { m.SetDefaultColors(black(), white()) },
+			want:  "\x1b]11;rgb:0000/0000/0000",
+		},
+		{
+			name: "nil colours leave the prior report unchanged",
+			apply: func(m *vtModel) {
+				m.SetDefaultColors(white(), black())
+				m.SetDefaultColors(nil, nil)
+			},
+			want: "\x1b]11;rgb:ffff/ffff/ffff",
+		},
+		{
+			name: "colours survive recreating the emulator",
+			apply: func(m *vtModel) {
+				m.SetDefaultColors(white(), black())
+				m.recreateEmu(m.emu.Width(), m.emu.Height())
+			},
+			want: "rgb:ffff/ffff/ffff",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newVTModel(20, 5, 100, emulator.NewVT)
+			t.Cleanup(func() { m.Close() })
 
-	m.SetDefaultColors(white(), black())
+			tt.apply(m)
 
-	reply := queryReportedBackground(t, m)
-	if !strings.Contains(reply, "\x1b]11;rgb:ffff/ffff/ffff") {
-		t.Fatalf("OSC 11 reply = %q, want a white (ffff/ffff/ffff) background", reply)
+			assert.Contains(t, queryReportedBackground(t, m), tt.want)
+		})
 	}
 }
 
-func TestSetDefaultColors_DarkReportedViaOSC11Query(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	t.Cleanup(func() { m.Close() })
+func TestVtModel_SetDefaultColors_NotReEmittedInSerialize(t *testing.T) {
+	tests := []struct {
+		name    string
+		notWant string
+	}{
+		{name: "background query", notWant: "\x1b]11;"},
+		{name: "foreground query", notWant: "\x1b]10;"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newVTModel(20, 5, 100, emulator.NewVT)
+			t.Cleanup(func() { m.Close() })
+			m.SetDefaultColors(white(), black())
 
-	m.SetDefaultColors(black(), white())
+			out := string(serialize.VT(screenOf(m)))
 
-	reply := queryReportedBackground(t, m)
-	if !strings.Contains(reply, "\x1b]11;rgb:0000/0000/0000") {
-		t.Fatalf("OSC 11 reply = %q, want a black (0000/0000/0000) background", reply)
+			assert.False(t, strings.Contains(out, tt.notWant), "serialize re-emitted a default-colour set: %q", out)
+		})
 	}
 }
 
-func TestSetDefaultColors_NilLeavesReportUnchanged(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	t.Cleanup(func() { m.Close() })
-
-	m.SetDefaultColors(white(), black())
-	m.SetDefaultColors(nil, nil)
-
-	reply := queryReportedBackground(t, m)
-	if !strings.Contains(reply, "\x1b]11;rgb:ffff/ffff/ffff") {
-		t.Fatalf("OSC 11 reply = %q, want the prior white background preserved", reply)
+func TestVtModel_ThemeNotify(t *testing.T) {
+	tests := []struct {
+		name  string
+		steps func(m *vtModel)
+		want  bool
+	}{
+		{name: "disabled before any subscription", steps: func(*vtModel) {}, want: false},
+		{
+			name:  "enabled by mode 2031 set",
+			steps: func(m *vtModel) { m.Write([]byte("\x1b[?2031h")) },
+			want:  true,
+		},
+		{
+			name: "disabled by mode 2031 reset",
+			steps: func(m *vtModel) {
+				m.Write([]byte("\x1b[?2031h"))
+				m.Write([]byte("\x1b[?2031l"))
+			},
+			want: false,
+		},
+		{
+			name: "cleared on foreground reset",
+			steps: func(m *vtModel) {
+				m.Write([]byte("\x1b[?2031h"))
+				m.OnForegroundReset()
+			},
+			want: false,
+		},
+		{
+			name: "survives recreating the emulator",
+			steps: func(m *vtModel) {
+				m.Write([]byte("\x1b[?2031h"))
+				m.recreateEmu(m.emu.Width(), m.emu.Height())
+			},
+			want: true,
+		},
 	}
-}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newVTModel(20, 5, 100, emulator.NewVT)
+			t.Cleanup(func() { m.Close() })
 
-func TestSetDefaultColors_NotReEmittedInSerialize(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	t.Cleanup(func() { m.Close() })
+			tt.steps(m)
 
-	m.SetDefaultColors(white(), black())
-
-	out := string(serialize.VT(screenOf(m)))
-	if strings.Contains(out, "\x1b]11;") {
-		t.Fatalf("serialize re-emitted an OSC 11 default-colour set (transparency leak): %q", out)
-	}
-	if strings.Contains(out, "\x1b]10;") {
-		t.Fatalf("serialize re-emitted an OSC 10 default-colour set: %q", out)
-	}
-}
-
-func TestSetDefaultColors_SurvivesRecreateEmu(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	t.Cleanup(func() { m.Close() })
-
-	m.SetDefaultColors(white(), black())
-	m.recreateEmu(m.emu.Width(), m.emu.Height())
-
-	reply := queryReportedBackground(t, m)
-	if !strings.Contains(reply, "rgb:ffff/ffff/ffff") {
-		t.Fatalf("reported background lost across recreateEmu: %q", reply)
-	}
-}
-
-func TestThemeNotify_TrackedFromMode2031(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	t.Cleanup(func() { m.Close() })
-
-	if m.ThemeNotifyEnabled() {
-		t.Fatal("theme-notify enabled before any ?2031h")
-	}
-	m.Write([]byte("\x1b[?2031h"))
-	if !m.ThemeNotifyEnabled() {
-		t.Fatal("theme-notify not enabled after ?2031h")
-	}
-	m.Write([]byte("\x1b[?2031l"))
-	if m.ThemeNotifyEnabled() {
-		t.Fatal("theme-notify still enabled after ?2031l")
-	}
-}
-
-func TestThemeNotify_ClearedOnForegroundReset(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	t.Cleanup(func() { m.Close() })
-
-	m.Write([]byte("\x1b[?2031h"))
-	if !m.ThemeNotifyEnabled() {
-		t.Fatal("precondition: 2031 should be enabled")
-	}
-	m.OnForegroundReset()
-	if m.ThemeNotifyEnabled() {
-		t.Fatal("theme-notify not cleared on foreground reset (app death)")
-	}
-}
-
-func TestThemeNotify_SurvivesRecreateEmu(t *testing.T) {
-	m := newVTModel(20, 5, 100, emulator.NewVT)
-	t.Cleanup(func() { m.Close() })
-
-	m.Write([]byte("\x1b[?2031h"))
-	m.recreateEmu(m.emu.Width(), m.emu.Height())
-	if !m.ThemeNotifyEnabled() {
-		t.Fatal("theme-notify subscription lost across parse-panic recreate")
+			assert.Equal(t, tt.want, m.ThemeNotifyEnabled())
+		})
 	}
 }
