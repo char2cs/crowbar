@@ -12,15 +12,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 )
 
-type Decorate struct {
+type Decorate interface {
+	Set(target decorate.Target, name string, items []decorate.Decoration) error
+	Clear(target decorate.Target, name string) error
+}
+
+type decorator struct {
 	store surface.Client
 }
 
 func NewDecorate(imports Imports) Decorate {
-	return Decorate{store: surface.Client{Imports: imports}}
+	return decorator{store: surface.Client{Imports: imports}}
 }
 
-func (d Decorate) Set(
+func (d decorator) Set(
 	target decorate.Target,
 	name string,
 	items []decorate.Decoration,
@@ -37,7 +42,7 @@ func (d Decorate) Set(
 	return err
 }
 
-func (d Decorate) Clear(
+func (d decorator) Clear(
 	target decorate.Target,
 	name string,
 ) error {

@@ -8,15 +8,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
-type LockStore struct {
+type LockStore interface {
+	Get(key string) (entry scope.Entry, found bool, err error)
+	Set(key string, value []byte, ifRevision uint64) error
+}
+
+type lockStore struct {
 	store kv.Client
 }
 
 func NewLockStore(imports Imports) LockStore {
-	return LockStore{store: kv.Client{Imports: imports}}
+	return lockStore{store: kv.Client{Imports: imports}}
 }
 
-func (s LockStore) Get(key string) (
+func (s lockStore) Get(key string) (
 	entry scope.Entry,
 	found bool,
 	err error,
@@ -28,7 +33,7 @@ func (s LockStore) Get(key string) (
 	return scope.Entry{Value: current.Value, Revision: current.Revision}, true, nil
 }
 
-func (s LockStore) Set(
+func (s lockStore) Set(
 	key string,
 	value []byte,
 	ifRevision uint64,

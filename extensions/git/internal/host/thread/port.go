@@ -7,15 +7,25 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
-type Port struct {
+type Port interface {
+	Create(spec state.Spec) (id string, err error)
+	List(folder string) (listed []state.Thread, err error)
+	Move(id string, folder string, prepare *string, prepareValues *string) error
+	Get(id string) (thread state.Thread, err error)
+	Post(id string, text string) error
+	Delete(id string) error
+	Running(folder string) (running bool, err error)
+}
+
+type port struct {
 	imports Imports
 }
 
-func New(imports Imports) *Port {
-	return &Port{imports: imports}
+func New(imports Imports) Port {
+	return &port{imports: imports}
 }
 
-func (p *Port) Create(spec state.Spec) (
+func (p *port) Create(spec state.Spec) (
 	id string,
 	err error,
 ) {
@@ -26,7 +36,7 @@ func (p *Port) Create(spec state.Spec) (
 	return *result.OK(), nil
 }
 
-func (p *Port) List(folder string) (
+func (p *port) List(folder string) (
 	listed []state.Thread,
 	err error,
 ) {
@@ -37,7 +47,7 @@ func (p *Port) List(folder string) (
 	return codec.DecodeThreads(*result.OK()), nil
 }
 
-func (p *Port) Move(
+func (p *port) Move(
 	id string,
 	folder string,
 	prepare *string,
@@ -47,7 +57,7 @@ func (p *Port) Move(
 	return wit.Unit(result)
 }
 
-func (p *Port) Get(id string) (
+func (p *port) Get(id string) (
 	thread state.Thread,
 	err error,
 ) {
@@ -58,13 +68,13 @@ func (p *Port) Get(id string) (
 	return codec.DecodeThread(*result.OK()), nil
 }
 
-func (p *Port) Post(
+func (p *port) Post(
 	id string,
 	text string,
 ) error {
 	return wit.Unit(p.imports.Post(id, text))
 }
 
-func (p *Port) Delete(id string) error {
+func (p *port) Delete(id string) error {
 	return wit.Unit(p.imports.Delete(id))
 }

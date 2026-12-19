@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
 )
 
-func (p *Port) Running(folder string) (
+func (p *port) Running(folder string) (
 	running bool,
 	err error,
 ) {
