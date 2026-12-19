@@ -3,14 +3,14 @@ package row_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 )
 
 type parseCase struct {
 	name  string
 	key   string
-	want  lineage.Owner
+	want  provision.Owner
 	found bool
 }
 
@@ -24,9 +24,9 @@ func (tc parseCase) run(t *testing.T) {
 
 func TestKeysParse(t *testing.T) {
 	cases := []parseCase{
-		{name: "repo", key: "repo:/work/app", want: lineage.Owner{Kind: lineage.KindRepo, Root: "/work/app"}, found: true},
-		{name: "worktree", key: "repo:/work/app/wt:/work/wt", want: lineage.Owner{Kind: lineage.KindWorktree, Root: "/work/app", Path: "/work/wt"}, found: true},
-		{name: "placeholder", key: "repo:/work/app/branch:dev", want: lineage.Owner{Kind: lineage.KindPlaceholder, Root: "/work/app", Branch: "dev"}, found: true},
+		{name: "repo", key: "repo:/work/app", want: provision.Owner{Kind: provision.KindRepo, Root: "/work/app"}, found: true},
+		{name: "worktree", key: "repo:/work/app/wt:/work/wt", want: provision.Owner{Kind: provision.KindWorktree, Root: "/work/app", Path: "/work/wt"}, found: true},
+		{name: "placeholder", key: "repo:/work/app/branch:dev", want: provision.Owner{Kind: provision.KindPlaceholder, Root: "/work/app", Branch: "dev"}, found: true},
 		{name: "foreign", key: "user:folder"},
 	}
 	for _, tc := range cases {

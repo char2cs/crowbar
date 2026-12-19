@@ -24,7 +24,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -184,12 +183,12 @@ func operationPort(host *fake.Host) *hostoperation.Port {
 }
 
 type recordingImporter struct {
-	requests []intake.ImportRequest
+	requests []provision.ImportRequest
 }
 
 func (i *recordingImporter) Import(
 	_ invocation.Call,
-	request intake.ImportRequest,
+	request provision.ImportRequest,
 ) (
 	key string,
 	err error,
@@ -221,7 +220,7 @@ type rig struct {
 	repo     *fake.Repo
 	host     *fake.Host
 	importer *recordingImporter
-	service  *provision.Service
+	service  provision.Service
 }
 
 func newRig(t *testing.T) (r *rig) {
@@ -273,7 +272,7 @@ func (r *rig) createdFolder(result answer.ActionResult) folder.Folder {
 
 func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.NewThread(r.call(), `{"where":"new-branch","name":"feat/x"}`)
+	result, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"new-branch","name":"feat/x"}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -298,7 +297,7 @@ func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 
 func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.NewThread(r.call(), `{"where":"new-branch","name":"main"}`)
+	_, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"new-branch","name":"main"}`)
 	var failure problem.Error
 	if !errors.As(err, &failure) {
 		t.Fatalf("err = %v", err)
@@ -326,11 +325,11 @@ func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 
 func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.NewThread(r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
+	result, err := r.service.Actions()[provision.ActionNewThread](r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
-	if len(r.importer.requests) != 1 || r.importer.requests[0] != (intake.ImportRequest{Branch: "feature/tax", Lock: true}) {
+	if len(r.importer.requests) != 1 || r.importer.requests[0] != (provision.ImportRequest{Branch: "feature/tax", Lock: true}) {
 		t.Fatalf("requests = %+v", r.importer.requests)
 	}
 	if result.Value != `{"folder":"imported"}` {
@@ -340,7 +339,7 @@ func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 
 func TestSlotOffersTheFooterForARepoRow(t *testing.T) {
 	r := newRig(t)
-	items, err := r.service.Slot(r.call())
+	items, err := r.service.Slots()[provision.SlotNewThread](r.call())
 	if err != nil || len(items) != 1 {
 		t.Fatalf("items = %+v err %v", items, err)
 	}
@@ -356,7 +355,7 @@ func TestSlotIsEmptyOutsideOwnedRows(t *testing.T) {
 	r := newRig(t)
 	call := r.call()
 	call.FolderKey = filepath.Join("user", "folder")
-	items, err := r.service.Slot(call)
+	items, err := r.service.Slots()[provision.SlotNewThread](call)
 	if err != nil || len(items) != 0 {
 		t.Fatalf("items = %+v err %v", items, err)
 	}

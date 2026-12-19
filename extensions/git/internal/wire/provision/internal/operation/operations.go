@@ -1,7 +1,7 @@
 package operation
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type Operations struct {
@@ -14,7 +14,7 @@ func (o Operations) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation port.Operation,
+	operation provision.Operation,
 	err error,
 ) {
 	started, err := o.Starter.Start(kind, label, folder, thread)

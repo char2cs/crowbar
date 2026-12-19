@@ -1,0 +1,43 @@
+package adopt
+
+import (
+	"errors"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/stamp"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
+)
+
+func (s *finisher) Finish(
+	space locale.Space,
+	stored folder.Stored,
+	top string,
+) error {
+	stored, err := s.creator.Mint(space.ID, stored)
+	if err != nil {
+		return err
+	}
+	failures := []error{s.marker.Mark(space.ID, stored, top)}
+	failures = append(failures, s.protector.Provision(space, top))
+	failures = append(failures, s.reconciler.ReconcileRepo(space.ID, stored.Spec.Key))
+	return errors.Join(failures...)
+}
+
+type finisher struct {
+	creator    mint.Creator
+	marker     stamp.Marker
+	protector  guard.Protector
+	reconciler store.Reconciler
+}
+
+func NewFinisher(
+	creator mint.Creator,
+	marker stamp.Marker,
+	protector guard.Protector,
+	reconciler store.Reconciler,
+) Finisher {
+	return &finisher{creator: creator, marker: marker, protector: protector, reconciler: reconciler}
+}

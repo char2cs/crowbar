@@ -2,7 +2,7 @@ package provision
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/panel"
 )
 
 const (
@@ -10,14 +10,14 @@ const (
 	SlotNewThread   = "new-thread.footer"
 )
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *service) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
-		ActionNewThread: s.NewThread,
+		ActionNewThread: s.creator.NewThread,
 	}
 }
 
-func (s *Service) Slots() map[string]route.SlotFunc {
+func (s *service) Slots() map[string]route.SlotFunc {
 	return map[string]route.SlotFunc{
-		SlotNewThread: s.Slot,
+		SlotNewThread: s.slotter.Slot,
 	}
 }
