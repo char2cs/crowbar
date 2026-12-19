@@ -6,14 +6,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/api/route/response/untrusted"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 const blobContentType = "text/plain; charset=utf-8"
 
 func blob(
-	reads usecase.Reads,
-	artifacts usecase.Artifacts,
+	reads read.Reads,
+	artifacts artifact.Artifacts,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !scope.InSpace(c, reads) {

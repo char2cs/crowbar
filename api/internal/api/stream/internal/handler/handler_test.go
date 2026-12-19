@@ -17,7 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/handler"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/keepalive"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -73,17 +73,17 @@ const (
 
 type fakeHub struct {
 	err     error
-	opening []event.Frame
+	opening []wire.Frame
 	conn    chan conn.Connection
 	session *fakeSession
 }
 
 func newFakeHub() *fakeHub {
 	return &fakeHub{
-		opening: []event.Frame{event.Ready("e1")},
+		opening: []wire.Frame{wire.Ready("e1")},
 		conn:    make(chan conn.Connection, 1),
 		session: &fakeSession{
-			subs:  make(chan event.Request, 8),
+			subs:  make(chan wire.Request, 8),
 			unsub: make(chan string, 8),
 			shut:  make(chan struct{}),
 		},
@@ -109,17 +109,17 @@ func (h *fakeHub) Open(
 
 type fakeSession struct {
 	conn  conn.Connection
-	subs  chan event.Request
+	subs  chan wire.Request
 	unsub chan string
 	shut  chan struct{}
 }
 
 func (s *fakeSession) Sub(
 	_ context.Context,
-	req event.Request,
+	req wire.Request,
 ) {
 	s.subs <- req
-	s.conn.Push(event.Synced(req.Scope))
+	s.conn.Push(wire.Synced(req.Scope))
 }
 
 func (s *fakeSession) Unsub(
@@ -136,23 +136,23 @@ func TestHandler_ServesReadyThenASubscribedScope(t *testing.T) {
 	hub := newFakeHub()
 	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.Default(), hub))
 
-	var ready event.Frame
+	var ready wire.Frame
 	require.NoError(t, conn.ReadJSON(&ready))
-	require.NoError(t, conn.WriteJSON(event.Request{Op: event.OpSub, Scope: "projects"}))
-	var synced event.Frame
+	require.NoError(t, conn.WriteJSON(wire.Request{Op: wire.OpSub, Scope: "projects"}))
+	var synced wire.Frame
 
 	require.NoError(t, conn.ReadJSON(&synced))
-	assert.Equal(t, event.Ready("e1"), ready)
-	assert.Equal(t, event.Synced("projects"), synced)
+	assert.Equal(t, wire.Ready("e1"), ready)
+	assert.Equal(t, wire.Synced("projects"), synced)
 }
 
 func TestHandler_NegotiatesPermessageDeflateWithAClientThatOffersIt(t *testing.T) {
 	conn, extensions := dial(t, websocket.Dialer{EnableCompression: true}, serveWire(t, keepalive.Default(), newFakeHub()))
 
-	var ready event.Frame
+	var ready wire.Frame
 	require.NoError(t, conn.ReadJSON(&ready))
 	assert.Contains(t, extensions, "permessage-deflate")
-	assert.Equal(t, event.Ready("e1"), ready)
+	assert.Equal(t, wire.Ready("e1"), ready)
 }
 
 func TestHandler_RefusesACrossOriginUpgrade(t *testing.T) {
@@ -168,7 +168,7 @@ func TestHandler_RefusesACrossOriginUpgrade(t *testing.T) {
 
 func TestHandler_AnOversizeMessageClosesTheSocket(t *testing.T) {
 	conn, _ := dial(t, *websocket.DefaultDialer, serveWire(t, keepalive.Default(), newFakeHub()))
-	require.NoError(t, conn.WriteJSON(event.Request{Op: event.OpSub, Scope: strings.Repeat("x", 2048)}))
+	require.NoError(t, conn.WriteJSON(wire.Request{Op: wire.OpSub, Scope: strings.Repeat("x", 2048)}))
 
 	err := readEnds(t, conn)
 

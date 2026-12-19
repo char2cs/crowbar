@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func Serve(
@@ -42,7 +42,7 @@ func readRequests(
 	err error,
 ) {
 	for {
-		var req event.Request
+		var req wire.Request
 		if err := socket.ReadJSON(&req); err != nil {
 			return endRead(c, err)
 		}

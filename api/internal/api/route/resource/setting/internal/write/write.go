@@ -3,7 +3,8 @@ package write
 import (
 	"github.com/gin-gonic/gin"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
+	domainwrite "github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
 )
 
 const (
@@ -14,8 +15,8 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	reader usecase.Reader,
-	writer usecase.Writer,
+	reader read.Reader,
+	writer domainwrite.Writer,
 ) {
 	guarded.PUT(pathSetting, put(reader, writer))
 	guarded.DELETE(pathSetting, reset(reader, writer))

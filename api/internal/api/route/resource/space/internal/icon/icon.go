@@ -6,7 +6,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/picture"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
+	domainicon "github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
 )
 
 const (
@@ -17,8 +18,8 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	reader usecase.Reader,
-	icons usecase.Icons,
+	reader read.Reader,
+	icons domainicon.Icons,
 	pictures picture.Pictures,
 ) {
 	guarded.GET(pathIcon, serveIcon(reader, pictures))
@@ -28,7 +29,7 @@ func Register(
 }
 
 func serveIcon(
-	reader usecase.Reader,
+	reader read.Reader,
 	pictures picture.Pictures,
 ) (
 	handler gin.HandlerFunc,

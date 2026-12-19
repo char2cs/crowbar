@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/keepalive"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type closingHub struct {
@@ -25,7 +25,7 @@ func (h closingHub) Open(
 	dispatch.Session,
 	error,
 ) {
-	c.Push(event.Ready("e1"))
+	c.Push(wire.Ready("e1"))
 	c.Close(h.code, h.reason)
 	return noSession{}, nil
 }
@@ -34,7 +34,7 @@ type noSession struct{}
 
 func (noSession) Sub(
 	context.Context,
-	event.Request,
+	wire.Request,
 ) {
 }
 
@@ -51,7 +51,7 @@ func TestWsSocket_ClosesTheSocketWithTheCodeAndReason(t *testing.T) {
 		code   int
 		reason string
 	}{
-		{"resync", event.CloseResync, "resync"},
+		{"resync", wire.CloseResync, "resync"},
 		{"going away", conn.CloseGoingAway, "shutting down"},
 	}
 	for _, tt := range tests {

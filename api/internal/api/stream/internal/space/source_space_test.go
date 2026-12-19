@@ -16,13 +16,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/space"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	folderread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type fakeSpaceTree struct {
-	snapshot read.Snapshot
+	snapshot folderread.Snapshot
 	err      error
 	asked    []string
 }
@@ -31,15 +31,15 @@ func (f *fakeSpaceTree) Tree(
 	_ context.Context,
 	space string,
 ) (
-	snapshot read.Snapshot,
+	snapshot folderread.Snapshot,
 	err error,
 ) {
 	f.asked = append(f.asked, space)
 	return f.snapshot, f.err
 }
 
-func spaceTree() read.Snapshot {
-	return read.Snapshot{
+func spaceTree() folderread.Snapshot {
+	return folderread.Snapshot{
 		Offsets: structure.ReadOffsets{Folders: 5, Threads: 8},
 		Tree: model.TreeView{
 			Space: "s1",
@@ -55,12 +55,12 @@ func spaceTree() read.Snapshot {
 type recordingPusher struct {
 	mu     sync.Mutex
 	limit  int
-	frames []event.Frame
-	live   []event.Frame
+	frames []wire.Frame
+	live   []wire.Frame
 }
 
 func (p *recordingPusher) Push(
-	f event.Frame,
+	f wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -74,7 +74,7 @@ func (p *recordingPusher) Push(
 }
 
 func (p *recordingPusher) PushLive(
-	f event.Frame,
+	f wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -88,7 +88,7 @@ func (p *recordingPusher) PushLive(
 }
 
 func wantedIDs(
-	frames []event.Frame,
+	frames []wire.Frame,
 ) (
 	ids []string,
 ) {

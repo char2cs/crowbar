@@ -10,18 +10,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type recordingPusher struct {
 	mu     sync.Mutex
 	limit  int
-	frames []event.Frame
-	live   []event.Frame
+	frames []wire.Frame
+	live   []wire.Frame
 }
 
 func (p *recordingPusher) Push(
-	f event.Frame,
+	f wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -35,7 +35,7 @@ func (p *recordingPusher) Push(
 }
 
 func (p *recordingPusher) PushLive(
-	f event.Frame,
+	f wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -51,7 +51,7 @@ func (p *recordingPusher) PushLive(
 func (p *recordingPusher) ids() (ids []string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	for _, f := range append(append([]event.Frame{}, p.frames...), p.live...) {
+	for _, f := range append(append([]wire.Frame{}, p.frames...), p.live...) {
 		ids = append(ids, f.T+":"+f.ID)
 	}
 	return ids
@@ -59,8 +59,8 @@ func (p *recordingPusher) ids() (ids []string) {
 
 func entity(
 	id string,
-) event.Frame {
-	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
+) wire.Frame {
+	return wire.Frame{T: wire.FrameEntity, Kind: "folder", ID: id}
 }
 
 func delta(
@@ -88,11 +88,11 @@ func TestJoin_SnapshotThenOnlyWhatTheCursorDoesNotCover(t *testing.T) {
 	require.True(t, join.Offer(delta(1)))
 	require.True(t, join.Offer(delta(2)))
 	require.True(t, join.Offer(delta(3)))
-	require.True(t, join.Offer(read.Delta{Frame: event.Frame{T: event.FrameSignal, Kind: "fs"}}))
+	require.True(t, join.Offer(read.Delta{Frame: wire.Frame{T: wire.FrameSignal, Kind: "fs"}}))
 	assert.Empty(t, out.ids(), "nothing reaches the client before the snapshot")
 
 	completed := join.Complete(read.Snapshot{
-		Frames: []event.Frame{entity("a")},
+		Frames: []wire.Frame{entity("a")},
 		Unread: []string{"t1"},
 		Cursor: read.Cursor{"outbox": 2},
 	})
@@ -103,13 +103,13 @@ func TestJoin_SnapshotThenOnlyWhatTheCursorDoesNotCover(t *testing.T) {
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(out.frames))
 	assert.Equal(t, []string{"entity:e3", "signal:", "entity:e4"}, wantedIDs(out.live))
 	assert.Equal(t, []string{"t1"}, out.frames[1].Unread)
-	for _, f := range append(append([]event.Frame{}, out.frames...), out.live...) {
+	for _, f := range append(append([]wire.Frame{}, out.frames...), out.live...) {
 		assert.Equal(t, "space:s1", f.Scope)
 	}
 }
 
 func wantedIDs(
-	frames []event.Frame,
+	frames []wire.Frame,
 ) (
 	ids []string,
 ) {
@@ -126,9 +126,9 @@ func TestJoin_FailsWhenTheClientCannotTakeTheJoin(t *testing.T) {
 		snap  read.Snapshot
 		held  int
 	}{
-		{"snapshot frame refused", 1, read.Snapshot{Frames: []event.Frame{entity("a"), entity("b")}}, 0},
-		{"synced refused", 1, read.Snapshot{Frames: []event.Frame{entity("a")}}, 0},
-		{"held delta refused", 2, read.Snapshot{Frames: []event.Frame{entity("a")}}, 1},
+		{"snapshot frame refused", 1, read.Snapshot{Frames: []wire.Frame{entity("a"), entity("b")}}, 0},
+		{"synced refused", 1, read.Snapshot{Frames: []wire.Frame{entity("a")}}, 0},
+		{"held delta refused", 2, read.Snapshot{Frames: []wire.Frame{entity("a")}}, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -145,7 +145,7 @@ func TestJoin_FailsWhenTheClientCannotTakeTheJoin(t *testing.T) {
 
 func TestJoin_OfferRefusesPastTheQueueWhileTheReadIsOutstanding(t *testing.T) {
 	join := join.NewJoin(spaceScope(), &recordingPusher{})
-	for i := range event.QueueSize {
+	for i := range wire.QueueSize {
 		require.True(t, join.Offer(read.Delta{Frame: entity("x"), Seq: int64(i + 1)}))
 	}
 
@@ -156,7 +156,7 @@ func TestJoin_OfferRefusesPastTheQueueWhileTheReadIsOutstanding(t *testing.T) {
 func TestJoin_OfferAfterOpenReportsAFullLiveQueue(t *testing.T) {
 	out := &recordingPusher{limit: 2}
 	join := join.NewJoin(spaceScope(), out)
-	require.True(t, join.Complete(read.Snapshot{Frames: []event.Frame{}}))
+	require.True(t, join.Complete(read.Snapshot{Frames: []wire.Frame{}}))
 	require.True(t, join.Offer(delta(1)))
 
 	assert.False(t, join.Offer(delta(2)))

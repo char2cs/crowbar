@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/spaces"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -49,12 +49,12 @@ func (f fakeHead) Head(
 type recordingPusher struct {
 	mu     sync.Mutex
 	limit  int
-	frames []event.Frame
-	live   []event.Frame
+	frames []wire.Frame
+	live   []wire.Frame
 }
 
 func (p *recordingPusher) Push(
-	f event.Frame,
+	f wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -68,7 +68,7 @@ func (p *recordingPusher) Push(
 }
 
 func (p *recordingPusher) PushLive(
-	f event.Frame,
+	f wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -82,7 +82,7 @@ func (p *recordingPusher) PushLive(
 }
 
 func wantedIDs(
-	frames []event.Frame,
+	frames []wire.Frame,
 ) (
 	ids []string,
 ) {
@@ -172,5 +172,5 @@ func TestSourceSpaces_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(out.frames))
 	assert.Equal(t, []string{"entity:b", "entity:a", "entity:a", "entity:b"}, wantedIDs(out.live))
 	assert.JSONEq(t, `{"id":"a","name":"Renamed","root":"","order":0,"avatarEmoji":"x"}`, string(out.live[2].Data))
-	assert.Equal(t, event.Frame{T: event.FrameEntity, Scope: "spaces", Kind: spaces.EntityKind, ID: "b", Gone: true}, out.live[3])
+	assert.Equal(t, wire.Frame{T: wire.FrameEntity, Scope: "spaces", Kind: spaces.EntityKind, ID: "b", Gone: true}, out.live[3])
 }

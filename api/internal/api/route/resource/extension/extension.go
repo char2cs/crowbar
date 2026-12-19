@@ -4,7 +4,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/extension/internal/install"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
+	domaininstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	domainpower "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 )
 
 const (
@@ -18,9 +20,9 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	installs usecase.Installs,
-	power usecase.Power,
-	reader usecase.Reader,
+	installs domaininstall.Installs,
+	power domainpower.Power,
+	reader contribution.Reader,
 ) {
 	guarded.GET(pathExtensions, list(installs, reader))
 	guarded.GET(pathContributions, contributions(reader))

@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -43,7 +43,7 @@ func (f *follower) Run(
 ) (
 	err error,
 ) {
-	attachErr := attachSafely(ctx, src, f.scope.Key, since, func(fr event.Frame) { f.emit(ctx, fr) })
+	attachErr := attachSafely(ctx, src, f.scope.Key, since, func(fr wire.Frame) { f.emit(ctx, fr) })
 	select {
 	case <-ctx.Done():
 		return nil
@@ -57,7 +57,7 @@ func attachSafely(
 	src Attacher,
 	key string,
 	since int64,
-	emit func(f event.Frame),
+	emit func(f wire.Frame),
 ) (
 	err error,
 ) {
@@ -69,7 +69,7 @@ func attachSafely(
 
 func (f *follower) emit(
 	ctx context.Context,
-	fr event.Frame,
+	fr wire.Frame,
 ) {
 	if !f.isSynced() && !f.out.Await(ctx) {
 		return
@@ -80,12 +80,12 @@ func (f *follower) emit(
 		return
 	}
 	fr.Scope = f.name
-	f.closed = fr.T == event.FrameClosed
+	f.closed = fr.T == wire.FrameClosed
 	if !f.push(fr) {
 		f.overflowed = true
 		return
 	}
-	f.synced = f.synced || fr.T == event.FrameSynced
+	f.synced = f.synced || fr.T == wire.FrameSynced
 }
 
 func (f *follower) isSynced() (synced bool) {
@@ -95,7 +95,7 @@ func (f *follower) isSynced() (synced bool) {
 }
 
 func (f *follower) push(
-	fr event.Frame,
+	fr wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -121,7 +121,7 @@ func (f *follower) finish(
 	}
 	f.closed = true
 	if attachErr == nil {
-		f.out.Push(event.Closed(f.name, event.ReasonResync, nil))
+		f.out.Push(wire.Closed(f.name, wire.ReasonResync, nil))
 		return nil
 	}
 	if problem.CodeOf(attachErr) == problem.Internal {

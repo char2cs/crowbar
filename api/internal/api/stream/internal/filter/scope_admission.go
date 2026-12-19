@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type Admission interface {
@@ -30,7 +30,7 @@ func (a *admission) Admit(
 	at scope.Scope,
 	err error,
 ) {
-	if len(raw) > event.MaxScopeLen {
+	if len(raw) > wire.MaxScopeLen {
 		return scope.Scope{}, ErrTooLong
 	}
 	at, err = scope.Parse(raw)
@@ -40,7 +40,7 @@ func (a *admission) Admit(
 	if held.Holds(at.String()) {
 		return at, nil
 	}
-	if held.Len() >= event.MaxScopes {
+	if held.Len() >= wire.MaxScopes {
 		return scope.Scope{}, ErrTooManyScopes
 	}
 	gate, gated := a.gates[at.Kind]

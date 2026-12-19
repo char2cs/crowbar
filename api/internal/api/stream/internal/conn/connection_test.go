@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func blockedConnection(
@@ -29,7 +29,7 @@ func blockedConnection(
 		link.Close(conn.CloseGoingAway, "")
 		<-done
 	})
-	link.Push(event.Synced("head"))
+	link.Push(wire.Synced("head"))
 	<-socket.started
 	return link, socket
 }
@@ -102,7 +102,7 @@ func (f *fakeSocket) CloseWith(
 func (f *fakeSocket) frame(
 	tb testing.TB,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 ) {
 	tb.Helper()
 	require.NoError(tb, json.Unmarshal(<-f.out, &frame))
@@ -111,10 +111,10 @@ func (f *fakeSocket) frame(
 
 func newFakeHub() *fakeHub {
 	return &fakeHub{
-		opening: []event.Frame{event.Ready("e1")},
+		opening: []wire.Frame{wire.Ready("e1")},
 		conn:    make(chan conn.Connection, 1),
 		session: &fakeSession{
-			subs:  make(chan event.Request, 8),
+			subs:  make(chan wire.Request, 8),
 			unsub: make(chan string, 8),
 			shut:  make(chan struct{}),
 		},
@@ -137,24 +137,24 @@ var errPeerGone = errors.New("peer gone")
 
 type fakeSession struct {
 	conn  conn.Connection
-	subs  chan event.Request
+	subs  chan wire.Request
 	unsub chan string
 	shut  chan struct{}
 }
 
 type fakeHub struct {
 	err     error
-	opening []event.Frame
+	opening []wire.Frame
 	conn    chan conn.Connection
 	session *fakeSession
 }
 
 func (s *fakeSession) Sub(
 	_ context.Context,
-	req event.Request,
+	req wire.Request,
 ) {
 	s.subs <- req
-	s.conn.Push(event.Synced(req.Scope))
+	s.conn.Push(wire.Synced(req.Scope))
 }
 
 func (s *fakeSession) Unsub(
@@ -187,7 +187,7 @@ func (h *fakeHub) Open(
 func TestConnection_PurgeDropsOnlyTheNamedScope(t *testing.T) {
 	link, socket := blockedConnection(t)
 	for _, scope := range []string{"a", "b", "a", "c"} {
-		link.Push(event.Synced(scope))
+		link.Push(wire.Synced(scope))
 	}
 
 	link.Purge("a")
@@ -201,38 +201,38 @@ func TestConnection_PurgeDropsOnlyTheNamedScope(t *testing.T) {
 
 func TestConnection_LiveFramesAreRefusedPastTheQueueSize(t *testing.T) {
 	link, _ := blockedConnection(t)
-	for i := range event.QueueSize {
-		require.True(t, link.PushLive(event.Synced("live")), "frame %d", i)
+	for i := range wire.QueueSize {
+		require.True(t, link.PushLive(wire.Synced("live")), "frame %d", i)
 	}
 
-	assert.False(t, link.PushLive(event.Synced("live")))
-	assert.True(t, link.Push(event.Synced("control")))
+	assert.False(t, link.PushLive(wire.Synced("live")))
+	assert.True(t, link.Push(wire.Synced("control")))
 }
 
 func TestConnection_NoFrameIsAcceptedPastTheHardQueueSize(t *testing.T) {
 	link, _ := blockedConnection(t)
-	for i := range event.HardQueueSize {
-		require.True(t, link.Push(event.Synced("x")), "frame %d", i)
+	for i := range wire.HardQueueSize {
+		require.True(t, link.Push(wire.Synced("x")), "frame %d", i)
 	}
 
-	assert.False(t, link.Push(event.Synced("x")))
+	assert.False(t, link.Push(wire.Synced("x")))
 }
 
 func TestConnection_PurgeFreesTheLiveBudget(t *testing.T) {
 	link, _ := blockedConnection(t)
-	for range event.QueueSize {
-		link.PushLive(event.Synced("live"))
+	for range wire.QueueSize {
+		link.PushLive(wire.Synced("live"))
 	}
 
 	link.Purge("live")
 
-	assert.True(t, link.PushLive(event.Synced("live")))
+	assert.True(t, link.PushLive(wire.Synced("live")))
 }
 
 func TestConnection_AwaitWaitsForRoomInTheQueue(t *testing.T) {
 	link, socket := blockedConnection(t)
-	for range event.QueueSize {
-		link.Push(event.Synced("x"))
+	for range wire.QueueSize {
+		link.Push(wire.Synced("x"))
 	}
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -247,8 +247,8 @@ func TestConnection_AwaitWaitsForRoomInTheQueue(t *testing.T) {
 
 func TestConnection_AwaitGivesUpOnceTheConnectionEnds(t *testing.T) {
 	link, _ := blockedConnection(t)
-	for range event.QueueSize {
-		link.Push(event.Synced("x"))
+	for range wire.QueueSize {
+		link.Push(wire.Synced("x"))
 	}
 	ready := make(chan bool, 1)
 	go func() { ready <- link.Await(t.Context()) }()
@@ -289,7 +289,7 @@ func TestConnection_ASyncedFrameEndsTheSnapshotClaim(t *testing.T) {
 func TestConnection_DeliveringSyncedReleasesTheSnapshot(t *testing.T) {
 	link, socket := blockedConnection(t)
 	link.BeginSnapshot("projects")
-	link.Push(event.Synced("projects"))
+	link.Push(wire.Synced("projects"))
 	socket.frame(t)
 	socket.frame(t)
 
@@ -302,11 +302,11 @@ func TestConnection_ClosingStopsDeliveryAndKeepsAcceptingPushes(t *testing.T) {
 	done := served(t.Context(), socket, hub)
 	link := <-hub.conn
 
-	link.Close(event.CloseResync, "resync")
+	link.Close(wire.CloseResync, "resync")
 	link.Close(conn.CloseGoingAway, "again")
 
-	assert.True(t, link.Push(event.Synced("late")))
-	assert.Equal(t, event.CloseResync, <-socket.code)
+	assert.True(t, link.Push(wire.Synced("late")))
+	assert.Equal(t, wire.CloseResync, <-socket.code)
 	require.Error(t, <-done)
 	assert.Empty(t, socket.code)
 }

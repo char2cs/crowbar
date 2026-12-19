@@ -7,13 +7,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/picture"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
+	domainicon "github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func putEmoji(
-	reader usecase.Reader,
-	icons usecase.Icons,
+	reader read.Reader,
+	icons domainicon.Icons,
 	pictures picture.Pictures,
 ) (
 	handler gin.HandlerFunc,

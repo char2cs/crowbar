@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type hubSession struct {
@@ -40,7 +40,7 @@ func newHubSession(
 
 func (s *hubSession) Sub(
 	ctx context.Context,
-	req event.Request,
+	req wire.Request,
 ) {
 	at, err := s.hub.admission.Admit(ctx, req.Scope, s.filter)
 	if err != nil {
@@ -60,7 +60,7 @@ func (s *hubSession) Sub(
 		s.conn.Push(scope.Refusal(name, err))
 		return
 	}
-	ctx = event.WithWindowBytes(ctx, req.Bytes)
+	ctx = wire.WithWindowBytes(ctx, req.Bytes)
 	if at.Kind == scope.Chat {
 		s.follow(ctx, at, req.Since)
 		return

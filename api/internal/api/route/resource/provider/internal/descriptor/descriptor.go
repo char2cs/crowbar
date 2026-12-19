@@ -3,14 +3,14 @@ package descriptor
 import (
 	"github.com/gin-gonic/gin"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	domaindescriptor "github.com/char2cs/crowbar/api/internal/app/usecase/provider/descriptor"
 )
 
 const pathDescriptors = "/providers/descriptors"
 
 func Register(
 	guarded *gin.RouterGroup,
-	descriptors usecase.Descriptors,
+	descriptors domaindescriptor.Descriptors,
 ) {
 	guarded.GET(pathDescriptors, reports(descriptors))
 	guarded.POST(pathDescriptors, upload(descriptors))

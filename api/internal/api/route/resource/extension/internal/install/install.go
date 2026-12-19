@@ -18,7 +18,7 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	installs usecase.Installs,
+	installs extensioninstall.Installs,
 ) {
 	guarded.POST(pathExtensions, install(installs))
 	guarded.DELETE(pathExtension, uninstall(installs))

@@ -7,12 +7,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 )
 
 func place(
-	reads usecase.Reads,
-	moves usecase.Structure,
+	reads read.Reads,
+	moves structure.Structure,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -30,7 +31,7 @@ func place(
 			return
 		}
 		id := c.Param(scope.ThreadParam)
-		req := usecase.MoveRequest{
+		req := structure.MoveRequest{
 			Space:     c.Param(scope.SpaceParam),
 			ID:        id,
 			Parent:    in.Parent,

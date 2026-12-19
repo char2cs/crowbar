@@ -14,14 +14,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/run"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/signal"
-	provider "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	domainslash "github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
 func Register(
 	guarded *gin.RouterGroup,
 	threads usecase.Usecase,
-	slash provider.Slash,
+	slash domainslash.Slash,
 ) {
 	attachment.Register(guarded, threads)
 	chunk.Register(guarded, threads)

@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/spaces"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -110,7 +111,7 @@ func (h *streamHub) Open(
 	}
 	opened := newHubSession(h, c)
 	h.sessions.add(opened)
-	c.Push(event.Ready(h.epoch))
+	c.Push(wire.Ready(h.epoch))
 	return opened, nil
 }
 

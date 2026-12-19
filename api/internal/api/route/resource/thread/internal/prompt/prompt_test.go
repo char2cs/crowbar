@@ -13,6 +13,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	domainanswer "github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
+	domainprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -98,11 +101,11 @@ func serve(
 var errBusy = problem.New(problem.ChatBusy, "chat is busy")
 
 type fakeRuns struct {
-	sends     []usecase.SendRequest
+	sends     []domainprompt.SendRequest
 	retracted [2]string
-	answered  usecase.AnswerRequest
+	answered  domainanswer.AnswerRequest
 	waited    [2]string
-	switched  usecase.SwitchRequest
+	switched  session.SwitchRequest
 	resumed   string
 	compacted string
 	stopped   string
@@ -113,7 +116,7 @@ type fakeRuns struct {
 
 func (f *fakeRuns) Send(
 	_ context.Context,
-	req usecase.SendRequest,
+	req domainprompt.SendRequest,
 ) (
 	submission model.ThreadPromptSubmissionView,
 	err error,
@@ -136,7 +139,7 @@ func (f *fakeRuns) Retract(
 
 func (f *fakeRuns) Answer(
 	_ context.Context,
-	req usecase.AnswerRequest,
+	req domainanswer.AnswerRequest,
 ) error {
 	f.answered = req
 	return f.err
@@ -164,7 +167,7 @@ func (f *fakeRuns) Resume(
 
 func (f *fakeRuns) Switch(
 	_ context.Context,
-	req usecase.SwitchRequest,
+	req session.SwitchRequest,
 ) (
 	runnerID string,
 	err error,

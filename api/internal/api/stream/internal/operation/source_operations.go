@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/space"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -44,7 +44,7 @@ func (s *source) Read(
 		return read.Snapshot{}, fmt.Errorf("stream: list operations: %w", err)
 	}
 	for _, view := range model.OperationViewsOf(listed) {
-		frame, err := space.EntityFrame(string(event.KindOperation), view.ID, view)
+		frame, err := space.EntityFrame(string(wire.KindOperation), view.ID, view)
 		if err != nil {
 			return read.Snapshot{}, err
 		}
@@ -61,7 +61,7 @@ func (s *source) Upserted(
 	err error,
 ) {
 	view := model.OperationViewOf(held)
-	frame, err := space.EntityFrame(string(event.KindOperation), view.ID, view)
+	frame, err := space.EntityFrame(string(wire.KindOperation), view.ID, view)
 	if err != nil {
 		return read.Delta{}, err
 	}

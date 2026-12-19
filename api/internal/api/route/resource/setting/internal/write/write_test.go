@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/setting"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -58,14 +58,14 @@ func (f *fakeStore) Delete(
 	return nil
 }
 
-type fakeDeclarations map[domain.ExtensionID][]registry.Setting
+type fakeDeclarations map[extension.ID][]registry.Setting
 
-func (f fakeDeclarations) Installed() []domain.ExtensionID {
+func (f fakeDeclarations) Installed() []extension.ID {
 	return slices.Sorted(maps.Keys(f))
 }
 
 func (f fakeDeclarations) Settings(
-	id domain.ExtensionID,
+	id extension.ID,
 ) []registry.Setting {
 	return f[id]
 }

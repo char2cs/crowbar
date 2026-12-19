@@ -5,11 +5,11 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type Sessions interface {
-	Publish(f event.Frame)
+	Publish(f wire.Frame)
 	add(session *hubSession)
 	remove(session *hubSession)
 	all() (sessions []*hubSession)
@@ -25,7 +25,7 @@ func NewSessions() Sessions {
 }
 
 func (s *sessionSet) Publish(
-	f event.Frame,
+	f wire.Frame,
 ) {
 	for _, session := range s.all() {
 		session.publish(f)

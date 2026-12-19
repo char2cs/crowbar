@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/filter"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -53,9 +53,9 @@ func TestAdmission_Admit(t *testing.T) {
 		{name: "ungated kind admitted", raw: "operations", held: filter.New(), gate: &fakeGate{}},
 		{name: "gate refusal keeps its code", raw: "space:s1", held: filter.New(), gate: &fakeGate{err: problem.ErrNotFound}, code: problem.NotFound, asked: 1},
 		{name: "unknown kind", raw: "ws:w1", held: filter.New(), gate: &fakeGate{}, code: problem.InvalidArgument},
-		{name: "too long", raw: "doc:" + strings.Repeat("a", event.MaxScopeLen), held: filter.New(), gate: &fakeGate{}, code: problem.InvalidArgument},
-		{name: "full filter refuses a new scope", raw: "chat:new", held: filled(event.MaxScopes), gate: &fakeGate{}, code: problem.InvalidArgument},
-		{name: "held scope skips the limit and the gate", raw: "doc:0", held: filled(event.MaxScopes), gate: &fakeGate{}},
+		{name: "too long", raw: "doc:" + strings.Repeat("a", wire.MaxScopeLen), held: filter.New(), gate: &fakeGate{}, code: problem.InvalidArgument},
+		{name: "full filter refuses a new scope", raw: "chat:new", held: filled(wire.MaxScopes), gate: &fakeGate{}, code: problem.InvalidArgument},
+		{name: "held scope skips the limit and the gate", raw: "doc:0", held: filled(wire.MaxScopes), gate: &fakeGate{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 const (
@@ -20,8 +20,8 @@ const (
 )
 
 type Connection interface {
-	Push(f event.Frame) (accepted bool)
-	PushLive(f event.Frame) (accepted bool)
+	Push(f wire.Frame) (accepted bool)
+	PushLive(f wire.Frame) (accepted bool)
 	Purge(scope string)
 	Await(ctx context.Context) (ready bool)
 	BeginSnapshot(scope string)
@@ -61,7 +61,7 @@ func New(
 }
 
 func (c *connection) Push(
-	f event.Frame,
+	f wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -69,7 +69,7 @@ func (c *connection) Push(
 }
 
 func (c *connection) PushLive(
-	f event.Frame,
+	f wire.Frame,
 ) (
 	accepted bool,
 ) {
@@ -104,19 +104,19 @@ func (c *connection) refuses(
 ) (
 	refused bool,
 ) {
-	liveFull := o.live && c.live >= event.QueueSize
-	hardFull := len(c.pending) >= event.HardQueueSize
+	liveFull := o.live && c.live >= wire.QueueSize
+	hardFull := len(c.pending) >= wire.HardQueueSize
 	return liveFull || hardFull
 }
 
 func (c *connection) pop() (
-	frame event.Frame,
+	frame wire.Frame,
 	ok bool,
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if len(c.pending) == 0 {
-		return event.Frame{}, false
+		return wire.Frame{}, false
 	}
 	next := c.pending[0]
 	c.pending[0] = connOutgoing{}
@@ -124,7 +124,7 @@ func (c *connection) pop() (
 	if next.live {
 		c.live--
 	}
-	if next.frame.T == event.FrameSynced {
+	if next.frame.T == wire.FrameSynced {
 		delete(c.snapshotting, next.frame.Scope)
 	}
 	signal(c.room)
@@ -159,7 +159,7 @@ func (c *connection) Await(
 ) {
 	for {
 		c.mu.Lock()
-		ended, full := c.ended, len(c.pending) >= event.QueueSize
+		ended, full := c.ended, len(c.pending) >= wire.QueueSize
 		c.mu.Unlock()
 		if ended {
 			return false

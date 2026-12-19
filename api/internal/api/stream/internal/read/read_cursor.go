@@ -1,5 +1,7 @@
 package read
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/cursor"
+)
 
-type Cursor = domain.ReadCursor
+type Cursor = cursor.Read

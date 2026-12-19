@@ -13,14 +13,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	domaincursor "github.com/char2cs/crowbar/api/internal/domain/cursor"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type fakeBus struct{}
@@ -44,10 +46,10 @@ func (fakeBus) Subscribe(
 func (fakeBus) Head(
 	context.Context,
 ) (
-	cursor domain.ReadCursor,
+	cursor domaincursor.Read,
 	err error,
 ) {
-	return domain.ReadCursor{}, nil
+	return domaincursor.Read{}, nil
 }
 
 type fakeRuns struct{}
@@ -62,22 +64,22 @@ func (fakeTree) Tree(
 	_ context.Context,
 	spaceID string,
 ) (
-	snapshot folder.Snapshot,
+	snapshot read.Snapshot,
 	err error,
 ) {
-	return folder.Snapshot{Tree: model.TreeView{Space: spaceID, Folders: []model.FolderView{{ID: "f1", Space: spaceID}}}}, nil
+	return read.Snapshot{Tree: model.TreeView{Space: spaceID, Folders: []model.FolderView{{ID: "f1", Space: spaceID}}}}, nil
 }
 
 type fakeThreads struct{}
 
 func (fakeThreads) Get(
 	context.Context,
-	domain.ThreadID,
+	thread.ID,
 ) (
-	info domainfolder.ThreadInfo,
+	info threadview.Info,
 	err error,
 ) {
-	return domainfolder.ThreadInfo{}, nil
+	return threadview.Info{}, nil
 }
 
 type fakeOperations struct{}
@@ -186,25 +188,25 @@ func TestNewHub_RoutesEachScopeThroughTheWiredSources(t *testing.T) {
 		scopes  []string
 		refused problem.Code
 	}{
-		{"spaces lists the spaces", "spaces", []string{event.FrameEntity, event.FrameSynced}, []string{"spaces", "spaces"}, ""},
-		{"space reads the tree", "space:s1", []string{event.FrameEntity, event.FrameSynced}, []string{"space:s1", "space:s1"}, ""},
-		{"lsp has nothing held", "lsp:/w", []string{event.FrameSynced}, []string{"lsp:/w"}, ""},
-		{"files gate refuses a key with no root", "files:gone", []string{event.FrameClosed}, []string{"files:gone"}, problem.NotFound},
-		{"files gate admits a key with a root", "files:kept", []string{event.FrameClosed}, []string{"files:kept"}, problem.InvalidArgument},
-		{"doc gate refuses another document", "doc:/h/other.md", []string{event.FrameClosed}, []string{"doc:/h/other.md"}, problem.Forbidden},
-		{"a gated scope without a source is refused", "doc:/h/notes.md", []string{event.FrameClosed}, []string{"doc:/h/notes.md"}, problem.InvalidArgument},
-		{"an unknown scope is refused", "projects", []string{event.FrameClosed}, []string{"projects"}, problem.InvalidArgument},
+		{"spaces lists the spaces", "spaces", []string{wire.FrameEntity, wire.FrameSynced}, []string{"spaces", "spaces"}, ""},
+		{"space reads the tree", "space:s1", []string{wire.FrameEntity, wire.FrameSynced}, []string{"space:s1", "space:s1"}, ""},
+		{"lsp has nothing held", "lsp:/w", []string{wire.FrameSynced}, []string{"lsp:/w"}, ""},
+		{"files gate refuses a key with no root", "files:gone", []string{wire.FrameClosed}, []string{"files:gone"}, problem.NotFound},
+		{"files gate admits a key with a root", "files:kept", []string{wire.FrameClosed}, []string{"files:kept"}, problem.InvalidArgument},
+		{"doc gate refuses another document", "doc:/h/other.md", []string{wire.FrameClosed}, []string{"doc:/h/other.md"}, problem.Forbidden},
+		{"a gated scope without a source is refused", "doc:/h/notes.md", []string{wire.FrameClosed}, []string{"doc:/h/notes.md"}, problem.InvalidArgument},
+		{"an unknown scope is refused", "projects", []string{wire.FrameClosed}, []string{"projects"}, problem.InvalidArgument},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			conn := serveHub(t)
-			var ready event.Frame
+			var ready wire.Frame
 			require.NoError(t, conn.ReadJSON(&ready))
-			require.Equal(t, event.FrameReady, ready.T)
+			require.Equal(t, wire.FrameReady, ready.T)
 
-			require.NoError(t, conn.WriteJSON(event.Request{Op: event.OpSub, Scope: tt.scope}))
+			require.NoError(t, conn.WriteJSON(wire.Request{Op: wire.OpSub, Scope: tt.scope}))
 			var kinds, scopes []string
-			var last event.Frame
+			var last wire.Frame
 			for range tt.kinds {
 				require.NoError(t, conn.ReadJSON(&last))
 				kinds, scopes = append(kinds, last.T), append(scopes, last.Scope)
@@ -217,7 +219,7 @@ func TestNewHub_RoutesEachScopeThroughTheWiredSources(t *testing.T) {
 				return
 			}
 			require.NotNil(t, last.Problem)
-			assert.Equal(t, event.ReasonRefused, last.Reason)
+			assert.Equal(t, wire.ReasonRefused, last.Reason)
 			assert.Equal(t, tt.refused, last.Problem.Code)
 		})
 	}

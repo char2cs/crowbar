@@ -7,8 +7,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
+	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -19,15 +21,15 @@ const (
 )
 
 type source struct {
-	feeds     thread.Feeds
-	artifacts thread.Artifacts
-	reads     thread.Reads
+	feeds     feed.Feeds
+	artifacts artifact.Artifacts
+	reads     domainread.Reads
 }
 
 func NewSource(
-	feeds thread.Feeds,
-	artifacts thread.Artifacts,
-	reads thread.Reads,
+	feeds feed.Feeds,
+	artifacts artifact.Artifacts,
+	reads domainread.Reads,
 ) follow.Attacher {
 	return &source{feeds: feeds, artifacts: artifacts, reads: reads}
 }
@@ -36,11 +38,11 @@ func (s *source) Attach(
 	ctx context.Context,
 	id string,
 	since int64,
-	emit func(f event.Frame),
+	emit func(f wire.Frame),
 ) (
 	err error,
 ) {
-	frames, err := s.feeds.Subscribe(ctx, id, since, event.WindowBytes(ctx))
+	frames, err := s.feeds.Subscribe(ctx, id, since, wire.WindowBytes(ctx))
 	if problem.CodeOf(err) == problem.NotFound {
 		slog.DebugContext(ctx, "stream: thread refused", "thread_id", id, "err", err)
 		return errGone
@@ -57,15 +59,15 @@ func (s *source) Attach(
 		case f.Live != nil:
 			emitLiveEntity(ctx, *f.Live, emit)
 		case f.Row != nil:
-			emit(event.Frame{T: event.FrameRow, Row: f.Row, From: f.From})
+			emit(wire.Frame{T: wire.FrameRow, Row: f.Row, From: f.From})
 		case f.Delta != nil:
-			emit(event.Frame{T: event.FrameDelta, Delta: f.Delta})
+			emit(wire.Frame{T: wire.FrameDelta, Delta: f.Delta})
 		case f.Type == threadFeedReady:
-			emit(event.Frame{T: event.FrameSynced, Seq: f.Seq})
+			emit(wire.Frame{T: wire.FrameSynced, Seq: f.Seq})
 		case f.Type == threadFeedDeleted:
-			emit(event.Closed("", event.ReasonDeleted, nil))
+			emit(wire.Closed("", wire.ReasonDeleted, nil))
 		default:
-			emit(event.Frame{T: event.FrameClosed, Reason: event.ReasonResync, Seq: f.Seq})
+			emit(wire.Frame{T: wire.FrameClosed, Reason: wire.ReasonResync, Seq: f.Seq})
 		}
 	}
 	return nil
@@ -74,7 +76,7 @@ func (s *source) Attach(
 func (s *source) emitTelemetry(
 	ctx context.Context,
 	id string,
-	emit func(f event.Frame),
+	emit func(f wire.Frame),
 ) {
 	view, found := s.artifacts.Telemetry(ctx, id)
 	if !found {
@@ -85,13 +87,13 @@ func (s *source) emitTelemetry(
 		slog.ErrorContext(ctx, "stream: encode a thread's telemetry", "thread_id", id, "err", err)
 		return
 	}
-	emit(event.Frame{T: event.FrameEntity, Kind: string(event.KindTelemetry), ID: id, Data: data})
+	emit(wire.Frame{T: wire.FrameEntity, Kind: string(wire.KindTelemetry), ID: id, Data: data})
 }
 
 func (s *source) emitLive(
 	ctx context.Context,
 	id string,
-	emit func(f event.Frame),
+	emit func(f wire.Frame),
 ) {
 	view, err := s.reads.Snapshot(ctx, id)
 	if err != nil {
@@ -104,14 +106,14 @@ func (s *source) emitLive(
 func emitLiveEntity(
 	ctx context.Context,
 	view model.ThreadView,
-	emit func(f event.Frame),
+	emit func(f wire.Frame),
 ) {
 	data, err := json.Marshal(view)
 	if err != nil {
 		slog.ErrorContext(ctx, "stream: encode a thread's live state", "thread_id", view.ID, "err", err)
 		return
 	}
-	emit(event.Frame{T: event.FrameEntity, Kind: string(event.KindChatEntity), ID: view.ID, V: uint64(max(view.Version, 0)), Data: data})
+	emit(wire.Frame{T: wire.FrameEntity, Kind: string(wire.KindChatEntity), ID: view.ID, V: uint64(max(view.Version, 0)), Data: data})
 }
 
 func unreadableThread(

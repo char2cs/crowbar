@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type Filter interface {
@@ -12,8 +13,8 @@ type Filter interface {
 	Release(name string)
 	Holds(name string) (held bool)
 	Len() (n int)
-	Wants(frame event.Frame) (wanted bool)
-	Resync(fact event.Fact) (frames []event.Frame)
+	Wants(frame wire.Frame) (wanted bool)
+	Resync(fact event.Fact) (frames []wire.Frame)
 	Matching(fact event.Fact) (names []string)
 }
 
@@ -60,7 +61,7 @@ func (f *scopes) Len() (n int) {
 }
 
 func (f *scopes) Wants(
-	frame event.Frame,
+	frame wire.Frame,
 ) (
 	wanted bool,
 ) {

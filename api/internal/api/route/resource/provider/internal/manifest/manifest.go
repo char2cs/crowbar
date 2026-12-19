@@ -13,7 +13,7 @@ const pathManifestFetch = "/providers/model-manifest-fetch"
 
 func Register(
 	guarded *gin.RouterGroup,
-	manifest usecase.Manifest,
+	manifest providermanifest.Manifest,
 ) {
 	guarded.GET(pathManifestFetch, getManifest(manifest))
 	guarded.PUT(pathManifestFetch, putManifest(manifest))

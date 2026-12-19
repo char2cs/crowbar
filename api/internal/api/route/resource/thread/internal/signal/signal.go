@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
-	provider "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	domainslash "github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 
@@ -17,7 +17,7 @@ const (
 func Register(
 	guarded *gin.RouterGroup,
 	threads usecase.Usecase,
-	slash provider.Slash,
+	slash domainslash.Slash,
 ) {
 	guarded.GET(pathTelemetry, telemetry(threads.Reads, threads.Artifacts))
 	guarded.GET(pathHandoff, handoff(threads.Reads, threads.Artifacts))

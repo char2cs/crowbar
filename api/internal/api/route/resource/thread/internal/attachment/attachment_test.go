@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	domainattachment "github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
 )
 
 const (
@@ -82,7 +83,7 @@ func (f *fakeThreads) Snapshot(
 }
 
 type fakeAttachments struct {
-	uploaded    usecase.UploadRequest
+	uploaded    domainattachment.UploadRequest
 	aborted     [2]string
 	data        []byte
 	contentType string
@@ -90,7 +91,7 @@ type fakeAttachments struct {
 }
 
 func (f *fakeAttachments) Upload(
-	req usecase.UploadRequest,
+	req domainattachment.UploadRequest,
 ) (
 	stored model.ThreadAttachmentView,
 	err error,

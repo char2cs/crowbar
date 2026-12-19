@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/placement"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 )
 
 const (
@@ -27,7 +28,7 @@ type fakeThreads struct {
 	created   map[string]model.ThreadView
 	records   map[string]model.ThreadView
 	snapshots map[string]model.ThreadView
-	moved     usecase.MoveRequest
+	moved     structure.MoveRequest
 	cancelled [2]string
 	deleted   string
 	taken     []string
@@ -88,7 +89,7 @@ func (f *fakeThreads) Snapshot(
 
 func (f *fakeThreads) Move(
 	_ context.Context,
-	req usecase.MoveRequest,
+	req structure.MoveRequest,
 ) error {
 	f.moved = req
 	return f.mutateErr

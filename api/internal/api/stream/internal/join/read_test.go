@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -45,7 +45,7 @@ func (r *fakeReader) Read(
 func TestReads_SubscribeSendsTheSnapshotThenSyncs(t *testing.T) {
 	reads := join.NewRead(t.Context().Done())
 	out := &recordingPusher{}
-	src := &fakeReader{snap: read.Snapshot{Frames: []event.Frame{entity("a")}, Cursor: read.Cursor{"outbox": 1}}}
+	src := &fakeReader{snap: read.Snapshot{Frames: []wire.Frame{entity("a")}, Cursor: read.Cursor{"outbox": 1}}}
 
 	err := reads.Subscribe(t.Context(), spaceScope(), src, join.NewJoin(spaceScope(), out))
 	reads.Wait()
@@ -63,7 +63,7 @@ func TestReads_SubscribeFailures(t *testing.T) {
 	}{
 		{"reader error", &fakeReader{err: problem.ErrNotFound}, 0, problem.NotFound},
 		{"reader panic", &fakeReader{panicky: true}, 0, problem.Internal},
-		{"client queue full", &fakeReader{snap: read.Snapshot{Frames: []event.Frame{entity("a")}}}, 1, problem.Unavailable},
+		{"client queue full", &fakeReader{snap: read.Snapshot{Frames: []wire.Frame{entity("a")}}}, 1, problem.Unavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -133,7 +133,7 @@ func (blockingReader) Read(
 func TestReads_ConcurrentSubscribersShareOneReadPerBatch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		reads := join.NewRead(t.Context().Done())
-		src := &fakeReader{gate: make(chan struct{}), snap: read.Snapshot{Frames: []event.Frame{entity("a")}}}
+		src := &fakeReader{gate: make(chan struct{}), snap: read.Snapshot{Frames: []wire.Frame{entity("a")}}}
 		outs := []*recordingPusher{{}, {}, {}, {}}
 		var done sync.WaitGroup
 		subscribeAsync(t, &done, reads, src, outs[0])

@@ -7,12 +7,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 )
 
 func switchProvider(
-	reads usecase.Reads,
-	sessions usecase.Sessions,
+	reads read.Reads,
+	sessions session.Sessions,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -28,7 +29,7 @@ func switchProvider(
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		runnerID, err := sessions.Switch(c.Request.Context(), usecase.SwitchRequest{
+		runnerID, err := sessions.Switch(c.Request.Context(), session.SwitchRequest{
 			Thread:   c.Param(scope.ThreadParam),
 			Provider: in.Provider,
 			Surface:  in.Surface,

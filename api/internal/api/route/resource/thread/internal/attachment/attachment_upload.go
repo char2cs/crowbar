@@ -7,12 +7,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	domainattachment "github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func upload(
-	reads usecase.Reads,
-	attachments usecase.Attachments,
+	reads read.Reads,
+	attachments domainattachment.Attachments,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !scope.InSpace(c, reads) {
@@ -23,7 +24,7 @@ func upload(
 			response.Fail(c, err)
 			return
 		}
-		stored, err := attachments.Upload(usecase.UploadRequest{
+		stored, err := attachments.Upload(domainattachment.UploadRequest{
 			Thread: c.Param(scope.ThreadParam),
 			ID:     source.id,
 			Name:   source.name,

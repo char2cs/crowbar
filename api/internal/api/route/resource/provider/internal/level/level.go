@@ -13,7 +13,7 @@ const pathPermissionLevel = "/providers/permission-level"
 
 func Register(
 	guarded *gin.RouterGroup,
-	selection usecase.Selection,
+	selection providerselection.Selection,
 ) {
 	guarded.GET(pathPermissionLevel, getLevel(selection))
 	guarded.PUT(pathPermissionLevel, putLevel(selection))

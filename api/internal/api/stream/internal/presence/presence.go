@@ -14,12 +14,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type Presence interface {
 	Join(ctx context.Context, at scope.Scope) (err error)
 	Leave(ctx context.Context, at scope.Scope)
-	Rows() (rows []event.Frame)
+	Rows() (rows []wire.Frame)
 }
 
 type registry struct {
@@ -107,7 +108,7 @@ func (p *registry) exit(
 }
 
 func (p *registry) Rows() (
-	rows []event.Frame,
+	rows []wire.Frame,
 ) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -163,12 +164,12 @@ func presenceFrame(
 	threadID string,
 	viewers int,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 ) {
-	frame = event.Frame{
-		T:     event.FrameEntity,
+	frame = wire.Frame{
+		T:     wire.FrameEntity,
 		Scope: string(scope.Spaces),
-		Kind:  string(event.KindPresence),
+		Kind:  string(wire.KindPresence),
 		ID:    threadID,
 	}
 	if viewers == 0 {
@@ -180,8 +181,8 @@ func presenceFrame(
 }
 
 func byFrameID(
-	a event.Frame,
-	b event.Frame,
+	a wire.Frame,
+	b wire.Frame,
 ) (
 	order int,
 ) {

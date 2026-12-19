@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	domainagent "github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
 )
 
 func openHub(
@@ -26,7 +26,7 @@ func openHub(
 		OperationLister:  in.app.Usecases.OperationReader,
 		OperationReader:  in.repos.OperationReader,
 		SpaceLister:      in.repos.SpaceReader,
-		FileRoots:        folder.NewPlacementFolders(in.repos.SpaceReader),
+		FileRoots:        domainagent.NewRoots(in.repos.SpaceReader),
 		DocumentAdmitter: in.app.Access.DocumentAdmitter,
 		Diagnostics:      in.bench.LSP,
 		Threads:          threads,

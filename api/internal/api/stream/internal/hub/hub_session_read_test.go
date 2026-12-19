@@ -7,16 +7,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestHubSession_SubSendsTheSnapshotUnderTheScopeThenSyncs(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = read.Snapshot{Frames: []event.Frame{entity("a"), entity("b")}, Unread: []string{"t1"}}
+	rig.reader.snap = read.Snapshot{Frames: []wire.Frame{entity("a"), entity("b")}, Unread: []string{"t1"}}
 	client := rig.connect(t)
 
 	client.sub(t, "space:s1")
-	frames := []event.Frame{client.socket.frame(t), client.socket.frame(t), client.socket.frame(t)}
+	frames := []wire.Frame{client.socket.frame(t), client.socket.frame(t), client.socket.frame(t)}
 
 	assert.Equal(t, []string{"entity:a", "entity:b", "synced:"}, wantedIDs(frames))
 	for _, f := range frames {
@@ -34,7 +35,7 @@ func TestHubSession_ASnapshotThatCannotBeReadEndsTheScopeOrTheConnection(t *test
 		client.sub(t, "space:s1")
 		frame := client.socket.frame(t)
 
-		assert.Equal(t, event.ReasonRefused, frame.Reason)
+		assert.Equal(t, wire.ReasonRefused, frame.Reason)
 		assert.Equal(t, problem.NotFound, frame.Problem.Code)
 		client.leave(t)
 		assert.Equal(t, []event.Name{event.SpaceOpened, event.SpaceClosed}, rig.emitter.names())
@@ -46,7 +47,7 @@ func TestHubSession_ASnapshotThatCannotBeReadEndsTheScopeOrTheConnection(t *test
 
 		client.sub(t, "space:s1")
 
-		assert.Equal(t, event.CloseResync, <-client.socket.code)
+		assert.Equal(t, wire.CloseResync, <-client.socket.code)
 		<-client.done
 	})
 }

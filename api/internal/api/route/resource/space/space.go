@@ -5,7 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/icon"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/write"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
+	domainicon "github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
+	domainremove "github.com/char2cs/crowbar/api/internal/app/usecase/space/remove"
 )
 
 const (
@@ -16,12 +20,12 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	reader usecase.Reader,
-	creator usecase.Creator,
-	editor usecase.Editor,
-	icons usecase.Icons,
-	remover usecase.Remover,
-	deletions usecase.Deletions,
+	reader read.Reader,
+	creator create.Creator,
+	editor edit.Editor,
+	icons domainicon.Icons,
+	remover domainremove.Remover,
+	deletions read.Deletions,
 	pictures Pictures,
 ) {
 	guarded.GET(pathSpaces, list(reader))

@@ -25,6 +25,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/spaces"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/viewer"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 )
 
@@ -172,7 +173,7 @@ func (r *hubRig) connect(
 	result := make(chan error, 1)
 	go func() { result <- dispatch.Serve(tb.Context(), socket, r.hub) }()
 	client = &hubClient{socket: socket, done: result}
-	require.Equal(tb, event.FrameReady, client.socket.frame(tb).T)
+	require.Equal(tb, wire.FrameReady, client.socket.frame(tb).T)
 	return client
 }
 
@@ -181,7 +182,7 @@ func (c *hubClient) sub(
 	scope string,
 ) {
 	tb.Helper()
-	c.socket.request(tb, event.Request{Op: event.OpSub, Scope: scope})
+	c.socket.request(tb, wire.Request{Op: wire.OpSub, Scope: scope})
 }
 
 func (c *hubClient) unsub(
@@ -189,7 +190,7 @@ func (c *hubClient) unsub(
 	scope string,
 ) {
 	t.Helper()
-	c.socket.request(t, event.Request{Op: event.OpUnsub, Scope: scope})
+	c.socket.request(t, wire.Request{Op: wire.OpUnsub, Scope: scope})
 }
 
 func (c *hubClient) synced(
@@ -198,7 +199,7 @@ func (c *hubClient) synced(
 ) {
 	tb.Helper()
 	for frame := c.socket.frame(tb); ; frame = c.socket.frame(tb) {
-		if frame.T == event.FrameSynced {
+		if frame.T == wire.FrameSynced {
 			require.Equal(tb, scope, frame.Scope)
 			return
 		}
@@ -282,7 +283,7 @@ func (f *fakeSocket) CloseWith(
 
 func (f *fakeSocket) request(
 	tb testing.TB,
-	req event.Request,
+	req wire.Request,
 ) {
 	tb.Helper()
 	raw, err := json.Marshal(req)
@@ -297,7 +298,7 @@ func (f *fakeSocket) request(
 func (f *fakeSocket) frame(
 	tb testing.TB,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 ) {
 	tb.Helper()
 	require.NoError(tb, json.Unmarshal(<-f.out, &frame))
@@ -353,7 +354,7 @@ func (f *fakeRuns) Unviewed(
 }
 
 type scriptedSource struct {
-	frames []event.Frame
+	frames []wire.Frame
 	err    error
 	since  int64
 	key    string
@@ -365,7 +366,7 @@ func (s *scriptedSource) Attach(
 	_ context.Context,
 	key string,
 	since int64,
-	emit func(f event.Frame),
+	emit func(f wire.Frame),
 ) error {
 	s.key, s.since = key, since
 	if s.panics {
@@ -383,12 +384,12 @@ func (s *scriptedSource) Attach(
 
 func entity(
 	id string,
-) event.Frame {
-	return event.Frame{T: event.FrameEntity, Kind: "folder", ID: id}
+) wire.Frame {
+	return wire.Frame{T: wire.FrameEntity, Kind: "folder", ID: id}
 }
 
 func wantedIDs(
-	frames []event.Frame,
+	frames []wire.Frame,
 ) (
 	ids []string,
 ) {
@@ -424,8 +425,8 @@ func (r *fakeReader) Read(
 	return r.snap, r.err
 }
 
-func row() event.Frame {
-	return event.Frame{T: event.FrameRow, Kind: "row"}
+func row() wire.Frame {
+	return wire.Frame{T: wire.FrameRow, Kind: "row"}
 }
 
 func TestNewHub_SubscribesToTheBusFromTheLogHead(t *testing.T) {
@@ -474,7 +475,7 @@ func TestHub_OpenSaysReadyWithOneEpochForEveryClient(t *testing.T) {
 
 	one, two := first.frame(t), second.frame(t)
 
-	assert.Equal(t, event.FrameReady, one.T)
+	assert.Equal(t, wire.FrameReady, one.T)
 	assert.NotEmpty(t, one.Epoch)
 	assert.Equal(t, one.Epoch, two.Epoch)
 }
@@ -529,8 +530,8 @@ func TestHub_AScopeWithoutASourceIsRefused(t *testing.T) {
 			client.sub(t, tt.scope)
 			frame := client.socket.frame(t)
 
-			assert.Equal(t, event.FrameClosed, frame.T)
-			assert.Equal(t, event.ReasonRefused, frame.Reason)
+			assert.Equal(t, wire.FrameClosed, frame.T)
+			assert.Equal(t, wire.ReasonRefused, frame.Reason)
 			assert.Equal(t, tt.scope, frame.Scope)
 			assert.Empty(t, rig.emitter.names())
 		})

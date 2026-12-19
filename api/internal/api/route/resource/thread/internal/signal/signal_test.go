@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/signal"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	provider "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	domainslash "github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
@@ -208,7 +208,7 @@ func feedEngine(
 func mount(
 	t *testing.T,
 	threads usecase.Usecase,
-	slash provider.Slash,
+	slash domainslash.Slash,
 ) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -25,9 +25,9 @@ func TestRefusal_ClosesTheScopeWithTheProblemOfTheError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			frame := scope.Refusal("space:s1", tt.err)
 
-			assert.Equal(t, event.FrameClosed, frame.T)
+			assert.Equal(t, wire.FrameClosed, frame.T)
 			assert.Equal(t, "space:s1", frame.Scope)
-			assert.Equal(t, event.ReasonRefused, frame.Reason)
+			assert.Equal(t, wire.ReasonRefused, frame.Reason)
 			assert.Equal(t, tt.code, frame.Problem.Code)
 		})
 	}

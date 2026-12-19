@@ -6,14 +6,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/api/route/response/untrusted"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	domainattachment "github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 const headerCacheControl = "Cache-Control"
 
 func attachment(
-	reads usecase.Reads,
-	attachments usecase.Attachments,
+	reads read.Reads,
+	attachments domainattachment.Attachments,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !scope.InSpace(c, reads) {

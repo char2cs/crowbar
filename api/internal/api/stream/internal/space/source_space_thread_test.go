@@ -10,21 +10,21 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/space"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type fakeThreadInfos struct {
-	info folder.ThreadInfo
+	info threadview.Info
 	err  error
 }
 
 func (f *fakeThreadInfos) Get(
 	_ context.Context,
-	id domain.ThreadID,
+	id domainthread.ID,
 ) (
-	folder.ThreadInfo,
+	threadview.Info,
 	error,
 ) {
 	held := f.info
@@ -43,7 +43,7 @@ func TestSpaceDeltas_AThreadWhoseInfoCannotBeReadFails(t *testing.T) {
 }
 
 func TestSourceSpace_ReadCarriesEachThreadsInfo(t *testing.T) {
-	infos := &fakeThreadInfos{info: folder.ThreadInfo{SpaceID: "s1", Title: "count to ten", State: folder.ThreadRunning}}
+	infos := &fakeThreadInfos{info: threadview.Info{SpaceID: "s1", Title: "count to ten", State: threadview.Running}}
 
 	snap, err := space.NewSource(&fakeSpaceTree{snapshot: spaceTree()}, infos).Read(t.Context(), "s1")
 

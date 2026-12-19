@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/structure"
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 const (
@@ -43,7 +43,7 @@ func (f *fakeAccess) CodeAction(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Range,
+	_ span.Range,
 	_ json.RawMessage,
 ) (
 	json.RawMessage,
@@ -95,7 +95,7 @@ func (f *fakeAccess) SemanticTokensRange(
 	_ context.Context,
 	threadID string,
 	filePath string,
-	_ domlsp.Range,
+	_ span.Range,
 ) (
 	json.RawMessage,
 	error,

@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type Join interface {
@@ -44,7 +44,7 @@ func (j *joined) Offer(
 	if j.open {
 		return j.forward(d)
 	}
-	if len(j.held) >= event.QueueSize {
+	if len(j.held) >= wire.QueueSize {
 		j.fail()
 		return false
 	}
@@ -89,7 +89,7 @@ func (j *joined) send(
 			return false
 		}
 	}
-	return j.out.Push(event.Synced(j.scope, snap.Unread...))
+	return j.out.Push(wire.Synced(j.scope, snap.Unread...))
 }
 
 func (j *joined) forward(

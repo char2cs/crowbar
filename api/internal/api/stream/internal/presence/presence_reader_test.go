@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -36,8 +36,8 @@ func TestPresenceReader_Read(t *testing.T) {
 		want    []string
 		wantErr error
 	}{
-		{"the snapshot carries the viewers of every chat", fakeInner{snap: read.Snapshot{Frames: []event.Frame{{Kind: "entity", ID: "s1"}}}}, []string{"t1", "t2"}, []string{"entity", "presence", "presence"}, nil},
-		{"no viewers adds no rows", fakeInner{snap: read.Snapshot{Frames: []event.Frame{{Kind: "entity", ID: "s1"}}}}, nil, []string{"entity"}, nil},
+		{"the snapshot carries the viewers of every chat", fakeInner{snap: read.Snapshot{Frames: []wire.Frame{{Kind: "entity", ID: "s1"}}}}, []string{"t1", "t2"}, []string{"entity", "presence", "presence"}, nil},
+		{"no viewers adds no rows", fakeInner{snap: read.Snapshot{Frames: []wire.Frame{{Kind: "entity", ID: "s1"}}}}, nil, []string{"entity"}, nil},
 		{"a failed read sends no rows", fakeInner{err: problem.ErrNotFound}, []string{"t1"}, nil, problem.ErrNotFound},
 	}
 	for _, tt := range tests {

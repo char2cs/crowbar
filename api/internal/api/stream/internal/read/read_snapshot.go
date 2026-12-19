@@ -1,9 +1,11 @@
 package read
 
-import "github.com/char2cs/crowbar/api/internal/domain/event"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+)
 
 type Snapshot struct {
-	Frames []event.Frame
+	Frames []wire.Frame
 	Unread []string
 	Cursor Cursor
 }

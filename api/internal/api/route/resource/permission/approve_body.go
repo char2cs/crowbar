@@ -1,6 +1,8 @@
 package permission
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
 
 type approveBody struct {
 	Extension string `json:"extension"`

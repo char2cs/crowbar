@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -37,7 +37,7 @@ func heldOperation(
 }
 
 func wantedIDs(
-	frames []event.Frame,
+	frames []wire.Frame,
 ) (
 	ids []string,
 ) {
@@ -59,7 +59,7 @@ func TestSourceOperations_ReadSnapshotsEveryOperationWithTheCursor(t *testing.T)
 	require.NoError(t, err)
 	assert.Equal(t, read.Cursor{"operation": 3}, snap.Cursor)
 	assert.Equal(t, []string{"entity:a", "entity:b"}, wantedIDs(snap.Frames))
-	assert.Equal(t, string(event.KindOperation), snap.Frames[0].Kind)
+	assert.Equal(t, string(wire.KindOperation), snap.Frames[0].Kind)
 	assert.Contains(t, string(snap.Frames[0].Data), `"spaceId":"s1"`)
 }
 
@@ -88,7 +88,7 @@ func TestSourceOperations_UpsertedFramesTheOperation(t *testing.T) {
 	delta, err := src.Upserted(heldOperation("a", time.Time{}))
 
 	require.NoError(t, err)
-	assert.Equal(t, event.FrameEntity, delta.Frame.T)
-	assert.Equal(t, string(event.KindOperation), delta.Frame.Kind)
+	assert.Equal(t, wire.FrameEntity, delta.Frame.T)
+	assert.Equal(t, string(wire.KindOperation), delta.Frame.Kind)
 	assert.Equal(t, "a", delta.Frame.ID)
 }

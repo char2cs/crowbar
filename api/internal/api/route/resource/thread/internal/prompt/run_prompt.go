@@ -7,12 +7,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	domainprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func prompt(
-	reads usecase.Reads,
-	prompts usecase.Prompts,
+	reads read.Reads,
+	prompts domainprompt.Prompts,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -25,7 +26,7 @@ func prompt(
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		submission, err := prompts.Send(c.Request.Context(), usecase.SendRequest{
+		submission, err := prompts.Send(c.Request.Context(), domainprompt.SendRequest{
 			Thread:    c.Param(scope.ThreadParam),
 			Text:      in.Text,
 			RequestID: in.ClientRequestID,
