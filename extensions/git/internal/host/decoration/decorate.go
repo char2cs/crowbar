@@ -12,29 +12,24 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 )
 
-type Decorate interface {
-	Set(target decorate.Target, surface string, items []decorate.Decoration) error
-	Clear(target decorate.Target, surface string) error
-}
-
-type decorator struct {
+type Decorate struct {
 	store surface.Client
 }
 
 func NewDecorate(imports Imports) Decorate {
-	return decorator{store: surface.Client{Imports: imports}}
+	return Decorate{store: surface.Client{Imports: imports}}
 }
 
-func (d decorator) Set(
+func (d Decorate) Set(
 	target decorate.Target,
-	surface string,
+	name string,
 	items []decorate.Decoration,
 ) error {
 	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
 		return err
 	}
-	err = d.store.Set(encoded, surface, encodeDecorations(items))
+	err = d.store.Set(encoded, name, encodeDecorations(items))
 	var failure problem.Error
 	if errors.As(err, &failure) && failure.Kind == problem.KindFull {
 		return decorate.FullError{Target: target}
@@ -42,15 +37,15 @@ func (d decorator) Set(
 	return err
 }
 
-func (d decorator) Clear(
+func (d Decorate) Clear(
 	target decorate.Target,
-	surface string,
+	name string,
 ) error {
 	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
 		return err
 	}
-	return d.store.Clear(encoded, surface)
+	return d.store.Clear(encoded, name)
 }
 
 func encodeDecorations(items []decorate.Decoration) (encoded []types.Decoration) {

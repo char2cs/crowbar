@@ -10,7 +10,7 @@ import (
 
 type ownedRoots struct {
 	spaceRoots
-	folders hostfolder.Port
+	folders folderLister
 }
 
 func (r ownedRoots) Roots(spaceID string) (

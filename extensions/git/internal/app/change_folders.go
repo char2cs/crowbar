@@ -11,8 +11,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
+type folderLister interface {
+	List(space string) (folders []hostfolder.Folder, err error)
+}
+
 type changeFolders struct {
-	folders   hostfolder.Port
+	folders   folderLister
 	worktrees *worktree.Service
 	locks     wirefolder.Locks
 }

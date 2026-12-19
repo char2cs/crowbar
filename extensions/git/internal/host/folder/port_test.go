@@ -70,7 +70,7 @@ func requireRevision(
 
 func requireStored(
 	t *testing.T,
-	port folder.Port,
+	port *folder.Port,
 	folder spec.Folder,
 	wantRev uint64,
 ) {
@@ -103,7 +103,7 @@ type keyedCase struct {
 }
 
 func seededPort(t *testing.T) (
-	port folder.Port,
+	port *folder.Port,
 	host *fake.Host,
 ) {
 	port, host = folderfake.NewPort(t.TempDir())

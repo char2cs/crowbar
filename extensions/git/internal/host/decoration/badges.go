@@ -11,20 +11,15 @@ import (
 
 const surfaceBadges = "row.badges"
 
-type Badges interface {
-	Set(folder string, items []badge.Badge) error
-	Clear(folder string) error
-}
-
-type badges struct {
+type Badges struct {
 	store surface.Client
 }
 
 func NewBadges(imports Imports) Badges {
-	return badges{store: surface.Client{Imports: imports}}
+	return Badges{store: surface.Client{Imports: imports}}
 }
 
-func (b badges) Set(
+func (b Badges) Set(
 	folder string,
 	items []badge.Badge,
 ) error {
@@ -42,6 +37,6 @@ func (b badges) Set(
 	return b.store.Set(types.TargetFolder(folder), surfaceBadges, encoded)
 }
 
-func (b badges) Clear(folder string) error {
+func (b Badges) Clear(folder string) error {
 	return b.store.Clear(types.TargetFolder(folder), surfaceBadges)
 }

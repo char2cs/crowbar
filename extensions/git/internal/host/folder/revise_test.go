@@ -39,7 +39,7 @@ func TestMoveRewritesOnlyTheParent(t *testing.T) {
 
 type reviseCase struct {
 	name   string
-	revise func(port folder.Port) error
+	revise func(port *folder.Port) error
 }
 
 func (c reviseCase) runConflict(t *testing.T) {
@@ -71,10 +71,10 @@ func (c reviseCase) runListFailure(t *testing.T) {
 
 func TestRevisionsRefuseWithoutRetrying(t *testing.T) {
 	cases := []reviseCase{
-		{name: "set state", revise: func(port folder.Port) error {
+		{name: "set state", revise: func(port *folder.Port) error {
 			return port.SetState("s1", "wt:/b", spec.State{Phase: spec.PhaseReady})
 		}},
-		{name: "move", revise: func(port folder.Port) error {
+		{name: "move", revise: func(port *folder.Port) error {
 			return port.Move("s1", "wt:/b", "repo:/a")
 		}},
 	}

@@ -7,20 +7,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
-type ReviewWriter interface {
-	Set(key string, value []byte, ifRevision uint64) error
-	Delete(key string, ifRevision uint64) error
-}
-
-type reviewWriter struct {
+type ReviewWriter struct {
 	store kv.Client
 }
 
 func NewReviewWriter(imports kv.Imports) ReviewWriter {
-	return reviewWriter{store: kv.Client{Imports: imports}}
+	return ReviewWriter{store: kv.Client{Imports: imports}}
 }
 
-func (w reviewWriter) Set(
+func (w ReviewWriter) Set(
 	key string,
 	value []byte,
 	ifRevision uint64,
@@ -28,7 +23,7 @@ func (w reviewWriter) Set(
 	return reviewFailure(w.store.Set(key, value, cm.Some(ifRevision)))
 }
 
-func (w reviewWriter) Delete(
+func (w ReviewWriter) Delete(
 	key string,
 	ifRevision uint64,
 ) error {

@@ -10,7 +10,7 @@ import (
 
 const missingFolder = "no folder with key "
 
-func (p *port) SetState(
+func (p *Port) SetState(
 	space string,
 	key string,
 	state spec.State,
@@ -23,7 +23,7 @@ func (p *port) SetState(
 	return p.write(folder)
 }
 
-func (p *port) Move(
+func (p *Port) Move(
 	space string,
 	key string,
 	parent string,
@@ -36,7 +36,7 @@ func (p *port) Move(
 	return p.write(folder)
 }
 
-func (p *port) find(
+func (p *Port) find(
 	space string,
 	key string,
 ) (
@@ -56,7 +56,7 @@ func (p *port) find(
 	return listed[index], nil
 }
 
-func (p *port) write(folder spec.Folder) error {
+func (p *Port) write(folder spec.Folder) error {
 	if _, err := p.Upsert(folder.Spec, &folder.Rev); err != nil {
 		return fmt.Errorf("folder: write %s: %w", folder.Spec.Key, err)
 	}

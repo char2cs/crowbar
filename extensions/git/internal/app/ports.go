@@ -25,9 +25,9 @@ type ports struct {
 	process         cli.Process
 	clock           cli.Clock
 	files           fs.Files
-	folders         folder.Port
+	folders         *folder.Port
 	spaces          *space.Port
-	threads         thread.Port
+	threads         *thread.Port
 	operations      *operation.Port
 	decorations     decoration.Decorate
 	badges          decoration.Badges

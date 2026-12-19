@@ -37,10 +37,10 @@ import (
 )
 
 var (
-	_ wire.Index    = (hostfolder.Port)(nil)
-	_ wire.Upserter = (hostfolder.Port)(nil)
-	_ wire.Remover  = (hostfolder.Port)(nil)
-	_ wire.Pusher   = (hostfolder.Port)(nil)
+	_ wire.Index    = hostfolder.New(hostfolder.Imports{})
+	_ wire.Upserter = hostfolder.New(hostfolder.Imports{})
+	_ wire.Remover  = hostfolder.New(hostfolder.Imports{})
+	_ wire.Pusher   = hostfolder.New(hostfolder.Imports{})
 )
 
 type removal struct {

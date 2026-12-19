@@ -9,26 +9,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
-type Port interface {
-	List(space string) (folders []spec.Folder, err error)
-	Upsert(specValue spec.Spec, expectedRev *uint64) (folder spec.Folder, err error)
-	Remove(space string, key string) error
-	AllocatePath(space string, hint string) (path string, err error)
-	PutIcon(image []byte) (reference string, err error)
-	SetIgnorePatterns(space string, key string, patterns []string) error
-	SetState(space string, key string, state spec.State) error
-	Move(space string, key string, parent string) error
-}
-
-type port struct {
+type Port struct {
 	imports Imports
 }
 
-func New(imports Imports) Port {
-	return &port{imports: imports}
+func New(imports Imports) *Port {
+	return &Port{imports: imports}
 }
 
-func (p *port) List(space string) (
+func (p *Port) List(space string) (
 	folders []spec.Folder,
 	err error,
 ) {
@@ -39,7 +28,7 @@ func (p *port) List(space string) (
 	return codec.DecodeFolders(*result.OK()), nil
 }
 
-func (p *port) Upsert(
+func (p *Port) Upsert(
 	specValue spec.Spec,
 	expectedRev *uint64,
 ) (
@@ -53,14 +42,14 @@ func (p *port) Upsert(
 	return codec.DecodeFolder(*result.OK()), nil
 }
 
-func (p *port) Remove(
+func (p *Port) Remove(
 	space string,
 	key string,
 ) error {
 	return wit.Unit(p.imports.Remove(space, types.FolderKey(key)))
 }
 
-func (p *port) AllocatePath(
+func (p *Port) AllocatePath(
 	space string,
 	hint string,
 ) (
@@ -74,7 +63,7 @@ func (p *port) AllocatePath(
 	return *result.OK(), nil
 }
 
-func (p *port) PutIcon(image []byte) (
+func (p *Port) PutIcon(image []byte) (
 	reference string,
 	err error,
 ) {
@@ -85,7 +74,7 @@ func (p *port) PutIcon(image []byte) (
 	return *result.OK(), nil
 }
 
-func (p *port) SetIgnorePatterns(
+func (p *Port) SetIgnorePatterns(
 	space string,
 	key string,
 	patterns []string,

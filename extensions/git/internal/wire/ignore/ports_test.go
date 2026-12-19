@@ -12,8 +12,8 @@ import (
 )
 
 var (
-	_ wire.Index  = (hostfolder.Port)(nil)
-	_ wire.Pusher = (hostfolder.Port)(nil)
+	_ wire.Index  = hostfolder.New(hostfolder.Imports{})
+	_ wire.Pusher = hostfolder.New(hostfolder.Imports{})
 )
 
 type patternPush struct {
