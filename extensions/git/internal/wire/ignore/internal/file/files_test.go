@@ -9,7 +9,7 @@ import (
 	clifile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	domainfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/file"
 )
 
@@ -62,7 +62,7 @@ func TestFilesReadContentAndEntries(t *testing.T) {
 		t.Fatalf("content = %q err = %v", content, err)
 	}
 	entries, err := files.ReadDir("/r")
-	want := []listing.Entry{{Name: "a"}, {Name: "d", Dir: true}}
+	want := []ignore.Entry{{Name: "a"}, {Name: "d", Dir: true}}
 	if err != nil || !reflect.DeepEqual(entries, want) {
 		t.Fatalf("entries = %+v err = %v, want %+v", entries, err, want)
 	}

@@ -7,8 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -52,10 +51,10 @@ type lockChecker map[string]bool
 
 func (c lockChecker) Check(
 	owner string,
-	operation scope.Operation,
+	operation lock.Operation,
 ) error {
 	if c[owner] {
-		return veto.RefusedError{Operation: operation, Reason: "locked"}
+		return lock.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }

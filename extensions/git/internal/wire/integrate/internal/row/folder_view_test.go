@@ -21,8 +21,7 @@ import (
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	domainkind "github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -252,13 +251,13 @@ type lockChecker struct {
 
 func (c lockChecker) Check(
 	owner string,
-	operation scope.Operation,
+	operation domainlock.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
 	if c.refused[owner] {
-		return veto.RefusedError{Operation: operation, Reason: "locked"}
+		return domainlock.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }
@@ -415,15 +414,15 @@ func (diskFiles) Stat(path string) (
 type fixedStrategy struct{}
 
 func (fixedStrategy) Strategy(string) (
-	strategy scope.Strategy,
+	strategy domainlock.Strategy,
 	err error,
 ) {
-	return scope.StrategyMerge, nil
+	return domainlock.StrategyMerge, nil
 }
 
 func (fixedStrategy) SetStrategy(
 	string,
-	scope.Strategy,
+	domainlock.Strategy,
 ) error {
 	return nil
 }

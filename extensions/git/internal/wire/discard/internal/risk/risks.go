@@ -2,7 +2,7 @@ package risk
 
 import (
 	domainrisk "github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
 type Risks struct {
@@ -13,11 +13,11 @@ func (r Risks) Assess(query domainrisk.RiskQuery) (
 	risk domainrisk.Risk,
 	err error,
 ) {
-	removal := audit.RemovalPlain
+	removal := merge.RemovalPlain
 	if query.Forced {
-		removal = audit.RemovalForced
+		removal = merge.RemovalForced
 	}
-	found, err := r.Merge.WorkAtRisk(audit.RiskRequest{
+	found, err := r.Merge.WorkAtRisk(merge.RiskRequest{
 		Repo:       query.Repo,
 		Worktree:   query.Worktree,
 		Removal:    removal,

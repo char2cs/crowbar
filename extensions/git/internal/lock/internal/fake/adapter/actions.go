@@ -1,17 +1,17 @@
 package adapter
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/action"
 )
 
 const ActionsSurface = "row.actions"
 
 type actions struct {
-	decorations *fake.Decorations
+	decorations *decoration.Decorations
 }
 
-func NewActions(host *fake.Decorations) action.Actions {
+func NewActions(host *decoration.Decorations) action.Actions {
 	return actions{decorations: host}
 }
 
@@ -28,9 +28,9 @@ func (a actions) Set(
 	folder string,
 	items []action.State,
 ) error {
-	var states []fake.ActionState
+	var states []decoration.ActionState
 	for _, item := range items {
-		states = append(states, fake.ActionState{ID: item.ID, Enabled: item.Enabled})
+		states = append(states, decoration.ActionState{ID: item.ID, Enabled: item.Enabled})
 	}
-	return a.decorations.Set(FolderTarget(folder), ActionsSurface, []fake.Decoration{{Actions: states}})
+	return a.decorations.Set(FolderTarget(folder), ActionsSurface, []decoration.Decoration{{Actions: states}})
 }

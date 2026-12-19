@@ -13,9 +13,9 @@ import (
 )
 
 type State struct {
-	Lock      *lock.Service
+	Lock      lock.Service
 	decorate  *decorate.Service
-	ignore    *ignore.Syncer
+	ignore    ignore.Syncer
 	refresher wirefolder.Refresher
 	Folder    *folder.Service
 }

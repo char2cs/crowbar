@@ -5,13 +5,13 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
 func TestIgnoreViewListsAndReads(t *testing.T) {
 	view := view.Ignore(seeded(t))
 	got, err := view.ReadDir("/repo")
-	want := []listing.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
+	want := []ignore.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("got %+v, %v; want %+v", got, err, want)
 	}

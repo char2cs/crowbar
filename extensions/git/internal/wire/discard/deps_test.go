@@ -14,9 +14,8 @@ import (
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	"go.bytecodealliance.org/cm"
@@ -30,7 +29,7 @@ const (
 type scenario struct {
 	folders  *folderSource
 	threads  *threadSource
-	risk     audit.Risk
+	risk     merge.Risk
 	removed  []string
 	git      []string
 	service  *discard.Service
@@ -58,8 +57,8 @@ func (s *scenario) ReattachMain(
 	s.removed = append(s.removed, "reattach "+branch)
 }
 
-func (s *scenario) WorkAtRisk(req audit.RiskRequest) (
-	risk audit.Risk,
+func (s *scenario) WorkAtRisk(req merge.RiskRequest) (
+	risk merge.Risk,
 	err error,
 ) {
 	return s.risk, nil
@@ -128,7 +127,7 @@ func TestDiscardThroughTheServiceRemovesTheSubtree(t *testing.T) {
 
 func TestDiscardThroughTheServiceRefusesWorkAtRisk(t *testing.T) {
 	s := newScenario()
-	s.risk = audit.Risk{UncommittedFiles: 2}
+	s.risk = merge.Risk{UncommittedFiles: 2}
 	err := s.service.Discard(keepRequest(scenarioWtKey))
 	var atRisk fault.WorkAtRiskError
 	if !errors.As(err, &atRisk) || atRisk.Total().UncommittedFiles != 2 {
@@ -267,10 +266,10 @@ type lockChecker map[string]bool
 
 func (c lockChecker) Check(
 	owner string,
-	operation scope.Operation,
+	operation lock.Operation,
 ) error {
 	if c[owner] {
-		return veto.RefusedError{Operation: operation, Reason: "locked"}
+		return lock.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }

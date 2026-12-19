@@ -4,8 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/fixture/rootfix"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -35,7 +34,7 @@ func (c heldCase) run(t *testing.T) {
 	if spec.Style.Font != record.FontMono || *spec.Parent != rootfix.RepoKey {
 		t.Fatalf("spec = %+v", spec)
 	}
-	want := site.Folder{ID: stored.ID, Owner: placeholderKey, Kind: scope.KindPlaceholder}
+	want := lock.Folder{ID: stored.ID, Owner: placeholderKey, Kind: lock.KindPlaceholder}
 	if len(w.Locks) != 1 || w.Locks[0] != want {
 		t.Fatalf("locks = %v, want %v", w.Locks, want)
 	}

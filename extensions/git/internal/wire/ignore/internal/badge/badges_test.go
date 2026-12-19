@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	domainbadge "github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
 )
 
@@ -64,7 +64,7 @@ func repoFolders() *folders {
 func TestBadgesSetShowsTheWarningOnTheRepoRow(t *testing.T) {
 	display := &screen{}
 	badges := badge.NewBadges(repoFolders(), display.imports())
-	badge := domainbadge.Badge{Icon: domainbadge.IconWarning, Tone: domainbadge.ToneNegative, Tooltip: "too many patterns"}
+	badge := ignore.Badge{Icon: ignore.IconWarning, Tone: ignore.ToneNegative, Tooltip: "too many patterns"}
 	if err := badges.Set("space", "repo:/r", badge); err != nil {
 		t.Fatalf("set: %v", err)
 	}
@@ -113,7 +113,7 @@ func (tc badgeFailureCase) check(
 
 func (tc badgeFailureCase) run(t *testing.T) {
 	badges := badge.NewBadges(tc.folders, tc.display.imports())
-	tc.check(t, badges.Set("space", "repo:/r", domainbadge.Badge{}))
+	tc.check(t, badges.Set("space", "repo:/r", ignore.Badge{}))
 	tc.check(t, badges.Clear("space", "repo:/r"))
 }
 

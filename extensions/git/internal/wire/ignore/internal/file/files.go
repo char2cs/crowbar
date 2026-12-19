@@ -7,11 +7,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 )
 
 type Files struct {
-	files listing.Files
+	files ignore.Files
 }
 
 func NewFiles(files hostfs.Files) Files {
@@ -27,7 +27,7 @@ func (f Files) ReadFile(path string) (
 }
 
 func (f Files) ReadDir(path string) (
-	entries []listing.Entry,
+	entries []ignore.Entry,
 	err error,
 ) {
 	entries, err = f.files.ReadDir(path)

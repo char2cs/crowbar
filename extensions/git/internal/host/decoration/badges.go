@@ -6,13 +6,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/option"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 const surfaceBadges = "row.badges"
 
 type Badges interface {
-	Set(folder string, items []badge.Badge) error
+	Set(folder string, items []lock.Badge) error
 	Clear(folder string) error
 }
 
@@ -26,7 +26,7 @@ func NewBadges(imports Imports) Badges {
 
 func (b badges) Set(
 	folder string,
-	items []badge.Badge,
+	items []lock.Badge,
 ) error {
 	encoded := make([]types.Decoration, 0, len(items))
 	for _, item := range items {

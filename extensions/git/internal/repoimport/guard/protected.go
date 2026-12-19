@@ -7,8 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
 
@@ -93,13 +92,13 @@ func (s *Protector) exists(
 func (s *Protector) place(
 	space string,
 	spec record.Spec,
-	kind scope.Kind,
+	kind domainlock.Kind,
 ) error {
 	stored, err := s.Upsert(space, spec, 0)
 	if err != nil {
 		return err
 	}
-	err = s.Deps.Locks.SyncProtected(site.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
+	err = s.Deps.Locks.SyncProtected(domainlock.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
 	if err != nil {
 		return fmt.Errorf("repoimport: lock %s: %w", spec.Key, err)
 	}

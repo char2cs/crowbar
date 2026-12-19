@@ -2,6 +2,8 @@ package rig
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/adapter"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
@@ -16,9 +18,9 @@ const (
 type Rig interface {
 	Host() *fake.Host
 	Service() lock.Service
-	Badges() []fake.Decoration
+	Badges() []decoration.Decoration
 	ActionIDs() []string
-	Rules() []fake.Constraint
+	Rules() []constraint.Constraint
 	Stored() string
 }
 
@@ -47,7 +49,7 @@ func (r *rig) Service() lock.Service {
 	return r.service
 }
 
-func (r *rig) Badges() []fake.Decoration {
+func (r *rig) Badges() []decoration.Decoration {
 	return r.host.Decorations.Get(adapter.FolderTarget(FolderID), adapter.BadgesSurface)
 }
 
@@ -60,7 +62,7 @@ func (r *rig) ActionIDs() (ids []string) {
 	return ids
 }
 
-func (r *rig) Rules() []fake.Constraint {
+func (r *rig) Rules() []constraint.Constraint {
 	return r.host.Constraints.Rules(adapter.FolderTarget(FolderID))
 }
 

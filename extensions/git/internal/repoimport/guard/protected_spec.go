@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -22,7 +22,7 @@ func (s *Protector) protectedSpec(
 	holder worktree.Holder,
 ) (
 	spec record.Spec,
-	kind scope.Kind,
+	kind lock.Kind,
 	err error,
 ) {
 	parent := owner.RepoKey(top)
@@ -30,7 +30,7 @@ func (s *Protector) protectedSpec(
 	if holder.Kind != worktree.Free {
 		spec.Key = owner.BranchKey(top, branch)
 		spec.State = heldState(space, holder)
-		return spec, scope.KindPlaceholder, nil
+		return spec, lock.KindPlaceholder, nil
 	}
 	path, err := s.checkout(space.ID, top, branch)
 	if err != nil {
@@ -39,7 +39,7 @@ func (s *Protector) protectedSpec(
 	spec.Key = owner.WorktreeKey(top, path)
 	spec.Path = &path
 	spec.State = record.State{Phase: record.PhaseReady}
-	return spec, scope.KindWorktree, nil
+	return spec, lock.KindWorktree, nil
 }
 
 func (s *Protector) checkout(

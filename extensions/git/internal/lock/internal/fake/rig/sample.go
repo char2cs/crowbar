@@ -1,19 +1,20 @@
 package rig
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 )
 
-func ReparentRule() fake.Constraint {
+func ReparentRule() constraint.Constraint {
 	then := "git.reparent"
-	return fake.Constraint{On: "move", Effect: "run", Then: &then}
+	return constraint.Constraint{On: "move", Effect: "run", Then: &then}
 }
 
-func DenyRule() fake.Constraint {
-	return fake.Constraint{On: "file-write", Effect: "deny", Reason: "Read-only: this branch is locked"}
+func DenyRule() constraint.Constraint {
+	return constraint.Constraint{On: "file-write", Effect: "deny", Reason: "Read-only: this branch is locked"}
 }
 
-func LockBadge() []fake.Decoration {
+func LockBadge() []decoration.Decoration {
 	icon := "lock-fill"
-	return []fake.Decoration{{Badge: &fake.Badge{Icon: &icon, Lead: true}}}
+	return []decoration.Decoration{{Badge: &decoration.Badge{Icon: &icon, Lead: true}}}
 }

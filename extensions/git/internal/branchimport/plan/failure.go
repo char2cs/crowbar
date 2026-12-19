@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -43,6 +43,6 @@ func ReasonOf(
 	return cause.Error()
 }
 
-func IsRepair(state action.State) bool {
+func IsRepair(state lock.State) bool {
 	return state.ID == RetryAction || state.ID == DetachAction
 }

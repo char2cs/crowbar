@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/reject"
@@ -45,7 +45,7 @@ type World struct {
 	StatErr        error
 	Stored         [][]byte
 	PutErr         error
-	Locks          []site.Folder
+	Locks          []lock.Folder
 	Reconciled     []string
 	ReconciledKeys []string
 	Warnings       []string
@@ -309,7 +309,7 @@ func (w *World) Read(path string) (
 	return w.Files[path], nil
 }
 
-func (w *World) SyncProtected(locked site.Folder) error {
+func (w *World) SyncProtected(locked lock.Folder) error {
 	w.Locks = append(w.Locks, locked)
 	return nil
 }

@@ -8,8 +8,7 @@ import (
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -117,8 +116,8 @@ func (v FolderView) locked(key string) (
 	locked bool,
 	err error,
 ) {
-	err = v.Checker.Check(key, scope.Rename)
-	var refused veto.RefusedError
+	err = v.Checker.Check(key, domainlock.Rename)
+	var refused domainlock.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil
 	}

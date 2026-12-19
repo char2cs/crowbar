@@ -1,8 +1,7 @@
 package script
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type Lock struct {
@@ -12,13 +11,13 @@ type Lock struct {
 
 func (c Lock) Check(
 	owner string,
-	operation scope.Operation,
+	operation lock.Operation,
 ) error {
 	if c.Failure != nil {
 		return c.Failure
 	}
 	if c.Refused[owner] {
-		return veto.RefusedError{Operation: operation, Reason: "locked"}
+		return lock.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }

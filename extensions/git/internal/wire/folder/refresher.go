@@ -10,9 +10,8 @@ import (
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/refresh"
 )
@@ -73,14 +72,14 @@ func (r Refresher) sync(at refresh.Target) error {
 	if at.Owner.Kind == domainowner.KindPlaceholder {
 		return nil
 	}
-	checkout := listing.Checkout{
+	checkout := ignore.Checkout{
 		Key:      at.Stored.Spec.Key,
 		Root:     at.Path,
-		Kind:     listing.KindWorktree,
+		Kind:     ignore.KindWorktree,
 		BadgeKey: domainowner.RepoKey(at.Owner.Root),
 	}
 	if at.Owner.Kind == domainowner.KindRepo {
-		checkout.Kind = listing.KindRepo
+		checkout.Kind = ignore.KindRepo
 	}
 	if err := r.refreshing.Ignores.Sync(at.Space, checkout); err != nil {
 		return fmt.Errorf("folder: sync ignores %s: %w", at.Stored.Spec.Key, err)
@@ -89,7 +88,7 @@ func (r Refresher) sync(at refresh.Target) error {
 }
 
 func (r Refresher) present(at refresh.Target) error {
-	presented := site.Folder{ID: at.Stored.ID, Owner: at.Stored.Spec.Key, Kind: scope.Kind(at.Owner.Kind)}
+	presented := domainlock.Folder{ID: at.Stored.ID, Owner: at.Stored.Spec.Key, Kind: domainlock.Kind(at.Owner.Kind)}
 	if err := r.refreshing.Locks.SyncUnprotected(presented); err != nil {
 		return fmt.Errorf("folder: sync lock %s: %w", at.Stored.Spec.Key, err)
 	}

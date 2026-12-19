@@ -3,7 +3,7 @@ package record_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
@@ -18,7 +18,7 @@ func TestUpdateRetriesAfterALostRace(t *testing.T) {
 
 func TestUpdateGivesUpAfterRepeatedConflicts(t *testing.T) {
 	r := rig.New(t)
-	r.Host().Faults.Inject(fake.CallStorageSet, fake.Conflict(9), 100)
+	r.Host().Faults.Inject(fault.CallStorageSet, fault.Conflict(9), 100)
 	err := r.Service().Lock(rig.Worktree())
 	conflict := rig.RequireAs[veto.ConflictError](t, err)
 	rig.RequireEqual(t, conflict.Revision, uint64(9))
@@ -36,7 +36,7 @@ func TestUndecodableRecordsSurface(t *testing.T) {
 
 func TestStorageReadFailuresSurface(t *testing.T) {
 	r := rig.New(t)
-	r.Host().Faults.Inject(fake.CallStorageGet, fake.NewError(fake.KindUnavailable, "down"), 3)
+	r.Host().Faults.Inject(fault.CallStorageGet, fault.NewError(fault.KindUnavailable, "down"), 3)
 	if err := r.Service().Check(rig.OwnerKey, scope.Commit); err == nil {
 		t.Fatal("check should fail")
 	}

@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
@@ -43,8 +43,8 @@ func TestNewServesTheCliFiles(t *testing.T) {
 func TestNewSatisfiesEveryConsumerPort(t *testing.T) {
 	files, _, _ := fsfake.NewFiles()
 	var (
-		forSide  side.Files = files
-		forMerge dep.Files  = files
+		forSide  side.Files  = files
+		forMerge merge.Files = files
 	)
 	if forSide == nil || forMerge == nil {
 		t.Fatal("port not satisfied")
