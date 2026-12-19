@@ -36,7 +36,7 @@ func assemble(
 		c.Diff.Actions(q.Refs, c.Sides),
 		c.Search.Actions(q.Refs),
 		q.Tool.Actions(),
-		map[string]guest.ActionFunc{appsession.ActionRetry: retry.Retry},
+		map[string]guest.ActionFunc{appsession.ActionRetry: retry},
 	)
 	if err != nil {
 		return guest.Routes{}, err

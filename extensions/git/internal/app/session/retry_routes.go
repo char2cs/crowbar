@@ -13,36 +13,31 @@ const (
 	unreadableKind = "retry state is not readable: "
 )
 
-type RetryRoutes struct {
-	byKind map[string]guest.ActionFunc
-}
-
 func NewRetryRoutes(
 	provisionRetry guest.ActionFunc,
 	integrateRetry guest.ActionFunc,
 	discardRetry guest.ActionFunc,
-) RetryRoutes {
-	return RetryRoutes{byKind: map[string]guest.ActionFunc{
+) guest.ActionFunc {
+	byKind := map[string]guest.ActionFunc{
 		provision.RetryKind: provisionRetry,
 		integrate.RetryKind: integrateRetry,
 		request.RetryKind:   discardRetry,
-	}}
-}
-
-func (r RetryRoutes) Retry(
-	call guest.Call,
-	values string,
-) (
-	result guest.ActionResult,
-	err error,
-) {
-	var state retryKind
-	if err = guest.DecodeJSON([]byte(call.RetryState), &state); err != nil {
-		return guest.ActionResult{}, guest.Invalid(unreadableKind + err.Error())
 	}
-	handler, found := r.byKind[state.Kind]
-	if !found {
-		return guest.ActionResult{}, guest.Invalid(unknownRetry)
+	return func(
+		call guest.Call,
+		values string,
+	) (
+		result guest.ActionResult,
+		err error,
+	) {
+		var state retryKind
+		if err = guest.DecodeJSON([]byte(call.RetryState), &state); err != nil {
+			return guest.ActionResult{}, guest.Invalid(unreadableKind + err.Error())
+		}
+		handler, found := byKind[state.Kind]
+		if !found {
+			return guest.ActionResult{}, guest.Invalid(unknownRetry)
+		}
+		return handler(call, values)
 	}
-	return handler(call, values)
 }

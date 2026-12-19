@@ -18,7 +18,7 @@ type retryCase struct {
 func (tc retryCase) run(t *testing.T) {
 	var ran []string
 	retry := session.NewRetryRoutes(recording("provision", &ran), recording("integrate", &ran), recording("discard", &ran))
-	result, err := retry.Retry(guest.Call{RetryState: tc.state}, "")
+	result, err := retry(guest.Call{RetryState: tc.state}, "")
 	if tc.wantKind != "" {
 		if guest.AsError(err).Kind != tc.wantKind || len(ran) > 0 {
 			t.Fatalf("err = %v, ran = %v", err, ran)
