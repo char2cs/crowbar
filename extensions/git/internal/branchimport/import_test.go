@@ -156,7 +156,7 @@ func (c nestCase) run(t *testing.T) {
 	for branch, key := range c.seeded {
 		w.place(branch, key)
 	}
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: c.branch}); err != nil {
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: c.branch}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	for branch, parent := range c.wantParent {
@@ -245,7 +245,7 @@ func TestImportKeepsGoingWhenABaseFails(t *testing.T) {
 	w := newWorld()
 	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.createErr["feat/a"] = errBoom
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/b"}); err != nil {
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	base := w.get(worktreeKey("feat/a"))
@@ -259,7 +259,7 @@ func TestImportSkipsABaseWhoseThreadCannotBeMade(t *testing.T) {
 	w := newWorld()
 	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.threadErr = errBoom
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/b"}); err != nil {
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	expect(t, "base thread", deref(w.get(worktreeKey("feat/a")).Spec.ForThread), "")
@@ -270,7 +270,7 @@ func TestImportSkipsABaseWhosePathCannotBeAllocated(t *testing.T) {
 	w := newWorld()
 	w.links = []pull.PRLink{{Head: "feat/b", Base: "feat/a"}}
 	w.allocateFailFor = "feat-a"
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/b"}); err != nil {
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: "feat/b"}); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	expect(t, "base folder", w.get(worktreeKey("feat/a")).ID, "")

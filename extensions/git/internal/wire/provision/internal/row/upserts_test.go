@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 )
 
@@ -14,8 +14,8 @@ func TestUpsertsCreateThenReviseWithTheStoredRevision(t *testing.T) {
 	host := fake.NewHost(t.TempDir())
 	folders := hostFolders{host: host}
 	deps := wire.NewDeps(wire.Ports{Listing: folders, Upserts: folders})
-	spec := domainspec.Spec{Key: "repo:/work/app/wt:/work/wt", State: domainspec.State{Phase: domainspec.PhaseBusy}}
-	for _, phase := range []domainspec.Phase{domainspec.PhaseBusy, domainspec.PhaseReady, domainspec.PhaseFailed} {
+	spec := provision.Spec{Key: "repo:/work/app/wt:/work/wt", State: provision.State{Phase: provision.PhaseBusy}}
+	for _, phase := range []provision.Phase{provision.PhaseBusy, provision.PhaseReady, provision.PhaseFailed} {
 		spec.State.Phase = phase
 		if err := deps.Upserts.Upsert(spaceID, spec); err != nil {
 			t.Fatalf("upsert %s: %v", phase, err)
@@ -35,7 +35,7 @@ func TestUpsertsReturnListingFailures(t *testing.T) {
 	host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindUnavailable, "down"), 1)
 	folders := hostFolders{host: host}
 	deps := wire.NewDeps(wire.Ports{Listing: folders, Upserts: folders})
-	if err := deps.Upserts.Upsert(spaceID, domainspec.Spec{Key: "k"}); err == nil {
+	if err := deps.Upserts.Upsert(spaceID, provision.Spec{Key: "k"}); err == nil {
 		t.Fatal("want an error")
 	}
 }

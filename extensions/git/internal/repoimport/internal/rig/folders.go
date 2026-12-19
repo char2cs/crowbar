@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 )
 
@@ -17,7 +18,7 @@ func (v spaceView) List() []locale.Space {
 }
 
 func (w *World) List(spaceID string) (
-	listed []folder.Stored,
+	listed []store.Stored,
 	err error,
 ) {
 	if w.ListErr != nil {
@@ -31,18 +32,18 @@ func (w *World) List(spaceID string) (
 
 func (w *World) Upsert(
 	spaceID string,
-	spec folder.Spec,
+	spec record.Spec,
 	rev uint64,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
 	if w.folders[spaceID] == nil {
-		w.folders[spaceID] = map[string]folder.Stored{}
+		w.folders[spaceID] = map[string]store.Stored{}
 	}
 	current, found := w.folders[spaceID][spec.Key]
 	if rev != 0 && rev != current.Rev {
-		return folder.Stored{}, w.Boom
+		return store.Stored{}, w.Boom
 	}
 	if !found {
 		w.issued++

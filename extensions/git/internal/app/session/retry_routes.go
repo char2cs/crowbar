@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 const (
@@ -23,7 +23,7 @@ func NewRetryRoutes(
 	discardRetry route.ActionFunc,
 ) route.ActionFunc {
 	byKind := map[string]route.ActionFunc{
-		trial.RetryKind:     provisionRetry,
+		provision.RetryKind: provisionRetry,
 		integrate.RetryKind: integrateRetry,
 		request.RetryKind:   discardRetry,
 	}

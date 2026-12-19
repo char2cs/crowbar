@@ -3,7 +3,7 @@ package stamp
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
@@ -11,7 +11,7 @@ import (
 
 func (s *marker) Mark(
 	space string,
-	stored folder.Stored,
+	stored domainstore.Stored,
 	top string,
 ) error {
 	if stored.Spec.Style.Icon != "" {

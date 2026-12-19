@@ -2,6 +2,8 @@ package rig
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/intake"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
@@ -51,13 +53,13 @@ func (f *hostFolders) List(space string) (
 func toFake(
 	space string,
 	spec spec.Spec,
-) fake.FolderSpec {
-	return fake.FolderSpec{
+) domainfolder.FolderSpec {
+	return domainfolder.FolderSpec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
 		Path:    spec.Path,
-		Style: fake.Style{
+		Style: domainfolder.Style{
 			Icon:      spec.Style.Icon,
 			Font:      string(spec.Style.Font),
 			Label:     spec.Style.Label,
@@ -65,12 +67,12 @@ func toFake(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     fake.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     domainfolder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
 
-func fromFake(specValue fake.FolderSpec) spec.Spec {
+func fromFake(specValue domainfolder.FolderSpec) spec.Spec {
 	return spec.Spec{
 		Key:    specValue.Key,
 		Parent: specValue.Parent,
@@ -89,7 +91,7 @@ func fromFake(specValue fake.FolderSpec) spec.Spec {
 }
 
 type hostOperation struct {
-	operation *fake.Operation
+	operation *domainoperation.Operation
 }
 
 func (o hostOperation) SaveState(state string) {
@@ -97,11 +99,11 @@ func (o hostOperation) SaveState(state string) {
 }
 
 func (o hostOperation) Succeed() error {
-	return o.operation.Finish(fake.Outcome{Succeeded: true})
+	return o.operation.Finish(domainoperation.Outcome{Succeeded: true})
 }
 
 func (o hostOperation) Fail(reason string) error {
-	return o.operation.Finish(fake.Outcome{Text: reason})
+	return o.operation.Finish(domainoperation.Outcome{Text: reason})
 }
 
 type hostOperations struct {

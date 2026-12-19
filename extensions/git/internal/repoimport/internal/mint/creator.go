@@ -1,7 +1,8 @@
 package mint
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 )
 
@@ -10,22 +11,22 @@ type Creator interface {
 		req locale.Request,
 		top string,
 	) (
-		stored folder.Stored,
+		stored store.Stored,
 		err error,
 	)
 	Mint(
 		space string,
-		stored folder.Stored,
+		stored store.Stored,
 	) (
-		minted folder.Stored,
+		minted store.Stored,
 		err error,
 	)
 	Upsert(
 		space string,
-		spec folder.Spec,
+		spec record.Spec,
 		rev uint64,
 	) (
-		stored folder.Stored,
+		stored store.Stored,
 		err error,
 	)
 }

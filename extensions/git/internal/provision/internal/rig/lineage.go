@@ -4,12 +4,12 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
 )
 
 type ExecGit struct {
-	Exec    *fake.Exec
+	Exec    *process.Exec
 	Failure error
 }
 
@@ -23,7 +23,7 @@ func (g *ExecGit) Run(
 	if g.Failure != nil {
 		return cli.Result{}, g.Failure
 	}
-	child, err := g.Exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.Exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}

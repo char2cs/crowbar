@@ -2,11 +2,13 @@ package repoimport_test
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
@@ -14,8 +16,6 @@ import (
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/reject"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -189,7 +189,7 @@ func newWorld() *world {
 	}
 }
 
-func (w *world) service() *repoimport.Service {
+func (w *world) service() repoimport.Service {
 	return repoimport.New(wire.NewDeps(wire.Ports{
 		Spaces:     w.spaces,
 		Listing:    wirefolder.NewListing(w.store),
@@ -223,17 +223,19 @@ func checkImport(
 	tc importCase,
 ) {
 	w := newWorld()
-	key, err := w.service().Add(locale.Request{Space: "space-1", Path: tc.path, Name: tc.label})
-	var refused reject.RefusedError
+	values := fmt.Sprintf(`{"path":%q,"name":%q}`, tc.path, tc.label)
+	_, err := w.service().Actions()[repoimport.ActionAddRepo](invocation.Call{SpaceID: "space-1"}, values)
 	if tc.wantErr != "" {
-		if !errors.As(err, &refused) || refused.Reason != tc.wantErr {
+		refused := problem.AsError(err)
+		if refused.Kind != problem.KindRefused || refused.Message != tc.wantErr {
 			t.Fatalf("err = %v, want refusal %q", err, tc.wantErr)
 		}
 		return
 	}
-	if err != nil || key != tc.wantKey {
-		t.Fatalf("add = (%q, %v), want (%q, nil)", key, err, tc.wantKey)
+	if err != nil {
+		t.Fatalf("add: %v", err)
 	}
+	key := tc.wantKey
 	stored := w.store.folders[key].Spec
 	if stored.Style.Label != tc.label {
 		t.Fatalf("label = %q, want %q", stored.Style.Label, tc.label)

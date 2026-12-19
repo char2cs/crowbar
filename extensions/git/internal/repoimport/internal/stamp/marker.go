@@ -1,13 +1,13 @@
 package stamp
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type Marker interface {
 	Mark(
 		space string,
-		stored folder.Stored,
+		stored store.Stored,
 		top string,
 	) error
 }

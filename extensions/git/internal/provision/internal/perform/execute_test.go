@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 )
@@ -104,7 +105,7 @@ func TestNewThreadFailures(t *testing.T) {
 		{
 			name: "any other failure carries its text",
 			prepare: func(r *rig.Rig) {
-				r.Worktrees.Git = &rig.ExecGit{Exec: r.Git.Exec, Failure: fake.NewError(fake.KindFailed, "disk full")}
+				r.Worktrees.Git = &rig.ExecGit{Exec: r.Git.Exec, Failure: fault.NewError(fault.KindFailed, "disk full")}
 			},
 			wantKind:   problem.KindFailed,
 			wantReason: "failed: disk full",

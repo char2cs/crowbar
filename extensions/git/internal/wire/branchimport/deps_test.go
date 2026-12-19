@@ -26,7 +26,7 @@ import (
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -296,7 +296,7 @@ func (r *rig) call() invocation.Call {
 
 func TestImportCreatesAReadyWorktreeForARemoteBranch(t *testing.T) {
 	r := newRig(t)
-	key, err := r.service.Import(r.call(), intake.ImportRequest{Branch: remoteTip, Lock: true})
+	key, err := r.service.Import(r.call(), provision.ImportRequest{Branch: remoteTip, Lock: true})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -321,7 +321,7 @@ func TestImportCreatesAReadyWorktreeForARemoteBranch(t *testing.T) {
 
 func TestImportRefusesTheDefaultBranch(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.Import(r.call(), intake.ImportRequest{Branch: "main"})
+	_, err := r.service.Import(r.call(), provision.ImportRequest{Branch: "main"})
 	var failure problem.Error
 	if !errors.As(err, &failure) || failure.Kind != problem.KindInvalid {
 		t.Fatalf("err = %v", err)

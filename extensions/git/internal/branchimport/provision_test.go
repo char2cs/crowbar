@@ -5,13 +5,13 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+	domainprovision "github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 func TestProvisioningLeasesAnOperationOnTheNewFolder(t *testing.T) {
 	w := newWorld()
-	key, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
+	key, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -25,7 +25,7 @@ func TestProvisioningLeasesAnOperationOnTheNewFolder(t *testing.T) {
 
 func TestProvisioningStoresTheCreatedPlacement(t *testing.T) {
 	w := newWorld()
-	key, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: "feat/deep/name"})
+	key, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: "feat/deep/name"})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -37,7 +37,7 @@ func TestProvisioningSavesTheLocalTipOfAHeldBranchForRetry(t *testing.T) {
 	w := newWorld()
 	w.tips[feature] = "abc123"
 	w.createErr[feature] = errBoom
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err == nil {
+	if _, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature}); err == nil {
 		t.Fatal("import succeeded")
 	}
 	expectDeep(t, "saved state", w.states, []string{`{"kind":"provision","branch":"feat/x","sha":"abc123"}`})
@@ -46,7 +46,7 @@ func TestProvisioningSavesTheLocalTipOfAHeldBranchForRetry(t *testing.T) {
 func TestProvisioningFailsWhenTheLocalTipCannotBeResolved(t *testing.T) {
 	w := newWorld()
 	w.tipErr = errBoom
-	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "created", len(w.created), 0)
 }
@@ -65,7 +65,7 @@ func (c failureCase) run(t *testing.T) {
 	w.createErr[feature] = c.cause
 	w.holders[feature] = c.holder
 	key := worktreeKey(feature)
-	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature})
 	requireKind(t, err, c.wantKind)
 	stored := w.get(key)
 	expect(t, "phase", stored.Spec.State.Phase, record.PhaseFailed)
@@ -138,11 +138,11 @@ func TestImportRetryClearsTheRepairActions(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	key := worktreeKey(feature)
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err == nil {
+	if _, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature}); err == nil {
 		t.Fatal("first import succeeded")
 	}
 	delete(w.createErr, feature)
-	if _, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature}); err != nil {
+	if _, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature}); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 	expect(t, "pushed actions", len(w.pushed(key)), 0)
@@ -153,7 +153,7 @@ func TestImportLocksAFailedHeldBranch(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"}
-	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature, Lock: true})
+	_, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature, Lock: true})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "locks", len(w.locks), 1)
 	expect(t, "locked owner", w.locks[0].Owner, worktreeKey(feature))
@@ -163,7 +163,7 @@ func TestImportKeepsTheFailureWhenTheFailedRowCannotBeSaved(t *testing.T) {
 	w := newWorld()
 	w.createErr[feature] = errBoom
 	w.upsertFailAt = map[string]bool{"failed": true}
-	_, err := w.service().Import(call(repoKey), intake.ImportRequest{Branch: feature})
+	_, err := w.service().Import(call(repoKey), domainprovision.ImportRequest{Branch: feature})
 	requireKind(t, err, problem.KindFailed)
 	expect(t, "warnings", len(w.warnings) > 0, true)
 }

@@ -7,12 +7,12 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 var (
-	_ port.Names = (*random.Names)(nil)
-	_ work.Names = (*random.Names)(nil)
+	_ provision.Names = (*random.Names)(nil)
+	_ work.Names      = (*random.Names)(nil)
 )
 
 func TestShortEncodesTheRequestedRandomBytes(t *testing.T) {

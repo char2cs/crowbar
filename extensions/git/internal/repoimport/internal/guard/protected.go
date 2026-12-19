@@ -3,9 +3,10 @@ package guard
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
@@ -31,14 +32,14 @@ func (s *protector) Provision(
 }
 
 func provisioned(
-	listed []folder.Stored,
+	listed []domainstore.Stored,
 	top string,
 	branch string,
 ) bool {
-	parent := folder.RepoKey(top)
+	parent := owner.RepoKey(top)
 	for _, candidate := range listed {
 		spec := candidate.Spec
-		if spec.Key == folder.BranchKey(top, branch) {
+		if spec.Key == owner.BranchKey(top, branch) {
 			return true
 		}
 		if childLabelled(spec, parent, branch) {
@@ -66,14 +67,14 @@ func (s *protector) provisionBranch(
 
 func (s *protector) place(
 	space string,
-	spec folder.Spec,
-	kind scope.Kind,
+	spec record.Spec,
+	kind domainlock.Kind,
 ) error {
 	stored, err := s.creator.Upsert(space, spec, 0)
 	if err != nil {
 		return err
 	}
-	err = s.locks.SyncProtected(site.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
+	err = s.locks.SyncProtected(domainlock.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
 	if err != nil {
 		return fmt.Errorf("repoimport: lock %s: %w", spec.Key, err)
 	}
@@ -81,12 +82,12 @@ func (s *protector) place(
 	return err
 }
 
-func lockedStyle(branch string) folder.Style {
-	return folder.Style{Label: branch, Font: folder.FontMono, TitleFrom: folder.TitleFromLabel}
+func lockedStyle(branch string) record.Style {
+	return record.Style{Label: branch, Font: record.FontMono, TitleFrom: record.TitleFromLabel}
 }
 
 func childLabelled(
-	spec folder.Spec,
+	spec record.Spec,
 	parent string,
 	branch string,
 ) bool {
@@ -97,7 +98,7 @@ func childLabelled(
 }
 
 type protector struct {
-	listing  folder.Listing
+	listing  domainstore.Listing
 	logger   store.Logger
 	locks    store.Locks
 	selector Selector
@@ -106,7 +107,7 @@ type protector struct {
 }
 
 func New(
-	listing folder.Listing,
+	listing domainstore.Listing,
 	logger store.Logger,
 	locks store.Locks,
 	selector Selector,

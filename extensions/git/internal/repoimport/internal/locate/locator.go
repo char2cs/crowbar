@@ -1,7 +1,7 @@
 package locate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 type Locator interface {
@@ -9,7 +9,7 @@ type Locator interface {
 		space string,
 		key string,
 	) (
-		stored folder.Stored,
+		stored store.Stored,
 		err error,
 	)
 }

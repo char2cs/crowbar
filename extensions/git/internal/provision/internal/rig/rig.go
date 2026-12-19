@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
@@ -80,7 +81,7 @@ func (r *Rig) Call() invocation.Call {
 	return invocation.Call{SpaceID: spaceID, FolderKey: r.RepoKey(), PendingThreadID: ThreadID}
 }
 
-func (r *Rig) Folder(key string) fake.Folder {
+func (r *Rig) Folder(key string) domainfolder.Folder {
 	r.t.Helper()
 	folder, found := r.Host.Folders.Find(spaceID, key)
 	if !found {

@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/internal/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
-	repoport "github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
 
 func FolderView(files Files) repo.Files {
@@ -15,6 +15,6 @@ func IgnoreView(files Files) ignore.Files {
 	return view.Ignore(files)
 }
 
-func RepoImportView(files Files) repoport.Files {
+func RepoImportView(files Files) repoimport.Files {
 	return view.RepoImport(files)
 }

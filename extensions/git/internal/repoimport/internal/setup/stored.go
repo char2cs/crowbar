@@ -11,17 +11,17 @@ type Lookup interface {
 		space string,
 		key string,
 	) (
-		stored folder.Stored,
+		stored store.Stored,
 		found bool,
 		err error,
 	)
 }
 
 type lookup struct {
-	listing folder.Listing
+	listing store.Listing
 }
 
-func NewLookup(listing folder.Listing) Lookup {
+func NewLookup(listing store.Listing) Lookup {
 	return &lookup{listing: listing}
 }
 

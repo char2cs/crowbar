@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/adopt"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
@@ -32,7 +32,7 @@ const (
 type World struct {
 	Boom           error
 	Spaces         []locale.Space
-	folders        map[string]map[string]folder.Stored
+	folders        map[string]map[string]store.Stored
 	issued         int
 	Threads        []string
 	Tops           map[string]string
@@ -49,7 +49,7 @@ type World struct {
 	StatErr        error
 	Stored         [][]byte
 	PutErr         error
-	Locks          []site.Folder
+	Locks          []lock.Folder
 	Reconciled     []string
 	ReconciledKeys []string
 	Warnings       []string
@@ -65,7 +65,7 @@ func NewWorld() *World {
 	return &World{
 		Boom:     errors.New("boom"),
 		Spaces:   []locale.Space{{ID: Space, Name: "Main", Root: spaceRoot}},
-		folders:  map[string]map[string]folder.Stored{},
+		folders:  map[string]map[string]store.Stored{},
 		Tops:     map[string]string{RepoPath: RepoPath},
 		Verified: map[string]bool{},
 		Local:    map[string]bool{},
@@ -142,7 +142,7 @@ func (v spaceView) Get(id string) (
 	return locale.Space{}, fmt.Errorf("no space %s", id)
 }
 
-func (w *World) Get(key string) (stored folder.Stored) {
+func (w *World) Get(key string) (stored store.Stored) {
 	return w.folders[Space][key]
 }
 

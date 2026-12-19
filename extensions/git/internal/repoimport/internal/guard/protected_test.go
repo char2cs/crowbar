@@ -4,9 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
 )
@@ -56,7 +55,7 @@ func TestProtectedWorktreeIsLockedAndOwnsAThread(t *testing.T) {
 	w.Repo(t, "")
 	stored := w.Get(rig.DevelopKey)
 	spec := stored.Spec
-	if spec.Style.Font != folder.FontMono || spec.Style.TitleFrom != folder.TitleFromLabel {
+	if spec.Style.Font != record.FontMono || spec.Style.TitleFrom != record.TitleFromLabel {
 		t.Fatalf("style = %+v", spec.Style)
 	}
 	if spec.Style.Label != "develop" {
@@ -68,7 +67,7 @@ func TestProtectedWorktreeIsLockedAndOwnsAThread(t *testing.T) {
 	if spec.ForThread == nil {
 		t.Fatalf("spec = %+v", spec)
 	}
-	want := site.Folder{ID: stored.ID, Owner: rig.DevelopKey, Kind: scope.KindWorktree}
+	want := lock.Folder{ID: stored.ID, Owner: rig.DevelopKey, Kind: lock.KindWorktree}
 	if len(w.Locks) != 1 || w.Locks[0] != want {
 		t.Fatalf("locks = %v, want %v", w.Locks, want)
 	}
@@ -113,14 +112,14 @@ func TestProtectedWorktreesAreNotProvisionedTwice(t *testing.T) {
 	parent := rig.RepoKey
 	path := rig.DevelopPath
 	top := rig.RepoPath
-	_, _ = w.Upsert(rig.Space, folder.Spec{Key: rig.RepoKey, Path: &top}, 0)
-	_, _ = w.Upsert(rig.Space, folder.Spec{
+	_, _ = w.Upsert(rig.Space, record.Spec{Key: rig.RepoKey, Path: &top}, 0)
+	_, _ = w.Upsert(rig.Space, record.Spec{
 		Key:    rig.DevelopKey,
 		Parent: &parent,
 		Path:   &path,
-		Style:  folder.Style{Label: "develop"},
+		Style:  record.Style{Label: "develop"},
 	}, 0)
-	_, _ = w.Upsert(rig.Space, folder.Spec{Key: rig.RepoKey + "/branch:main"}, 0)
+	_, _ = w.Upsert(rig.Space, record.Spec{Key: rig.RepoKey + "/branch:main"}, 0)
 	w.Repo(t, "")
 	if len(w.CheckedOut) != 0 || len(w.Locks) != 0 {
 		t.Fatalf("provisioned again: %v %v", w.CheckedOut, w.Locks)

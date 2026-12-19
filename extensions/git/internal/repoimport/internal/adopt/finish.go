@@ -3,7 +3,7 @@ package adopt
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
@@ -13,7 +13,7 @@ import (
 
 func (s *finisher) Finish(
 	space locale.Space,
-	stored folder.Stored,
+	stored domainstore.Stored,
 	top string,
 ) error {
 	stored, err := s.creator.Mint(space.ID, stored)

@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/check"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
@@ -39,7 +39,7 @@ func (i *Instance) BranchImport() repo.Forge {
 	return i.forge
 }
 
-func (i *Instance) RepoImport() port.Forge {
+func (i *Instance) RepoImport() repoimport.Forge {
 	return i.forge
 }
 
@@ -51,7 +51,7 @@ func (i *Instance) ReviewAvatars() review.Avatars {
 	return i.avatars
 }
 
-func (i *Instance) RepoAvatars() port.Avatars {
+func (i *Instance) RepoAvatars() repoimport.Avatars {
 	return repoAvatars{forge: i.forge, avatars: i.avatars}
 }
 

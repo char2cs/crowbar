@@ -15,7 +15,7 @@ import (
 
 type WorktreeFlows struct {
 	Branchimport *branchimport.Service
-	Provision    *provision.Service
+	Provision    provision.Service
 	Branchout    *branchout.Service
 	Integrate    integrate.Integrator
 }

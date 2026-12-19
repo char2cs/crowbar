@@ -3,7 +3,7 @@ package row
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 type Upserts struct {
@@ -13,7 +13,7 @@ type Upserts struct {
 
 func (u Upserts) Upsert(
 	space string,
-	spec domainspec.Spec,
+	spec provision.Spec,
 ) error {
 	rev, err := u.revisionOf(space, spec.Key)
 	if err != nil {
@@ -42,7 +42,7 @@ func (u Upserts) revisionOf(
 	return 0, nil
 }
 
-func folderSpecOf(spec domainspec.Spec) record.Spec {
+func folderSpecOf(spec provision.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,

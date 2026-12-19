@@ -4,17 +4,18 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 )
 
 type listingStub struct {
-	listed []folder.Stored
+	listed []store.Stored
 	err    error
 }
 
 func (l listingStub) List(string) (
-	stored []folder.Stored,
+	stored []store.Stored,
 	err error,
 ) {
 	return l.listed, l.err
@@ -22,7 +23,7 @@ func (l listingStub) List(string) (
 
 func TestLookupStored(t *testing.T) {
 	boom := errors.New("boom")
-	listed := []folder.Stored{{ID: "a", Spec: folder.Spec{Key: "repo:/a"}}, {ID: "b", Spec: folder.Spec{Key: "repo:/b"}}}
+	listed := []store.Stored{{ID: "a", Spec: record.Spec{Key: "repo:/a"}}, {ID: "b", Spec: record.Spec{Key: "repo:/b"}}}
 	cases := []struct {
 		name      string
 		listing   listingStub
