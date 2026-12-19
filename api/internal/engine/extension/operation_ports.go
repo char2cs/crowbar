@@ -1,10 +1,12 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
+)
 
 type OperationPorts struct {
-	Starter  port.OperationStarter
-	Lease    port.OperationLease
-	Cancel   port.OperationCancel
-	Finisher port.OperationFinisher
+	Starter  operation.Starter
+	Lease    operation.Lease
+	Cancel   operation.Canceller
+	Finisher operation.Finisher
 }

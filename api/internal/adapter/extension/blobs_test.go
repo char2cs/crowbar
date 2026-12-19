@@ -14,12 +14,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
 )
 
 var (
-	_ port.BlobReader = (*extension.Blobs)(nil)
-	_ port.BlobWriter = (*extension.Blobs)(nil)
+	_ storage.BlobReader = (*extension.Blobs)(nil)
+	_ storage.BlobWriter = (*extension.Blobs)(nil)
 )
 
 const (

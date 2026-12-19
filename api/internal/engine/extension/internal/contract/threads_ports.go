@@ -1,14 +1,17 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
+)
 
 type ThreadsPorts struct {
-	Lister    port.FolderLister
-	Reader    port.ThreadReader
-	Creator   port.ThreadCreator
-	Poster    port.ThreadPoster
-	Mover     port.ThreadMover
-	Deleter   port.ThreadDeleter
+	Lister    folder.Lister
+	Reader    thread.Reader
+	Creator   thread.Creator
+	Poster    thread.Poster
+	Mover     thread.Mover
+	Deleter   thread.Deleter
 	Call      WritesSource
 	Creations ThreadsCreations
 	Chain     ThreadsChain

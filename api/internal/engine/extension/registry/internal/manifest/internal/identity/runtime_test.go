@@ -1,0 +1,38 @@
+package identity_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/identity"
+)
+
+func TestCheckWorld(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(*document.Manifest)
+		key    string
+	}{
+		{"valid", func(*document.Manifest) {}, ""},
+		{"malformed world", func(m *document.Manifest) { m.World = "x" }, "world"},
+		{"older world", func(m *document.Manifest) { m.World = "crowbar:extension/extension@0.1.0" }, "world"},
+		{"ui without a trailing slash", func(m *document.Manifest) { m.UI = "ui" }, "ui"},
+		{"ui outside the package", func(m *document.Manifest) { m.UI = "../ui/" }, "ui"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parsed := valid(t)
+			tt.change(&parsed)
+
+			err := identity.CheckWorld(parsed)
+
+			if tt.key == "" {
+				require.NoError(t, err)
+				return
+			}
+			requireRejected(t, err, tt.key)
+		})
+	}
+}

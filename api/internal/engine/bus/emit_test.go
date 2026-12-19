@@ -8,10 +8,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 )
 
-var _ port.Emitter = (*bus.Bus)(nil)
+var _ signal.Emitter = (*bus.Bus)(nil)
 
 func TestEmit_DeliversTheFactThroughTheOutbox(
 	t *testing.T,

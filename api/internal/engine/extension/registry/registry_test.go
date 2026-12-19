@@ -11,10 +11,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -66,7 +71,7 @@ func (b *backend) Delete(
 
 func (b *backend) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[registry.Record, domain.ExtensionID]) error,
+	fn func(tx store.Tx[registry.Record, domain.ExtensionID]) error,
 ) error {
 	return fn(b)
 }
@@ -173,76 +178,6 @@ func TestEnableAfterProviderDisabled(t *testing.T) {
 
 	require.NoError(t, reg.Enable(ctx, "hub"))
 	require.NoError(t, reg.Enable(ctx, "hub"))
-}
-
-func TestCatalogueMarksUnavailable(t *testing.T) {
-	ctx := context.Background()
-	reg := registry.New(newBackend(), newShelf(), newBackend())
-	installed(ctx, t, reg, offer("alpha", forge10))
-	before := reg.Catalogue()
-
-	require.NoError(t, reg.Enable(ctx, "alpha"))
-	on := reg.Catalogue()
-	require.NoError(t, reg.Disable(ctx, "alpha"))
-	off := reg.Catalogue()
-	require.NoError(t, reg.Remove(ctx, "alpha"))
-	gone := reg.Catalogue()
-
-	require.Len(t, before.Interfaces, 1)
-	assert.False(t, before.Interfaces[0].Available)
-	assert.True(t, on.Interfaces[0].Available)
-	assert.Equal(t, []registry.Function{{Name: "pull-request-for"}}, on.Interfaces[0].Functions)
-	assert.False(t, off.Interfaces[0].Available)
-	assert.Empty(t, gone.Interfaces)
-	assert.Less(t, before.Revision, on.Revision)
-	assert.Less(t, on.Revision, off.Revision)
-}
-
-func TestCatalogueCarriesEventSchemas(t *testing.T) {
-	ctx := context.Background()
-	reg := registry.New(newBackend(), newShelf(), newBackend())
-	given := offer("alpha")
-	schema := json.RawMessage(`{"type":"object"}`)
-	given.Provides = []registry.Interface{{
-		Ref:    forge10,
-		Events: []registry.Event{{Name: "forge.pr-changed", Schema: schema}},
-	}}
-	installed(ctx, t, reg, given)
-
-	got := reg.Catalogue().Interfaces
-
-	require.Len(t, got, 1)
-	assert.Equal(t, forge, got[0].Interface)
-	assert.Equal(t, "1.0.0", got[0].Version)
-	assert.Equal(t, []registry.Event{{Name: "forge.pr-changed", Schema: schema}}, got[0].Events)
-}
-
-func TestRoute(t *testing.T) {
-	tests := []struct {
-		name      string
-		requested string
-		provider  domain.ExtensionID
-		code      problem.Code
-	}{
-		{"compatible minor", forge10, "alpha", ""},
-		{"requested minor too new", forge + "@1.3.0", "", problem.NotFound},
-		{"other major", forge20, "", problem.NotFound},
-		{"unknown interface", "crowbar:none/x@1.0.0", "", problem.NotFound},
-		{"malformed", "forge", "", problem.InvalidArgument},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctx := context.Background()
-			reg := registry.New(newBackend(), newShelf(), newBackend())
-			installed(ctx, t, reg, offer("alpha", forge12))
-			require.NoError(t, reg.Enable(ctx, "alpha"))
-
-			got, err := reg.Route(tt.requested)
-
-			requireCode(t, tt.code, err)
-			assert.Equal(t, tt.provider, got.Provider)
-		})
-	}
 }
 
 func TestStateChangesEmitExtensionChanged(t *testing.T) {
@@ -362,19 +297,6 @@ func TestInstall(t *testing.T) {
 	}
 }
 
-func TestRouteProviderOff(t *testing.T) {
-	ctx := context.Background()
-	reg := registry.New(newBackend(), newShelf(), newBackend())
-	installed(ctx, t, reg, offer("alpha", forge12))
-	require.NoError(t, reg.Enable(ctx, "alpha"))
-	require.NoError(t, reg.Disable(ctx, "alpha"))
-
-	_, err := reg.Route(forge10)
-
-	requireCode(t, problem.Unavailable, err)
-	assert.ErrorContains(t, err, "alpha is off")
-}
-
 func TestRemoveRefusesWhatIsOn(t *testing.T) {
 	ctx := context.Background()
 	reg := registry.New(newBackend(), newShelf(), newBackend())
@@ -383,3 +305,15 @@ func TestRemoveRefusesWhatIsOn(t *testing.T) {
 
 	require.ErrorIs(t, reg.Remove(ctx, "alpha"), registry.ErrStillOn)
 }
+
+var _ extui.Presence = (*registry.Registry)(nil)
+
+var _ slot.Extensions = (*registry.Registry)(nil)
+
+var _ agentport.FooterDeclarer = (*registry.Registry)(nil)
+
+var _ newthread.CreateExtensions = (*registry.Registry)(nil)
+
+var _ delivery.DeliverRoster = (*registry.Registry)(nil)
+
+var _ delivery.WatchOwners = (*registry.Registry)(nil)

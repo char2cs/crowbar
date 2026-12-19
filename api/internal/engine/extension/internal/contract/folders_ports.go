@@ -1,16 +1,20 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
+)
 
 type FoldersPorts struct {
-	Lister      port.FolderLister
-	Writer      port.FolderWriter
-	Ignore      port.IgnoreSetter
-	Icons       port.IconStore
-	Allocator   port.PathAllocator
-	Threads     port.ThreadReader
-	Mover       port.ThreadMover
-	Spaces      port.SpaceReader
+	Lister      folder.Lister
+	Writer      folder.Writer
+	Ignore      folder.IgnoreSetter
+	Icons       folder.IconStore
+	Allocator   folder.PathAllocator
+	Threads     thread.Reader
+	Mover       thread.Mover
+	Spaces      space.Reader
 	Paths       FoldersPaths
 	Allocations FoldersAllocations
 	Grants      FoldersGrants

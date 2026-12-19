@@ -2,15 +2,15 @@ package extension
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
 type FolderPorts struct {
-	Lister      port.FolderLister
-	Writer      port.FolderWriter
-	Ignore      port.IgnoreSetter
-	Icons       port.IconStore
-	Allocator   port.PathAllocator
+	Lister      folder.Lister
+	Writer      folder.Writer
+	Ignore      folder.IgnoreSetter
+	Icons       folder.IconStore
+	Allocator   folder.PathAllocator
 	Allocations contract.FoldersAllocations
 	Allocated   contract.ProcessAllocations
 }

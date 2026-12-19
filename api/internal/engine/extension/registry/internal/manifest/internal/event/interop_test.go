@@ -1,0 +1,52 @@
+package event_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/event"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
+)
+
+func TestCheckInterop(t *testing.T) {
+	const forge = "crowbar:forge/hosting@1.0.0"
+	tests := []struct {
+		name   string
+		change func(*document.Manifest)
+		key    string
+	}{
+		{"nothing", func(*document.Manifest) {}, ""},
+		{"provides and uses", func(m *document.Manifest) {
+			m.Provides = []string{forge}
+			m.Files = map[string]string{"interfaces/hosting.json": ""}
+			m.Uses = []document.Use{{Iface: forge}}
+		}, ""},
+		{"malformed provides", func(m *document.Manifest) { m.Provides = []string{"forge"} }, "provides"},
+		{"provides without a version", func(m *document.Manifest) { m.Provides = []string{"crowbar:forge/hosting"} }, "provides"},
+		{"malformed use", func(m *document.Manifest) { m.Uses = []document.Use{{Iface: "x"}} }, "uses[0].iface"},
+		{"repeated use", func(m *document.Manifest) { m.Uses = []document.Use{{Iface: forge}, {Iface: forge}} }, "uses"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var parsed document.Manifest
+			tt.change(&parsed)
+
+			err := event.CheckInterop(parsed)
+
+			if tt.key == "" {
+				require.NoError(t, err)
+				return
+			}
+			var bad refuse.BadPackage
+			require.ErrorAs(t, err, &bad)
+			assert.Contains(t, bad.Key, tt.key)
+		})
+	}
+}
+
+func TestInterfaceFile(t *testing.T) {
+	assert.Equal(t, "interfaces/hosting.json", event.InterfaceFile("crowbar:forge/hosting@1.0.0"))
+}

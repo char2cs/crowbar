@@ -2,9 +2,11 @@ package tool
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool/internal/schema"
 )
 
 const (
@@ -64,7 +66,7 @@ func checkBodies(source Source) error {
 	if len(source.Schema) > model.MaxToolSchema {
 		return invalidf(reasonSchemaBig, source.Name, model.MaxToolSchema)
 	}
-	if err := checkSchema(source.Schema); err != nil {
+	if err := schema.Check(source.Schema); err != nil {
 		return invalidf(reasonToolBad, source.Name, err.Error())
 	}
 	return nil
@@ -77,4 +79,17 @@ func define(source Source) Definition {
 		Schema:      json.RawMessage(slices.Clone(source.Schema)),
 		ReadOnly:    source.ReadOnly,
 	}
+}
+
+func invalid(
+	reason string,
+) error {
+	return model.Invalid{Reason: reason}
+}
+
+func invalidf(
+	format string,
+	args ...any,
+) error {
+	return model.Invalid{Reason: fmt.Sprintf(format, args...)}
 }

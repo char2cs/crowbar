@@ -7,15 +7,15 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
 type FolderCover struct {
-	lister port.FolderLister
+	lister extensionfolder.Lister
 }
 
 func NewFolderCover(
-	lister port.FolderLister,
+	lister extensionfolder.Lister,
 ) *FolderCover {
 	return &FolderCover{lister: lister}
 }

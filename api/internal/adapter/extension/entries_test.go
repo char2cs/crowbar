@@ -11,13 +11,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
 )
 
 var (
-	_ port.EntryReader = (*extension.Entries)(nil)
-	_ port.EntryWriter = (*extension.Entries)(nil)
-	_ port.BatchWriter = (*extension.Entries)(nil)
+	_ storage.EntryReader = (*extension.Entries)(nil)
+	_ storage.EntryWriter = (*extension.Entries)(nil)
+	_ storage.BatchWriter = (*extension.Entries)(nil)
 )
 
 func revision(

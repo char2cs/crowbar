@@ -1,57 +1,60 @@
 package registry
 
 import (
-	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
-	"slices"
-	"strings"
 	"sync"
 
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/enabled"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/standing"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
 const (
-	versionSeparator = "@"
-	majorSeparator   = "."
-	reasonRef        = "interface %q must be <name>@<major>.<minor>.<patch>"
-	reasonOtherVer   = "extension %s is already installed at another version"
-	reasonEnabled    = "extension %s is enabled"
-	reasonOff        = "%s is off"
-	reasonTaken      = "%s%s%s is served by %s; disable it first"
-	whatExtension    = "extension %s"
-	whatInterface    = "interface %s"
+	reasonOtherVer = "extension %s is already installed at another version"
+	whatExtension  = "extension %s"
 )
 
 type Registry struct {
-	records  *record.Repository
-	grants   *grant.Approvals
-	catalog  *contribution.Catalog
-	tools    *tool.Catalogue
-	writer   sync.Mutex
-	mu       sync.RWMutex
-	declared map[domain.ExtensionID]declaration
+	declarations  *directory.Declarations
+	contributions *enabled.Contributions
+	records       *record.Repository
+	grants        *grant.Approvals
+	catalog       *contribution.Catalog
+	tools         *tool.Catalogue
+	standing      *standing.Reader
+	writer        sync.Mutex
 }
 
 func New(
 	records Store,
 	grants GrantStore,
-	emitter port.Emitter,
+	emitter signal.Emitter,
 ) *Registry {
+	repository := record.NewRepository(records, records, emitter, uuid.NewString)
+	approvals := grant.New(grants, grants)
+	catalog := contribution.NewCatalog()
+	declarations := directory.New()
 	return &Registry{
-		records:  record.NewRepository(records, records, emitter, uuid.NewString),
-		grants:   grant.New(grants, grants),
-		catalog:  contribution.NewCatalog(),
-		tools:    tool.NewCatalogue(),
-		declared: make(map[domain.ExtensionID]declaration),
+		declarations:  declarations,
+		contributions: enabled.New(catalog),
+		records:       repository,
+		grants:        approvals,
+		catalog:       catalog,
+		tools:         tool.NewCatalogue(),
+		standing:      standing.NewReader(repository, approvals, declarations),
 	}
 }
 
@@ -80,22 +83,14 @@ func (r *Registry) Declare(
 	if err := r.validate(offer); err != nil {
 		return err
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.declared[offer.ID].available {
-		return model.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
-	}
-	r.declared[offer.ID] = declaration{offer: offer}
-	return nil
+	return r.declarations.Add(offer)
 }
 
 func (r *Registry) validate(
 	offer Offer,
 ) error {
-	for _, provided := range offer.Provides {
-		if _, _, ok := splitRef(provided.Ref); !ok {
-			return model.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
-		}
+	if err := directory.ValidateRefs(offer); err != nil {
+		return err
 	}
 	return contribution.Check(offer.Entry.Contributions)
 }
@@ -106,18 +101,18 @@ func (r *Registry) Enable(
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
-	held, ok := r.lookup(id)
+	held, ok := r.declarations.Lookup(id)
 	if !ok {
 		return model.NotFound{What: fmt.Sprintf(whatExtension, id)}
 	}
-	if err := r.requireFree(held.offer); err != nil {
+	if err := r.declarations.RequireFree(held.Offer); err != nil {
 		return err
 	}
-	definitions, err := tool.Build(id.String(), held.offer.Tools)
+	definitions, err := tool.Build(id.String(), held.Offer.Tools)
 	if err != nil {
 		return err
 	}
-	entry := held.offer.Entry
+	entry := held.Offer.Entry
 	entry.ID = id.String()
 	if err = r.catalog.Enable(entry); err != nil {
 		return err
@@ -127,10 +122,7 @@ func (r *Registry) Enable(
 		return err
 	}
 	r.tools.Set(id.String(), definitions)
-	r.amend(id, func(held declaration) declaration {
-		held.available = true
-		return held
-	})
+	r.declarations.Activate(id)
 	return nil
 }
 
@@ -145,10 +137,7 @@ func (r *Registry) Disable(
 	}
 	r.catalog.Disable(id.String())
 	r.tools.Drop(id.String())
-	r.amend(id, func(held declaration) declaration {
-		held.available = false
-		return held
-	})
+	r.declarations.Deactivate(id)
 	return nil
 }
 
@@ -172,44 +161,38 @@ func (r *Registry) Remove(
 	}
 	r.catalog.Disable(id.String())
 	r.tools.Drop(id.String())
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	delete(r.declared, id)
+	r.declarations.Forget(id)
 	return nil
 }
 
-func (r *Registry) Find(
-	ctx context.Context,
-	id domain.ExtensionID,
-) (
-	*Record,
-	error,
-) {
-	return r.records.Find(ctx, id)
-}
-
-func (r *Registry) Contributions() Snapshot {
-	return r.catalog.Snapshot()
-}
-
-func (r *Registry) Settings(
-	id domain.ExtensionID,
-) []Setting {
-	held, _ := r.lookup(id)
-	return slices.Clone(held.offer.Entry.Contributions.Settings)
-}
-
-func (r *Registry) Uses(
-	id domain.ExtensionID,
-) []string {
-	held, _ := r.lookup(id)
-	return slices.Clone(held.offer.Uses)
-}
-
-func (r *Registry) Catalogue() Catalogue {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	return Catalogue{Revision: r.catalog.Snapshot().Revision, Interfaces: r.provisions()}
+func (r *Registry) Redeclare(
+	offer Offer,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	if err := r.validate(offer); err != nil {
+		return err
+	}
+	held, found := r.declarations.Lookup(offer.ID)
+	if !found || !held.Available {
+		r.declarations.Hold(offer)
+		return nil
+	}
+	if err := r.declarations.RequireFree(offer); err != nil {
+		return err
+	}
+	definitions, err := tool.Build(offer.ID.String(), offer.Tools)
+	if err != nil {
+		return err
+	}
+	entry := offer.Entry
+	entry.ID = offer.ID.String()
+	if err = r.catalog.Enable(entry); err != nil {
+		return err
+	}
+	r.tools.Set(offer.ID.String(), definitions)
+	r.declarations.Serve(offer)
+	return nil
 }
 
 func (r *Registry) Route(
@@ -218,125 +201,166 @@ func (r *Registry) Route(
 	Provision,
 	error,
 ) {
-	name, version, ok := splitRef(requested)
-	if !ok {
-		return Provision{}, model.Invalid{Reason: fmt.Sprintf(reasonRef, requested)}
-	}
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	matches := slices.DeleteFunc(r.provisions(), func(held Provision) bool {
-		return !compatible(held, name, version)
-	})
-	if index := slices.IndexFunc(matches, func(held Provision) bool { return held.Available }); index >= 0 {
-		return matches[index], nil
-	}
-	if len(matches) > 0 {
-		return Provision{}, model.Unavailable{Reason: fmt.Sprintf(reasonOff, matches[0].Provider)}
-	}
-	return Provision{}, model.NotFound{What: fmt.Sprintf(whatInterface, requested)}
+	return r.declarations.Route(requested)
 }
 
-func (r *Registry) lookup(
+func (r *Registry) Settings(
+	id domain.ExtensionID,
+) []Setting {
+	return r.declarations.Settings(id)
+}
+
+func (r *Registry) Uses(
+	id domain.ExtensionID,
+) []string {
+	return r.declarations.Uses(id)
+}
+
+func (r *Registry) Entry(
 	id domain.ExtensionID,
 ) (
-	held declaration,
-	ok bool,
+	entry Entry,
+	declared bool,
 ) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	held, ok = r.declared[id]
-	return held, ok
+	return r.declarations.Entry(id)
 }
 
-func (r *Registry) amend(
+func (r *Registry) Display(
 	id domain.ExtensionID,
-	change func(declaration) declaration,
-) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	held, ok := r.declared[id]
-	if !ok {
-		return
-	}
-	r.declared[id] = change(held)
-}
-
-func (r *Registry) requireFree(
-	offer Offer,
-) error {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	taken := r.provisions()
-	for _, provided := range offer.Provides {
-		name, version, _ := splitRef(provided.Ref)
-		index := slices.IndexFunc(taken, func(held Provision) bool {
-			return held.Available && held.Provider != offer.ID && sameMajor(held, name, version)
-		})
-		if index >= 0 {
-			return model.Refused{Reason: fmt.Sprintf(reasonTaken, name, versionSeparator, major(version), taken[index].Provider)}
-		}
-	}
-	return nil
-}
-
-func (r *Registry) provisions() (
-	all []Provision,
-) {
-	for id, held := range r.declared {
-		for _, provided := range held.offer.Provides {
-			name, version, _ := splitRef(provided.Ref)
-			all = append(all, Provision{
-				Interface: name,
-				Version:   version,
-				Provider:  id,
-				Available: held.available,
-				Functions: slices.Clone(provided.Functions),
-				Events:    slices.Clone(provided.Events),
-			})
-		}
-	}
-	slices.SortFunc(all, byInterface)
-	return all
-}
-
-func byInterface(
-	a Provision,
-	b Provision,
-) int {
-	return cmp.Or(cmp.Compare(a.Interface, b.Interface), cmp.Compare(a.Provider, b.Provider))
-}
-
-func compatible(
-	provision Provision,
-	name string,
-	version string,
-) bool {
-	return sameMajor(provision, name, version) &&
-		record.Version(provision.Version).Compare(record.Version(version)) >= 0
-}
-
-func sameMajor(
-	provision Provision,
-	name string,
-	version string,
-) bool {
-	return provision.Interface == name && major(provision.Version) == major(version)
-}
-
-func major(
-	version string,
-) string {
-	head, _, _ := strings.Cut(version, majorSeparator)
-	return head
-}
-
-func splitRef(
-	ref string,
 ) (
 	name string,
-	version string,
-	ok bool,
+	enabled bool,
 ) {
-	name, version, ok = strings.Cut(ref, versionSeparator)
-	return name, version, ok && name != "" && major(version) != ""
+	return r.declarations.Display(id)
+}
+
+func (r *Registry) On(
+	id domain.ExtensionID,
+) bool {
+	return r.declarations.On(id)
+}
+
+func (r *Registry) Installed() []domain.ExtensionID {
+	return r.declarations.Installed()
+}
+
+func (r *Registry) FolderOwners() []FolderOwner {
+	return r.declarations.FolderOwners()
+}
+
+func (r *Registry) Template(
+	id domain.ExtensionID,
+	name string,
+) (
+	command broker.Command,
+	declared bool,
+) {
+	return r.declarations.Template(id, name)
+}
+
+func (r *Registry) OwnsPanel(
+	id domain.ExtensionID,
+	panel string,
+) bool {
+	return r.declarations.OwnsPanel(id, panel)
+}
+
+func (r *Registry) EventSchema(
+	id domain.ExtensionID,
+	name string,
+) (
+	schema json.RawMessage,
+	declared bool,
+) {
+	return r.declarations.EventSchema(id, name)
+}
+
+func (r *Registry) RenameAction(
+	owner domain.ExtensionID,
+) (
+	action string,
+	declared bool,
+) {
+	return r.contributions.RenameAction(owner)
+}
+
+func (r *Registry) IconAction(
+	owner domain.ExtensionID,
+) (
+	action string,
+	declared bool,
+) {
+	return r.contributions.IconAction(owner)
+}
+
+func (r *Registry) RetryAction(
+	owner domain.ExtensionID,
+) (
+	action string,
+	declared bool,
+) {
+	return r.contributions.RetryAction(owner)
+}
+
+func (r *Registry) HeldAction(
+	owner domain.ExtensionID,
+	action string,
+) bool {
+	return r.contributions.HeldAction(owner, action)
+}
+
+func (r *Registry) DeclaresFooter(
+	ctx context.Context,
+	extension domain.ExtensionID,
+) (
+	declared bool,
+	err error,
+) {
+	return r.contributions.DeclaresFooter(ctx, extension)
+}
+
+func (r *Registry) Footers(
+	ctx context.Context,
+) (
+	footers []domain.ExtensionID,
+	err error,
+) {
+	return r.contributions.Footers(ctx)
+}
+
+func (r *Registry) DeclaresSubmit(
+	ctx context.Context,
+	extension domain.ExtensionID,
+	submit string,
+) (
+	declared bool,
+	err error,
+) {
+	return r.contributions.DeclaresSubmit(ctx, extension, submit)
+}
+
+func (r *Registry) Subscribing() (
+	subscribing []domain.ExtensionID,
+) {
+	return r.contributions.Subscribing()
+}
+
+func (r *Registry) Subscribes(
+	ctx context.Context,
+	id domain.ExtensionID,
+	name event.Name,
+) (
+	subscribed bool,
+	err error,
+) {
+	return r.contributions.Subscribes(ctx, id, name)
+}
+
+func (r *Registry) WatchIgnore(
+	owner string,
+) (
+	globs []string,
+	subscribed bool,
+) {
+	return r.contributions.WatchIgnore(owner)
 }

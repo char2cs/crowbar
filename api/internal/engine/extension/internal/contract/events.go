@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -20,7 +20,7 @@ const (
 type Events struct {
 	owner   domain.ExtensionID
 	schemas EventsSchemas
-	emitter port.Emitter
+	emitter signal.Emitter
 	atomic  EmitAtomic
 	clock   ContextClock
 	rate    eventsRate
@@ -29,7 +29,7 @@ type Events struct {
 func NewEvents(
 	owner domain.ExtensionID,
 	schemas EventsSchemas,
-	emitter port.Emitter,
+	emitter signal.Emitter,
 	atomic EmitAtomic,
 	clock ContextClock,
 ) *Events {

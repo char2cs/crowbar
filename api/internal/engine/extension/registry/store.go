@@ -2,10 +2,10 @@ package registry
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type Store interface {
-	port.Store[Record, domain.ExtensionID]
-	port.StoreAtomic[Record, domain.ExtensionID]
+	store.Keyed[Record, domain.ExtensionID]
+	store.Atomic[Record, domain.ExtensionID]
 }

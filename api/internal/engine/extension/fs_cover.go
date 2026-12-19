@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	extensionspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -16,7 +16,7 @@ const parentSegment = ".."
 
 type fsCover struct {
 	grants *registry.Grants
-	spaces port.SpaceReader
+	spaces extensionspace.Reader
 }
 
 func (c fsCover) CoversPath(

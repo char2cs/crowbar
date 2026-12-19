@@ -2,10 +2,10 @@ package registry
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type GrantStore interface {
-	port.Store[Book, domain.ExtensionID]
-	port.StoreAtomic[Book, domain.ExtensionID]
+	store.Keyed[Book, domain.ExtensionID]
+	store.Atomic[Book, domain.ExtensionID]
 }

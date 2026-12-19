@@ -13,14 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	extensionoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 )
 
 var (
-	_ extensionport.OperationStarter  = (*operation.ExtensionOperations)(nil)
-	_ extensionport.OperationLease    = (*operation.ExtensionOperations)(nil)
-	_ extensionport.OperationCancel   = (*operation.ExtensionOperations)(nil)
-	_ extensionport.OperationFinisher = (*operation.ExtensionOperations)(nil)
+	_ extensionoperation.Starter  = (*operation.ExtensionOperations)(nil)
+	_ extensionoperation.Lease    = (*operation.ExtensionOperations)(nil)
+	_ extensionoperation.Canceller   = (*operation.ExtensionOperations)(nil)
+	_ extensionoperation.Finisher = (*operation.ExtensionOperations)(nil)
 )
 
 const gitExtension = domain.ExtensionID("git")

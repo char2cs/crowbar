@@ -9,17 +9,28 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 )
 
-func TestBookListsEachCapabilityOnceSorted(t *testing.T) {
-	grants, _ := newGrants()
-	ask := grant.Ask{Capabilities: []grant.Capability{grant.MCP, grant.Secret, grant.MCP, grant.FSRead}}
-
-	require.NoError(t, grants.Register(context.Background(), gitID, ask))
-
-	listed, err := grants.List(context.Background(), gitID)
-	require.NoError(t, err)
-	var got []grant.Capability
-	for _, item := range listed {
-		got = append(got, item.Capability)
+func TestBookList(t *testing.T) {
+	tests := []struct {
+		name         string
+		capabilities []grant.Capability
+		want         []grant.Capability
+	}{
+		{"each capability once, sorted", []grant.Capability{grant.MCP, grant.Secret, grant.MCP, grant.FSRead}, []grant.Capability{grant.FSRead, grant.MCP, grant.Secret}},
+		{"already sorted", []grant.Capability{grant.FSRead, grant.MCP}, []grant.Capability{grant.FSRead, grant.MCP}},
 	}
-	require.Equal(t, []grant.Capability{grant.FSRead, grant.MCP, grant.Secret}, got)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			grants, _ := newGrants()
+
+			require.NoError(t, grants.Register(context.Background(), gitID, grant.Ask{Capabilities: tt.capabilities}))
+
+			listed, err := grants.List(context.Background(), gitID)
+			require.NoError(t, err)
+			var got []grant.Capability
+			for _, item := range listed {
+				got = append(got, item.Capability)
+			}
+			require.Equal(t, tt.want, got)
+		})
+	}
 }

@@ -8,22 +8,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 const factSource = "extension.registry"
 
 type Repository struct {
-	reads   port.Store[Record, domain.ExtensionID]
-	writes  port.StoreAtomic[Record, domain.ExtensionID]
-	emitter port.Emitter
+	reads   store.Keyed[Entry, domain.ExtensionID]
+	writes  store.Atomic[Entry, domain.ExtensionID]
+	emitter signal.Emitter
 	ids     func() string
 }
 
 func NewRepository(
-	reads port.Store[Record, domain.ExtensionID],
-	writes port.StoreAtomic[Record, domain.ExtensionID],
-	emitter port.Emitter,
+	reads store.Keyed[Entry, domain.ExtensionID],
+	writes store.Atomic[Entry, domain.ExtensionID],
+	emitter signal.Emitter,
 	ids func() string,
 ) *Repository {
 	return &Repository{reads: reads, writes: writes, emitter: emitter, ids: ids}
@@ -33,7 +34,7 @@ func (r *Repository) Find(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
-	found *Record,
+	found *Entry,
 	err error,
 ) {
 	found, err = r.reads.FindByKey(ctx, id)
@@ -59,10 +60,10 @@ func (r *Repository) Decide(
 
 func (r *Repository) Put(
 	ctx context.Context,
-	next Record,
+	next Entry,
 ) error {
 	return r.atomically(ctx, next.ID, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Entry, domain.ExtensionID],
 	) error {
 		return r.write(ctx, tx, next)
 	})
@@ -71,10 +72,10 @@ func (r *Repository) Put(
 func (r *Repository) Change(
 	ctx context.Context,
 	id domain.ExtensionID,
-	mutate func(*Record) error,
+	mutate func(*Entry) error,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Entry, domain.ExtensionID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -95,7 +96,7 @@ func (r *Repository) Remove(
 	id domain.ExtensionID,
 ) error {
 	return r.atomically(ctx, id, func(
-		tx port.StoreTx[Record, domain.ExtensionID],
+		tx store.Tx[Entry, domain.ExtensionID],
 	) error {
 		found, err := tx.FindByKey(ctx, id)
 		if err != nil {
@@ -112,7 +113,7 @@ func (r *Repository) Remove(
 }
 
 func beginUninstall(
-	found *Record,
+	found *Entry,
 ) error {
 	if found == nil {
 		return nil
@@ -123,7 +124,7 @@ func beginUninstall(
 func (r *Repository) atomically(
 	ctx context.Context,
 	id domain.ExtensionID,
-	fn func(tx port.StoreTx[Record, domain.ExtensionID]) error,
+	fn func(tx store.Tx[Entry, domain.ExtensionID]) error,
 ) error {
 	if err := r.writes.Atomically(ctx, fn); err != nil {
 		return fmt.Errorf("record: write %s: %w", id, err)
@@ -133,8 +134,8 @@ func (r *Repository) atomically(
 
 func (r *Repository) write(
 	ctx context.Context,
-	tx port.StoreTx[Record, domain.ExtensionID],
-	next Record,
+	tx store.Tx[Entry, domain.ExtensionID],
+	next Entry,
 ) error {
 	next.Identify(r.ids)
 	if err := tx.Save(ctx, next); err != nil {
@@ -145,7 +146,7 @@ func (r *Repository) write(
 
 func (r *Repository) announce(
 	ctx context.Context,
-	tx port.StoreTx[Record, domain.ExtensionID],
+	tx store.Tx[Entry, domain.ExtensionID],
 	id domain.ExtensionID,
 	state State,
 	version Version,
@@ -159,5 +160,89 @@ func (r *Repository) announce(
 		Target:  id.String(),
 		Payload: payload,
 		Source:  factSource,
+	})
+}
+
+func (r *Repository) IdentifyAll(
+	ctx context.Context,
+) error {
+	err := r.writes.Atomically(ctx, func(
+		tx store.Tx[Entry, domain.ExtensionID],
+	) error {
+		return r.identifyEach(ctx, tx)
+	})
+	if err != nil {
+		return fmt.Errorf("record: identify: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) identifyEach(
+	ctx context.Context,
+	tx store.Tx[Entry, domain.ExtensionID],
+) error {
+	all, err := tx.FindAll(ctx)
+	if err != nil {
+		return err
+	}
+	for _, held := range all {
+		if err = r.identify(ctx, tx, held); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *Repository) identify(
+	ctx context.Context,
+	tx store.Tx[Entry, domain.ExtensionID],
+	held Entry,
+) error {
+	if held.InstallID != "" || !held.hasRelease() {
+		return nil
+	}
+	return r.write(ctx, tx, held)
+}
+
+func (r *Repository) List(
+	ctx context.Context,
+) (
+	listed []*Entry,
+	err error,
+) {
+	err = r.writes.Atomically(ctx, func(
+		tx store.Tx[Entry, domain.ExtensionID],
+	) error {
+		all, findErr := tx.FindAll(ctx)
+		if findErr != nil {
+			return findErr
+		}
+		for index := range all {
+			listed = append(listed, &all[index])
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("record: list: %w", err)
+	}
+	return listed, nil
+}
+
+func (r *Repository) Fail(
+	ctx context.Context,
+	id domain.ExtensionID,
+	reason string,
+) error {
+	return r.atomically(ctx, id, func(
+		tx store.Tx[Entry, domain.ExtensionID],
+	) error {
+		found, err := tx.FindByKey(ctx, id)
+		if err != nil {
+			return err
+		}
+		if found != nil && found.hasRelease() {
+			return nil
+		}
+		return r.write(ctx, tx, Failed(id, reason))
 	})
 }

@@ -1,12 +1,14 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
+)
 
 type StoragePorts struct {
-	Entries port.EntryReader
-	Writes  port.EntryWriter
-	Batches port.BatchWriter
-	Blobs   port.BlobReader
-	Puts    port.BlobWriter
+	Entries storage.EntryReader
+	Writes  storage.EntryWriter
+	Batches storage.BatchWriter
+	Blobs   storage.BlobReader
+	Puts    storage.BlobWriter
 	Usage   StorageUsage
 }

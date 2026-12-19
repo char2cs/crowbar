@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
 )
 
 const (
@@ -22,11 +22,11 @@ const (
 )
 
 var (
-	_ port.ThreadReader  = (*agent.ExtensionThreads)(nil)
-	_ port.ThreadCreator = (*agent.ExtensionThreads)(nil)
-	_ port.ThreadPoster  = (*agent.ExtensionThreads)(nil)
-	_ port.ThreadMover   = (*agent.ExtensionThreads)(nil)
-	_ port.ThreadDeleter = (*agent.ExtensionThreads)(nil)
+	_ thread.Reader  = (*agent.ExtensionThreads)(nil)
+	_ thread.Creator = (*agent.ExtensionThreads)(nil)
+	_ thread.Poster  = (*agent.ExtensionThreads)(nil)
+	_ thread.Mover   = (*agent.ExtensionThreads)(nil)
+	_ thread.Deleter = (*agent.ExtensionThreads)(nil)
 )
 
 func (w world) ownedFolders() {

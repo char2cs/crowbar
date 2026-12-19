@@ -10,12 +10,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
 var (
-	_ extensionport.FolderLister = (*folder.ExtensionFolders)(nil)
-	_ extensionport.FolderWriter = (*folder.ExtensionFolders)(nil)
+	_ extensionfolder.Lister = (*folder.ExtensionFolders)(nil)
+	_ extensionfolder.Writer = (*folder.ExtensionFolders)(nil)
 )
 
 const (

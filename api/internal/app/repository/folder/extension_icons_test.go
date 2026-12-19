@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
-var _ extensionport.IconStore = (*folder.ExtensionIcons)(nil)
+var _ extensionfolder.IconStore = (*folder.ExtensionIcons)(nil)
 
 func TestExtensionIcons_PutIcon(t *testing.T) {
 	icons := folder.NewExtensionIcons(open(t))

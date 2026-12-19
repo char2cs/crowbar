@@ -9,21 +9,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	extensionoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 )
 
 const operationFailed = "extension: end operation %s: %w"
 
 type operationLedger struct {
-	starter  port.OperationStarter
-	finisher port.OperationFinisher
+	starter  extensionoperation.Starter
+	finisher extensionoperation.Finisher
 	mu       sync.Mutex
 	active   map[string]domain.ExtensionID
 }
 
 func newOperationLedger(
-	starter port.OperationStarter,
-	finisher port.OperationFinisher,
+	starter extensionoperation.Starter,
+	finisher extensionoperation.Finisher,
 ) *operationLedger {
 	return &operationLedger{starter: starter, finisher: finisher, active: map[string]domain.ExtensionID{}}
 }

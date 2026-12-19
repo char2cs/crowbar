@@ -38,7 +38,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	busport "github.com/char2cs/crowbar/api/internal/engine/bus/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
-	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	extensionspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
+	extensionstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -46,20 +47,20 @@ import (
 )
 
 var (
-	_ busport.Log                                                 = (*buslog.Log)(nil)
-	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
-	_ busport.Source                                              = (*outbox.Outbox)(nil)
-	_ registry.Store                                              = adapterstore.Store[registry.Record, domain.ExtensionID](nil)
-	_ registry.GrantStore                                         = adapterstore.Store[registry.Book, domain.ExtensionID](nil)
-	_ extensionport.StoreAtomic[extension.RevisionRecord, string] = adapterstore.Store[extension.RevisionRecord, string](nil)
-	_ terminal.StoreAtomicRows[terminal.StoreSession]             = adapterstore.Store[terminal.StoreSession, string](nil)
-	_ busport.Log                                                 = (*buslog.Log)(nil)
-	_ busport.DeadLetters                                         = (*buslog.Log)(nil)
-	_ busport.Source                                              = (*outbox.Outbox)(nil)
-	_ busport.Spaces                                              = (*repospace.Opener)(nil)
-	_ extensionport.SettingReader                                 = (*reposetting.ExtensionSettings)(nil)
-	_ extensionlife.CommandSettings                               = (*reposetting.Values)(nil)
-	_ usesetting.Store                                            = (*reposetting.Values)(nil)
+	_ busport.Log                                                  = (*buslog.Log)(nil)
+	_ busport.DeadLetters                                          = (*buslog.Log)(nil)
+	_ busport.Source                                               = (*outbox.Outbox)(nil)
+	_ registry.Store                                               = adapterstore.Store[registry.Record, domain.ExtensionID](nil)
+	_ registry.GrantStore                                          = adapterstore.Store[registry.Book, domain.ExtensionID](nil)
+	_ extensionstore.Atomic[extension.RevisionRecord, string] = adapterstore.Store[extension.RevisionRecord, string](nil)
+	_ terminal.StoreAtomicRows[terminal.StoreSession]              = adapterstore.Store[terminal.StoreSession, string](nil)
+	_ busport.Log                                                  = (*buslog.Log)(nil)
+	_ busport.DeadLetters                                          = (*buslog.Log)(nil)
+	_ busport.Source                                               = (*outbox.Outbox)(nil)
+	_ busport.Spaces                                               = (*repospace.Opener)(nil)
+	_ extensionspace.SettingReader                                 = (*reposetting.ExtensionSettings)(nil)
+	_ extensionlife.CommandSettings                                = (*reposetting.Values)(nil)
+	_ usesetting.Store                                             = (*reposetting.Values)(nil)
 )
 
 func TestNew_BootsFullStack(t *testing.T) {

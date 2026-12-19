@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
@@ -24,14 +24,14 @@ const writesPerChange = 2
 var errCrash = errors.New("killed")
 
 type fakeBackend struct {
-	rows    map[domain.ExtensionID]record.Record
+	rows    map[domain.ExtensionID]record.Entry
 	facts   []event.Fact
 	writes  int
 	crashAt int
 }
 
 func newBackend() *fakeBackend {
-	return &fakeBackend{rows: map[domain.ExtensionID]record.Record{}}
+	return &fakeBackend{rows: map[domain.ExtensionID]record.Entry{}}
 }
 
 func (b *fakeBackend) crashNow() error {
@@ -46,7 +46,7 @@ func (b *fakeBackend) FindByKey(
 	_ context.Context,
 	id domain.ExtensionID,
 ) (
-	*record.Record,
+	*record.Entry,
 	error,
 ) {
 	row, ok := b.rows[id]
@@ -58,7 +58,7 @@ func (b *fakeBackend) FindByKey(
 
 func (b *fakeBackend) Save(
 	_ context.Context,
-	item record.Record,
+	item record.Entry,
 ) error {
 	if err := b.crashNow(); err != nil {
 		return err
@@ -83,7 +83,7 @@ func (b *fakeBackend) Native() any { return b }
 func (b *fakeBackend) FindAll(
 	_ context.Context,
 ) (
-	[]record.Record,
+	[]record.Entry,
 	error,
 ) {
 	return slices.Collect(maps.Values(b.rows)), nil
@@ -103,9 +103,9 @@ func (b *fakeBackend) Emit(
 
 func (b *fakeBackend) Atomically(
 	ctx context.Context,
-	fn func(tx port.StoreTx[record.Record, domain.ExtensionID]) error,
+	fn func(tx store.Tx[record.Entry, domain.ExtensionID]) error,
 ) error {
-	rows := map[domain.ExtensionID]record.Record{}
+	rows := map[domain.ExtensionID]record.Entry{}
 	for id, row := range b.rows {
 		rows[id] = row
 	}
@@ -142,7 +142,7 @@ func TestRepository_InstallIDLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "install-1", installed.InstallID)
 
-	require.NoError(t, repo.Change(ctx, "quill", func(held *record.Record) error {
+	require.NoError(t, repo.Change(ctx, "quill", func(held *record.Entry) error {
 		return held.Upgrade(candidate("1.1.0", "b"))
 	}))
 	updated, err := repo.Find(ctx, "quill")
@@ -162,7 +162,7 @@ func TestRepository_RecordsWithoutAnInstallIDGetOneOnTheirNextWrite(t *testing.T
 	backend.rows["quill"] = record.New(candidate("1.0.0", "a"))
 	repo := repositoryOn(backend)
 
-	require.NoError(t, repo.Change(ctx, "quill", (*record.Record).Enable))
+	require.NoError(t, repo.Change(ctx, "quill", (*record.Entry).Enable))
 
 	held, err := repo.Find(ctx, "quill")
 	require.NoError(t, err)
@@ -218,7 +218,7 @@ func TestRepository_Decide(t *testing.T) {
 func TestRepository_ChangeOfAnUnknownIDIsNotFound(t *testing.T) {
 	repo := repositoryOn(newBackend())
 
-	err := repo.Change(t.Context(), "ghost", (*record.Record).Enable)
+	err := repo.Change(t.Context(), "ghost", (*record.Entry).Enable)
 
 	require.ErrorIs(t, err, model.ErrNotFound)
 }
@@ -229,7 +229,7 @@ func TestRepository_ChangeRefusedMutationWritesNothing(t *testing.T) {
 	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
 	before := len(backend.facts)
 
-	err := repo.Change(t.Context(), "quill", (*record.Record).Accept)
+	err := repo.Change(t.Context(), "quill", (*record.Entry).Accept)
 
 	require.ErrorIs(t, err, model.ErrInvalid)
 	assert.Len(t, backend.facts, before)
@@ -252,7 +252,7 @@ func TestRepository_RemoveRefusesWhatIsOn(t *testing.T) {
 	backend := newBackend()
 	repo := repositoryOn(backend)
 	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
-	require.NoError(t, repo.Change(t.Context(), "quill", (*record.Record).Enable))
+	require.NoError(t, repo.Change(t.Context(), "quill", (*record.Entry).Enable))
 
 	err := repo.Remove(t.Context(), "quill")
 
@@ -265,12 +265,12 @@ func TestRepository_RemoveRefusesWhatIsOn(t *testing.T) {
 func TestRepository_EveryWriteIsAllOrNothing(t *testing.T) {
 	steps := []struct {
 		name   string
-		mutate func(*record.Record) error
+		mutate func(*record.Entry) error
 	}{
-		{"enable", (*record.Record).Enable},
+		{"enable", (*record.Entry).Enable},
 		{"upgrade swaps the pointer in one write", upgradeTo110},
 		{"stage", stageAs110},
-		{"begin uninstall", (*record.Record).BeginUninstall},
+		{"begin uninstall", (*record.Entry).BeginUninstall},
 	}
 	for _, step := range steps {
 		crashAtEveryWrite(t, step.name, step.mutate)
@@ -280,7 +280,7 @@ func TestRepository_EveryWriteIsAllOrNothing(t *testing.T) {
 func crashAtEveryWrite(
 	t *testing.T,
 	name string,
-	mutate func(*record.Record) error,
+	mutate func(*record.Entry) error,
 ) {
 	t.Helper()
 	for crashAt := 1; crashAt <= writesPerChange; crashAt++ {
@@ -291,20 +291,20 @@ func crashAtEveryWrite(
 }
 
 func upgradeTo110(
-	rec *record.Record,
+	rec *record.Entry,
 ) error {
 	return rec.Upgrade(candidate("1.1.0", "b"))
 }
 
 func stageAs110(
-	rec *record.Record,
+	rec *record.Entry,
 ) error {
 	return rec.Stage(candidate("1.1.0", "b"))
 }
 
 func assertAllOrNothing(
 	t *testing.T,
-	mutate func(*record.Record) error,
+	mutate func(*record.Entry) error,
 	crashAt int,
 ) {
 	t.Helper()
@@ -344,7 +344,7 @@ func (failingReads) FindByKey(
 	_ context.Context,
 	_ domain.ExtensionID,
 ) (
-	*record.Record,
+	*record.Entry,
 	error,
 ) {
 	return nil, errCrash
@@ -352,7 +352,7 @@ func (failingReads) FindByKey(
 
 func (failingReads) Save(
 	_ context.Context,
-	_ record.Record,
+	_ record.Entry,
 ) error {
 	return errCrash
 }
@@ -362,4 +362,135 @@ func (failingReads) Delete(
 	_ domain.ExtensionID,
 ) error {
 	return errCrash
+}
+
+func released(
+	id domain.ExtensionID,
+	installID string,
+) record.Entry {
+	held := record.New(candidate("1.0.0", "a"))
+	held.ID = id
+	held.InstallID = installID
+	return held
+}
+
+func TestRepository_IdentifyAll(t *testing.T) {
+	ctx := t.Context()
+	backend := newBackend()
+	backend.rows["legacy"] = released("legacy", "")
+	backend.rows["kept"] = released("kept", "old")
+	backend.rows["failed"] = record.Failed("failed", "boom")
+	repo := repositoryOn(backend)
+
+	require.NoError(t, repo.IdentifyAll(ctx))
+
+	tests := []struct {
+		id   domain.ExtensionID
+		want string
+	}{
+		{"legacy", "install-1"},
+		{"kept", "old"},
+		{"failed", ""},
+	}
+	for _, tc := range tests {
+		t.Run(string(tc.id), func(t *testing.T) {
+			held, err := repo.Find(ctx, tc.id)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, held.InstallID)
+		})
+	}
+	assert.Len(t, backend.facts, 1)
+}
+
+var errListed = errors.New("disk")
+
+type unreadableTx struct {
+	*fakeBackend
+}
+
+func (unreadableTx) FindAll(
+	context.Context,
+) (
+	[]record.Entry,
+	error,
+) {
+	return nil, errListed
+}
+
+type unreadableStore struct {
+	*fakeBackend
+}
+
+func (s unreadableStore) Atomically(
+	_ context.Context,
+	fn func(tx store.Tx[record.Entry, domain.ExtensionID]) error,
+) error {
+	return fn(unreadableTx(s))
+}
+
+func TestRepositoryList(t *testing.T) {
+	ctx := context.Background()
+	backend := newBackend()
+	repo := repositoryOn(backend)
+	for _, id := range []domain.ExtensionID{"alpha", "beta"} {
+		require.NoError(t, repo.Put(ctx, record.New(record.Candidate{ID: id})))
+	}
+
+	listed, err := repo.List(ctx)
+
+	require.NoError(t, err)
+	var ids []domain.ExtensionID
+	for _, held := range listed {
+		ids = append(ids, held.ID)
+	}
+	assert.ElementsMatch(t, []domain.ExtensionID{"alpha", "beta"}, ids)
+}
+
+func TestRepositoryListWrapsAFailedRead(t *testing.T) {
+	backend := newBackend()
+
+	_, err := record.NewRepository(backend, unreadableStore{fakeBackend: backend}, backend, sequentialIDs()).List(context.Background())
+
+	require.ErrorIs(t, err, errListed)
+}
+
+type failCase struct {
+	name      string
+	installed bool
+	want      record.State
+	reason    string
+}
+
+func TestRepository_FailRecordsAQueueFailureOnlyWhereNothingIsInstalled(t *testing.T) {
+	tests := []failCase{
+		{name: "an id never installed", want: record.StateQueueFailed, reason: "bad digest"},
+		{name: "an id already installed", installed: true, want: record.StateOff},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c failCase) check(t *testing.T) {
+	repo := repositoryOn(newBackend())
+	if c.installed {
+		require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	}
+
+	require.NoError(t, repo.Fail(t.Context(), "quill", "bad digest"))
+
+	found, err := repo.Find(t.Context(), domain.ExtensionID("quill"))
+	require.NoError(t, err)
+	require.NotNil(t, found)
+	assert.Equal(t, c.want, found.State)
+	assert.Equal(t, c.reason, found.Reason)
+}
+
+func TestRepository_FailReportsAWriteFailure(t *testing.T) {
+	backend := newBackend()
+	backend.crashAt = 1
+
+	err := repositoryOn(backend).Fail(t.Context(), "quill", "boom")
+
+	require.ErrorIs(t, err, errCrash)
 }

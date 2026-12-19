@@ -10,10 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	extensionport "github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
-var _ extensionport.IgnoreSetter = (*folder.ExtensionIgnore)(nil)
+var _ extensionfolder.IgnoreSetter = (*folder.ExtensionIgnore)(nil)
 
 func TestExtensionIgnore_SetIgnorePatterns(t *testing.T) {
 	tests := []struct {

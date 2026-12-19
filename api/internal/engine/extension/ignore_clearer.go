@@ -7,15 +7,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 )
 
 const clearIgnoreFailure = "extension: clear ignore patterns of %s: %w"
 
 type ignoreClearer struct {
-	spaces port.SpaceReader
-	lister port.FolderLister
-	ignore port.IgnoreSetter
+	spaces space.Reader
+	lister folder.Lister
+	ignore folder.IgnoreSetter
 }
 
 func (c ignoreClearer) Clear(

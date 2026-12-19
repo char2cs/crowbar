@@ -6,17 +6,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 )
 
 type Settings struct {
 	owner  domain.ExtensionID
-	reader port.SettingReader
+	reader space.SettingReader
 }
 
 func NewSettings(
 	owner domain.ExtensionID,
-	reader port.SettingReader,
+	reader space.SettingReader,
 ) *Settings {
 	return &Settings{owner: owner, reader: reader}
 }

@@ -1,7 +1,7 @@
 package record
 
 func Decide(
-	installed *Record,
+	installed *Entry,
 	offered Candidate,
 ) (
 	outcome Outcome,

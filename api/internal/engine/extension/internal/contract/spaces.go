@@ -4,18 +4,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const spacesListFailure = "contract: list spaces: %w"
 
 type Spaces struct {
-	reader port.SpaceReader
+	reader space.Reader
 }
 
 func NewSpaces(
-	reader port.SpaceReader,
+	reader space.Reader,
 ) *Spaces {
 	return &Spaces{reader: reader}
 }

@@ -7,16 +7,16 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
 type MigrationStore struct {
 	mu      sync.Mutex
-	records port.Store[MigrationRecord, string]
+	records store.Keyed[MigrationRecord, string]
 }
 
 func NewMigrationStore(
-	records port.Store[MigrationRecord, string],
+	records store.Keyed[MigrationRecord, string],
 ) *MigrationStore {
 	return &MigrationStore{records: records}
 }

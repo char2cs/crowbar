@@ -1,13 +1,11 @@
 package record
 
 import (
-	"slices"
-
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type Record struct {
+type Entry struct {
 	ID             domain.ExtensionID
 	Desired        Desired
 	State          State
@@ -21,8 +19,8 @@ type Record struct {
 
 func New(
 	offered Candidate,
-) Record {
-	return Record{
+) Entry {
+	return Entry{
 		ID:             offered.ID,
 		Desired:        DesiredDisabled,
 		State:          StateOff,
@@ -34,8 +32,8 @@ func New(
 func Failed(
 	id domain.ExtensionID,
 	reason string,
-) Record {
-	return Record{
+) Entry {
+	return Entry{
 		ID:      id,
 		Desired: DesiredDisabled,
 		State:   StateQueueFailed,
@@ -43,11 +41,11 @@ func Failed(
 	}
 }
 
-func (r *Record) hasRelease() bool {
+func (r *Entry) hasRelease() bool {
 	return r.Current.Version != ""
 }
 
-func (r *Record) Identify(
+func (r *Entry) Identify(
 	next func() string,
 ) {
 	if r.InstallID != "" || !r.hasRelease() {
@@ -56,7 +54,7 @@ func (r *Record) Identify(
 	r.InstallID = next()
 }
 
-func (r *Record) Enable() error {
+func (r *Entry) Enable() error {
 	if r.Desired == DesiredEnabled {
 		return nil
 	}
@@ -67,7 +65,7 @@ func (r *Record) Enable() error {
 	return nil
 }
 
-func (r *Record) Disable() error {
+func (r *Entry) Disable() error {
 	if r.State == StateOff {
 		r.Desired = DesiredDisabled
 		return nil
@@ -79,10 +77,10 @@ func (r *Record) Disable() error {
 	return nil
 }
 
-func (r *Record) Move(
+func (r *Entry) Move(
 	to State,
 ) error {
-	if !slices.Contains(r.State.allowedNext(), to) {
+	if !r.State.CanMove(to) {
 		return model.Invalid{Reason: "state " + string(r.State) + " does not lead to " + string(to)}
 	}
 	r.State = to
@@ -90,7 +88,7 @@ func (r *Record) Move(
 	return nil
 }
 
-func (r *Record) Stage(
+func (r *Entry) Stage(
 	offered Candidate,
 ) error {
 	if err := r.requireUpdate(offered); err != nil {
@@ -101,7 +99,7 @@ func (r *Record) Stage(
 	return nil
 }
 
-func (r *Record) Upgrade(
+func (r *Entry) Upgrade(
 	offered Candidate,
 ) error {
 	if err := r.requireUpdate(offered); err != nil {
@@ -111,7 +109,7 @@ func (r *Record) Upgrade(
 	return nil
 }
 
-func (r *Record) Accept() error {
+func (r *Entry) Accept() error {
 	if r.Staged == nil {
 		return model.Invalid{Reason: "no staged update"}
 	}
@@ -119,7 +117,7 @@ func (r *Record) Accept() error {
 	return nil
 }
 
-func (r *Record) Rollback() error {
+func (r *Entry) Rollback() error {
 	if r.Previous == nil {
 		return model.Invalid{Reason: "no previous version"}
 	}
@@ -129,14 +127,14 @@ func (r *Record) Rollback() error {
 	return nil
 }
 
-func (r *Record) Migrated(
+func (r *Entry) Migrated(
 	storageVersion int,
 ) {
 	r.Previous = nil
 	r.StorageVersion = storageVersion
 }
 
-func (r *Record) BeginUninstall() error {
+func (r *Entry) BeginUninstall() error {
 	if r.ID == ReservedID {
 		return Bundled{ID: r.ID}
 	}
@@ -147,12 +145,12 @@ func (r *Record) BeginUninstall() error {
 	return nil
 }
 
-func (r *Record) CheckStorage(
+func (r *Entry) CheckStorage(
 	bundled int,
 ) {
 	if r.StorageVersion > bundled {
 		r.State = StateNeedsNewerCrowbar
-		r.Reason = needsNewerReason
+		r.Reason = NeedsNewerReason
 		return
 	}
 	if r.State != StateNeedsNewerCrowbar {
@@ -165,7 +163,7 @@ func (r *Record) CheckStorage(
 	r.Reason = ""
 }
 
-func (r *Record) requireUpdate(
+func (r *Entry) requireUpdate(
 	offered Candidate,
 ) error {
 	outcome, err := Decide(r, offered)
@@ -178,7 +176,7 @@ func (r *Record) requireUpdate(
 	return nil
 }
 
-func (r *Record) swapTo(
+func (r *Entry) swapTo(
 	next Release,
 ) {
 	previous := r.Current
