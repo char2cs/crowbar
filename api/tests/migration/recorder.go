@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -66,21 +66,21 @@ func (r *Recorder) Move(
 
 func (r *Recorder) PutFolder(
 	_ context.Context,
-	write legacy.FolderWrite,
+	write migration.FolderWrite,
 ) error {
 	return r.put("folder:" + write.Folder.ID)
 }
 
 func (r *Recorder) MintThread(
 	_ context.Context,
-	thread legacy.FolderThread,
+	thread migration.FolderThread,
 ) error {
 	return r.put("minted:" + thread.ID.String())
 }
 
 func (r *Recorder) PutThread(
 	_ context.Context,
-	write legacy.ThreadWrite,
+	write migration.ThreadWrite,
 ) error {
 	return r.put("thread:" + write.Record.ID.String())
 }

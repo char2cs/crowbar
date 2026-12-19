@@ -1,4 +1,4 @@
-package migration
+package migration_test
 
 import (
 	"context"
@@ -8,6 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -18,34 +21,34 @@ func TestImplemented_CoversEveryCatalogStep(t *testing.T) {
 		number int
 		want   bool
 	}{
-		{"ledger layout", StepLedgerLayout, true},
-		{"chat ledger", StepChatLedger, true},
-		{"retire legacy", StepRetireLegacy, true},
-		{"owner only", StepOwnerOnly, true},
-		{"layout", StepLayout, true},
-		{"spaces", StepSpaces, true},
-		{"folders", StepFolders, true},
-		{"threads", StepThreads, true},
-		{"split view.db", StepSplitViewDB, true},
-		{"thread data", StepThreadData, true},
-		{"hand-off", StepHandOff, true},
-		{"drop", StepDrop, true},
+		{"ledger layout", step.LedgerLayout, true},
+		{"chat ledger", step.ChatLedger, true},
+		{"retire legacy", step.RetireLegacy, true},
+		{"owner only", step.OwnerOnly, true},
+		{"layout", step.Layout, true},
+		{"spaces", step.Spaces, true},
+		{"folders", step.Folders, true},
+		{"threads", step.Threads, true},
+		{"split view.db", step.SplitViewDB, true},
+		{"thread data", step.ThreadData, true},
+		{"hand-off", step.HandOff, true},
+		{"drop", step.Drop, true},
 		{"an unknown step", 99, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, Implemented(tt.number))
+			assert.Equal(t, tt.want, migration.Implemented(tt.number))
 		})
 	}
 }
 
 func TestBegin_AHomeWithoutLegacyDataMigratesToTheCurrentLayout(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	require.NoError(t, RunAll(context.Background(), sess, Impls(ImplArgs{})))
+	require.NoError(t, fixture.RunAll(context.Background(), sess, migration.Impls(migration.ImplArgs{})))
 
 	layout, err := os.ReadFile(h.LayoutFile())
 	require.NoError(t, err)
@@ -55,30 +58,30 @@ func TestBegin_AHomeWithoutLegacyDataMigratesToTheCurrentLayout(t *testing.T) {
 func TestBegin_ARefusedHomeIsALiveHaltedSession(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "LAYOUT", "9\n")
-	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
 	require.NotNil(t, sess.Halt())
 	assert.Equal(t, migrate.HaltLayoutNewer, sess.Halt().Reason)
 	var halt *migrate.Halt
-	require.ErrorAs(t, sess.RunPreOpen(context.Background(), PreOpenImpls()), &halt)
+	require.ErrorAs(t, sess.RunPreOpen(context.Background(), migration.PreOpenImpls()), &halt)
 	assert.NoDirExists(t, h.MigrateDir())
 }
 
 func TestBegin_TheImportRunsAfterTheLayoutBumpWithTheStoresOpen(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state/view.db", "rows")
-	sess, err := Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	require.NoError(t, sess.RunPreOpen(context.Background(), PreOpenImpls()))
+	require.NoError(t, sess.RunPreOpen(context.Background(), migration.PreOpenImpls()))
 
 	layout, err := os.ReadFile(h.LayoutFile())
 	require.NoError(t, err)
 	assert.Equal(t, "2\n", string(layout))
 	var halt *migrate.Halt
-	require.ErrorAs(t, sess.RunPostOpen(context.Background(), PreOpenImpls()), &halt)
+	require.ErrorAs(t, sess.RunPostOpen(context.Background(), migration.PreOpenImpls()), &halt)
 	assert.Contains(t, halt.Message, `migration step 14 "spaces" cannot run`)
 }

@@ -1,0 +1,80 @@
+package convert_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/convert"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
+
+func TestConvertChat_ToolsKeepTheirBlobRefsAndScopes(t *testing.T) {
+	res := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
+
+	tools := fixture.RowsOf(res, ledger.KindToolCall)
+	require.Len(t, tools, 4)
+	pre, post := fixture.Body[ledger.ToolCall](t, tools[0]), fixture.Body[ledger.ToolCall](t, tools[1])
+	assert.Equal(t, ledger.ToolCall{
+		ToolID: "t-1", Phase: ledger.ToolPre, Name: "Read", Kind: "read",
+		Locations: []ledger.ToolLocation{{Path: "/w/a.go", Line: 3}}, InputRef: "req/t-1",
+	}, pre)
+	assert.Equal(t, ledger.ToolCall{
+		ToolID: "t-1", Phase: ledger.ToolPost, Name: "Read", Kind: "read", ResultRef: "res/t-1", Status: "ok", DurationMS: 40,
+	}, post)
+	assert.Equal(t, convert.TurnID("chat-a", "req-1"), tools[0].TurnID, "an open reply's id names its runner's turn")
+	assert.Empty(t, tools[0].Scope)
+	nested := fixture.Body[ledger.ToolCall](t, tools[3])
+	assert.Equal(t, ledger.ToolFail, nested.Phase)
+	assert.Equal(t, "res/t-2", nested.ResultRef)
+	assert.Equal(t, "sa-1", tools[2].Scope, "a subagent's call is in its scope")
+	assert.Equal(t, convert.TurnID("chat-a", "u-2"), tools[2].TurnID, "in the turn that spawned the subagent")
+}
+
+func TestConvertChat_AToolNoTurnHoldsIsSkipped(t *testing.T) {
+	in := fixture.ChatA()
+	in.Tools[0].TurnID = "msg-gone"
+
+	res := fixture.Convert(t, in, fixture.Nobody)
+
+	assert.Contains(t, res.Skipped, "tool t-1: no turn of the chat holds it")
+	assert.Len(t, fixture.RowsOf(res, ledger.KindToolCall), 2)
+}
+
+func TestConvertChat_ASubagentUnderTheIDItsReplyOpenedWithIsInThatTurn(t *testing.T) {
+	in := fixture.ChatA()
+	in.Subagents[0].TurnID = "turn-chat-a-5"
+	gone := fixture.ChatA()
+	gone.Subagents[0].TurnID = "turn-chat-a-99"
+	gone.Subagents = gone.Subagents[:1]
+
+	res := fixture.Convert(t, in, fixture.Nobody)
+
+	assert.Empty(t, res.Skipped)
+	assert.Equal(t, fixture.Convert(t, fixture.ChatA(), fixture.Nobody).Rows, res.Rows, "the turn running at its seq, as msg-2 is")
+	assert.Equal(t, convert.TurnID("chat-a", "h-1"), fixture.RowsOf(fixture.Convert(t, gone, fixture.Nobody), ledger.KindSubagent)[0].TurnID,
+		"past every record's seq: the turn the last one is in")
+}
+
+func TestConvertChat_AnUnendedSubagentIsInterrupted(t *testing.T) {
+	res := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
+
+	st := fold(res)
+	assert.Empty(t, st.Subagents(), "a resting chat has no live subagent")
+	stops := bodies[ledger.SubagentBody](t, res, ledger.KindSubagent)
+	assert.Equal(t, ledger.SubagentBody{Phase: ledger.SubagentStop, Result: "found it"}, stops[1],
+		"one that ended is done, its last reply its result")
+	assert.Equal(t, ledger.SubagentBody{Phase: ledger.SubagentStop, Status: string(ledger.SubagentInterrupted)}, stops[3],
+		"one that never ended stops when its turn does")
+	var unended ledger.Row
+	for _, r := range fixture.RowsOf(res, ledger.KindSubagent) {
+		if r.Scope == "sa-2" {
+			unended = r
+		}
+	}
+	end := fixture.RowsOf(res, ledger.KindTurnEnded)[2]
+	assert.Equal(t, end.At, unended.At)
+	assert.Less(t, unended.Seq, end.Seq)
+}

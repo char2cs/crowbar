@@ -1,0 +1,41 @@
+package catalog_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/testutil"
+)
+
+func TestSteps_BackUpTheFilesTheyRewrite(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	fixture.ExecViewDB(t, h, "CREATE TABLE t (id TEXT)")
+	cases := map[string]struct {
+		contains string
+		absent   bool
+	}{
+		"spaces":      {"shell/settings.json", false},
+		"thread-data": {"chats/*/relay", false},
+		"folders":     {"shell/settings.json", true},
+	}
+	byName := map[string]migrate.Step{}
+	for _, s := range catalog.Steps() {
+		byName[s.Name] = s
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			plan, err := byName[name].Plan(t.Context(), migrate.Env{Home: h})
+			require.NoError(t, err)
+			if tc.absent {
+				assert.NotContains(t, plan.BacksUp, tc.contains)
+				return
+			}
+			assert.Contains(t, plan.BacksUp, tc.contains)
+		})
+	}
+}
