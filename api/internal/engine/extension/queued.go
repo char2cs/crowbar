@@ -1,8 +1,10 @@
 package extension
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Queued struct {
-	ID      domain.ExtensionID
+	ID      extension.ID
 	Version string
 }

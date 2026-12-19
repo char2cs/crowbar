@@ -1,8 +1,8 @@
 package logring_test
 
 import (
-	"bytes"
 	"log/slog"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,42 +11,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/logring"
 )
 
-func newLogger(
-	ring logring.Ring,
-	level slog.Level,
-) (
-	*slog.Logger,
-	*bytes.Buffer,
-) {
-	var next bytes.Buffer
-	return slog.New(ring.Wrap(slog.NewTextHandler(&next, &slog.HandlerOptions{Level: level}))), &next
-}
-
-func logAlternating(
-	log *slog.Logger,
-	count int,
-) {
-	for i := 1; i <= count; i++ {
-		logOne(log, i)
-	}
-}
-
-func logOne(
-	log *slog.Logger,
-	seq int,
-) {
-	if seq%2 == 0 {
-		log.Warn("even")
-		return
-	}
-	log.Info("odd")
-}
-
 func TestNew_RecordsThroughWrappedHandlers(
 	t *testing.T,
 ) {
 	ring := logring.New()
-	log, _ := newLogger(ring, slog.LevelInfo)
+	log := slog.New(ring.Wrap(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})))
 
 	log.Info("first")
 

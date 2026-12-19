@@ -3,11 +3,13 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -49,9 +51,9 @@ func (c findCase) run(
 	if !c.wantOpen {
 		return
 	}
-	assert.Equal(t, domain.DueMove{
+	assert.Equal(t, extension.DueMove{
 		Thread: "t1", RequestID: requestID, Target: targetKey, Owner: "git",
-		Origin: domain.UserOrigin(), Values: `{"a":1}`,
+		Origin: origin.User(), Values: `{"a":1}`,
 	}, move)
 }
 
@@ -89,7 +91,7 @@ func TestDueMovesPark_KeepsThePreparedNoteUntilTheFolderIsReady(t *testing.T) {
 	assert.True(t, open)
 	assert.True(t, parked.Parked)
 	assert.Equal(t, "kept", parked.Note)
-	assert.Equal(t, []domain.DueMove{parked}, waiting)
+	assert.Equal(t, []extension.DueMove{parked}, waiting)
 	assert.Empty(t, elsewhere)
 }
 

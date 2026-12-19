@@ -3,17 +3,18 @@ package thread
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type Creator interface {
 	Create(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		spec model.ThreadSpec,
 	) (
-		domain.ThreadID,
+		thread.ID,
 		error,
 	)
 }

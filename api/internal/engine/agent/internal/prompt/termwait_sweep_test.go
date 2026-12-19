@@ -3,10 +3,11 @@ package prompt_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -33,7 +34,7 @@ func (tc verdictCase) check(
 }
 
 func TestTermwaitSweepVerdicts(t *testing.T) {
-	trust := domain.AgentTerminalWaitTrust
+	trust := terminal.WaitTrust
 	cases := []verdictCase{
 		{"a busy chat behind a recognised dialog", []func(*termWorld){(*termWorld).busy, (*termWorld).showTrust}, true, trust},
 		{"an idle chat behind a recognised dialog", []func(*termWorld){(*termWorld).showTrust}, true, trust},
@@ -84,7 +85,7 @@ func (tc departureCase) check(
 	w.noRunner()
 	w.sweep()
 
-	assert.Equal(t, domain.AgentTerminalWait{}, w.wait.Wait(threadID))
+	assert.Equal(t, terminal.Wait{}, w.wait.Wait(threadID))
 	assert.Equal(t, tc.wantFresh, len(w.publications())-before)
 }
 

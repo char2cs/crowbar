@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 const nullJSON = "null"
@@ -29,7 +29,7 @@ func writeRaw(
 
 func writeLocations(
 	c *gin.Context,
-	locations []domlsp.Location,
+	locations []span.Location,
 	err error,
 ) {
 	if err != nil {
@@ -37,7 +37,7 @@ func writeLocations(
 		return
 	}
 	if locations == nil {
-		response.WriteQueryOK(c, []domlsp.Location{})
+		response.WriteQueryOK(c, []span.Location{})
 		return
 	}
 	response.WriteQueryOK(c, locations)

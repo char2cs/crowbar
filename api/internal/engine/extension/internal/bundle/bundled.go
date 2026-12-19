@@ -7,10 +7,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-const GitID = domain.ExtensionID("git")
+const GitID = extension.ID("git")
 
 func Seed(
 	ctx context.Context,

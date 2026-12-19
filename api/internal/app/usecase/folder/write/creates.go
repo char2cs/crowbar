@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type Creates interface {
@@ -12,7 +12,7 @@ type Creates interface {
 		ctx context.Context,
 		req structure.CreateRequest,
 	) (
-		tree domainfolder.Tree,
+		tree tree.Tree,
 		err error,
 	)
 }

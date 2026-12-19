@@ -1,12 +1,12 @@
 package schedule
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (t *Timers) Register(
-	extension domain.ExtensionID,
+	extension extension.ID,
 	entries []Entry,
 ) error {
 	for _, entry := range entries {
@@ -29,7 +29,7 @@ func (t *Timers) Register(
 }
 
 func (t *Timers) Unregister(
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()

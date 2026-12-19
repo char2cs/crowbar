@@ -3,19 +3,19 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type InteropImport struct {
-	owner   domain.ExtensionID
+	owner   extension.ID
 	interop *Interop
 	states  *CallStates
 }
 
 func NewInteropImport(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	interop *Interop,
 	states *CallStates,
 ) *InteropImport {

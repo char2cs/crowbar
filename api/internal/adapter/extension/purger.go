@@ -3,12 +3,12 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type purger interface {
 	Purge(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 	) error
 }

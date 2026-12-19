@@ -1,13 +1,14 @@
 package fact
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 type Intent struct {
-	Origin        domain.Origin
+	Origin        origin.Origin
 	Action        *domainoperation.Action
-	Consent       domainoperation.DeleteConsent
-	ResumeConsent domainoperation.DeleteConsent
+	Consent       consent.DeleteConsent
+	ResumeConsent consent.DeleteConsent
 }

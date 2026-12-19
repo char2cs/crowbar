@@ -5,21 +5,21 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type LogStatuses struct {
 	mu    sync.Mutex
-	lines map[domain.ExtensionID][]LogStatusLine
+	lines map[extension.ID][]LogStatusLine
 }
 
 func NewLogStatuses() *LogStatuses {
-	return &LogStatuses{lines: map[domain.ExtensionID][]LogStatusLine{}}
+	return &LogStatuses{lines: map[extension.ID][]LogStatusLine{}}
 }
 
 func (s *LogStatuses) Replace(
 	_ context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	lines []LogStatusLine,
 ) error {
 	s.mu.Lock()
@@ -33,7 +33,7 @@ func (s *LogStatuses) Replace(
 }
 
 func (s *LogStatuses) Lines(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	lines []LogStatusLine,
 ) {

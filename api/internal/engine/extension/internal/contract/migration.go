@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -13,12 +13,12 @@ import (
 const outsideMigrate = "handoff is valid only inside migrate"
 
 type Migration struct {
-	owner   domain.ExtensionID
+	owner   extension.ID
 	handoff *MigrationStore
 }
 
 func NewMigration(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	handoff *MigrationStore,
 ) *Migration {
 	return &Migration{owner: owner, handoff: handoff}

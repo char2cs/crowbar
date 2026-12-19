@@ -7,12 +7,13 @@ import (
 	"strings"
 	"testing"
 
+	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/trace"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func serve(
@@ -27,7 +28,7 @@ func serve(
 	r := gin.New()
 	r.Use(trace.Middleware())
 	r.GET("/v1/x", func(c *gin.Context) {
-		id, ok := domain.TraceIDFrom(c.Request.Context())
+		id, ok := domaintrace.IDFrom(c.Request.Context())
 		require.True(t, ok)
 		inContext = id.String()
 		c.Status(http.StatusNoContent)

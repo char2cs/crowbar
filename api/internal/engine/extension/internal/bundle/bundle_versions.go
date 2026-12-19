@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -27,7 +27,7 @@ type bundleVersions struct {
 }
 
 func (v *bundleVersions) Current(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	string,
 	error,
@@ -39,7 +39,7 @@ func (v *bundleVersions) Current(
 }
 
 func (v *bundleVersions) Rollback(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -57,7 +57,7 @@ func (v *bundleVersions) Rollback(
 }
 
 func (v *bundleVersions) Settle(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -82,7 +82,7 @@ func (v *bundleVersions) Settle(
 }
 
 func (v *bundleVersions) swap(
-	id domain.ExtensionID,
+	id extension.ID,
 	version string,
 ) error {
 	v.mu.Lock()
@@ -98,7 +98,7 @@ func (v *bundleVersions) swap(
 }
 
 func (v *bundleVersions) read(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	current string,
 	previous string,
@@ -116,7 +116,7 @@ func (v *bundleVersions) read(
 }
 
 func (v *bundleVersions) write(
-	id domain.ExtensionID,
+	id extension.ID,
 	current string,
 	previous string,
 ) error {
@@ -124,13 +124,13 @@ func (v *bundleVersions) write(
 }
 
 func (v *bundleVersions) idDir(
-	id domain.ExtensionID,
+	id extension.ID,
 ) string {
 	return filepath.Join(v.home, id.String())
 }
 
 func (v *bundleVersions) versionDir(
-	id domain.ExtensionID,
+	id extension.ID,
 	version string,
 ) string {
 	return filepath.Join(v.idDir(id), version)
@@ -202,7 +202,7 @@ func parsePointer(
 }
 
 func (v *bundleVersions) Remove(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -210,14 +210,14 @@ func (v *bundleVersions) Remove(
 }
 
 func (v *bundleVersions) Activate(
-	id domain.ExtensionID,
+	id extension.ID,
 	version string,
 ) error {
 	return v.swap(id, version)
 }
 
 func (v *bundleVersions) Discard(
-	id domain.ExtensionID,
+	id extension.ID,
 	version string,
 ) error {
 	_, err := v.discardLeftover(id, version, v.versionDir(id, version))

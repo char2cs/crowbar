@@ -3,11 +3,11 @@ package extension
 import (
 	"os"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (e *Extension) Open(
-	id domain.ExtensionID,
+	id extension.ID,
 	rel string,
 ) (
 	*os.File,
@@ -17,7 +17,7 @@ func (e *Extension) Open(
 }
 
 func (e *Extension) UIDigest(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	digest map[string]string,
 	err error,

@@ -7,17 +7,18 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
-	git   domain.ExtensionID = "git"
-	other domain.ExtensionID = "other"
+	git   extension.ID = "git"
+	other extension.ID = "other"
 )
 
 type fakeClock struct {
@@ -105,7 +106,7 @@ func divisionPanic(
 
 func run(
 	c *containment.Containment,
-	id domain.ExtensionID,
+	id extension.ID,
 	invoke func(ctx context.Context) ([]any, error),
 ) error {
 	_, err := c.Run(context.Background(), id, invoke)

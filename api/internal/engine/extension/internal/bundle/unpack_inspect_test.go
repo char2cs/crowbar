@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 )
 
@@ -18,7 +19,7 @@ func TestInspectReadsTheIdentityWithoutUnpacking(t *testing.T) {
 	got, err := unpacker.Inspect(t.Context(), write(t, data))
 
 	require.NoError(t, err)
-	require.Equal(t, bundle.Unpacked{ID: domain.ExtensionID("demo"), Version: "1.2.0", Digest: sum(data)}, got)
+	require.Equal(t, bundle.Unpacked{ID: extension.ID("demo"), Version: "1.2.0", Digest: sum(data)}, got)
 	require.Empty(t, compiler.seen)
 	require.NoDirExists(t, home+"/demo")
 }

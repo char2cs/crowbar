@@ -1,10 +1,12 @@
 package ext
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Statuses interface {
 	Status(
-		id domain.ExtensionID,
+		id extension.ID,
 	) (
 		Status,
 		error,

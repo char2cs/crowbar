@@ -4,12 +4,15 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/submit"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -19,11 +22,11 @@ var _ newthread.RetryExtensions = (*extension.Retries)(nil)
 func TestRetriesSubmit(t *testing.T) {
 	tests := []struct {
 		name    string
-		consent operation.DeleteConsent
+		consent consent.DeleteConsent
 		want    runtime.DeleteConsent
 	}{
-		{name: "keeping work at risk", consent: operation.KeepWorkAtRisk, want: runtime.DeleteConsentKeepWorkAtRisk},
-		{name: "discarding work at risk", consent: operation.DiscardWorkAtRisk, want: runtime.DeleteConsentDiscardWorkAtRisk},
+		{name: "keeping work at risk", consent: consent.KeepWorkAtRisk, want: runtime.DeleteConsentKeepWorkAtRisk},
+		{name: "discarding work at risk", consent: consent.DiscardWorkAtRisk, want: runtime.DeleteConsentDiscardWorkAtRisk},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -31,7 +34,7 @@ func TestRetriesSubmit(t *testing.T) {
 			r.turnOn(t)
 			r.guest.value = `{"folder":"worktree-a"}`
 
-			got, err := extension.NewRetries(r.ext).Submit(t.Context(), operation.RetryCall{
+			got, err := extension.NewRetries(r.ext).Submit(t.Context(), call.RetryCall{
 				Ext:        demoID,
 				Submit:     "demo.new-thread",
 				Values:     []byte(`{}`),
@@ -42,12 +45,12 @@ func TestRetriesSubmit(t *testing.T) {
 				RetryState: []byte(`{"sha":"abc"}`),
 				Key:        "attempt-2",
 				Operation:  "op-1",
-				Origin:     domain.UserOrigin(),
+				Origin:     origin.User(),
 				Consent:    tt.consent,
 			})
 
 			require.NoError(t, err)
-			assert.Equal(t, domain.SubmitResult{Folder: "worktree-a"}, got)
+			assert.Equal(t, submit.Result{Folder: "worktree-a"}, got)
 			calls := r.guest.called("action")
 			require.Len(t, calls, 1)
 			built, isContext := calls[0].args[1].(runtime.Context)
@@ -67,7 +70,7 @@ func TestRetriesSubmit_RefusesAGuestFailure(t *testing.T) {
 	r.turnOn(t)
 	r.guest.failure = errors.New("guest failed")
 
-	_, err := extension.NewRetries(r.ext).Submit(t.Context(), operation.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: domain.UserOrigin()})
+	_, err := extension.NewRetries(r.ext).Submit(t.Context(), call.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: origin.User()})
 
 	require.Error(t, err)
 }

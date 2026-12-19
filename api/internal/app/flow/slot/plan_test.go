@@ -3,23 +3,24 @@ package slot_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func TestPullOrdersOwnerFirstAndCallsEachExtensionOnce(t *testing.T) {
 	tests := []struct {
 		name      string
 		folder    string
-		want      []domain.ExtensionID
+		want      []extension.ID
 		ownerKeys []string
 	}{
-		{"owned folder puts its owner first", repoDir, []domain.ExtensionID{repoExt, flowExt, otherExt}, []string{repoKey, "", ""}},
-		{"user folder has no owner footer", notesDir, []domain.ExtensionID{flowExt, repoExt, otherExt}, []string{"", "", ""}},
-		{"space level has no owner footer", "", []domain.ExtensionID{flowExt, repoExt, otherExt}, []string{"", "", ""}},
+		{"owned folder puts its owner first", repoDir, []extension.ID{repoExt, flowExt, otherExt}, []string{repoKey, "", ""}},
+		{"user folder has no owner footer", notesDir, []extension.ID{flowExt, repoExt, otherExt}, []string{"", "", ""}},
+		{"space level has no owner footer", "", []extension.ID{flowExt, repoExt, otherExt}, []string{"", "", ""}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -59,15 +60,15 @@ func requireCalls(
 func TestPullSkipsOwnerThatDoesNotContribute(t *testing.T) {
 	caller := newCaller(readyAnswers(t))
 	extensions := fakeExtensions{
-		contributors: []domain.ExtensionID{flowExt},
-		submits:      map[domain.ExtensionID]string{flowExt: "flow.go"},
+		contributors: []extension.ID{flowExt},
+		submits:      map[extension.ID]string{flowExt: "flow.go"},
 	}
 	flow := slot.New(fakeFolders{tree: sampleTree(t)}, extensions, caller, fakeSignals{}, &fakeRevisions{}, &fakeClock{})
 
 	got, err := flow.Pull(t.Context(), slot.Query{Space: spaceID, Folder: repoDir, Mode: "new"})
 
 	require.NoError(t, err)
-	require.Equal(t, []domain.ExtensionID{flowExt}, extensionsOf(got))
+	require.Equal(t, []extension.ID{flowExt}, extensionsOf(got))
 	require.Equal(t, []string{"flow@new-thread.footer"}, caller.called())
 }
 
@@ -79,7 +80,7 @@ func TestPullRefusesWhatItCannotPlan(t *testing.T) {
 		folder     string
 		wantErr    error
 	}{
-		{"unknown folder", fakeFolders{tree: domainfolder.Empty(spaceID)}, fakeExtensions{}, "gone", slot.ErrUnknownFolder},
+		{"unknown folder", fakeFolders{tree: tree.Empty(spaceID)}, fakeExtensions{}, "gone", slot.ErrUnknownFolder},
 		{"tree read failure", fakeFolders{err: errBoom}, fakeExtensions{}, repoDir, errBoom},
 		{"contributor list failure", fakeFolders{}, fakeExtensions{err: errBoom}, "", errBoom},
 	}

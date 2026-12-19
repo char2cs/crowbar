@@ -3,10 +3,11 @@ package fold_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/internal/fixture/foldfix"
 )
@@ -24,8 +25,8 @@ func TestReadsTurnsACrowbarPromptIsSaidOnceItsTurnStarts(t *testing.T) {
 
 	got := b.Turns()
 	require.Len(t, got, 1)
-	assert.Equal(t, domain.LedgerTurn{
-		ID: "req-1", Role: domain.TurnRoleUser, Provider: "p1", RunnerID: "run-1", SessionID: "s-1",
+	assert.Equal(t, chat.LedgerTurn{
+		ID: "req-1", Role: chat.TurnRoleUser, Provider: "p1", RunnerID: "run-1", SessionID: "s-1",
 		Text: "do it", At: got[0].At,
 	}, got[0])
 }
@@ -39,9 +40,9 @@ func TestReadsTurnsAHarnessPromptKeepsItsRoleAndANoteIsCrowbars(t *testing.T) {
 	got := b.Turns()
 
 	require.Len(t, got, 2)
-	assert.Equal(t, domain.TurnRoleHarness, got[0].Role)
+	assert.Equal(t, chat.TurnRoleHarness, got[0].Role)
 	assert.Equal(t, "p1", got[0].Provider)
-	assert.Equal(t, domain.TurnRoleUser, got[1].Role)
+	assert.Equal(t, chat.TurnRoleUser, got[1].Role)
 	assert.Equal(t, "crowbar", got[1].Provider)
 }
 
@@ -69,7 +70,7 @@ func TestReadsTurnsAFailedTurnIsOneNotice(t *testing.T) {
 	got := b.Turns()
 
 	require.Len(t, got, 4)
-	assert.Equal(t, domain.TurnRoleNotice, got[1].Role)
+	assert.Equal(t, chat.TurnRoleNotice, got[1].Role)
 	assert.Equal(t, "notice-T1", got[1].ID)
 	assert.Equal(t, "p1", got[1].Provider)
 	assert.Equal(t, "slow down", got[1].Text)

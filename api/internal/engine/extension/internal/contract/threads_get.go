@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -16,12 +17,12 @@ func (t *Threads) Get(
 	result runtime.Result[runtime.ThreadInfo, runtime.Error],
 	err error,
 ) {
-	return importResult(t.get(ctx, domain.ThreadID(id))), nil
+	return importResult(t.get(ctx, thread.ID(id))), nil
 }
 
 func (t *Threads) get(
 	ctx context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) (
 	wired runtime.ThreadInfo,
 	err error,
@@ -52,7 +53,7 @@ func (t *Threads) readable(
 	readable bool,
 	err error,
 ) {
-	own := call.ThreadID != "" && call.ThreadID == info.ID && call.Origin.Kind() != domain.OriginKindPage
+	own := call.ThreadID != "" && call.ThreadID == info.ID && call.Origin.Kind() != origin.KindPage
 	if own || t.ports.Creations.CreatedThread(ctx, info.ID) {
 		return true, nil
 	}

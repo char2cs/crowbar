@@ -3,7 +3,7 @@ package mcp
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -11,7 +11,7 @@ import (
 type ExtcallExtensions interface {
 	Tool(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id domainextension.ID,
 		name string,
 		args string,
 		provider string,

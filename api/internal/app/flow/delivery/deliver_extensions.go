@@ -3,14 +3,14 @@ package delivery
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 type DeliverExtensions interface {
 	Event(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id domainextension.ID,
 		eventID string,
 		name string,
 		payload string,
@@ -18,7 +18,7 @@ type DeliverExtensions interface {
 	) error
 	Signal(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id domainextension.ID,
 		name string,
 		target string,
 		payload string,

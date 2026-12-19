@@ -5,9 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -18,7 +21,7 @@ const forge = "crowbar:forge/hosting"
 
 type fakeDirectory struct {
 	provisions []registry.Provision
-	uses       map[domain.ExtensionID][]string
+	uses       map[extension.ID][]string
 }
 
 func (d fakeDirectory) Route(
@@ -40,7 +43,7 @@ func (d fakeDirectory) Route(
 }
 
 func (d fakeDirectory) Uses(
-	id domain.ExtensionID,
+	id extension.ID,
 ) []string {
 	return d.uses[id]
 }
@@ -55,14 +58,14 @@ type fakeGrants struct {
 
 func (g fakeGrants) Check(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	capability registry.Capability,
 ) error {
 	return g.verdicts[string(capability)]
 }
 
 type servedCall struct {
-	provider domain.ExtensionID
+	provider extension.ID
 	lane     contract.InteropLane
 	iface    string
 	function string
@@ -79,7 +82,7 @@ type fakeProviders struct {
 
 func (p *fakeProviders) Serve(
 	_ context.Context,
-	provider domain.ExtensionID,
+	provider extension.ID,
 	lane contract.InteropLane,
 	iface string,
 	function string,
@@ -108,7 +111,7 @@ func forgeProvision() registry.Provision {
 func forgeDirectory() fakeDirectory {
 	return fakeDirectory{
 		provisions: []registry.Provision{forgeProvision()},
-		uses:       map[domain.ExtensionID][]string{"deploy": {forge + "@1.2.0"}},
+		uses:       map[extension.ID][]string{"deploy": {forge + "@1.2.0"}},
 	}
 }
 
@@ -123,14 +126,14 @@ func approved() fakeGrants {
 }
 
 func TestInteropCall(t *testing.T) {
-	root := mustOrigin(t, domain.OriginKindAgent, "claude")
+	root := mustOrigin(t, origin.KindAgent, "claude")
 	tests := []struct {
 		name      string
-		origin    domain.Origin
+		origin    origin.Origin
 		directory fakeDirectory
 		grants    fakeGrants
 		providers *fakeProviders
-		chain     []domain.ExtensionID
+		chain     []extension.ID
 		request   contract.InteropRequest
 		result    string
 		lane      contract.InteropLane
@@ -140,7 +143,7 @@ func TestInteropCall(t *testing.T) {
 	}{
 		{
 			name:      "routes to the enabled provider in the user lane",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{result: `{"ok":1}`},
@@ -161,7 +164,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "an event origin serves in the background lane",
-			origin:    mustOrigin(t, domain.OriginKindEvent, "thread.opened"),
+			origin:    mustOrigin(t, origin.KindEvent, "thread.opened"),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -171,7 +174,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a use without approval needs approval",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants: fakeGrants{verdicts: map[string]error{
 				"use:" + forge: model.Denied{Denial: model.NeedsApproval{Grant: "use:" + forge}},
@@ -182,7 +185,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "an interface the manifest does not use is refused",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -191,7 +194,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a provider that is off is unavailable",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: offDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -201,7 +204,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "an unknown function is not found",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -210,7 +213,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "args that are not JSON are invalid",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -219,20 +222,20 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a provider already in the chain is a loop",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
-			chain:     []domain.ExtensionID{"git"},
+			chain:     []extension.ID{"git"},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
 			wantErr:   model.ErrRefused,
 		},
 		{
 			name:   "a consumer that provides the interface is a loop",
-			origin: domain.UserOrigin(),
+			origin: origin.User(),
 			directory: fakeDirectory{
 				provisions: []registry.Provision{forgeProvision()},
-				uses:       map[domain.ExtensionID][]string{"git": {forge + "@1.2.0"}},
+				uses:       map[extension.ID][]string{"git": {forge + "@1.2.0"}},
 			},
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -241,17 +244,17 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a consumer already in the chain is a loop",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
-			chain:     []domain.ExtensionID{"deploy"},
+			chain:     []extension.ID{"deploy"},
 			request:   contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
 			wantErr:   model.ErrRefused,
 		},
 		{
 			name:      "a crashed provider fails the call",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{err: runtime.ErrCPUBudget},
@@ -261,7 +264,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a provider error passes through unchanged",
-			origin:    domain.UserOrigin(),
+			origin:    origin.User(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{err: model.Unavailable{Reason: "busy"}},
@@ -291,23 +294,23 @@ func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 	c := newContract()
 	providers := &fakeProviders{}
 	interop := contract.NewInterop(c, forgeDirectory(), approved(), providers)
-	caller := c.Action(sampleCall(), domain.UserOrigin())
+	caller := c.Action(sampleCall(), origin.User())
 	request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`, Ordinal: 2}
 
 	_, err := interop.Call(context.Background(), caller, contract.ContextChain{}, request)
 
 	require.NoError(t, err)
-	require.Equal(t, domain.IdempotencyKey("key-1/interop-2"), providers.served[0].built.IdempotencyKey)
+	require.Equal(t, idempotency.Key("key-1/interop-2"), providers.served[0].built.IdempotencyKey)
 }
 
 func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
 	c := newContract()
 	providers := &fakeProviders{}
 	interop := contract.NewInterop(c, forgeDirectory(), approved(), providers)
-	caller := c.Action(sampleCall(), domain.UserOrigin())
+	caller := c.Action(sampleCall(), origin.User())
 	request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
-	_, err := interop.Call(context.Background(), caller, chainOf(t, []domain.ExtensionID{"a", "b", "c", "d"}), request)
+	_, err := interop.Call(context.Background(), caller, chainOf(t, []extension.ID{"a", "b", "c", "d"}), request)
 
 	require.ErrorIs(t, err, model.ErrRefused)
 	require.Empty(t, providers.served)
@@ -318,7 +321,7 @@ func TestInteropCallWrapsGrantStoreFailures(t *testing.T) {
 	broken := errors.New("store down")
 	grants := fakeGrants{verdicts: map[string]error{"use:" + forge: broken}}
 	interop := contract.NewInterop(c, forgeDirectory(), grants, &fakeProviders{})
-	caller := c.Action(sampleCall(), domain.UserOrigin())
+	caller := c.Action(sampleCall(), origin.User())
 	request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
 	_, err := interop.Call(context.Background(), caller, contract.ContextChain{}, request)
@@ -328,7 +331,7 @@ func TestInteropCallWrapsGrantStoreFailures(t *testing.T) {
 
 func chainOf(
 	t *testing.T,
-	members []domain.ExtensionID,
+	members []extension.ID,
 ) (
 	chain contract.ContextChain,
 ) {
@@ -360,7 +363,7 @@ func requireServed(
 	served int,
 	lane contract.InteropLane,
 	request contract.InteropRequest,
-	origin domain.Origin,
+	origin origin.Origin,
 	caller model.Context,
 ) {
 	t.Helper()
@@ -369,7 +372,7 @@ func requireServed(
 		return
 	}
 	call := providers.served[0]
-	require.Equal(t, domain.ExtensionID("git"), call.provider)
+	require.Equal(t, extension.ID("git"), call.provider)
 	require.Equal(t, lane, call.lane)
 	require.Equal(t, request.Function, call.function)
 	require.Equal(t, request.Iface, call.iface)
@@ -383,10 +386,10 @@ func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 	c := newContract()
 	providers := &fakeProviders{}
 	interop := contract.NewInterop(c, forgeDirectory(), approved(), providers)
-	caller := c.Action(sampleCall(), domain.UserOrigin())
+	caller := c.Action(sampleCall(), origin.User())
 	request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
-	_, err := interop.Call(context.Background(), caller, chainOf(t, []domain.ExtensionID{"root"}), request)
+	_, err := interop.Call(context.Background(), caller, chainOf(t, []extension.ID{"root"}), request)
 
 	require.NoError(t, err)
 	received := providers.served[0].chain

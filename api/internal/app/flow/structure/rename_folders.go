@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type RenameFolders interface {
@@ -21,7 +21,7 @@ type RenameFolders interface {
 		id string,
 		label string,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

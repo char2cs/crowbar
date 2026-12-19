@@ -4,13 +4,16 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
 func TestRetryRun_FirstAttemptCallCarriesTheStoredOriginAndConsent(t *testing.T) {
@@ -22,12 +25,12 @@ func TestRetryRun_FirstAttemptCallCarriesTheStoredOriginAndConsent(t *testing.T)
 
 	require.NoError(t, err)
 	call := rig.calls[0]
-	assert.Equal(t, domain.ThreadID(threadID), call.Pending)
+	assert.Equal(t, thread.ID(threadID), call.Pending)
 	assert.Empty(t, call.RetryOf)
 	assert.Empty(t, call.RetryState)
-	assert.Equal(t, domain.AttemptKey(threadID, 2), call.Key)
-	assert.Equal(t, domain.UserOrigin(), call.Origin)
-	assert.Equal(t, domainoperation.DiscardWorkAtRisk, call.Consent)
+	assert.Equal(t, idempotency.AttemptKey(threadID, 2), call.Key)
+	assert.Equal(t, origin.User(), call.Origin)
+	assert.Equal(t, consent.DiscardWorkAtRisk, call.Consent)
 	assert.JSONEq(t, `{"where":"new"}`, string(call.Values))
 }
 

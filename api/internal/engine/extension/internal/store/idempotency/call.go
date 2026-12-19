@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 )
 
 func (s *Store) Call(
 	ctx context.Context,
-	key domain.IdempotencyKey,
+	key idempotency.Key,
 	run Run,
 ) (
 	[]byte,

@@ -3,10 +3,11 @@ package prompt_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
@@ -41,7 +42,7 @@ func TestRetractTakesBackAPromptThatNoProviderHolds(t *testing.T) {
 	settled := w.pending(t)
 	assert.Equal(t, ledger.PromptStatusSettled, settled.Status)
 	assert.Equal(t, ledger.ReasonRetracted, settled.Reason)
-	assert.Equal(t, []string{domain.AgentExitRetracted}, w.endings.marked)
+	assert.Equal(t, []string{agent.ExitRetracted}, w.endings.marked)
 	assert.Equal(t, []string{runnerOne}, w.endings.ended)
 }
 

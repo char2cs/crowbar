@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -39,7 +39,7 @@ func New(
 }
 
 func (a *Access) File(
-	id domain.ExtensionID,
+	id extension.ID,
 	rel string,
 ) (
 	file File,
@@ -68,7 +68,7 @@ func (a *Access) File(
 }
 
 func (a *Access) requireOn(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	name, enabled := a.presence.Display(id)
 	if enabled {
@@ -79,7 +79,7 @@ func (a *Access) requireOn(
 
 func labelOf(
 	name string,
-	id domain.ExtensionID,
+	id extension.ID,
 ) string {
 	if strings.TrimSpace(name) == "" {
 		return id.String()

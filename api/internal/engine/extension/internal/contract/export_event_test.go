@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -38,7 +39,7 @@ func TestOnEvent(t *testing.T) {
 			require.Equal(t, "on-event", call.export)
 			require.Equal(t, []any{"evt-1", "fs.changed", "{}"}, call.args[:3])
 			require.Equal(t, runtime.OriginEvent{Value: "fs.changed"}, wiredArg(t, call, 3).Origin)
-			require.Equal(t, domain.OriginKindEvent, call.bound.Origin.Kind())
+			require.Equal(t, origin.KindEvent, call.bound.Origin.Kind())
 		})
 	}
 }

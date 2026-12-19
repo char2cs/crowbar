@@ -6,7 +6,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -14,7 +15,7 @@ type processSlots struct {
 	mu       sync.Mutex
 	perOwner int
 	total    int
-	running  map[domain.ExtensionID]int
+	running  map[extension.ID]int
 	inUse    int
 	queue    []*processWaiter
 }
@@ -28,16 +29,16 @@ func newSlots(
 	return &processSlots{
 		perOwner: perOwner,
 		total:    total,
-		running:  make(map[domain.ExtensionID]int),
+		running:  make(map[extension.ID]int),
 	}
 }
 
 func laneOf(
-	origin domain.Origin,
+	source origin.Origin,
 ) (
 	lane processLane,
 ) {
-	if origin.Kind() == domain.OriginKindUser || origin.Kind() == domain.OriginKindAgent {
+	if source.Kind() == origin.KindUser || source.Kind() == origin.KindAgent {
 		return laneForeground
 	}
 	return laneBackground
@@ -45,7 +46,7 @@ func laneOf(
 
 func (s *processSlots) acquire(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	lane processLane,
 ) (
 	err error,
@@ -79,7 +80,7 @@ func (s *processSlots) abandon(
 }
 
 func (s *processSlots) release(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -87,7 +88,7 @@ func (s *processSlots) release(
 }
 
 func (s *processSlots) free(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) {
 	s.running[owner]--
 	s.inUse--

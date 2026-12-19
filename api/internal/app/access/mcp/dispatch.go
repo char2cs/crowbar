@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
@@ -120,7 +121,7 @@ func (d *Dispatch) locate(
 	if err != nil {
 		return found, fmt.Errorf("mcp: folders of space %s: %w", verified.SpaceID, err)
 	}
-	placement, placed := snapshot.Tree.Placement(domain.ThreadID(verified.ThreadID))
+	placement, placed := snapshot.Tree.Placement(thread.ID(verified.ThreadID))
 	if !placed {
 		return found, fmt.Errorf("mcp: thread %s: %w", verified.ThreadID, problem.ErrNotFound)
 	}

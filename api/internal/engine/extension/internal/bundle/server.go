@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -31,7 +31,7 @@ func NewServer(
 }
 
 func (s *Server) Open(
-	id domain.ExtensionID,
+	id extension.ID,
 	rel string,
 ) (
 	*os.File,
@@ -56,7 +56,7 @@ func (s *Server) Open(
 }
 
 func (s *Server) UIDigest(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	digest map[string]string,
 	err error,

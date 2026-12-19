@@ -7,9 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
 
@@ -53,7 +54,7 @@ func newBoot(
 func (f bootFixture) crashWhileRunning(
 	t *testing.T,
 	trace string,
-	ids ...domain.ExtensionID,
+	ids ...extension.ID,
 ) {
 	t.Helper()
 	marker := containment.InflightMarker{IDs: ids}
@@ -63,7 +64,7 @@ func (f bootFixture) crashWhileRunning(
 
 func (f bootFixture) bootOnce(
 	t *testing.T,
-) []domain.ExtensionID {
+) []extension.ID {
 	t.Helper()
 	blamed, err := f.boot.Boot(context.Background())
 	require.NoError(t, err)
@@ -103,9 +104,9 @@ func TestBootRecordsAbnormalExits(t *testing.T) {
 	tests := []struct {
 		name   string
 		trace  string
-		expect []domain.ExtensionID
+		expect []extension.ID
 	}{
-		{name: "runtime frame blames the marker", trace: wacogoTrace, expect: []domain.ExtensionID{git}},
+		{name: "runtime frame blames the marker", trace: wacogoTrace, expect: []extension.ID{git}},
 		{name: "fatal elsewhere blames nobody", trace: "fatal error: out of memory"},
 	}
 	for _, tt := range tests {
@@ -132,7 +133,7 @@ func TestBootEntersSafeModeOnThirdBlamedExit(t *testing.T) {
 
 	f.crashWhileRunning(t, wacogoTrace, git, other)
 
-	require.Equal(t, []domain.ExtensionID{git}, f.bootOnce(t))
+	require.Equal(t, []extension.ID{git}, f.bootOnce(t))
 	require.Equal(t, 1, f.off.calls)
 	require.Empty(t, f.exits(t))
 }

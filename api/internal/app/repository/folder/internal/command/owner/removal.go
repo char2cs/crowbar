@@ -1,9 +1,11 @@
 package owner
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+)
 
 type OwnerRemoval struct {
-	Origin           domain.Origin
+	Origin           origin.Origin
 	InsidePrepare    bool
 	PathExists       bool
 	LeaseHeldByOther bool

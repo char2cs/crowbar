@@ -5,7 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -74,6 +75,6 @@ func (m *ExportMigrator) context(
 	built model.Context,
 	err error,
 ) {
-	key := domain.IdempotencyKey(fmt.Sprintf(migrateKey, from))
-	return m.contract.named(ContextCall{IdempotencyKey: key}, domain.OriginKindEvent, migrateOrigin, model.MigrateWallClock)
+	key := idempotency.Key(fmt.Sprintf(migrateKey, from))
+	return m.contract.named(ContextCall{IdempotencyKey: key}, origin.KindEvent, migrateOrigin, model.MigrateWallClock)
 }

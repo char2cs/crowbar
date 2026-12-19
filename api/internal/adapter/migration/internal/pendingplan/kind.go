@@ -4,12 +4,13 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
 type pendingKind struct {
 	kind    operation.Kind
 	action  string
-	consent operation.DeleteConsent
+	consent consent.DeleteConsent
 	label   string
 }
 
@@ -19,7 +20,7 @@ func spaceDeleteKind() (
 	return pendingKind{
 		kind:    "space.delete",
 		action:  "space.delete",
-		consent: operation.KeepWorkAtRisk,
+		consent: consent.KeepWorkAtRisk,
 		label:   "Delete space %s",
 	}
 }
@@ -30,7 +31,7 @@ func repoDeleteKind() (
 	return pendingKind{
 		kind:    "git.remove",
 		action:  "git.remove-done",
-		consent: operation.KeepWorkAtRisk,
+		consent: consent.KeepWorkAtRisk,
 		label:   "Delete repository %s",
 	}
 }
@@ -41,7 +42,7 @@ func discardKind() (
 	return pendingKind{
 		kind:    "git.discard",
 		action:  "git.discard-done",
-		consent: operation.DiscardWorkAtRisk,
+		consent: consent.DiscardWorkAtRisk,
 		label:   "Discard worktree %s",
 	}
 }

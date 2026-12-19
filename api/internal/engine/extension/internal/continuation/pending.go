@@ -4,13 +4,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const idInfix = "/w-"
 
 func (t *Table) Pending(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	timeout time.Duration,
 	onTimeout []byte,
 	topic string,

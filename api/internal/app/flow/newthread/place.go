@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Place struct {
@@ -32,7 +33,7 @@ func (p *Place) Resolve(
 	if err != nil {
 		return "", fmt.Errorf("newthread: place %s: read tree: %w", in.Thread, err)
 	}
-	thread := domain.ThreadID(in.Thread)
+	thread := thread.ID(in.Thread)
 	target, drawn, err := targetOf(snapshot.Tree, thread, in)
 	if err != nil {
 		return "", fmt.Errorf("newthread: place %s: %w", in.Thread, err)
@@ -52,7 +53,7 @@ func (p *Place) move(
 	ctx context.Context,
 	thread string,
 	target string,
-	parent domain.ThreadID,
+	parent thread.ID,
 ) error {
 	requestID := fmt.Sprintf("newthread/%s/%s", thread, target)
 	ready, err := p.threads.Move(ctx, thread, ledger.Move{RequestID: requestID, To: target, ParentID: parent.String()})
@@ -69,8 +70,8 @@ func (p *Place) move(
 }
 
 func targetOf(
-	tree domainfolder.Tree,
-	thread domain.ThreadID,
+	tree tree.Tree,
+	thread thread.ID,
 	in PlaceInput,
 ) (
 	target string,

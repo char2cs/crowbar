@@ -1,6 +1,8 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+)
 
 type InteropLane int
 
@@ -10,11 +12,11 @@ const (
 )
 
 func LaneOf(
-	origin domain.Origin,
+	source origin.Origin,
 ) (
 	lane InteropLane,
 ) {
-	isUserLane := origin.Kind() == domain.OriginKindUser || origin.Kind() == domain.OriginKindAgent
+	isUserLane := source.Kind() == origin.KindUser || source.Kind() == origin.KindAgent
 	if isUserLane {
 		return InteropUserLane
 	}

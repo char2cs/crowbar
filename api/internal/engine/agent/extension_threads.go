@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/notfound"
@@ -39,32 +42,32 @@ func newExtensionThreads(
 
 func (e *ExtensionThreads) Get(
 	ctx context.Context,
-	id domain.ThreadID,
+	id domainthread.ID,
 ) (
-	folder.ThreadInfo,
+	threadview.Info,
 	error,
 ) {
 	record, err := e.threads.Get(ctx, id.String())
 	if err != nil {
-		return folder.ThreadInfo{}, fmt.Errorf("agent: extension threads: get %s: %w", id, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: get %s: %w", id, err)
 	}
 	return e.info(ctx, record)
 }
 
 func (e *ExtensionThreads) List(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	space string,
 	key folder.Key,
 ) (
-	infos []folder.ThreadInfo,
+	infos []threadview.Info,
 	err error,
 ) {
 	ids, err := e.folders.ThreadsIn(ctx, owner, space, key)
 	if err != nil {
 		return nil, fmt.Errorf("agent: extension threads: list %s in %s: %w", owner, key, err)
 	}
-	infos = make([]folder.ThreadInfo, 0, len(ids))
+	infos = make([]threadview.Info, 0, len(ids))
 	for _, id := range ids {
 		info, err := e.Get(ctx, id)
 		if notfound.Is(err) {
@@ -80,10 +83,10 @@ func (e *ExtensionThreads) List(
 
 func (e *ExtensionThreads) Create(
 	ctx context.Context,
-	owner domain.ExtensionID,
-	spec folder.ThreadSpec,
+	owner extension.ID,
+	spec threadview.Spec,
 ) (
-	domain.ThreadID,
+	domainthread.ID,
 	error,
 ) {
 	target, err := e.owned.FolderID(ctx, owner, spec.SpaceID, spec.Folder)
@@ -98,12 +101,12 @@ func (e *ExtensionThreads) Create(
 	if _, err = e.threads.Start(ctx, id); err != nil {
 		return "", fmt.Errorf("agent: extension threads: start %s: %w", id, err)
 	}
-	return domain.ThreadID(id), nil
+	return domainthread.ID(id), nil
 }
 
 func (e *ExtensionThreads) Post(
 	ctx context.Context,
-	id domain.ThreadID,
+	id domainthread.ID,
 	text string,
 ) error {
 	if _, err := e.runs.Send(ctx, id.String(), text, uuid.NewString(), "", nil); err != nil {
@@ -114,7 +117,7 @@ func (e *ExtensionThreads) Post(
 
 func (e *ExtensionThreads) moveTarget(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	spaceID string,
 	key folder.Key,
 	prepare string,
@@ -130,8 +133,8 @@ func (e *ExtensionThreads) moveTarget(
 
 func (e *ExtensionThreads) Move(
 	ctx context.Context,
-	owner domain.ExtensionID,
-	id domain.ThreadID,
+	owner extension.ID,
+	id domainthread.ID,
 	key folder.Key,
 	prepare string,
 	prepareValues json.RawMessage,
@@ -167,7 +170,7 @@ func (e *ExtensionThreads) Move(
 
 func (e *ExtensionThreads) Delete(
 	ctx context.Context,
-	id domain.ThreadID,
+	id domainthread.ID,
 ) error {
 	if _, err := e.threads.Delete(ctx, id.String()); err != nil {
 		return fmt.Errorf("agent: extension threads: delete %s: %w", id, err)
@@ -179,33 +182,33 @@ func (e *ExtensionThreads) info(
 	ctx context.Context,
 	record thread.Record,
 ) (
-	folder.ThreadInfo,
+	threadview.Info,
 	error,
 ) {
 	state, err := e.threads.thread.State(ctx, record.ID)
 	if err != nil {
-		return folder.ThreadInfo{}, fmt.Errorf("agent: extension threads: state of %s: %w", record.ID, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: state of %s: %w", record.ID, err)
 	}
-	folderID, err := e.folders.FolderOf(ctx, domain.ThreadID(record.ID))
+	folderID, err := e.folders.FolderOf(ctx, domainthread.ID(record.ID))
 	if err != nil {
-		return folder.ThreadInfo{}, fmt.Errorf("agent: extension threads: folder of %s: %w", record.ID, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: folder of %s: %w", record.ID, err)
 	}
 	held, err := e.ledger.State(ctx, record.ID)
 	if err != nil {
-		return folder.ThreadInfo{}, fmt.Errorf("agent: extension threads: ledger of %s: %w", record.ID, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: ledger of %s: %w", record.ID, err)
 	}
 	pending, err := e.pendingKey(ctx, held)
 	if err != nil {
-		return folder.ThreadInfo{}, fmt.Errorf("agent: extension threads: pending move of %s: %w", record.ID, err)
+		return threadview.Info{}, fmt.Errorf("agent: extension threads: pending move of %s: %w", record.ID, err)
 	}
 	failed, _ := held.FailedMove()
-	return folder.ThreadInfo{
-		ID:          domain.ThreadID(record.ID),
+	return threadview.Info{
+		ID:          domainthread.ID(record.ID),
 		SpaceID:     record.SpaceID,
 		FolderID:    folderID,
 		Title:       record.Title,
 		Provider:    record.ProviderID,
-		State:       folder.ThreadState(state),
+		State:       threadview.State(state),
 		LastTurn:    lastTurn(held),
 		PendingMove: pending,
 		MoveFailed:  failed.Reason,
@@ -241,27 +244,27 @@ func toKey(
 
 func lastTurn(
 	held ledger.State,
-) *folder.TurnInfo {
+) *threadview.Turn {
 	turn, found := held.LastTurn()
 	if !found {
 		return nil
 	}
 	_, text, _ := held.Reply(turn.ID)
-	return &folder.TurnInfo{ID: turn.ID, Status: turnStatus(turn.Status), Text: text}
+	return &threadview.Turn{ID: turn.ID, Status: turnStatus(turn.Status), Text: text}
 }
 
 func turnStatus(
 	status ledger.TurnStatus,
-) folder.TurnStatus {
+) threadview.TurnStatus {
 	switch status {
 	case ledger.TurnStatusDone:
-		return folder.TurnDone
+		return threadview.TurnDone
 	case ledger.TurnStatusFailed:
-		return folder.TurnFailed
+		return threadview.TurnFailed
 	case ledger.TurnStatusInterrupted:
-		return folder.TurnCancelled
+		return threadview.TurnCancelled
 	case ledger.TurnStatusPending, ledger.TurnStatusRunning:
-		return folder.TurnRunning
+		return threadview.TurnRunning
 	}
-	return folder.TurnRunning
+	return threadview.TurnRunning
 }

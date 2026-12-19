@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 type Actions interface {
@@ -12,7 +12,7 @@ type Actions interface {
 		ctx context.Context,
 		threadID string,
 		filePath string,
-		rng domlsp.Range,
+		rng span.Range,
 		diagnostics json.RawMessage,
 	) (json.RawMessage, error)
 	CodeLens(

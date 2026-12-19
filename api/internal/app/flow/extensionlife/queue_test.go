@@ -3,8 +3,9 @@ package extensionlife_test
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -60,20 +61,20 @@ func (f *fakeQueueInstaller) Install(
 
 func (f *fakeQueueInstaller) Uninstall(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add("uninstall " + id.String())
 	return f.uninstall
 }
 
 type fakeQueueRecords struct {
-	held map[domain.ExtensionID]*registry.Record
+	held map[extension.ID]*registry.Record
 	fail error
 }
 
 func (f *fakeQueueRecords) Find(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	*registry.Record,
 	error,
@@ -87,7 +88,7 @@ type fakeQueueFailures struct {
 
 func (f *fakeQueueFailures) Fail(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	reason string,
 ) error {
 	f.journal.add("failed " + id.String() + ": " + reason)
@@ -120,7 +121,7 @@ func newQueueRig() *queueRig {
 		files:     &fakeQueueFiles{},
 		settler:   &fakeQueueSettler{journal: steps},
 		installer: &fakeQueueInstaller{journal: steps, installs: map[string]error{}},
-		records:   &fakeQueueRecords{held: map[domain.ExtensionID]*registry.Record{}},
+		records:   &fakeQueueRecords{held: map[extension.ID]*registry.Record{}},
 		changes:   &fakeQueueChanges{signals: make(chan struct{})},
 	}
 }
@@ -144,7 +145,7 @@ func releaseTwo() registry.Release { return registry.Release{Version: "2.0.0", D
 
 func packageEntry(
 	path string,
-	id domain.ExtensionID,
+	id extension.ID,
 	release registry.Release,
 ) extensionlife.QueueEntry {
 	return extensionlife.QueueEntry{
@@ -157,7 +158,7 @@ func packageEntry(
 
 func uninstallEntry(
 	path string,
-	id domain.ExtensionID,
+	id extension.ID,
 	release registry.Release,
 ) extensionlife.QueueEntry {
 	entry := packageEntry(path, id, release)

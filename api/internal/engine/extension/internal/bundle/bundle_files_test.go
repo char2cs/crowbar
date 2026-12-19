@@ -3,9 +3,10 @@ package bundle_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -35,7 +36,7 @@ func TestFile_Refuses(t *testing.T) {
 	install(t, stage, "1.0.0")
 	tests := []struct {
 		name string
-		id   domain.ExtensionID
+		id   extension.ID
 		file string
 		want error
 	}{

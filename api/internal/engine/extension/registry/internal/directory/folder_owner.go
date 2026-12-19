@@ -4,12 +4,12 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
 type FolderOwner struct {
-	ID      domain.ExtensionID
+	ID      extension.ID
 	Name    string
 	Enabled bool
 	Remove  string

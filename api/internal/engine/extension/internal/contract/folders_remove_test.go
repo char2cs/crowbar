@@ -3,9 +3,10 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -30,7 +31,7 @@ func TestFoldersRemoveRule(t *testing.T) {
 	tests := []struct {
 		name    string
 		arrange []func(*world)
-		origin  func(*testing.T) domain.Origin
+		origin  func(*testing.T) origin.Origin
 		want    runtime.Error
 		removed int
 	}{

@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -72,7 +74,7 @@ func (s *Structure) hiddenRoots(
 }
 
 func hiddenRows(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	roots []string,
 ) (
 	hidden map[string]struct{},
@@ -85,7 +87,7 @@ func hiddenRows(
 }
 
 func hideUnder(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	parent string,
 	hidden map[string]struct{},
 ) {
@@ -101,7 +103,7 @@ func hideUnder(
 
 func (s *Structure) folderViews(
 	ctx context.Context,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	hidden map[string]struct{},
 ) (
 	views []ReadFolder,
@@ -132,14 +134,14 @@ func (s *Structure) folderViews(
 }
 
 func threadViews(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	records []agent.Thread,
 	hidden map[string]struct{},
 ) (
 	views []ReadThread,
 ) {
 	for _, record := range records {
-		placement, placed := tree.Placement(domain.ThreadID(record.ID))
+		placement, placed := tree.Placement(thread.ID(record.ID))
 		if _, gone := hidden[record.ID]; placed && !gone {
 			views = append(views, ReadThread{Thread: record, Placement: placement})
 		}
@@ -148,7 +150,7 @@ func threadViews(
 }
 
 func nearestOwned(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	from domainfolder.Folder,
 	known int,
 ) domainfolder.Folder {
@@ -187,6 +189,6 @@ func (s *Structure) fileWrite(
 
 func ownerOf(
 	stored domainfolder.Folder,
-) domain.ExtensionID {
-	return domain.ExtensionID(stored.Owner().String())
+) extension.ID {
+	return extension.ID(stored.Owner().String())
 }

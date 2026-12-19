@@ -5,11 +5,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const submitsReturned = "newthread/submits"
@@ -89,7 +90,7 @@ func (s *Start) Heard(
 
 func (s *Start) advance(
 	ctx context.Context,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	thread string,
 	folder string,
 ) (
@@ -129,12 +130,12 @@ func (s *Start) launch(
 func waitingOn(
 	op domainoperation.Operation,
 	fact event.Fact,
-	tree domainfolder.Tree,
+	tree tree.Tree,
 ) bool {
 	if !submitted(op) {
 		return false
 	}
-	at, placed := tree.Placement(domain.ThreadID(op.ID))
+	at, placed := tree.Placement(thread.ID(op.ID))
 	return placed && at.Folder == fact.Target
 }
 

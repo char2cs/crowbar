@@ -3,9 +3,10 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
@@ -13,7 +14,7 @@ func TestInteropAvailable(t *testing.T) {
 	tests := []struct {
 		name      string
 		directory fakeDirectory
-		consumer  domain.ExtensionID
+		consumer  extension.ID
 		iface     string
 		want      bool
 	}{

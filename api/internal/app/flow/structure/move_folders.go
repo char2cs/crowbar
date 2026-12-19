@@ -4,7 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type MoveFolders interface {
@@ -21,9 +22,9 @@ type MoveFolders interface {
 		id string,
 		parent string,
 		index int,
-		working domainfolder.Working,
+		working threadview.Working,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 	Reorder(
@@ -31,9 +32,9 @@ type MoveFolders interface {
 		space string,
 		id string,
 		index int,
-		working domainfolder.Working,
+		working threadview.Working,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

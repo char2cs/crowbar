@@ -1,10 +1,12 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type DecorationsPanels interface {
 	Owns(
-		owner domain.ExtensionID,
+		owner extension.ID,
 		panel string,
 	) bool
 }

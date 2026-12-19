@@ -3,25 +3,26 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type ThreadFolders interface {
 	FolderOf(
 		ctx context.Context,
-		thread domain.ThreadID,
+		thread thread.ID,
 	) (
 		string,
 		error,
 	)
 	ThreadsIn(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		space string,
 		key folder.Key,
 	) (
-		[]domain.ThreadID,
+		[]thread.ID,
 		error,
 	)
 }

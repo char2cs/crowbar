@@ -1,11 +1,15 @@
 package stream
 
-import "github.com/char2cs/crowbar/api/internal/domain/event"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+)
 
 func (f *Filter) Resync(
 	fact event.Fact,
 ) (
-	frames []event.Frame,
+	frames []wire.Frame,
 ) {
 	if fact.Name != event.Resync {
 		return nil
@@ -15,5 +19,5 @@ func (f *Filter) Resync(
 		return nil
 	}
 	f.Release(name)
-	return []event.Frame{event.Closed(name, event.ReasonResync, nil)}
+	return []wire.Frame{wire.Closed(name, wire.ReasonResync, nil)}
 }

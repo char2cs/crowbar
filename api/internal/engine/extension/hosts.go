@@ -7,7 +7,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -19,16 +20,16 @@ const (
 
 type hosts struct {
 	mu        sync.Mutex
-	held      map[domain.ExtensionID]*host
-	suspended map[domain.ExtensionID]struct{}
+	held      map[extension.ID]*host
+	suspended map[extension.ID]struct{}
 }
 
 func newHosts() *hosts {
-	return &hosts{held: map[domain.ExtensionID]*host{}, suspended: map[domain.ExtensionID]struct{}{}}
+	return &hosts{held: map[extension.ID]*host{}, suspended: map[extension.ID]struct{}{}}
 }
 
 func (h *hosts) suspend(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	resume func(),
 	err error,
@@ -47,7 +48,7 @@ func (h *hosts) suspend(
 }
 
 func (h *hosts) ensure(
-	id domain.ExtensionID,
+	id extension.ID,
 	build func() (*host, error),
 ) (
 	started *host,
@@ -71,7 +72,7 @@ func (h *hosts) ensure(
 }
 
 func (h *hosts) take(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	taken *host,
 	found bool,
@@ -84,17 +85,17 @@ func (h *hosts) take(
 }
 
 func (h *hosts) takeAll() (
-	taken map[domain.ExtensionID]*host,
+	taken map[extension.ID]*host,
 ) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	taken = h.held
-	h.held = map[domain.ExtensionID]*host{}
+	h.held = map[extension.ID]*host{}
 	return taken
 }
 
 func (h *hosts) usage(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	instances int,
 	memory uint64,
@@ -111,7 +112,7 @@ func (h *hosts) usage(
 
 func (h *hosts) FailCall(
 	ctx context.Context,
-	trace domain.TraceID,
+	trace trace.ID,
 	reason string,
 ) error {
 	h.mu.Lock()

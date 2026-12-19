@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
-
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestEventAtomic_EmitReachesTheEmitterInsideAHostTransaction(t *testing.T) {
@@ -22,7 +22,7 @@ func TestEventAtomic_EmitReachesTheEmitterInsideAHostTransaction(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	_, err := r.ext.Action(context.Background(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 
 	require.NoError(t, err)
 	txs := r.emits.transactions()

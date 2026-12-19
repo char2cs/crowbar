@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -21,7 +22,7 @@ func NewFolderRetry(
 
 func (f *FolderRetry) Run(
 	ctx context.Context,
-	task domainfolder.Task,
+	task owned.Task,
 ) error {
 	held := task.Folder
 	owner := ownerOf(held)
@@ -40,9 +41,9 @@ func (f *FolderRetry) Run(
 func invokeRetry(
 	ctx context.Context,
 	extensions RetryExtensions,
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 	action string,
-	origin domain.Origin,
+	origin origin.Origin,
 	call extension.CallContext,
 ) error {
 	if _, err := extensions.Action(ctx, owner, action, origin, call, "{}"); err != nil {

@@ -3,15 +3,15 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Placement interface {
 	Place(
 		ctx context.Context,
 		space string,
-		thread domain.ThreadID,
+		thread thread.ID,
 		placement folder.Placement,
 	) error
 	Path(

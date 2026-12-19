@@ -4,9 +4,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -16,7 +17,7 @@ func action(
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		id, err := domain.NewExtensionID(c.Param(idParam))
+		id, err := extension.NewID(c.Param(idParam))
 		if err != nil {
 			response.Fail(c, err)
 			return

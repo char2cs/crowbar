@@ -5,9 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -16,11 +18,11 @@ func TestSafemodeDisabler(t *testing.T) {
 	tests := []struct {
 		name        string
 		exits       string
-		wantBlamed  []domain.ExtensionID
+		wantBlamed  []extension.ID
 		wantCallErr error
 	}{
 		{"keeps extensions on after a clean history", "", nil, nil},
-		{"turns off every installed extension once three exits blame one", exits, []domain.ExtensionID{demoID}, model.ErrUnavailable},
+		{"turns off every installed extension once three exits blame one", exits, []extension.ID{demoID}, model.ErrUnavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -32,7 +34,7 @@ func TestSafemodeDisabler(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantBlamed, blamed)
-			_, callErr := r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			_, callErr := r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			require.ErrorIs(t, callErr, tt.wantCallErr)
 		})
 	}

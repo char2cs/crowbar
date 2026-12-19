@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/failure"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
@@ -89,14 +90,14 @@ func (m *Host) emitter(
 	ctx context.Context,
 	path string,
 	hw *hostWatch,
-) func(domain.FileChangeType) {
-	return func(change domain.FileChangeType) {
+) func(filechange.Type) {
+	return func(change filechange.Type) {
 		if !hw.current.Load() {
 			return
 		}
-		m.dispatcher.OnFileChange(ctx, domain.FileChangeEvent{
+		m.dispatcher.OnFileChange(ctx, filechange.Event{
 			Type:      change,
-			Authority: domain.DocumentAuthorityHost,
+			Authority: document.AuthorityHost,
 			Path:      path,
 		})
 	}

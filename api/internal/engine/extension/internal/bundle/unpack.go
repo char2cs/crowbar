@@ -7,12 +7,12 @@ import (
 	"path"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (v *bundleVersions) unpack(
-	id domain.ExtensionID,
+	id extension.ID,
 	version string,
 	archive map[string][]byte,
 ) (
@@ -41,7 +41,7 @@ func (v *bundleVersions) unpack(
 }
 
 func (v *bundleVersions) discardLeftover(
-	id domain.ExtensionID,
+	id extension.ID,
 	version string,
 	target string,
 ) (
@@ -59,7 +59,7 @@ func (v *bundleVersions) discardLeftover(
 }
 
 func (v *bundleVersions) isReferenced(
-	id domain.ExtensionID,
+	id extension.ID,
 	version string,
 ) (
 	bool,

@@ -6,10 +6,13 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type deleteFolders struct {
@@ -33,13 +36,13 @@ func (f *deleteFolders) Delete(
 	_ context.Context,
 	_ string,
 	id string,
-	_ domainfolder.Working,
+	_ threadview.Working,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	f.deleted = append(f.deleted, id)
-	return domainfolder.Tree{}, f.deleteErr
+	return tree.Tree{}, f.deleteErr
 }
 
 type deleteThreads struct {
@@ -91,18 +94,18 @@ func place(
 	folderID string,
 	parentThread string,
 ) domainfolder.Placement {
-	return domainfolder.Placement{Folder: folderID, ParentThread: domain.ThreadID(parentThread)}
+	return domainfolder.Placement{Folder: folderID, ParentThread: thread.ID(parentThread)}
 }
 
-func deleteTree() domainfolder.Tree {
-	folders := []domainfolder.Folder{user("home", ""), user("inner", "home"), owned("repo", "")}
-	placements := map[domain.ThreadID]domainfolder.Placement{
+func deleteTree() tree.Tree {
+	folders := []domainfolder.Folder{user("home", ""), user("inner", "home"), ownedFixture("repo", "")}
+	placements := map[thread.ID]domainfolder.Placement{
 		"a": place("home", ""),
 		"b": place("inner", ""),
 		"c": place("", "a"),
 		"d": place("repo", ""),
 	}
-	return domainfolder.Load(spaceID, folders, placements)
+	return tree.Load(spaceID, folders, placements)
 }
 
 func runDeleteCase(

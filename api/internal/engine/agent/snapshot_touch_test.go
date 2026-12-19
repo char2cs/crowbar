@@ -3,10 +3,11 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -17,7 +18,7 @@ func TestSnapshotTouch_TouchingAThreadRepublishesItsSnapshot(t *testing.T) {
 	touch := agent.NewSnapshotTouch(w.agent)
 
 	touch.Touch(t.Context(), "t1")
-	touch.Publish("t1", domain.AgentTerminalWait{})
+	touch.Publish("t1", terminal.Wait{})
 
 	got, err := stages.Snapshot.Get(t.Context(), "t1")
 	require.NoError(t, err)

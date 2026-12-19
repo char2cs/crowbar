@@ -3,9 +3,9 @@ package contract_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTimerContext(t *testing.T) {
@@ -21,7 +21,7 @@ func TestTimerContext(t *testing.T) {
 			built, err := newContract().Timer(sampleCall(), tt.timer)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, domain.OriginKindEvent, tt.want), built.Origin)
+			require.Equal(t, mustOrigin(t, origin.KindEvent, tt.want), built.Origin)
 			require.False(t, built.Origin.IsUser())
 		})
 	}

@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -27,21 +28,21 @@ func (d *DueMoves) Find(
 	threadID string,
 	requestID string,
 ) (
-	move domain.DueMove,
+	move extension.DueMove,
 	open bool,
 	err error,
 ) {
 	state, err := d.ledger.State(ctx, threadID)
 	if err != nil {
-		return domain.DueMove{}, false, fmt.Errorf("agent: due moves: find %s of %s: %w", requestID, threadID, err)
+		return extension.DueMove{}, false, fmt.Errorf("agent: due moves: find %s of %s: %w", requestID, threadID, err)
 	}
 	pending, ok := state.PendingMove()
 	if !ok || pending.RequestID != requestID {
-		return domain.DueMove{}, false, nil
+		return extension.DueMove{}, false, nil
 	}
 	move, err = dueMoveOf(threadID, pending)
 	if err != nil {
-		return domain.DueMove{}, false, fmt.Errorf("agent: due moves: find %s of %s: %w", requestID, threadID, err)
+		return extension.DueMove{}, false, fmt.Errorf("agent: due moves: find %s of %s: %w", requestID, threadID, err)
 	}
 	return move, true, nil
 }
@@ -71,7 +72,7 @@ func (d *DueMoves) Waiting(
 	space string,
 	folder string,
 ) (
-	waiting []domain.DueMove,
+	waiting []extension.DueMove,
 	err error,
 ) {
 	records, err := d.records.ListBySpace(ctx, space)
@@ -95,21 +96,21 @@ func (d *DueMoves) parkedFor(
 	threadID string,
 	folder string,
 ) (
-	move domain.DueMove,
+	move extension.DueMove,
 	found bool,
 	err error,
 ) {
 	state, err := d.ledger.State(ctx, threadID)
 	if err != nil {
-		return domain.DueMove{}, false, fmt.Errorf("agent: due moves: state of %s: %w", threadID, err)
+		return extension.DueMove{}, false, fmt.Errorf("agent: due moves: state of %s: %w", threadID, err)
 	}
 	pending, ok := state.PendingMove()
 	if !ok || !parkedAt(pending, folder) {
-		return domain.DueMove{}, false, nil
+		return extension.DueMove{}, false, nil
 	}
 	move, err = dueMoveOf(threadID, pending)
 	if err != nil {
-		return domain.DueMove{}, false, fmt.Errorf("agent: due moves: parked move of %s: %w", threadID, err)
+		return extension.DueMove{}, false, fmt.Errorf("agent: due moves: parked move of %s: %w", threadID, err)
 	}
 	return move, true, nil
 }
@@ -153,14 +154,14 @@ func dueMoveOf(
 	threadID string,
 	move ledger.Move,
 ) (
-	due domain.DueMove,
+	due extension.DueMove,
 	err error,
 ) {
-	due = domain.DueMove{
+	due = extension.DueMove{
 		Thread:    threadID,
 		RequestID: move.RequestID,
 		Target:    move.To,
-		Origin:    domain.UserOrigin(),
+		Origin:    origin.User(),
 		Values:    move.PrepareValues,
 		Note:      move.Note,
 		Parked:    move.Parked,
@@ -168,6 +169,6 @@ func dueMoveOf(
 	if move.Owner == "" {
 		return due, nil
 	}
-	due.Owner, err = domain.NewExtensionID(move.Owner)
+	due.Owner, err = extension.NewID(move.Owner)
 	return due, err
 }

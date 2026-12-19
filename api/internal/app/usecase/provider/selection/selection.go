@@ -3,15 +3,15 @@ package selection
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
 type Selection interface {
 	ReplaceChoices(
 		ctx context.Context,
-		prefs []domain.AgentProviderPreference,
+		prefs []agent.ProviderPreference,
 	) (
-		providers []domain.AgentProvider,
+		providers []agent.Provider,
 		err error,
 	)
 	DefaultPermissionLevel(

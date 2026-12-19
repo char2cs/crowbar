@@ -3,11 +3,12 @@ package ext
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-type Status = domain.ExtensionStatus
+type Status = extension.Status
 
 func status(
 	statuses Statuses,
@@ -15,7 +16,7 @@ func status(
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
-		id, err := domain.NewExtensionID(c.Param(idParam))
+		id, err := extension.NewID(c.Param(idParam))
 		if err != nil {
 			response.Fail(c, err)
 			return

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	extensionspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -21,7 +21,7 @@ type fsCover struct {
 
 func (c fsCover) CoversPath(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	path string,
 ) bool {
 	return c.granted(ctx, owner) && c.insideSpace(ctx, path)
@@ -29,7 +29,7 @@ func (c fsCover) CoversPath(
 
 func (c fsCover) granted(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) bool {
 	readable := c.grants.Check(ctx, owner, registry.FSReadCapability) == nil
 	writable := c.grants.Check(ctx, owner, registry.FSReadWriteCapability) == nil

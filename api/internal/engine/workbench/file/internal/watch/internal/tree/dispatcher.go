@@ -3,12 +3,12 @@ package tree
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 )
 
 type Dispatcher interface {
 	OnFileChange(
 		ctx context.Context,
-		evt domain.FileChangeEvent,
+		evt filechange.Event,
 	)
 }

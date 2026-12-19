@@ -3,7 +3,7 @@ package extension
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -12,7 +12,7 @@ type declarations struct {
 }
 
 func (d declarations) Schema(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	name string,
 ) (
 	schema json.RawMessage,
@@ -22,7 +22,7 @@ func (d declarations) Schema(
 }
 
 func (d declarations) Owns(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	panel string,
 ) bool {
 	return d.registry.OwnsPanel(owner, panel)

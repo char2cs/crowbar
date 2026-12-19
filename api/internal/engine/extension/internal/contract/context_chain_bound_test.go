@@ -4,14 +4,15 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
 func TestBoundChain(t *testing.T) {
-	grown, err := descend([]domain.ExtensionID{"a", "b"})
+	grown, err := descend([]extension.ID{"a", "b"})
 	require.NoError(t, err)
 	tests := []struct {
 		name  string

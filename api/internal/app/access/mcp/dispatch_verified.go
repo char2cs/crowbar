@@ -1,5 +1,7 @@
 package mcp
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+)
 
-type DispatchVerified = domain.AgentCaller
+type DispatchVerified = agent.Caller

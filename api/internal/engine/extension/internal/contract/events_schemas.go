@@ -3,12 +3,12 @@ package contract
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type EventsSchemas interface {
 	Schema(
-		owner domain.ExtensionID,
+		owner extension.ID,
 		name string,
 	) (
 		schema json.RawMessage,

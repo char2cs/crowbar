@@ -1,0 +1,82 @@
+package origin_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
+
+func TestNewOrigin(t *testing.T) {
+	tests := []struct {
+		name     string
+		kind     string
+		argument string
+		wantUser bool
+	}{
+		{"user", origin.KindUser, "", true},
+		{"agent", origin.KindAgent, "claude", false},
+		{"event", origin.KindEvent, "fs.changed", false},
+		{"page", origin.KindPage, "review", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := origin.New(tc.kind, tc.argument)
+			require.NoError(t, err)
+			assert.Equal(t, tc.kind, got.Kind())
+			assert.Equal(t, tc.argument, got.Name())
+			assert.Equal(t, tc.wantUser, got.IsUser())
+		})
+	}
+}
+
+func TestNewOrigin_Invalid(t *testing.T) {
+	tests := []struct {
+		name     string
+		kind     string
+		argument string
+	}{
+		{"user with name", origin.KindUser, "x"},
+		{"agent without name", origin.KindAgent, ""},
+		{"event without name", origin.KindEvent, ""},
+		{"page without name", origin.KindPage, ""},
+		{"unknown kind", "cron", "x"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := origin.New(tc.kind, tc.argument)
+			assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
+		})
+	}
+}
+
+func TestOrigin_Equal(t *testing.T) {
+	agent, err := origin.New(origin.KindAgent, "claude")
+	require.NoError(t, err)
+	otherAgent, err := origin.New(origin.KindAgent, "codex")
+	require.NoError(t, err)
+	event, err := origin.New(origin.KindEvent, "claude")
+	require.NoError(t, err)
+
+	tests := []struct {
+		name  string
+		left  origin.Origin
+		right origin.Origin
+		want  bool
+	}{
+		{"user with user", origin.User(), origin.User(), true},
+		{"same agent", agent, agent, true},
+		{"different provider", agent, otherAgent, false},
+		{"same name, different kind", agent, event, false},
+		{"user with agent", origin.User(), agent, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, tc.left.Equal(tc.right))
+		})
+	}
+}

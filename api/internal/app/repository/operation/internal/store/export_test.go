@@ -5,13 +5,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -48,7 +50,7 @@ func fullOperation(
 	t *testing.T,
 ) domainoperation.Operation {
 	t.Helper()
-	origin, err := domain.NewOrigin(domain.OriginKindAgent, "claude")
+	origin, err := origin.New(origin.KindAgent, "claude")
 	require.NoError(t, err)
 	at := time.Date(2026, 12, 7, 9, 30, 0, 0, time.UTC)
 	failure := problem.Problem{Code: problem.Timeout, Message: "timed out"}
@@ -67,8 +69,8 @@ func fullOperation(
 		Version:       7,
 		Origin:        origin,
 		Action:        &domainoperation.Action{ID: "git.discard", Target: "folder-1", Values: []byte(`{"x":1}`)},
-		Consent:       domainoperation.DiscardWorkAtRisk,
-		ResumeConsent: domainoperation.KeepWorkAtRisk,
+		Consent:       consent.DiscardWorkAtRisk,
+		ResumeConsent: consent.KeepWorkAtRisk,
 		RetryState:    []byte(`{"sha":"abc"}`),
 		Attempt:       3,
 		CreatedAt:     at,

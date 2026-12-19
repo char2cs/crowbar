@@ -6,14 +6,17 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func (s *Space) removeOwned(
 	ctx context.Context,
-	task domainfolder.Task,
+	task owned.Task,
 ) error {
 	for _, owner := range s.extensions.Owners() {
 		if err := s.removeRoots(ctx, task, owner); err != nil {
@@ -25,7 +28,7 @@ func (s *Space) removeOwned(
 
 func (s *Space) removeRoots(
 	ctx context.Context,
-	task domainfolder.Task,
+	task owned.Task,
 	owner SpaceOwner,
 ) error {
 	held, err := s.folders.Tree(ctx, task.Operation.Space)
@@ -52,11 +55,11 @@ func (s *Space) removeRoots(
 
 func (s *Space) removeRoot(
 	ctx context.Context,
-	task domainfolder.Task,
+	task owned.Task,
 	owner SpaceOwner,
 	root domainfolder.Folder,
 ) error {
-	key, err := domain.NewIdempotencyKey(string(task.Key) + "/" + root.ID)
+	key, err := idempotency.NewKey(string(task.Key) + "/" + root.ID)
 	if err != nil {
 		return err
 	}
@@ -70,8 +73,8 @@ func (s *Space) removeRoot(
 }
 
 func ownedRoots(
-	tree domainfolder.Tree,
-	owner domain.ExtensionID,
+	tree tree.Tree,
+	owner extension.ID,
 ) (
 	roots []domainfolder.Folder,
 ) {
@@ -85,9 +88,9 @@ func ownedRoots(
 }
 
 func isRootOf(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	stored domainfolder.Folder,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) bool {
 	ownedByOwner := !stored.Owner().IsUser() && ownerOf(stored) == owner
 	return ownedByOwner && !underOwned(tree, stored)
@@ -101,7 +104,7 @@ func byID(
 }
 
 func underOwned(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	stored domainfolder.Folder,
 ) bool {
 	current := stored

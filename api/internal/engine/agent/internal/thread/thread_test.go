@@ -5,10 +5,12 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -32,7 +34,7 @@ const (
 
 type placed struct {
 	space     string
-	thread    domain.ThreadID
+	thread    domainthread.ID
 	placement folder.Placement
 }
 
@@ -48,7 +50,7 @@ type fakePlacement struct {
 func (p *fakePlacement) Place(
 	_ context.Context,
 	space string,
-	id domain.ThreadID,
+	id domainthread.ID,
 	placement folder.Placement,
 ) error {
 	p.mu.Lock()
@@ -157,11 +159,11 @@ func (l *fakeLedger) appendLocked(
 	return state
 }
 
-type fakeFooters map[domain.ExtensionID]bool
+type fakeFooters map[extension.ID]bool
 
 func (f fakeFooters) DeclaresFooter(
 	_ context.Context,
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	bool,
 	error,

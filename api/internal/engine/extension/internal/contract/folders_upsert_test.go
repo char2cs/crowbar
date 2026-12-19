@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -25,7 +26,7 @@ func TestFoldersUpsertWritesTheSpec(t *testing.T) {
 	require.Equal(t, repoKey, result.Ok.Spec.Key)
 	require.Equal(t, []model.FolderKey{repoKey}, w.recorded)
 	require.Equal(t, []uint64{0}, w.upsertRevs)
-	require.Equal(t, folder.Style{Font: folder.FontText, TitleFrom: folder.TitleFromLabel, Label: repoKey}, w.upserts[0].Style)
+	require.Equal(t, style.Style{Font: style.FontText, TitleFrom: style.TitleFromLabel, Label: repoKey}, w.upserts[0].Style)
 }
 
 func TestFoldersUpsertRefusals(t *testing.T) {

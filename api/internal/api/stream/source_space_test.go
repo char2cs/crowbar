@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type fakeSpaceTree struct {
@@ -108,8 +109,8 @@ func TestSourceSpace_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
 	assert.True(t, out.live[2].Gone)
 	assert.True(t, out.live[3].Gone)
 	assert.Equal(t, "space:s1", out.live[0].Scope)
-	assert.Equal(t, event.Frame{
-		T:     event.FrameSignal,
+	assert.Equal(t, wire.Frame{
+		T:     wire.FrameSignal,
 		Scope: "space:s1",
 		Kind:  "decorations.changed",
 		ID:    "s1",
@@ -124,7 +125,7 @@ func TestSourceSpace_SignalledNamesTheFact(t *testing.T) {
 		t.Run(string(name), func(t *testing.T) {
 			delta := src.Signalled(event.Fact{Name: name, Target: "x"})
 
-			assert.Equal(t, event.FrameSignal, delta.Frame.T)
+			assert.Equal(t, wire.FrameSignal, delta.Frame.T)
 			assert.Equal(t, string(name), delta.Frame.Kind)
 			assert.Zero(t, delta.Seq)
 		})
@@ -132,7 +133,7 @@ func TestSourceSpace_SignalledNamesTheFact(t *testing.T) {
 }
 
 func wantedKinds(
-	frames []event.Frame,
+	frames []wire.Frame,
 ) (
 	kinds []string,
 ) {

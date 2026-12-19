@@ -4,10 +4,11 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 )
 
@@ -21,7 +22,7 @@ func TestFileChange_MarshalJSON(t *testing.T) {
 			name: "modified omits newPath",
 			change: model.FileChange{
 				Type:      model.FileChangeModified,
-				Authority: domain.DocumentAuthorityHost,
+				Authority: document.AuthorityHost,
 				Path:      "a.md",
 			},
 			want: `{"type":"modified","authority":"host","path":"a.md"}`,
@@ -30,7 +31,7 @@ func TestFileChange_MarshalJSON(t *testing.T) {
 			name: "renamed carries newPath",
 			change: model.FileChange{
 				Type:      model.FileChangeRenamed,
-				Authority: domain.DocumentAuthorityWorkspace,
+				Authority: document.AuthorityWorkspace,
 				Path:      "a.md",
 				NewPath:   "b.md",
 			},

@@ -3,14 +3,14 @@ package choice
 import (
 	"cmp"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
-type Ranking map[string]domain.AgentProviderPreference
+type Ranking map[string]agent.ProviderPreference
 
 func (r Ranking) Compare(
-	left domain.AgentProvider,
-	right domain.AgentProvider,
+	left agent.Provider,
+	right agent.Provider,
 ) int {
 	leftPref, leftStored := r[left.ID]
 	rightPref, rightStored := r[right.ID]

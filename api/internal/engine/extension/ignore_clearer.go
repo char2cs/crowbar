@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
@@ -21,7 +21,7 @@ type ignoreClearer struct {
 
 func (c ignoreClearer) Clear(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) error {
 	spaces, err := c.spaces.List(ctx)
 	if err != nil {
@@ -36,7 +36,7 @@ func (c ignoreClearer) Clear(
 
 func (c ignoreClearer) clearSpace(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 	spaceID string,
 ) error {
 	folders, err := c.lister.List(ctx, owner, spaceID)

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const InflightFile = "inflight"
@@ -14,18 +14,18 @@ const InflightFile = "inflight"
 type Inflight struct {
 	root   *os.Root
 	mu     sync.Mutex
-	counts map[domain.ExtensionID]int
+	counts map[extension.ID]int
 	sealed bool
 }
 
 func NewInflight(
 	root *os.Root,
 ) *Inflight {
-	return &Inflight{root: root, counts: map[domain.ExtensionID]int{}}
+	return &Inflight{root: root, counts: map[extension.ID]int{}}
 }
 
 func (f *Inflight) Enter(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -37,7 +37,7 @@ func (f *Inflight) Enter(
 }
 
 func (f *Inflight) Leave(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

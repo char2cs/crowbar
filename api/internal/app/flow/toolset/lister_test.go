@@ -7,12 +7,13 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	accessmcp "github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
@@ -45,7 +46,7 @@ func served(
 		ID:      id,
 		Enabled: true,
 		Granted: true,
-		Tools:   []domain.Tool{{Name: "tool_" + id}},
+		Tools:   []tool.Tool{{Name: "tool_" + id}},
 	}
 }
 

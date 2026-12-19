@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -23,7 +24,7 @@ func TestServeCarriesTheCallerAndItsKey(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newContract()
-			caller := c.Action(sampleCall(), domain.UserOrigin())
+			caller := c.Action(sampleCall(), origin.User())
 			served, _, err := c.Serve(caller, "other", tt.ordinal, contract.ContextChain{})
 			require.NoError(t, err)
 			instance := &fakeInstance{results: []any{runtime.Result[string, runtime.Error]{Ok: `{"ok":true}`}}}

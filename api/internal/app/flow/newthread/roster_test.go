@@ -5,12 +5,14 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 var errRoster = errors.New("roster failed")
@@ -18,13 +20,13 @@ var errRoster = errors.New("roster failed")
 type rosterExtensions struct {
 	declares    bool
 	declaresErr error
-	footers     []domain.ExtensionID
+	footers     []extension.ID
 	footersErr  error
 }
 
 func (e rosterExtensions) DeclaresFooter(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) (
 	bool,
 	error,
@@ -35,7 +37,7 @@ func (e rosterExtensions) DeclaresFooter(
 func (e rosterExtensions) Footers(
 	_ context.Context,
 ) (
-	[]domain.ExtensionID,
+	[]extension.ID,
 	error,
 ) {
 	return e.footers, e.footersErr
@@ -51,7 +53,7 @@ type rosterCase struct {
 }
 
 func TestRosterOf(t *testing.T) {
-	declared := []domain.ExtensionID{gitExt, "docs"}
+	declared := []extension.ID{gitExt, "docs"}
 	tests := []rosterCase{
 		{
 			name:       "an owner that declares a footer owns the submit",
@@ -93,7 +95,7 @@ func TestRosterOf(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			tree := insertFolder(t, domainfolder.Empty(spaceID), ownedFolder(t, gitFolder, "", "repo-key", domainfolder.Ready()), 0)
+			tree := insertFolder(t, tree.Empty(spaceID), ownedFolder(t, gitFolder, "", "repo-key", domainfolder.Ready()), 0)
 			user, err := domainfolder.New(userDir, spaceID, domainfolder.UserOwner(), "")
 			require.NoError(t, err)
 			user.Style.Label = "Notes"

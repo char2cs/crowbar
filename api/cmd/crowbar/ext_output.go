@@ -8,7 +8,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -64,7 +64,7 @@ func textRecord(
 
 func authorOf(
 	local *extension.Local,
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) (
 	author string,
 ) {
@@ -86,7 +86,7 @@ func textTable(
 		return err
 	}
 	for _, row := range rows {
-		author := authorOf(local, domain.ExtensionID(row[keyID]))
+		author := authorOf(local, domainextension.ID(row[keyID]))
 		if _, err := fmt.Fprintf(grid, "%s\t%s\t%s\t%s\n", row[keyID], row[keyVersion], author, row[keyState]); err != nil {
 			return err
 		}

@@ -1,5 +1,7 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+)
 
-type TurnInfo = folder.TurnInfo
+type TurnInfo = threadview.Turn

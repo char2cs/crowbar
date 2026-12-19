@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -17,7 +17,7 @@ const (
 
 func (e *Extension) host(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	running *host,
 	err error,
@@ -34,7 +34,7 @@ func (e *Extension) host(
 }
 
 func (e *Extension) component(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	wasm []byte,
 	err error,
@@ -52,7 +52,7 @@ func (e *Extension) component(
 
 func (e *Extension) opener(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	opener *pool.RuntimeOpener,
 	err error,
@@ -70,7 +70,7 @@ func (e *Extension) opener(
 
 func (e *Extension) start(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	started *host,
 	err error,

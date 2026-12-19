@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -49,7 +50,7 @@ func TestProviderRouter(t *testing.T) {
 			tt.prepare(t, r)
 
 			result, err := extension.NewProviders(r.ext).Serve(
-				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: domain.UserOrigin()}, contract.ContextChain{},
+				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: origin.User()}, contract.ContextChain{},
 			)
 
 			require.ErrorIs(t, err, tt.wantErr)

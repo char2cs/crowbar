@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
@@ -16,12 +16,12 @@ const (
 )
 
 type Constraints struct {
-	owner domain.ExtensionID
+	owner extension.ID
 	ports ConstraintsPorts
 }
 
 func NewConstraints(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	ports ConstraintsPorts,
 ) *Constraints {
 	return &Constraints{owner: owner, ports: ports}

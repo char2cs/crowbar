@@ -4,6 +4,7 @@ import (
 	"context"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type CreateFolders interface {
@@ -24,7 +25,7 @@ type CreateFolders interface {
 		label string,
 		index int,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -40,7 +41,7 @@ func TestOperationDeltas_ALapsedOperationIsUpserted(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	assert.Equal(t, "op1", got[0].Frame.ID)
-	assert.Equal(t, string(event.KindOperation), got[0].Frame.Kind)
+	assert.Equal(t, string(wire.KindOperation), got[0].Frame.Kind)
 }
 
 func TestOperationDeltas_AChangedOperationIsUpserted(t *testing.T) {

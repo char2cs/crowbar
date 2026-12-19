@@ -5,10 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/activity"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -85,7 +86,7 @@ func newChoiceWorld(
 func (w *choiceWorld) askPermission() {
 	w.t.Helper()
 	row, err := ledger.NewRow(ledger.KindAsk, "T-1", "", ledger.Ask{
-		AskID: choiceOne, Event: model.HookPermission, Kind: domain.ChoiceKindPermission,
+		AskID: choiceOne, Event: model.HookPermission, Kind: activity.ChoiceKindPermission,
 		Options: []byte(`[{"id":"opt-allow","kind":"allow","label":"Allow"},{"id":"opt-deny","kind":"deny","label":"Deny"}]`),
 	})
 	require.NoError(w.t, err)

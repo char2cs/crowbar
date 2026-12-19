@@ -3,11 +3,12 @@ package extension_test
 import (
 	"testing"
 
+	domaincatalogue "github.com/char2cs/crowbar/api/internal/domain/catalogue"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/system/catalogue"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -21,16 +22,16 @@ func TestCatalogueSourceCatalogue(t *testing.T) {
 		Events:    []registry.Event{{Name: "opened", Schema: []byte(`{"type":"object"}`)}},
 	}}}
 	tests := []catalogueCase{
-		{name: "nothing declared lists no interface", want: []domain.CatalogueInterfaceView{}},
+		{name: "nothing declared lists no interface", want: []domaincatalogue.InterfaceView{}},
 		{
 			name:  "a declared provider lists its functions and events",
 			offer: &provided,
-			want: []domain.CatalogueInterfaceView{{
+			want: []domaincatalogue.InterfaceView{{
 				Interface: "forge:review",
 				Version:   "1.0.0",
 				Provider:  "forge",
 				Functions: []string{"open", "close"},
-				Events:    []domain.CatalogueEventView{{Name: "opened", Schema: []byte(`{"type":"object"}`)}},
+				Events:    []domaincatalogue.EventView{{Name: "opened", Schema: []byte(`{"type":"object"}`)}},
 			}},
 		},
 	}
@@ -42,7 +43,7 @@ func TestCatalogueSourceCatalogue(t *testing.T) {
 type catalogueCase struct {
 	name  string
 	offer *registry.Offer
-	want  []domain.CatalogueInterfaceView
+	want  []domaincatalogue.InterfaceView
 }
 
 func (c catalogueCase) check(t *testing.T) {

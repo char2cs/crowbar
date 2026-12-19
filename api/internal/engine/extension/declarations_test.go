@@ -3,16 +3,17 @@ package extension_test
 import (
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 func TestDeclarations(t *testing.T) {
 	tests := []struct {
 		name       string
-		owner      domain.ExtensionID
+		owner      domainextension.ID
 		panel      string
 		event      string
 		wantPanel  bool

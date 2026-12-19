@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -55,7 +56,7 @@ type fakeReconcilePower struct {
 
 func (f fakeReconcilePower) Disable(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add("disable " + id.String())
 	return f.fail
@@ -68,7 +69,7 @@ type fakeReconcileUninstall struct {
 
 func (f fakeReconcileUninstall) Uninstall(
 	_ context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	f.journal.add("uninstall " + id.String())
 	return f.fail

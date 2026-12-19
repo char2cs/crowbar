@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -21,13 +22,13 @@ const (
 )
 
 type Threads struct {
-	owner domain.ExtensionID
+	owner extension.ID
 	gate  *ProcessGate
 	ports ThreadsPorts
 }
 
 func NewThreads(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	gate *ProcessGate,
 	ports ThreadsPorts,
 ) *Threads {
@@ -110,7 +111,7 @@ func startsFromUserOrAgent(
 	call model.Context,
 ) bool {
 	kind := call.Origin.Kind()
-	return kind == domain.OriginKindUser || kind == domain.OriginKindAgent
+	return kind == origin.KindUser || kind == origin.KindAgent
 }
 
 func startsFromUser(
@@ -122,7 +123,7 @@ func startsFromUser(
 func inMigrate(
 	call model.Context,
 ) bool {
-	return call.Origin.Kind() == domain.OriginKindEvent && call.Origin.Name() == migrateOrigin
+	return call.Origin.Kind() == origin.KindEvent && call.Origin.Name() == migrateOrigin
 }
 
 func movesFrom(

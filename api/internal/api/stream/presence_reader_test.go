@@ -6,13 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestPresenceReader_SpacesSnapshotCarriesTheViewersOfEveryChat(t *testing.T) {
-	rig := newHubRig(t, &holdingSource{frames: []event.Frame{event.Synced("")}})
-	rig.spaces.snap = stream.ReadSnapshot{Frames: []event.Frame{entity("s1")}}
+	rig := newHubRig(t, &holdingSource{frames: []wire.Frame{wire.Synced("")}})
+	rig.spaces.snap = stream.ReadSnapshot{Frames: []wire.Frame{entity("s1")}}
 	viewer := rig.connect(t)
 	viewer.sub(t, "chat:t1")
 	viewer.synced(t, "chat:t1")
@@ -21,10 +21,10 @@ func TestPresenceReader_SpacesSnapshotCarriesTheViewersOfEveryChat(t *testing.T)
 	watcher := rig.connect(t)
 
 	watcher.sub(t, "spaces")
-	frames := []event.Frame{watcher.socket.frame(t), watcher.socket.frame(t), watcher.socket.frame(t), watcher.socket.frame(t)}
+	frames := []wire.Frame{watcher.socket.frame(t), watcher.socket.frame(t), watcher.socket.frame(t), watcher.socket.frame(t)}
 
 	assert.Equal(t, []string{"entity:s1", "entity:t1", "entity:t2", "synced:"}, wantedIDs(frames))
-	assert.Equal(t, string(event.KindPresence), frames[1].Kind)
+	assert.Equal(t, string(wire.KindPresence), frames[1].Kind)
 	assert.JSONEq(t, `{"viewers":1}`, string(frames[1].Data))
 }
 
@@ -36,6 +36,6 @@ func TestPresenceReader_AFailedSpacesReadSendsNoRows(t *testing.T) {
 	client.sub(t, "spaces")
 	frame := client.socket.frame(t)
 
-	assert.Equal(t, event.ReasonRefused, frame.Reason)
+	assert.Equal(t, wire.ReasonRefused, frame.Reason)
 	assert.Equal(t, "spaces", frame.Scope)
 }

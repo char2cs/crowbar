@@ -5,15 +5,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type Containment struct {
 	now       func() time.Time
 	mu        sync.Mutex
-	records   map[domain.ExtensionID]*crashRecord
-	latencies map[domain.ExtensionID]*latencyRing
+	records   map[extension.ID]*crashRecord
+	latencies map[extension.ID]*latencyRing
 }
 
 func New(
@@ -21,14 +21,14 @@ func New(
 ) *Containment {
 	return &Containment{
 		now:       now,
-		records:   map[domain.ExtensionID]*crashRecord{},
-		latencies: map[domain.ExtensionID]*latencyRing{},
+		records:   map[extension.ID]*crashRecord{},
+		latencies: map[extension.ID]*latencyRing{},
 	}
 }
 
 func (c *Containment) Run(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	invoke func(ctx context.Context) ([]any, error),
 ) (
 	results []any,
@@ -39,7 +39,7 @@ func (c *Containment) Run(
 
 func (c *Containment) RunPulled(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	invoke func(ctx context.Context) ([]any, error),
 ) (
 	results []any,
@@ -49,7 +49,7 @@ func (c *Containment) RunPulled(
 }
 
 func (c *Containment) Restart(
-	id domain.ExtensionID,
+	id extension.ID,
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -57,7 +57,7 @@ func (c *Containment) Restart(
 }
 
 func (c *Containment) Status(
-	id domain.ExtensionID,
+	id extension.ID,
 ) CrashStatus {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -71,7 +71,7 @@ func (c *Containment) Status(
 
 func (c *Containment) run(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	call crashCall,
 	invoke func(ctx context.Context) ([]any, error),
 ) (
@@ -90,7 +90,7 @@ func (c *Containment) run(
 }
 
 func (c *Containment) recordLocked(
-	id domain.ExtensionID,
+	id extension.ID,
 ) *crashRecord {
 	rec, found := c.records[id]
 	if !found {
@@ -101,7 +101,7 @@ func (c *Containment) recordLocked(
 }
 
 func (c *Containment) admit(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -118,7 +118,7 @@ func (c *Containment) admit(
 }
 
 func (c *Containment) settle(
-	id domain.ExtensionID,
+	id extension.ID,
 	call crashCall,
 	result crashOutcome,
 ) (

@@ -1,17 +1,19 @@
 package structure
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
-type ruleQuiet func(thread domain.ThreadID) bool
+type ruleQuiet func(thread thread.ID) bool
 
 func (q ruleQuiet) IsWorking(
-	thread domain.ThreadID,
+	thread thread.ID,
 ) bool {
 	return q(thread)
 }
 
 func never(
-	_ domain.ThreadID,
+	_ thread.ID,
 ) bool {
 	return false
 }

@@ -5,18 +5,19 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type coreScope struct {
-	tree    domainfolder.Tree
+	tree    tree.Tree
 	caller  DispatchCaller
 	visible []domainfolder.Folder
 }
 
 func newCoreScope(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	caller DispatchCaller,
 ) coreScope {
 	children := map[string][]domainfolder.Folder{}
@@ -41,8 +42,8 @@ func (s coreScope) sees(
 func (s coreScope) hangsBelowCaller(
 	chatID string,
 ) bool {
-	seen := map[domain.ThreadID]bool{}
-	current := domain.ThreadID(chatID)
+	seen := map[thread.ID]bool{}
+	current := thread.ID(chatID)
 	for !seen[current] {
 		seen[current] = true
 		placement, placed := s.tree.Placement(current)

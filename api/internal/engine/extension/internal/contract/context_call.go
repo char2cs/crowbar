@@ -3,18 +3,19 @@ package contract
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type ContextCall struct {
 	ContextScope
-	IdempotencyKey  domain.IdempotencyKey
+	IdempotencyKey  idempotency.Key
 	Params          []model.Param
-	PendingThreadID domain.ThreadID
+	PendingThreadID thread.ID
 	RetryState      json.RawMessage
-	Consent         *operation.DeleteConsent
+	Consent         *consent.DeleteConsent
 	RetryOf         model.FolderKey
 	Operation       string
 }

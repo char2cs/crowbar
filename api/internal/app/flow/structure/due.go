@@ -6,11 +6,14 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -255,13 +258,13 @@ func (d *Due) callOf(
 	if err != nil {
 		return call, fmt.Errorf("structure: due: read space %s: %w", space, err)
 	}
-	key, err := domain.NewIdempotencyKey(move.RequestID + prepareKeySuffix)
+	key, err := idempotency.NewKey(move.RequestID + prepareKeySuffix)
 	if err != nil {
 		return call, fmt.Errorf("structure: due: key of move %s: %w", move.RequestID, err)
 	}
 	call.SpaceID = held.ID
 	call.SpaceRoot = held.Root
-	call.ThreadID = domain.ThreadID(move.Thread)
+	call.ThreadID = thread.ID(move.Thread)
 	call.IdempotencyKey = key
 	return d.placed(ctx, space, move, call)
 }
@@ -279,7 +282,7 @@ func (d *Due) placed(
 	if err != nil {
 		return call, fmt.Errorf("structure: due: read tree of %s: %w", space, err)
 	}
-	placement, found := snapshot.Tree.Placement(domain.ThreadID(move.Thread))
+	placement, found := snapshot.Tree.Placement(thread.ID(move.Thread))
 	if !found {
 		return call, nil
 	}
@@ -297,9 +300,9 @@ func (d *Due) placed(
 }
 
 func ownedKeyOf(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	from domainfolder.Folder,
-	owner domain.ExtensionID,
+	owner domainextension.ID,
 ) extension.FolderKey {
 	current := from
 	for range len(tree.Folders()) {

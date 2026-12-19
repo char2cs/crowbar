@@ -1,5 +1,7 @@
 package reconcile
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
-type BootOpStanding = domain.BootOpStanding
+type BootOpStanding = extension.BootOpStanding

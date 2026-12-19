@@ -1,8 +1,10 @@
 package slot
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type planned struct {
-	extension domain.ExtensionID
+	extension extension.ID
 	call      Call
 }

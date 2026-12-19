@@ -4,16 +4,17 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestListerToolsCarryTheRegistrysDefinitions(t *testing.T) {
 	extension := served("git")
-	extension.Tools = []domain.Tool{{Name: "branch_out", Description: "Cuts a branch", InputSchema: json.RawMessage(`{"type":"object"}`)}}
+	extension.Tools = []tool.Tool{{Name: "branch_out", Description: "Cuts a branch", InputSchema: json.RawMessage(`{"type":"object"}`)}}
 	lister := toolset.New(fakeRegistry{extensions: []toolset.Extension{extension}})
 
 	tools, err := lister.Tools(t.Context(), "claude", toolset.CoreServer+"_git")

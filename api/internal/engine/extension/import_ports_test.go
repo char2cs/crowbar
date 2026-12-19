@@ -5,15 +5,15 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/stretchr/testify/require"
 )
 
 func TestImportPorts_EveryImportIsBound(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	_, err := r.ext.Action(context.Background(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 	require.NoError(t, err)
 	require.Len(t, r.guest.hosts, 1)
 	imports := reflect.ValueOf(r.guest.hosts[0])

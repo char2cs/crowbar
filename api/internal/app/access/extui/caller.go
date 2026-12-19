@@ -1,8 +1,10 @@
 package extui
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Caller struct {
 	Kind CallerKind
-	Page domain.ExtensionID
+	Page extension.ID
 }

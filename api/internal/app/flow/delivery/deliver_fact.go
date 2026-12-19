@@ -7,15 +7,17 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 const emptyPayload = "{}"
 
 func (r *DeliverRelay) handler(
-	id domain.ExtensionID,
+	id domainextension.ID,
 ) func(ctx context.Context, fact event.Fact) error {
 	return func(
 		ctx context.Context,
@@ -27,7 +29,7 @@ func (r *DeliverRelay) handler(
 
 func (r *DeliverRelay) deliver(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	fact event.Fact,
 ) error {
 	subscribed, err := r.roster.Subscribes(ctx, id, fact.Name)
@@ -53,7 +55,7 @@ func (r *DeliverRelay) deliver(
 
 func (r *DeliverRelay) send(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	fact event.Fact,
 	call extension.CallContext,
 ) error {
@@ -66,7 +68,7 @@ func (r *DeliverRelay) send(
 
 func (r *DeliverRelay) callOf(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	fact event.Fact,
 ) (
 	call extension.CallContext,
@@ -76,7 +78,7 @@ func (r *DeliverRelay) callOf(
 	call.FolderID, call.ThreadID = targetOf(fact)
 	call.FolderKey = folderKeyOf(fact, call.FolderID)
 	if !fact.Name.IsSignal() {
-		call.IdempotencyKey, err = domain.NewIdempotencyKey(fact.ID)
+		call.IdempotencyKey, err = idempotency.NewKey(fact.ID)
 		if err != nil {
 			return call, fmt.Errorf("delivery: key of %s: %w", fact.Name, err)
 		}
@@ -154,7 +156,7 @@ func (r *DeliverRelay) owning(
 
 func (r *DeliverRelay) placed(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	call extension.CallContext,
 ) (
 	placed extension.CallContext,
@@ -181,7 +183,7 @@ func targetOf(
 	fact event.Fact,
 ) (
 	folderID string,
-	threadID domain.ThreadID,
+	threadID thread.ID,
 ) {
 	folderFacts := []event.Name{event.FolderCreated, event.FolderChanged, event.FolderDeleted, event.FsChanged}
 	threadFacts := []event.Name{
@@ -196,7 +198,7 @@ func targetOf(
 		return fact.Target, ""
 	}
 	if slices.Contains(threadFacts, fact.Name) {
-		return "", domain.ThreadID(fact.Target)
+		return "", thread.ID(fact.Target)
 	}
 	return "", ""
 }

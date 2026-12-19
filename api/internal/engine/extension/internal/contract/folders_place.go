@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -63,7 +63,7 @@ func (f *Folders) moveHeld(
 
 func (f *Folders) move(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 	key model.FolderKey,
 ) error {
 	if err := f.ports.Mover.Move(ctx, f.owner, thread, key, "", nil); err != nil {

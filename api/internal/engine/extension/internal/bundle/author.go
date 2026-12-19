@@ -5,14 +5,15 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"gopkg.in/yaml.v3"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (s *Server) Author(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	author string,
 	err error,

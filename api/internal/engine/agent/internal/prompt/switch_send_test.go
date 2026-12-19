@@ -3,10 +3,11 @@ package prompt_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -21,7 +22,7 @@ func TestSendWithSwitchToTheLiveProviderCommitsTheStagedSelectionAndRestartsToAp
 	_, _, err = w.ledger.Append(t.Context(), threadID, ended...)
 	require.NoError(t, err)
 
-	_, err = w.prompt.SendWithSwitch(t.Context(), threadID, "hello", requestA, "claude", &domain.ChatSelection{Model: "m1"})
+	_, err = w.prompt.SendWithSwitch(t.Context(), threadID, "hello", requestA, "claude", &chat.Selection{Model: "m1"})
 
 	require.NoError(t, err)
 	assert.Equal(t, "m1", w.records.rows[threadID].Model)
@@ -32,10 +33,10 @@ func TestSendWithSwitchToTheLiveProviderCommitsTheStagedSelectionAndRestartsToAp
 func TestSendWithSwitchRefusesASelectionTheProviderDoesNotDeclare(t *testing.T) {
 	cases := []struct {
 		name      string
-		selection domain.ChatSelection
+		selection chat.Selection
 	}{
-		{"an unknown model", domain.ChatSelection{Model: "nope"}},
-		{"an unknown effort", domain.ChatSelection{Model: "m1", Effort: "nope"}},
+		{"an unknown model", chat.Selection{Model: "nope"}},
+		{"an unknown effort", chat.Selection{Model: "m1", Effort: "nope"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -55,7 +56,7 @@ func TestSendWithSwitchWithAnEmptySelectionValidatesNothing(t *testing.T) {
 	w := newWorld(t, "claude")
 	w.idleComposer(t)
 
-	_, err := w.prompt.SendWithSwitch(t.Context(), threadID, "hello", requestA, "", &domain.ChatSelection{})
+	_, err := w.prompt.SendWithSwitch(t.Context(), threadID, "hello", requestA, "", &chat.Selection{})
 
 	require.NoError(t, err)
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -25,7 +25,7 @@ func (e *Extension) recoverUpdates(
 
 func (e *Extension) recoverUpdate(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	held, err := e.registry.Find(ctx, id)
 	if err != nil {

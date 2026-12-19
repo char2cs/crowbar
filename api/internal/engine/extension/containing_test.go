@@ -4,9 +4,11 @@ import (
 	"context"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
@@ -18,7 +20,7 @@ func TestContaining(t *testing.T) {
 		call func(r *rig) error
 	}{
 		{"an action marks the extension in flight", func(r *rig) error {
-			_, err := r.ext.Action(ctx, demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 			return err
 		}},
 		{"a pulled slot marks the extension in flight", func(r *rig) error {
@@ -34,7 +36,7 @@ func TestContaining(t *testing.T) {
 
 			require.NoError(t, tt.call(r))
 
-			require.Equal(t, []domain.ExtensionID{demoID}, during.IDs)
+			require.Equal(t, []domainextension.ID{demoID}, during.IDs)
 			after, err := containment.ReadInflightMarker(r.state)
 			require.NoError(t, err)
 			require.Empty(t, after.IDs)

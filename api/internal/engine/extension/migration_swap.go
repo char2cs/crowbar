@@ -3,7 +3,7 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -15,7 +15,7 @@ type migrationSwap struct {
 
 func (s migrationSwap) Restore(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	restored bool,
 	err error,

@@ -1,12 +1,14 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain/folder"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+)
 
-type TurnStatus = folder.TurnStatus
+type TurnStatus = threadview.TurnStatus
 
 const (
-	TurnRunning   = folder.TurnRunning
-	TurnDone      = folder.TurnDone
-	TurnFailed    = folder.TurnFailed
-	TurnCancelled = folder.TurnCancelled
+	TurnRunning   = threadview.TurnRunning
+	TurnDone      = threadview.TurnDone
+	TurnFailed    = threadview.TurnFailed
+	TurnCancelled = threadview.TurnCancelled
 )

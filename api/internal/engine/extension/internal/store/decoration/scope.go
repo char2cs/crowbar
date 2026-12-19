@@ -1,9 +1,11 @@
 package decoration
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Scope struct {
-	Owner  domain.ExtensionID
+	Owner  extension.ID
 	Space  string
 	Target Target
 }

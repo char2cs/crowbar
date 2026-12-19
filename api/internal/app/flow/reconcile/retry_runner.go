@@ -3,12 +3,12 @@ package reconcile
 import (
 	"context"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 )
 
 type RetryRunner interface {
 	Run(
 		ctx context.Context,
-		task domainfolder.Task,
+		task owned.Task,
 	) error
 }

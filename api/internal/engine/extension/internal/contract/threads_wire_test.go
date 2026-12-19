@@ -3,9 +3,10 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -34,7 +35,7 @@ func (tt testThreadsWireStateCase) run(t *testing.T) {
 	rig := newThreadsRig()
 	rig.hold(rigFolderKey, model.ThreadInfo{ID: rigThread, State: tt.state, LastTurn: &model.TurnInfo{ID: "t", Status: tt.status}})
 
-	result, err := rig.api().List(rig.ctx(domain.UserOrigin(), ""), rigFolderKey)
+	result, err := rig.api().List(rig.ctx(origin.User(), ""), rigFolderKey)
 
 	require.NoError(t, err)
 	require.Equal(t, tt.want, result.Ok[0].State)

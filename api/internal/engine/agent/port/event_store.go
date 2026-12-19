@@ -3,7 +3,7 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 )
 
 type EventStore interface {
@@ -11,14 +11,14 @@ type EventStore interface {
 		ctx context.Context,
 		command any,
 	) (
-		domain.Chat,
+		chat.Chat,
 		error,
 	)
 	SendWait(
 		ctx context.Context,
 		command any,
 	) (
-		domain.Chat,
+		chat.Chat,
 		error,
 	)
 	Forget(

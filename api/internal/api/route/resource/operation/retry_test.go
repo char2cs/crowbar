@@ -4,17 +4,18 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestRetryAnswers(t *testing.T) {
 	known := []domainoperation.Operation{
-		{ID: "o1", Space: "s1", Folder: "f1", Origin: domain.UserOrigin()},
-		{ID: "o2", Space: "s2", Folder: "f2", Origin: domain.UserOrigin()},
+		{ID: "o1", Space: "s1", Folder: "f1", Origin: origin.User()},
+		{ID: "o2", Space: "s2", Folder: "f2", Origin: origin.User()},
 	}
 	tests := []struct {
 		name        string

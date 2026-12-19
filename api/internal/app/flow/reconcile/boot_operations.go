@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -338,7 +338,7 @@ func (o *BootOperations) refusalOf(
 	if !found || held.Owner().IsUser() {
 		return nil, nil
 	}
-	standing, err := o.owners.Standing(ctx, domain.ExtensionID(held.Owner().String()))
+	standing, err := o.owners.Standing(ctx, extension.ID(held.Owner().String()))
 	if err != nil {
 		return nil, fmt.Errorf("reconcile: operations %s: read owner %s: %w", op.ID, held.Owner(), err)
 	}
@@ -443,7 +443,7 @@ func (o *BootOperations) insideOf(
 }
 
 func inside(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	root domainoperation.Operation,
 	candidate domainoperation.Operation,
 ) bool {

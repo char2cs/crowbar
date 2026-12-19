@@ -3,16 +3,16 @@ package decoration
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const keySeparator = "/"
 
 type Key struct {
-	Owner   domain.ExtensionID `json:"owner"`
-	Space   string             `json:"space"`
-	Target  Target             `json:"target"`
-	Surface string             `json:"surface"`
+	Owner   extension.ID `json:"owner"`
+	Space   string       `json:"space"`
+	Target  Target       `json:"target"`
+	Surface string       `json:"surface"`
 }
 
 func (k Key) String() string {

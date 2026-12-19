@@ -1,5 +1,7 @@
 package session
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+)
 
-type ScreenState = domain.TerminalScreenState
+type ScreenState = terminal.ScreenState

@@ -1,8 +1,10 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type StopScope struct {
-	Owner    domain.ExtensionID
+	Owner    extension.ID
 	Template string
 }

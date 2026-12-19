@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -15,12 +15,12 @@ const (
 )
 
 type Storage struct {
-	owner domain.ExtensionID
+	owner extension.ID
 	ports StoragePorts
 }
 
 func NewStorage(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	ports StoragePorts,
 ) *Storage {
 	return &Storage{owner: owner, ports: ports}

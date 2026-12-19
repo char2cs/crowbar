@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 )
 
@@ -171,7 +172,7 @@ func (r *hubRig) connect(
 	result := make(chan error, 1)
 	go func() { result <- stream.Serve(t.Context(), socket, r.hub) }()
 	client = &hubClient{socket: socket, done: result}
-	require.Equal(t, event.FrameReady, client.socket.frame(t).T)
+	require.Equal(t, wire.FrameReady, client.socket.frame(t).T)
 	return client
 }
 
@@ -180,7 +181,7 @@ func (c *hubClient) sub(
 	scope string,
 ) {
 	t.Helper()
-	c.socket.request(t, event.Request{Op: event.OpSub, Scope: scope})
+	c.socket.request(t, wire.Request{Op: wire.OpSub, Scope: scope})
 }
 
 func (c *hubClient) unsub(
@@ -188,7 +189,7 @@ func (c *hubClient) unsub(
 	scope string,
 ) {
 	t.Helper()
-	c.socket.request(t, event.Request{Op: event.OpUnsub, Scope: scope})
+	c.socket.request(t, wire.Request{Op: wire.OpUnsub, Scope: scope})
 }
 
 func (c *hubClient) synced(
@@ -197,7 +198,7 @@ func (c *hubClient) synced(
 ) {
 	t.Helper()
 	for frame := c.socket.frame(t); ; frame = c.socket.frame(t) {
-		if frame.T == event.FrameSynced {
+		if frame.T == wire.FrameSynced {
 			require.Equal(t, scope, frame.Scope)
 			return
 		}
@@ -258,7 +259,7 @@ func TestHub_OpenSaysReadyWithOneEpochForEveryClient(t *testing.T) {
 
 	one, two := first.frame(t), second.frame(t)
 
-	assert.Equal(t, event.FrameReady, one.T)
+	assert.Equal(t, wire.FrameReady, one.T)
 	assert.NotEmpty(t, one.Epoch)
 	assert.Equal(t, one.Epoch, two.Epoch)
 }
@@ -313,8 +314,8 @@ func TestHub_AScopeWithoutASourceIsRefused(t *testing.T) {
 			client.sub(t, tt.scope)
 			frame := client.socket.frame(t)
 
-			assert.Equal(t, event.FrameClosed, frame.T)
-			assert.Equal(t, event.ReasonRefused, frame.Reason)
+			assert.Equal(t, wire.FrameClosed, frame.T)
+			assert.Equal(t, wire.ReasonRefused, frame.Reason)
 			assert.Equal(t, tt.scope, frame.Scope)
 			assert.Empty(t, rig.emitter.names())
 		})

@@ -3,11 +3,11 @@ package containment
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (c *Containment) Latency(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	p50 time.Duration,
 	p95 time.Duration,
@@ -22,7 +22,7 @@ func (c *Containment) Latency(
 }
 
 func (c *Containment) observe(
-	id domain.ExtensionID,
+	id extension.ID,
 	elapsed time.Duration,
 ) {
 	c.mu.Lock()

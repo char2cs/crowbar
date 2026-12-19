@@ -3,13 +3,14 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type ThreadsHandoffs interface {
 	Names(
 		ctx context.Context,
-		owner domain.ExtensionID,
-		thread domain.ThreadID,
+		owner extension.ID,
+		thread thread.ID,
 	) bool
 }

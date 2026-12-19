@@ -5,7 +5,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const (
@@ -19,7 +19,7 @@ type Unpacker struct {
 
 	specs    bundleSpecReader
 	compiler bundleCompiler
-	admit    func(id domain.ExtensionID) error
+	admit    func(id extension.ID) error
 }
 
 func NewUnpacker(
@@ -88,7 +88,7 @@ func (u *Unpacker) identify(
 	archive map[string][]byte,
 ) (
 	spec UnpackSpec,
-	id domain.ExtensionID,
+	id extension.ID,
 	err error,
 ) {
 	data, err := manifestOf(archive)
@@ -98,7 +98,7 @@ func (u *Unpacker) identify(
 	if spec, err = u.specs.Decode(data); err != nil {
 		return UnpackSpec{}, "", err
 	}
-	if id, err = domain.NewExtensionID(spec.ID); err != nil {
+	if id, err = extension.NewID(spec.ID); err != nil {
 		return UnpackSpec{}, "", reject(manifestName, err.Error())
 	}
 	if err = u.admit(id); err != nil {
@@ -108,7 +108,7 @@ func (u *Unpacker) identify(
 }
 
 func refuseReserved(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if id == GitID {
 		return rejectf(keyID, reasonReserved, id)
@@ -117,7 +117,7 @@ func refuseReserved(
 }
 
 func requireReserved(
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if id != GitID {
 		return rejectf(keyID, reasonNotGit, GitID, id)

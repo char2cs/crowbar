@@ -6,22 +6,22 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 )
 
 func TestFolderStyleViewOf(t *testing.T) {
 	tests := []struct {
 		name   string
-		source folder.Style
+		source style.Style
 		want   model.FolderStyleView
 	}{
-		{"empty", folder.Style{}, model.FolderStyleView{}},
+		{"empty", style.Style{}, model.FolderStyleView{}},
 		{
 			"full",
-			folder.Style{
+			style.Style{
 				Icon:      "branch",
-				TitleFrom: folder.TitleFromThread,
-				Font:      folder.FontMono,
+				TitleFrom: style.TitleFromThread,
+				Font:      style.FontMono,
 				Label:     "main",
 				Subtext:   "+1",
 				View:      "repo",

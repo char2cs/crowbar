@@ -3,31 +3,32 @@ package containment_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
 
 func TestBlame(t *testing.T) {
-	running := containment.InflightMarker{IDs: []domain.ExtensionID{git, other}}
+	running := containment.InflightMarker{IDs: []extension.ID{git, other}}
 	tests := []struct {
 		name   string
 		marker containment.InflightMarker
 		crash  string
-		expect []domain.ExtensionID
+		expect []extension.ID
 	}{
 		{
 			name:   "wacogo frame",
 			marker: running,
 			crash:  "goroutine 1:\ngithub.com/partite-ai/wacogo/component.(*Instance).Call",
-			expect: []domain.ExtensionID{git, other},
+			expect: []extension.ID{git, other},
 		},
 		{
 			name:   "wazero frame",
 			marker: running,
 			crash:  "github.com/tetratelabs/wazero/internal/engine.call",
-			expect: []domain.ExtensionID{git, other},
+			expect: []extension.ID{git, other},
 		},
 		{
 			name:   "fatal elsewhere",

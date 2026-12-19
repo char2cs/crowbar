@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/prompt"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -16,8 +17,8 @@ func TestPromptRetryOf(t *testing.T) {
 		ctx  func() context.Context
 		want string
 	}{
-		{"a retried request", func() context.Context { return domain.WithPromptRetryOf(context.Background(), "req-1") }, "req-1"},
-		{"an empty request id", func() context.Context { return domain.WithPromptRetryOf(context.Background(), "") }, ""},
+		{"a retried request", func() context.Context { return prompt.WithRetryOf(context.Background(), "req-1") }, "req-1"},
+		{"an empty request id", func() context.Context { return prompt.WithRetryOf(context.Background(), "") }, ""},
 		{"a plain context", context.Background, ""},
 	}
 	for _, tt := range tests {

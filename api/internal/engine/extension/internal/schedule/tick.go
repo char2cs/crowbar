@@ -1,9 +1,11 @@
 package schedule
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Tick struct {
-	Extension domain.ExtensionID
+	Extension extension.ID
 	Event     string
 	SpaceID   string
 }

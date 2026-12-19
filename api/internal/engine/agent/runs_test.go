@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
+
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -155,7 +156,7 @@ func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T)
 	w.create(t, "t1")
 	require.NoError(t, agent.StagesOf(w.agent).Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
-		LaunchPermissionLevel: domain.PermissionLevels()[2],
+		LaunchPermissionLevel: permission.Levels()[2],
 	}))
 	w.busy(t, "t1")
 

@@ -3,11 +3,11 @@ package chatlog
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
 )
 
 func RenderTurns(
-	turns []domain.LedgerTurn,
+	turns []chat.LedgerTurn,
 ) string {
 	var b strings.Builder
 	for _, t := range turns {

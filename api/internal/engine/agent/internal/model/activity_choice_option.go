@@ -1,5 +1,7 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/activity"
+)
 
-type ActivityChoiceOption = domain.ActivityChoiceOption
+type ActivityChoiceOption = activity.ChoiceOption

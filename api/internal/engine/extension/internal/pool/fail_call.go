@@ -3,13 +3,13 @@ package pool
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (p *Pool) FailCall(
 	_ context.Context,
-	trace domain.TraceID,
+	trace trace.ID,
 	reason string,
 ) (
 	err error,

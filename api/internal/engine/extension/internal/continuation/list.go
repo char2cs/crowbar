@@ -3,11 +3,11 @@ package continuation
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (t *Table) List(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	topic string,
 ) (
 	ids []string,

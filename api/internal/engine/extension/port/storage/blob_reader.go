@@ -3,13 +3,13 @@ package storage
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type BlobReader interface {
 	GetBlob(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		key string,
 	) (
 		data []byte,
@@ -19,7 +19,7 @@ type BlobReader interface {
 
 	ListBlobs(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		prefix string,
 	) (
 		[]string,

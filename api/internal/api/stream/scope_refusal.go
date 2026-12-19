@@ -1,7 +1,7 @@
 package stream
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -9,8 +9,8 @@ func Refusal(
 	scope string,
 	err error,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 ) {
 	p := problem.Of(err)
-	return event.Closed(scope, event.ReasonRefused, &p)
+	return wire.Closed(scope, wire.ReasonRefused, &p)
 }

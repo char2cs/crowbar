@@ -3,16 +3,16 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type MigrationWriter struct {
 	store *MigrationStore
-	owner domain.ExtensionID
+	owner extension.ID
 }
 
 func (s *MigrationStore) Writer(
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) *MigrationWriter {
 	return &MigrationWriter{store: s, owner: owner}
 }

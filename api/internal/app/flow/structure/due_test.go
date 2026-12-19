@@ -5,14 +5,19 @@ import (
 	"errors"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -119,18 +124,18 @@ func (t *dueThreads) FailMove(
 type dueExtensions struct {
 	result runtime.ActionResult
 	err    error
-	owners []domain.ExtensionID
+	owners []domainextension.ID
 	action []string
-	origin []domain.Origin
+	origin []origin.Origin
 	calls  []extension.CallContext
 	values []string
 }
 
 func (e *dueExtensions) Prepare(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	action string,
-	origin domain.Origin,
+	origin origin.Origin,
 	call extension.CallContext,
 	values string,
 ) (
@@ -177,7 +182,7 @@ func newDueRig(
 			open: true,
 			found: structure.DueMove{
 				Thread: dueThread, RequestID: dueRequest, Target: dueTarget, Owner: gitOwner,
-				Origin: domain.UserOrigin(), Values: dueValues,
+				Origin: origin.User(), Values: dueValues,
 			},
 		},
 		threads:    &dueThreads{},
@@ -194,7 +199,7 @@ func dueFolders(
 		domainfolder.ExtensionOwner(gitOwner),
 		"",
 	)
-	return fakeFolders{snapshot: folder.Snapshot{Tree: domainfolder.Load(spaceID, []domainfolder.Folder{held}, nil)}}
+	return fakeFolders{snapshot: folder.Snapshot{Tree: tree.Load(spaceID, []domainfolder.Folder{held}, nil)}}
 }
 
 func (r *dueRig) arrange(
@@ -341,14 +346,14 @@ func TestDueMoveDueCall(t *testing.T) {
 	require.NoError(t, rig.start(t)(context.Background(), moveDue(duePayload)))
 	require.Len(t, rig.extensions.calls, 1)
 	call := rig.extensions.calls[0]
-	assert.Equal(t, []domain.ExtensionID{gitOwner}, rig.extensions.owners)
+	assert.Equal(t, []domainextension.ID{gitOwner}, rig.extensions.owners)
 	assert.Equal(t, []string{dueAction}, rig.extensions.action)
-	assert.Equal(t, []domain.Origin{domain.UserOrigin()}, rig.extensions.origin)
+	assert.Equal(t, []origin.Origin{origin.User()}, rig.extensions.origin)
 	assert.Equal(t, []string{dueValues}, rig.extensions.values)
-	assert.Equal(t, domain.ThreadID(dueThread), call.ThreadID)
+	assert.Equal(t, thread.ID(dueThread), call.ThreadID)
 	assert.Equal(t, spaceID, call.SpaceID)
 	assert.Equal(t, dueRoot, call.SpaceRoot)
-	assert.Equal(t, domain.IdempotencyKey("m1/prepare"), call.IdempotencyKey)
+	assert.Equal(t, idempotency.Key("m1/prepare"), call.IdempotencyKey)
 }
 
 func TestDueMoveDueCallPlacesTheThread(t *testing.T) {
@@ -363,10 +368,10 @@ func TestDueMoveDueCallPlacesTheThread(t *testing.T) {
 		domainfolder.ExtensionOwner(gitOwner),
 		"",
 	)
-	rig.folders = fakeFolders{snapshot: folder.Snapshot{Tree: domainfolder.Load(
+	rig.folders = fakeFolders{snapshot: folder.Snapshot{Tree: tree.Load(
 		spaceID,
 		[]domainfolder.Folder{repo, target},
-		map[domain.ThreadID]domainfolder.Placement{dueThread: {Folder: "repo"}},
+		map[thread.ID]domainfolder.Placement{dueThread: {Folder: "repo"}},
 	)}}
 	require.NoError(t, rig.start(t)(context.Background(), moveDue(duePayload)))
 	require.Len(t, rig.extensions.calls, 1)

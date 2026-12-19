@@ -3,11 +3,11 @@ package model
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/prompt"
 )
 
 func PromptRetryOf(
 	ctx context.Context,
 ) string {
-	return domain.PromptRetryOf(ctx)
+	return prompt.RetryOf(ctx)
 }

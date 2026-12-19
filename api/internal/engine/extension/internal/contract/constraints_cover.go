@@ -3,13 +3,13 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type ConstraintsCover interface {
 	Covers(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		spaceID string,
 		path string,
 	) (

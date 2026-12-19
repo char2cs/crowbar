@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func (t *Thread) ApplyMove(
@@ -40,12 +40,12 @@ func (t *Thread) place(
 ) error {
 	placement := folder.Placement{Folder: applying.To}
 	if applying.ParentID != applying.To {
-		placement.ParentThread = domain.ThreadID(applying.ParentID)
+		placement.ParentThread = thread.ID(applying.ParentID)
 	}
 	if applying.Order != nil {
 		placement.Order = *applying.Order
 	}
-	if err := t.deps.Placement.Place(ctx, record.SpaceID, domain.ThreadID(record.ID), placement); err != nil {
+	if err := t.deps.Placement.Place(ctx, record.SpaceID, thread.ID(record.ID), placement); err != nil {
 		return fmt.Errorf("thread: apply move %s: place: %w", record.ID, err)
 	}
 	if record.Cwd == applying.ToDir {

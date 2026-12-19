@@ -4,14 +4,14 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func (i *Interop) Admits(
 	ctx context.Context,
-	subscriber domain.ExtensionID,
+	subscriber extension.ID,
 	event string,
 ) (
 	admitted bool,

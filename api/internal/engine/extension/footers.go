@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/pull"
+	"github.com/char2cs/crowbar/api/internal/domain/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -22,12 +23,12 @@ func NewFooters(
 
 func (f *Footers) Footer(
 	ctx context.Context,
-	in domain.PullInput,
+	in pull.Input,
 ) (
-	answer domain.PullAnswer,
+	answer pull.Answer,
 	err error,
 ) {
-	call := domain.SlotCall{Space: in.Space, Folder: in.Folder, OwnerKey: in.OwnerKey, Mode: domain.SlotModeNew}
+	call := slot.Call{Space: in.Space, Folder: in.Folder, OwnerKey: in.OwnerKey, Mode: slot.ModeNew}
 	items, err := f.caller.Slot(ctx, in.Ext, footerSurface, call)
 	if err != nil {
 		return answer, fmt.Errorf("extension: footer of %s: %w", in.Ext, err)
@@ -43,11 +44,11 @@ func (f *Footers) Footer(
 func answerOf(
 	footer runtime.Footer,
 ) (
-	answer domain.PullAnswer,
+	answer pull.Answer,
 ) {
 	answer.Submit = footer.Submit
 	for _, field := range footer.Fields {
-		answer.Fields = append(answer.Fields, domain.PullField{ID: field.Id, Default: field.Default})
+		answer.Fields = append(answer.Fields, pull.Field{ID: field.Id, Default: field.Default})
 	}
 	return answer
 }

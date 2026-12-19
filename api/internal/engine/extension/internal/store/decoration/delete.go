@@ -3,7 +3,7 @@ package decoration
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -31,7 +31,7 @@ func (s *Store) CloseSpace(
 
 func (s *Store) DeleteExtension(
 	ctx context.Context,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) error {
 	if owner == "" {
 		return model.Invalid{Reason: "owner is empty"}

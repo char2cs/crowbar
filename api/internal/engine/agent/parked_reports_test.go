@@ -5,10 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -17,13 +18,13 @@ import (
 type recordedFail struct {
 	kind   operation.Kind
 	label  string
-	thread domain.ThreadID
+	thread thread.ID
 	cause  error
 }
 
 type recordedDismiss struct {
 	kind   operation.Kind
-	thread domain.ThreadID
+	thread thread.ID
 }
 
 type fakeParkedOperations struct {
@@ -36,7 +37,7 @@ func (f *fakeParkedOperations) Fail(
 	_ context.Context,
 	kind operation.Kind,
 	label string,
-	thread domain.ThreadID,
+	thread thread.ID,
 	cause error,
 ) error {
 	f.fails = append(f.fails, recordedFail{kind: kind, label: label, thread: thread, cause: cause})
@@ -46,7 +47,7 @@ func (f *fakeParkedOperations) Fail(
 func (f *fakeParkedOperations) Dismiss(
 	_ context.Context,
 	kind operation.Kind,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) error {
 	f.dismisses = append(f.dismisses, recordedDismiss{kind: kind, thread: thread})
 	return f.dismissErr
@@ -74,7 +75,7 @@ func (c parkedCase) run(
 	got := ops.fails[0]
 	assert.Equal(t, operation.Kind("thread.save"), got.kind)
 	assert.Equal(t, "Save chat", got.label)
-	assert.Equal(t, domain.ThreadID(c.threadID), got.thread)
+	assert.Equal(t, thread.ID(c.threadID), got.thread)
 	var reason *problem.Error
 	require.ErrorAs(t, got.cause, &reason)
 	assert.Equal(t, problem.Unavailable, reason.Code)

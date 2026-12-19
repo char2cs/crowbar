@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type hubSession struct {
@@ -35,7 +35,7 @@ func newHubSession(
 
 func (s *hubSession) Sub(
 	ctx context.Context,
-	req event.Request,
+	req wire.Request,
 ) {
 	scope, err := s.hub.admission.Admit(ctx, req.Scope, s.filter)
 	if err != nil {
@@ -55,7 +55,7 @@ func (s *hubSession) Sub(
 		s.conn.Push(Refusal(name, err))
 		return
 	}
-	ctx = event.WithWindowBytes(ctx, req.Bytes)
+	ctx = wire.WithWindowBytes(ctx, req.Bytes)
 	if scope.Kind == ScopeChat {
 		s.follow(ctx, scope, req.Since)
 		return

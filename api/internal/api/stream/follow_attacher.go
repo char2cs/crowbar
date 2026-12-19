@@ -3,7 +3,7 @@ package stream
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type FollowAttacher interface {
@@ -11,6 +11,6 @@ type FollowAttacher interface {
 		ctx context.Context,
 		key string,
 		since int64,
-		emit func(f event.Frame),
+		emit func(f wire.Frame),
 	) error
 }

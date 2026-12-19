@@ -3,10 +3,12 @@ package agent_test
 import (
 	"testing"
 
+	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -23,7 +25,7 @@ func TestProviderStages_ChoicesListTheEmbeddedProvidersThePreferencesAllow(t *te
 	}
 	require.Contains(t, ids, claude)
 
-	require.NoError(t, w.preferences.Save(t.Context(), domain.AgentProviderPreference{ProviderID: claude, Disabled: true}))
+	require.NoError(t, w.preferences.Save(t.Context(), domainagent.ProviderPreference{ProviderID: claude, Disabled: true}))
 	require.Error(t, stages.Choices.RequireEnabled(t.Context(), claude))
 	blocked, err := stages.Gate.Blocked(t.Context())
 	require.NoError(t, err)
@@ -34,12 +36,12 @@ func TestProviderStages_DefaultPermissionLevelRoundTripsThroughItsStore(t *testi
 	w := newWorld(t)
 	stages := agent.StagesOf(w.agent)
 
-	require.NoError(t, stages.Defaults.Set(t.Context(), domain.PermissionLevels()[0]))
+	require.NoError(t, stages.Defaults.Set(t.Context(), permission.Levels()[0]))
 
 	got, err := stages.Defaults.Get(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, domain.PermissionLevels()[0], got)
-	assert.Equal(t, domain.PermissionLevels()[0], w.defaults.rows[domain.DefaultPermissionLevelKey].Level)
+	assert.Equal(t, permission.Levels()[0], got)
+	assert.Equal(t, permission.Levels()[0], w.defaults.rows[permission.DefaultLevelKey].Level)
 }
 
 func TestProviderStages_OffersListTheProvidersOfTheHome(t *testing.T) {
@@ -57,7 +59,7 @@ func TestProviderStages_OffersListTheModelsAndEffortsOfAManifestProvider(t *test
 	offered, err := agent.StagesOf(w.agent).Offers.Providers(t.Context())
 
 	require.NoError(t, err)
-	var got domain.AgentProvider
+	var got domainagent.Provider
 	for _, p := range offered {
 		if p.ID == claude {
 			got = p

@@ -8,23 +8,24 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext"
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type fakeFiles struct {
 	file extui.File
 	err  error
-	id   domain.ExtensionID
+	id   extension.ID
 	rel  string
 }
 
 func (f *fakeFiles) File(
-	id domain.ExtensionID,
+	id extension.ID,
 	rel string,
 ) (
 	extui.File,
@@ -57,11 +58,11 @@ func (f *fakeActions) Action(
 type fakeStatuses struct {
 	status ext.Status
 	err    error
-	id     domain.ExtensionID
+	id     extension.ID
 }
 
 func (f *fakeStatuses) Status(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	ext.Status,
 	error,

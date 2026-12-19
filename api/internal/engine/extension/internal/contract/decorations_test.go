@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -50,7 +51,7 @@ func (m *memoryDecorations) Clear(
 type ownedPanels map[string]bool
 
 func (p ownedPanels) Owns(
-	_ domain.ExtensionID,
+	_ extension.ID,
 	panel string,
 ) bool {
 	return p[panel]

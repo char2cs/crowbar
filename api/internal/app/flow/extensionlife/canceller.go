@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Canceller struct {
@@ -25,7 +25,7 @@ func NewCanceller(
 
 func (c *Canceller) Cancel(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	entries, err := c.files.Pending(ctx)
 	if err != nil {
@@ -40,7 +40,7 @@ func (c *Canceller) Cancel(
 
 func (c *Canceller) cancelUninstall(
 	entry QueueEntry,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	cancels := entry.Kind == QueuedUninstall && entry.ID == id && entry.Invalid == nil
 	if !cancels {

@@ -3,10 +3,11 @@ package prompt_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
@@ -28,7 +29,7 @@ func TestRetractInterruptsTheTurnOfADeliveredPrompt(t *testing.T) {
 		ended       []string
 	}{
 		{"the provider takes the interrupt", true, nil, nil},
-		{"the runner is stopped instead", false, []string{domain.AgentExitStopped}, []string{runnerOne}},
+		{"the runner is stopped instead", false, []string{agent.ExitStopped}, []string{runnerOne}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

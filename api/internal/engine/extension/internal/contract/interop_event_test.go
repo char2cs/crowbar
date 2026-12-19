@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -18,7 +19,7 @@ func TestInteropAdmits(t *testing.T) {
 	tests := []struct {
 		name       string
 		directory  fakeDirectory
-		subscriber domain.ExtensionID
+		subscriber extension.ID
 		event      string
 		verdict    error
 		want       bool

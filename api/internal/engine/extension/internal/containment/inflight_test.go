@@ -4,9 +4,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
 
@@ -25,7 +26,7 @@ func TestInflightRewritesOnlyOnZeroOneTransitions(t *testing.T) {
 	flight := containment.NewInflight(root)
 
 	require.NoError(t, flight.Enter(git))
-	require.Equal(t, []domain.ExtensionID{git}, readMarker(t, root).IDs)
+	require.Equal(t, []extension.ID{git}, readMarker(t, root).IDs)
 
 	require.NoError(t, root.Remove(containment.InflightFile))
 	require.NoError(t, flight.Enter(git))
@@ -46,10 +47,10 @@ func TestInflightNamesEveryExtensionWithACall(t *testing.T) {
 
 	require.NoError(t, flight.Enter(other))
 	require.NoError(t, flight.Enter(git))
-	require.Equal(t, []domain.ExtensionID{git, other}, readMarker(t, root).IDs)
+	require.Equal(t, []extension.ID{git, other}, readMarker(t, root).IDs)
 
 	require.NoError(t, flight.Leave(other))
-	require.Equal(t, []domain.ExtensionID{git}, readMarker(t, root).IDs)
+	require.Equal(t, []extension.ID{git}, readMarker(t, root).IDs)
 }
 
 func TestInflightLeaveWithoutEnterWritesNothing(t *testing.T) {

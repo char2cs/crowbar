@@ -1,17 +1,19 @@
 package structure
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
-type guardIdle func(thread domain.ThreadID) bool
+type guardIdle func(thread thread.ID) bool
 
 func (g guardIdle) IsWorking(
-	thread domain.ThreadID,
+	thread thread.ID,
 ) bool {
 	return g(thread)
 }
 
 func none(
-	_ domain.ThreadID,
+	_ thread.ID,
 ) bool {
 	return false
 }

@@ -11,9 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -21,18 +24,18 @@ import (
 )
 
 const (
-	importOwner  domain.ExtensionID = "ext-a"
-	importTrace  domain.TraceID     = "trace-1"
-	shortWait                       = 50 * time.Millisecond
-	notListed                       = "not in manifest"
-	shellProgram                    = "sh"
+	importOwner  extension.ID = "ext-a"
+	importTrace  trace.ID     = "trace-1"
+	shortWait                 = 50 * time.Millisecond
+	notListed                 = "not in manifest"
+	shellProgram              = "sh"
 )
 
 type grantBook map[string]error
 
 func (b grantBook) Check(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	capability registry.Capability,
 ) error {
 	result, listed := b[string(capability)]
@@ -48,7 +51,7 @@ type failingGrants struct {
 
 func (f failingGrants) Check(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ registry.Capability,
 ) error {
 	return f.err
@@ -61,14 +64,14 @@ func needsApproval(
 }
 
 type failedCalls struct {
-	traces  []domain.TraceID
+	traces  []trace.ID
 	reasons []string
 	err     error
 }
 
 func (f *failedCalls) FailCall(
 	_ context.Context,
-	trace domain.TraceID,
+	trace trace.ID,
 	reason string,
 ) error {
 	f.traces = append(f.traces, trace)
@@ -83,7 +86,7 @@ type allocatedDirs struct {
 
 func (a allocatedDirs) Allocated(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 ) (
 	[]string,
@@ -95,7 +98,7 @@ func (a allocatedDirs) Allocated(
 type templateBook map[string]broker.Command
 
 func (b templateBook) Template(
-	_ domain.ExtensionID,
+	_ extension.ID,
 	name string,
 ) (
 	command broker.Command,
@@ -109,7 +112,7 @@ type hostList []string
 
 func (h hostList) Hosts(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 ) (
 	[]string,
 	error,
@@ -193,7 +196,7 @@ func newHarness(
 	call := sampleCall()
 	call.SpaceRoot = space
 	call.TraceID = importTrace
-	built := newContract().Action(call, domain.UserOrigin())
+	built := newContract().Action(call, origin.User())
 	return &harness{
 		space:  space,
 		home:   home,
@@ -268,7 +271,7 @@ func requireGateOutcome(
 func repeatTrace(
 	count int,
 ) (
-	traces []domain.TraceID,
+	traces []trace.ID,
 ) {
 	for range count {
 		traces = append(traces, importTrace)

@@ -3,13 +3,13 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 )
 
 type ProcessLeases interface {
 	FailCall(
 		ctx context.Context,
-		trace domain.TraceID,
+		trace trace.ID,
 		reason string,
 	) error
 }

@@ -3,7 +3,8 @@ package lsp
 import (
 	"context"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
 type Navigator interface {
@@ -11,19 +12,19 @@ type Navigator interface {
 		ctx context.Context,
 		threadID string,
 		filePath string,
-		pos domlsp.Position,
-	) ([]domlsp.Location, error)
+		pos span.Position,
+	) ([]span.Location, error)
 	References(
 		ctx context.Context,
 		threadID string,
 		filePath string,
-		pos domlsp.Position,
-	) ([]domlsp.Location, error)
+		pos span.Position,
+	) ([]span.Location, error)
 	Rename(
 		ctx context.Context,
 		threadID string,
 		filePath string,
-		pos domlsp.Position,
+		pos span.Position,
 		newName string,
-	) (domlsp.WorkspaceEdit, error)
+	) (edit.WorkspaceEdit, error)
 }

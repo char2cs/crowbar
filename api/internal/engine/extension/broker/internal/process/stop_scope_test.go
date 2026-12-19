@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -26,7 +27,7 @@ func checkScope(
 	t.Helper()
 	fx := newFixture(t, testLimits())
 	specs := []struct {
-		owner    domain.ExtensionID
+		owner    extension.ID
 		template string
 	}{{ownerA, "git"}, {ownerA, "gh"}, {ownerB, "git"}}
 	procs := make([]*process.Process, len(specs))

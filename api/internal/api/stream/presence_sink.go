@@ -1,9 +1,11 @@
 package stream
 
-import "github.com/char2cs/crowbar/api/internal/domain/event"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+)
 
 type PresenceSink interface {
 	Publish(
-		f event.Frame,
+		f wire.Frame,
 	)
 }

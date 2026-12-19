@@ -3,12 +3,12 @@ package extension
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type SafeMode struct {
 	Active bool
-	Blamed []domain.ExtensionID
+	Blamed []extension.ID
 }
 
 func (e *Extension) SafeMode() SafeMode {
@@ -20,7 +20,7 @@ func (e *Extension) SafeMode() SafeMode {
 }
 
 func (e *Extension) keepBlame(
-	blamed []domain.ExtensionID,
+	blamed []extension.ID,
 ) {
 	e.bootBlame.Store(&SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
 }

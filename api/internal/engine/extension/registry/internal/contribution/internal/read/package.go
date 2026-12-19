@@ -1,16 +1,18 @@
 package read
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type Package interface {
 	Manifest(
-		id domain.ExtensionID,
+		id extension.ID,
 	) (
 		[]byte,
 		error,
 	)
 	File(
-		id domain.ExtensionID,
+		id extension.ID,
 		name string,
 	) (
 		[]byte,

@@ -1,5 +1,7 @@
 package mcp
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+)
 
-type CoreChatTurn = domain.ChatTurn
+type CoreChatTurn = chat.Turn

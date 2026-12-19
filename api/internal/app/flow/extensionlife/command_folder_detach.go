@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 func (l *Extensionlife) detachFolders(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	spaces, err := l.spaces.List(ctx)
 	if err != nil {

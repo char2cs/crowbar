@@ -6,11 +6,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	corepaths "github.com/char2cs/crowbar/api/internal/core/paths"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
@@ -266,7 +267,7 @@ func (o offers) Efforts(
 
 type handoffs struct {
 	conversation string
-	turns        []domain.LedgerTurn
+	turns        []chat.LedgerTurn
 	assembled    int
 	resuming     bool
 	leftAt       time.Time
@@ -362,7 +363,7 @@ func (h *handoffs) Turns(
 	context.Context,
 	string,
 ) (
-	[]domain.LedgerTurn,
+	[]chat.LedgerTurn,
 	error,
 ) {
 	return h.turns, nil

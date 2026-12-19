@@ -5,14 +5,18 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
@@ -106,21 +110,21 @@ func (f *fakeOperations) Cancel(
 }
 
 type fakeFolders struct {
-	trees     map[string]domainfolder.Tree
+	trees     map[string]tree.Tree
 	treeErr   error
 	upsertErr error
 	detachErr error
 	dropErr   error
 	upserts   []folder.OwnerUpsert
 	detached  []string
-	dropped   []domain.ThreadID
+	dropped   []thread.ID
 }
 
 func (f *fakeFolders) Drop(
 	_ context.Context,
 	_ string,
-	thread domain.ThreadID,
-	_ domainfolder.Working,
+	thread thread.ID,
+	_ threadview.Working,
 ) error {
 	f.dropped = append(f.dropped, thread)
 	return f.dropErr
@@ -140,11 +144,11 @@ func (f *fakeFolders) Upsert(
 	_ context.Context,
 	cmd folder.OwnerUpsert,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	f.upserts = append(f.upserts, cmd)
-	return domainfolder.Tree{}, f.upsertErr
+	return tree.Tree{}, f.upsertErr
 }
 
 func (f *fakeFolders) Detach(
@@ -152,11 +156,11 @@ func (f *fakeFolders) Detach(
 	_ string,
 	id string,
 ) (
-	domainfolder.Tree,
+	tree.Tree,
 	error,
 ) {
 	f.detached = append(f.detached, id)
-	return domainfolder.Tree{}, f.detachErr
+	return tree.Tree{}, f.detachErr
 }
 
 type fakeThreads struct {
@@ -199,7 +203,7 @@ func (f *fakeThreads) Fail(
 }
 
 func (f *fakeThreads) IsWorking(
-	_ domain.ThreadID,
+	_ thread.ID,
 ) bool {
 	return false
 }
@@ -276,7 +280,7 @@ type rig struct {
 
 func newRig(
 	t *testing.T,
-	tree domainfolder.Tree,
+	layout tree.Tree,
 ) (
 	r rig,
 ) {
@@ -284,7 +288,7 @@ func newRig(
 	r = rig{
 		bus:         &fakeBus{},
 		operations:  &fakeOperations{},
-		folders:     &fakeFolders{trees: map[string]domainfolder.Tree{spaceID: tree}},
+		folders:     &fakeFolders{trees: map[string]tree.Tree{spaceID: layout}},
 		threads:     &fakeThreads{held: map[string]agent.Thread{}},
 		paths:       &fakePaths{present: map[string]bool{}},
 		decorations: &fakeDecorations{},
@@ -324,7 +328,7 @@ func ownedFolder(
 	state domainfolder.State,
 ) domainfolder.Folder {
 	t.Helper()
-	owner := domainfolder.ExtensionOwner(domain.ExtensionID(gitOwner))
+	owner := domainfolder.ExtensionOwner(extension.ID(gitOwner))
 	made, err := domainfolder.New(id, spaceID, owner, id+"-key")
 	require.NoError(t, err)
 	made.Path = path
@@ -335,8 +339,8 @@ func ownedFolder(
 
 func treeOf(
 	folders ...domainfolder.Folder,
-) domainfolder.Tree {
-	return domainfolder.Load(spaceID, folders, nil)
+) tree.Tree {
+	return tree.Load(spaceID, folders, nil)
 }
 
 func TestStart(t *testing.T) {

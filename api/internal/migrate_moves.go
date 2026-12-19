@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -17,7 +17,7 @@ type migrateMoves struct {
 
 func (m migrateMoves) Move(
 	ctx context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 	target string,
 ) error {
 	move := ledger.Move{RequestID: migrateMovePrefix + thread.String(), To: target}

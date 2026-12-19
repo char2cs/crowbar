@@ -1,5 +1,7 @@
 package model
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/chat"
+)
 
-const TurnRoleUser = domain.TurnRoleUser
+const TurnRoleUser = chat.TurnRoleUser

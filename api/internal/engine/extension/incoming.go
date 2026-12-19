@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -72,7 +72,7 @@ func requestEntry(
 		return entry
 	}
 	entry.Release = releaseOf(request.Version, request.Digest)
-	entry.ID, entry.Invalid = domain.NewExtensionID(request.ID)
+	entry.ID, entry.Invalid = extension.NewID(request.ID)
 	return entry
 }
 

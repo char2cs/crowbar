@@ -3,15 +3,16 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func descend(
-	path []domain.ExtensionID,
+	path []extension.ID,
 ) (
 	chain contract.ContextChain,
 	err error,
@@ -28,11 +29,11 @@ func descend(
 func TestChainDescendAllowsDistinctHopsUpToTheCap(t *testing.T) {
 	tests := []struct {
 		name  string
-		path  []domain.ExtensionID
+		path  []extension.ID
 		depth int
 	}{
-		{name: "first hop", path: []domain.ExtensionID{"a"}, depth: 1},
-		{name: "four distinct hops", path: []domain.ExtensionID{"a", "b", "c", "d"}, depth: 4},
+		{name: "first hop", path: []extension.ID{"a"}, depth: 1},
+		{name: "four distinct hops", path: []extension.ID{"a", "b", "c", "d"}, depth: 4},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -47,11 +48,11 @@ func TestChainDescendAllowsDistinctHopsUpToTheCap(t *testing.T) {
 func TestChainDescendRefusesLoops(t *testing.T) {
 	tests := []struct {
 		name  string
-		path  []domain.ExtensionID
+		path  []extension.ID
 		depth int
 	}{
-		{name: "fifth hop hits the depth cap", path: []domain.ExtensionID{"a", "b", "c", "d", "e"}, depth: 4},
-		{name: "same extension twice", path: []domain.ExtensionID{"a", "b", "a"}, depth: 2},
+		{name: "fifth hop hits the depth cap", path: []extension.ID{"a", "b", "c", "d", "e"}, depth: 4},
+		{name: "same extension twice", path: []extension.ID{"a", "b", "a"}, depth: 2},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

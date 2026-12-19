@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type Presence struct {
@@ -98,7 +99,7 @@ func (p *Presence) exit(
 }
 
 func (p *Presence) Rows() (
-	rows []event.Frame,
+	rows []wire.Frame,
 ) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -154,12 +155,12 @@ func presenceFrame(
 	threadID string,
 	viewers int,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 ) {
-	frame = event.Frame{
-		T:     event.FrameEntity,
+	frame = wire.Frame{
+		T:     wire.FrameEntity,
 		Scope: string(ScopeSpaces),
-		Kind:  string(event.KindPresence),
+		Kind:  string(wire.KindPresence),
 		ID:    threadID,
 	}
 	if viewers == 0 {
@@ -171,8 +172,8 @@ func presenceFrame(
 }
 
 func byFrameID(
-	a event.Frame,
-	b event.Frame,
+	a wire.Frame,
+	b wire.Frame,
 ) (
 	order int,
 ) {

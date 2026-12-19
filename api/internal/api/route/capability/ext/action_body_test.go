@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
 func TestActionOriginComesFromTheBodyAsCallerKind(t *testing.T) {
@@ -40,13 +40,13 @@ func TestActionValuesAreOptional(t *testing.T) {
 }
 
 func TestActionConsentsComeFromTheBody(t *testing.T) {
-	keep, discard := operation.KeepWorkAtRisk, operation.DiscardWorkAtRisk
+	keep, discard := consent.KeepWorkAtRisk, consent.DiscardWorkAtRisk
 	tests := []struct {
 		name       string
 		body       string
 		wantStatus int
-		consent    *operation.DeleteConsent
-		resume     *operation.DeleteConsent
+		consent    *consent.DeleteConsent
+		resume     *consent.DeleteConsent
 	}{
 		{name: "absent means none", body: `{"id":"a","origin":"user"}`, wantStatus: http.StatusOK},
 		{name: "discard with keep on resume", body: `{"id":"a","origin":"user","consent":"discard-work-at-risk","resumeConsent":"keep-work-at-risk"}`, wantStatus: http.StatusOK, consent: &discard, resume: &keep},

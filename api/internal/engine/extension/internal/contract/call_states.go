@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -57,7 +57,7 @@ func (c *CallStates) InPrepare(
 
 func (c *CallStates) CreatedThread(
 	ctx context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) bool {
 	state, bound := stateOf(ctx)
 	return bound && state.createdThread(id)
@@ -65,7 +65,7 @@ func (c *CallStates) CreatedThread(
 
 func (c *CallStates) RecordThread(
 	ctx context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) {
 	if state, bound := stateOf(ctx); bound {
 		state.recordThread(id)

@@ -4,19 +4,19 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type Decorations struct {
-	owner domain.ExtensionID
+	owner extension.ID
 	ports DecorationsPorts
 }
 
 func NewDecorations(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	ports DecorationsPorts,
 ) *Decorations {
 	return &Decorations{owner: owner, ports: ports}

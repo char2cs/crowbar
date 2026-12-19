@@ -5,7 +5,8 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
@@ -18,7 +19,7 @@ import (
 type PathCover interface {
 	CoversPath(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		path string,
 	) bool
 }
@@ -32,14 +33,14 @@ func NewPathCover(
 
 type Declared interface {
 	Schema(
-		owner domain.ExtensionID,
+		owner extension.ID,
 		name string,
 	) (
 		schema json.RawMessage,
 		declared bool,
 	)
 	Owns(
-		owner domain.ExtensionID,
+		owner extension.ID,
 		panel string,
 	) bool
 }
@@ -66,7 +67,7 @@ func NewSpecDecoder() SpecReader {
 type IgnoreClearer interface {
 	Clear(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 	) error
 }
 
@@ -106,10 +107,10 @@ func LeasesOf(
 func StartOperation(
 	ctx context.Context,
 	extension *Extension,
-	owner domain.ExtensionID,
+	owner extension.ID,
 ) (
 	string,
 	error,
 ) {
-	return extension.operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", domain.UserOrigin())
+	return extension.operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", origin.User())
 }

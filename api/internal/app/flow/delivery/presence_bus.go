@@ -3,7 +3,7 @@ package delivery
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/cursor"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
@@ -11,7 +11,7 @@ type PresenceBus interface {
 	Head(
 		ctx context.Context,
 	) (
-		heads domain.ReadCursor,
+		heads cursor.Read,
 		err error,
 	)
 	Subscribe(

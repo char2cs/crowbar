@@ -3,11 +3,12 @@ package extension_test
 import (
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -16,7 +17,7 @@ var _ extui.Presence = (*extension.Extension)(nil)
 type displayCase struct {
 	name    string
 	off     bool
-	id      domain.ExtensionID
+	id      domainextension.ID
 	display string
 	enabled bool
 }

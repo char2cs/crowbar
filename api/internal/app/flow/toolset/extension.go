@@ -1,8 +1,10 @@
 package toolset
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
+)
 
-type Extension = domain.ToolServer
+type Extension = tool.Server
 
 func served(
 	e Extension,

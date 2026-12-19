@@ -3,9 +3,10 @@ package setting
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/setting/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/setting/internal/store"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
@@ -26,7 +27,7 @@ func (s *Values) Get(
 
 func (s *Values) ListByPrefix(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	[]domainsetting.Value,
 	error,

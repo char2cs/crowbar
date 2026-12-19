@@ -3,9 +3,11 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -13,17 +15,17 @@ import (
 
 type testThreadsDeleteCase struct {
 	name    string
-	origin  func(*testing.T) domain.Origin
+	origin  func(*testing.T) origin.Origin
 	listed  bool
 	failure error
 	want    runtime.Error
-	deleted []domain.ThreadID
+	deleted []thread.ID
 }
 
 func TestThreadsDelete(t *testing.T) {
 	working := problem.New(problem.OperationRunning, "a thread is working")
 	tests := []testThreadsDeleteCase{
-		{name: "a listed thread from a user action", origin: userOrigin, listed: true, deleted: []domain.ThreadID{rigThread}},
+		{name: "a listed thread from a user action", origin: userOrigin, listed: true, deleted: []thread.ID{rigThread}},
 		{
 			name:   "an agent chain",
 			origin: agentOrigin, listed: true,
@@ -39,13 +41,13 @@ func TestThreadsDelete(t *testing.T) {
 			name:   "a working thread, refused by the Threads port",
 			origin: userOrigin, listed: true, failure: working,
 			want:    wantRefused(working.Error()),
-			deleted: []domain.ThreadID{rigThread},
+			deleted: []thread.ID{rigThread},
 		},
 		{
 			name:   "any other port failure",
 			origin: userOrigin, listed: true, failure: assertErr("db down"),
 			want:    runtime.ErrorFailed{Value: "contract: threads delete: db down"},
-			deleted: []domain.ThreadID{rigThread},
+			deleted: []thread.ID{rigThread},
 		},
 	}
 	for _, tt := range tests {

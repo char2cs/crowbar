@@ -3,11 +3,11 @@ package grant
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Book struct {
-	Extension domain.ExtensionID
+	Extension extension.ID
 	Ask       Ask
 	Grants    []Grant
 }
@@ -65,7 +65,7 @@ func providerReady(
 }
 
 func newBook(
-	extension domain.ExtensionID,
+	extension extension.ID,
 	ask Ask,
 ) (book Book) {
 	book = Book{Extension: extension, Ask: ask}

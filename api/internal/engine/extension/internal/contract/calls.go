@@ -7,20 +7,20 @@ import (
 	"math"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const maxPendingMs = uint64(math.MaxInt64 / int64(time.Millisecond))
 
 type Calls struct {
-	owner   domain.ExtensionID
+	owner   extension.ID
 	opener  CallsOpener
 	settler CallsSettler
 }
 
 func NewCalls(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	opener CallsOpener,
 	settler CallsSettler,
 ) *Calls {

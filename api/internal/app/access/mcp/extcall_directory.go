@@ -3,13 +3,13 @@ package mcp
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type ExtcallDirectory interface {
 	Standing(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id extension.ID,
 	) (
 		ExtcallStanding,
 		error,

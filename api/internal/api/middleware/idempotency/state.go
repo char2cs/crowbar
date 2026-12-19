@@ -1,11 +1,13 @@
 package idempotency
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+)
 
-type State = domain.IdempotencyState
+type State = idempotency.State
 
 const (
-	Reserved  = domain.IdempotencyReserved
-	Pending   = domain.IdempotencyPending
-	Completed = domain.IdempotencyCompleted
+	Reserved  = idempotency.Reserved
+	Pending   = idempotency.Pending
+	Completed = idempotency.Completed
 )

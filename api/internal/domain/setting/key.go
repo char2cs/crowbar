@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -25,7 +25,7 @@ func ParseKey(
 			fmt.Sprintf("setting key %q must be <prefix>%s<name>", raw, keySeparator),
 		)
 	}
-	if _, err := domain.NewExtensionID(prefix); err != nil {
+	if _, err := extension.NewID(prefix); err != nil {
 		return "", fmt.Errorf("setting key %q: prefix: %w", raw, err)
 	}
 	return Key(raw), nil
@@ -37,7 +37,7 @@ func (k Key) Prefix() string {
 }
 
 func (k Key) OwnedBy(
-	id domain.ExtensionID,
+	id extension.ID,
 ) bool {
 	return k.Prefix() == id.String()
 }

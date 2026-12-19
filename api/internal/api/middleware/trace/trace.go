@@ -3,9 +3,9 @@ package trace
 import (
 	"crypto/rand"
 
-	"github.com/gin-gonic/gin"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -17,7 +17,7 @@ const (
 func Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := incoming(c.GetHeader(Header))
-		c.Request = c.Request.WithContext(domain.WithTraceID(c.Request.Context(), id))
+		c.Request = c.Request.WithContext(trace.WithID(c.Request.Context(), id))
 		c.Header(Header, id.String())
 		c.Next()
 	}
@@ -25,8 +25,8 @@ func Middleware() gin.HandlerFunc {
 
 func incoming(
 	raw string,
-) domain.TraceID {
-	id, err := domain.NewTraceID(raw)
+) trace.ID {
+	id, err := trace.NewID(raw)
 	if err != nil || !wellFormed(raw) {
 		return mint()
 	}
@@ -55,6 +55,6 @@ func isIDRune(
 	return isLetter || isDigit || r == '-' || r == '_' || r == '.'
 }
 
-func mint() domain.TraceID {
-	return domain.TraceID(rand.Text())
+func mint() trace.ID {
+	return trace.ID(rand.Text())
 }

@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type retryRun struct {
@@ -53,7 +55,7 @@ func (r *retryRun) owner(
 
 func (r *retryRun) contributor(
 	ctx context.Context,
-	ext domain.ExtensionID,
+	ext extension.ID,
 ) error {
 	if r.returned(ext) {
 		return nil
@@ -76,7 +78,7 @@ func (r *retryRun) placement(
 	if err != nil {
 		return "", fmt.Errorf("newthread: retry %s: read tree: %w", r.req.ID, err)
 	}
-	at, placed := snapshot.Tree.Placement(domain.ThreadID(r.req.ID))
+	at, placed := snapshot.Tree.Placement(thread.ID(r.req.ID))
 	if !placed {
 		return "", fmt.Errorf("newthread: retry %s: %w", r.req.ID, ErrNotPlaced)
 	}
@@ -84,7 +86,7 @@ func (r *retryRun) placement(
 }
 
 func (r *retryRun) returned(
-	ext domain.ExtensionID,
+	ext extension.ID,
 ) bool {
 	at := slices.IndexFunc(r.req.Footer, func(held CreateFooter) bool { return held.Ext == ext })
 	if at < 0 {
@@ -122,7 +124,7 @@ func (r *retryRun) baseCall(
 	if len(values) == 0 {
 		values = json.RawMessage(noValues)
 	}
-	thread := domain.ThreadID(r.req.ID)
+	thread := thread.ID(r.req.ID)
 	return RetryCall{
 		Ext:       entry.Ext,
 		Submit:    entry.Submit,
@@ -163,9 +165,9 @@ func (r *retryRun) ownerCall(
 }
 
 func folderMadeFor(
-	tree domainfolder.Tree,
-	owner domain.ExtensionID,
-	thread domain.ThreadID,
+	tree tree.Tree,
+	owner extension.ID,
+	thread thread.ID,
 ) (
 	made domainfolder.Folder,
 	found bool,

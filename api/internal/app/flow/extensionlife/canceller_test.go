@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestCancelDiscardsOnlyThatIDsUninstallRequests(t *testing.T) {
@@ -22,7 +23,7 @@ func TestCancelDiscardsOnlyThatIDsUninstallRequests(t *testing.T) {
 	}
 
 	canceller := extensionlife.NewCanceller(setup.files, setup.settler)
-	require.NoError(t, canceller.Cancel(context.Background(), domain.ExtensionID("alpha")))
+	require.NoError(t, canceller.Cancel(context.Background(), extension.ID("alpha")))
 
 	assert.Equal(t, []string{"discard u-alpha"}, setup.journal.steps)
 }

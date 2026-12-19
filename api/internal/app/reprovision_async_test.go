@@ -5,11 +5,12 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -59,7 +60,7 @@ func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {
 	running := &sync.WaitGroup{}
 	flow := newthread.NewReprovision(ports, ports, ports)
 
-	err := (&reprovisionAsync{flow: flow, running: running}).Retry(t.Context(), domain.ThreadID("thread-1"))
+	err := (&reprovisionAsync{flow: flow, running: running}).Retry(t.Context(), thread.ID("thread-1"))
 	running.Wait()
 
 	require.NoError(t, err)

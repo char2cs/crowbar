@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -15,7 +15,7 @@ const (
 )
 
 type Log struct {
-	owner  domain.ExtensionID
+	owner  extension.ID
 	logger *slog.Logger
 	clock  ContextClock
 	status LogStatus
@@ -23,7 +23,7 @@ type Log struct {
 }
 
 func NewLog(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	logger *slog.Logger,
 	clock ContextClock,
 	status LogStatus,

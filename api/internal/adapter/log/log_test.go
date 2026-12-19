@@ -11,7 +11,7 @@ import (
 
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 func epoch() time.Time {
@@ -46,8 +46,8 @@ func fact(
 	source string,
 	seq int64,
 	created time.Time,
-) event.LogFact {
-	return event.LogFact{
+) journal.LogFact {
+	return journal.LogFact{
 		Source:  source,
 		Seq:     seq,
 		ID:      source + "-event",
@@ -70,7 +70,7 @@ func appendAll(
 }
 
 func seqs(
-	facts []event.LogFact,
+	facts []journal.LogFact,
 ) (
 	out []int64,
 ) {

@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -15,15 +18,15 @@ import (
 )
 
 const (
-	rigThread    domain.ThreadID = "thread-9"
-	rigOther     domain.ThreadID = "thread-8"
-	rigMinted    domain.ThreadID = "thread-new"
-	rigFolderKey                 = "wt:/a"
-	rigUserDir                   = "user-dir"
+	rigThread    thread.ID = "thread-9"
+	rigOther     thread.ID = "thread-8"
+	rigMinted    thread.ID = "thread-new"
+	rigFolderKey           = "wt:/a"
+	rigUserDir             = "user-dir"
 )
 
 type rigMove struct {
-	thread        domain.ThreadID
+	thread        thread.ID
 	key           model.FolderKey
 	prepare       string
 	prepareValues json.RawMessage
@@ -35,15 +38,15 @@ type threadsRig struct {
 	contract    *contract.Contract
 	folders     []folder.Folder
 	held        map[model.FolderKey][]model.ThreadInfo
-	infos       map[domain.ThreadID]model.ThreadInfo
-	created     map[domain.ThreadID]bool
-	handoffs    map[domain.ThreadID]bool
-	depths      map[domain.ThreadID]int
-	carried     map[domain.ThreadID]int
+	infos       map[thread.ID]model.ThreadInfo
+	created     map[thread.ID]bool
+	handoffs    map[thread.ID]bool
+	depths      map[thread.ID]int
+	carried     map[thread.ID]int
 	made        []model.ThreadSpec
 	posts       []string
 	moves       []rigMove
-	deletes     []domain.ThreadID
+	deletes     []thread.ID
 	failure     error
 	listFailure error
 	grants      map[string]error
@@ -55,18 +58,18 @@ func newThreadsRig() *threadsRig {
 		contract: newContract(),
 		folders:  []folder.Folder{storedFolder(rigFolderKey, "/a", folder.Ready(), "")},
 		held:     map[model.FolderKey][]model.ThreadInfo{},
-		infos:    map[domain.ThreadID]model.ThreadInfo{},
-		created:  map[domain.ThreadID]bool{},
-		handoffs: map[domain.ThreadID]bool{},
-		depths:   map[domain.ThreadID]int{},
-		carried:  map[domain.ThreadID]int{},
+		infos:    map[thread.ID]model.ThreadInfo{},
+		created:  map[thread.ID]bool{},
+		handoffs: map[thread.ID]bool{},
+		depths:   map[thread.ID]int{},
+		carried:  map[thread.ID]int{},
 		grants:   map[string]error{"agents:start": nil},
 	}
 }
 
 func (r rigFolders) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 ) (
 	[]folder.Folder,
@@ -77,7 +80,7 @@ func (r rigFolders) List(
 
 func (r *threadsRig) Get(
 	_ context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) (
 	model.ThreadInfo,
 	error,
@@ -91,7 +94,7 @@ func (r *threadsRig) Get(
 
 func (r *threadsRig) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	_ string,
 	key model.FolderKey,
 ) (
@@ -103,10 +106,10 @@ func (r *threadsRig) List(
 
 func (r *threadsRig) Create(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ extension.ID,
 	spec model.ThreadSpec,
 ) (
-	domain.ThreadID,
+	thread.ID,
 	error,
 ) {
 	r.made = append(r.made, spec)
@@ -115,7 +118,7 @@ func (r *threadsRig) Create(
 
 func (r *threadsRig) Post(
 	_ context.Context,
-	_ domain.ThreadID,
+	_ thread.ID,
 	body string,
 ) error {
 	r.posts = append(r.posts, body)
@@ -124,8 +127,8 @@ func (r *threadsRig) Post(
 
 func (r *threadsRig) Move(
 	_ context.Context,
-	_ domain.ExtensionID,
-	id domain.ThreadID,
+	_ extension.ID,
+	id thread.ID,
 	key model.FolderKey,
 	prepare string,
 	prepareValues json.RawMessage,
@@ -136,7 +139,7 @@ func (r *threadsRig) Move(
 
 func (r *threadsRig) Delete(
 	_ context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) error {
 	r.deletes = append(r.deletes, id)
 	return r.failure
@@ -150,28 +153,28 @@ func (r *threadsRig) Writes(
 
 func (r *threadsRig) CreatedThread(
 	_ context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) bool {
 	return r.created[id]
 }
 
 func (r *threadsRig) RecordThread(
 	_ context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) {
 	r.created[id] = true
 }
 
 func (r *threadsRig) Depth(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) int {
 	return r.depths[thread]
 }
 
 func (r *threadsRig) Carry(
 	_ context.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 	depth int,
 ) {
 	r.carried[thread] = depth
@@ -179,8 +182,8 @@ func (r *threadsRig) Carry(
 
 func (r *threadsRig) Names(
 	_ context.Context,
-	_ domain.ExtensionID,
-	thread domain.ThreadID,
+	_ extension.ID,
+	thread thread.ID,
 ) bool {
 	return r.handoffs[thread]
 }
@@ -195,8 +198,8 @@ func (r *threadsRig) api() *contract.Threads {
 }
 
 func (r *threadsRig) ctx(
-	origin domain.Origin,
-	thread domain.ThreadID,
+	origin origin.Origin,
+	thread thread.ID,
 ) context.Context {
 	built := model.Context{SpaceID: spaceID, Origin: origin, ThreadID: thread, IdempotencyKey: callKey}
 	return contract.Bind(context.Background(), built)
@@ -212,23 +215,23 @@ func (r *threadsRig) hold(
 }
 
 func (r *threadsRig) know(
-	id domain.ThreadID,
+	id thread.ID,
 ) {
 	r.infos[id] = model.ThreadInfo{ID: id, SpaceID: spaceID}
 }
 
 func migrateOriginOf(
 	t *testing.T,
-) domain.Origin {
+) origin.Origin {
 	t.Helper()
-	return mustOrigin(t, domain.OriginKindEvent, "migrate")
+	return mustOrigin(t, origin.KindEvent, "migrate")
 }
 
 func pageOrigin(
 	t *testing.T,
-) domain.Origin {
+) origin.Origin {
 	t.Helper()
-	return mustOrigin(t, domain.OriginKindPage, "panel")
+	return mustOrigin(t, origin.KindPage, "panel")
 }
 
 func wantRefused(
@@ -287,7 +290,7 @@ func (tt testThreadsNeedACallContextCase) run(t *testing.T) {
 	rig := newThreadsRig()
 	rig.grants = tt.grants
 	api := rig.api()
-	ctx := rig.ctx(domain.UserOrigin(), "")
+	ctx := rig.ctx(origin.User(), "")
 
 	created, _ := api.Create(ctx, runtime.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
 	posted, _ := api.Post(ctx, string(rigThread), "hi")

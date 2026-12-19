@@ -3,10 +3,11 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
@@ -19,7 +20,7 @@ func TestPromptStages_PromptSentRightAfterConstructionReachesTheTerminal(t *test
 	stages := agent.StagesOf(w.agent)
 	require.NoError(t, stages.Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
-		LaunchPermissionLevel: domain.PermissionLevels()[2],
+		LaunchPermissionLevel: permission.Levels()[2],
 	}))
 
 	_, err := stages.Prompt.Send(t.Context(), "t1", "second", promptRequestID)

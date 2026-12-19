@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -61,7 +62,7 @@ func TestReprovisionRetry(t *testing.T) {
 	failed := newRetryRig(t, nil).op
 	noIntent := *failed
 	noIntent.Action = nil
-	who := newthread.Contributors{Owner: gitExt, Declared: []domain.ExtensionID{gitExt}}
+	who := newthread.Contributors{Owner: gitExt, Declared: []extension.ID{gitExt}}
 	tests := []struct {
 		name      string
 		rig       reprovisionRig

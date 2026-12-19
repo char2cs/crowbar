@@ -3,8 +3,8 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -35,7 +35,7 @@ func (f *Folders) checkForThread(
 func (f *Folders) mayDraw(
 	ctx context.Context,
 	call model.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) bool {
 	pending := call.PendingThreadID != "" && thread == call.PendingThreadID
 	return pending || f.ports.Creations.CreatedThread(ctx, thread) || f.preparing(ctx, call, thread)
@@ -44,7 +44,7 @@ func (f *Folders) mayDraw(
 func (f *Folders) preparing(
 	ctx context.Context,
 	call model.Context,
-	thread domain.ThreadID,
+	thread thread.ID,
 ) bool {
 	forCallThread := call.ThreadID != "" && thread == call.ThreadID
 	return forCallThread && f.ports.Call.InPrepare(ctx)

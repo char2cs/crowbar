@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func (s *hubSession) follow(
@@ -37,7 +37,7 @@ func (s *hubSession) runFollow(
 	}
 	s.release(ctx, scope)
 	if err != nil {
-		s.conn.Close(event.CloseResync, closeReasonResync)
+		s.conn.Close(wire.CloseResync, closeReasonResync)
 	}
 }
 

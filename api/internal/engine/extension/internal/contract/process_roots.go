@@ -4,18 +4,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type ProcessRoots struct {
-	owner       domain.ExtensionID
+	owner       extension.ID
 	allocations ProcessAllocations
 }
 
 func NewProcessRoots(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	allocations ProcessAllocations,
 ) *ProcessRoots {
 	return &ProcessRoots{owner: owner, allocations: allocations}

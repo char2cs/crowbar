@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -16,7 +16,7 @@ const (
 )
 
 func (v *bundleVersions) Manifest(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	[]byte,
 	error,
@@ -25,7 +25,7 @@ func (v *bundleVersions) Manifest(
 }
 
 func (v *bundleVersions) File(
-	id domain.ExtensionID,
+	id extension.ID,
 	name string,
 ) (
 	data []byte,
@@ -42,7 +42,7 @@ func (v *bundleVersions) File(
 }
 
 func (v *bundleVersions) fileAt(
-	id domain.ExtensionID,
+	id extension.ID,
 	version string,
 	name string,
 ) (

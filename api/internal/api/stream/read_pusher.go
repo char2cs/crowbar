@@ -1,15 +1,17 @@
 package stream
 
-import "github.com/char2cs/crowbar/api/internal/domain/event"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+)
 
 type ReadPusher interface {
 	Push(
-		f event.Frame,
+		f wire.Frame,
 	) (
 		accepted bool,
 	)
 	PushLive(
-		f event.Frame,
+		f wire.Frame,
 	) (
 		accepted bool,
 	)

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 func (s *hubSession) deliver(
@@ -20,7 +21,7 @@ func (s *hubSession) deliver(
 }
 
 func (s *hubSession) publish(
-	f event.Frame,
+	f wire.Frame,
 ) {
 	if !s.filter.Wants(f) {
 		return
@@ -33,7 +34,7 @@ func (s *hubSession) publish(
 }
 
 func (s *hubSession) resync(
-	closed event.Frame,
+	closed wire.Frame,
 ) {
 	s.mu.Lock()
 	delete(s.joins, closed.Scope)
@@ -57,7 +58,7 @@ func (s *hubSession) offerFact(
 	held, err := deltas.Deltas(ctx, scope, fact)
 	if err != nil {
 		slog.WarnContext(ctx, "stream: fact to deltas", "scope", name, "fact", fact.Name, "err", err)
-		s.conn.Close(event.CloseResync, closeReasonResync)
+		s.conn.Close(wire.CloseResync, closeReasonResync)
 		return
 	}
 	for _, d := range held {
@@ -70,6 +71,6 @@ func (s *hubSession) offer(
 	d ReadDelta,
 ) {
 	if !join.Offer(d) {
-		s.conn.Close(event.CloseResync, closeReasonResync)
+		s.conn.Close(wire.CloseResync, closeReasonResync)
 	}
 }

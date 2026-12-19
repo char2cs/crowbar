@@ -3,8 +3,8 @@ package contract
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -31,7 +31,7 @@ func modelSpec(
 		Path:      text(wired.Path),
 		Style:     style,
 		State:     state,
-		ForThread: domain.ThreadID(text(wired.ForThread)),
+		ForThread: thread.ID(text(wired.ForThread)),
 	}, nil
 }
 
@@ -98,7 +98,7 @@ func heldPath(
 func heldThread(
 	current *folder.Folder,
 ) (
-	thread domain.ThreadID,
+	thread thread.ID,
 ) {
 	if current == nil {
 		return ""

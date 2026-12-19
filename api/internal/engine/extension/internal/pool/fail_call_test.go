@@ -4,17 +4,18 @@ import (
 	"context"
 	"testing"
 
+	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
-const trace domain.TraceID = "trace-1"
+const trace domaintrace.ID = "trace-1"
 
 func (r *rig) callTraced(
-	id domain.TraceID,
+	id domaintrace.ID,
 	lane pool.Lane,
 ) (
 	done chan outcome,

@@ -1,7 +1,7 @@
 package refusal
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -10,7 +10,7 @@ const ExitBundled = 16
 var ErrBundled = problem.New(problem.Forbidden, "bundled extensions can be turned off, not uninstalled")
 
 type Bundled struct {
-	ID domain.ExtensionID
+	ID extension.ID
 }
 
 func (e Bundled) Error() string { return ErrBundled.Error() + ": " + e.ID.String() }

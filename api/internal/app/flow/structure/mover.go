@@ -1,7 +1,7 @@
 package structure
 
 import (
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 )
 
 type Mover struct {
@@ -10,7 +10,7 @@ type Mover struct {
 	threads    MoveThreads
 	spaces     MoveSpaces
 	extensions MoveExtensions
-	working    domainfolder.Working
+	working    threadview.Working
 }
 
 func NewMover(
@@ -19,7 +19,7 @@ func NewMover(
 	threads MoveThreads,
 	spaces MoveSpaces,
 	extensions MoveExtensions,
-	working domainfolder.Working,
+	working threadview.Working,
 ) *Mover {
 	return &Mover{
 		folders:    folders,

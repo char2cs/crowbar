@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -12,13 +12,13 @@ import (
 const unboundReason = "import called outside a call"
 
 type ProcessGate struct {
-	owner  domain.ExtensionID
+	owner  extension.ID
 	grants ProcessGrants
 	leases ProcessLeases
 }
 
 func NewProcessGate(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	grants ProcessGrants,
 	leases ProcessLeases,
 ) *ProcessGate {

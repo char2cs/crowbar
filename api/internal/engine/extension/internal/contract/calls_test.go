@@ -7,9 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -17,7 +18,7 @@ import (
 )
 
 func newCalls(
-	extension domain.ExtensionID,
+	extension extension.ID,
 	table *continuation.Table,
 ) *contract.Calls {
 	return contract.NewCalls(extension, table, table)

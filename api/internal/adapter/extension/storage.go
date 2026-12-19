@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Storage struct {
@@ -21,7 +21,7 @@ func NewStorage(
 
 func (s *Storage) Purge(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 ) error {
 	if err := s.entries.Purge(ctx, id); err != nil {
 		return fmt.Errorf("extension storage: purge %s: %w", id, err)

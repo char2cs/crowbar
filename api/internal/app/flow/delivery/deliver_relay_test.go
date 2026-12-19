@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
@@ -22,8 +23,8 @@ const (
 	rosterName = "delivery-roster"
 	gitName    = "delivery/git"
 	otherName  = "delivery/other"
-	gitID      = domain.ExtensionID("git")
-	otherID    = domain.ExtensionID("other")
+	gitID      = domainextension.ID("git")
+	otherID    = domainextension.ID("other")
 	spaceRoot  = "/spaces/s1"
 	testSpace  = "s1"
 )
@@ -54,18 +55,18 @@ func (b *deliverBus) Follow(
 }
 
 type deliverRoster struct {
-	ids  []domain.ExtensionID
-	subs map[domain.ExtensionID][]event.Name
+	ids  []domainextension.ID
+	subs map[domainextension.ID][]event.Name
 	err  error
 }
 
-func (r *deliverRoster) Subscribing() []domain.ExtensionID {
+func (r *deliverRoster) Subscribing() []domainextension.ID {
 	return slices.Clone(r.ids)
 }
 
 func (r *deliverRoster) Subscribes(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	name event.Name,
 ) (
 	bool,
@@ -76,7 +77,7 @@ func (r *deliverRoster) Subscribes(
 
 type sentCall struct {
 	signal  bool
-	id      domain.ExtensionID
+	id      domainextension.ID
 	eventID string
 	name    string
 	target  string
@@ -91,7 +92,7 @@ type deliverExtensions struct {
 
 func (e *deliverExtensions) Event(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	eventID string,
 	name string,
 	payload string,
@@ -103,7 +104,7 @@ func (e *deliverExtensions) Event(
 
 func (e *deliverExtensions) Signal(
 	_ context.Context,
-	id domain.ExtensionID,
+	id domainextension.ID,
 	name string,
 	target string,
 	payload string,
@@ -185,8 +186,8 @@ func newDeliverRig() (
 	rig = deliverRig{
 		bus: &deliverBus{},
 		roster: &deliverRoster{
-			ids: []domain.ExtensionID{gitID},
-			subs: map[domain.ExtensionID][]event.Name{
+			ids: []domainextension.ID{gitID},
+			subs: map[domainextension.ID][]event.Name{
 				gitID:   {event.FolderChanged, event.ThreadMoved, event.FsChanged, event.SettingChanged},
 				otherID: {event.FolderChanged},
 			},
@@ -227,14 +228,14 @@ func TestDeliverRelayStart(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {
 		name      string
-		ids       []domain.ExtensionID
+		ids       []domainextension.ID
 		busErr    error
 		wantNames []string
 		wantErr   error
 	}{
 		{
 			name:      "subscribes the roster listener and every subscribing extension",
-			ids:       []domain.ExtensionID{gitID, otherID},
+			ids:       []domainextension.ID{gitID, otherID},
 			wantNames: []string{rosterName, gitName, otherName},
 		},
 		{
@@ -243,7 +244,7 @@ func TestDeliverRelayStart(t *testing.T) {
 		},
 		{
 			name:    "the bus refuses",
-			ids:     []domain.ExtensionID{gitID},
+			ids:     []domainextension.ID{gitID},
 			busErr:  boom,
 			wantErr: boom,
 		},
@@ -266,14 +267,14 @@ func TestDeliverRelayFollowsTheRoster(t *testing.T) {
 	tests := []struct {
 		name        string
 		fact        event.Fact
-		ids         []domain.ExtensionID
+		ids         []domainextension.ID
 		wantRunning []string
 		wantStopped []string
 	}{
 		{
 			name:        "extension.activated starts the new subscriber",
 			fact:        event.Fact{Name: event.ExtensionActivated, Target: "other"},
-			ids:         []domain.ExtensionID{gitID, otherID},
+			ids:         []domainextension.ID{gitID, otherID},
 			wantRunning: []string{gitName, otherName},
 		},
 		{
@@ -285,7 +286,7 @@ func TestDeliverRelayFollowsTheRoster(t *testing.T) {
 		{
 			name:        "other facts leave the subscriptions alone",
 			fact:        event.Fact{Name: event.FolderChanged, Target: "repo"},
-			ids:         []domain.ExtensionID{otherID},
+			ids:         []domainextension.ID{otherID},
 			wantRunning: []string{gitName},
 		},
 	}
@@ -309,7 +310,7 @@ func TestDeliverRelaySubscribeFailureReachesTheBus(t *testing.T) {
 	require.NoError(t, rig.relay.Start(t.Context()))
 	listen := rig.bus.subscriptions[rosterName].handler
 	activated := event.Fact{Name: event.ExtensionActivated, Target: "other"}
-	rig.roster.ids = []domain.ExtensionID{gitID, otherID}
+	rig.roster.ids = []domainextension.ID{gitID, otherID}
 	rig.bus.err = boom
 
 	require.ErrorIs(t, listen(t.Context(), activated), boom)

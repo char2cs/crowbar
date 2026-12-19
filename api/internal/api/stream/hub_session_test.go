@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -19,7 +20,7 @@ func TestHubSession_SubRefusesWhatAdmissionRefuses(t *testing.T) {
 	}{
 		{"unknown kind", "nope:x"},
 		{"keyed scope without a key", "space"},
-		{"scope too long", "space:" + strings.Repeat("x", event.MaxScopeLen)},
+		{"scope too long", "space:" + strings.Repeat("x", wire.MaxScopeLen)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -29,8 +30,8 @@ func TestHubSession_SubRefusesWhatAdmissionRefuses(t *testing.T) {
 			client.sub(t, tt.scope)
 			frame := client.socket.frame(t)
 
-			assert.Equal(t, event.FrameClosed, frame.T)
-			assert.Equal(t, event.ReasonRefused, frame.Reason)
+			assert.Equal(t, wire.FrameClosed, frame.T)
+			assert.Equal(t, wire.ReasonRefused, frame.Reason)
 			assert.Equal(t, problem.InvalidArgument, frame.Problem.Code)
 			assert.Empty(t, rig.emitter.names())
 		})
@@ -69,13 +70,13 @@ func TestHubSession_UnsubOfAnUnknownScopeIsIgnored(t *testing.T) {
 
 func TestHubSession_ASubscribedScopeIsSnapshottedAgain(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = stream.ReadSnapshot{Frames: []event.Frame{entity("a")}}
+	rig.reader.snap = stream.ReadSnapshot{Frames: []wire.Frame{entity("a")}}
 	client := rig.connect(t)
 
 	client.sub(t, "space:s1")
 	client.synced(t, "space:s1")
 	client.sub(t, "space:s1")
-	frames := []event.Frame{client.socket.frame(t), client.socket.frame(t)}
+	frames := []wire.Frame{client.socket.frame(t), client.socket.frame(t)}
 
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(frames))
 	assert.Equal(t, []event.Name{event.SpaceOpened}, rig.emitter.names())

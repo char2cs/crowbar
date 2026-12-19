@@ -3,14 +3,14 @@ package catalog
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
 )
 
 type Catalog interface {
 	List(
 		ctx context.Context,
 	) (
-		providers []domain.AgentProvider,
+		providers []agent.Provider,
 		err error,
 	)
 	Models(
@@ -19,7 +19,7 @@ type Catalog interface {
 	Choices(
 		ctx context.Context,
 	) (
-		providers []domain.AgentProvider,
+		providers []agent.Provider,
 		err error,
 	)
 }

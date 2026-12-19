@@ -3,13 +3,13 @@ package contract
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
-	styleTooLarge = "folder style exceeds %d bytes"
+	styleTooLarge = "folder appearance exceeds %d bytes"
 	unknownEnum   = "unknown %s %d"
 	fontName      = "font"
 	titleFromName = "title-from"
@@ -18,18 +18,18 @@ const (
 func modelStyle(
 	wired runtime.Style,
 ) (
-	style folder.Style,
+	appearance style.Style,
 	err error,
 ) {
 	font, err := modelFont(wired.Font)
 	if err != nil {
-		return folder.Style{}, err
+		return style.Style{}, err
 	}
 	titleFrom, err := modelTitleFrom(wired.TitleFrom)
 	if err != nil {
-		return folder.Style{}, err
+		return style.Style{}, err
 	}
-	style = folder.Style{
+	appearance = style.Style{
 		Icon:      wired.Icon,
 		TitleFrom: titleFrom,
 		Font:      font,
@@ -37,13 +37,13 @@ func modelStyle(
 		Subtext:   text(wired.Subtext),
 		View:      text(wired.View),
 	}
-	return style, checkStyleSize(style)
+	return appearance, checkStyleSize(appearance)
 }
 
 func checkStyleSize(
-	style folder.Style,
+	appearance style.Style,
 ) error {
-	size := len(style.Icon) + len(style.Label) + len(style.Subtext) + len(style.View)
+	size := len(appearance.Icon) + len(appearance.Label) + len(appearance.Subtext) + len(appearance.View)
 	if size > model.MaxFolderStyle {
 		return model.Invalid{Reason: fmt.Sprintf(styleTooLarge, model.MaxFolderStyle)}
 	}
@@ -53,16 +53,16 @@ func checkStyleSize(
 func modelFont(
 	wired runtime.Font,
 ) (
-	font folder.Font,
+	font style.Font,
 	err error,
 ) {
 	switch wired {
 	case runtime.FontHeading:
-		return folder.FontHeading, nil
+		return style.FontHeading, nil
 	case runtime.FontMono:
-		return folder.FontMono, nil
+		return style.FontMono, nil
 	case runtime.FontText:
-		return folder.FontText, nil
+		return style.FontText, nil
 	}
 	return "", model.Invalid{Reason: fmt.Sprintf(unknownEnum, fontName, wired)}
 }
@@ -70,53 +70,53 @@ func modelFont(
 func modelTitleFrom(
 	wired runtime.TitleFrom,
 ) (
-	titleFrom folder.TitleFrom,
+	titleFrom style.TitleFrom,
 	err error,
 ) {
 	switch wired {
 	case runtime.TitleFromThread:
-		return folder.TitleFromThread, nil
+		return style.TitleFromThread, nil
 	case runtime.TitleFromLabel:
-		return folder.TitleFromLabel, nil
+		return style.TitleFromLabel, nil
 	}
 	return "", model.Invalid{Reason: fmt.Sprintf(unknownEnum, titleFromName, wired)}
 }
 
 func wireStyle(
-	style folder.Style,
+	appearance style.Style,
 ) (
 	wired runtime.Style,
 ) {
 	return runtime.Style{
-		Icon:      style.Icon,
-		Font:      wireFont(style.Font),
-		Label:     style.Label,
-		Subtext:   optional(style.Subtext),
-		TitleFrom: wireTitleFrom(style.TitleFrom),
-		View:      optional(style.View),
+		Icon:      appearance.Icon,
+		Font:      wireFont(appearance.Font),
+		Label:     appearance.Label,
+		Subtext:   optional(appearance.Subtext),
+		TitleFrom: wireTitleFrom(appearance.TitleFrom),
+		View:      optional(appearance.View),
 	}
 }
 
 func wireFont(
-	font folder.Font,
+	font style.Font,
 ) (
 	wired runtime.Font,
 ) {
-	if font == folder.FontMono {
+	if font == style.FontMono {
 		return runtime.FontMono
 	}
-	if font == folder.FontText {
+	if font == style.FontText {
 		return runtime.FontText
 	}
 	return runtime.FontHeading
 }
 
 func wireTitleFrom(
-	titleFrom folder.TitleFrom,
+	titleFrom style.TitleFrom,
 ) (
 	wired runtime.TitleFrom,
 ) {
-	if titleFrom == folder.TitleFromLabel {
+	if titleFrom == style.TitleFromLabel {
 		return runtime.TitleFromLabel
 	}
 	return runtime.TitleFromThread

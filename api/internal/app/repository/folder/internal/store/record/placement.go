@@ -1,8 +1,8 @@
 package record
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const PlacementsTable = "placements"
@@ -21,7 +21,7 @@ func (PlacementRecord) TableName() string {
 
 func PlacementRecordOf(
 	space string,
-	thread domain.ThreadID,
+	thread thread.ID,
 	placed folder.Placement,
 ) PlacementRecord {
 	return PlacementRecord{
@@ -36,7 +36,7 @@ func PlacementRecordOf(
 func (r PlacementRecord) Placement() folder.Placement {
 	return folder.Placement{
 		Folder:       r.Folder,
-		ParentThread: domain.ThreadID(r.ParentThread),
+		ParentThread: thread.ID(r.ParentThread),
 		Order:        r.Order,
 	}
 }

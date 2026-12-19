@@ -5,11 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 var errProvision = errors.New("provision failed")
@@ -85,7 +86,7 @@ type provisionCase struct {
 }
 
 func TestProvisionRun(t *testing.T) {
-	who := newthread.Contributors{Owner: gitExt, Declared: []domain.ExtensionID{gitExt, "docs"}}
+	who := newthread.Contributors{Owner: gitExt, Declared: []extension.ID{gitExt, "docs"}}
 	tests := []provisionCase{
 		{
 			name:        "submits then starts in the folder the owner returned",

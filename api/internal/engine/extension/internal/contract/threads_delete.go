@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -17,12 +17,12 @@ func (t *Threads) Delete(
 	result runtime.Result[runtime.Unit, runtime.Error],
 	err error,
 ) {
-	return importResult(runtime.Unit{}, t.delete(ctx, domain.ThreadID(id))), nil
+	return importResult(runtime.Unit{}, t.delete(ctx, thread.ID(id))), nil
 }
 
 func (t *Threads) delete(
 	ctx context.Context,
-	id domain.ThreadID,
+	id thread.ID,
 ) error {
 	if _, err := t.authorize(ctx, startsFromUser, deleteRefusal); err != nil {
 		return err

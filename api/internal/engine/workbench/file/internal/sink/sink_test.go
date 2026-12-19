@@ -4,10 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/document"
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
@@ -24,11 +26,11 @@ func (r *recordingEmitter) Signal(
 func TestDispatcher_OnFileChange(t *testing.T) {
 	tests := []struct {
 		name   string
-		evt    domain.FileChangeEvent
+		evt    filechange.Event
 		target string
 	}{
-		{name: "workspace change targets the workspace", evt: domain.FileChangeEvent{WsID: "ws-1", Path: "/a"}, target: "ws-1"},
-		{name: "host document targets the path", evt: domain.FileChangeEvent{WsID: "ws-1", Path: "/a", Authority: domain.DocumentAuthorityHost}, target: "/a"},
+		{name: "workspace change targets the workspace", evt: filechange.Event{WsID: "ws-1", Path: "/a"}, target: "ws-1"},
+		{name: "host document targets the path", evt: filechange.Event{WsID: "ws-1", Path: "/a", Authority: document.AuthorityHost}, target: "/a"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -4,9 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -101,7 +103,7 @@ func runPrepare(
 func TestCallStateReplaysKeyedWritesOnARepeatedCall(t *testing.T) {
 	tests := []struct {
 		name    string
-		key     domain.IdempotencyKey
+		key     idempotency.Key
 		wantRan int
 	}{
 		{name: "same key replays", key: "key-1", wantRan: 1},
@@ -114,7 +116,7 @@ func TestCallStateReplaysKeyedWritesOnARepeatedCall(t *testing.T) {
 			instance.inspect = probe.create(t, contract.NewCallStates())
 			call := sampleCall()
 			call.IdempotencyKey = tt.key
-			built := newContract().Action(call, domain.UserOrigin())
+			built := newContract().Action(call, origin.User())
 			exports := newExports(instance)
 
 			require.NoError(t, runAction(exports, built))
@@ -141,7 +143,7 @@ func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 			instance.inspect = marks.read(contract.NewCallStates())
 			call := sampleCall()
 			call.Operation = "op-9"
-			built := newContract().Action(call, domain.UserOrigin())
+			built := newContract().Action(call, origin.User())
 
 			require.NoError(t, tt.run(newExports(instance), built))
 

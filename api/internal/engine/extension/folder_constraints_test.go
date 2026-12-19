@@ -3,13 +3,14 @@ package extension_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/constraint"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/document"
 	"github.com/char2cs/crowbar/api/internal/app/access/file"
 	"github.com/char2cs/crowbar/api/internal/app/access/search"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -27,9 +28,9 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 	tests := []struct {
 		name   string
 		folder string
-		want   []domain.ConstraintRule
+		want   []constraint.Rule
 	}{
-		{"a folder with a stored rule", "folder-1", []domain.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}}},
+		{"a folder with a stored rule", "folder-1", []constraint.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}},
 		{"a folder without rules", "folder-2", nil},
 	}
 	for _, tt := range tests {

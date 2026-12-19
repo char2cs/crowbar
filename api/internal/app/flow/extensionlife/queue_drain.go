@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const drainFailure = "extensionlife: drain queue: %w"
@@ -41,9 +41,9 @@ func byIDThenVersion(
 func packagedIDs(
 	entries []QueueEntry,
 ) (
-	packaged map[domain.ExtensionID]struct{},
+	packaged map[extension.ID]struct{},
 ) {
-	packaged = make(map[domain.ExtensionID]struct{}, len(entries))
+	packaged = make(map[extension.ID]struct{}, len(entries))
 	for _, entry := range entries {
 		if entry.Kind == QueuedPackage && entry.Invalid == nil {
 			packaged[entry.ID] = struct{}{}

@@ -22,11 +22,13 @@ import (
 	"testing"
 	"time"
 
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -40,7 +42,7 @@ import (
 )
 
 const (
-	demoID       = domain.ExtensionID("demo")
+	demoID       = domainextension.ID("demo")
 	demoVersion  = "1.0.0"
 	demoWasmName = "extension.wasm"
 	spaceOne     = "space-1"
@@ -387,7 +389,7 @@ type recordingIgnore struct {
 
 func (r *recordingIgnore) SetIgnorePatterns(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	spaceID string,
 	key extension.FolderKey,
 	_ []string,
@@ -404,7 +406,7 @@ type ownedFolders struct {
 
 func (o ownedFolders) List(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	spaceID string,
 ) (
 	[]folder.Folder,
@@ -455,7 +457,7 @@ type unusedAllocations struct{}
 
 func (unusedAllocations) Allocated(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 	_ string,
 ) (
@@ -469,7 +471,7 @@ type unusedPaths struct{}
 
 func (unusedPaths) Allocated(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 	_ string,
 ) (
 	[]string,
@@ -482,7 +484,7 @@ type storageUsage struct{}
 
 func (storageUsage) Used(
 	_ context.Context,
-	_ domain.ExtensionID,
+	_ domainextension.ID,
 ) (
 	uint64,
 	error,
@@ -500,8 +502,8 @@ type rig struct {
 	ignore  *recordingIgnore
 	finish  *operationFinisher
 	state   *os.Root
-	records *memory[registry.Record, domain.ExtensionID]
-	books   *memory[registry.Book, domain.ExtensionID]
+	records *memory[registry.Record, domainextension.ID]
+	books   *memory[registry.Book, domainextension.ID]
 	rules   *memory[extension.ConstraintRecord, string]
 	home    string
 	emits   *txEmitter
@@ -525,9 +527,9 @@ func newRig(
 	clock := newFakeClock()
 	engine, err := broker.New([]string{"PATH=" + os.Getenv("PATH")}, broker.DefaultLimits(), clock, t.TempDir(), t.TempDir(), http.DefaultClient, &memoryKeychain{values: map[string]string{}}, logger)
 	require.NoError(t, err)
-	records := newMemory(func(item registry.Record) domain.ExtensionID { return item.ID })
+	records := newMemory(func(item registry.Record) domainextension.ID { return item.ID })
 	rules := newMemory(func(item extension.ConstraintRecord) string { return item.Extension })
-	books := newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension })
+	books := newMemory(func(item registry.Book) domainextension.ID { return item.Extension })
 	spaces := openSpaces{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignore := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
@@ -772,7 +774,7 @@ func (r *rig) callTimes(
 ) {
 	t.Helper()
 	for range count {
-		_, err = r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+		_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
 	}
 	return err
 }
@@ -816,7 +818,7 @@ func (r *rig) hold(
 		Args:     []string{"-c", holdScript, "sh", signalled},
 		Dir:      dir,
 		Roots:    []string{dir},
-		Origin:   domain.UserOrigin(),
+		Origin:   origin.User(),
 	})
 	require.NoError(t, err)
 	t.Cleanup(proc.Drop)

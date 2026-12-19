@@ -3,20 +3,20 @@ package contract
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type Secretimport struct {
-	owner  domain.ExtensionID
+	owner  extension.ID
 	gate   *ProcessGate
 	broker *broker.Broker
 }
 
 func NewSecretimport(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	gate *ProcessGate,
 	host *broker.Broker,
 ) *Secretimport {

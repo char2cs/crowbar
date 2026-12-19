@@ -6,11 +6,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/operation"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
@@ -40,7 +41,7 @@ func (f *fake) Cancel(
 	error,
 ) {
 	f.cancelled = append(f.cancelled, id)
-	return domainoperation.Operation{ID: id, State: domainoperation.Cancelled, Origin: domain.UserOrigin()}, f.err
+	return domainoperation.Operation{ID: id, State: domainoperation.Cancelled, Origin: origin.User()}, f.err
 }
 
 func (f *fake) Retry(
@@ -60,7 +61,7 @@ func (f *fake) Dismiss(
 	error,
 ) {
 	f.dismissed = append(f.dismissed, id)
-	return domainoperation.Operation{ID: id, Dismissed: true, Origin: domain.UserOrigin()}, f.err
+	return domainoperation.Operation{ID: id, Dismissed: true, Origin: origin.User()}, f.err
 }
 
 func serve(
@@ -94,7 +95,7 @@ func TestRegisterMountsOperationRoutes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			f := &fake{ops: []domainoperation.Operation{{ID: "o1", Space: "s1", Folder: "f1", Origin: domain.UserOrigin()}}}
+			f := &fake{ops: []domainoperation.Operation{{ID: "o1", Space: "s1", Folder: "f1", Origin: origin.User()}}}
 			rec := serve(t, f, tt.method, tt.path)
 			require.Equal(t, tt.wantStatus, rec.Code)
 		})

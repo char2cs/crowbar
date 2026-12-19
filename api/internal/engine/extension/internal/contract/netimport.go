@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -22,14 +22,14 @@ const (
 )
 
 type Netimport struct {
-	owner  domain.ExtensionID
+	owner  extension.ID
 	gate   *ProcessGate
 	hosts  NetimportHosts
 	broker *broker.Broker
 }
 
 func NewNetimport(
-	owner domain.ExtensionID,
+	owner extension.ID,
 	gate *ProcessGate,
 	hosts NetimportHosts,
 	host *broker.Broker,

@@ -5,13 +5,16 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -79,7 +82,7 @@ func (f *fakeMoveThreads) ApplyMove(
 }
 
 type fakeMoveFolders struct {
-	tree domainfolder.Tree
+	tree tree.Tree
 	err  error
 }
 
@@ -96,10 +99,10 @@ func (f fakeMoveFolders) Tree(
 func forThreadFolder(
 	t *testing.T,
 	id string,
-	thread string,
+	member string,
 ) domainfolder.Folder {
 	t.Helper()
-	return domainfolder.Restore(ownedFolder(t, id, "/work/"+id, domainfolder.Ready()), domainfolder.ExtensionOwner(domain.ExtensionID(gitOwner)), domain.ThreadID(thread))
+	return domainfolder.Restore(ownedFolder(t, id, "/work/"+id, domainfolder.Ready()), domainfolder.ExtensionOwner(extension.ID(gitOwner)), thread.ID(member))
 }
 
 func movedIntoWt() map[string]ledger.Move {
@@ -114,8 +117,8 @@ func threadIn(
 
 func placedAt(
 	folderID string,
-) map[domain.ThreadID]domainfolder.Placement {
-	return map[domain.ThreadID]domainfolder.Placement{"t1": {Folder: folderID}}
+) map[thread.ID]domainfolder.Placement {
+	return map[thread.ID]domainfolder.Placement{"t1": {Folder: folderID}}
 }
 
 func TestBootMovesRun(t *testing.T) {
@@ -123,48 +126,48 @@ func TestBootMovesRun(t *testing.T) {
 	owned := []domainfolder.Folder{wt}
 	tests := []struct {
 		name        string
-		tree        domainfolder.Tree
+		tree        tree.Tree
 		held        map[string]agent.Thread
 		ready       bool
 		wantMoved   map[string]ledger.Move
 		wantApplied []string
 	}{
 		{
-			name:        "a pending thread still where it was created moves into its owner's folder at once",
-			tree:        domainfolder.Load(spaceID, owned, placedAt("repo")),
+			name:        "a pending member still where it was created moves into its owner's folder at once",
+			tree:        tree.Load(spaceID, owned, placedAt("repo")),
 			held:        threadIn("pending"),
 			ready:       true,
 			wantMoved:   movedIntoWt(),
 			wantApplied: []string{"t1@boot/t1/wt"},
 		},
 		{
-			name:      "a failed thread still where it was created is moved again and waits for its turn",
-			tree:      domainfolder.Load(spaceID, owned, placedAt("repo")),
+			name:      "a failed member still where it was created is moved again and waits for its turn",
+			tree:      tree.Load(spaceID, owned, placedAt("repo")),
 			held:      threadIn("failed"),
 			wantMoved: movedIntoWt(),
 		},
 		{
-			name:      "a thread with no row is moved too",
-			tree:      domainfolder.Load(spaceID, owned, nil),
+			name:      "a member with no row is moved too",
+			tree:      tree.Load(spaceID, owned, nil),
 			held:      threadIn("pending"),
 			wantMoved: movedIntoWt(),
 		},
 		{
-			name: "a thread already in its owner's folder stays",
-			tree: domainfolder.Load(spaceID, owned, placedAt("wt")),
+			name: "a member already in its owner's folder stays",
+			tree: tree.Load(spaceID, owned, placedAt("wt")),
 			held: threadIn("failed"),
 		},
 		{
-			name: "a ready thread stays",
-			tree: domainfolder.Load(spaceID, owned, placedAt("repo")),
+			name: "a ready member stays",
+			tree: tree.Load(spaceID, owned, placedAt("repo")),
 			held: threadIn("ready"),
 		},
 		{
-			name: "a missing owning thread is never minted",
-			tree: domainfolder.Load(spaceID, owned, nil),
+			name: "a missing owning member is never minted",
+			tree: tree.Load(spaceID, owned, nil),
 		},
 		{
-			name: "an owned folder with no for-thread is skipped",
+			name: "an owned folder with no for-member is skipped",
 			tree: treeOf(ownedFolder(t, "plain", "/work/plain", domainfolder.Ready())),
 			held: threadIn("pending"),
 		},
@@ -186,7 +189,7 @@ func TestBootMovesRun(t *testing.T) {
 
 func TestBootMovesRunSecondPassChangesNothing(t *testing.T) {
 	wt := forThreadFolder(t, "wt", "t1")
-	moved := domainfolder.Load(spaceID, []domainfolder.Folder{wt}, placedAt("wt"))
+	moved := tree.Load(spaceID, []domainfolder.Folder{wt}, placedAt("wt"))
 	threads := &fakeMoveThreads{held: map[string]agent.Thread{"t1": {ID: "t1", State: "failed"}}}
 	moves := reconcile.NewBootMoves(&fakeMoveRecovery{}, fakeSpaces{ids: []string{spaceID}}, fakeMoveFolders{tree: moved}, threads)
 
@@ -220,7 +223,7 @@ func TestBootMovesRunReportsFailures(t *testing.T) {
 			recovery := &fakeMoveRecovery{err: tc.recovery}
 			threads := pendingThreads(tc.get, tc.move, tc.apply)
 			threads.ready = tc.wantReady
-			tree := domainfolder.Load(spaceID, []domainfolder.Folder{wt}, nil)
+			tree := tree.Load(spaceID, []domainfolder.Folder{wt}, nil)
 			spaces := fakeSpaces{ids: []string{spaceID}, err: tc.spaces}
 			moves := reconcile.NewBootMoves(recovery, spaces, fakeMoveFolders{tree: tree, err: tc.tree}, threads)
 

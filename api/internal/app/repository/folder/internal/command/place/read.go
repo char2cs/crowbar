@@ -1,19 +1,20 @@
 package place
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 func PlacementsOf(
-	tree folder.Tree,
-	ids []domain.ThreadID,
+	layout tree.Tree,
+	ids []thread.ID,
 ) (
-	placed map[domain.ThreadID]folder.Placement,
+	placed map[thread.ID]folder.Placement,
 ) {
-	placed = make(map[domain.ThreadID]folder.Placement, len(ids))
+	placed = make(map[thread.ID]folder.Placement, len(ids))
 	for _, id := range ids {
-		if at, found := tree.Placement(id); found {
+		if at, found := layout.Placement(id); found {
 			placed[id] = at
 		}
 	}
@@ -21,15 +22,15 @@ func PlacementsOf(
 }
 
 func NearestOwnedFolder(
-	tree folder.Tree,
+	layout tree.Tree,
 	from string,
 ) (
 	nearest folder.Folder,
 	found bool,
 ) {
 	id := from
-	for range len(tree.Folders()) + 1 {
-		stored, known := tree.Folder(id)
+	for range len(layout.Folders()) + 1 {
+		stored, known := layout.Folder(id)
 		if !known {
 			return folder.Folder{}, false
 		}

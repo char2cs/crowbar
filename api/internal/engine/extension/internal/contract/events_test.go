@@ -7,9 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -20,7 +21,7 @@ const reviewSchema = `{"type":"object","required":["thread"],"properties":{"thre
 type fakeSchemas map[string]string
 
 func (f fakeSchemas) Schema(
-	_ domain.ExtensionID,
+	_ extension.ID,
 	name string,
 ) (
 	schema json.RawMessage,

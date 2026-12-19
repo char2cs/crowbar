@@ -3,7 +3,7 @@ package stream
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 type Filter struct {
@@ -49,7 +49,7 @@ func (f *Filter) Len() (n int) {
 }
 
 func (f *Filter) Wants(
-	frame event.Frame,
+	frame wire.Frame,
 ) (
 	wanted bool,
 ) {

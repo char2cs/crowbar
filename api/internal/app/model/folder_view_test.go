@@ -3,11 +3,12 @@ package model_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -29,7 +30,7 @@ func TestFolderViewOf(t *testing.T) {
 	owned.Path = "/src"
 	owned.Rev = 3
 	owned.Detached = true
-	owned = folder.Restore(owned, owned.Owner(), domain.ThreadID("t1"))
+	owned = folder.Restore(owned, owned.Owner(), thread.ID("t1"))
 	tests := []struct {
 		name   string
 		source folder.Folder

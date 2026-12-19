@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 type PathFolders interface {
@@ -20,7 +20,7 @@ type PathFolders interface {
 		space string,
 		id string,
 	) (
-		domainfolder.Tree,
+		tree.Tree,
 		error,
 	)
 }

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
 const (
@@ -46,7 +46,7 @@ func readRequests(
 	err error,
 ) {
 	for {
-		var req event.Request
+		var req wire.Request
 		if err := socket.ReadJSON(&req); err != nil {
 			return endRead(c, err)
 		}

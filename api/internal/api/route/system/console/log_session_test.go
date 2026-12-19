@@ -15,6 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/system/console"
 	"github.com/char2cs/crowbar/api/internal/core/logring"
+	"github.com/char2cs/crowbar/api/internal/core/logring/stream"
 )
 
 const (
@@ -34,21 +35,21 @@ func (r *fakeRing) Wrap(next slog.Handler) slog.Handler {
 func (r *fakeRing) Stream(
 	_ uint64,
 	_ slog.Level,
-) logring.Stream {
-	return logring.Stream{Backlog: r.stream, Follow: r.stream}
+) stream.Stream {
+	return stream.Stream{Backlog: r.stream, Follow: r.stream}
 }
 
 type fakeStream struct {
-	live   chan logring.Record
+	live   chan stream.Record
 	closed chan struct{}
 	once   sync.Once
 }
 
 func newFakeStream() *fakeStream {
-	return &fakeStream{live: make(chan logring.Record), closed: make(chan struct{})}
+	return &fakeStream{live: make(chan stream.Record), closed: make(chan struct{})}
 }
 
-func (s *fakeStream) Replay() []logring.Record {
+func (s *fakeStream) Replay() []stream.Record {
 	return nil
 }
 
@@ -60,7 +61,7 @@ func (s *fakeStream) Reset() bool {
 	return false
 }
 
-func (s *fakeStream) Live() <-chan logring.Record {
+func (s *fakeStream) Live() <-chan stream.Record {
 	return s.live
 }
 
@@ -211,30 +212,30 @@ func TestSession_ReplayHonoursSinceAndLevel(t *testing.T) {
 }
 
 func TestSession_ClientHangsUpReleasesTheSubscription(t *testing.T) {
-	stream := newFakeStream()
-	conn := connect(t, &fakeRing{stream: stream}, "")
+	feed := newFakeStream()
+	conn := connect(t, &fakeRing{stream: feed}, "")
 	require.Equal(t, "ready", nextFrame(t, conn)["type"])
 
 	require.NoError(t, conn.Close())
 
 	select {
-	case <-stream.closed:
+	case <-feed.closed:
 	case <-time.After(waitLimit):
 		t.Fatal("the subscription was not released")
 	}
 }
 
 func TestSession_SubscriptionEndsOnItsOwnDisconnectsTheClient(t *testing.T) {
-	stream := newFakeStream()
-	conn := connect(t, &fakeRing{stream: stream}, "")
+	feed := newFakeStream()
+	conn := connect(t, &fakeRing{stream: feed}, "")
 	require.Equal(t, "ready", nextFrame(t, conn)["type"])
-	close(stream.live)
+	close(feed.live)
 
 	_, _, err := conn.ReadMessage()
 
 	require.Error(t, err)
 	select {
-	case <-stream.closed:
+	case <-feed.closed:
 	case <-time.After(waitLimit):
 		t.Fatal("the subscription was not released")
 	}

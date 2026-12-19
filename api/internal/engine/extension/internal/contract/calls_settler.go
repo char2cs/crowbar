@@ -1,15 +1,17 @@
 package contract
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
 type CallsSettler interface {
 	Complete(
-		owner domain.ExtensionID,
+		owner extension.ID,
 		id string,
 		value []byte,
 	) error
 	Fail(
-		owner domain.ExtensionID,
+		owner extension.ID,
 		id string,
 		reason string,
 	) error

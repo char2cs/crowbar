@@ -1,8 +1,10 @@
 package stream
 
-import "github.com/char2cs/crowbar/api/internal/domain/event"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+)
 
 type connOutgoing struct {
-	frame event.Frame
+	frame wire.Frame
 	live  bool
 }

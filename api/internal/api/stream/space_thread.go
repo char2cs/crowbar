@@ -2,7 +2,7 @@ package stream
 
 import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 )
 
 type spaceThread struct {
@@ -18,7 +18,7 @@ type spaceThread struct {
 
 func spaceThreadOf(
 	view model.TreeThreadView,
-	info folder.ThreadInfo,
+	info threadview.Info,
 ) (
 	held spaceThread,
 ) {

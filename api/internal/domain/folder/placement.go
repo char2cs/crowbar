@@ -1,10 +1,12 @@
 package folder
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
 type Placement struct {
 	Folder       string
-	ParentThread domain.ThreadID
+	ParentThread thread.ID
 	Order        int
 }
 

@@ -3,8 +3,8 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type ParkedOperations interface {
@@ -12,12 +12,12 @@ type ParkedOperations interface {
 		ctx context.Context,
 		kind operation.Kind,
 		label string,
-		thread domain.ThreadID,
+		thread thread.ID,
 		cause error,
 	) error
 	Dismiss(
 		ctx context.Context,
 		kind operation.Kind,
-		thread domain.ThreadID,
+		thread thread.ID,
 	) error
 }

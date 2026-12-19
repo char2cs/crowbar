@@ -3,14 +3,15 @@ package model_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func TestProviderViewOf(t *testing.T) {
-	full := domain.AgentProvider{
+	full := agent.Provider{
 		ID: "claude", DisplayName: "Claude", Icon: "c", Connected: true, Enabled: true, MCPEnabled: true,
 		SignIn: "oauth", Compaction: true, ShellStop: true, Hotswap: true, HasTerminal: true,
 		PromptAcceptsDuring: []string{"turn"}, TerminalStartHere: true, ModelSelect: true, EffortSelect: true,
@@ -19,10 +20,10 @@ func TestProviderViewOf(t *testing.T) {
 	}
 	tests := []struct {
 		name   string
-		source domain.AgentProvider
+		source agent.Provider
 		want   model.ProviderView
 	}{
-		{"empty", domain.AgentProvider{}, model.ProviderView{}},
+		{"empty", agent.Provider{}, model.ProviderView{}},
 		{
 			"every field",
 			full,

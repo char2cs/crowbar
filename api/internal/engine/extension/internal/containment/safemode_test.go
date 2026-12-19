@@ -4,14 +4,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
 
 func exitBlaming(
-	ids ...domain.ExtensionID,
+	ids ...extension.ID,
 ) containment.SafemodeExit {
 	return containment.SafemodeExit{At: time.Unix(1_000, 0), Blamed: ids}
 }
@@ -20,7 +21,7 @@ func TestDecide(t *testing.T) {
 	tests := []struct {
 		name   string
 		exits  []containment.SafemodeExit
-		expect []domain.ExtensionID
+		expect []extension.ID
 	}{
 		{name: "no exits"},
 		{
@@ -30,7 +31,7 @@ func TestDecide(t *testing.T) {
 		{
 			name:   "one id blamed in all three",
 			exits:  []containment.SafemodeExit{exitBlaming(git), exitBlaming(git), exitBlaming(git)},
-			expect: []domain.ExtensionID{git},
+			expect: []extension.ID{git},
 		},
 		{
 			name:  "different ids each time",
@@ -47,7 +48,7 @@ func TestDecide(t *testing.T) {
 				exitBlaming(git, other),
 				exitBlaming(other, git, "third"),
 			},
-			expect: []domain.ExtensionID{git, other},
+			expect: []extension.ID{git, other},
 		},
 		{
 			name: "only the latest three count",
@@ -57,7 +58,7 @@ func TestDecide(t *testing.T) {
 				exitBlaming(git),
 				exitBlaming(git),
 			},
-			expect: []domain.ExtensionID{git},
+			expect: []extension.ID{git},
 		},
 	}
 	for _, tt := range tests {

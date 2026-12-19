@@ -3,19 +3,19 @@ package power
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Switcher interface {
 	Enable(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id extension.ID,
 	) error
 	Disable(
 		ctx context.Context,
-		id domain.ExtensionID,
+		id extension.ID,
 	) error
 	Restart(
-		id domain.ExtensionID,
+		id extension.ID,
 	)
 }

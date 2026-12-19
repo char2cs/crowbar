@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 
 type InflightMarker struct {
 	Clean bool
-	IDs   []domain.ExtensionID
+	IDs   []extension.ID
 }
 
 func ReadInflightMarker(
@@ -43,7 +43,7 @@ func ReadInflightMarker(
 	}
 	marker.Clean = fields[0] == markerClean
 	for _, field := range fields[1:] {
-		marker.IDs = append(marker.IDs, domain.ExtensionID(field))
+		marker.IDs = append(marker.IDs, extension.ID(field))
 	}
 	return marker, nil
 }

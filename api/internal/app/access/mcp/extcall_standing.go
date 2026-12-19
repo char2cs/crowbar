@@ -1,5 +1,7 @@
 package mcp
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
 
-type ExtcallStanding = domain.ExtcallStanding
+type ExtcallStanding = extension.ExtcallStanding

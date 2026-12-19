@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type SafemodeBoot struct {
@@ -28,7 +28,7 @@ func NewSafemodeBoot(
 func (s *SafemodeBoot) Boot(
 	ctx context.Context,
 ) (
-	blamed []domain.ExtensionID,
+	blamed []extension.ID,
 	err error,
 ) {
 	log := NewSafemodeExitLog(s.root)

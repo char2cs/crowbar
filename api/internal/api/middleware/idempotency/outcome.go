@@ -1,5 +1,7 @@
 package idempotency
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+)
 
-type Outcome = domain.IdempotencyOutcome
+type Outcome = idempotency.Outcome

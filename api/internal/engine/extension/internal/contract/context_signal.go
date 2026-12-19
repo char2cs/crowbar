@@ -1,7 +1,7 @@
 package contract
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -12,5 +12,5 @@ func (c *Contract) Signal(
 	built model.Context,
 	err error,
 ) {
-	return c.named(call, domain.OriginKindEvent, name, model.CallWallClock)
+	return c.named(call, origin.KindEvent, name, model.CallWallClock)
 }

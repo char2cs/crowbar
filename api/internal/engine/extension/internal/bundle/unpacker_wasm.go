@@ -1,11 +1,11 @@
 package bundle
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 func (u *Unpacker) Wasm(
-	id domain.ExtensionID,
+	id extension.ID,
 ) (
 	[]byte,
 	error,

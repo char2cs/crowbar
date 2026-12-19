@@ -3,13 +3,13 @@ package folder
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const userOwnerName = "user"
 
 type Owner struct {
-	extension domain.ExtensionID
+	extension extension.ID
 }
 
 func UserOwner() Owner {
@@ -17,7 +17,7 @@ func UserOwner() Owner {
 }
 
 func ExtensionOwner(
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) Owner {
 	return Owner{extension: extension}
 }
@@ -31,7 +31,7 @@ func ParseOwner(
 	if raw == userOwnerName {
 		return UserOwner(), nil
 	}
-	extension, err := domain.NewExtensionID(raw)
+	extension, err := extension.NewID(raw)
 	if err != nil {
 		return Owner{}, fmt.Errorf("folder: owner %q: %w", raw, err)
 	}

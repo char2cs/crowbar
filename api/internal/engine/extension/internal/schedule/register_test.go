@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 )
@@ -57,7 +58,7 @@ func TestRegisterOnAnOpenSpaceArmsTheEntriesAndReplacesTheOld(t *testing.T) {
 func TestUnregisterStopsTheExtensionOnly(t *testing.T) {
 	tests := []struct {
 		name string
-		drop domain.ExtensionID
+		drop extension.ID
 		want schedule.Tick
 	}{
 		{name: "drop git", drop: git, want: schedule.Tick{Extension: other, Event: "timer:forge-poll", SpaceID: "s1"}},

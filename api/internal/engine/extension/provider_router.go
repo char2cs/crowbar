@@ -3,7 +3,7 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
@@ -15,7 +15,7 @@ type providerRouter struct {
 
 func (r providerRouter) Serve(
 	ctx context.Context,
-	provider domain.ExtensionID,
+	provider extension.ID,
 	lane contract.InteropLane,
 	iface string,
 	function string,

@@ -3,13 +3,13 @@ package storage
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type EntryWriter interface {
 	Set(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		key string,
 		value []byte,
 		ifRevision *uint64,
@@ -20,7 +20,7 @@ type EntryWriter interface {
 
 	Delete(
 		ctx context.Context,
-		owner domain.ExtensionID,
+		owner extension.ID,
 		key string,
 		ifRevision *uint64,
 	) error

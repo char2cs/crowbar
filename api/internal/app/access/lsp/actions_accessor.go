@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
@@ -17,7 +17,7 @@ func (a actionsAccessor) CodeAction(
 	ctx context.Context,
 	threadID string,
 	filePath string,
-	rng domlsp.Range,
+	rng span.Range,
 	diagnostics json.RawMessage,
 ) (
 	raw json.RawMessage,

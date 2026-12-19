@@ -3,8 +3,9 @@ package record
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const FoldersTable = "folders"
@@ -76,10 +77,10 @@ func (r FolderRecord) Folder() (
 		Order:    r.Order,
 		OwnerKey: r.OwnerKey,
 		Path:     r.Path,
-		Style: folder.Style{
+		Style: style.Style{
 			Icon:      r.Icon,
-			TitleFrom: folder.TitleFrom(r.TitleFrom),
-			Font:      folder.Font(r.Font),
+			TitleFrom: style.TitleFrom(r.TitleFrom),
+			Font:      style.Font(r.Font),
 			Label:     r.Label,
 			Subtext:   r.Subtext,
 			View:      r.View,
@@ -92,5 +93,5 @@ func (r FolderRecord) Folder() (
 		Detached: r.Detached,
 		Rev:      r.Rev,
 	}
-	return folder.Restore(fields, owner, domain.ThreadID(r.ForThread)), nil
+	return folder.Restore(fields, owner, thread.ID(r.ForThread)), nil
 }

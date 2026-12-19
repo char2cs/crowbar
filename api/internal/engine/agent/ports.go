@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/agent"
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
+
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -46,8 +48,8 @@ type Ports struct {
 	HandoffTexts        port.HandoffTexts
 	HTTP                *http.Client
 	ProviderPreferences port.ProviderPreferences
-	ManifestFetch       port.Store[domain.AgentModelManifestFetch, string]
-	PermissionDefaults  port.Store[domain.AgentPermissionDefault, string]
+	ManifestFetch       port.Store[agent.ModelManifestFetch, string]
+	PermissionDefaults  port.Store[permission.Default, string]
 	ChatTelemetry       port.ChatTelemetry
 	DaemonHost          string
 	CrowbarBin          string

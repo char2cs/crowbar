@@ -1,5 +1,7 @@
 package slot
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/slot"
+)
 
-type Call = domain.SlotCall
+type Call = slot.Call

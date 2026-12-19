@@ -3,13 +3,13 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 type poolInstance struct {
-	id        domain.ExtensionID
+	id        extension.ID
 	instances *pool.Pool
 	route     route
 	run       runner

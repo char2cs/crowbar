@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -65,7 +66,7 @@ func handoffInside(
 	t *testing.T,
 	handoff *contract.Migration,
 	store *contract.MigrationStore,
-	extension domain.ExtensionID,
+	extension extension.ID,
 ) (
 	result handoffResult,
 ) {

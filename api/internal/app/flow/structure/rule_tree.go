@@ -2,10 +2,11 @@ package structure
 
 import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 func ownedAtOrAbove(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	from string,
 ) (
 	nearest domainfolder.Folder,
@@ -26,7 +27,7 @@ func ownedAtOrAbove(
 }
 
 func inheritedPath(
-	tree domainfolder.Tree,
+	tree tree.Tree,
 	from string,
 ) string {
 	id := from

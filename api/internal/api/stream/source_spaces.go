@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -68,18 +68,18 @@ func (s *SourceSpaces) Removed(
 ) (
 	delta ReadDelta,
 ) {
-	return ReadDelta{Frame: event.Frame{T: event.FrameEntity, Kind: SpaceEntityKind, ID: id, Gone: true}}
+	return ReadDelta{Frame: wire.Frame{T: wire.FrameEntity, Kind: SpaceEntityKind, ID: id, Gone: true}}
 }
 
 func spaceFrame(
 	view model.SpaceView,
 ) (
-	frame event.Frame,
+	frame wire.Frame,
 	err error,
 ) {
 	data, err := json.Marshal(view)
 	if err != nil {
-		return event.Frame{}, fmt.Errorf("stream: encode space %s: %w", view.ID, err)
+		return wire.Frame{}, fmt.Errorf("stream: encode space %s: %w", view.ID, err)
 	}
-	return event.Frame{T: event.FrameEntity, Kind: SpaceEntityKind, ID: view.ID, Data: data}, nil
+	return wire.Frame{T: wire.FrameEntity, Kind: SpaceEntityKind, ID: view.ID, Data: data}, nil
 }

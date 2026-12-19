@@ -3,10 +3,11 @@ package agent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/permission"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -33,8 +34,8 @@ func worldDefaulting(
 	t.Helper()
 	w := newWorld(t)
 	if stored != "" {
-		w.defaults.rows[domain.DefaultPermissionLevelKey] = domain.AgentPermissionDefault{
-			ID: domain.DefaultPermissionLevelKey, Level: stored,
+		w.defaults.rows[permission.DefaultLevelKey] = permission.Default{
+			ID: permission.DefaultLevelKey, Level: stored,
 		}
 	}
 	return w

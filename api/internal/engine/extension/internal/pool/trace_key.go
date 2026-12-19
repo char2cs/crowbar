@@ -3,26 +3,26 @@ package pool
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 )
 
 type traceKey struct{}
 
 func WithTrace(
 	ctx context.Context,
-	trace domain.TraceID,
+	traceID trace.ID,
 ) (
 	traced context.Context,
 ) {
-	return context.WithValue(ctx, traceKey{}, trace)
+	return context.WithValue(ctx, traceKey{}, traceID)
 }
 
 func traceOf(
 	ctx context.Context,
 ) (
-	trace domain.TraceID,
+	traceID trace.ID,
 	found bool,
 ) {
-	trace, found = ctx.Value(traceKey{}).(domain.TraceID)
-	return trace, found
+	traceID, found = ctx.Value(traceKey{}).(trace.ID)
+	return traceID, found
 }

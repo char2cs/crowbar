@@ -3,7 +3,8 @@ package extension
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -22,9 +23,9 @@ func NewSlotCaller(
 
 func (c *SlotCaller) Slot(
 	ctx context.Context,
-	id domain.ExtensionID,
+	id extension.ID,
 	surface string,
-	call domain.SlotCall,
+	call slot.Call,
 ) (
 	[]runtime.SlotItem,
 	error,
