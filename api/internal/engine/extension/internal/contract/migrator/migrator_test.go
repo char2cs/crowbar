@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/export/exporttest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -106,8 +106,8 @@ func TestMigrate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			trace := &migrateTrace{}
 			tt.swap.trace = trace
-			instance := &exporttest.FakeInstance{Results: []any{tt.result}, Err: tt.callErr}
-			migrating := scopetest.NewContract().Migrator(tracePool{trace}, traceStorage{trace}, tt.swap)
+			instance := &fakeInstance{Results: []any{tt.result}, Err: tt.callErr}
+			migrating := NewContract().Migrator(tracePool{trace}, traceStorage{trace}, tt.swap)
 
 			restored, err := migrating.Migrate(context.Background(), migrator.Request{
 				Extension: "git",
@@ -124,8 +124,8 @@ func TestMigrate(t *testing.T) {
 
 func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	trace := &migrateTrace{}
-	instance := &exporttest.FakeInstance{Results: []any{runtime.Result[runtime.Unit, string]{}}}
-	migrating := scopetest.NewContract().Migrator(tracePool{trace}, traceStorage{trace}, traceSwap{trace: trace})
+	instance := &fakeInstance{Results: []any{runtime.Result[runtime.Unit, string]{}}}
+	migrating := NewContract().Migrator(tracePool{trace}, traceStorage{trace}, traceSwap{trace: trace})
 
 	_, err := migrating.Migrate(context.Background(), migrator.Request{Extension: "git", From: 3, Instance: instance})
 
@@ -134,11 +134,11 @@ func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
 	require.Equal(t, "migrate", call.Export)
 	require.Equal(t, []any{uint32(3)}, call.Args)
 	require.True(t, call.WasBound)
-	require.Equal(t, scopetest.MustOrigin(t, domain.OriginKindEvent, "migrate"), call.Bound.Origin)
+	require.Equal(t, MustOrigin(t, domain.OriginKindEvent, "migrate"), call.Bound.Origin)
 	require.Equal(t, domain.IdempotencyKey("migrate/3"), call.Bound.IdempotencyKey)
 	require.Empty(t, call.Bound.SpaceID)
 	require.Empty(t, call.Bound.SpaceRoot)
 	require.Empty(t, call.Bound.FolderID)
 	require.Empty(t, call.Bound.ThreadID)
-	require.Equal(t, scopetest.Epoch().Add(ceiling.MigrateWallClock), call.Deadline)
+	require.Equal(t, Epoch().Add(ceiling.MigrateWallClock), call.Deadline)
 }

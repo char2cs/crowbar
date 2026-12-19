@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/threadhost/threadtest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -51,7 +49,7 @@ func (tt testOperationHandleFinishCase) run(t *testing.T) {
 	require.Equal(t, tt.succeeded, rig.succeeded)
 	require.Equal(t, tt.failed, rig.failed)
 	if tt.want != nil {
-		require.Equal(t, tt.want, threadtest.FailedWith(t, result))
+		require.Equal(t, tt.want, FailedWith(t, result))
 		return
 	}
 	require.False(t, result.Failed)
@@ -69,9 +67,9 @@ type testOperationHandleLeaseCase struct {
 func TestOperationHandleLease(t *testing.T) {
 	tests := []testOperationHandleLeaseCase{
 		{name: "progress renews the lease", progress: true, renewed: []string{opID}},
-		{name: "a failed renewal surfaces", progress: true, failure: foldertest.AssertErr("gone"), renewed: []string{opID}},
+		{name: "a failed renewal surfaces", progress: true, failure: AssertErr("gone"), renewed: []string{opID}},
 		{name: "save-state keeps what a Retry needs", state: `{"base":"abc"}`, states: []string{`{"base":"abc"}`}},
-		{name: "a failed save surfaces", state: "{}", failure: foldertest.AssertErr("disk"), states: []string{"{}"}},
+		{name: "a failed save surfaces", state: "{}", failure: AssertErr("disk"), states: []string{"{}"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)
@@ -112,7 +110,7 @@ func TestOperationHandleCancelled(t *testing.T) {
 	tests := []testOperationHandleCancelledCase{
 		{name: "still running"},
 		{name: "after the user cancels", cancelled: true, want: true},
-		{name: "the poll fails", failure: foldertest.AssertErr("store"), cancelled: true},
+		{name: "the poll fails", failure: AssertErr("store"), cancelled: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)
@@ -177,7 +175,7 @@ func TestOperationHandleFinishAfterCancel(t *testing.T) {
 	result, err := handle.Finish(context.Background(), runtime.OperationsOutcomeSucceeded{})
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorCancelled{}, threadtest.FailedWith(t, result))
+	require.Equal(t, runtime.ErrorCancelled{}, FailedWith(t, result))
 	require.Empty(t, rig.succeeded)
 	require.Empty(t, rig.failed)
 }

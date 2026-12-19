@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/export/exporttest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -41,9 +40,9 @@ func TestExportsMapGuestErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			instance := &exporttest.FakeInstance{Results: failedServe(tt.wired)}
+			instance := &fakeInstance{Results: failedServe(tt.wired)}
 
-			_, err := exporttest.NewExports(instance).Serve(context.Background(), "iface", "fn", "{}", exporttest.UserContext(t))
+			_, err := NewExports(instance).Serve(context.Background(), "iface", "fn", "{}", UserContext(t))
 
 			require.ErrorIs(t, err, tt.is)
 		})
@@ -69,9 +68,9 @@ func TestExportsKeepTheDenialDetail(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			instance := &exporttest.FakeInstance{Results: failedServe(tt.wired)}
+			instance := &fakeInstance{Results: failedServe(tt.wired)}
 
-			_, err := exporttest.NewExports(instance).Serve(context.Background(), "iface", "fn", "{}", exporttest.UserContext(t))
+			_, err := NewExports(instance).Serve(context.Background(), "iface", "fn", "{}", UserContext(t))
 
 			require.ErrorIs(t, err, verdict.ErrDenied)
 			var denied verdict.Denied

@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -23,7 +23,7 @@ func TestNewBuildsAContractThatKeysWrites(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.NotNil(t, scopetest.NewContract().KeyedWrites(tt.key))
+			require.NotNil(t, NewContract().KeyedWrites(tt.key))
 		})
 	}
 }
@@ -35,22 +35,22 @@ func TestActionContext(t *testing.T) {
 		origin domain.Origin
 	}{
 		{name: "user action", origin: domain.UserOrigin()},
-		{name: "page action", origin: scopetest.MustOrigin(t, domain.OriginKindPage, "tab")},
-		{name: "stored agent origin of a queued move", origin: scopetest.MustOrigin(t, domain.OriginKindAgent, "claude")},
+		{name: "page action", origin: MustOrigin(t, domain.OriginKindPage, "tab")},
+		{name: "stored agent origin of a queued move", origin: MustOrigin(t, domain.OriginKindAgent, "claude")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			call := scopetest.SampleCall()
+			call := SampleCall()
 			call.Params = []model.Param{{Name: "mode", Value: "import"}}
 			call.PendingThreadID = "pending-1"
 			call.RetryState = []byte(`{"a":1}`)
 			call.Consent = &consent
 			call.RetryOf = "repo:/old"
 
-			built := scopetest.NewContract().Action(call, tt.origin)
+			built := NewContract().Action(call, tt.origin)
 
 			require.Equal(t, tt.origin, built.Origin)
-			require.Equal(t, scopetest.Epoch().Add(ceiling.CallWallClock), built.Deadline)
+			require.Equal(t, Epoch().Add(ceiling.CallWallClock), built.Deadline)
 			require.Equal(t, call.IdempotencyKey, built.IdempotencyKey)
 			require.Equal(t, call.Params, built.Params)
 			require.Equal(t, call.PendingThreadID, built.PendingThreadID)
@@ -74,12 +74,12 @@ func TestEventContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := scopetest.NewContract().Event(scopetest.SampleCall(), tt.event)
+			built, err := NewContract().Event(SampleCall(), tt.event)
 
 			require.NoError(t, err)
-			require.Equal(t, scopetest.MustOrigin(t, domain.OriginKindEvent, tt.event), built.Origin)
+			require.Equal(t, MustOrigin(t, domain.OriginKindEvent, tt.event), built.Origin)
 			require.False(t, built.Origin.IsUser())
-			require.Equal(t, scopetest.SampleCall().IdempotencyKey, built.IdempotencyKey)
+			require.Equal(t, SampleCall().IdempotencyKey, built.IdempotencyKey)
 		})
 	}
 }
@@ -93,7 +93,7 @@ func TestEventContextRefusesAnUnnamedEvent(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := scopetest.NewContract().Event(scopetest.SampleCall(), tt.event)
+			_, err := NewContract().Event(SampleCall(), tt.event)
 
 			require.Error(t, err)
 		})
@@ -101,7 +101,7 @@ func TestEventContextRefusesAnUnnamedEvent(t *testing.T) {
 }
 
 func TestServeContext(t *testing.T) {
-	root := scopetest.MustOrigin(t, domain.OriginKindAgent, "claude")
+	root := MustOrigin(t, domain.OriginKindAgent, "claude")
 	tests := []struct {
 		name     string
 		consumer domain.ExtensionID
@@ -113,8 +113,8 @@ func TestServeContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := scopetest.NewContract()
-			caller := c.Action(scopetest.SampleCall(), root)
+			c := NewContract()
+			caller := c.Action(SampleCall(), root)
 
 			built, next, err := c.Serve(caller, tt.consumer, tt.ordinal, scope.Chain{})
 
@@ -148,9 +148,9 @@ func TestServeContextRefusesLoops(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := scopetest.NewContract()
-			caller := c.Action(scopetest.SampleCall(), domain.UserOrigin())
-			chain, err := scopetest.Descend(tt.path)
+			c := NewContract()
+			caller := c.Action(SampleCall(), domain.UserOrigin())
+			chain, err := Descend(tt.path)
 			require.NoError(t, err)
 
 			_, next, err := c.Serve(caller, tt.consumer, 0, chain)
@@ -170,10 +170,10 @@ func TestSignalContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := scopetest.NewContract().Signal(scopetest.SampleCall(), tt.signal)
+			built, err := NewContract().Signal(SampleCall(), tt.signal)
 
 			require.NoError(t, err)
-			require.Equal(t, scopetest.MustOrigin(t, domain.OriginKindEvent, tt.signal), built.Origin)
+			require.Equal(t, MustOrigin(t, domain.OriginKindEvent, tt.signal), built.Origin)
 			require.False(t, built.Origin.IsUser())
 		})
 	}
@@ -184,16 +184,16 @@ func TestSlotContext(t *testing.T) {
 		name   string
 		origin domain.Origin
 	}{
-		{name: "pulled slot is an event origin", origin: scopetest.MustOrigin(t, domain.OriginKindEvent, "slot")},
+		{name: "pulled slot is an event origin", origin: MustOrigin(t, domain.OriginKindEvent, "slot")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := scopetest.NewContract().Slot(scopetest.SampleCall())
+			built, err := NewContract().Slot(SampleCall())
 
 			require.NoError(t, err)
 			require.Equal(t, tt.origin, built.Origin)
 			require.False(t, built.Origin.IsUser())
-			require.Equal(t, scopetest.Epoch().Add(ceiling.SlotHardStop), built.Deadline)
+			require.Equal(t, Epoch().Add(ceiling.SlotHardStop), built.Deadline)
 			require.Equal(t, "space-1", built.SpaceID)
 			require.Equal(t, "/work", built.SpaceRoot)
 		})
@@ -210,10 +210,10 @@ func TestTimerContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := scopetest.NewContract().Timer(scopetest.SampleCall(), tt.timer)
+			built, err := NewContract().Timer(SampleCall(), tt.timer)
 
 			require.NoError(t, err)
-			require.Equal(t, scopetest.MustOrigin(t, domain.OriginKindEvent, tt.want), built.Origin)
+			require.Equal(t, MustOrigin(t, domain.OriginKindEvent, tt.want), built.Origin)
 			require.False(t, built.Origin.IsUser())
 		})
 	}
@@ -228,11 +228,11 @@ func TestToolContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built, err := scopetest.NewContract().Tool(scopetest.SampleCall(), tt.provider)
+			built, err := NewContract().Tool(SampleCall(), tt.provider)
 
 			require.NoError(t, err)
-			require.Equal(t, scopetest.MustOrigin(t, domain.OriginKindAgent, tt.provider), built.Origin)
-			require.Equal(t, scopetest.Epoch().Add(ceiling.CallWallClock), built.Deadline)
+			require.Equal(t, MustOrigin(t, domain.OriginKindAgent, tt.provider), built.Origin)
+			require.Equal(t, Epoch().Add(ceiling.CallWallClock), built.Deadline)
 		})
 	}
 }
@@ -246,7 +246,7 @@ func TestToolContextRefusesAnUnnamedProvider(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := scopetest.NewContract().Tool(scopetest.SampleCall(), tt.provider)
+			_, err := NewContract().Tool(SampleCall(), tt.provider)
 
 			require.Error(t, err)
 		})

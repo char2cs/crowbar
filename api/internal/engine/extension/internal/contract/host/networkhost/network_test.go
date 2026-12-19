@@ -9,10 +9,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/networkhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/processhost/processtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -42,7 +40,7 @@ func echoServer(
 
 func TestNetImportFetchesGrantedHosts(t *testing.T) {
 	server, host := echoServer(t)
-	h := gatetest.NewHarness(t, server.Client(), gatetest.MemoryVault{})
+	h := NewHarness(t, server.Client(), memoryVault{})
 	body := []byte("payload")
 	req := runtime.NetRequest{
 		Method:  http.MethodPost,
@@ -51,7 +49,7 @@ func TestNetImportFetchesGrantedHosts(t *testing.T) {
 		Body:    &body,
 	}
 
-	result, err := networkOf(h, gatetest.GrantBook{"net:" + host: nil}, host).Fetch(h.Ctx(), req)
+	result, err := networkOf(h, grantBook{"net:" + host: nil}, host).Fetch(h.Ctx(), req)
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)
@@ -65,19 +63,19 @@ func TestNetImportChecksTheHostGrantBeforeTheBroker(t *testing.T) {
 	tests := []struct {
 		name       string
 		url        string
-		grants     gatetest.GrantBook
+		grants     grantBook
 		want       runtime.Error
 		wantLeases int
 	}{
-		{name: "host not listed", url: server.URL, grants: gatetest.GrantBook{}, want: foldertest.Refused(gatetest.NotListed)},
-		{name: "host waits for approval", url: server.URL, grants: gatetest.GrantBook{"net:" + host: gatetest.NeedsApproval("net:" + host)}, want: processtest.NeedsApprovalWire("net:" + host), wantLeases: 1},
-		{name: "malformed url", url: "http://[::1", grants: gatetest.GrantBook{}, want: runtime.ErrorInvalid{Value: "malformed url"}},
-		{name: "no host", url: "https:///path", grants: gatetest.GrantBook{}, want: runtime.ErrorInvalid{Value: "url has no host"}},
-		{name: "plain http is invalid", url: "http://" + host, grants: gatetest.GrantBook{"net:" + host: nil}, want: runtime.ErrorInvalid{Value: "only https is allowed"}},
+		{name: "host not listed", url: server.URL, grants: grantBook{}, want: Refused(NotListed)},
+		{name: "host waits for approval", url: server.URL, grants: grantBook{"net:" + host: NeedsApproval("net:" + host)}, want: NeedsApprovalWire("net:" + host), wantLeases: 1},
+		{name: "malformed url", url: "http://[::1", grants: grantBook{}, want: runtime.ErrorInvalid{Value: "malformed url"}},
+		{name: "no host", url: "https:///path", grants: grantBook{}, want: runtime.ErrorInvalid{Value: "url has no host"}},
+		{name: "plain http is invalid", url: "http://" + host, grants: grantBook{"net:" + host: nil}, want: runtime.ErrorInvalid{Value: "only https is allowed"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := gatetest.NewHarness(t, server.Client(), gatetest.MemoryVault{})
+			h := NewHarness(t, server.Client(), memoryVault{})
 
 			result, err := networkOf(h, tt.grants, host).Fetch(h.Ctx(), runtime.NetRequest{Method: http.MethodGet, Url: tt.url})
 
@@ -90,11 +88,11 @@ func TestNetImportChecksTheHostGrantBeforeTheBroker(t *testing.T) {
 }
 
 func networkOf(
-	h *gatetest.Harness,
-	grants gatetest.GrantBook,
+	h *harness,
+	grants grantBook,
 	hosts ...string,
 ) (
 	network networkhost.Network,
 ) {
-	return networkhost.New(gatetest.ImportOwner, h.Gate(grants), gatetest.HostList(hosts), h.Broker)
+	return networkhost.New(ImportOwner, h.Gate(grants), hostList(hosts), h.Broker)
 }

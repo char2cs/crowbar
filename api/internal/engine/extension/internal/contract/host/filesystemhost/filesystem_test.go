@@ -9,16 +9,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/filesystemhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/processhost/processtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestFsImportReadsAndWritesInsideTheSpace(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	files := h.Files(gatetest.GrantBook{gatetest.CapabilityReadWrite: nil})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	files := h.Files(grantBook{CapabilityReadWrite: nil})
 	dir := filepath.Join(h.Space, "dir")
 	file := filepath.Join(dir, "a.txt")
 	moved := filepath.Join(dir, "b.txt")
@@ -51,20 +49,20 @@ func requireDone(
 func TestFsImportRequiresTheRightGrantPerOperation(t *testing.T) {
 	tests := []struct {
 		name       string
-		grants     gatetest.GrantBook
-		call       func(h *gatetest.Harness, files filesystemhost.Filesystem) runtime.Error
+		grants     grantBook
+		call       func(h *harness, files filesystemhost.Filesystem) runtime.Error
 		want       runtime.Error
 		wantLeases int
 	}{
-		{name: "read with fs:read", grants: gatetest.GrantBook{capabilityRead: nil}, call: statSpace},
-		{name: "read with fs:read-write", grants: gatetest.GrantBook{gatetest.CapabilityReadWrite: nil}, call: statSpace},
-		{name: "read waits for approval", grants: gatetest.GrantBook{capabilityRead: gatetest.NeedsApproval(capabilityRead)}, call: statSpace, want: processtest.NeedsApprovalWire(capabilityRead), wantLeases: 1},
-		{name: "write refuses fs:read", grants: gatetest.GrantBook{capabilityRead: nil}, call: mkdirInSpace, want: foldertest.Refused(gatetest.NotListed)},
-		{name: "write waits for approval", grants: gatetest.GrantBook{gatetest.CapabilityReadWrite: gatetest.NeedsApproval(gatetest.CapabilityReadWrite)}, call: mkdirInSpace, want: processtest.NeedsApprovalWire(gatetest.CapabilityReadWrite), wantLeases: 1},
+		{name: "read with fs:read", grants: grantBook{capabilityRead: nil}, call: statSpace},
+		{name: "read with fs:read-write", grants: grantBook{CapabilityReadWrite: nil}, call: statSpace},
+		{name: "read waits for approval", grants: grantBook{capabilityRead: NeedsApproval(capabilityRead)}, call: statSpace, want: NeedsApprovalWire(capabilityRead), wantLeases: 1},
+		{name: "write refuses fs:read", grants: grantBook{capabilityRead: nil}, call: mkdirInSpace, want: Refused(NotListed)},
+		{name: "write waits for approval", grants: grantBook{CapabilityReadWrite: NeedsApproval(CapabilityReadWrite)}, call: mkdirInSpace, want: NeedsApprovalWire(CapabilityReadWrite), wantLeases: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+			h := NewHarness(t, http.DefaultClient, memoryVault{})
 
 			got := tt.call(h, h.Files(tt.grants))
 
@@ -75,8 +73,8 @@ func TestFsImportRequiresTheRightGrantPerOperation(t *testing.T) {
 }
 
 func TestFsImportRefusesOutsideTheRoots(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	files := h.Files(gatetest.GrantBook{gatetest.CapabilityReadWrite: nil})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	files := h.Files(grantBook{CapabilityReadWrite: nil})
 	outside := filepath.Join(h.Home, "outside.txt")
 
 	result, err := files.Write(h.Ctx(), outside, []byte("x"))
@@ -90,8 +88,8 @@ func TestFsImportRefusesOutsideTheRoots(t *testing.T) {
 
 func TestFsImportReachesAllocatedDirectories(t *testing.T) {
 	allocated := t.TempDir()
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	files := h.Files(gatetest.GrantBook{gatetest.CapabilityReadWrite: nil}, allocated)
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	files := h.Files(grantBook{CapabilityReadWrite: nil}, allocated)
 
 	result, err := files.Write(h.Ctx(), filepath.Join(allocated, "a.txt"), []byte("x"))
 
@@ -100,8 +98,8 @@ func TestFsImportReachesAllocatedDirectories(t *testing.T) {
 }
 
 func TestFsImportReadRefusesAnOffsetBeyondTheRange(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	files := h.Files(gatetest.GrantBook{capabilityRead: nil})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	files := h.Files(grantBook{capabilityRead: nil})
 
 	result, err := files.Read(h.Ctx(), h.Space, math.MaxUint64, 1)
 
@@ -110,8 +108,8 @@ func TestFsImportReadRefusesAnOffsetBeyondTheRange(t *testing.T) {
 }
 
 func TestFsImportRemoveRefusesAnUnknownDepth(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	files := h.Files(gatetest.GrantBook{gatetest.CapabilityReadWrite: nil})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	files := h.Files(grantBook{CapabilityReadWrite: nil})
 
 	result, err := files.Remove(h.Ctx(), filepath.Join(h.Space, "x"), runtime.FsDepth(7))
 
@@ -125,7 +123,7 @@ const (
 )
 
 func statSpace(
-	h *gatetest.Harness,
+	h *harness,
 	files filesystemhost.Filesystem,
 ) (
 	failure runtime.Error,
@@ -135,7 +133,7 @@ func statSpace(
 }
 
 func mkdirInSpace(
-	h *gatetest.Harness,
+	h *harness,
 	files filesystemhost.Filesystem,
 ) (
 	failure runtime.Error,

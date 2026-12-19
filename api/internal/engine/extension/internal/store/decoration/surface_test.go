@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/decorationtest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
@@ -26,10 +25,10 @@ func TestSurfacesTakeTheirKind(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.surface, func(t *testing.T) {
-			store, backing := decorationtest.NewStore()
-			key := decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", tt.surface)
+			store, backing := NewStore()
+			key := KeyOf(GitOwner, SpaceOne, subject.TargetFolder, "f1", tt.surface)
 
-			require.NoError(t, store.Set(context.Background(), key, decorationtest.ItemsOf(tt.kind, `{}`)))
+			require.NoError(t, store.Set(context.Background(), key, ItemsOf(tt.kind, `{}`)))
 
 			require.Contains(t, backing.Entries, key)
 		})

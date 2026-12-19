@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint/constrainttest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint/ruleset"
 )
 
@@ -83,13 +83,13 @@ func TestClear(t *testing.T) {
 		wantF2 []ruleset.Rule
 	}{
 		{name: "drops the folder only", folder: "f1", wantF2: []ruleset.Rule{reparent()}},
-		{name: "unknown folder changes nothing", folder: "f3", wantF1: []ruleset.Rule{constrainttest.LockDeny()}, wantF2: []ruleset.Rule{reparent()}},
+		{name: "unknown folder changes nothing", folder: "f3", wantF1: []ruleset.Rule{LockDeny()}, wantF2: []ruleset.Rule{reparent()}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := constraint.New(newMemoryRecords())
 			ctx := context.Background()
-			require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{constrainttest.LockDeny()}))
+			require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{LockDeny()}))
 			require.NoError(t, store.Set(ctx, "git", "f2", []ruleset.Rule{reparent()}))
 
 			require.NoError(t, store.Clear(ctx, "git", tt.folder))
@@ -108,7 +108,7 @@ func TestClearLastFolderDeletesRecord(t *testing.T) {
 	records := newMemoryRecords()
 	store := constraint.New(records)
 	ctx := context.Background()
-	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{constrainttest.LockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{LockDeny()}))
 
 	require.NoError(t, store.Clear(ctx, "git", "f1"))
 
@@ -122,7 +122,7 @@ func TestConstraints(t *testing.T) {
 		folder    string
 		want      []ruleset.Rule
 	}{
-		{name: "owner's folder", extension: "git", folder: "f1", want: []ruleset.Rule{constrainttest.LockDeny(), reparent()}},
+		{name: "owner's folder", extension: "git", folder: "f1", want: []ruleset.Rule{LockDeny(), reparent()}},
 		{name: "other folder", extension: "git", folder: "f2"},
 		{name: "other extension", extension: "notes", folder: "f1"},
 	}
@@ -130,7 +130,7 @@ func TestConstraints(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := constraint.New(newMemoryRecords())
 			ctx := context.Background()
-			require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{constrainttest.LockDeny(), reparent()}))
+			require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{LockDeny(), reparent()}))
 
 			got, err := store.Constraints(ctx, tt.extension, tt.folder)
 
@@ -144,8 +144,8 @@ func TestDropExtension(t *testing.T) {
 	records := newMemoryRecords()
 	store := constraint.New(records)
 	ctx := context.Background()
-	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{constrainttest.LockDeny()}))
-	require.NoError(t, store.Set(ctx, "notes", "f9", []ruleset.Rule{constrainttest.LockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{LockDeny()}))
+	require.NoError(t, store.Set(ctx, "notes", "f9", []ruleset.Rule{LockDeny()}))
 
 	require.NoError(t, store.DropExtension(ctx, "git"))
 
@@ -160,16 +160,16 @@ func TestDropFileWrite(t *testing.T) {
 		wantF1  []ruleset.Rule
 		wantF2  []ruleset.Rule
 	}{
-		{name: "nothing covered", covered: func(string) bool { return false }, wantF1: []ruleset.Rule{constrainttest.LockDeny(), reparent()}, wantF2: []ruleset.Rule{constrainttest.LockDeny()}},
-		{name: "covered folder loses file-write only", covered: func(folder string) bool { return folder == "f1" }, wantF1: []ruleset.Rule{reparent()}, wantF2: []ruleset.Rule{constrainttest.LockDeny()}},
+		{name: "nothing covered", covered: func(string) bool { return false }, wantF1: []ruleset.Rule{LockDeny(), reparent()}, wantF2: []ruleset.Rule{LockDeny()}},
+		{name: "covered folder loses file-write only", covered: func(folder string) bool { return folder == "f1" }, wantF1: []ruleset.Rule{reparent()}, wantF2: []ruleset.Rule{LockDeny()}},
 		{name: "everything covered", covered: func(string) bool { return true }, wantF1: []ruleset.Rule{reparent()}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := constraint.New(newMemoryRecords())
 			ctx := context.Background()
-			require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{constrainttest.LockDeny(), reparent()}))
-			require.NoError(t, store.Set(ctx, "git", "f2", []ruleset.Rule{constrainttest.LockDeny()}))
+			require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{LockDeny(), reparent()}))
+			require.NoError(t, store.Set(ctx, "git", "f2", []ruleset.Rule{LockDeny()}))
 
 			require.NoError(t, store.DropFileWrite(ctx, "git", tt.covered))
 
@@ -186,7 +186,7 @@ func TestDropFileWrite(t *testing.T) {
 func TestSetReplacesFolderList(t *testing.T) {
 	store := constraint.New(newMemoryRecords())
 	ctx := context.Background()
-	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{constrainttest.LockDeny(), reparent()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{LockDeny(), reparent()}))
 	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{reparent()}))
 
 	got, err := store.Constraints(ctx, "git", "f1")
@@ -199,7 +199,7 @@ func TestSetEmptyListClears(t *testing.T) {
 	records := newMemoryRecords()
 	store := constraint.New(records)
 	ctx := context.Background()
-	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{constrainttest.LockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []ruleset.Rule{LockDeny()}))
 	require.NoError(t, store.Set(ctx, "git", "f1", nil))
 
 	require.False(t, records.has("git"))
@@ -214,7 +214,7 @@ func TestSetLimits(t *testing.T) {
 		wantErr error
 	}{
 		{name: "rule too large for an entry", folder: "f1", rules: bulkyRules(), wantErr: fault.ErrInvalid},
-		{name: "new folder past the cap", prepare: fillFolders, folder: "extra", rules: []ruleset.Rule{constrainttest.LockDeny()}, wantErr: ceiling.ErrFull},
+		{name: "new folder past the cap", prepare: fillFolders, folder: "extra", rules: []ruleset.Rule{LockDeny()}, wantErr: ceiling.ErrFull},
 		{name: "known folder at the cap", prepare: fillFolders, folder: "f0", rules: []ruleset.Rule{reparent()}},
 	}
 	for _, tt := range tests {
@@ -251,7 +251,7 @@ func fillFolders(
 	t.Helper()
 	full := map[string][]ruleset.Rule{}
 	for i := range ceiling.MaxDecorationsPerKind {
-		full["f"+strconv.Itoa(i)] = []ruleset.Rule{constrainttest.LockDeny()}
+		full["f"+strconv.Itoa(i)] = []ruleset.Rule{LockDeny()}
 	}
 	encoded, err := json.Marshal(full)
 	require.NoError(t, err)

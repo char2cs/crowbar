@@ -8,13 +8,11 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
 )
 
 func TestFsEntriesDescribeFilesAndDirectories(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	files := h.Files(gatetest.GrantBook{capabilityRead: nil})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	files := h.Files(grantBook{capabilityRead: nil})
 	file := filepath.Join(h.Space, "a.txt")
 	modified := time.UnixMilli(1_700_000_000_000)
 	require.NoError(t, os.WriteFile(file, []byte("hello world"), 0o600))

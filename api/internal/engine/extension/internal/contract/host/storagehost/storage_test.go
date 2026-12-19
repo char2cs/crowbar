@@ -8,37 +8,30 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/callhost/calltest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/constrainthost/constrainttest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/decorationhost/decorationtest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/eventhost/eventtest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/loghost/logtest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost/migrationtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/settinghost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/settinghost/settingtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestImportsFillTheRuntimeHost(t *testing.T) {
-	memory := storagetest.NewMemoryStorage()
-	table := calltest.NewTable()
-	rig := constrainttest.NewConstraintRig()
-	decorations := decorationtest.NewDecorationRig()
+	memory := NewMemoryStorage()
+	table := NewTable()
+	rig := NewConstraintRig()
+	decorations := NewDecorationRig()
 
 	host := runtime.Host{
-		Storage:     storagetest.NewStorage(memory),
-		Settings:    settinghost.New(storagetest.Owner, settingtest.NewSettings(nil, nil)),
-		Events:      eventtest.NewEvents(&eventtest.RecordedFacts{}, &eventtest.SteppingClock{Current: scopetest.Epoch()}),
-		Calls:       calltest.NewCalls(storagetest.Owner, table),
-		Log:         logtest.NewLog(&bytes.Buffer{}, &eventtest.SteppingClock{Current: scopetest.Epoch()}, &logtest.RecordedStatus{}),
-		Migration:   migrationhost.New(storagetest.Owner, migrationhost.NewStore(migrationtest.NewMemoryRecords())),
+		Storage:     NewStorage(memory),
+		Settings:    settinghost.New(Owner, NewSettings(nil, nil)),
+		Events:      NewEvents(&recordedFacts{}, &steppingClock{Current: Epoch()}),
+		Calls:       NewCalls(Owner, table),
+		Log:         NewLog(&bytes.Buffer{}, &steppingClock{Current: Epoch()}, &recordedStatus{}),
+		Migration:   migrationhost.New(Owner, migrationhost.NewStore(NewMemoryRecords())),
 		Constraints: rig.Imports,
 		Decorations: decorations.Imports,
 	}
@@ -59,10 +52,10 @@ func TestStorageGet(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Entries["a"] = model.Entry{Value: []byte("one"), Revision: 1}
 
-			result, err := storagetest.NewStorage(memory).Get(context.Background(), tt.key)
+			result, err := NewStorage(memory).Get(context.Background(), tt.key)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantErr, result.Failed)
@@ -74,9 +67,9 @@ func TestStorageGet(t *testing.T) {
 func memoryWithKeys(
 	keys ...string,
 ) (
-	memory *storagetest.MemoryStorage,
+	memory *memoryStorage,
 ) {
-	memory = storagetest.NewMemoryStorage()
+	memory = NewMemoryStorage()
 	for _, key := range keys {
 		memory.Entries[key] = model.Entry{Value: []byte("v")}
 	}
@@ -99,7 +92,7 @@ func TestStorageList(t *testing.T) {
 			memory := memoryWithKeys("a/1", "a/2", "b/1")
 			memory.Failure = tt.failure
 
-			result, err := storagetest.NewStorage(memory).List(context.Background(), tt.prefix)
+			result, err := NewStorage(memory).List(context.Background(), tt.prefix)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
@@ -116,23 +109,23 @@ func TestStorageBatch(t *testing.T) {
 		failed   bool
 		keys     []string
 	}{
-		{name: "sets and deletes apply together", ops: []runtime.StorageOp{storagetest.SetOp("b", "2"), storagetest.DeleteOp("a")}, keys: []string{"b"}},
-		{name: "an unknown op is invalid and applies nothing", ops: []runtime.StorageOp{storagetest.SetOp("b", "2"), nil}, failed: true, keys: []string{"a"}},
-		{name: "an empty key is invalid", ops: []runtime.StorageOp{storagetest.SetOp("", "2")}, failed: true, keys: []string{"a"}},
-		{name: "growth past the quota is full", ops: []runtime.StorageOp{storagetest.SetOp("b", "123")}, baseline: uint64(ceiling.MaxStorageBytes) - 3, failed: true, keys: []string{"a"}},
-		{name: "a delete frees room for a set in the same batch", ops: []runtime.StorageOp{storagetest.DeleteOp("a"), storagetest.SetOp("b", "12")}, baseline: uint64(ceiling.MaxStorageBytes) - 2, keys: []string{"b"}},
+		{name: "sets and deletes apply together", ops: []runtime.StorageOp{SetOp("b", "2"), DeleteOp("a")}, keys: []string{"b"}},
+		{name: "an unknown op is invalid and applies nothing", ops: []runtime.StorageOp{SetOp("b", "2"), nil}, failed: true, keys: []string{"a"}},
+		{name: "an empty key is invalid", ops: []runtime.StorageOp{SetOp("", "2")}, failed: true, keys: []string{"a"}},
+		{name: "growth past the quota is full", ops: []runtime.StorageOp{SetOp("b", "123")}, baseline: uint64(ceiling.MaxStorageBytes) - 3, failed: true, keys: []string{"a"}},
+		{name: "a delete frees room for a set in the same batch", ops: []runtime.StorageOp{DeleteOp("a"), SetOp("b", "12")}, baseline: uint64(ceiling.MaxStorageBytes) - 2, keys: []string{"b"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Entries["a"] = model.Entry{Value: []byte("1"), Revision: 1}
 			memory.Baseline = tt.baseline
 
-			result, err := storagetest.NewStorage(memory).Batch(context.Background(), tt.ops)
+			result, err := NewStorage(memory).Batch(context.Background(), tt.ops)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
-			keys, listErr := memory.List(context.Background(), storagetest.Owner, "")
+			keys, listErr := memory.List(context.Background(), Owner, "")
 			require.NoError(t, listErr)
 			require.Equal(t, tt.keys, keys)
 		})
@@ -154,10 +147,10 @@ func TestStorageBlobPut(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Baseline = tt.baseline
 
-			result, err := storagetest.NewStorage(memory).BlobPut(context.Background(), tt.key, []byte(tt.data))
+			result, err := NewStorage(memory).BlobPut(context.Background(), tt.key, []byte(tt.data))
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want != nil, result.Failed)
@@ -174,16 +167,16 @@ func TestStorageBlobGet(t *testing.T) {
 		want   *[]uint8
 		failed bool
 	}{
-		{name: "present blob", key: "icon", want: foldertest.Ptr([]uint8("png"))},
+		{name: "present blob", key: "icon", want: Ptr([]uint8("png"))},
 		{name: "missing blob is none", key: "other"},
 		{name: "empty key is invalid", failed: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Blobs["icon"] = []byte("png")
 
-			result, err := storagetest.NewStorage(memory).BlobGet(context.Background(), tt.key)
+			result, err := NewStorage(memory).BlobGet(context.Background(), tt.key)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
@@ -193,10 +186,10 @@ func TestStorageBlobGet(t *testing.T) {
 }
 
 func TestStorageBlobDeleteAndList(t *testing.T) {
-	memory := storagetest.NewMemoryStorage()
+	memory := NewMemoryStorage()
 	memory.Blobs["a/1"] = []byte("x")
 	memory.Blobs["b/1"] = []byte("y")
-	storage := storagetest.NewStorage(memory)
+	storage := NewStorage(memory)
 
 	listed, err := storage.BlobList(context.Background(), "a/")
 	require.NoError(t, err)
@@ -256,10 +249,10 @@ func TestStorageRememberReadsBeforeAnyWrite(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Failure = errors.New("disk")
 
-			failed := tt.call(context.Background(), storagetest.NewStorage(memory))
+			failed := tt.call(context.Background(), NewStorage(memory))
 
 			require.True(t, failed)
 			require.Empty(t, memory.Entries)
@@ -279,19 +272,19 @@ func TestStorageSet(t *testing.T) {
 		revision   uint64
 	}{
 		{name: "stores and returns the revision", key: "a", value: "v", revision: 1},
-		{name: "matching revision overwrites", key: "seed", value: "v", ifRevision: foldertest.Ptr(uint64(7)), revision: 1},
-		{name: "stale revision conflicts with the current one", key: "seed", value: "v", ifRevision: foldertest.Ptr(uint64(1)), want: runtime.ErrorConflict{Value: 7}},
+		{name: "matching revision overwrites", key: "seed", value: "v", ifRevision: Ptr(uint64(7)), revision: 1},
+		{name: "stale revision conflicts with the current one", key: "seed", value: "v", ifRevision: Ptr(uint64(1)), want: runtime.ErrorConflict{Value: 7}},
 		{name: "empty key is invalid", value: "v", want: runtime.ErrorInvalid{Value: "storage key is empty"}},
 		{name: "over the quota is full", key: "a", value: "12345", baseline: uint64(ceiling.MaxStorageBytes) - 7, want: runtime.ErrorFull{}},
 		{name: "exactly the quota is allowed", key: "a", value: "1234", baseline: uint64(ceiling.MaxStorageBytes) - 7, revision: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Entries["seed"] = model.Entry{Value: []byte("old"), Revision: 7}
 			memory.Baseline = tt.baseline
 
-			result, err := storagetest.NewStorage(memory).Set(context.Background(), tt.key, []byte(tt.value), tt.ifRevision)
+			result, err := NewStorage(memory).Set(context.Background(), tt.key, []byte(tt.value), tt.ifRevision)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want != nil, result.Failed)
@@ -302,11 +295,11 @@ func TestStorageSet(t *testing.T) {
 }
 
 func TestStorageSetCountsOnlyTheGrowthOfAnOverwrite(t *testing.T) {
-	memory := storagetest.NewMemoryStorage()
+	memory := NewMemoryStorage()
 	memory.Entries["a"] = model.Entry{Value: []byte("12345678"), Revision: 1}
 	memory.Baseline = uint64(ceiling.MaxStorageBytes) - 8
 
-	result, err := storagetest.NewStorage(memory).Set(context.Background(), "a", []byte("abcdefgh"), nil)
+	result, err := NewStorage(memory).Set(context.Background(), "a", []byte("abcdefgh"), nil)
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)
@@ -321,15 +314,15 @@ func TestStorageDelete(t *testing.T) {
 		remains    bool
 	}{
 		{name: "removes the key", key: "a"},
-		{name: "stale revision conflicts and keeps the key", key: "a", ifRevision: foldertest.Ptr(uint64(9)), failed: true, remains: true},
+		{name: "stale revision conflicts and keeps the key", key: "a", ifRevision: Ptr(uint64(9)), failed: true, remains: true},
 		{name: "empty key is invalid", failed: true, remains: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Entries["a"] = model.Entry{Value: []byte("v"), Revision: 1}
 
-			result, err := storagetest.NewStorage(memory).Delete(context.Background(), tt.key, tt.ifRevision)
+			result, err := NewStorage(memory).Delete(context.Background(), tt.key, tt.ifRevision)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)

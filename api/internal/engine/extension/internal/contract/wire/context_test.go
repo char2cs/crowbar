@@ -8,8 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/export/exporttest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -19,9 +18,9 @@ func wireOf(
 	built model.Context,
 ) runtime.Context {
 	t.Helper()
-	instance := &exporttest.FakeInstance{Results: []any{runtime.Result[runtime.Unit, string]{}}}
-	require.NoError(t, exporttest.NewExports(instance).Activate(context.Background(), built))
-	return exporttest.WiredArg(t, instance.Calls[0], 0)
+	instance := &fakeInstance{Results: []any{runtime.Result[runtime.Unit, string]{}}}
+	require.NoError(t, NewExports(instance).Activate(context.Background(), built))
+	return WiredArg(t, instance.Calls[0], 0)
 }
 
 func TestWireOrigin(t *testing.T) {
@@ -31,13 +30,13 @@ func TestWireOrigin(t *testing.T) {
 		want   runtime.Origin
 	}{
 		{name: "user", origin: domain.UserOrigin(), want: runtime.OriginUser{}},
-		{name: "agent", origin: scopetest.MustOrigin(t, domain.OriginKindAgent, "claude"), want: runtime.OriginAgent{Value: "claude"}},
-		{name: "event", origin: scopetest.MustOrigin(t, domain.OriginKindEvent, "slot"), want: runtime.OriginEvent{Value: "slot"}},
-		{name: "page", origin: scopetest.MustOrigin(t, domain.OriginKindPage, "review"), want: runtime.OriginPage{Value: "review"}},
+		{name: "agent", origin: MustOrigin(t, domain.OriginKindAgent, "claude"), want: runtime.OriginAgent{Value: "claude"}},
+		{name: "event", origin: MustOrigin(t, domain.OriginKindEvent, "slot"), want: runtime.OriginEvent{Value: "slot"}},
+		{name: "page", origin: MustOrigin(t, domain.OriginKindPage, "review"), want: runtime.OriginPage{Value: "review"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built := scopetest.NewContract().Action(scopetest.SampleCall(), tt.origin)
+			built := NewContract().Action(SampleCall(), tt.origin)
 
 			require.Equal(t, tt.want, wireOf(t, built).Origin)
 		})
@@ -58,11 +57,11 @@ func TestWireContextFields(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			call := scopetest.SampleCall()
+			call := SampleCall()
 			call.Consent = tt.consent
 			call.Params = []model.Param{{Name: "mode", Value: "x"}}
 			call.RetryState = []byte(`{"n":1}`)
-			built := scopetest.NewContract().Action(call, domain.UserOrigin())
+			built := NewContract().Action(call, domain.UserOrigin())
 
 			wired := wireOf(t, built)
 

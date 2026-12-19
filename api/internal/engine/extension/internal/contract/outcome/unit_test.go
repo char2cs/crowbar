@@ -7,14 +7,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestUnitResultsReportSuccessAndFailure(t *testing.T) {
 	tests := []struct {
 		name string
-		path func(h *gatetest.Harness) string
+		path func(h *harness) string
 		want bool
 	}{
 		{name: "inside the space", path: spaceChild},
@@ -22,9 +21,9 @@ func TestUnitResultsReportSuccessAndFailure(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+			h := NewHarness(t, http.DefaultClient, memoryVault{})
 
-			result, err := h.Files(gatetest.GrantBook{gatetest.CapabilityReadWrite: nil}).Mkdir(h.Ctx(), tt.path(h))
+			result, err := h.Files(grantBook{CapabilityReadWrite: nil}).Mkdir(h.Ctx(), tt.path(h))
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, result.Failed)
@@ -35,7 +34,7 @@ func TestUnitResultsReportSuccessAndFailure(t *testing.T) {
 }
 
 func spaceChild(
-	h *gatetest.Harness,
+	h *harness,
 ) (
 	path string,
 ) {
@@ -43,7 +42,7 @@ func spaceChild(
 }
 
 func homeChild(
-	h *gatetest.Harness,
+	h *harness,
 ) (
 	path string,
 ) {

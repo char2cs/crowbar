@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 )
 
@@ -21,7 +21,7 @@ func TestChainDescendAllowsDistinctHopsUpToTheCap(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			chain, err := scopetest.Descend(tt.path)
+			chain, err := Descend(tt.path)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.depth, chain.Depth())
@@ -40,7 +40,7 @@ func TestChainDescendRefusesLoops(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			chain, err := scopetest.Descend(tt.path)
+			chain, err := Descend(tt.path)
 
 			var denied verdict.Denied
 			require.ErrorAs(t, err, &denied)

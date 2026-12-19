@@ -9,8 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/export"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/export/exporttest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -81,8 +80,8 @@ func (o *ordinals) take(
 	}
 }
 
-func actionInstance() *exporttest.FakeInstance {
-	return &exporttest.FakeInstance{Results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
+func actionInstance() *fakeInstance {
+	return &fakeInstance{Results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
 }
 
 func runAction(
@@ -115,10 +114,10 @@ func TestCallStateReplaysKeyedWritesOnARepeatedCall(t *testing.T) {
 			probe := &keyedProbe{}
 			instance := actionInstance()
 			instance.Inspect = probe.create(t, callstate.NewStates())
-			call := scopetest.SampleCall()
+			call := SampleCall()
 			call.IdempotencyKey = tt.key
-			built := scopetest.NewContract().Action(call, domain.UserOrigin())
-			exports := exporttest.NewExports(instance)
+			built := NewContract().Action(call, domain.UserOrigin())
+			exports := NewExports(instance)
 
 			require.NoError(t, runAction(exports, built))
 			require.NoError(t, runAction(exports, built))
@@ -142,11 +141,11 @@ func TestCallStateKeepsTheOpenOperationAndPrepareMark(t *testing.T) {
 			marks := &callMarks{}
 			instance := actionInstance()
 			instance.Inspect = marks.read(callstate.NewStates())
-			call := scopetest.SampleCall()
+			call := SampleCall()
 			call.Operation = "op-9"
-			built := scopetest.NewContract().Action(call, domain.UserOrigin())
+			built := NewContract().Action(call, domain.UserOrigin())
 
-			require.NoError(t, tt.run(exporttest.NewExports(instance), built))
+			require.NoError(t, tt.run(NewExports(instance), built))
 
 			require.Equal(t, "op-9", built.Operation)
 			require.Equal(t, callMarks{operation: "op-9", prepare: tt.wantPrepare}, *marks)
@@ -163,7 +162,7 @@ func TestCallStateOpenOperationFollowsTheOperationTheCallStarts(t *testing.T) {
 		marks.read(states)(ctx)
 	}
 
-	require.NoError(t, runAction(exporttest.NewExports(instance), exporttest.UserContext(t)))
+	require.NoError(t, runAction(NewExports(instance), UserContext(t)))
 
 	require.Equal(t, "op-started", marks.operation)
 }
@@ -172,10 +171,10 @@ func TestCallStateRemembersWhatTheCallCreated(t *testing.T) {
 	made := &creations{}
 	instance := actionInstance()
 	instance.Inspect = made.record(callstate.NewStates())
-	exports := exporttest.NewExports(instance)
+	exports := NewExports(instance)
 
-	require.NoError(t, runAction(exports, exporttest.UserContext(t)))
-	require.NoError(t, runAction(exports, exporttest.UserContext(t)))
+	require.NoError(t, runAction(exports, UserContext(t)))
+	require.NoError(t, runAction(exports, UserContext(t)))
 
 	require.Equal(t, []bool{false, false, true, true, false, false, false, true, true, false}, made.seen)
 }
@@ -184,10 +183,10 @@ func TestCallStateCountsInteropCallsPerCall(t *testing.T) {
 	taken := &ordinals{}
 	instance := actionInstance()
 	instance.Inspect = taken.take(callstate.NewStates())
-	exports := exporttest.NewExports(instance)
+	exports := NewExports(instance)
 
-	require.NoError(t, runAction(exports, exporttest.UserContext(t)))
-	require.NoError(t, runAction(exports, exporttest.UserContext(t)))
+	require.NoError(t, runAction(exports, UserContext(t)))
+	require.NoError(t, runAction(exports, UserContext(t)))
 
 	require.Equal(t, [][]int{{0, 1}, {0, 1}}, taken.taken)
 }

@@ -9,10 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/threadhost/threadtest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -22,14 +19,14 @@ func migrateOriginOf(
 	t *testing.T,
 ) domain.Origin {
 	t.Helper()
-	return scopetest.MustOrigin(t, domain.OriginKindEvent, "migrate")
+	return MustOrigin(t, domain.OriginKindEvent, "migrate")
 }
 
 func pageOrigin(
 	t *testing.T,
 ) domain.Origin {
 	t.Helper()
-	return scopetest.MustOrigin(t, domain.OriginKindPage, "panel")
+	return MustOrigin(t, domain.OriginKindPage, "panel")
 }
 
 func wantRefused(
@@ -45,16 +42,16 @@ type testThreadsNeedACallContextCase struct {
 }
 
 func TestThreadsNeedACallContext(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
+	rig := NewThreadsRig()
 
-	result, err := rig.Api().Get(context.Background(), string(threadtest.RigThread))
+	result, err := rig.Api().Get(context.Background(), string(RigThread))
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorFailed{Value: "the call has no context"}, threadtest.FailedWith(t, result))
+	require.Equal(t, runtime.ErrorFailed{Value: "the call has no context"}, FailedWith(t, result))
 }
 
 func TestThreadsAreAnImportsMember(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
+	rig := NewThreadsRig()
 
 	imports := runtime.Host{Threads: rig.Api()}
 
@@ -66,7 +63,7 @@ func TestThreadsGateOnAgentsStart(t *testing.T) {
 		{name: "not in the manifest", grants: map[string]error{}, want: wantRefused("not in manifest")},
 		{
 			name:   "needs approval",
-			grants: map[string]error{"agents:start": gatetest.NeedsApproval("agents:start")},
+			grants: map[string]error{"agents:start": NeedsApproval("agents:start")},
 			want:   runtime.ErrorDenied{Value: runtime.DenialNeedsApproval{Value: "agents:start"}},
 		},
 	}
@@ -76,20 +73,20 @@ func TestThreadsGateOnAgentsStart(t *testing.T) {
 }
 
 func (tt testThreadsNeedACallContextCase) run(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
+	rig := NewThreadsRig()
 	rig.Grants = tt.grants
 	api := rig.Api()
 	ctx := rig.Ctx(domain.UserOrigin(), "")
 
-	created, _ := api.Create(ctx, runtime.ThreadSpec{SpaceId: foldertest.SpaceID, Folder: threadtest.RigFolderKey})
-	posted, _ := api.Post(ctx, string(threadtest.RigThread), "hi")
-	moved, _ := api.Move(ctx, string(threadtest.RigThread), threadtest.RigFolderKey, nil, nil)
-	deleted, _ := api.Delete(ctx, string(threadtest.RigThread))
+	created, _ := api.Create(ctx, runtime.ThreadSpec{SpaceId: SpaceID, Folder: RigFolderKey})
+	posted, _ := api.Post(ctx, string(RigThread), "hi")
+	moved, _ := api.Move(ctx, string(RigThread), RigFolderKey, nil, nil)
+	deleted, _ := api.Delete(ctx, string(RigThread))
 
-	require.Equal(t, tt.want, threadtest.FailedWith(t, created))
-	require.Equal(t, tt.want, threadtest.FailedWith(t, posted))
-	require.Equal(t, tt.want, threadtest.FailedWith(t, moved))
-	require.Equal(t, tt.want, threadtest.FailedWith(t, deleted))
+	require.Equal(t, tt.want, FailedWith(t, created))
+	require.Equal(t, tt.want, FailedWith(t, posted))
+	require.Equal(t, tt.want, FailedWith(t, moved))
+	require.Equal(t, tt.want, FailedWith(t, deleted))
 	require.Empty(t, rig.Made)
 }
 
@@ -97,45 +94,45 @@ type testThreadsGetScopeCase struct {
 	name    string
 	origin  func(*testing.T) domain.Origin
 	thread  domain.ThreadID
-	arrange func(*threadtest.ThreadsRig)
+	arrange func(*threadsRig)
 	want    runtime.Error
 }
 
 func TestThreadsGetScope(t *testing.T) {
-	missing := runtime.ErrorNotFound{Value: "thread " + string(threadtest.RigThread)}
+	missing := runtime.ErrorNotFound{Value: "thread " + string(RigThread)}
 	tests := []testThreadsGetScopeCase{
 		{
 			name:    "a thread it created",
-			origin:  foldertest.EventOrigin,
-			arrange: func(r *threadtest.ThreadsRig) { r.Know(threadtest.RigThread); r.Created[threadtest.RigThread] = true },
+			origin:  EventOrigin,
+			arrange: func(r *threadsRig) { r.Know(RigThread); r.Created[RigThread] = true },
 		},
 		{
 			name:    "the call's own thread",
-			origin:  foldertest.UserOrigin,
-			thread:  threadtest.RigThread,
-			arrange: func(r *threadtest.ThreadsRig) { r.Know(threadtest.RigThread) },
+			origin:  UserOrigin,
+			thread:  RigThread,
+			arrange: func(r *threadsRig) { r.Know(RigThread) },
 		},
 		{
 			name:    "the call's own thread from a page is out of scope",
 			origin:  pageOrigin,
-			thread:  threadtest.RigThread,
-			arrange: func(r *threadtest.ThreadsRig) { r.Know(threadtest.RigThread) },
+			thread:  RigThread,
+			arrange: func(r *threadsRig) { r.Know(RigThread) },
 			want:    missing,
 		},
 		{
 			name:   "a thread sitting in one of its folders",
-			origin: foldertest.EventOrigin,
-			arrange: func(r *threadtest.ThreadsRig) {
-				r.Hold(threadtest.RigFolderKey, threadview.ThreadInfo{ID: threadtest.RigThread})
+			origin: EventOrigin,
+			arrange: func(r *threadsRig) {
+				r.Hold(RigFolderKey, threadview.ThreadInfo{ID: RigThread})
 			},
 		},
 		{
 			name:    "a thread elsewhere",
-			origin:  foldertest.UserOrigin,
-			arrange: func(r *threadtest.ThreadsRig) { r.Know(threadtest.RigThread) },
+			origin:  UserOrigin,
+			arrange: func(r *threadsRig) { r.Know(RigThread) },
 			want:    missing,
 		},
-		{name: "a thread that does not exist", origin: foldertest.UserOrigin, arrange: func(*threadtest.ThreadsRig) {}, want: runtime.ErrorNotFound{Value: "thread " + string(threadtest.RigThread)}},
+		{name: "a thread that does not exist", origin: UserOrigin, arrange: func(*threadsRig) {}, want: runtime.ErrorNotFound{Value: "thread " + string(RigThread)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)
@@ -143,26 +140,26 @@ func TestThreadsGetScope(t *testing.T) {
 }
 
 func (tt testThreadsGetScopeCase) run(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
+	rig := NewThreadsRig()
 	tt.arrange(rig)
 
-	result, err := rig.Api().Get(rig.Ctx(tt.origin(t), tt.thread), string(threadtest.RigThread))
+	result, err := rig.Api().Get(rig.Ctx(tt.origin(t), tt.thread), string(RigThread))
 
 	require.NoError(t, err)
 	if tt.want != nil {
-		require.Equal(t, tt.want, threadtest.FailedWith(t, result))
+		require.Equal(t, tt.want, FailedWith(t, result))
 		return
 	}
-	require.Equal(t, string(threadtest.RigThread), result.Ok.Id)
+	require.Equal(t, string(RigThread), result.Ok.Id)
 }
 
 func TestThreadsGetNeedsNoGrant(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
+	rig := NewThreadsRig()
 	rig.Grants = map[string]error{}
-	rig.Know(threadtest.RigThread)
-	rig.Created[threadtest.RigThread] = true
+	rig.Know(RigThread)
+	rig.Created[RigThread] = true
 
-	result, err := rig.Api().Get(rig.Ctx(domain.UserOrigin(), ""), string(threadtest.RigThread))
+	result, err := rig.Api().Get(rig.Ctx(domain.UserOrigin(), ""), string(RigThread))
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)
@@ -181,25 +178,25 @@ func TestThreadsList(t *testing.T) {
 	tests := []testThreadsListCase{
 		{
 			name:   "the threads of an owned folder, wired",
-			folder: threadtest.RigFolderKey,
+			folder: RigFolderKey,
 			held: []threadview.ThreadInfo{
-				{ID: threadtest.RigThread, FolderID: "id-" + threadtest.RigFolderKey, Title: "one", Provider: "claude", State: threadview.ThreadRunning, LastTurn: turn, PendingMove: "wt:/b", MoveFailed: "busy"},
-				{ID: threadtest.RigOther, State: threadview.ThreadFailed},
-				{ID: threadtest.RigMinted, State: threadview.ThreadReady},
+				{ID: RigThread, FolderID: "id-" + RigFolderKey, Title: "one", Provider: "claude", State: threadview.ThreadRunning, LastTurn: turn, PendingMove: "wt:/b", MoveFailed: "busy"},
+				{ID: RigOther, State: threadview.ThreadFailed},
+				{ID: RigMinted, State: threadview.ThreadReady},
 				{ID: "thread-p", State: threadview.ThreadPending},
 			},
 			want: []runtime.ThreadInfo{
 				{
-					Id: "thread-9", FolderId: foldertest.Ptr("id-" + threadtest.RigFolderKey), Title: "one", Provider: "claude", State: runtime.ThreadStateRunning,
-					LastTurn:    &runtime.TurnInfo{Id: "turn-1", Status: runtime.TurnStatusDone, Text: foldertest.Ptr("done")},
-					PendingMove: foldertest.Ptr("wt:/b"), MoveFailed: foldertest.Ptr("busy"),
+					Id: "thread-9", FolderId: Ptr("id-" + RigFolderKey), Title: "one", Provider: "claude", State: runtime.ThreadStateRunning,
+					LastTurn:    &runtime.TurnInfo{Id: "turn-1", Status: runtime.TurnStatusDone, Text: Ptr("done")},
+					PendingMove: Ptr("wt:/b"), MoveFailed: Ptr("busy"),
 				},
 				{Id: "thread-8", State: runtime.ThreadStateFailed},
 				{Id: "thread-new", State: runtime.ThreadStateReady},
 				{Id: "thread-p", State: runtime.ThreadStatePending},
 			},
 		},
-		{name: "an owned folder with none", folder: threadtest.RigFolderKey, want: []runtime.ThreadInfo{}},
+		{name: "an owned folder with none", folder: RigFolderKey, want: []runtime.ThreadInfo{}},
 		{
 			name:   "a folder it does not own is invalid",
 			folder: "wt:/other",
@@ -212,27 +209,27 @@ func TestThreadsList(t *testing.T) {
 }
 
 func (tt testThreadsListCase) run(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
-	rig.Held[threadtest.RigFolderKey] = tt.held
+	rig := NewThreadsRig()
+	rig.Held[RigFolderKey] = tt.held
 
 	result, err := rig.Api().List(rig.Ctx(domain.UserOrigin(), ""), tt.folder)
 
 	require.NoError(t, err)
 	if tt.err != nil {
-		require.Equal(t, tt.err, threadtest.FailedWith(t, result))
+		require.Equal(t, tt.err, FailedWith(t, result))
 		return
 	}
 	require.Equal(t, tt.want, result.Ok)
 }
 
 func TestThreadsListInsideMigrateHasNoSpace(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
-	ctx := bound.Bind(context.Background(), model.Context{Origin: migrateOriginOf(t), IdempotencyKey: foldertest.CallKey})
+	rig := NewThreadsRig()
+	ctx := bound.Bind(context.Background(), model.Context{Origin: migrateOriginOf(t), IdempotencyKey: CallKey})
 
-	result, err := rig.Api().List(ctx, threadtest.RigFolderKey)
+	result, err := rig.Api().List(ctx, RigFolderKey)
 
 	require.NoError(t, err)
-	require.Equal(t, runtime.ErrorInvalid{Value: "a Space is required"}, threadtest.FailedWith(t, result))
+	require.Equal(t, runtime.ErrorInvalid{Value: "a Space is required"}, FailedWith(t, result))
 }
 
 type testThreadsDeleteCase struct {
@@ -247,29 +244,29 @@ type testThreadsDeleteCase struct {
 func TestThreadsDelete(t *testing.T) {
 	working := problem.New(problem.OperationRunning, "a thread is working")
 	tests := []testThreadsDeleteCase{
-		{name: "a listed thread from a user action", origin: foldertest.UserOrigin, listed: true, deleted: []domain.ThreadID{threadtest.RigThread}},
+		{name: "a listed thread from a user action", origin: UserOrigin, listed: true, deleted: []domain.ThreadID{RigThread}},
 		{
 			name:   "an agent chain",
-			origin: foldertest.AgentOrigin, listed: true,
+			origin: AgentOrigin, listed: true,
 			want: wantRefused("threads.delete needs a call chain rooted in a user action"),
 		},
 		{
 			name:   "an event chain",
-			origin: foldertest.EventOrigin, listed: true,
+			origin: EventOrigin, listed: true,
 			want: wantRefused("threads.delete needs a call chain rooted in a user action"),
 		},
-		{name: "a thread list does not return", origin: foldertest.UserOrigin, want: wantRefused("the thread is outside what this extension may reach")},
+		{name: "a thread list does not return", origin: UserOrigin, want: wantRefused("the thread is outside what this extension may reach")},
 		{
 			name:   "a working thread, refused by the Threads port",
-			origin: foldertest.UserOrigin, listed: true, failure: working,
+			origin: UserOrigin, listed: true, failure: working,
 			want:    wantRefused(working.Error()),
-			deleted: []domain.ThreadID{threadtest.RigThread},
+			deleted: []domain.ThreadID{RigThread},
 		},
 		{
 			name:   "any other port failure",
-			origin: foldertest.UserOrigin, listed: true, failure: foldertest.AssertErr("db down"),
+			origin: UserOrigin, listed: true, failure: AssertErr("db down"),
 			want:    runtime.ErrorFailed{Value: "contract: threads delete: db down"},
-			deleted: []domain.ThreadID{threadtest.RigThread},
+			deleted: []domain.ThreadID{RigThread},
 		},
 	}
 	for _, tt := range tests {
@@ -278,19 +275,19 @@ func TestThreadsDelete(t *testing.T) {
 }
 
 func (tt testThreadsDeleteCase) run(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
-	rig.Know(threadtest.RigThread)
+	rig := NewThreadsRig()
+	rig.Know(RigThread)
 	if tt.listed {
-		rig.Hold(threadtest.RigFolderKey, threadview.ThreadInfo{ID: threadtest.RigThread})
+		rig.Hold(RigFolderKey, threadview.ThreadInfo{ID: RigThread})
 	}
 	rig.Failure = tt.failure
 
-	result, err := rig.Api().Delete(rig.Ctx(tt.origin(t), ""), string(threadtest.RigThread))
+	result, err := rig.Api().Delete(rig.Ctx(tt.origin(t), ""), string(RigThread))
 
 	require.NoError(t, err)
 	require.Equal(t, tt.deleted, rig.Deletes)
 	if tt.want != nil {
-		require.Equal(t, tt.want, threadtest.FailedWith(t, result))
+		require.Equal(t, tt.want, FailedWith(t, result))
 		return
 	}
 	require.False(t, result.Failed)
@@ -307,20 +304,20 @@ type testThreadsPostCase struct {
 
 func TestThreadsPost(t *testing.T) {
 	tests := []testThreadsPostCase{
-		{name: "a thread it created, from a user", origin: foldertest.UserOrigin, created: true, posted: []string{"hello"}},
-		{name: "a thread it created, from an agent", origin: foldertest.AgentOrigin, created: true, posted: []string{"hello"}},
-		{name: "a thread it did not create", origin: foldertest.UserOrigin, want: wantRefused("only threads this extension created")},
+		{name: "a thread it created, from a user", origin: UserOrigin, created: true, posted: []string{"hello"}},
+		{name: "a thread it created, from an agent", origin: AgentOrigin, created: true, posted: []string{"hello"}},
+		{name: "a thread it did not create", origin: UserOrigin, want: wantRefused("only threads this extension created")},
 		{
 			name:    "an event chain",
-			origin:  foldertest.EventOrigin,
+			origin:  EventOrigin,
 			created: true,
 			want:    wantRefused("agents:start needs a call chain rooted in a user or agent action"),
 		},
 		{
 			name:    "a port failure",
-			origin:  foldertest.UserOrigin,
+			origin:  UserOrigin,
 			created: true,
-			failure: foldertest.AssertErr("no runner"),
+			failure: AssertErr("no runner"),
 			want:    runtime.ErrorFailed{Value: "contract: threads post: no runner"},
 			posted:  []string{"hello"},
 		},
@@ -331,16 +328,16 @@ func TestThreadsPost(t *testing.T) {
 }
 
 func (tt testThreadsPostCase) run(t *testing.T) {
-	rig := threadtest.NewThreadsRig()
-	rig.Created[threadtest.RigThread] = tt.created
+	rig := NewThreadsRig()
+	rig.Created[RigThread] = tt.created
 	rig.Failure = tt.failure
 
-	result, err := rig.Api().Post(rig.Ctx(tt.origin(t), ""), string(threadtest.RigThread), "hello")
+	result, err := rig.Api().Post(rig.Ctx(tt.origin(t), ""), string(RigThread), "hello")
 
 	require.NoError(t, err)
 	require.Equal(t, tt.posted, rig.Posts)
 	if tt.want != nil {
-		require.Equal(t, tt.want, threadtest.FailedWith(t, result))
+		require.Equal(t, tt.want, FailedWith(t, result))
 		return
 	}
 	require.False(t, result.Failed)

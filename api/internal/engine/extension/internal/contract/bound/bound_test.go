@@ -8,11 +8,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
 )
 
 func TestBindCarriesTheCallContextToImports(t *testing.T) {
-	built := scopetest.NewContract().Action(scopetest.SampleCall(), domain.UserOrigin())
+	built := NewContract().Action(SampleCall(), domain.UserOrigin())
 
 	got, found := bound.Bound(bound.Bind(context.Background(), built))
 

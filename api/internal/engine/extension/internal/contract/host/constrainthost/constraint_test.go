@@ -7,9 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/constrainthost/constrainttest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint/ruleset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -29,42 +26,42 @@ func TestConstraintsSet(t *testing.T) {
 	}{
 		{
 			name:   "a move deny on an owned folder is stored",
-			open:   storagetest.CallContext,
+			open:   CallContext,
 			target: runtime.TargetFolder{Value: "repo-1"},
 			rules:  []runtime.Constraint{{On: runtime.ConstrainedOpMove, Effect: runtime.EffectDeny, Reason: "locked"}},
 			stored: []ruleset.Rule{{On: ruleset.Move, Effect: ruleset.Deny, Reason: "locked"}},
 		},
 		{
 			name:   "a run move carries its action",
-			open:   storagetest.CallContext,
+			open:   CallContext,
 			target: runtime.TargetFolder{Value: "repo-1"},
-			rules:  []runtime.Constraint{{On: runtime.ConstrainedOpMove, Effect: runtime.EffectRun, Reason: "reparent", Then: foldertest.Ptr("git.reparent")}},
+			rules:  []runtime.Constraint{{On: runtime.ConstrainedOpMove, Effect: runtime.EffectRun, Reason: "reparent", Then: Ptr("git.reparent")}},
 			stored: []ruleset.Rule{{On: ruleset.Move, Effect: ruleset.Run, Reason: "reparent", Then: "git.reparent"}},
 		},
 		{
 			name:   "a file-write deny on an allocated path is stored",
-			open:   storagetest.CallContext,
+			open:   CallContext,
 			target: runtime.TargetFolder{Value: "wt-1"},
 			rules:  []runtime.Constraint{denyWrite()},
 			stored: []ruleset.Rule{{On: ruleset.FileWrite, Effect: ruleset.Deny, Reason: "locked"}},
 		},
 		{
 			name:   "a file-write deny on a path nothing covers is refused",
-			open:   storagetest.CallContext,
+			open:   CallContext,
 			target: runtime.TargetFolder{Value: "repo-1"},
 			rules:  []runtime.Constraint{denyWrite()},
 			want:   runtime.ErrorDenied{Value: runtime.DenialRefused{Value: "file-write deny needs an allocated path or an approved fs grant"}},
 		},
 		{
 			name:   "a folder the extension does not own is invalid",
-			open:   storagetest.CallContext,
+			open:   CallContext,
 			target: runtime.TargetFolder{Value: "user-folder"},
 			rules:  []runtime.Constraint{denyWrite()},
 			want:   runtime.ErrorInvalid{Value: "folder user-folder is not owned by git"},
 		},
 		{
 			name:   "a target that is not a folder is invalid",
-			open:   storagetest.CallContext,
+			open:   CallContext,
 			target: runtime.TargetThread{Value: "t1"},
 			rules:  []runtime.Constraint{denyWrite()},
 			want:   runtime.ErrorInvalid{Value: "constraints apply to folder targets only"},
@@ -79,7 +76,7 @@ func TestConstraintsSet(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := constrainttest.NewConstraintRig()
+			rig := NewConstraintRig()
 
 			result, err := rig.Imports.Set(tt.open(), tt.target, tt.rules)
 
@@ -92,7 +89,7 @@ func TestConstraintsSet(t *testing.T) {
 }
 
 func storedRules(
-	rig *constrainttest.ConstraintRig,
+	rig *constraintRig,
 	target runtime.Target,
 ) []ruleset.Rule {
 	named, isFolder := target.(runtime.TargetFolder)
@@ -113,10 +110,10 @@ func TestConstraintsSetWithoutAPathChecksTheSpaceRoot(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := constrainttest.NewConstraintRig()
+			rig := NewConstraintRig()
 			rig.Cover.Paths["/work"] = tt.covered
 
-			result, err := rig.Imports.Set(storagetest.CallContext(), runtime.TargetFolder{Value: "repo-1"}, []runtime.Constraint{denyWrite()})
+			result, err := rig.Imports.Set(CallContext(), runtime.TargetFolder{Value: "repo-1"}, []runtime.Constraint{denyWrite()})
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
@@ -129,17 +126,17 @@ func TestConstraintsSetSurfacesPortFailures(t *testing.T) {
 	boom := errors.New("disk")
 	tests := []struct {
 		name      string
-		breakPort func(rig *constrainttest.ConstraintRig)
+		breakPort func(rig *constraintRig)
 	}{
-		{name: "folder listing", breakPort: func(rig *constrainttest.ConstraintRig) { rig.Folders.Failure = boom }},
-		{name: "grant lookup", breakPort: func(rig *constrainttest.ConstraintRig) { rig.Cover.Failure = boom }},
+		{name: "folder listing", breakPort: func(rig *constraintRig) { rig.Folders.Failure = boom }},
+		{name: "grant lookup", breakPort: func(rig *constraintRig) { rig.Cover.Failure = boom }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := constrainttest.NewConstraintRig()
+			rig := NewConstraintRig()
 			tt.breakPort(rig)
 
-			result, err := rig.Imports.Set(storagetest.CallContext(), runtime.TargetFolder{Value: "wt-1"}, []runtime.Constraint{denyWrite()})
+			result, err := rig.Imports.Set(CallContext(), runtime.TargetFolder{Value: "wt-1"}, []runtime.Constraint{denyWrite()})
 
 			require.NoError(t, err)
 			require.IsType(t, runtime.ErrorFailed{}, result.Err)
@@ -160,11 +157,11 @@ func TestConstraintsClear(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := constrainttest.NewConstraintRig()
+			rig := NewConstraintRig()
 			rig.Store.Rules["git/wt-1"] = []ruleset.Rule{{On: ruleset.Move, Effect: ruleset.Deny, Reason: "x"}}
 			rig.Store.Rules["git/repo-1"] = []ruleset.Rule{{On: ruleset.Move, Effect: ruleset.Deny, Reason: "y"}}
 
-			result, err := rig.Imports.Clear(storagetest.CallContext(), tt.target)
+			result, err := rig.Imports.Clear(CallContext(), tt.target)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)

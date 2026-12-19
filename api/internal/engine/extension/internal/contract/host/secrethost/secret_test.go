@@ -6,9 +6,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/processhost/processtest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/secrethost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -18,8 +15,8 @@ const secretName = "token"
 
 func TestSecretImportStoresOnlyItsOwnNames(t *testing.T) {
 	items := map[string]string{}
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{Items: items})
-	secrets := secretsOf(h, gatetest.GrantBook{"secret": nil})
+	h := NewHarness(t, http.DefaultClient, memoryVault{Items: items})
+	secrets := secretsOf(h, grantBook{"secret": nil})
 
 	missing, err := secrets.Get(h.Ctx(), secretName)
 	require.NoError(t, err)
@@ -40,17 +37,17 @@ func TestSecretImportStoresOnlyItsOwnNames(t *testing.T) {
 func TestSecretImportChecksTheGrantFirst(t *testing.T) {
 	tests := []struct {
 		name       string
-		grants     gatetest.GrantBook
+		grants     grantBook
 		want       runtime.Error
 		wantLeases int
 	}{
-		{name: "not listed", grants: gatetest.GrantBook{}, want: foldertest.Refused(gatetest.NotListed)},
-		{name: "needs approval", grants: gatetest.GrantBook{"secret": gatetest.NeedsApproval("secret")}, want: processtest.NeedsApprovalWire("secret"), wantLeases: 1},
+		{name: "not listed", grants: grantBook{}, want: Refused(NotListed)},
+		{name: "needs approval", grants: grantBook{"secret": NeedsApproval("secret")}, want: NeedsApprovalWire("secret"), wantLeases: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			items := map[string]string{}
-			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{Items: items})
+			h := NewHarness(t, http.DefaultClient, memoryVault{Items: items})
 			secrets := secretsOf(h, tt.grants)
 
 			got, err := secrets.Get(h.Ctx(), secretName)
@@ -70,8 +67,8 @@ func TestSecretImportChecksTheGrantFirst(t *testing.T) {
 }
 
 func TestSecretImportAnswersUnavailableWithoutAKeychain(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{Err: rejection.ErrNoKeychain})
-	secrets := secretsOf(h, gatetest.GrantBook{"secret": nil})
+	h := NewHarness(t, http.DefaultClient, memoryVault{Err: rejection.ErrNoKeychain})
+	secrets := secretsOf(h, grantBook{"secret": nil})
 
 	got, err := secrets.Get(h.Ctx(), secretName)
 
@@ -80,10 +77,10 @@ func TestSecretImportAnswersUnavailableWithoutAKeychain(t *testing.T) {
 }
 
 func secretsOf(
-	h *gatetest.Harness,
-	grants gatetest.GrantBook,
+	h *harness,
+	grants grantBook,
 ) (
 	secrets secrethost.Secret,
 ) {
-	return secrethost.New(gatetest.ImportOwner, h.Gate(grants), h.Broker)
+	return secrethost.New(ImportOwner, h.Gate(grants), h.Broker)
 }

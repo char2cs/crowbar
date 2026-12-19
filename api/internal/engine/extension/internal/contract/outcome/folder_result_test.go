@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -20,10 +19,10 @@ func TestFoldersResultSeparatesGuestErrorsFromHostErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := foldertest.NewWorld()
+			w := NewWorld()
 			w.RemoveErr = tt.writer
 
-			result, err := w.Api().Remove(w.UserCtx(t), foldertest.SpaceID, foldertest.RepoKey)
+			result, err := w.Api().Remove(w.UserCtx(t), SpaceID, RepoKey)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)

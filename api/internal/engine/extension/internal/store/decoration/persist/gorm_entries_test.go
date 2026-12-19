@@ -6,26 +6,25 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/decorationtest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist/persisttest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
 func TestGormSetGetSnapshot(t *testing.T) {
 	ctx := context.Background()
-	g := persisttest.NewGormRig(t)
-	first := persisttest.Badge(decorationtest.GitOwner, "f1")
-	second := decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetThread, "t1", "row.subtitle")
+	g := NewGormRig(t)
+	first := Badge(GitOwner, "f1")
+	second := KeyOf(GitOwner, SpaceOne, subject.TargetThread, "t1", "row.subtitle")
 
 	g.Set(t, first, `{"text":"M"}`)
-	require.NoError(t, g.Store.Set(ctx, second, decorationtest.ItemsOf(facet.KindSubtitle, `{"text":"main"}`)))
+	require.NoError(t, g.Store.Set(ctx, second, ItemsOf(facet.KindSubtitle, `{"text":"main"}`)))
 	items, err := g.Store.Get(ctx, first)
 	require.NoError(t, err)
-	snapshot, err := g.Store.Snapshot(ctx, decorationtest.SpaceOne)
+	snapshot, err := g.Store.Snapshot(ctx, SpaceOne)
 	require.NoError(t, err)
 
-	require.Equal(t, decorationtest.ItemsOf(facet.KindBadge, `{"text":"M"}`), items)
+	require.Equal(t, ItemsOf(facet.KindBadge, `{"text":"M"}`), items)
 	require.Equal(t, uint64(2), snapshot.Revision)
 	require.Len(t, snapshot.Entries, 2)
 	require.Equal(t, first, snapshot.Entries[0].Key)
@@ -34,9 +33,9 @@ func TestGormSetGetSnapshot(t *testing.T) {
 }
 
 func TestGormGetUnknownKeyIsEmpty(t *testing.T) {
-	g := persisttest.NewGormRig(t)
+	g := NewGormRig(t)
 
-	items, err := g.Store.Get(context.Background(), persisttest.Badge(decorationtest.GitOwner, "missing"))
+	items, err := g.Store.Get(context.Background(), Badge(GitOwner, "missing"))
 
 	require.NoError(t, err)
 	require.Empty(t, items)
@@ -44,14 +43,14 @@ func TestGormGetUnknownKeyIsEmpty(t *testing.T) {
 
 func TestGormClear(t *testing.T) {
 	ctx := context.Background()
-	g := persisttest.NewGormRig(t)
-	key := persisttest.Badge(decorationtest.GitOwner, "f1")
+	g := NewGormRig(t)
+	key := Badge(GitOwner, "f1")
 	g.Set(t, key, `{}`)
 
 	require.NoError(t, g.Store.Clear(ctx, key))
 	items, err := g.Store.Get(ctx, key)
 	require.NoError(t, err)
-	snapshot, err := g.Store.Snapshot(ctx, decorationtest.SpaceOne)
+	snapshot, err := g.Store.Snapshot(ctx, SpaceOne)
 	require.NoError(t, err)
 
 	require.Empty(t, items)

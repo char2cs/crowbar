@@ -8,14 +8,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost/migrationtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 )
 
 func setThenBreakDisk(
 	storage storagehost.Storage,
-	memory *storagetest.MemoryStorage,
+	memory *memoryStorage,
 	trapped error,
 	disk error,
 ) func(ctx context.Context) error {
@@ -54,24 +53,24 @@ func setEach(
 }
 
 func newTransaction() migrationhost.Transaction {
-	return migrationhost.NewTransaction(migrationhost.NewStore(migrationtest.NewMemoryRecords()))
+	return migrationhost.NewTransaction(migrationhost.NewStore(NewMemoryRecords()))
 }
 
 func TestStorageJournalReportsAFailedUndo(t *testing.T) {
 	trapped := errors.New("migrate trapped")
 	disk := errors.New("disk")
-	memory := migrationtest.SeededStorage()
+	memory := SeededStorage()
 
-	err := newTransaction().Transact(context.Background(), storagetest.Owner, setThenBreakDisk(storagetest.NewStorage(memory), memory, trapped, disk))
+	err := newTransaction().Transact(context.Background(), Owner, setThenBreakDisk(NewStorage(memory), memory, trapped, disk))
 
 	require.ErrorIs(t, err, trapped)
 	require.ErrorIs(t, err, disk)
 }
 
 func TestStorageJournalRestoresTheFirstValueNotTheLatest(t *testing.T) {
-	memory := migrationtest.SeededStorage()
+	memory := SeededStorage()
 
-	err := newTransaction().Transact(context.Background(), storagetest.Owner, setRepeatedly(storagetest.NewStorage(memory), []string{"one", "two", "three"}))
+	err := newTransaction().Transact(context.Background(), Owner, setRepeatedly(NewStorage(memory), []string{"one", "two", "three"}))
 
 	require.Error(t, err)
 	require.Equal(t, []byte("original"), memory.Entries["kept"].Value)

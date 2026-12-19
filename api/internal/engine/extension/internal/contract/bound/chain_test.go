@@ -8,11 +8,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
 )
 
 func TestBoundChain(t *testing.T) {
-	grown, err := scopetest.Descend([]domain.ExtensionID{"a", "b"})
+	grown, err := Descend([]domain.ExtensionID{"a", "b"})
 	require.NoError(t, err)
 	tests := []struct {
 		name  string

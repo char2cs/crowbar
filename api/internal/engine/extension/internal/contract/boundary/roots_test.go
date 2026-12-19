@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/boundary"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
 )
 
 func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
@@ -23,7 +22,7 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+			h := NewHarness(t, http.DefaultClient, memoryVault{})
 			call, ok := bound.Bound(h.Ctx())
 			require.True(t, ok)
 
@@ -36,12 +35,12 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 }
 
 func TestRootsScopeWrapsAnAllocationFailure(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
 	call, ok := bound.Bound(h.Ctx())
 	require.True(t, ok)
 	cause := errors.New("allocation store down")
 
-	_, err := boundary.New(gatetest.ImportOwner, gatetest.NewAllocatedDirs(nil, cause)).Scope(h.Ctx(), call)
+	_, err := boundary.New(ImportOwner, NewAllocatedDirs(nil, cause)).Scope(h.Ctx(), call)
 
 	require.ErrorIs(t, err, cause)
 }

@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -35,10 +34,10 @@ func TestStorageFailureMapsEveryKindOfError(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Failure = tt.err
 
-			result, err := storagetest.NewStorage(memory).List(context.Background(), "")
+			result, err := NewStorage(memory).List(context.Background(), "")
 
 			require.NoError(t, err)
 			require.True(t, result.Failed)

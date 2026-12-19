@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
@@ -118,7 +118,7 @@ func TestWritesCreate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := scopetest.NewContract()
+			c := NewContract()
 			playAll(t, c.KeyedWrites(domain.IdempotencyKey(tt.key)), tt.runs)
 
 			playAll(t, c.KeyedWrites(domain.IdempotencyKey(tt.key)), tt.again)

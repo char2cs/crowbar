@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint/constrainttest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint/ruleset"
 )
 
@@ -18,7 +18,7 @@ func TestSetValidatesRules(t *testing.T) {
 		rule    ruleset.Rule
 		wantErr error
 	}{
-		{name: "file-write deny", rule: constrainttest.LockDeny()},
+		{name: "file-write deny", rule: LockDeny()},
 		{name: "move deny", rule: ruleset.Rule{On: ruleset.Move, Effect: ruleset.Deny, Reason: "pinned"}},
 		{name: "move run", rule: reparent()},
 		{name: "unknown op", rule: ruleset.Rule{On: "delete", Effect: ruleset.Deny, Reason: "r"}, wantErr: fault.ErrInvalid},

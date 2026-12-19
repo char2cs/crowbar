@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
@@ -26,10 +26,10 @@ func TestSpacesWireCarriesIdentityNameAndRoot(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := foldertest.NewWorld()
+			w := NewWorld()
 			w.Spaces = []space.Space{tt.stored}
 
-			result, err := spacehost.New(foldertest.NewSpaceReader(w)).Get(context.Background(), tt.stored.ID)
+			result, err := spacehost.New(NewSpaceReader(w)).Get(context.Background(), tt.stored.ID)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, result.Ok)

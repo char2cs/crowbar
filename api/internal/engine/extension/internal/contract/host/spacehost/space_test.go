@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/spacehost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -21,16 +21,16 @@ func TestSpacesGet(t *testing.T) {
 		want   runtime.SpaceInfo
 		failed runtime.Error
 	}{
-		{name: "known space", id: foldertest.SpaceID, want: runtime.SpaceInfo{Id: foldertest.SpaceID, Name: "Work", Root: foldertest.SpaceRoot}},
+		{name: "known space", id: SpaceID, want: runtime.SpaceInfo{Id: SpaceID, Name: "Work", Root: SpaceRoot}},
 		{name: "unknown space", id: "other", failed: runtime.ErrorNotFound{Value: "not found: space other"}},
-		{name: "reader failure", id: foldertest.SpaceID, spaceE: fault.Failed{Reason: "disk"}, failed: runtime.ErrorFailed{Value: "failed: disk"}},
+		{name: "reader failure", id: SpaceID, spaceE: fault.Failed{Reason: "disk"}, failed: runtime.ErrorFailed{Value: "failed: disk"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := foldertest.NewWorld()
+			w := NewWorld()
 			w.SpaceErr = tt.spaceE
 
-			result, err := spacehost.New(foldertest.NewSpaceReader(w)).Get(context.Background(), tt.id)
+			result, err := spacehost.New(NewSpaceReader(w)).Get(context.Background(), tt.id)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed != nil, result.Failed)
@@ -58,11 +58,11 @@ func TestSpacesList(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := foldertest.NewWorld()
+			w := NewWorld()
 			w.Spaces = tt.spaces
 			w.SpaceErr = tt.spaceE
 
-			listed, err := spacehost.New(foldertest.NewSpaceReader(w)).List(context.Background())
+			listed, err := spacehost.New(NewSpaceReader(w)).List(context.Background())
 
 			require.Equal(t, tt.wantErr, err != nil)
 			require.Equal(t, tt.want, listed)

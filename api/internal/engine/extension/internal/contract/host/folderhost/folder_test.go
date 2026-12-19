@@ -9,9 +9,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/spacehost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -21,26 +21,26 @@ import (
 
 func withFolders(
 	stored ...folder.Folder,
-) func(*foldertest.World) {
-	return func(w *foldertest.World) { w.Folders = stored }
+) func(*worldFake) {
+	return func(w *worldFake) { w.Folders = stored }
 }
 
 func withThreads(
 	held ...threadview.ThreadInfo,
-) func(*foldertest.World) {
-	return func(w *foldertest.World) { w.Threads = held }
+) func(*worldFake) {
+	return func(w *worldFake) { w.Threads = held }
 }
 
 func withGranted(
 	path string,
-) func(*foldertest.World) {
-	return func(w *foldertest.World) { w.Granted[path] = true }
+) func(*worldFake) {
+	return func(w *worldFake) { w.Granted[path] = true }
 }
 
 func withPrepare(
 	created model.FolderKey,
-) func(*foldertest.World) {
-	return func(w *foldertest.World) {
+) func(*worldFake) {
+	return func(w *worldFake) {
 		w.Prepare = true
 		w.CreatedFolders[created] = true
 	}
@@ -48,26 +48,26 @@ func withPrepare(
 
 func withCreatedThread(
 	id domain.ThreadID,
-) func(*foldertest.World) {
-	return func(w *foldertest.World) { w.CreatedThreads[id] = true }
+) func(*worldFake) {
+	return func(w *worldFake) { w.CreatedThreads[id] = true }
 }
 
 func TestFoldersAreAnImportsMember(t *testing.T) {
-	w := foldertest.NewWorld()
+	w := NewWorld()
 
-	imports := runtime.Host{Folders: w.Api(), Spaces: spacehost.New(foldertest.NewSpaceReader(w))}
+	imports := runtime.Host{Folders: w.Api(), Spaces: spacehost.New(NewSpaceReader(w))}
 
 	require.NotNil(t, imports.Folders)
 	require.NotNil(t, imports.Spaces)
 }
 
 func TestFoldersNeedACallContext(t *testing.T) {
-	w := foldertest.NewWorld()
+	w := NewWorld()
 
-	result, err := w.Api().Remove(context.Background(), foldertest.SpaceID, foldertest.RepoKey)
+	result, err := w.Api().Remove(context.Background(), SpaceID, RepoKey)
 
 	require.NoError(t, err)
-	require.IsType(t, runtime.ErrorFailed{}, foldertest.WiredError(t, result.Err))
+	require.IsType(t, runtime.ErrorFailed{}, WiredError(t, result.Err))
 }
 
 func retrying(
@@ -78,7 +78,7 @@ func retrying(
 
 func allocateEach(
 	t *testing.T,
-	w *foldertest.World,
+	w *worldFake,
 	edit func(*model.Context),
 	hints []string,
 ) (
@@ -87,7 +87,7 @@ func allocateEach(
 	t.Helper()
 	ctx := w.Ctx(t, domain.UserOrigin(), edit)
 	for _, hint := range hints {
-		result, err := w.Api().AllocatePath(ctx, foldertest.SpaceID, hint)
+		result, err := w.Api().AllocatePath(ctx, SpaceID, hint)
 		require.NoError(t, err)
 		results = append(results, result)
 	}
@@ -99,20 +99,20 @@ func TestFoldersAllocatePath(t *testing.T) {
 		name  string
 		hints []string
 		retry model.FolderKey
-		want  []foldertest.AllocateCall
+		want  []allocateCall
 	}{
-		{name: "one fresh path", hints: []string{"feat"}, want: []foldertest.AllocateCall{{Hint: "feat"}}},
-		{name: "a retry names the folder it repairs", hints: []string{"feat"}, retry: foldertest.RepoKey, want: []foldertest.AllocateCall{{Hint: "feat", RetryOf: foldertest.RepoKey}}},
-		{name: "two writes in one call both run", hints: []string{"a", "b"}, want: []foldertest.AllocateCall{{Hint: "a"}, {Hint: "b"}}},
+		{name: "one fresh path", hints: []string{"feat"}, want: []allocateCall{{Hint: "feat"}}},
+		{name: "a retry names the folder it repairs", hints: []string{"feat"}, retry: RepoKey, want: []allocateCall{{Hint: "feat", RetryOf: RepoKey}}},
+		{name: "two writes in one call both run", hints: []string{"a", "b"}, want: []allocateCall{{Hint: "a"}, {Hint: "b"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := foldertest.NewWorld()
+			w := NewWorld()
 
 			results := allocateEach(t, w, retrying(tt.retry), tt.hints)
 
 			require.Equal(t, tt.want, w.Allocations)
-			require.Equal(t, runtime.Result[string, runtime.Error]{Ok: foldertest.Allocated}, results[0])
+			require.Equal(t, runtime.Result[string, runtime.Error]{Ok: Allocated}, results[0])
 		})
 	}
 }
@@ -123,7 +123,7 @@ func TestFoldersAllocatePathReRun(t *testing.T) {
 		hint string
 		want runtime.Result[string, runtime.Error]
 	}{
-		{name: "the same arguments get the first path back", hint: "feat", want: runtime.Result[string, runtime.Error]{Ok: foldertest.Allocated}},
+		{name: "the same arguments get the first path back", hint: "feat", want: runtime.Result[string, runtime.Error]{Ok: Allocated}},
 		{
 			name: "different arguments diverge",
 			hint: "other",
@@ -135,12 +135,12 @@ func TestFoldersAllocatePathReRun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			shared := scopetest.NewContract()
-			first := foldertest.NewWorld()
-			first.Keyed = shared.KeyedWrites(foldertest.CallKey)
+			shared := NewContract()
+			first := NewWorld()
+			first.Keyed = shared.KeyedWrites(CallKey)
 			allocateEach(t, first, nil, []string{"feat"})
-			rerun := foldertest.NewWorld()
-			rerun.Keyed = shared.KeyedWrites(foldertest.CallKey)
+			rerun := NewWorld()
+			rerun.Keyed = shared.KeyedWrites(CallKey)
 
 			results := allocateEach(t, rerun, nil, []string{tt.hint})
 
@@ -162,12 +162,12 @@ func TestFoldersAllocatePathFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := foldertest.NewWorld()
+			w := NewWorld()
 			w.AllocateErr = tt.err
 
 			results := allocateEach(t, w, nil, []string{"feat"})
 
-			require.Equal(t, tt.want, foldertest.WiredError(t, results[0].Err))
+			require.Equal(t, tt.want, WiredError(t, results[0].Err))
 		})
 	}
 }
@@ -207,7 +207,7 @@ func TestFoldersPutIcon(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := foldertest.NewWorld()
+			w := NewWorld()
 			w.IconErr = tt.err
 
 			result, err := w.Api().PutIcon(w.UserCtx(t), tt.image)
@@ -219,28 +219,28 @@ func TestFoldersPutIcon(t *testing.T) {
 }
 
 func TestFoldersList(t *testing.T) {
-	child := foldertest.StoredFolder(foldertest.WorktreeKey, "/work/a/wt", folder.Failed("boom"), foldertest.ThreadOne)
-	child.Parent = "id-" + foldertest.RepoKey
+	child := StoredFolder(WorktreeKey, "/work/a/wt", folder.Failed("boom"), ThreadOne)
+	child.Parent = "id-" + RepoKey
 	child.Style = folder.Style{Icon: "star", Font: folder.FontMono, TitleFrom: folder.TitleFromThread, Label: "wt", Subtext: "sub", View: "view"}
-	w := foldertest.NewWorld()
-	w.Folders = []folder.Folder{foldertest.StoredFolder(foldertest.RepoKey, "/work/a", folder.Ready(), ""), child}
+	w := NewWorld()
+	w.Folders = []folder.Folder{StoredFolder(RepoKey, "/work/a", folder.Ready(), ""), child}
 
-	result, err := w.Api().List(w.UserCtx(t), foldertest.SpaceID)
+	result, err := w.Api().List(w.UserCtx(t), SpaceID)
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)
 	require.Len(t, result.Ok, 2)
 	require.Equal(t, runtime.Folder{
 		Spec: runtime.FolderSpec{
-			SpaceId:   foldertest.SpaceID,
-			Key:       foldertest.WorktreeKey,
-			Parent:    foldertest.Ptr(foldertest.RepoKey),
-			Path:      foldertest.Ptr("/work/a/wt"),
-			Style:     runtime.Style{Icon: "star", Font: runtime.FontMono, Label: "wt", Subtext: foldertest.Ptr("sub"), TitleFrom: runtime.TitleFromThread, View: foldertest.Ptr("view")},
+			SpaceId:   SpaceID,
+			Key:       WorktreeKey,
+			Parent:    Ptr(RepoKey),
+			Path:      Ptr("/work/a/wt"),
+			Style:     runtime.Style{Icon: "star", Font: runtime.FontMono, Label: "wt", Subtext: Ptr("sub"), TitleFrom: runtime.TitleFromThread, View: Ptr("view")},
 			State:     runtime.FolderStateFailed{Value: "boom"},
-			ForThread: foldertest.Ptr(string(foldertest.ThreadOne)),
+			ForThread: Ptr(string(ThreadOne)),
 		},
-		Id:  "id-" + foldertest.WorktreeKey,
+		Id:  "id-" + WorktreeKey,
 		Rev: 3,
 	}, result.Ok[1])
 	require.Nil(t, result.Ok[0].Spec.Parent)
@@ -253,17 +253,17 @@ func TestFoldersListFailure(t *testing.T) {
 		want runtime.Error
 		err  error
 	}{
-		{name: "store failure", err: foldertest.AssertErr("disk"), want: runtime.ErrorFailed{Value: "contract: folders list space-1: disk"}},
+		{name: "store failure", err: AssertErr("disk"), want: runtime.ErrorFailed{Value: "contract: folders list space-1: disk"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			w := foldertest.NewWorld()
+			w := NewWorld()
 			w.ListErr = tt.err
 
-			result, err := w.Api().List(w.Ctx(t, domain.UserOrigin(), nil), foldertest.SpaceID)
+			result, err := w.Api().List(w.Ctx(t, domain.UserOrigin(), nil), SpaceID)
 
 			require.NoError(t, err)
-			require.Equal(t, tt.want, foldertest.WiredError(t, result.Err))
+			require.Equal(t, tt.want, WiredError(t, result.Err))
 		})
 	}
 }

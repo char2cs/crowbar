@@ -7,13 +7,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestProcessChildKillStopsTheProcess(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	result, err := processOf(h, gatetest.GrantBook{processGrant: nil}).Run(h.Ctx(), shellOf(h, `exec sleep 30`))
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	result, err := processOf(h, grantBook{processGrant: nil}).Run(h.Ctx(), shellOf(h, `exec sleep 30`))
 	require.NoError(t, err)
 
 	require.NoError(t, result.Ok.Kill(h.Ctx()))
@@ -25,8 +24,8 @@ func TestProcessChildKillStopsTheProcess(t *testing.T) {
 }
 
 func TestProcessChildReadsStdoutThenStderrThenEnds(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	result, err := processOf(h, gatetest.GrantBook{processGrant: nil}).Run(h.Ctx(), shellOf(h, `echo out; echo err >&2`))
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	result, err := processOf(h, grantBook{processGrant: nil}).Run(h.Ctx(), shellOf(h, `echo out; echo err >&2`))
 	require.NoError(t, err)
 
 	stdout, stderr := drain(t, h, result.Ok)
@@ -40,7 +39,7 @@ func TestProcessChildReadsStdoutThenStderrThenEnds(t *testing.T) {
 
 func drain(
 	t *testing.T,
-	h *gatetest.Harness,
+	h *harness,
 	child runtime.ProcessChild,
 ) (
 	stdout string,
@@ -56,7 +55,7 @@ func drain(
 
 func nextChunk(
 	t *testing.T,
-	h *gatetest.Harness,
+	h *harness,
 	child runtime.ProcessChild,
 ) (
 	chunk *runtime.ProcessChunk,

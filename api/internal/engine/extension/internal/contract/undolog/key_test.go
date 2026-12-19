@@ -8,9 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost/migrationtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 )
 
 func failAfterSetting(
@@ -48,10 +47,10 @@ func TestStorageJournalOnlyFollowsTheTransactionContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := migrationtest.SeededStorage()
-			transaction := migrationhost.NewTransaction(migrationhost.NewStore(migrationtest.NewMemoryRecords()))
+			memory := SeededStorage()
+			transaction := migrationhost.NewTransaction(migrationhost.NewStore(NewMemoryRecords()))
 
-			err := transaction.Transact(context.Background(), storagetest.Owner, failAfterSetting(storagetest.NewStorage(memory), tt.writeOn))
+			err := transaction.Transact(context.Background(), Owner, failAfterSetting(NewStorage(memory), tt.writeOn))
 
 			require.Error(t, err)
 			require.Equal(t, tt.survives, memory.Entries["fresh"].Value != nil)

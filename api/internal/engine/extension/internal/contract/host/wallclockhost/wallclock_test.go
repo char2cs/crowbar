@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/wallclockhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -24,7 +24,7 @@ func TestWallClockImport(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			clock := wallclockhost.New(scopetest.NewFixedClock(tt.now))
+			clock := wallclockhost.New(NewFixedClock(tt.now))
 
 			got, err := clock.Now(context.Background())
 
@@ -35,7 +35,7 @@ func TestWallClockImport(t *testing.T) {
 }
 
 func TestWallClockImportResolutionIsOneNanosecond(t *testing.T) {
-	clock := wallclockhost.New(scopetest.NewFixedClock(scopetest.Epoch()))
+	clock := wallclockhost.New(NewFixedClock(Epoch()))
 
 	got, err := clock.Resolution(context.Background())
 

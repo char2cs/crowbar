@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost/migrationtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -30,7 +30,7 @@ func writeAll(
 		if _, err := storage.Delete(ctx, "gone", nil); err != nil {
 			return err
 		}
-		if _, err := storage.Batch(ctx, []runtime.StorageOp{storagetest.SetOp("batched", "b"), storagetest.DeleteOp("kept")}); err != nil {
+		if _, err := storage.Batch(ctx, []runtime.StorageOp{SetOp("batched", "b"), DeleteOp("kept")}); err != nil {
 			return err
 		}
 		if _, err := storage.BlobPut(ctx, "icon", []byte("new icon")); err != nil {
@@ -42,29 +42,29 @@ func writeAll(
 }
 
 func TestMigrationTransactionCommits(t *testing.T) {
-	memory := migrationtest.SeededStorage()
-	store := migrationhost.NewStore(migrationtest.NewMemoryRecords())
-	require.NoError(t, store.Put(context.Background(), storagetest.Owner, "lock", []byte("1")))
+	memory := SeededStorage()
+	store := migrationhost.NewStore(NewMemoryRecords())
+	require.NoError(t, store.Put(context.Background(), Owner, "lock", []byte("1")))
 
-	err := migrationhost.NewTransaction(store).Transact(context.Background(), storagetest.Owner, writeAll(storagetest.NewStorage(memory)))
+	err := migrationhost.NewTransaction(store).Transact(context.Background(), Owner, writeAll(NewStorage(memory)))
 
 	require.NoError(t, err)
 	require.Equal(t, []byte("new"), memory.Entries["fresh"].Value)
 	require.NotContains(t, memory.Entries, "kept")
 	require.NotContains(t, memory.Blobs, "old")
-	kept, readErr := store.Read(context.Background(), storagetest.Owner)
+	kept, readErr := store.Read(context.Background(), Owner)
 	require.NoError(t, readErr)
 	require.Empty(t, kept)
 }
 
 func TestMigrationTransactionRollsBackStorageAndKeepsHandoff(t *testing.T) {
 	boom := errors.New("migrate trapped")
-	memory := migrationtest.SeededStorage()
-	store := migrationhost.NewStore(migrationtest.NewMemoryRecords())
-	require.NoError(t, store.Put(context.Background(), storagetest.Owner, "lock", []byte("1")))
-	write := writeAll(storagetest.NewStorage(memory))
+	memory := SeededStorage()
+	store := migrationhost.NewStore(NewMemoryRecords())
+	require.NoError(t, store.Put(context.Background(), Owner, "lock", []byte("1")))
+	write := writeAll(NewStorage(memory))
 
-	err := migrationhost.NewTransaction(store).Transact(context.Background(), storagetest.Owner, func(ctx context.Context) error {
+	err := migrationhost.NewTransaction(store).Transact(context.Background(), Owner, func(ctx context.Context) error {
 		if writeErr := write(ctx); writeErr != nil {
 			return writeErr
 		}
@@ -78,18 +78,18 @@ func TestMigrationTransactionRollsBackStorageAndKeepsHandoff(t *testing.T) {
 	require.NotContains(t, memory.Entries, "batched")
 	require.Equal(t, []byte("old icon"), memory.Blobs["icon"])
 	require.Equal(t, []byte("legacy"), memory.Blobs["old"])
-	kept, readErr := store.Read(context.Background(), storagetest.Owner)
+	kept, readErr := store.Read(context.Background(), Owner)
 	require.NoError(t, readErr)
 	require.Len(t, kept, 1)
 }
 
 func TestMigrationTransactionRollsBackWhenTheHandoffCannotBeDropped(t *testing.T) {
-	memory := migrationtest.SeededStorage()
-	records := migrationtest.NewMemoryRecords()
+	memory := SeededStorage()
+	records := NewMemoryRecords()
 	store := migrationhost.NewStore(records)
 	records.Failure = errors.New("disk")
 
-	err := migrationhost.NewTransaction(store).Transact(context.Background(), storagetest.Owner, writeAll(storagetest.NewStorage(memory)))
+	err := migrationhost.NewTransaction(store).Transact(context.Background(), Owner, writeAll(NewStorage(memory)))
 
 	require.Error(t, err)
 	require.Equal(t, []byte("original"), memory.Entries["kept"].Value)
@@ -97,10 +97,10 @@ func TestMigrationTransactionRollsBackWhenTheHandoffCannotBeDropped(t *testing.T
 }
 
 func TestMigrationTransactionJournalsOnlyItsOwnExtension(t *testing.T) {
-	memory := migrationtest.SeededStorage()
-	store := migrationhost.NewStore(migrationtest.NewMemoryRecords())
+	memory := SeededStorage()
+	store := migrationhost.NewStore(NewMemoryRecords())
 	boom := errors.New("trapped")
-	write := writeAll(storagetest.NewStorage(memory))
+	write := writeAll(NewStorage(memory))
 
 	err := migrationhost.NewTransaction(store).Transact(context.Background(), "other", func(ctx context.Context) error {
 		if writeErr := write(ctx); writeErr != nil {

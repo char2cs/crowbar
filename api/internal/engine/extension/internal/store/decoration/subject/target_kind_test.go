@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/decorationtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
@@ -23,10 +23,10 @@ func TestSpaceAndPanelTargetsCountWithFoldersAndThreads(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store, backing := decorationtest.NewStore()
-			decorationtest.Fill(backing, subject.TargetFolder, "row.actions", ceiling.MaxDecorationsPerKind)
+			store, backing := NewStore()
+			Fill(backing, subject.TargetFolder, "row.actions", ceiling.MaxDecorationsPerKind)
 
-			err := store.Set(context.Background(), decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, tt.kind, "x", "row.actions"), decorationtest.ItemsOf(tt.item, `{}`))
+			err := store.Set(context.Background(), KeyOf(GitOwner, SpaceOne, tt.kind, "x", "row.actions"), ItemsOf(tt.item, `{}`))
 
 			require.ErrorIs(t, err, ceiling.ErrFull)
 		})

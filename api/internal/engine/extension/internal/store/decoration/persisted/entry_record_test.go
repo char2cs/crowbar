@@ -6,9 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/decorationtest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist/persisttest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
@@ -23,11 +22,11 @@ func TestEntryRecordKeepsItemsByteForByte(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			g := persisttest.NewGormRig(t)
-			key := persisttest.Badge(decorationtest.GitOwner, "f1")
+			g := NewGormRig(t)
+			key := Badge(GitOwner, "f1")
 			g.Set(t, key, tt.data)
 
-			snapshot, err := g.Store.Snapshot(context.Background(), decorationtest.SpaceOne)
+			snapshot, err := g.Store.Snapshot(context.Background(), SpaceOne)
 
 			require.NoError(t, err)
 			require.Len(t, snapshot.Entries, 1)
@@ -38,11 +37,11 @@ func TestEntryRecordKeepsItemsByteForByte(t *testing.T) {
 }
 
 func TestEntryRecordKeysDifferBySurface(t *testing.T) {
-	g := persisttest.NewGormRig(t)
-	badges := decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", "row.badges")
-	subtitle := decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", "row.subtitle")
+	g := NewGormRig(t)
+	badges := KeyOf(GitOwner, SpaceOne, subject.TargetFolder, "f1", "row.badges")
+	subtitle := KeyOf(GitOwner, SpaceOne, subject.TargetFolder, "f1", "row.subtitle")
 	g.Set(t, badges, `{}`)
-	require.NoError(t, g.Store.Set(context.Background(), subtitle, decorationtest.ItemsOf(facet.KindSubtitle, `{}`)))
+	require.NoError(t, g.Store.Set(context.Background(), subtitle, ItemsOf(facet.KindSubtitle, `{}`)))
 
 	require.ElementsMatch(t, []subject.Key{badges, subtitle}, g.Keys(t))
 }

@@ -9,15 +9,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/callhost/calltest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestCallsPendingCompleteAndList(t *testing.T) {
-	table := calltest.NewTable()
-	calls := calltest.NewCalls(storagetest.Owner, table)
+	table := NewTable()
+	calls := NewCalls(Owner, table)
 	timeoutResult := runtime.ToolResult{Text: "timed out", IsError: true}
 
 	id, err := calls.Pending(context.Background(), 60_000, timeoutResult, "ws-1")
@@ -43,10 +41,10 @@ func TestCallsPendingCompleteAndList(t *testing.T) {
 }
 
 func TestCallsRefuseAnotherExtensionsWaitIds(t *testing.T) {
-	table := calltest.NewTable()
-	id, err := calltest.NewCalls("deterministic-workflows", table).Pending(context.Background(), 1000, runtime.ToolResult{}, "t")
+	table := NewTable()
+	id, err := NewCalls("deterministic-workflows", table).Pending(context.Background(), 1000, runtime.ToolResult{}, "t")
 	require.NoError(t, err)
-	calls := calltest.NewCalls(storagetest.Owner, table)
+	calls := NewCalls(Owner, table)
 
 	completed, completeErr := calls.Complete(context.Background(), id, runtime.ToolResult{})
 	failedWait, failErr := calls.Fail(context.Background(), id, "no")
@@ -60,8 +58,8 @@ func TestCallsRefuseAnotherExtensionsWaitIds(t *testing.T) {
 }
 
 func TestCallsFailEndsTheWaitWithTheReason(t *testing.T) {
-	table := calltest.NewTable()
-	calls := calltest.NewCalls(storagetest.Owner, table)
+	table := NewTable()
+	calls := NewCalls(Owner, table)
 	id, err := calls.Pending(context.Background(), 1000, runtime.ToolResult{}, "t")
 	require.NoError(t, err)
 
@@ -74,8 +72,8 @@ func TestCallsFailEndsTheWaitWithTheReason(t *testing.T) {
 }
 
 func TestCallsPendingClampsAnEnormousTimeout(t *testing.T) {
-	table := calltest.NewTable()
-	calls := calltest.NewCalls(storagetest.Owner, table)
+	table := NewTable()
+	calls := NewCalls(Owner, table)
 
 	id, err := calls.Pending(context.Background(), math.MaxUint64, runtime.ToolResult{}, "t")
 

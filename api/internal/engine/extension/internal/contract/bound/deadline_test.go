@@ -8,7 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
 )
 
 func TestWithinCarriesTheDeadlineToTheCall(t *testing.T) {
@@ -20,7 +19,7 @@ func TestWithinCarriesTheDeadlineToTheCall(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			built := scopetest.NewContract().Action(scopetest.SampleCall(), tt.origin)
+			built := NewContract().Action(SampleCall(), tt.origin)
 
 			bounded, cancel := bound.Within(context.Background(), built)
 			defer cancel()

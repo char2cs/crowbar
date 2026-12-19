@@ -5,9 +5,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/decorationhost/decorationtest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -21,16 +18,16 @@ func TestDecorationsItemKindFollowsTheVariant(t *testing.T) {
 		surf string
 	}{
 		{name: "subtitle", item: subtitle("a"), kind: facet.KindSubtitle, surf: "row.subtitle"},
-		{name: "badge", item: runtime.DecorationBadge{Value: runtime.Badge{Text: foldertest.Ptr("M")}}, kind: facet.KindBadge, surf: "row.badges"},
+		{name: "badge", item: runtime.DecorationBadge{Value: runtime.Badge{Text: Ptr("M")}}, kind: facet.KindBadge, surf: "row.badges"},
 		{name: "chip", item: runtime.DecorationChip{}, kind: facet.KindChip, surf: "thread-header.chips"},
 		{name: "notice", item: runtime.DecorationNotice{}, kind: facet.KindNotice, surf: "thread.notices"},
 		{name: "actions", item: runtime.DecorationActions{}, kind: facet.KindActions, surf: "composer.actions"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := decorationtest.NewDecorationRig()
+			rig := NewDecorationRig()
 
-			result, err := rig.Imports.Set(storagetest.CallContext(), runtime.TargetThread{Value: "t1"}, tt.surf, []runtime.Decoration{tt.item})
+			result, err := rig.Imports.Set(CallContext(), runtime.TargetThread{Value: "t1"}, tt.surf, []runtime.Decoration{tt.item})
 
 			require.NoError(t, err)
 			require.False(t, result.Failed, "%v", result.Err)
@@ -42,9 +39,9 @@ func TestDecorationsItemKindFollowsTheVariant(t *testing.T) {
 }
 
 func TestDecorationsItemRejectsAnUnknownVariant(t *testing.T) {
-	rig := decorationtest.NewDecorationRig()
+	rig := NewDecorationRig()
 
-	result, err := rig.Imports.Set(storagetest.CallContext(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle", []runtime.Decoration{nil})
+	result, err := rig.Imports.Set(CallContext(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle", []runtime.Decoration{nil})
 
 	require.NoError(t, err)
 	require.IsType(t, runtime.ErrorInvalid{}, result.Err)
@@ -60,10 +57,10 @@ func TestDecorationsGetRejectsAStoredItemItCannotRead(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := decorationtest.NewDecorationRig()
+			rig := NewDecorationRig()
 			rig.Store.Items[rowKey(subject.TargetFolder, "repo-1", "row.subtitle")] = []facet.Item{tt.item}
 
-			_, err := rig.Imports.Get(storagetest.CallContext(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle")
+			_, err := rig.Imports.Get(CallContext(), runtime.TargetFolder{Value: "repo-1"}, "row.subtitle")
 
 			require.Error(t, err)
 		})

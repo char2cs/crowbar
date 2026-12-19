@@ -5,8 +5,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/constrainthost/constrainttest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -21,9 +19,9 @@ func TestConstraintsOwnershipAsksTheOwnersFoldersInTheCallsSpace(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := constrainttest.NewConstraintRig()
+			rig := NewConstraintRig()
 
-			result, err := rig.Imports.Clear(storagetest.CallContext(), runtime.TargetFolder{Value: tt.target})
+			result, err := rig.Imports.Clear(CallContext(), runtime.TargetFolder{Value: tt.target})
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)

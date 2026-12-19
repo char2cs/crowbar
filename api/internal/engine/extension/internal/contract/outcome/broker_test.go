@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/filesystemhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -28,7 +27,7 @@ func TestImportsWireEveryFailureKind(t *testing.T) {
 		want runtime.Error
 	}{
 		{name: "refused", err: verdict.Denied{Denial: verdict.Refused{Reason: "nope"}}, want: runtime.ErrorDenied{Value: runtime.DenialRefused{Value: "nope"}}},
-		{name: "needs approval", err: gatetest.NeedsApproval("fs:read"), want: runtime.ErrorDenied{Value: runtime.DenialNeedsApproval{Value: "fs:read"}}},
+		{name: "needs approval", err: NeedsApproval("fs:read"), want: runtime.ErrorDenied{Value: runtime.DenialNeedsApproval{Value: "fs:read"}}},
 		{name: "invalid", err: fault.Invalid{Reason: "bad"}, want: runtime.ErrorInvalid{Value: "bad"}},
 		{name: "unavailable", err: fault.Unavailable{Reason: "no keychain"}, want: runtime.ErrorUnavailable{Value: "no keychain"}},
 		{name: "not found", err: fault.NotFound{What: "thing"}, want: runtime.ErrorNotFound{Value: "thing"}},
@@ -45,8 +44,8 @@ func TestImportsWireEveryFailureKind(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-			gate := h.Gate(gatetest.NewFailingGrants(tt.err))
+			h := NewHarness(t, http.DefaultClient, memoryVault{})
+			gate := h.Gate(NewFailingGrants(tt.err))
 			files := filesystemhost.New(gate, h.Roots(), h.Broker)
 
 			result, err := files.Stat(h.Ctx(), h.Space)

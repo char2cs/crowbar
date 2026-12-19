@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/decorationtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/facet"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
@@ -21,17 +21,17 @@ func TestSetRejectsInvalid(t *testing.T) {
 		key   subject.Key
 		items []facet.Item
 	}{
-		{"wrong kind for surface", decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", "row.badges"), decorationtest.ItemsOf(facet.KindChip, `{}`)},
-		{"mixed kinds", decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", "row.badges"), append(decorationtest.ItemsOf(facet.KindBadge, `{}`), decorationtest.ItemsOf(facet.KindNotice, `{}`)...)},
-		{"unknown surface", decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", "row.unknown"), decorationtest.ItemsOf(facet.KindBadge, `{}`)},
-		{"unknown target kind", decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, "branch", "f1", "row.badges"), decorationtest.ItemsOf(facet.KindBadge, `{}`)},
-		{"missing target id", decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "", "row.badges"), decorationtest.ItemsOf(facet.KindBadge, `{}`)},
-		{"missing space", decorationtest.KeyOf(decorationtest.GitOwner, "", subject.TargetFolder, "f1", "row.badges"), decorationtest.ItemsOf(facet.KindBadge, `{}`)},
-		{"entry over 4 KiB", decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceOne, subject.TargetFolder, "f1", "row.subtitle"), decorationtest.ItemsOf(facet.KindSubtitle, oversize)},
+		{"wrong kind for surface", KeyOf(GitOwner, SpaceOne, subject.TargetFolder, "f1", "row.badges"), ItemsOf(facet.KindChip, `{}`)},
+		{"mixed kinds", KeyOf(GitOwner, SpaceOne, subject.TargetFolder, "f1", "row.badges"), append(ItemsOf(facet.KindBadge, `{}`), ItemsOf(facet.KindNotice, `{}`)...)},
+		{"unknown surface", KeyOf(GitOwner, SpaceOne, subject.TargetFolder, "f1", "row.unknown"), ItemsOf(facet.KindBadge, `{}`)},
+		{"unknown target kind", KeyOf(GitOwner, SpaceOne, "branch", "f1", "row.badges"), ItemsOf(facet.KindBadge, `{}`)},
+		{"missing target id", KeyOf(GitOwner, SpaceOne, subject.TargetFolder, "", "row.badges"), ItemsOf(facet.KindBadge, `{}`)},
+		{"missing space", KeyOf(GitOwner, "", subject.TargetFolder, "f1", "row.badges"), ItemsOf(facet.KindBadge, `{}`)},
+		{"entry over 4 KiB", KeyOf(GitOwner, SpaceOne, subject.TargetFolder, "f1", "row.subtitle"), ItemsOf(facet.KindSubtitle, oversize)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store, backing := decorationtest.NewStore()
+			store, backing := NewStore()
 
 			err := store.Set(context.Background(), tt.key, tt.items)
 

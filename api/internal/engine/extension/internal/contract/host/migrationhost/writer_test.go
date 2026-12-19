@@ -7,8 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost/migrationtest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 )
 
 func TestMigrationWriterPutsForItsOwner(t *testing.T) {
@@ -21,11 +19,11 @@ func TestMigrationWriterPutsForItsOwner(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store := migrationhost.NewStore(migrationtest.NewMemoryRecords())
+			store := migrationhost.NewStore(NewMemoryRecords())
 
-			require.NoError(t, store.Writer(storagetest.Owner).Put(context.Background(), tt.key, []byte(tt.value)))
+			require.NoError(t, store.Writer(Owner).Put(context.Background(), tt.key, []byte(tt.value)))
 
-			got, err := store.Read(context.Background(), storagetest.Owner)
+			got, err := store.Read(context.Background(), Owner)
 			require.NoError(t, err)
 			require.Equal(t, map[string][]byte{tt.key: []byte(tt.value)}, got)
 		})

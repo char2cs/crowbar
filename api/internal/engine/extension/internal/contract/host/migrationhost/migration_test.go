@@ -9,8 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/migrationhost/migrationtest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -22,9 +21,9 @@ func keptStore(
 	store migrationhost.Store,
 ) {
 	t.Helper()
-	store = migrationhost.NewStore(migrationtest.NewMemoryRecords())
-	require.NoError(t, store.Put(context.Background(), storagetest.Owner, "b", []byte("2")))
-	require.NoError(t, store.Put(context.Background(), storagetest.Owner, "a", []byte("1")))
+	store = migrationhost.NewStore(NewMemoryRecords())
+	require.NoError(t, store.Put(context.Background(), Owner, "b", []byte("2")))
+	require.NoError(t, store.Put(context.Background(), Owner, "a", []byte("1")))
 	return store
 }
 
@@ -51,7 +50,7 @@ func runInsideOwner(
 	store migrationhost.Store,
 ) handoffResult {
 	t.Helper()
-	return handoffInside(t, handoff, store, storagetest.Owner)
+	return handoffInside(t, handoff, store, Owner)
 }
 
 func runInsideOther(
@@ -108,7 +107,7 @@ func TestMigrationHandoff(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := keptStore(t)
 
-			result := tt.run(t, migrationhost.New(storagetest.Owner, store), store)
+			result := tt.run(t, migrationhost.New(Owner, store), store)
 
 			require.Equal(t, tt.failed, result.Failed)
 			require.Equal(t, tt.err, result.Err)
@@ -118,11 +117,11 @@ func TestMigrationHandoff(t *testing.T) {
 }
 
 func TestMigrationHandoffSurfacesStoreFailure(t *testing.T) {
-	records := migrationtest.NewMemoryRecords()
+	records := NewMemoryRecords()
 	records.Failure = errors.New("disk")
-	failing := migrationhost.New(storagetest.Owner, migrationhost.NewStore(records))
+	failing := migrationhost.New(Owner, migrationhost.NewStore(records))
 
-	result := handoffInside(t, failing, migrationhost.NewStore(migrationtest.NewMemoryRecords()), storagetest.Owner)
+	result := handoffInside(t, failing, migrationhost.NewStore(NewMemoryRecords()), Owner)
 
 	require.True(t, result.Failed)
 	require.IsType(t, runtime.ErrorFailed{}, result.Err)

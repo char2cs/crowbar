@@ -10,11 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/eventhost/eventtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/loghost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/loghost/logtest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope/scopetest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -23,7 +21,7 @@ func reportAll(
 	batches [][]runtime.Tuple2[runtime.Tone, string],
 ) error {
 	for _, lines := range batches {
-		if err := log.Status(storagetest.CallContext(), lines); err != nil {
+		if err := log.Status(CallContext(), lines); err != nil {
 			return err
 		}
 	}
@@ -45,7 +43,7 @@ func TestLogWrite(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
 
-			err := logtest.NewLog(&out, &eventtest.SteppingClock{Current: scopetest.Epoch()}, &logtest.RecordedStatus{}).Write(storagetest.CallContext(), tt.level, "hello")
+			err := NewLog(&out, &steppingClock{Current: Epoch()}, &recordedStatus{}).Write(CallContext(), tt.level, "hello")
 
 			require.NoError(t, err)
 			require.Contains(t, out.String(), tt.want)
@@ -59,7 +57,7 @@ func TestLogWrite(t *testing.T) {
 func TestLogWriteOutsideACallCarriesNoTrace(t *testing.T) {
 	var out bytes.Buffer
 
-	err := logtest.NewLog(&out, &eventtest.SteppingClock{Current: scopetest.Epoch()}, &logtest.RecordedStatus{}).Write(context.Background(), runtime.LogLevelInfo, "hello")
+	err := NewLog(&out, &steppingClock{Current: Epoch()}, &recordedStatus{}).Write(context.Background(), runtime.LogLevelInfo, "hello")
 
 	require.NoError(t, err)
 	require.Contains(t, out.String(), `"trace":""`)
@@ -92,32 +90,32 @@ func TestLogStatusReplacesTheLines(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			status := &logtest.RecordedStatus{Lines: map[domain.ExtensionID][]loghost.StatusLine{}}
-			log := logtest.NewLog(&bytes.Buffer{}, &eventtest.SteppingClock{Current: scopetest.Epoch()}, status)
+			status := &recordedStatus{Lines: map[domain.ExtensionID][]loghost.StatusLine{}}
+			log := NewLog(&bytes.Buffer{}, &steppingClock{Current: Epoch()}, status)
 
 			require.NoError(t, reportAll(log, tt.batches))
 
-			require.Equal(t, tt.want, status.Lines[storagetest.Owner])
+			require.Equal(t, tt.want, status.Lines[Owner])
 		})
 	}
 }
 
 func TestLogStatusSurfacesBoardFailure(t *testing.T) {
-	status := &logtest.RecordedStatus{Lines: map[domain.ExtensionID][]loghost.StatusLine{}, Failure: errors.New("disk")}
+	status := &recordedStatus{Lines: map[domain.ExtensionID][]loghost.StatusLine{}, Failure: errors.New("disk")}
 
-	err := logtest.NewLog(&bytes.Buffer{}, &eventtest.SteppingClock{Current: scopetest.Epoch()}, status).Status(storagetest.CallContext(), nil)
+	err := NewLog(&bytes.Buffer{}, &steppingClock{Current: Epoch()}, status).Status(CallContext(), nil)
 
 	require.ErrorIs(t, err, status.Failure)
 }
 
 func TestLogWriteDropsPastTheQuotaAndCountsIt(t *testing.T) {
 	var out bytes.Buffer
-	clock := &eventtest.SteppingClock{Current: scopetest.Epoch()}
-	log := logtest.NewLog(&out, clock, &logtest.RecordedStatus{})
+	clock := &steppingClock{Current: Epoch()}
+	log := NewLog(&out, clock, &recordedStatus{})
 	chunk := strings.Repeat("x", 1<<19)
 
 	for range 3 {
-		require.NoError(t, log.Write(storagetest.CallContext(), runtime.LogLevelInfo, chunk))
+		require.NoError(t, log.Write(CallContext(), runtime.LogLevelInfo, chunk))
 	}
 
 	require.Equal(t, uint64(1), log.Dropped())

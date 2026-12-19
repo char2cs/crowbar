@@ -7,18 +7,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/gate/gatetest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/folderhost/foldertest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/processhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/processhost/processtest"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const processGrant = "process:sh"
 
-func shellTemplates() gatetest.TemplateBook {
-	return gatetest.TemplateBook{gatetest.ShellProgram: {
-		Program:  gatetest.ShellProgram,
+func shellTemplates() templateBook {
+	return templateBook{ShellProgram: {
+		Program:  ShellProgram,
 		DenyArgs: []string{"-x"},
 		Env:      []string{"GREETING", "LD_PRELOAD"},
 	}}
@@ -28,21 +26,21 @@ func TestProcessRunChecksInOrder(t *testing.T) {
 	denyX := []string{"-c", "exit 0", "-x"}
 	tests := []struct {
 		name       string
-		grants     gatetest.GrantBook
+		grants     grantBook
 		template   string
 		args       []string
 		want       runtime.Error
 		wantLeases int
 	}{
-		{name: "undeclared template is refused before the grant", grants: gatetest.GrantBook{"process:make": gatetest.NeedsApproval("process:make")}, template: "make", want: foldertest.Refused(`template "make" is not declared by the manifest`)},
-		{name: "missing grant ends the call and fails its leases", grants: gatetest.GrantBook{processGrant: gatetest.NeedsApproval(processGrant)}, template: gatetest.ShellProgram, args: denyX, want: processtest.NeedsApprovalWire(processGrant), wantLeases: 1},
-		{name: "unlisted grant is refused", grants: gatetest.GrantBook{}, template: gatetest.ShellProgram, args: denyX, want: foldertest.Refused(gatetest.NotListed)},
-		{name: "arguments failing the template are invalid", grants: gatetest.GrantBook{processGrant: nil}, template: gatetest.ShellProgram, args: denyX, want: runtime.ErrorInvalid{Value: "argument -x is not allowed"}},
-		{name: "then the broker runs it", grants: gatetest.GrantBook{processGrant: nil}, template: gatetest.ShellProgram, args: []string{"-c", "exit 0"}},
+		{name: "undeclared template is refused before the grant", grants: grantBook{"process:make": NeedsApproval("process:make")}, template: "make", want: Refused(`template "make" is not declared by the manifest`)},
+		{name: "missing grant ends the call and fails its leases", grants: grantBook{processGrant: NeedsApproval(processGrant)}, template: ShellProgram, args: denyX, want: NeedsApprovalWire(processGrant), wantLeases: 1},
+		{name: "unlisted grant is refused", grants: grantBook{}, template: ShellProgram, args: denyX, want: Refused(NotListed)},
+		{name: "arguments failing the template are invalid", grants: grantBook{processGrant: nil}, template: ShellProgram, args: denyX, want: runtime.ErrorInvalid{Value: "argument -x is not allowed"}},
+		{name: "then the broker runs it", grants: grantBook{processGrant: nil}, template: ShellProgram, args: []string{"-c", "exit 0"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+			h := NewHarness(t, http.DefaultClient, memoryVault{})
 			cmd := runtime.ProcessCommand{Template: tt.template, Args: tt.args, Cwd: h.Space}
 
 			result, err := processOf(h, tt.grants).Run(h.Ctx(), cmd)
@@ -56,11 +54,11 @@ func TestProcessRunChecksInOrder(t *testing.T) {
 }
 
 func TestProcessRunStreamsOutputAndPassesOnlyTemplateVariables(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
 	cmd := shellOf(h, `echo "$GREETING|$LD_PRELOAD|$OTHER"; echo problem >&2; exit 3`)
 	cmd.Env = []runtime.Tuple2[string, string]{{F0: "GREETING", F1: "hi"}, {F0: "LD_PRELOAD", F1: "x"}, {F0: "OTHER", F1: "y"}}
 
-	result, err := processOf(h, gatetest.GrantBook{processGrant: nil}).Run(h.Ctx(), cmd)
+	result, err := processOf(h, grantBook{processGrant: nil}).Run(h.Ctx(), cmd)
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)
@@ -73,12 +71,12 @@ func TestProcessRunStreamsOutputAndPassesOnlyTemplateVariables(t *testing.T) {
 }
 
 func TestProcessRunFeedsStdin(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
 	cmd := shellOf(h, `cat`)
 	stdin := []byte("piped")
 	cmd.Stdin = &stdin
 
-	result, err := processOf(h, gatetest.GrantBook{processGrant: nil}).Run(h.Ctx(), cmd)
+	result, err := processOf(h, grantBook{processGrant: nil}).Run(h.Ctx(), cmd)
 
 	require.NoError(t, err)
 	stdout, _ := drain(t, h, result.Ok)
@@ -106,11 +104,11 @@ func TestProcessRunReachesOnlyTheSpaceRootAndAllocatedPaths(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+			h := NewHarness(t, http.DefaultClient, memoryVault{})
 			cmd := shellOf(h, `exit 0`)
 			cmd.Cwd = dirOf(h, tt.dir, allocated)
 
-			result, err := processOf(h, gatetest.GrantBook{processGrant: nil}, tt.granted...).Run(h.Ctx(), cmd)
+			result, err := processOf(h, grantBook{processGrant: nil}, tt.granted...).Run(h.Ctx(), cmd)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantErr, result.Failed)
@@ -120,12 +118,12 @@ func TestProcessRunReachesOnlyTheSpaceRootAndAllocatedPaths(t *testing.T) {
 }
 
 func TestProcessRunPassesTheCallTimeout(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
 	cmd := shellOf(h, `exec sleep 30`)
-	limit := uint32(gatetest.ShortWait.Milliseconds())
+	limit := uint32(ShortWait.Milliseconds())
 	cmd.TimeoutMs = &limit
 
-	result, err := processOf(h, gatetest.GrantBook{processGrant: nil}).Run(h.Ctx(), cmd)
+	result, err := processOf(h, grantBook{processGrant: nil}).Run(h.Ctx(), cmd)
 
 	require.NoError(t, err)
 	waited, err := result.Ok.Wait(h.Ctx())
@@ -134,8 +132,8 @@ func TestProcessRunPassesTheCallTimeout(t *testing.T) {
 }
 
 func TestProcessDrainStopsChildrenStartedUnderTheRevokedGrant(t *testing.T) {
-	h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-	process := processOf(h, gatetest.GrantBook{processGrant: nil})
+	h := NewHarness(t, http.DefaultClient, memoryVault{})
+	process := processOf(h, grantBook{processGrant: nil})
 	result, err := process.Run(h.Ctx(), shellOf(h, `exec sleep 30`))
 	require.NoError(t, err)
 
@@ -156,14 +154,14 @@ func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := gatetest.NewHarness(t, http.DefaultClient, gatetest.MemoryVault{})
-			process := processOf(h, gatetest.GrantBook{processGrant: nil})
+			h := NewHarness(t, http.DefaultClient, memoryVault{})
+			process := processOf(h, grantBook{processGrant: nil})
 			result, err := process.Run(h.Ctx(), shellOf(h, `exec sleep 30`))
 			require.NoError(t, err)
 
 			process.Drain(h.Ctx(), tt.revoked)
 
-			waiting, cancel := context.WithTimeout(h.Ctx(), gatetest.ShortWait)
+			waiting, cancel := context.WithTimeout(h.Ctx(), ShortWait)
 			defer cancel()
 			waited, err := result.Ok.Wait(waiting)
 			require.NoError(t, err)
@@ -174,26 +172,26 @@ func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
 }
 
 func processOf(
-	h *gatetest.Harness,
-	grants gatetest.GrantBook,
+	h *harness,
+	grants grantBook,
 	allocated ...string,
 ) (
 	process processhost.Process,
 ) {
-	return processhost.New(gatetest.ImportOwner, h.Gate(grants), h.Roots(allocated...), shellTemplates(), h.Broker)
+	return processhost.New(ImportOwner, h.Gate(grants), h.Roots(allocated...), shellTemplates(), h.Broker)
 }
 
 func shellOf(
-	h *gatetest.Harness,
+	h *harness,
 	script string,
 ) (
 	cmd runtime.ProcessCommand,
 ) {
-	return runtime.ProcessCommand{Template: gatetest.ShellProgram, Args: []string{"-c", script}, Cwd: h.Space}
+	return runtime.ProcessCommand{Template: ShellProgram, Args: []string{"-c", script}, Cwd: h.Space}
 }
 
 func dirOf(
-	h *gatetest.Harness,
+	h *harness,
 	kind string,
 	allocated string,
 ) (

@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/host/storagehost/storagetest"
 )
 
 func TestStorageResultCarriesSuccessOrFailureNeverATrap(t *testing.T) {
@@ -21,10 +19,10 @@ func TestStorageResultCarriesSuccessOrFailureNeverATrap(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			memory := storagetest.NewMemoryStorage()
+			memory := NewMemoryStorage()
 			memory.Failure = tt.failure
 
-			result, err := storagetest.NewStorage(memory).BlobDelete(context.Background(), "k")
+			result, err := NewStorage(memory).BlobDelete(context.Background(), "k")
 
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)

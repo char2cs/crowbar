@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/decorationtest"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist/persisttest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
@@ -23,12 +21,12 @@ func TestGormSetRevisions(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			g := persisttest.NewGormRig(t)
-			key := persisttest.Badge(decorationtest.GitOwner, "f1")
+			g := NewGormRig(t)
+			key := Badge(GitOwner, "f1")
 			g.Set(t, key, `{"text":"M"}`)
 
 			g.Set(t, key, tt.again)
-			snapshot, err := g.Store.Snapshot(context.Background(), decorationtest.SpaceOne)
+			snapshot, err := g.Store.Snapshot(context.Background(), SpaceOne)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.revision, snapshot.Revision)
@@ -41,15 +39,15 @@ func TestGormSetRevisions(t *testing.T) {
 
 func TestGormSpacesKeepSeparateRevisions(t *testing.T) {
 	ctx := context.Background()
-	g := persisttest.NewGormRig(t)
-	g.Set(t, persisttest.Badge(decorationtest.GitOwner, "f1"), `{}`)
-	g.Set(t, persisttest.Badge(decorationtest.GitOwner, "f2"), `{}`)
-	elsewhere := decorationtest.KeyOf(decorationtest.GitOwner, decorationtest.SpaceTwo, subject.TargetFolder, "f1", "row.badges")
+	g := NewGormRig(t)
+	g.Set(t, Badge(GitOwner, "f1"), `{}`)
+	g.Set(t, Badge(GitOwner, "f2"), `{}`)
+	elsewhere := KeyOf(GitOwner, SpaceTwo, subject.TargetFolder, "f1", "row.badges")
 	g.Set(t, elsewhere, `{}`)
 
-	one, err := g.Store.Snapshot(ctx, decorationtest.SpaceOne)
+	one, err := g.Store.Snapshot(ctx, SpaceOne)
 	require.NoError(t, err)
-	two, err := g.Store.Snapshot(ctx, decorationtest.SpaceTwo)
+	two, err := g.Store.Snapshot(ctx, SpaceTwo)
 	require.NoError(t, err)
 
 	require.Equal(t, uint64(2), one.Revision)
