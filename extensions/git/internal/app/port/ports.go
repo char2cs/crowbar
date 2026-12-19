@@ -7,12 +7,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/net"
@@ -28,18 +25,25 @@ import (
 type Ports struct {
 	Process         spawn.Process
 	Clock           cliclock.Clock
-	Files           entry.Files
-	Folders         *folder.Port
+	Files           fs.Files
+	FolderEditor    FolderEditor
+	FolderMover     FolderMover
+	FolderReader    folder.Reader
+	FolderWriter    folder.Writer
+	FolderReviser   folder.Reviser
 	Spaces          *space.Port
-	Threads         *thread.Port
+	ThreadEditor    ThreadEditor
+	ThreadRelocator ThreadRelocator
+	ThreadWriter    thread.Writer
+	ThreadReader    thread.Reader
 	Operations      *operation.Port
 	Decorations     decoration.Decorate
 	Badges          decoration.Badges
 	Actions         decoration.Actions
 	ScheduleDecor   decoration.Schedule
-	BranchNotices   alert.BranchOutNotices
-	MigrateNotices  alert.MigrateNotices
-	DecorationTable surface.Imports
+	BranchNotices   decoration.BranchOutNotices
+	MigrateNotices  decoration.MigrateNotices
+	DecorationTable decoration.Imports
 	LockStore       storage.LockStore
 	Marked          storage.Marked
 	MigrateStore    storage.MigrateStore
@@ -57,20 +61,29 @@ type Ports struct {
 }
 
 func New(host Imports) Ports {
+	folderReader, folderWriter, folderReviser := folder.New(host.Folder)
+	threadWriter, threadReader, threadMover := thread.New(host.Thread)
 	return Ports{
 		Process:         process.New(host.Process),
 		Clock:           clock.New(host.Clock),
 		Files:           fs.New(host.Fs),
-		Folders:         folder.New(host.Folder),
+		FolderEditor:    FolderEditor{Reader: folderReader, Writer: folderWriter},
+		FolderMover:     FolderMover{Reader: folderReader, Reviser: folderReviser},
+		FolderReader:    folderReader,
+		FolderWriter:    folderWriter,
+		FolderReviser:   folderReviser,
 		Spaces:          space.New(host.Space),
-		Threads:         thread.New(host.Thread),
+		ThreadEditor:    ThreadEditor{Reader: threadReader, Writer: threadWriter},
+		ThreadRelocator: ThreadRelocator{Reader: threadReader, Mover: threadMover},
+		ThreadWriter:    threadWriter,
+		ThreadReader:    threadReader,
 		Operations:      operation.New(host.Operation),
 		Decorations:     decoration.NewDecorate(host.Decoration),
 		Badges:          decoration.NewBadges(host.Decoration),
 		Actions:         decoration.NewActions(host.Decoration),
 		ScheduleDecor:   decoration.NewSchedule(host.Decoration),
-		BranchNotices:   alert.NewBranchOutNotices(host.Decoration),
-		MigrateNotices:  alert.NewMigrateNotices(host.Decoration),
+		BranchNotices:   decoration.NewBranchOutNotices(host.Decoration),
+		MigrateNotices:  decoration.NewMigrateNotices(host.Decoration),
 		DecorationTable: host.Decoration,
 		LockStore:       storage.NewLockStore(host.Storage),
 		Marked:          storage.NewMarked(host.Storage),

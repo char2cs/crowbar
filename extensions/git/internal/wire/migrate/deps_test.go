@@ -10,8 +10,7 @@ import (
 	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	domainturn "github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
@@ -87,20 +86,20 @@ type hostThreads struct {
 }
 
 func (h hostThreads) Get(id string) (
-	found state.Thread,
+	found domainthread.Thread,
 	err error,
 ) {
 	info, err := h.host.Threads.Get(id)
 	var failure fault.Error
 	if errors.As(err, &failure) && failure.Kind == fault.KindNotFound {
-		return state.Thread{}, problem.Error{Kind: problem.KindNotFound, Message: failure.Message}
+		return domainthread.Thread{}, problem.Error{Kind: problem.KindNotFound, Message: failure.Message}
 	}
 	if err != nil {
-		return state.Thread{}, err
+		return domainthread.Thread{}, err
 	}
-	found = state.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove}
+	found = domainthread.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove}
 	if info.LastTurn != nil {
-		found.LastTurn = &domainturn.Turn{ID: info.LastTurn.ID}
+		found.LastTurn = &domainthread.Turn{ID: info.LastTurn.ID}
 	}
 	return found, nil
 }

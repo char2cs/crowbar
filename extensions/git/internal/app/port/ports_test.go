@@ -14,9 +14,9 @@ func TestNewBindsEveryHostImport(t *testing.T) {
 		name  string
 		bound bool
 	}{
-		{name: "folders", bound: ports.Folders != nil},
+		{name: "folders", bound: ports.FolderReader != nil},
 		{name: "spaces", bound: ports.Spaces != nil},
-		{name: "threads", bound: ports.Threads != nil},
+		{name: "threads", bound: ports.ThreadReader != nil},
 		{name: "operations", bound: ports.Operations != nil},
 		{name: "names", bound: ports.Names != nil},
 		{name: "handoff", bound: ports.Handoff != nil},

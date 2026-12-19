@@ -1,19 +1,14 @@
-package rootfix
+package folderfake
 
 import (
-	"errors"
-	"testing"
-
 	"go.bytecodealliance.org/cm"
 
 	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 )
 
 type (
@@ -23,13 +18,15 @@ type (
 	unitResult   = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func NewPort(t *testing.T) (
-	port *folder.Port,
+func NewPort(dir string) (
+	reader folder.Reader,
+	writer folder.Writer,
+	reviser folder.Reviser,
 	host *fake.Host,
 ) {
-	t.Helper()
-	host = fake.NewHost(t.TempDir())
-	return folder.New(TableOver(host.Folders)), host
+	host = fake.NewHost(dir)
+	reader, writer, reviser = folder.New(TableOver(host.Folders))
+	return reader, writer, reviser, host
 }
 
 func TableOver(store *domainfolder.Folders) folder.Imports {
@@ -40,7 +37,7 @@ func TableOver(store *domainfolder.Folders) folder.Imports {
 		) folderResult {
 			stored, err := store.Upsert(toFakeSpec(spec), expectedRev.Some())
 			if err != nil {
-				return cm.Err[folderResult](toBindingError(err))
+				return cm.Err[folderResult](fault.Wire(err))
 			}
 			return cm.OK[folderResult](toBindingFolder(stored))
 		},
@@ -53,7 +50,7 @@ func TableOver(store *domainfolder.Folders) folder.Imports {
 		List: func(spaceID string) ListResult {
 			listed, err := store.List(spaceID)
 			if err != nil {
-				return cm.Err[ListResult](toBindingError(err))
+				return cm.Err[ListResult](fault.Wire(err))
 			}
 			bound := make([]types.Folder, 0, len(listed))
 			for _, folder := range listed {
@@ -82,7 +79,7 @@ func TableOver(store *domainfolder.Folders) folder.Imports {
 
 func toUnit(err error) unitResult {
 	if err != nil {
-		return cm.Err[unitResult](toBindingError(err))
+		return cm.Err[unitResult](fault.Wire(err))
 	}
 	return cm.OK[unitResult](struct{}{})
 }
@@ -92,37 +89,9 @@ func toText(
 	err error,
 ) textResult {
 	if err != nil {
-		return cm.Err[textResult](toBindingError(err))
+		return cm.Err[textResult](fault.Wire(err))
 	}
 	return cm.OK[textResult](text)
-}
-
-func toBindingError(err error) types.Error {
-	var failure fault.Error
-	if !errors.As(err, &failure) {
-		return types.ErrorFailed(err.Error())
-	}
-	switch failure.Kind {
-	case fault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
-		return types.ErrorTimeout()
-	case fault.KindCancelled:
-		return types.ErrorCancelled()
-	case fault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
 }
 
 func toFakeSpec(spec types.FolderSpec) domainfolder.FolderSpec {
@@ -238,26 +207,4 @@ func toBindingState(state domainfolder.FolderState) types.FolderState {
 		return types.FolderStateFailed(state.Detail)
 	}
 	return types.FolderStateReady()
-}
-
-func RepoSpec(
-	space string,
-	key string,
-) spec.Spec {
-	return spec.Spec{
-		SpaceID: space,
-		Key:     key,
-		Style:   style.Style{Font: style.FontText, Label: key, TitleFrom: style.TitleFromLabel},
-		State:   spec.State{Phase: spec.PhaseReady},
-	}
-}
-
-func RequireNoError(
-	t *testing.T,
-	err error,
-) {
-	t.Helper()
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
 }

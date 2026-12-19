@@ -3,14 +3,15 @@ package storage_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 )
 
 func TestMarkedRecordsAndClearsBadgedPaths(t *testing.T) {
-	marked := storage.NewMarked(storagefake.TableOf(fake.NewStorage(fake.NewFaults())))
+	marked := storage.NewMarked(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))
 	cases := []struct {
 		name   string
 		record []string
@@ -32,7 +33,7 @@ func TestMarkedRecordsAndClearsBadgedPaths(t *testing.T) {
 }
 
 func TestMarkedReportsCorruptRecords(t *testing.T) {
-	store := fake.NewStorage(fake.NewFaults())
+	store := domainstorage.NewStorage(domainfault.NewFaults())
 	_, err := store.Set("badged/folder-1", []byte("{"), nil)
 	requireNoError(t, err)
 	_, err = storage.NewMarked(storagefake.TableOf(store)).Badged("folder-1")
@@ -42,27 +43,27 @@ func TestMarkedReportsCorruptRecords(t *testing.T) {
 func TestMarkedPropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
-		call fake.CallName
-		kind fake.ErrorKind
+		call domainfault.CallName
+		kind domainfault.ErrorKind
 		want problem.ErrorKind
 		run  func(storage.Marked) error
 	}{
-		{"record full", fake.CallStorageSet, fake.KindFull, problem.KindFull, func(m storage.Marked) error {
+		{"record full", domainfault.CallStorageSet, domainfault.KindFull, problem.KindFull, func(m storage.Marked) error {
 			return m.Record("folder-2", []string{"/a"})
 		}},
-		{"badged unavailable", fake.CallStorageGet, fake.KindUnavailable, problem.KindUnavailable, func(m storage.Marked) error {
+		{"badged unavailable", domainfault.CallStorageGet, domainfault.KindUnavailable, problem.KindUnavailable, func(m storage.Marked) error {
 			_, err := m.Badged("folder-2")
 			return err
 		}},
-		{"clear unavailable", fake.CallStorageDelete, fake.KindUnavailable, problem.KindUnavailable, func(m storage.Marked) error {
+		{"clear unavailable", domainfault.CallStorageDelete, domainfault.KindUnavailable, problem.KindUnavailable, func(m storage.Marked) error {
 			return m.Record("folder-2", nil)
 		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			faults := fake.NewFaults()
-			faults.Inject(tc.call, fake.NewError(tc.kind, "fault"), 1)
-			marked := storage.NewMarked(storagefake.TableOf(fake.NewStorage(faults)))
+			faults := domainfault.NewFaults()
+			faults.Inject(tc.call, domainfault.NewError(tc.kind, "fault"), 1)
+			marked := storage.NewMarked(storagefake.TableOf(domainstorage.NewStorage(faults)))
 			requireKind(t, tc.run(marked), tc.want)
 		})
 	}

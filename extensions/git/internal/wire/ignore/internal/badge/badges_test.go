@@ -10,8 +10,8 @@ import (
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	domainsurface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	domainbadge "github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
 )
@@ -30,8 +30,8 @@ type screen struct {
 	failure *types.Error
 }
 
-func (s *screen) imports() domainsurface.Imports {
-	return domainsurface.Imports{
+func (s *screen) imports() decoration.Imports {
+	return decoration.Imports{
 		Set: func(
 			target witdecorations.Target,
 			surface string,
@@ -58,7 +58,7 @@ func (s *screen) settle() outcome {
 }
 
 func repoFolders() *folders {
-	return &folders{listed: []spec.Folder{{ID: "f1", Spec: spec.Spec{Key: "repo:/r"}}}}
+	return &folders{listed: []domainfolder.Folder{{ID: "f1", Spec: domainfolder.Spec{Key: "repo:/r"}}}}
 }
 
 func TestBadgesSetShowsTheWarningOnTheRepoRow(t *testing.T) {
@@ -130,13 +130,13 @@ func TestBadgesFailWhenTheFolderOrTheHostFails(t *testing.T) {
 }
 
 type folders struct {
-	listed  []spec.Folder
+	listed  []domainfolder.Folder
 	pushed  []patternPush
 	failure error
 }
 
 func (f *folders) List(space string) (
-	listed []spec.Folder,
+	listed []domainfolder.Folder,
 	err error,
 ) {
 	return f.listed, f.failure

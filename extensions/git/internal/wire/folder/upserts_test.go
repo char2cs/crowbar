@@ -7,8 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
 
@@ -24,14 +23,14 @@ func TestUpsertsSendTheSpecInTheSpaceGuardedByTheRevision(t *testing.T) {
 	if err != nil {
 		t.Fatalf("upsert: %v", err)
 	}
-	wantSpec := domainspec.Spec{
+	wantSpec := folder.Spec{
 		SpaceID: "space",
 		Key:     "repo:/r",
 		Path:    pointerTo("/r"),
-		Style:   style.Style{Font: style.FontText, Label: "r", TitleFrom: style.TitleFromThread},
-		State:   domainspec.State{Phase: domainspec.PhaseReady},
+		Style:   folder.Style{Font: folder.FontText, Label: "r", TitleFrom: folder.TitleFromThread},
+		State:   folder.State{Phase: folder.PhaseReady},
 	}
-	if !reflect.DeepEqual(source.upserted, []domainspec.Spec{wantSpec}) || *source.revisions[0] != 7 {
+	if !reflect.DeepEqual(source.upserted, []folder.Spec{wantSpec}) || *source.revisions[0] != 7 {
 		t.Fatalf("sent %+v revisions %v", source.upserted, source.revisions)
 	}
 	want := store.Stored{ID: "id-1", Rev: 8, Spec: spec}

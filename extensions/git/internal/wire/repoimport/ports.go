@@ -2,7 +2,7 @@ package repoimport
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
 	domainstore "github.com/char2cs/crowbar/extensions/git/internal/repoimport/store"
@@ -24,7 +24,7 @@ type Ports struct {
 	Checkouts  port.Checkouts
 	Forge      port.Forge
 	Avatars    port.Avatars
-	Files      entry.Files
+	Files      fs.Files
 	Locks      domainstore.Locks
 	Reconciler domainstore.Reconciler
 	Logger     domainstore.Logger

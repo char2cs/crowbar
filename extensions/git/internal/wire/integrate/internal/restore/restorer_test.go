@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -304,7 +304,7 @@ type hostFolders struct {
 }
 
 func (h hostFolders) List(space string) (
-	folders []domainspec.Folder,
+	folders []folder.Folder,
 	err error,
 ) {
 	listed, err := h.host.Folders.List(space)
@@ -317,7 +317,7 @@ func (h hostFolders) List(space string) (
 func (h hostFolders) SetState(
 	space string,
 	key string,
-	state domainspec.State,
+	state folder.State,
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
@@ -456,17 +456,17 @@ const spaceID = "space-1"
 
 const gitTemplate = "git"
 
-func hostFolderOf(entry domainfolder.Folder) domainspec.Folder {
+func hostFolderOf(entry domainfolder.Folder) folder.Folder {
 	spec := entry.Spec
-	return domainspec.Folder{
+	return folder.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: domainspec.Spec{
+		Spec: folder.Spec{
 			SpaceID: spec.SpaceID,
 			Key:     spec.Key,
 			Parent:  spec.Parent,
 			Path:    spec.Path,
-			State:   domainspec.State{Phase: domainspec.Phase(spec.State.Phase), Detail: spec.State.Detail},
+			State:   folder.State{Phase: folder.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		},
 	}
 }

@@ -29,7 +29,7 @@ func newChangeStack(t *testing.T) changeStack {
 	core := flow.NewCore(p, calls)
 	state := flow.NewState(p, core)
 	folders := space.ChangeFolders{
-		Folders:   p.Folders,
+		Folders:   p.FolderReader,
 		Worktrees: core.Worktrees,
 		Locks:     wirefolder.NewLocks(state.Lock),
 	}

@@ -5,7 +5,7 @@ import (
 
 	domaincheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/thread"
@@ -100,7 +100,7 @@ func (c Chips) checkoutOf(
 
 func (c Chips) placeOf(
 	owner domainowner.Owner,
-	target spec.Folder,
+	target folder.Folder,
 	listed row.Tree,
 ) (
 	place domaincheckout.Place,

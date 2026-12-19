@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
@@ -117,7 +117,7 @@ func (r Refresher) pullOf(
 
 func (r Refresher) threadsOf(
 	at refresh.Target,
-	listed []spec.Folder,
+	listed []domainfolder.Folder,
 ) (
 	ids []string,
 	err error,
@@ -135,7 +135,7 @@ func (r Refresher) threadsOf(
 }
 
 func userKeysUnder(
-	listed []spec.Folder,
+	listed []domainfolder.Folder,
 	owned string,
 ) (keys []string) {
 	keys = []string{owned}
@@ -158,7 +158,7 @@ func appendNew(
 }
 
 func userChildren(
-	listed []spec.Folder,
+	listed []domainfolder.Folder,
 	parent string,
 ) (keys []string) {
 	for _, candidate := range listed {
@@ -173,7 +173,7 @@ func userChildren(
 
 func (r Refresher) placeOf(
 	at refresh.Target,
-	listed []spec.Folder,
+	listed []domainfolder.Folder,
 ) (place domaincheckout.Place) {
 	if repo, found := find(listed, domainowner.RepoKey(at.Owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
@@ -186,7 +186,7 @@ func (r Refresher) placeOf(
 }
 
 func (r Refresher) branchOf(
-	listed []spec.Folder,
+	listed []domainfolder.Folder,
 	key string,
 ) string {
 	parent, found := find(listed, key)
@@ -213,10 +213,10 @@ func (r Refresher) branchOf(
 }
 
 func find(
-	listed []spec.Folder,
+	listed []domainfolder.Folder,
 	key string,
 ) (
-	found spec.Folder,
+	found domainfolder.Folder,
 	ok bool,
 ) {
 	for _, candidate := range listed {
@@ -224,7 +224,7 @@ func find(
 			return candidate, true
 		}
 	}
-	return spec.Folder{}, false
+	return domainfolder.Folder{}, false
 }
 
 func entriesOf(snap status.Snapshot) (entries []mark.Entry) {

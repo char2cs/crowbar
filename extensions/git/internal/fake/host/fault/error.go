@@ -4,32 +4,32 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 func Wire(err error) types.Error {
-	var failure fake.Error
+	var failure domainfault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case domainfault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case domainfault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case domainfault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case domainfault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case domainfault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case domainfault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case domainfault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case domainfault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case domainfault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)

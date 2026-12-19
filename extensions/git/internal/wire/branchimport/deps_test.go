@@ -24,7 +24,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	domainstate "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
@@ -189,7 +189,7 @@ type hostThreads struct {
 	host *fake.Host
 }
 
-func (h hostThreads) Create(spec domainstate.Spec) (
+func (h hostThreads) Create(spec domainthread.Spec) (
 	id string,
 	err error,
 ) {

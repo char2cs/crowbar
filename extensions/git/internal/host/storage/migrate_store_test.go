@@ -3,8 +3,9 @@ package storage_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 )
@@ -32,7 +33,7 @@ func TestMigrateStoreOverwritesWithoutARevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			store := fake.NewStorage(fake.NewFaults())
+			store := domainstorage.NewStorage(domainfault.NewFaults())
 			migrated := storage.NewMigrateStore(storagefake.TableOf(store))
 			writeAll(t, migrated, tc.writes)
 			entry, found, err := store.Get("locks/a")
@@ -47,17 +48,17 @@ func TestMigrateStoreOverwritesWithoutARevision(t *testing.T) {
 func TestMigrateStorePropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
-		kind fake.ErrorKind
+		kind domainfault.ErrorKind
 		want problem.ErrorKind
 	}{
-		{"full", fake.KindFull, problem.KindFull},
-		{"unavailable", fake.KindUnavailable, problem.KindUnavailable},
+		{"full", domainfault.KindFull, problem.KindFull},
+		{"unavailable", domainfault.KindUnavailable, problem.KindUnavailable},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			faults := fake.NewFaults()
-			faults.Inject(fake.CallStorageSet, fake.NewError(tc.kind, "fault"), 1)
-			migrated := storage.NewMigrateStore(storagefake.TableOf(fake.NewStorage(faults)))
+			faults := domainfault.NewFaults()
+			faults.Inject(domainfault.CallStorageSet, domainfault.NewError(tc.kind, "fault"), 1)
+			migrated := storage.NewMigrateStore(storagefake.TableOf(domainstorage.NewStorage(faults)))
 			requireKind(t, migrated.Set("locks/a", nil), tc.want)
 		})
 	}

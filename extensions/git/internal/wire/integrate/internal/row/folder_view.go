@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
@@ -44,7 +44,7 @@ func (v FolderView) SetState(
 	key string,
 	state kind.State,
 ) error {
-	return v.Folders.SetState(space, key, domainspec.State{Phase: domainspec.Phase(state.Phase), Detail: state.Detail})
+	return v.Folders.SetState(space, key, folder.State{Phase: folder.Phase(state.Phase), Detail: state.Detail})
 }
 
 func (v FolderView) Move(
@@ -56,14 +56,14 @@ func (v FolderView) Move(
 }
 
 func (v FolderView) viewOf(
-	entry domainspec.Folder,
+	entry folder.Folder,
 	branches map[string][]worktree.Entry,
 ) (
 	view kind.Folder,
 	err error,
 ) {
 	spec := entry.Spec
-	view = kind.Folder{Key: spec.Key, Kind: kind.User, Busy: spec.State.Phase == domainspec.PhaseBusy}
+	view = kind.Folder{Key: spec.Key, Kind: kind.User, Busy: spec.State.Phase == folder.PhaseBusy}
 	if spec.Parent != nil {
 		view.Parent = *spec.Parent
 	}

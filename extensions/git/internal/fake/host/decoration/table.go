@@ -1,51 +1,24 @@
-package rootfix
+package decorationfake
 
 import (
-	"errors"
-	"reflect"
-	"testing"
-
 	"go.bytecodealliance.org/cm"
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	domainpair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 )
 
 type outcome = cm.Result[witdecorations.Error, struct{}, witdecorations.Error]
-
-func RequireEqual[T any](
-	t *testing.T,
-	got T,
-	want T,
-) {
-	t.Helper()
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %#v, want %#v", got, want)
-	}
-}
-
-func PointerTo[T any](value T) *T {
-	return &value
-}
-
-func encodeFault(err error) types.Error {
-	var fault domainfault.Error
-	if errors.As(err, &fault) && fault.Kind == domainfault.KindFull {
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(err.Error())
-}
 
 func settled(err error) outcome {
 	if err == nil {
 		return cm.OK[outcome](struct{}{})
 	}
-	return cm.Err[outcome](encodeFault(err))
+	return cm.Err[outcome](fault.Wire(err))
 }
 
 func targetOf(target witdecorations.Target) view.Target {
@@ -75,25 +48,25 @@ func pairsOf(params cm.List[[2]string]) (mapped []domainpair.Pair) {
 	return mapped
 }
 
-func fakeOf(item types.Decoration) decoration.Decoration {
+func fakeOf(item types.Decoration) domaindecoration.Decoration {
 	switch {
 	case item.Subtitle() != nil:
-		return decoration.Decoration{Subtitle: &view.Subtitle{Segments: segmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
+		return domaindecoration.Decoration{Subtitle: &view.Subtitle{Segments: segmentsOf(item.Subtitle().Segments), Priority: item.Subtitle().Priority}}
 	case item.Badge() != nil:
 		badge := item.Badge()
-		return decoration.Decoration{Badge: &decoration.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
+		return domaindecoration.Decoration{Badge: &domaindecoration.Badge{Icon: badge.Icon.Some(), Text: badge.Text.Some(), Tone: badge.Tone.String(), Tooltip: badge.Tooltip.Some(), Lead: badge.Lead, Compact: badge.Compact}}
 	case item.Chip() != nil:
 		chip := item.Chip()
-		return decoration.Decoration{Chip: &decoration.Chip{Icon: chip.Icon.Some(), Segments: segmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
+		return domaindecoration.Decoration{Chip: &domaindecoration.Chip{Icon: chip.Icon.Some(), Segments: segmentsOf(chip.Segments), Tooltip: chip.Tooltip.Some(), Action: chip.Action.Some()}}
 	case item.Notice() != nil:
 		notice := item.Notice()
-		return decoration.Decoration{Notice: &view.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: pairsOf(notice.Params)}}
+		return domaindecoration.Decoration{Notice: &view.Notice{Text: notice.Text, Tone: notice.Tone.String(), Action: notice.Action.Some(), TurnID: notice.TurnID.Some(), Params: pairsOf(notice.Params)}}
 	}
-	var states []decoration.ActionState
+	var states []domaindecoration.ActionState
 	for _, state := range item.Actions().Slice() {
-		states = append(states, decoration.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: pairsOf(state.Params)})
+		states = append(states, domaindecoration.ActionState{ID: state.ID, Enabled: state.Enabled, Checked: state.Checked.Some(), Label: state.Label.Some(), Tooltip: state.Tooltip.Some(), Params: pairsOf(state.Params)})
 	}
-	return decoration.Decoration{Actions: states}
+	return domaindecoration.Decoration{Actions: states}
 }
 
 func toneNamed(name string) types.Tone {
@@ -128,7 +101,7 @@ func wirePairs(pairs []domainpair.Pair) cm.List[[2]string] {
 	return cm.ToList(mapped)
 }
 
-func wireOf(item decoration.Decoration) types.Decoration {
+func wireOf(item domaindecoration.Decoration) types.Decoration {
 	switch {
 	case item.Chip != nil:
 		chip := item.Chip
@@ -147,8 +120,8 @@ func wireOf(item decoration.Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func TableOf(source *decoration.Decorations) surface.Imports {
-	return surface.Imports{
+func TableOf(source *domaindecoration.Decorations) decoration.Imports {
+	return decoration.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,
@@ -164,7 +137,7 @@ func TableOf(source *decoration.Decorations) surface.Imports {
 			surface string,
 			items cm.List[witdecorations.Decoration],
 		) outcome {
-			var mapped []decoration.Decoration
+			var mapped []domaindecoration.Decoration
 			for _, item := range items.Slice() {
 				mapped = append(mapped, fakeOf(item))
 			}

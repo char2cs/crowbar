@@ -11,10 +11,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	domainstate "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
@@ -80,7 +79,7 @@ func (s *scenario) Run(
 func newScenario() (s *scenario) {
 	s = &scenario{
 		folders:  &folderSource{folders: scenarioFolders()},
-		threads:  &threadSource{listed: map[string][]domainstate.Thread{scenarioWtKey: {{ID: "t-1", State: domainstate.Ready}}}},
+		threads:  &threadSource{listed: map[string][]domainthread.Thread{scenarioWtKey: {{ID: "t-1", State: domainthread.StateReady}}}},
 		recorder: &recorder{},
 	}
 	entries := []worktree.Entry{{Path: "/work/app", Branch: "main"}, {Path: "/alloc/feat", Branch: "feat"}}
@@ -100,10 +99,10 @@ func newScenario() (s *scenario) {
 	return s
 }
 
-func scenarioFolders() []domainspec.Folder {
-	return []domainspec.Folder{
-		folderSpec(scenarioRepoKey, nil, pointerTo("/work/app"), "app", domainspec.PhaseReady),
-		folderSpec(scenarioWtKey, pointerTo(scenarioRepoKey), pointerTo("/alloc/feat"), "feat", domainspec.PhaseReady),
+func scenarioFolders() []domainfolder.Folder {
+	return []domainfolder.Folder{
+		folderSpec(scenarioRepoKey, nil, pointerTo("/work/app"), "app", domainfolder.PhaseReady),
+		folderSpec(scenarioWtKey, pointerTo(scenarioRepoKey), pointerTo("/alloc/feat"), "feat", domainfolder.PhaseReady),
 	}
 }
 
@@ -167,30 +166,30 @@ func TestRemoveRepoThroughTheServiceRemovesEveryFolder(t *testing.T) {
 }
 
 type folderSource struct {
-	folders  []domainspec.Folder
-	upserted []domainspec.Spec
+	folders  []domainfolder.Folder
+	upserted []domainfolder.Spec
 	revs     []uint64
 	removed  []string
 	err      error
 }
 
 func (s *folderSource) List(space string) (
-	folders []domainspec.Folder,
+	folders []domainfolder.Folder,
 	err error,
 ) {
 	return s.folders, s.err
 }
 
 func (s *folderSource) Upsert(
-	spec domainspec.Spec,
+	spec domainfolder.Spec,
 	expectedRev *uint64,
 ) (
-	folder domainspec.Folder,
+	folder domainfolder.Folder,
 	err error,
 ) {
 	s.upserted = append(s.upserted, spec)
 	s.revs = append(s.revs, *expectedRev)
-	return domainspec.Folder{Spec: spec}, s.err
+	return domainfolder.Folder{Spec: spec}, s.err
 }
 
 func (s *folderSource) Remove(
@@ -202,13 +201,13 @@ func (s *folderSource) Remove(
 }
 
 type threadSource struct {
-	listed  map[string][]domainstate.Thread
+	listed  map[string][]domainthread.Thread
 	deleted []string
 	err     error
 }
 
 func (s *threadSource) List(folder string) (
-	listed []domainstate.Thread,
+	listed []domainthread.Thread,
 	err error,
 ) {
 	return s.listed[folder], s.err
@@ -307,16 +306,16 @@ func folderSpec(
 	parent *string,
 	path *string,
 	label string,
-	phase domainspec.Phase,
-) domainspec.Folder {
-	return domainspec.Folder{
+	phase domainfolder.Phase,
+) domainfolder.Folder {
+	return domainfolder.Folder{
 		Rev: 4,
-		Spec: domainspec.Spec{
+		Spec: domainfolder.Spec{
 			Key:    key,
 			Parent: parent,
 			Path:   path,
-			Style:  style.Style{Label: label},
-			State:  domainspec.State{Phase: phase},
+			Style:  domainfolder.Style{Label: label},
+			State:  domainfolder.State{Phase: phase},
 		},
 	}
 }

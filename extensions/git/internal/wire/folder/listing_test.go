@@ -7,23 +7,22 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
 
 func TestListingDecodesEveryFolderOfTheSpace(t *testing.T) {
-	source := &folders{listed: []spec.Folder{{
+	source := &folders{listed: []folder.Folder{{
 		ID:       "f1",
 		Rev:      4,
 		Detached: true,
-		Spec: spec.Spec{
+		Spec: folder.Spec{
 			SpaceID:   "space",
 			Key:       "repo:/r/wt:/w",
 			Parent:    pointerTo("repo:/r"),
 			Path:      pointerTo("/w"),
-			Style:     style.Style{Icon: "i", Font: style.FontMono, Label: "feat", Subtext: pointerTo("s"), TitleFrom: style.TitleFromLabel, View: pointerTo("v")},
-			State:     spec.State{Phase: spec.PhaseBusy, Detail: "setting up"},
+			Style:     folder.Style{Icon: "i", Font: folder.FontMono, Label: "feat", Subtext: pointerTo("s"), TitleFrom: folder.TitleFromLabel, View: pointerTo("v")},
+			State:     folder.State{Phase: folder.PhaseBusy, Detail: "setting up"},
 			ForThread: pointerTo("t1"),
 		},
 	}}}

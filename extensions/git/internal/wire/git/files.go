@@ -2,14 +2,14 @@ package git
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
-	domainentry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
 type Files struct {
-	files domainentry.Files
+	files fs.Files
 }
 
-func NewFiles(files domainentry.Files) *Files {
+func NewFiles(files fs.Files) *Files {
 	return &Files{files: files}
 }
 

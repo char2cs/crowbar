@@ -1,19 +1,16 @@
-package rootfix
+package fsfake
 
 import (
-	"errors"
-	"testing"
 	"time"
 
 	"go.bytecodealliance.org/cm"
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainfs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 )
 
 type (
@@ -25,7 +22,7 @@ type (
 
 const ModifiedMs = 1700000000000
 
-func tableOver(source *domainfs.Fs) fs.Imports {
+func TableOver(source *domainfs.Fs) fs.Imports {
 	return fs.Imports{
 		Read:   readOver(source),
 		List:   listOver(source),
@@ -42,7 +39,7 @@ func readOver(source *domainfs.Fs) func(string, uint64, uint32) readResult {
 	) readResult {
 		data, err := source.Read(path, offset, length)
 		if err != nil {
-			return cm.Err[readResult](witError(err))
+			return cm.Err[readResult](fault.Wire(err))
 		}
 		return cm.OK[readResult](cm.ToList(data))
 	}
@@ -52,7 +49,7 @@ func listOver(source *domainfs.Fs) func(string) listResult {
 	return func(path string) listResult {
 		entries, err := source.List(path)
 		if err != nil {
-			return cm.Err[listResult](witError(err))
+			return cm.Err[listResult](fault.Wire(err))
 		}
 		listed := make([]witfs.Entry, 0, len(entries))
 		for _, entry := range entries {
@@ -66,7 +63,7 @@ func statOver(source *domainfs.Fs) func(string) statResult {
 	return func(path string) statResult {
 		entry, err := source.Stat(path)
 		if err != nil {
-			return cm.Err[statResult](witError(err))
+			return cm.Err[statResult](fault.Wire(err))
 		}
 		return cm.OK[statResult](witEntry(entry))
 	}
@@ -78,7 +75,7 @@ func removeOver(source *domainfs.Fs) func(string, witfs.Depth) removeResult {
 		depth witfs.Depth,
 	) removeResult {
 		if err := source.Remove(path, domainfs.Depth(depth)); err != nil {
-			return cm.Err[removeResult](witError(err))
+			return cm.Err[removeResult](fault.Wire(err))
 		}
 		return cm.OK[removeResult](struct{}{})
 	}
@@ -88,41 +85,12 @@ func witEntry(entry domainfs.FsEntry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
 
-func witError(err error) types.Error {
-	var failure fault.Error
-	if !errors.As(err, &failure) {
-		return types.ErrorFailed(err.Error())
-	}
-	switch failure.Kind {
-	case fault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
-		return types.ErrorTimeout()
-	case fault.KindCancelled:
-		return types.ErrorCancelled()
-	case fault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
-}
-
-func NewFiles(t *testing.T) (
-	files entry.Files,
+func NewFiles() (
+	files fs.Files,
 	source *domainfs.Fs,
-	faults *fault.Faults,
+	faults *domainfault.Faults,
 ) {
-	t.Helper()
-	faults = fault.NewFaults()
+	faults = domainfault.NewFaults()
 	source = domainfs.NewFs(faults, clock.New(time.UnixMilli(ModifiedMs)))
-	return fs.New(tableOver(source)), source, faults
+	return fs.New(TableOver(source)), source, faults
 }

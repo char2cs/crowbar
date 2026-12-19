@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 )
 
@@ -54,7 +54,7 @@ func requireNoError(
 func seeded(
 	t *testing.T,
 	keys ...string,
-) *fake.Storage {
+) *domainstorage.Storage {
 	t.Helper()
 	store, err := storagefake.Seeded(keys...)
 	requireNoError(t, err)

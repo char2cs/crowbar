@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
 )
@@ -77,8 +77,8 @@ type listCase struct {
 
 func (c listCase) run(t *testing.T) {
 	_, reader, _, host := threadfake.NewPort(t.TempDir())
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
-	host.Threads.Seed(fake.ThreadInfo{ID: "t2", SpaceID: "s1", State: "ready"}, "wt:/b")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t2", SpaceID: "s1", State: "ready"}, "wt:/b")
 	listed, err := reader.List(c.folder)
 	requireNoError(t, err)
 	ids := make([]string, 0, len(listed))
@@ -110,14 +110,14 @@ type moveCase struct {
 
 func (c moveCase) run(t *testing.T) {
 	_, _, mover, host := threadfake.NewPort(t.TempDir())
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
 	err := mover.Move(c.id, "wt:/b", c.prepare, c.prepareValues)
 	if c.want != "" {
 		requireKind(t, err, c.want)
 		return
 	}
 	requireNoError(t, err)
-	want := []fake.ThreadMove{{ID: c.id, Folder: "wt:/b", Prepare: c.prepare, PrepareValues: c.prepareValues}}
+	want := []domainthread.ThreadMove{{ID: c.id, Folder: "wt:/b", Prepare: c.prepare, PrepareValues: c.prepareValues}}
 	if moves := host.Threads.Moves(); !reflect.DeepEqual(moves, want) {
 		t.Fatalf("moves = %+v, want %+v", moves, want)
 	}
@@ -136,9 +136,9 @@ func TestMove(t *testing.T) {
 
 func TestPostAndDelete(t *testing.T) {
 	writer, reader, _, host := threadfake.NewPort(t.TempDir())
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
+	host.Threads.Seed(domainthread.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
 	requireNoError(t, writer.Post("t1", "continue"))
-	want := []fake.ThreadPost{{ID: "t1", Text: "continue"}}
+	want := []domainthread.ThreadPost{{ID: "t1", Text: "continue"}}
 	if posts := host.Threads.Posts(); !reflect.DeepEqual(posts, want) {
 		t.Fatalf("posts = %+v", posts)
 	}

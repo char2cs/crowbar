@@ -7,7 +7,7 @@ import (
 
 	domainfailure "github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
 )
 
@@ -52,8 +52,8 @@ func TestPatternsMapDenialsToRefusals(t *testing.T) {
 }
 
 type folders struct {
-	listed    []domainspec.Folder
-	upserted  []domainspec.Spec
+	listed    []domainfolder.Folder
+	upserted  []domainfolder.Spec
 	revisions []*uint64
 	removed   []removal
 	pushed    []patternPush
@@ -61,17 +61,17 @@ type folders struct {
 }
 
 func (f *folders) List(space string) (
-	listed []domainspec.Folder,
+	listed []domainfolder.Folder,
 	err error,
 ) {
 	return f.listed, f.failure
 }
 
 func (f *folders) Upsert(
-	spec domainspec.Spec,
+	spec domainfolder.Spec,
 	expectedRev *uint64,
 ) (
-	folder domainspec.Folder,
+	folder domainfolder.Folder,
 	err error,
 ) {
 	f.upserted = append(f.upserted, spec)
@@ -80,7 +80,7 @@ func (f *folders) Upsert(
 	if expectedRev != nil {
 		held = *expectedRev
 	}
-	return domainspec.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
+	return domainfolder.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
 }
 
 func (f *folders) Remove(

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/style"
@@ -13,7 +13,7 @@ import (
 type encodeCase struct {
 	name string
 	spec spec.Spec
-	want fake.FolderSpec
+	want domainfolder.FolderSpec
 }
 
 func TestUpsertEncodesEverySpecField(t *testing.T) {
@@ -21,7 +21,7 @@ func TestUpsertEncodesEverySpecField(t *testing.T) {
 		{
 			name: "minimal",
 			spec: repoSpec("s1", "repo:/a"),
-			want: fake.FolderSpec{SpaceID: "s1", Key: "repo:/a", Style: fake.Style{Font: "text", Label: "repo:/a", TitleFrom: "label"}, State: fake.FolderState{Phase: fake.PhaseReady}},
+			want: domainfolder.FolderSpec{SpaceID: "s1", Key: "repo:/a", Style: domainfolder.Style{Font: "text", Label: "repo:/a", TitleFrom: "label"}, State: domainfolder.FolderState{Phase: domainfolder.PhaseReady}},
 		},
 		{
 			name: "heading thread titled busy child",
@@ -30,10 +30,10 @@ func TestUpsertEncodesEverySpecField(t *testing.T) {
 				Style: style.Style{Icon: "git", Font: style.FontHeading, Label: "b", Subtext: text("main"), TitleFrom: style.TitleFromThread, View: text("tree")},
 				State: spec.State{Phase: spec.PhaseBusy, Detail: "Creating"},
 			},
-			want: fake.FolderSpec{
+			want: domainfolder.FolderSpec{
 				SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), Path: text("/work/b"), ForThread: text("thread-1"),
-				Style: fake.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
-				State: fake.FolderState{Phase: fake.PhaseBusy, Detail: "Creating"},
+				Style: domainfolder.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
+				State: domainfolder.FolderState{Phase: domainfolder.PhaseBusy, Detail: "Creating"},
 			},
 		},
 		{
@@ -43,10 +43,10 @@ func TestUpsertEncodesEverySpecField(t *testing.T) {
 				Style: style.Style{Font: style.FontMono, TitleFrom: style.TitleFromLabel},
 				State: spec.State{Phase: spec.PhaseFailed, Detail: "boom"},
 			},
-			want: fake.FolderSpec{
+			want: domainfolder.FolderSpec{
 				SpaceID: "s1", Key: "wt:/c",
-				Style: fake.Style{Font: "mono", TitleFrom: "label"},
-				State: fake.FolderState{Phase: fake.PhaseFailed, Detail: "boom"},
+				Style: domainfolder.Style{Font: "mono", TitleFrom: "label"},
+				State: domainfolder.FolderState{Phase: domainfolder.PhaseFailed, Detail: "boom"},
 			},
 		},
 	}

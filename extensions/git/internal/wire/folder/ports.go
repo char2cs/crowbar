@@ -3,7 +3,7 @@ package folder
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	domainstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/repo"
@@ -15,7 +15,7 @@ type Ports struct {
 	Upserter  store.Upserter
 	Remover   store.Remover
 	Pusher    exclusion.Pusher
-	Files     entry.Files
+	Files     fs.Files
 	Runner    repo.Runner
 	Lister    repo.Lister
 	Locks     repo.Checker

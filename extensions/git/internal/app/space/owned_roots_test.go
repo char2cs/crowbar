@@ -61,9 +61,10 @@ func TestOwnedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRoot(t *testing.T
 					t.Fatal(err)
 				}
 			}
+			reader, _, _ := hostfolder.New(fakefolder.Table(folders))
 			roots := space.OwnedRoots{
 				Space:   space.Roots{Spaces: hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))},
-				Folders: hostfolder.New(fakefolder.Table(folders)),
+				Folders: reader,
 			}
 			got, err := roots.Roots(tc.space)
 			if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {

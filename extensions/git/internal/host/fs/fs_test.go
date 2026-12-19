@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
@@ -28,7 +28,7 @@ func TestNewServesTheCliFiles(t *testing.T) {
 	if err := source.Write("/repo/.git/index.lock", nil); err != nil {
 		t.Fatal(err)
 	}
-	var port cli.Files = files
+	var port file.Files = files
 	entry, err := port.Stat("/repo/.git/index.lock")
 	if err != nil || entry.ModifiedMs != fsfake.ModifiedMs {
 		t.Fatalf("got %+v, %v", entry, err)

@@ -1,15 +1,12 @@
-package rootfix
+package threadfake
 
 import (
-	"errors"
-	"testing"
-
 	"go.bytecodealliance.org/cm"
 
 	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
@@ -21,13 +18,15 @@ type (
 	unitResult   = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func NewPort(t *testing.T) (
-	port *thread.Port,
+func NewPort(dir string) (
+	writer thread.Writer,
+	reader thread.Reader,
+	mover thread.Mover,
 	host *fake.Host,
 ) {
-	t.Helper()
-	host = fake.NewHost(t.TempDir())
-	return thread.New(tableOver(host.Threads)), host
+	host = fake.NewHost(dir)
+	writer, reader, mover = thread.New(tableOver(host.Threads))
+	return writer, reader, mover, host
 }
 
 func tableOver(store *domainthread.Threads) thread.Imports {
@@ -40,14 +39,14 @@ func tableOver(store *domainthread.Threads) thread.Imports {
 				Provider: spec.Provider.Some(),
 			})
 			if err != nil {
-				return cm.Err[idResult](toBindingError(err))
+				return cm.Err[idResult](fault.Wire(err))
 			}
 			return cm.OK[idResult](id)
 		},
 		List: func(folder types.FolderKey) listResult {
 			listed, err := store.List(string(folder))
 			if err != nil {
-				return cm.Err[listResult](toBindingError(err))
+				return cm.Err[listResult](fault.Wire(err))
 			}
 			infos := make([]types.ThreadInfo, 0, len(listed))
 			for _, info := range listed {
@@ -71,7 +70,7 @@ func tableOver(store *domainthread.Threads) thread.Imports {
 		Get: func(id string) threadResult {
 			info, err := store.Get(id)
 			if err != nil {
-				return cm.Err[threadResult](toBindingError(err))
+				return cm.Err[threadResult](fault.Wire(err))
 			}
 			return cm.OK[threadResult](toBindingInfo(info))
 		},
@@ -89,37 +88,9 @@ func tableOver(store *domainthread.Threads) thread.Imports {
 
 func toUnit(err error) unitResult {
 	if err != nil {
-		return cm.Err[unitResult](toBindingError(err))
+		return cm.Err[unitResult](fault.Wire(err))
 	}
 	return cm.OK[unitResult](struct{}{})
-}
-
-func toBindingError(err error) types.Error {
-	var failure fault.Error
-	if !errors.As(err, &failure) {
-		return types.ErrorFailed(err.Error())
-	}
-	switch failure.Kind {
-	case fault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
-		return types.ErrorTimeout()
-	case fault.KindCancelled:
-		return types.ErrorCancelled()
-	case fault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
 }
 
 func toBindingInfo(info domainthread.ThreadInfo) (bound types.ThreadInfo) {
@@ -171,18 +142,4 @@ func toBindingStatus(status string) types.TurnStatus {
 		return types.TurnStatusCancelled
 	}
 	return types.TurnStatusRunning
-}
-
-func Text(value string) *string {
-	return &value
-}
-
-func RequireNoError(
-	t *testing.T,
-	err error,
-) {
-	t.Helper()
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
 }

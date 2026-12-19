@@ -8,10 +8,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	domainentry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
@@ -22,11 +22,11 @@ import (
 )
 
 type store struct {
-	folders map[string]domainspec.Folder
+	folders map[string]domainfolder.Folder
 }
 
 func (s *store) List(space string) (
-	folders []domainspec.Folder,
+	folders []domainfolder.Folder,
 	err error,
 ) {
 	for _, stored := range s.folders {
@@ -36,10 +36,10 @@ func (s *store) List(space string) (
 }
 
 func (s *store) Upsert(
-	spec domainspec.Spec,
+	spec domainfolder.Spec,
 	expectedRev *uint64,
 ) (
-	folder domainspec.Folder,
+	folder domainfolder.Folder,
 	err error,
 ) {
 	stored := s.folders[spec.Key]
@@ -90,7 +90,7 @@ func (noFiles) ReadFile(path string) (
 }
 
 func (noFiles) ReadDir(path string) (
-	entries []domainentry.Entry,
+	entries []fs.Entry,
 	err error,
 ) {
 	return nil, nil
@@ -183,7 +183,7 @@ func (idle) Warn(message string) {}
 func newWorld() *world {
 	return &world{
 		spaces:  spaceSource{spaces: []hostspace.Space{{ID: "space-1", Name: "Main", Root: "/work"}}},
-		store:   &store{folders: map[string]domainspec.Folder{}},
+		store:   &store{folders: map[string]domainfolder.Folder{}},
 		threads: &threadSource{},
 		git:     &runner{result: cli.Result{Stdout: "/work/app\n"}},
 	}
@@ -241,7 +241,7 @@ func checkImport(
 	if stored.ForThread == nil || *stored.ForThread != "thread-1" {
 		t.Fatalf("for-thread = %v, want thread-1", stored.ForThread)
 	}
-	want := []state.Spec{{SpaceID: "space-1", Folder: key}}
+	want := []domainthread.Spec{{SpaceID: "space-1", Folder: key}}
 	if !reflect.DeepEqual(w.threads.specs, want) {
 		t.Fatalf("threads = %+v, want %+v", w.threads.specs, want)
 	}
@@ -278,12 +278,12 @@ func (s spaceSource) List() []hostspace.Space {
 }
 
 type threadSource struct {
-	specs  []state.Spec
+	specs  []domainthread.Spec
 	err    error
-	listed []state.Thread
+	listed []domainthread.Thread
 }
 
-func (s *threadSource) Create(spec state.Spec) (
+func (s *threadSource) Create(spec domainthread.Spec) (
 	id string,
 	err error,
 ) {
@@ -292,7 +292,7 @@ func (s *threadSource) Create(spec state.Spec) (
 }
 
 func (s *threadSource) List(folder string) (
-	listed []state.Thread,
+	listed []domainthread.Thread,
 	err error,
 ) {
 	return s.listed, s.err

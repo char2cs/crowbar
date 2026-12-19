@@ -36,20 +36,20 @@ func NewState(
 		Marked:      p.Marked,
 	}))
 	ignores := ignore.New(wireignore.NewDeps(wireignore.Ports{
-		Index:       p.Folders,
-		Pusher:      p.Folders,
+		Index:       p.FolderReader,
+		Pusher:      p.FolderReviser,
 		Files:       p.Files,
 		Git:         c.Git,
 		Decorations: p.DecorationTable,
 	}))
 	refresher := wirefolder.NewRefresher(wirefolder.Refreshing{
-		Index:       p.Folders,
+		Index:       p.FolderReader,
 		Lister:      c.Worktrees,
 		Statuses:    c.Status,
 		Decorations: decorations,
 		Ignores:     ignores,
 		Locks:       locks,
-		Threads:     p.Threads,
+		Threads:     p.ThreadReader,
 		Pulls:       c.forge.Pulls(),
 	})
 	return State{
@@ -58,10 +58,10 @@ func NewState(
 		ignore:    ignores,
 		refresher: refresher,
 		Folder: folder.New(wirefolder.NewDeps(wirefolder.Ports{
-			Index:     p.Folders,
-			Upserter:  p.Folders,
-			Remover:   p.Folders,
-			Pusher:    p.Folders,
+			Index:     p.FolderReader,
+			Upserter:  p.FolderWriter,
+			Remover:   p.FolderWriter,
+			Pusher:    p.FolderReviser,
 			Files:     p.Files,
 			Runner:    c.Git,
 			Lister:    c.Worktrees,

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/spec"
@@ -13,14 +13,14 @@ import (
 
 func TestListDecodesEverySpecField(t *testing.T) {
 	reader, _, _, host := folderfake.NewPort(t.TempDir())
-	seeded := fake.FolderSpec{
+	seeded := domainfolder.FolderSpec{
 		SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), Path: text("/work/b"), ForThread: text("thread-1"),
-		Style: fake.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
-		State: fake.FolderState{Phase: fake.PhaseFailed, Detail: "boom"},
+		Style: domainfolder.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
+		State: domainfolder.FolderState{Phase: domainfolder.PhaseFailed, Detail: "boom"},
 	}
 	_, err := host.Folders.Upsert(seeded, nil)
 	requireNoError(t, err)
-	_, err = host.Folders.Upsert(fake.FolderSpec{SpaceID: "s1", Key: "wt:/c", Style: fake.Style{Font: "mono", TitleFrom: "label"}, State: fake.FolderState{Phase: fake.PhaseBusy, Detail: "Creating"}}, nil)
+	_, err = host.Folders.Upsert(domainfolder.FolderSpec{SpaceID: "s1", Key: "wt:/c", Style: domainfolder.Style{Font: "mono", TitleFrom: "label"}, State: domainfolder.FolderState{Phase: domainfolder.PhaseBusy, Detail: "Creating"}}, nil)
 	requireNoError(t, err)
 
 	listed, err := reader.List("s1")

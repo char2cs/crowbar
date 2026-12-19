@@ -6,18 +6,18 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 )
 
 type threadSource struct {
-	listed  map[string][]state.Thread
+	listed  map[string][]thread.Thread
 	deleted []string
 	err     error
 }
 
 func (s *threadSource) List(folder string) (
-	listed []state.Thread,
+	listed []thread.Thread,
 	err error,
 ) {
 	return s.listed[folder], s.err
@@ -47,9 +47,9 @@ func checkList(
 }
 
 func TestThreadsListWhichOnesAreRunning(t *testing.T) {
-	running := map[string][]state.Thread{"f": {
-		{ID: "a", State: state.Running},
-		{ID: "b", State: state.Ready},
+	running := map[string][]thread.Thread{"f": {
+		{ID: "a", State: thread.StateRunning},
+		{ID: "b", State: thread.StateReady},
 	}}
 	cases := []listCase{
 		{"states map to running", &threadSource{listed: running}, []tree.Thread{{ID: "a", Running: true}, {ID: "b"}}, false},

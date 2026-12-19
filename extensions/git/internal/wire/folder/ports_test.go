@@ -23,15 +23,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	domainsurface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
-	domainentry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -48,10 +44,10 @@ import (
 )
 
 var (
-	_ store.Index      = (*hostfolder.Port)(nil)
-	_ store.Upserter   = (*hostfolder.Port)(nil)
-	_ store.Remover    = (*hostfolder.Port)(nil)
-	_ exclusion.Pusher = (*hostfolder.Port)(nil)
+	_ store.Index      = hostfolder.Reader(nil)
+	_ store.Upserter   = hostfolder.Writer(nil)
+	_ store.Remover    = hostfolder.Writer(nil)
+	_ exclusion.Pusher = hostfolder.Reviser(nil)
 )
 
 type removal struct {
@@ -66,8 +62,8 @@ type patternPush struct {
 }
 
 type folders struct {
-	listed    []domainspec.Folder
-	upserted  []domainspec.Spec
+	listed    []hostfolder.Folder
+	upserted  []hostfolder.Spec
 	revisions []*uint64
 	removed   []removal
 	pushed    []patternPush
@@ -75,17 +71,17 @@ type folders struct {
 }
 
 func (f *folders) List(space string) (
-	listed []domainspec.Folder,
+	listed []hostfolder.Folder,
 	err error,
 ) {
 	return f.listed, f.failure
 }
 
 func (f *folders) Upsert(
-	spec domainspec.Spec,
+	spec hostfolder.Spec,
 	expectedRev *uint64,
 ) (
-	folder domainspec.Folder,
+	folder hostfolder.Folder,
 	err error,
 ) {
 	f.upserted = append(f.upserted, spec)
@@ -94,7 +90,7 @@ func (f *folders) Upsert(
 	if expectedRev != nil {
 		held = *expectedRev
 	}
-	return domainspec.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
+	return hostfolder.Folder{Spec: spec, ID: "id-1", Rev: held + 1}, f.failure
 }
 
 func (f *folders) Remove(
@@ -138,10 +134,10 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 	repo := hostFolder("f1", repoKey, repoRoot, "crowbar")
 	tree := hostFolder("f2", treeKey, treePath, "old")
 	tree.Spec.Parent = pointerTo(repoKey)
-	tree.Spec.State = domainspec.State{Phase: domainspec.PhaseReady}
-	source := &folders{listed: []domainspec.Folder{repo, tree}}
+	tree.Spec.State = hostfolder.State{Phase: hostfolder.PhaseReady}
+	source := &folders{listed: []hostfolder.Folder{repo, tree}}
 	after := &refreshed{}
-	var files domainentry.Files = disk{content: []byte("*.log\n"), entries: []domainentry.Entry{{Name: ".gitignore"}}}
+	var files fs.Files = disk{content: []byte("*.log\n"), entries: []fs.Entry{{Name: ".gitignore"}}}
 	deps := wire.NewDeps(wire.Ports{
 		Index:     source,
 		Upserter:  source,
@@ -157,7 +153,7 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 		t.Fatalf("reconcile: %v", err)
 	}
 	restyled := source.upserted[len(source.upserted)-1]
-	locked := restyled.Style.Font == style.FontMono
+	locked := restyled.Style.Font == hostfolder.FontMono
 	renamed := restyled.Key == treeKey && restyled.Style.Label == "feat"
 	if !renamed || !locked {
 		t.Fatalf("restyled = %+v", restyled)
@@ -196,8 +192,8 @@ func targetName(target witdecorations.Target) string {
 	return "file:" + file[0] + file[1]
 }
 
-func (h *hostSurface) decorationImports() domainsurface.Imports {
-	return domainsurface.Imports{
+func (h *hostSurface) decorationImports() decoration.Imports {
+	return decoration.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,
@@ -242,8 +238,8 @@ func (h *hostSurface) constraintImports() constraint.Imports {
 	}
 }
 
-func storeOver(store *fakestorage.Storage) kv.Imports {
-	return kv.Imports{
+func storeOver(store *fakestorage.Storage) storage.Imports {
+	return storage.Imports{
 		Get: func(key string) getResult {
 			entry, found, _ := store.Get(key)
 			if !found {
@@ -289,10 +285,10 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	placeholder.Spec.Parent = pointerTo(repoKey)
 	tree := hostFolder("f2", treeKey, treePath, "feat")
 	tree.Spec.Parent = pointerTo(repoKey)
-	source := &folders{listed: []domainspec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
+	source := &folders{listed: []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
 	surface := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
 	store := fakestorage.NewStorage(fault.NewFaults())
-	var files domainentry.Files = disk{content: []byte("*.log\n"), entries: []domainentry.Entry{{Name: ".gitignore"}}}
+	var files fs.Files = disk{content: []byte("*.log\n"), entries: []fs.Entry{{Name: ".gitignore"}}}
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       storage.NewLockStore(storeOver(store)),
 		Badges:      decoration.NewBadges(surface.decorationImports()),
@@ -302,7 +298,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	service := lock.New(locks)
 	run := &recorder{
 		snapshot: status.Snapshot{Branch: "feat", Added: 2, Entries: []status.Entry{{Path: "a.go", Kind: status.KindModified}}},
-		threads:  map[string][]state.Thread{treeKey: {{ID: "t1"}}},
+		threads:  map[string][]domainthread.Thread{treeKey: {{ID: "t1"}}},
 		pull:     &pull.PRInfo{Status: "open"},
 	}
 	refresher := wire.NewRefresher(refresh.Refreshing{
@@ -370,7 +366,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 
 type disk struct {
 	content []byte
-	entries []domainentry.Entry
+	entries []fs.Entry
 	failure error
 }
 
@@ -393,7 +389,7 @@ func (d disk) ReadFile(path string) (
 }
 
 func (d disk) ReadDir(path string) (
-	entries []domainentry.Entry,
+	entries []fs.Entry,
 	err error,
 ) {
 	return d.entries, d.failure

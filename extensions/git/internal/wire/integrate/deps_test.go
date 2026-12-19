@@ -20,7 +20,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
@@ -50,7 +50,7 @@ type hostFolders struct {
 }
 
 func (h hostFolders) List(space string) (
-	folders []domainspec.Folder,
+	folders []domainfolder.Folder,
 	err error,
 ) {
 	listed, err := h.host.Folders.List(space)
@@ -63,7 +63,7 @@ func (h hostFolders) List(space string) (
 func (h hostFolders) SetState(
 	space string,
 	key string,
-	state domainspec.State,
+	state domainfolder.State,
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
@@ -88,17 +88,17 @@ func (h hostFolders) Move(
 	return err
 }
 
-func hostFolderOf(entry folder.Folder) domainspec.Folder {
+func hostFolderOf(entry folder.Folder) domainfolder.Folder {
 	spec := entry.Spec
-	return domainspec.Folder{
+	return domainfolder.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: domainspec.Spec{
+		Spec: domainfolder.Spec{
 			SpaceID: spec.SpaceID,
 			Key:     spec.Key,
 			Parent:  spec.Parent,
 			Path:    spec.Path,
-			State:   domainspec.State{Phase: domainspec.Phase(spec.State.Phase), Detail: spec.State.Detail},
+			State:   domainfolder.State{Phase: domainfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
 		},
 	}
 }

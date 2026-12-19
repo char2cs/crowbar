@@ -2,13 +2,13 @@ package alert
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 )
 
 type BranchOutNotices interface {
-	Set(thread string, value branchout.Notice) error
-	Get(thread string) (value branchout.Notice, found bool, err error)
+	Set(thread string, value domainnotice.Notice) error
+	Get(thread string) (value domainnotice.Notice, found bool, err error)
 }
 
 type branchOutNotices struct {
@@ -21,14 +21,14 @@ func NewBranchOutNotices(imports surface.Imports) BranchOutNotices {
 
 func (n branchOutNotices) Set(
 	thread string,
-	value branchout.Notice,
+	value domainnotice.Notice,
 ) error {
-	params := paramPairs(value.Params, func(param branchout.Param) [2]string { return [2]string{param.Key, param.Value} })
+	params := paramPairs(value.Params, func(param domainnotice.Param) [2]string { return [2]string{param.Key, param.Value} })
 	return notice{text: value.Text, tone: string(value.Tone), action: value.Action, turnID: value.TurnID, params: params}.Set(n.store, thread)
 }
 
 func (n branchOutNotices) Get(thread string) (
-	value branchout.Notice,
+	value domainnotice.Notice,
 	found bool,
 	err error,
 ) {
@@ -37,13 +37,13 @@ func (n branchOutNotices) Get(thread string) (
 			return branchOutNoticeOf(noticeOf(*wire)), true, nil
 		}
 	}
-	return branchout.Notice{}, false, nil
+	return domainnotice.Notice{}, false, nil
 }
 
-func branchOutNoticeOf(decoded notice) branchout.Notice {
-	params := make([]branchout.Param, 0, len(decoded.params))
+func branchOutNoticeOf(decoded notice) domainnotice.Notice {
+	params := make([]domainnotice.Param, 0, len(decoded.params))
 	for _, param := range decoded.params {
-		params = append(params, branchout.Param{Key: param[0], Value: param[1]})
+		params = append(params, domainnotice.Param{Key: param[0], Value: param[1]})
 	}
-	return branchout.Notice{Text: decoded.text, Tone: branchout.Tone(decoded.tone), Action: decoded.action, TurnID: decoded.turnID, Params: params}
+	return domainnotice.Notice{Text: decoded.text, Tone: domainnotice.Tone(decoded.tone), Action: decoded.action, TurnID: decoded.turnID, Params: params}
 }

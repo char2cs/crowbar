@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -17,7 +19,7 @@ func TestSetStateRewritesOnlyTheState(t *testing.T) {
 	requireNoError(t, err)
 	requireNoError(t, reviser.SetState("s1", "wt:/b", spec.State{Phase: spec.PhaseBusy, Detail: "Merging"}))
 	stored, _ := host.Folders.Find("s1", "wt:/b")
-	want := fake.FolderState{Phase: fake.PhaseBusy, Detail: "Merging"}
+	want := domainfolder.FolderState{Phase: domainfolder.PhaseBusy, Detail: "Merging"}
 	if stored.Spec.State != want || stored.Rev != 2 {
 		t.Fatalf("stored = %+v", stored)
 	}
@@ -48,12 +50,12 @@ func (c reviseCase) runConflict(t *testing.T) {
 	list := imports.List
 	imports.List = func(spaceID string) folderfake.ListResult {
 		listed := list(spaceID)
-		other := fake.FolderSpec{SpaceID: spaceID, Key: "wt:/b", Style: fake.Style{Label: "other"}}
+		other := domainfolder.FolderSpec{SpaceID: spaceID, Key: "wt:/b", Style: domainfolder.Style{Label: "other"}}
 		_, err := host.Folders.Upsert(other, nil)
 		requireNoError(t, err)
 		return listed
 	}
-	_, err := host.Folders.Upsert(fake.FolderSpec{SpaceID: "s1", Key: "wt:/b"}, nil)
+	_, err := host.Folders.Upsert(domainfolder.FolderSpec{SpaceID: "s1", Key: "wt:/b"}, nil)
 	requireNoError(t, err)
 	_, _, reviser := folder.New(imports)
 	requireRevision(t, c.revise(reviser), 2)
@@ -66,7 +68,7 @@ func (c reviseCase) runUnknownKey(t *testing.T) {
 
 func (c reviseCase) runListFailure(t *testing.T) {
 	_, _, reviser, host := folderfake.NewPort(t.TempDir())
-	host.Faults.Inject(fake.CallFoldersList, fake.NewError(fake.KindUnavailable, "down"), 1)
+	host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindUnavailable, "down"), 1)
 	requireKind(t, c.revise(reviser), problem.KindUnavailable)
 }
 

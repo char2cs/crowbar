@@ -8,10 +8,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	domainfile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	domainsurface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	domainentry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
@@ -21,8 +20,8 @@ import (
 )
 
 var (
-	_ badge.Index = (*hostfolder.Port)(nil)
-	_ wire.Pusher = (*hostfolder.Port)(nil)
+	_ badge.Index = hostfolder.Reader(nil)
+	_ wire.Pusher = hostfolder.Reviser(nil)
 )
 
 type patternPush struct {
@@ -32,13 +31,13 @@ type patternPush struct {
 }
 
 type folders struct {
-	listed  []spec.Folder
+	listed  []hostfolder.Folder
 	pushed  []patternPush
 	failure error
 }
 
 func (f *folders) List(space string) (
-	listed []spec.Folder,
+	listed []hostfolder.Folder,
 	err error,
 ) {
 	return f.listed, f.failure
@@ -77,12 +76,12 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 }
 
 func repoFolders() *folders {
-	return &folders{listed: []spec.Folder{{ID: "f1", Spec: spec.Spec{Key: "repo:/r"}}}}
+	return &folders{listed: []hostfolder.Folder{{ID: "f1", Spec: hostfolder.Spec{Key: "repo:/r"}}}}
 }
 
 type disk struct {
 	content []byte
-	entries []domainentry.Entry
+	entries []fs.Entry
 	failure error
 }
 
@@ -105,7 +104,7 @@ func (d disk) ReadFile(path string) (
 }
 
 func (d disk) ReadDir(path string) (
-	entries []domainentry.Entry,
+	entries []fs.Entry,
 	err error,
 ) {
 	return d.entries, d.failure
@@ -128,8 +127,8 @@ type screen struct {
 	failure *types.Error
 }
 
-func (s *screen) imports() domainsurface.Imports {
-	return domainsurface.Imports{
+func (s *screen) imports() decoration.Imports {
+	return decoration.Imports{
 		Set: func(
 			target witdecorations.Target,
 			surface string,
