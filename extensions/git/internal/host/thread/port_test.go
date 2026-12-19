@@ -11,6 +11,8 @@ import (
 	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
@@ -31,10 +33,10 @@ func newPort(t *testing.T) (
 	return thread.New(tableOver(host.Threads)), host
 }
 
-func tableOver(store *fake.Threads) thread.Imports {
+func tableOver(store *fakethread.Threads) thread.Imports {
 	return thread.Imports{
 		Create: func(spec types.ThreadSpec) idResult {
-			id, err := store.Create(fake.ThreadSpec{
+			id, err := store.Create(fakethread.ThreadSpec{
 				SpaceID:  spec.SpaceID,
 				Folder:   string(spec.Folder),
 				Prompt:   spec.Prompt.Some(),
@@ -96,34 +98,34 @@ func toUnit(err error) unitResult {
 }
 
 func toBindingError(err error) types.Error {
-	var failure fake.Error
+	var failure fault.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fake.KindDeniedRefused:
+	case fault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fake.KindUnavailable:
+	case fault.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fake.KindInvalid:
+	case fault.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fake.KindNotFound:
+	case fault.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fake.KindConflict:
+	case fault.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fake.KindTimeout:
+	case fault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fault.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
 }
 
-func toBindingInfo(info fake.ThreadInfo) (bound types.ThreadInfo) {
+func toBindingInfo(info fakethread.ThreadInfo) (bound types.ThreadInfo) {
 	bound = types.ThreadInfo{
 		ID:         info.ID,
 		SpaceID:    info.SpaceID,
@@ -254,8 +256,8 @@ type listCase struct {
 
 func (c listCase) run(t *testing.T) {
 	port, host := newPort(t)
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
-	host.Threads.Seed(fake.ThreadInfo{ID: "t2", SpaceID: "s1", State: "ready"}, "wt:/b")
+	host.Threads.Seed(fakethread.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
+	host.Threads.Seed(fakethread.ThreadInfo{ID: "t2", SpaceID: "s1", State: "ready"}, "wt:/b")
 	listed, err := port.List(c.folder)
 	requireNoError(t, err)
 	ids := make([]string, 0, len(listed))
@@ -287,14 +289,14 @@ type moveCase struct {
 
 func (c moveCase) run(t *testing.T) {
 	port, host := newPort(t)
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
+	host.Threads.Seed(fakethread.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
 	err := port.Move(c.id, "wt:/b", c.prepare, c.prepareValues)
 	if c.want != "" {
 		requireKind(t, err, c.want)
 		return
 	}
 	requireNoError(t, err)
-	want := []fake.ThreadMove{{ID: c.id, Folder: "wt:/b", Prepare: c.prepare, PrepareValues: c.prepareValues}}
+	want := []fakethread.ThreadMove{{ID: c.id, Folder: "wt:/b", Prepare: c.prepare, PrepareValues: c.prepareValues}}
 	if moves := host.Threads.Moves(); !reflect.DeepEqual(moves, want) {
 		t.Fatalf("moves = %+v, want %+v", moves, want)
 	}
@@ -313,9 +315,9 @@ func TestMove(t *testing.T) {
 
 func TestPostAndDelete(t *testing.T) {
 	port, host := newPort(t)
-	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
+	host.Threads.Seed(fakethread.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
 	requireNoError(t, port.Post("t1", "continue"))
-	want := []fake.ThreadPost{{ID: "t1", Text: "continue"}}
+	want := []fakethread.ThreadPost{{ID: "t1", Text: "continue"}}
 	if posts := host.Threads.Posts(); !reflect.DeepEqual(posts, want) {
 		t.Fatalf("posts = %+v", posts)
 	}

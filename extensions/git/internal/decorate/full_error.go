@@ -1,7 +1,9 @@
 package decorate
 
+import "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+
 type FullError struct {
-	Target Target
+	Target target.Target
 }
 
 func (e FullError) Error() string {

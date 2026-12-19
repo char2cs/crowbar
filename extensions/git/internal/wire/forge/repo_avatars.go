@@ -6,13 +6,14 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 )
 
 const base64Marker = ";base64,"
 
 type repoAvatars struct {
 	forge   *forge.Forge
-	avatars *forge.Avatars
+	avatars *avatar.Avatars
 }
 
 func (a repoAvatars) OwnerImage(repo string) (

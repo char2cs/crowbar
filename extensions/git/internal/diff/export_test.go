@@ -4,13 +4,15 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 )
 
 const gitTemplate = "git"
 
 type ExecGit struct {
-	exec *fake.Exec
+	exec *process.Exec
 }
 
 func NewExecGit(repo *fake.Repo) *ExecGit {
@@ -24,7 +26,7 @@ func (g *ExecGit) Run(
 	out cli.Result,
 	err error,
 ) {
-	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -34,11 +36,11 @@ func (g *ExecGit) Run(
 }
 
 type RecordingGit struct {
-	inner Git
+	inner port.Git
 	calls []string
 }
 
-func NewRecordingGit(inner Git) *RecordingGit {
+func NewRecordingGit(inner port.Git) *RecordingGit {
 	return &RecordingGit{inner: inner}
 }
 

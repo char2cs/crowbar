@@ -1,10 +1,13 @@
 package branchimport_test
 
 import (
+	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type listed struct {
@@ -39,7 +42,7 @@ func TestRemoteBranchesListsWhatCanBePicked(t *testing.T) {
 	w.protected = []string{"develop"}
 	w.remote = []string{main, "develop", "feat/done", "feat/a", "feat/b", "feat/c", "feat/d"}
 	w.place("feat/done", "repo:/work/app/wt:/elsewhere/done")
-	w.links = []forge.PRLink{
+	w.links = []pull.PRLink{
 		{Head: "feat/b", Base: "feat/a"},
 		{Head: "feat/c", Base: "feat/b"},
 		{Head: "feat/a", Base: main},
@@ -94,4 +97,33 @@ func TestRemoteBranchesReportsAFailingFolderList(t *testing.T) {
 	if _, err := w.service().RemoteBranches(call(repoKey), ""); err == nil {
 		t.Fatal("remote branches succeeded")
 	}
+}
+
+func TestActionsAreRouted(t *testing.T) {
+	routes := newWorld().service().Actions()
+	ids := make([]string, 0, len(routes))
+	for id := range routes {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	expectDeep(t, "action ids", ids, []string{"git.detach", "git.remote-branches"})
+}
+
+func TestRoutedDetachRunsTheDetach(t *testing.T) {
+	w := newWorld()
+	w.hold(heldKey, record.State{Phase: record.PhaseFailed, Detail: "held"})
+	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: heldInOne}
+	if _, err := w.service().Actions()["git.detach"](call(heldKey), ""); err != nil {
+		t.Fatalf("detach: %v", err)
+	}
+	expectDeep(t, "detached", w.detached, []string{heldInOne})
+}
+
+func TestRoutedRemoteBranchesListsTheChoices(t *testing.T) {
+	w := newWorld()
+	result, err := w.service().Actions()["git.remote-branches"](call(repoKey), "")
+	if err != nil {
+		t.Fatalf("remote branches: %v", err)
+	}
+	expect(t, "answered", result.Value != "", true)
 }

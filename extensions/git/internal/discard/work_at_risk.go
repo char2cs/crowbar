@@ -1,54 +1,224 @@
 package discard
 
-func (s *Service) WorkAtRisk(req CountRequest) (
-	total Risk,
+import (
+	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
+	discardplan "github.com/char2cs/crowbar/extensions/git/internal/discard/plan"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
+	discardrisk "github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+	discardvalue "github.com/char2cs/crowbar/extensions/git/internal/discard/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
+
+func (s *Service) WorkAtRisk(req request.CountRequest) (
+	total discardrisk.Risk,
 	err error,
 ) {
 	all, err := s.listAll(req.Space)
 	if err != nil {
-		return Risk{}, err
+		return discardrisk.Risk{}, err
 	}
-	target, err := find(all, req.Key)
+	target, err := discardplan.Find(all, req.Key)
 	if err != nil {
-		return Risk{}, err
+		return discardrisk.Risk{}, err
 	}
 	return s.riskOf(all, target, req)
 }
 
 func (s *Service) riskOf(
-	all []Folder,
-	target Folder,
-	req CountRequest,
+	all []tree.Folder,
+	target tree.Folder,
+	req request.CountRequest,
 ) (
-	total Risk,
+	total discardrisk.Risk,
 	err error,
 ) {
 	tds, err := s.countedTeardowns(all, target, req)
 	if err != nil {
-		return Risk{}, err
+		return discardrisk.Risk{}, err
 	}
 	risks, err := s.assess(tds)
 	if err != nil {
-		return Risk{}, err
+		return discardrisk.Risk{}, err
 	}
-	return WorkAtRiskError{Risks: risks}.Total(), nil
+	return fault.WorkAtRiskError{Risks: risks}.Total(), nil
 }
 
 func (s *Service) countedTeardowns(
-	all []Folder,
-	target Folder,
-	req CountRequest,
+	all []tree.Folder,
+	target tree.Folder,
+	req request.CountRequest,
 ) (
-	tds []teardown,
+	tds []discardplan.Teardown,
 	err error,
 ) {
-	if target.Kind == KindRepo {
+	if target.Kind == tree.KindRepo {
 		_, tds, err = s.repoTeardowns(all, target)
 		return tds, err
 	}
-	p, err := discardPlan(all, req.Key)
+	p, err := discardplan.DiscardPlan(all, req.Key)
 	if err != nil {
 		return nil, err
 	}
-	return s.teardowns(p.doomed, Request{Key: req.Key, DropBranch: req.DropBranch}.dropKey())
+	return s.teardowns(p.Doomed, request.Request{Key: req.Key, DropBranch: req.DropBranch}.DropKey())
+}
+
+func (s *Service) Answer(req request.CountRequest) (
+	answer discardrisk.Answer,
+	err error,
+) {
+	all, err := s.listAll(req.Space)
+	if err != nil {
+		return discardrisk.Answer{}, err
+	}
+	target, err := discardplan.Find(all, req.Key)
+	if err != nil {
+		return discardrisk.Answer{}, err
+	}
+	risk, err := s.riskOf(all, target, req)
+	if err != nil {
+		return discardrisk.Answer{}, err
+	}
+	isDefault, err := s.isDefaultBranch(target)
+	if err != nil {
+		return discardrisk.Answer{}, err
+	}
+	return discardrisk.Answer{
+		Label:            target.Label,
+		Branch:           target.Branch,
+		DefaultBranch:    isDefault,
+		UncommittedFiles: risk.UncommittedFiles,
+		UnmergedCommits:  risk.UnmergedCommits,
+	}, nil
+}
+
+func (s *Service) isDefaultBranch(folder tree.Folder) (
+	isDefault bool,
+	err error,
+) {
+	if folder.Branch == "" {
+		return false, nil
+	}
+	defaultBranch, err := s.deps.Repos.DefaultBranch(folder.Root)
+	if err != nil {
+		return false, fmt.Errorf("discard: default branch of %s: %w", folder.Root, err)
+	}
+	return folder.Branch == defaultBranch, nil
+}
+
+func (s *Service) assess(tds []discardplan.Teardown) (
+	risks []discardrisk.BranchRisk,
+	err error,
+) {
+	for _, td := range tds {
+		risk, err := s.assessOne(td)
+		if err != nil {
+			return nil, err
+		}
+		if risk.Lost() {
+			risks = append(risks, discardrisk.BranchRisk{Branch: td.Folder.Branch, Risk: risk})
+		}
+	}
+	return risks, nil
+}
+
+func (s *Service) assessOne(td discardplan.Teardown) (
+	risk discardrisk.Risk,
+	err error,
+) {
+	if !td.Checks() {
+		return discardrisk.Risk{}, nil
+	}
+	risk, err = s.deps.Risks.Assess(discardrisk.RiskQuery{
+		Repo:       td.Folder.Root,
+		Worktree:   td.Owned,
+		Forced:     td.Forced,
+		DropBranch: td.Drop,
+	})
+	if err != nil {
+		return discardrisk.Risk{}, fmt.Errorf("discard: work at risk of %s: %w", td.Folder.Key, err)
+	}
+	return risk, nil
+}
+
+func (s *Service) refuseLoss(tds []discardplan.Teardown) error {
+	risks, err := s.assess(tds)
+	if err != nil {
+		return err
+	}
+	if len(risks) > 0 {
+		return fault.WorkAtRiskError{Risks: risks}
+	}
+	return nil
+}
+
+func (s *Service) workAtRiskAction(
+	call guest.Call,
+	raw string,
+) (
+	result guest.ActionResult,
+	err error,
+) {
+	values, err := discardvalue.DecodeValues[discardvalue.FolderValues](raw)
+	if err != nil {
+		return guest.ActionResult{}, err
+	}
+	answer, err := s.Answer(request.CountRequest{
+		Space:      call.SpaceID,
+		Key:        values.Folder,
+		DropBranch: values.DropBranch,
+	})
+	if err != nil {
+		return guest.ActionResult{}, fault.ActionError(err)
+	}
+	return encoded(answer)
+}
+
+func (s *Service) folderLabelAction(
+	call guest.Call,
+	raw string,
+) (
+	result guest.ActionResult,
+	err error,
+) {
+	values, err := discardvalue.DecodeValues[discardvalue.FolderValues](raw)
+	if err != nil {
+		return guest.ActionResult{}, err
+	}
+	label, err := s.Label(call.SpaceID, values.Folder)
+	if err != nil {
+		return guest.ActionResult{}, fault.ActionError(err)
+	}
+	return encoded(label)
+}
+
+func encoded(value any) (
+	result guest.ActionResult,
+	err error,
+) {
+	reply, err := discardvalue.EncodeValue(value)
+	if err != nil {
+		return guest.ActionResult{}, err
+	}
+	return guest.ActionResult{Value: reply}, nil
+}
+
+func (s *Service) Label(
+	space string,
+	key string,
+) (
+	label string,
+	err error,
+) {
+	all, err := s.listAll(space)
+	if err != nil {
+		return "", err
+	}
+	folder, err := discardplan.Find(all, key)
+	if err != nil {
+		return "", err
+	}
+	return folder.Label, nil
 }

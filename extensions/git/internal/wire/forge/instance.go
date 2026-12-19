@@ -1,8 +1,11 @@
 package forge
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/check"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/identity"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
@@ -11,28 +14,28 @@ import (
 
 type Instance struct {
 	forge      *forge.Forge
-	avatars    *forge.Avatars
-	identities *forge.Identities
+	avatars    *avatar.Avatars
+	identities *identity.Identities
 }
 
 func New(deps Deps) *Instance {
-	avatars := forge.NewAvatars(deps.Fetcher)
+	avatars := avatar.NewAvatars(deps.Fetcher)
 	exec := runnerExec{runner: deps.Exec}
 	return &Instance{
 		forge:      forge.New(forge.Deps{Exec: exec, Clock: deps.Clock, Debug: deps.Debug}),
 		avatars:    avatars,
-		identities: forge.NewIdentities(exec, avatars),
+		identities: identity.NewIdentities(exec, avatars),
 	}
 }
 
 func NewChecker(
 	exec wiregit.Runner,
-	sink forge.StatusSink,
-) *forge.Checker {
-	return forge.NewChecker(runnerExec{runner: exec}, sink)
+	sink check.StatusSink,
+) *check.Checker {
+	return check.NewChecker(runnerExec{runner: exec}, sink)
 }
 
-func (i *Instance) BranchImport() branchimport.Forge {
+func (i *Instance) BranchImport() repo.Forge {
 	return i.forge
 }
 
@@ -56,6 +59,6 @@ func (i *Instance) Pulls() *forge.Forge {
 	return i.forge
 }
 
-func (i *Instance) Identities() *forge.Identities {
+func (i *Instance) Identities() *identity.Identities {
 	return i.identities
 }

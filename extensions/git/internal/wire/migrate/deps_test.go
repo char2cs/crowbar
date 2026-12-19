@@ -5,6 +5,10 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
+	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
@@ -84,8 +88,8 @@ func (h hostThreads) Get(id string) (
 	err error,
 ) {
 	info, err := h.host.Threads.Get(id)
-	var failure fake.Error
-	if errors.As(err, &failure) && failure.Kind == fake.KindNotFound {
+	var failure fault.Error
+	if errors.As(err, &failure) && failure.Kind == fault.KindNotFound {
 		return thread.Thread{}, guest.Error{Kind: guest.KindNotFound, Message: failure.Message}
 	}
 	if err != nil {
@@ -109,15 +113,15 @@ func (h hostThreads) Move(
 
 func runMigration(
 	t *testing.T,
-	entries ...fake.HandoffEntry,
+	entries ...migration.HandoffEntry,
 ) (
 	host *fake.Host,
 	notices map[string]migrate.Notice,
 ) {
 	t.Helper()
 	host = fake.NewHost(t.TempDir())
-	turn := fake.TurnInfo{ID: turnID}
-	host.Threads.Seed(fake.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	turn := turn.TurnInfo{ID: turnID}
+	host.Threads.Seed(fakethread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	host.Migration.Provide(entries...)
 	notices = map[string]migrate.Notice{}
 	deps := wire.NewDeps(wire.Ports{
@@ -136,8 +140,8 @@ func runMigration(
 func entry(
 	key string,
 	value string,
-) fake.HandoffEntry {
-	return fake.HandoffEntry{Name: key, Data: []byte(value)}
+) migration.HandoffEntry {
+	return migration.HandoffEntry{Name: key, Data: []byte(value)}
 }
 
 func TestRunCarriesLocksToStorage(t *testing.T) {

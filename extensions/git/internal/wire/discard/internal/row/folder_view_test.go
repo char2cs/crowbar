@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
@@ -131,12 +131,12 @@ func TestFoldersListReadsOwnerKindBranchLockAndBusy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	want := []discard.Folder{
-		{Key: repoKey, Label: "app", Kind: discard.KindRepo, Root: "/work/app", Path: "/work/app"},
-		{Key: wtKey, Label: "feat", Parent: repoKey, Kind: discard.KindWorktree, Root: "/work/app", Path: "/alloc/feat", Branch: "feat", Busy: true},
-		{Key: lockedKey, Label: "main", Parent: repoKey, Kind: discard.KindWorktree, Root: "/work/app", Path: "/alloc/main", Branch: "main", Locked: true},
-		{Key: holdKey, Label: "release", Parent: repoKey, Kind: discard.KindPlaceholder, Root: "/work/app", Branch: "release"},
-		{Key: "notes", Label: "Notes", Parent: repoKey, Kind: discard.KindUser},
+	want := []tree.Folder{
+		{Key: repoKey, Label: "app", Kind: tree.KindRepo, Root: "/work/app", Path: "/work/app"},
+		{Key: wtKey, Label: "feat", Parent: repoKey, Kind: tree.KindWorktree, Root: "/work/app", Path: "/alloc/feat", Branch: "feat", Busy: true},
+		{Key: lockedKey, Label: "main", Parent: repoKey, Kind: tree.KindWorktree, Root: "/work/app", Path: "/alloc/main", Branch: "main", Locked: true},
+		{Key: holdKey, Label: "release", Parent: repoKey, Kind: tree.KindPlaceholder, Root: "/work/app", Branch: "release"},
+		{Key: "notes", Label: "Notes", Parent: repoKey, Kind: tree.KindUser},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("folders =\n%+v\nwant\n%+v", got, want)

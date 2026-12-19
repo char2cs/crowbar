@@ -3,11 +3,13 @@ package cli
 import (
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 )
 
 func collect(
 	template string,
-	child Child,
+	child spawn.Child,
 ) (
 	result Result,
 	err error,

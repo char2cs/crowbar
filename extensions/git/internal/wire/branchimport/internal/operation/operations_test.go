@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 )
 
 func TestOperationsStartCarriesTheScope(t *testing.T) {
@@ -25,7 +25,7 @@ func TestOperationsStartCarriesTheScope(t *testing.T) {
 
 func TestOperationsStartFailureIsReturned(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallOperationsStart, fake.NewError(fake.KindUnavailable, "down"), 1)
+	r.host.Faults.Inject(fault.CallOperationsStart, fault.NewError(fault.KindUnavailable, "down"), 1)
 	operations := r.deps.Operations
 	if _, err := operations.Start("k", "l", nil, nil); err == nil {
 		t.Fatal("want an error")

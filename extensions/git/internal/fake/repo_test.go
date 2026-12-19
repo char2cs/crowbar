@@ -6,7 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 )
 
 func TestNewRepoHasOneCommitOnMain(t *testing.T) {
@@ -23,7 +26,7 @@ func TestNewRepoHasOneCommitOnMain(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			requireEqual(t, repo.Git(tc.args...), tc.want)
+			expect.Equal(t, repo.Git(tc.args...), tc.want)
 		})
 	}
 }
@@ -32,19 +35,19 @@ func TestRepoWriteAndGit(t *testing.T) {
 	repo := fake.NewRepo(t)
 	repo.Write("dir/b.txt", "b\n")
 	content, err := os.ReadFile(filepath.Join(repo.Dir(), "dir", "b.txt"))
-	requireNoError(t, err)
-	requireEqual(t, string(content), "b\n")
-	requireEqual(t, strings.Contains(repo.Git("status", "--porcelain"), "?? dir/"), true)
+	expect.NoError(t, err)
+	expect.Equal(t, string(content), "b\n")
+	expect.Equal(t, strings.Contains(repo.Git("status", "--porcelain"), "?? dir/"), true)
 	repo.Git("checkout", "-q", "-b", "feature")
-	requireEqual(t, repo.Git("branch", "--show-current"), "feature")
+	expect.Equal(t, repo.Git("branch", "--show-current"), "feature")
 }
 
 func TestRepoProcessRunsInTheFixture(t *testing.T) {
 	repo := fake.NewRepo(t)
-	child, err := repo.Process().Run(fake.Command{Template: "git", Args: []string{"rev-parse", "--show-toplevel"}, Cwd: repo.Dir()})
-	requireNoError(t, err)
+	child, err := repo.Process().Run(process.Command{Template: "git", Args: []string{"rev-parse", "--show-toplevel"}, Cwd: repo.Dir()})
+	expect.NoError(t, err)
 	stdout, _ := child.Output()
 	resolved, err := filepath.EvalSymlinks(repo.Dir())
-	requireNoError(t, err)
-	requireEqual(t, strings.TrimSpace(string(stdout)), resolved)
+	expect.NoError(t, err)
+	expect.Equal(t, strings.TrimSpace(string(stdout)), resolved)
 }

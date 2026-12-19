@@ -1,6 +1,8 @@
 package operation
 
-import "github.com/char2cs/crowbar/extensions/git/internal/discard"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/port"
+)
 
 type OperationStarter struct {
 	Source Operations
@@ -11,7 +13,7 @@ func (o OperationStarter) Start(
 	label string,
 	folder string,
 ) (
-	started discard.Operation,
+	started port.Operation,
 	err error,
 ) {
 	handle, err := o.Source.Start(kind, label, &folder, nil)

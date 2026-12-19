@@ -5,7 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
@@ -25,16 +26,16 @@ func TestListingDecodesEveryFolderOfTheSpace(t *testing.T) {
 			ForThread: pointerTo("t1"),
 		},
 	}}}
-	want := []folder.Stored{{
+	want := []store.Stored{{
 		ID:       "f1",
 		Rev:      4,
 		Detached: true,
-		Spec: folder.Spec{
+		Spec: record.Spec{
 			Key:       "repo:/r/wt:/w",
 			Parent:    pointerTo("repo:/r"),
 			Path:      pointerTo("/w"),
-			Style:     folder.Style{Icon: "i", Font: folder.FontMono, Label: "feat", Subtext: pointerTo("s"), TitleFrom: folder.TitleFromLabel, View: pointerTo("v")},
-			State:     folder.State{Phase: folder.PhaseBusy, Detail: "setting up"},
+			Style:     record.Style{Icon: "i", Font: record.FontMono, Label: "feat", Subtext: pointerTo("s"), TitleFrom: record.TitleFromLabel, View: pointerTo("v")},
+			State:     record.State{Phase: record.PhaseBusy, Detail: "setting up"},
 			ForThread: pointerTo("t1"),
 		},
 	}}

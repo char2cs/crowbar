@@ -1,6 +1,8 @@
 package operation
 
-import "github.com/char2cs/crowbar/extensions/git/internal/branchimport"
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
+)
 
 type Operations struct {
 	Starter Starter
@@ -12,7 +14,7 @@ func (o Operations) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation branchimport.Operation,
+	operation work.Operation,
 	err error,
 ) {
 	started, err := o.Starter.Start(kind, label, folder, thread)

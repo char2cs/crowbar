@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 )
@@ -31,7 +31,7 @@ func (s *threadSource) Delete(id string) error {
 type listCase struct {
 	name   string
 	source *threadSource
-	want   []discard.Thread
+	want   []tree.Thread
 	failed bool
 }
 
@@ -52,7 +52,7 @@ func TestThreadsListWhichOnesAreRunning(t *testing.T) {
 		{ID: "b", State: hostthread.StateReady},
 	}}
 	cases := []listCase{
-		{"states map to running", &threadSource{listed: running}, []discard.Thread{{ID: "a", Running: true}, {ID: "b"}}, false},
+		{"states map to running", &threadSource{listed: running}, []tree.Thread{{ID: "a", Running: true}, {ID: "b"}}, false},
 		{"empty folder", &threadSource{}, nil, false},
 		{"host failure", &threadSource{err: errBoom}, nil, true},
 	}

@@ -14,7 +14,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakefs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
+	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
+	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -36,17 +41,17 @@ type (
 )
 
 type children struct {
-	exec *fake.Exec
-	live map[uint32]*fake.Child
+	exec *fakeprocess.Exec
+	live map[uint32]*fakeprocess.Child
 	next uint32
 }
 
 func (c *children) run(cmd witprocess.Command) (result runResult) {
-	env := make([]fake.Pair, 0, cmd.Env.Len())
+	env := make([]fakepair.Pair, 0, cmd.Env.Len())
 	for _, pair := range cmd.Env.Slice() {
-		env = append(env, fake.Pair{Key: pair[0], Value: pair[1]})
+		env = append(env, fakepair.Pair{Key: pair[0], Value: pair[1]})
 	}
-	started, err := c.exec.Run(fake.Command{
+	started, err := c.exec.Run(fakeprocess.Command{
 		Template:  cmd.Template,
 		Args:      cmd.Args.Slice(),
 		Cwd:       cmd.CWD,
@@ -78,8 +83,8 @@ func (c *children) wait(handle uint32) waitResult {
 	return cm.OK[waitResult](exit)
 }
 
-func processOver(exec *fake.Exec) process.Imports {
-	table := &children{exec: exec, live: map[uint32]*fake.Child{}}
+func processOver(exec *fakeprocess.Exec) process.Imports {
+	table := &children{exec: exec, live: map[uint32]*fakeprocess.Child{}}
 	return process.Imports{
 		Run:  table.run,
 		Read: table.read,
@@ -89,11 +94,11 @@ func processOver(exec *fake.Exec) process.Imports {
 	}
 }
 
-func witEntry(entry fake.FsEntry) witfs.Entry {
+func witEntry(entry fakefs.FsEntry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
 
-func filesOver(source *fake.Fs) fs.Imports {
+func filesOver(source *fakefs.Fs) fs.Imports {
 	return fs.Imports{
 		Read: func(
 			path string,
@@ -128,7 +133,7 @@ func filesOver(source *fake.Fs) fs.Imports {
 			path string,
 			depth witfs.Depth,
 		) fsRemove {
-			if err := source.Remove(path, fake.Depth(depth)); err != nil {
+			if err := source.Remove(path, fakefs.Depth(depth)); err != nil {
 				return cm.Err[fsRemove](types.ErrorNotFound(err.Error()))
 			}
 			return cm.OK[fsRemove](struct{}{})
@@ -258,7 +263,7 @@ func TestDiffRunsOverRealRepository(t *testing.T) {
 	if len(files) != 1 {
 		t.Fatalf("files = %+v", files)
 	}
-	want := diff.Summary{Path: "a.txt", Status: files[0].Status, Additions: 1}
+	want := summary.Summary{Path: "a.txt", Status: files[0].Status, Additions: 1}
 	if files[0] != want {
 		t.Fatalf("files = %+v, want %+v", files, want)
 	}
@@ -326,7 +331,7 @@ func TestOneRunnerSatisfiesEveryGitDependency(t *testing.T) {
 	git := wire.NewGit(&scriptedRunner{})
 	var (
 		_ status.Git = git
-		_ diff.Git   = git
+		_ port.Git   = git
 		_ side.Git   = git
 		_ search.Git = git
 		_ merge.Git  = git

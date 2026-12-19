@@ -1,7 +1,7 @@
 package git
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
@@ -25,7 +25,7 @@ func (f *Files) Read(
 }
 
 func (f *Files) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
 	return f.files.Stat(path)

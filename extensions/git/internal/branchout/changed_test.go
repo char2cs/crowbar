@@ -1,9 +1,11 @@
 package branchout_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -95,7 +97,7 @@ func TestChangedReportsUnreadableThreads(t *testing.T) {
 	if _, err := r.service.BranchOut(r.call(), `{"name":"feat"}`); err != nil {
 		t.Fatalf("BranchOut: %v", err)
 	}
-	r.fail(fake.CallThreadsGet)
+	r.fail(fault.CallThreadsGet)
 	if err := r.service.Changed(r.call(), guest.Event{}); err == nil {
 		t.Fatal("Changed should report the failure")
 	}
@@ -107,8 +109,99 @@ func TestChangedReportsUnwritableNotices(t *testing.T) {
 		t.Fatalf("BranchOut: %v", err)
 	}
 	delete(r.threads.pending, threadID)
-	r.fail(fake.CallDecorationsSet)
+	r.fail(fault.CallDecorationsSet)
 	if err := r.service.Changed(r.call(), guest.Event{}); err == nil {
 		t.Fatal("Changed should report the failure")
 	}
+}
+
+func TestActionsAndEventsAreRouted(t *testing.T) {
+	r := newRig(t)
+	actions := make([]string, 0, 2)
+	for id := range r.service.Actions() {
+		actions = append(actions, id)
+	}
+	slices.Sort(actions)
+	if !slices.Equal(actions, []string{"git.branch-out-cut", "git.branch-out-retry"}) {
+		t.Fatalf("actions = %v", actions)
+	}
+	events := r.service.Events()
+	requireEqual(t, len(events), 1)
+	_, found := events["thread.changed"]
+	requireEqual(t, found, true)
+}
+
+func TestRoutedRetryQueuesACut(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.Actions()["git.branch-out-retry"](r.call(), cutValues); err != nil {
+		t.Fatalf("Retry: %v", err)
+	}
+	requireEqual(t, len(r.host.Threads.Moves()), 1)
+}
+
+func TestRoutedThreadChangedSettlesTheNotice(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.BranchOut(r.call(), `{"name":"feat"}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	r.threads.pending[threadID] = ""
+	if err := r.service.Events()["thread.changed"](r.call(), guest.Event{}); err != nil {
+		t.Fatalf("Changed: %v", err)
+	}
+	requireEqual(t, r.notice().Text, "Branch cancelled")
+}
+
+func TestBecomingNoticeCarriesTheBranchAndTurn(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.BranchOut(r.call(), `{"name":"feat"}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	notice := r.notice()
+	requireEqual(t, notice.Text, "Becoming a branch after this turn")
+	requireEqual(t, *notice.TurnID, turnID)
+	requireEqual(t, notice.Action == nil, true)
+	requireEqual(t, notice.Params[0].Key, "branch")
+	requireEqual(t, notice.Params[0].Value, cutBranch)
+}
+
+func TestArrivedNoticeNamesTheBranchAndPath(t *testing.T) {
+	r := newRig(t)
+	_, path := r.queue()
+	if _, err := r.service.Cut(r.call(), cutValues); err != nil {
+		t.Fatalf("Cut: %v", err)
+	}
+	notice := r.notice()
+	requireEqual(t, notice.Text, "Now on branch feat — working in "+path)
+	requireEqual(t, *notice.TurnID, turnID)
+	requireEqual(t, notice.Action == nil, true)
+}
+
+func TestFailedNoticeOffersRetryWithTheBranch(t *testing.T) {
+	r := newRig(t)
+	r.queue()
+	r.repo.Git("branch", cutBranch)
+	_, err := r.service.Cut(r.call(), cutValues)
+	requireKind(t, err, guest.KindFailed)
+	notice := r.notice()
+	if !strings.HasPrefix(notice.Text, "Making a branch failed: ") {
+		t.Fatalf("notice = %q", notice.Text)
+	}
+	requireEqual(t, *notice.Action, retryAction)
+	requireEqual(t, notice.Params[0].Value, cutBranch)
+	requireEqual(t, *notice.TurnID, turnID)
+}
+
+func TestCancelledNoticeHasNoRetry(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.BranchOut(r.call(), `{"name":"feat"}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	delete(r.threads.pending, threadID)
+	if err := r.service.Changed(r.call(), guest.Event{}); err != nil {
+		t.Fatalf("Changed: %v", err)
+	}
+	notice := r.notice()
+	requireEqual(t, notice.Text, "Branch cancelled")
+	requireEqual(t, notice.Action == nil, true)
+	requireEqual(t, *notice.TurnID, turnID)
 }

@@ -3,7 +3,7 @@ package branchimport_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -16,7 +16,7 @@ const (
 
 func (w *world) hold(
 	key string,
-	state folder.State,
+	state record.State,
 ) {
 	w.place(feature, key)
 	stored := w.folders[key]
@@ -34,7 +34,7 @@ type detachCase struct {
 
 func (c detachCase) run(t *testing.T) {
 	w := newWorld()
-	w.hold(c.key, folder.State{Phase: folder.PhaseFailed, Detail: "held"})
+	w.hold(c.key, record.State{Phase: record.PhaseFailed, Detail: "held"})
 	w.holders[feature] = c.holder
 	if _, err := w.service().Detach(call(c.key), ""); err != nil {
 		t.Fatalf("detach: %v", err)
@@ -42,7 +42,7 @@ func (c detachCase) run(t *testing.T) {
 	expectDeep(t, "detached", w.detached, c.wantDetached)
 	expectDeep(t, "added", w.existing, []created{{repo: repoPath, path: pathOf(feature), branch: feature}})
 	stored := w.get(c.key)
-	expect(t, "phase", stored.Spec.State.Phase, folder.PhaseReady)
+	expect(t, "phase", stored.Spec.State.Phase, record.PhaseReady)
 	expect(t, "path", deref(stored.Spec.Path), pathOf(feature))
 	expectDeep(t, "pushed actions", w.pushed(c.key), []string{"git.lock"})
 	expectDeep(t, "operations", w.started, []started{{kind: "git.worktree-add", label: "Creating worktree", folder: c.key}})
@@ -87,7 +87,7 @@ type detachRefusal struct {
 
 func (c detachRefusal) run(t *testing.T) {
 	w := newWorld()
-	w.hold(heldKey, folder.State{Phase: folder.PhaseFailed})
+	w.hold(heldKey, record.State{Phase: record.PhaseFailed})
 	w.holders[feature] = c.holder
 	_, err := w.service().Detach(call(c.row), "")
 	message := requireKind(t, err, c.wantKind)
@@ -134,13 +134,13 @@ type detachInfra struct {
 
 func (c detachInfra) run(t *testing.T) {
 	w := newWorld()
-	w.hold(heldKey, folder.State{Phase: folder.PhaseFailed})
+	w.hold(heldKey, record.State{Phase: record.PhaseFailed})
 	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: heldInOne}
 	c.prepare(w)
 	if _, err := w.service().Detach(call(heldKey), ""); err == nil {
 		t.Fatal("detach succeeded")
 	}
-	expect(t, "row ready", w.get(heldKey).Spec.State.Phase == folder.PhaseReady, false)
+	expect(t, "row ready", w.get(heldKey).Spec.State.Phase == record.PhaseReady, false)
 	expect(t, "succeeded", w.succeeded, 0)
 	expect(t, "failed", len(w.failed), c.wantFailed)
 }

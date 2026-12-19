@@ -4,12 +4,12 @@ import (
 	"testing"
 
 	witsettings "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/settings"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakesetting "github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
 	setting "github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"go.bytecodealliance.org/cm"
 )
 
-func tableOf(source *fake.Settings) setting.Imports {
+func tableOf(source *fakesetting.Settings) setting.Imports {
 	return setting.Imports{
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			value, found := source.Get(key)
@@ -33,7 +33,7 @@ func requireEqual[T comparable](
 }
 
 func TestReaderGetReturnsTheValueAndWhetherItWasFound(t *testing.T) {
-	source := fake.NewSettings()
+	source := fakesetting.NewSettings()
 	source.Put("git.showGitStatusInFileTree", "false")
 	source.Put("git.empty", "")
 	reader := setting.New(tableOf(source))

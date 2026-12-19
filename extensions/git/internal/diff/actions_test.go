@@ -8,6 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
@@ -127,5 +129,289 @@ func TestLogActionCodec(t *testing.T) {
 		`"author":"Ada","email":"ada@example.com","date":"2024-05-06T07:08:09Z"}]`
 	if result.Value != want {
 		t.Fatalf("value = %s, want %s", result.Value, want)
+	}
+}
+
+func TestDiffActionServesTheUIPayloads(t *testing.T) {
+	cases := []actionCase{
+		{
+			name: "files of the working tree", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"files"}`,
+			want:   `"path":"a.txt","status":"modified","additions":1,"deletions":0`,
+		},
+		{
+			name: "outline of the working tree", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"outline"}`,
+			want:   `"hunks":[{"oldStart":1,"oldLines":1,"newStart":1,"newLines":2}]`,
+		},
+		{
+			name: "patch with a line limit", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"patch","path":"a.txt","maxLines":500}`,
+			want:   `"truncated":false`,
+		},
+		{
+			name: "sides", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"sides","path":"a.ts","oldPath":"old.ts"}`,
+			sides:  &fixedSides{},
+			want:   `{"old":null,"new":null}`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestDiffActionRefuses(t *testing.T) {
+	cases := []actionCase{
+		{name: "unknown view", action: diff.ActionDiff, values: `{"view":"blame"}`, kind: guest.KindInvalid},
+		{name: "option as commit", action: diff.ActionDiff, values: `{"view":"files","commit":"--all"}`, kind: guest.KindInvalid},
+		{
+			name: "base cannot be resolved", action: diff.ActionDiff, values: `{"view":"files"}`, kind: guest.KindFailed,
+			refs: func(string) fixedRefs { return fixedRefs{err: errBase} },
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestSidesReceiveTheRenameAndTheResolvedRef(t *testing.T) {
+	repo := fake.NewRepo(t)
+	sides := &fixedSides{texts: side.Texts{}}
+	routes := diff.New(diff.NewExecGit(repo)).Actions(fixedRefs{ref: "base"}, sides)
+	_, err := routes[diff.ActionDiff](guest.Call{CWD: repo.Dir()}, `{"view":"sides","path":"n.ts","oldPath":"o.ts"}`)
+	if err != nil {
+		t.Fatalf("sides: %v", err)
+	}
+	if want := [3]string{"base", "n.ts", "o.ts"}; sides.got != want {
+		t.Fatalf("sides got %v, want %v", sides.got, want)
+	}
+}
+
+func TestLogActionServesThePages(t *testing.T) {
+	cases := []actionCase{
+		{name: "page", action: diff.ActionLog, values: `{"workspace":"ws-1","limit":1,"skip":0}`, want: `"message":"b.txt"`},
+		{name: "defaults", action: diff.ActionLog, values: ``, want: `"hash"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestLogActionRepliesWithAJSONList(t *testing.T) {
+	repo := fake.NewRepo(t)
+	routes := diff.New(diff.NewExecGit(repo)).Actions(fixedRefs{}, &fixedSides{})
+	result, err := routes[diff.ActionLog](guest.Call{CWD: repo.Dir()}, `{"limit":1}`)
+	if err != nil {
+		t.Fatalf("log: %v", err)
+	}
+	var commits []commit.Commit
+	if err = guest.DecodeJSON([]byte(result.Value), &commits); err != nil || len(commits) != 1 {
+		t.Fatalf("log value = %s (%v)", result.Value, err)
+	}
+}
+
+func TestFailuresMapToGuestKinds(t *testing.T) {
+	const sidesValues = `{"view":"sides","path":"x"}`
+	cases := []actionCase{
+		{name: "patch without a path", action: diff.ActionDiff, values: `{"view":"patch"}`, kind: guest.KindInvalid},
+		{
+			name: "sides invalid", action: diff.ActionDiff, values: sidesValues, kind: guest.KindInvalid,
+			sides: &fixedSides{err: side.InvalidError{Reason: "path leaves the repository"}},
+		},
+		{
+			name: "sides not regular", action: diff.ActionDiff, values: sidesValues, kind: guest.KindRefused,
+			sides: &fixedSides{err: side.NotRegularError{Path: "x"}},
+		},
+		{
+			name: "sides too large", action: diff.ActionDiff, values: sidesValues, kind: guest.KindFailed,
+			sides: &fixedSides{err: side.TooLargeError{Path: "x"}},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func readFiles(
+	reader *diff.Reader,
+	dir string,
+	ref string,
+) error {
+	_, err := reader.Files(dir, ref)
+	return err
+}
+
+func readRangeFiles(
+	reader *diff.Reader,
+	dir string,
+	ref string,
+) error {
+	_, err := reader.RangeFiles(dir, ref)
+	return err
+}
+
+func readOutline(
+	reader *diff.Reader,
+	dir string,
+	ref string,
+) error {
+	_, err := reader.Outline(dir, ref)
+	return err
+}
+
+func readRangeOutline(
+	reader *diff.Reader,
+	dir string,
+	ref string,
+) error {
+	_, err := reader.RangeOutline(dir, ref)
+	return err
+}
+
+func readPatch(
+	reader *diff.Reader,
+	dir string,
+	ref string,
+) error {
+	_, err := reader.Patch(dir, ref, "a.txt", 0)
+	return err
+}
+
+type read func(
+	reader *diff.Reader,
+	dir string,
+	ref string,
+) error
+
+type namedRead struct {
+	name string
+	read read
+}
+
+func namedReads() []namedRead {
+	return []namedRead{
+		{name: "files", read: readFiles},
+		{name: "range files", read: readRangeFiles},
+		{name: "outline", read: readOutline},
+		{name: "range outline", read: readRangeOutline},
+		{name: "patch", read: readPatch},
+	}
+}
+
+type unusableRefCase struct {
+	name string
+	read read
+	ref  string
+}
+
+func unusableRefCases() (cases []unusableRefCase) {
+	refs := map[string]string{"empty": "", "option": "--output=/tmp/x"}
+	for _, named := range namedReads() {
+		for label, ref := range refs {
+			cases = append(cases, unusableRefCase{name: named.name + " " + label, read: named.read, ref: ref})
+		}
+	}
+	return cases
+}
+
+func (tc unusableRefCase) run(t *testing.T) {
+	git := diff.NewFixedGit(cli.Result{})
+	var invalid arg.InvalidError
+	if err := tc.read(diff.New(git), "/repo", tc.ref); !errors.As(err, &invalid) {
+		t.Fatalf("error = %v, want an invalid error", err)
+	}
+	if len(git.Calls()) != 0 {
+		t.Fatalf("git ran for an unusable ref: %v", git.Calls())
+	}
+}
+
+func TestReadsRefuseAnUnusableRef(t *testing.T) {
+	for _, tc := range unusableRefCases() {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func (tc namedRead) runOnRepository(t *testing.T) {
+	repo := fake.NewRepo(t)
+	var failure *cli.GitError
+	if err := tc.read(diff.New(diff.NewExecGit(repo)), repo.Dir(), "no-such-ref"); !errors.As(err, &failure) {
+		t.Fatalf("error = %v, want a git error", err)
+	}
+}
+
+func TestReadsReportGitFailures(t *testing.T) {
+	for _, tc := range namedReads() {
+		t.Run(tc.name, tc.runOnRepository)
+	}
+}
+
+func (tc namedRead) runBroken(t *testing.T) {
+	broken := diff.NewBrokenGit(errors.New("spawn failed"))
+	if err := tc.read(diff.New(broken), "/repo", "base"); err == nil {
+		t.Fatal("read succeeded on a failing process")
+	}
+}
+
+func TestReadsReportProcessFailures(t *testing.T) {
+	for _, tc := range namedReads() {
+		t.Run(tc.name, tc.runBroken)
+	}
+}
+
+type resolveCase struct {
+	name    string
+	refs    fixedRefs
+	commit  string
+	want    string
+	wantErr bool
+}
+
+func (tc resolveCase) run(t *testing.T) {
+	got, err := arg.Resolve(tc.refs, guest.Call{}, tc.commit)
+	if (err != nil) != tc.wantErr || got != tc.want {
+		t.Fatalf("Resolve = %q, %v; want %q (error %v)", got, err, tc.want, tc.wantErr)
+	}
+}
+
+func TestResolve(t *testing.T) {
+	cases := []resolveCase{
+		{name: "base without a commit", refs: fixedRefs{ref: "fork"}, want: "fork"},
+		{name: "commit range", commit: "abc", want: "abc^..abc"},
+		{name: "option as commit", commit: "-x", wantErr: true},
+		{name: "base failure", refs: fixedRefs{err: errBase}, wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestRequestRefusesWhatItCannotDecode(t *testing.T) {
+	cases := []actionCase{
+		{name: "diff without a folder", action: diff.ActionDiff, bare: true, values: `{"view":"files"}`, kind: guest.KindInvalid},
+		{name: "log without a folder", action: diff.ActionLog, bare: true, values: `{}`, kind: guest.KindInvalid},
+		{name: "malformed diff values", action: diff.ActionDiff, values: `{`, kind: guest.KindInvalid},
+		{name: "malformed log values", action: diff.ActionLog, values: `[`, kind: guest.KindInvalid},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestCommitScopeReadsTheCommitRange(t *testing.T) {
+	cases := []actionCase{
+		{
+			name: "files of a commit", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","commit":"HEAD","view":"files"}`,
+			want:   `"path":"b.txt","status":"added"`,
+		},
+		{
+			name: "outline of a commit", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","commit":"HEAD","view":"outline"}`,
+			want:   `"path":"b.txt"`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }

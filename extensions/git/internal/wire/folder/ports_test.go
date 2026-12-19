@@ -13,9 +13,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
@@ -113,12 +116,12 @@ func pointerTo[T any](value T) *T {
 }
 
 type refreshed struct {
-	stored []folder.Stored
+	stored []store.Stored
 }
 
 func (r *refreshed) Refresh(
 	space string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	r.stored = append(r.stored, stored)
 	return nil
@@ -232,7 +235,7 @@ func (h *hostSurface) constraintImports() constraint.Imports {
 	}
 }
 
-func storeOver(store *fake.Storage) storage.Imports {
+func storeOver(store *fakestorage.Storage) storage.Imports {
 	return storage.Imports{
 		Get: func(key string) getResult {
 			entry, found, _ := store.Get(key)
@@ -274,14 +277,14 @@ func noSettings() setting.Imports {
 }
 
 func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *testing.T) {
-	placeholderKey := folder.BranchKey(repoRoot, "dev")
+	placeholderKey := owner.BranchKey(repoRoot, "dev")
 	placeholder := hostFolder("f3", placeholderKey, "", "dev")
 	placeholder.Spec.Parent = pointerTo(repoKey)
 	tree := hostFolder("f2", treeKey, treePath, "feat")
 	tree.Spec.Parent = pointerTo(repoKey)
 	source := &folders{listed: []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
 	surface := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
-	store := fake.NewStorage(fake.NewFaults())
+	store := fakestorage.NewStorage(fault.NewFaults())
 	var files hostfs.Files = disk{content: []byte("*.log\n"), entries: []hostfs.Entry{{Name: ".gitignore"}}}
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       storage.NewLockStore(storeOver(store)),
@@ -293,7 +296,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	run := &recorder{
 		snapshot: status.Snapshot{Branch: "feat", Added: 2, Entries: []status.Entry{{Path: "a.go", Kind: status.KindModified}}},
 		threads:  map[string][]hostthread.Thread{treeKey: {{ID: "t1"}}},
-		pull:     &forge.PRInfo{Status: "open"},
+		pull:     &pull.PRInfo{Status: "open"},
 	}
 	refresher := wire.NewRefresher(refresh.Refreshing{
 		Index:    source,

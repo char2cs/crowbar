@@ -1,0 +1,44 @@
+package pull_test
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
+)
+
+func TestRemoteFormsResolveTheRepoSlug(t *testing.T) {
+	cases := []struct {
+		name   string
+		remote string
+		want   string
+	}{
+		{"https with suffix", "https://github.com/acme/app.git", "acme/app"},
+		{"https without suffix", "https://github.com/acme/app", "acme/app"},
+		{"ssh scp form", "git@github.com:acme/app.git", "acme/app"},
+		{"ssh url form", "ssh://git@github.com/acme/app.git", "acme/app"},
+		{"nested path", "https://github.com/acme/team/app", "acme/team/app"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := double.NewRig()
+			r.Exec.Ok(double.RemoteCall, tc.remote)
+			r.Exec.Ok(double.GhAuthCall, "")
+			r.Exec.Ok("gh api repos/"+tc.want+"/branches --paginate --jq .[] | select(.protected) | .name", "special")
+			expect.Equal(t, r.Forge.ProtectedBranches(double.Repo), []string{"special"})
+		})
+	}
+}
+
+func TestRemoteWithoutPathHasNoSlug(t *testing.T) {
+	cases := []string{"https://github.com", "github.com/acme/app", "git@github.com"}
+	for _, remote := range cases {
+		t.Run(remote, func(t *testing.T) {
+			r := double.NewRig()
+			r.Exec.Ok(double.RemoteCall, remote)
+			r.Exec.Ok(double.GhAuthCall, "")
+			expect.Equal(t, r.Forge.OwnerAvatarURL(double.Repo), "")
+			expect.Equal(t, r.Exec.Count(double.GhOwnerCall), 0)
+		})
+	}
+}

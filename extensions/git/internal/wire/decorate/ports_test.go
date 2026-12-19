@@ -12,7 +12,10 @@ import (
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
@@ -65,7 +68,7 @@ func (s *screen) imports() decoration.Imports {
 	}
 }
 
-func storeOver(store *fake.Storage) storage.Imports {
+func storeOver(store *fakestorage.Storage) storage.Imports {
 	return storage.Imports{
 		Get: func(key string) getResult {
 			entry, found, _ := store.Get(key)
@@ -113,14 +116,14 @@ func settingsOver(values map[string]string) setting.Imports {
 	}
 }
 
-func checkout() decorate.Checkout {
-	return decorate.Checkout{
+func checkout() decoratecheckout.Checkout {
+	return decoratecheckout.Checkout{
 		Space:   "space",
 		Folder:  "f1",
 		Path:    "/w",
-		Place:   decorate.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
+		Place:   decoratecheckout.Place{Repo: "crowbar", Parent: "main", Branch: "feat"},
 		Added:   2,
-		Entries: []decorate.Entry{{Path: "a.go", Kind: decorate.KindModified}},
+		Entries: []mark.Entry{{Path: "a.go", Kind: mark.KindModified}},
 	}
 }
 
@@ -141,7 +144,7 @@ func (s *screen) keys() (keys []string) {
 
 func (tc refreshCase) run(t *testing.T) {
 	display := &screen{shown: map[string]struct{}{}}
-	store := fake.NewStorage(fake.NewFaults())
+	store := fakestorage.NewStorage(fault.NewFaults())
 	deps := wire.NewDeps(wire.Ports{
 		Decorations: decoration.NewDecorate(display.imports()),
 		Settings:    setting.New(settingsOver(tc.settings)),
@@ -174,7 +177,7 @@ func TestDepsDriveTheDecorateServiceOverHostPorts(t *testing.T) {
 
 func TestDepsRecordBadgedFilesInStorage(t *testing.T) {
 	display := &screen{shown: map[string]struct{}{}}
-	store := fake.NewStorage(fake.NewFaults())
+	store := fakestorage.NewStorage(fault.NewFaults())
 	deps := wire.NewDeps(wire.Ports{
 		Decorations: decoration.NewDecorate(display.imports()),
 		Settings:    setting.New(settingsOver(nil)),

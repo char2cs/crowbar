@@ -4,7 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
@@ -23,7 +24,7 @@ func TestLockStoreGet(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := storage.NewLockStore(tableOf(fake.NewStorage(fake.NewFaults())))
+			locks := storage.NewLockStore(tableOf(fakestorage.NewStorage(fault.NewFaults())))
 			requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
 			entry, found, err := locks.Get(tc.key)
 			requireNoError(t, err)
@@ -71,24 +72,24 @@ func TestLockStoreSetGuardsByRevision(t *testing.T) {
 func TestLockStorePropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
-		call fake.CallName
-		kind fake.ErrorKind
+		call fault.CallName
+		kind fault.ErrorKind
 		want guest.ErrorKind
 		run  func(storage.LockStore) error
 	}{
-		{"get unavailable", fake.CallStorageGet, fake.KindUnavailable, guest.KindUnavailable, func(l storage.LockStore) error {
+		{"get unavailable", fault.CallStorageGet, fault.KindUnavailable, guest.KindUnavailable, func(l storage.LockStore) error {
 			_, _, err := l.Get("locks/a")
 			return err
 		}},
-		{"set full", fake.CallStorageSet, fake.KindFull, guest.KindFull, func(l storage.LockStore) error {
+		{"set full", fault.CallStorageSet, fault.KindFull, guest.KindFull, func(l storage.LockStore) error {
 			return l.Set("locks/a", nil, 0)
 		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			faults := fake.NewFaults()
-			faults.Inject(tc.call, fake.NewError(tc.kind, "fault"), 1)
-			locks := storage.NewLockStore(tableOf(fake.NewStorage(faults)))
+			faults := fault.NewFaults()
+			faults.Inject(tc.call, fault.NewError(tc.kind, "fault"), 1)
+			locks := storage.NewLockStore(tableOf(fakestorage.NewStorage(faults)))
 			requireKind(t, tc.run(locks), tc.want)
 		})
 	}

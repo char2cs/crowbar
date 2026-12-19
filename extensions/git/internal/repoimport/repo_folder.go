@@ -1,24 +1,27 @@
 package repoimport
 
-import "github.com/char2cs/crowbar/extensions/git/internal/folder"
+import (
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+)
 
 func (s *Service) repoFolder(
 	space string,
 	key string,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
-	owner, isOwned := folder.ParseKey(key)
-	if !isOwned || owner.Kind != folder.KindRepo {
-		return folder.Stored{}, RefusedError{Reason: reasonNoRepo}
+	owner, isOwned := folderowner.ParseKey(key)
+	if !isOwned || owner.Kind != folderowner.KindRepo {
+		return store.Stored{}, RefusedError{Reason: reasonNoRepo}
 	}
 	stored, found, err := s.stored(space, key)
 	if err != nil {
-		return folder.Stored{}, err
+		return store.Stored{}, err
 	}
 	if !found {
-		return folder.Stored{}, RefusedError{Reason: reasonNoRepo}
+		return store.Stored{}, RefusedError{Reason: reasonNoRepo}
 	}
 	return stored, nil
 }

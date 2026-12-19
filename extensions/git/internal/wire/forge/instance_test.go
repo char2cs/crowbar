@@ -8,8 +8,11 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/net"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
 )
 
@@ -85,18 +88,18 @@ func (r *scriptedRunner) githubSignedIn() {
 }
 
 type netFetcher struct {
-	network *fake.Net
+	network *net.Net
 }
 
-func (f netFetcher) Fetch(req forge.FetchRequest) (
-	resp forge.FetchResponse,
+func (f netFetcher) Fetch(req avatar.FetchRequest) (
+	resp avatar.FetchResponse,
 	err error,
 ) {
-	response, err := f.network.Fetch(fake.NetRequest{Method: "GET", URL: req.URL})
+	response, err := f.network.Fetch(net.NetRequest{Method: "GET", URL: req.URL})
 	if err != nil {
-		return forge.FetchResponse{}, err
+		return avatar.FetchResponse{}, err
 	}
-	return forge.FetchResponse{Status: int(response.Status), ContentType: "image/png", Body: response.Body}, nil
+	return avatar.FetchResponse{Status: int(response.Status), ContentType: "image/png", Body: response.Body}, nil
 }
 
 type recordedDebug struct {
@@ -109,18 +112,18 @@ func (d *recordedDebug) Debug(message string) {
 
 type rig struct {
 	*scriptedRunner
-	network *fake.Net
+	network *net.Net
 	debug   *recordedDebug
 	forge   *wireforge.Instance
 }
 
 func newRig() *rig {
 	runner := newScriptedRunner()
-	network := fake.NewNet(fake.NewFaults())
+	network := net.NewNet(fault.NewFaults())
 	debug := &recordedDebug{}
 	instance := wireforge.New(wireforge.Deps{
 		Exec:    runner,
-		Clock:   fake.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
+		Clock:   clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
 		Debug:   debug,
 		Fetcher: netFetcher{network: network},
 	})
@@ -131,7 +134,7 @@ func (r *rig) image(
 	url string,
 	body string,
 ) {
-	r.network.Respond("GET", url, fake.NetResponse{Status: 200, Body: []byte(body)})
+	r.network.Respond("GET", url, net.NetResponse{Status: 200, Body: []byte(body)})
 }
 
 func TestProtectedBranchesView(t *testing.T) {
@@ -165,7 +168,7 @@ func TestOpenPullRequestsView(t *testing.T) {
 	r := newRig()
 	r.githubSignedIn()
 	r.ok(ghOpenList, `[{"number":2,"state":"OPEN","url":"u2","title":"Two","headRefName":"b","baseRefName":"a"}]`)
-	requireEqual(t, r.forge.BranchImport().OpenPullRequests(repo), []forge.PRLink{
+	requireEqual(t, r.forge.BranchImport().OpenPullRequests(repo), []pull.PRLink{
 		{Head: "b", Base: "a", Number: 2, Status: "open", URL: "u2", Title: "Two"},
 	})
 }

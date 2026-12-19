@@ -4,6 +4,10 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+
+	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 )
 
 const (
@@ -18,41 +22,41 @@ const (
 )
 
 func (s *Service) Chips(
-	checkout Checkout,
+	checkout decoratecheckout.Checkout,
 	threads []string,
 ) error {
 	items := chipsOf(checkout)
 	var failures []error
 	for _, thread := range threads {
-		failures = append(failures, s.set(threadTarget(thread), surfaceChips, items))
+		failures = append(failures, s.set(threadTarget(thread), target.SurfaceChips, items))
 	}
 	return errors.Join(failures...)
 }
 
 func (s *Service) Release(thread string) error {
-	return s.clear(threadTarget(thread), surfaceChips)
+	return s.clear(threadTarget(thread), target.SurfaceChips)
 }
 
-func threadTarget(thread string) Target {
-	return Target{Kind: TargetThread, ID: thread}
+func threadTarget(thread string) target.Target {
+	return target.Target{Kind: target.Thread, ID: thread}
 }
 
-func chipsOf(checkout Checkout) (items []Decoration) {
+func chipsOf(checkout decoratecheckout.Checkout) (items []view.Decoration) {
 	if checkout.Place.Branch == "" {
 		return nil
 	}
-	items = append(items, Decoration{Chip: routeChip(checkout.Place)})
+	items = append(items, view.Decoration{Chip: routeChip(checkout.Place)})
 	counted := checkout.Added > 0 || checkout.Deleted > 0
-	if !counted && checkout.Pull == PullNone {
+	if !counted && checkout.Pull == decoratecheckout.PullNone {
 		return items
 	}
-	return append(items, Decoration{Chip: reviewChip(checkout)})
+	return append(items, view.Decoration{Chip: reviewChip(checkout)})
 }
 
-func routeChip(place Place) (chip *Chip) {
+func routeChip(place decoratecheckout.Place) (chip *view.Chip) {
 	route := routeOf(place)
-	chip = &Chip{
-		Segments: []Segment{{Text: route, Tone: ToneNeutral}},
+	chip = &view.Chip{
+		Segments: []view.Segment{{Text: route, Tone: view.ToneNeutral}},
 		Tooltip:  &route,
 	}
 	if place.RepoIcon != "" {
@@ -61,7 +65,7 @@ func routeChip(place Place) (chip *Chip) {
 	return chip
 }
 
-func routeOf(place Place) string {
+func routeOf(place decoratecheckout.Place) string {
 	parts := []string{place.Repo}
 	if place.Parent != "" && place.Parent != place.Branch {
 		parts = append(parts, place.Parent)
@@ -76,16 +80,16 @@ func routeOf(place Place) string {
 	return strings.Join(named, routeSeparator)
 }
 
-func reviewChip(checkout Checkout) (chip *Chip) {
+func reviewChip(checkout decoratecheckout.Checkout) (chip *view.Chip) {
 	icon := pullIcon(checkout.Pull)
 	tooltip := reviewTooltip
 	action := reviewAction
-	chip = &Chip{Icon: &icon, Tooltip: &tooltip, Action: &action}
+	chip = &view.Chip{Icon: &icon, Tooltip: &tooltip, Action: &action}
 	if checkout.Added > 0 {
-		chip.Segments = append(chip.Segments, Segment{Text: "+" + shortCount(checkout.Added), Tone: TonePositive})
+		chip.Segments = append(chip.Segments, view.Segment{Text: "+" + shortCount(checkout.Added), Tone: view.TonePositive})
 	}
 	if checkout.Deleted > 0 {
-		chip.Segments = append(chip.Segments, Segment{Text: "-" + shortCount(checkout.Deleted), Tone: ToneNegative})
+		chip.Segments = append(chip.Segments, view.Segment{Text: "-" + shortCount(checkout.Deleted), Tone: view.ToneNegative})
 	}
 	return chip
 }
@@ -97,11 +101,11 @@ func shortCount(n int) string {
 	return strconv.Itoa((n+thousand/2)/thousand) + thousandSuffix
 }
 
-func pullIcon(pull Pull) string {
+func pullIcon(pull decoratecheckout.Pull) string {
 	switch pull {
-	case PullClosed:
+	case decoratecheckout.PullClosed:
 		return iconPullClosed
-	case PullMerged:
+	case decoratecheckout.PullMerged:
 		return iconPullMerged
 	default:
 		return iconPullRequest

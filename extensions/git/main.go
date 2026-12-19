@@ -10,6 +10,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
+	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
@@ -61,8 +62,8 @@ func routes() guest.Routes {
 
 func main() {}
 
-func realImports() app.Imports {
-	return app.Imports{
+func realImports() port.Imports {
+	return port.Imports{
 		Call:       callImports(),
 		Clock:      clockImports(),
 		Constraint: constraintImports(),

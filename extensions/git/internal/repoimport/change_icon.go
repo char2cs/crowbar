@@ -3,7 +3,7 @@ package repoimport
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 const (
@@ -35,7 +35,7 @@ func (s *Service) ChangeIcon(
 }
 
 func (s *Service) resolveIcon(
-	stored folder.Stored,
+	stored store.Stored,
 	change IconChange,
 ) (
 	icon string,
@@ -52,7 +52,7 @@ func (s *Service) resolveIcon(
 	return "", RefusedError{Reason: reasonUnknownSource}
 }
 
-func (s *Service) forgeIcon(stored folder.Stored) (
+func (s *Service) forgeIcon(stored store.Stored) (
 	icon string,
 	err error,
 ) {

@@ -8,6 +8,10 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/fault"
@@ -22,7 +26,7 @@ const (
 )
 
 type storageAdapter struct {
-	storage *fake.Storage
+	storage *storage.Storage
 }
 
 func (a storageAdapter) Get(key string) (
@@ -58,18 +62,18 @@ func (a storageAdapter) Delete(
 }
 
 func asConflict(err error) error {
-	var failure fake.Error
+	var failure fault.Error
 	if !errors.As(err, &failure) {
 		return err
 	}
-	if failure.Kind != fake.KindConflict {
+	if failure.Kind != fault.KindConflict {
 		return err
 	}
 	return fault.ConflictError{Revision: failure.Revision}
 }
 
 type callsAdapter struct {
-	calls *fake.Calls
+	calls *call.Calls
 }
 
 func (a callsAdapter) List(topic string) []string {
@@ -80,7 +84,7 @@ func (a callsAdapter) Complete(
 	waitID string,
 	value render.ToolResult,
 ) error {
-	return a.calls.Complete(waitID, fake.ToolResult{Text: value.Text})
+	return a.calls.Complete(waitID, turn.ToolResult{Text: value.Text})
 }
 
 type scriptedAvatars struct {
@@ -149,7 +153,7 @@ func (r *rig) openWaits(
 	count int,
 ) (waits []string) {
 	for range count {
-		waits = append(waits, r.host.Calls.Pending(50000, fake.ToolResult{Text: "timeout"}, owner))
+		waits = append(waits, r.host.Calls.Pending(50000, turn.ToolResult{Text: "timeout"}, owner))
 	}
 	return waits
 }

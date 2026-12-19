@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
@@ -45,10 +45,10 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
-	return cli.Entry{}, d.failure
+	return file.Entry{}, d.failure
 }
 
 func (d disk) Remove(path string) error {
@@ -62,7 +62,7 @@ func TestFilesReadContentAndEntries(t *testing.T) {
 		t.Fatalf("content = %q err = %v", content, err)
 	}
 	entries, err := files.ReadDir("/r")
-	want := []folder.Entry{{Name: "a"}, {Name: "d", Dir: true}}
+	want := []repo.Entry{{Name: "a"}, {Name: "d", Dir: true}}
 	if err != nil || !reflect.DeepEqual(entries, want) {
 		t.Fatalf("entries = %+v err = %v, want %+v", entries, err, want)
 	}

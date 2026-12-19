@@ -3,7 +3,7 @@ package exclusion
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -22,7 +22,7 @@ func (p Patterns) SetIgnorePatterns(
 ) error {
 	err := p.pusher.SetIgnorePatterns(space, key, patterns)
 	if reason, denied := refusal(err); denied {
-		return folder.RefusedError{Reason: reason}
+		return failure.RefusedError{Reason: reason}
 	}
 	return err
 }

@@ -9,6 +9,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
@@ -103,8 +105,8 @@ func scenarioFolders() []hostfolder.Folder {
 	}
 }
 
-func keepRequest(key string) discard.Request {
-	return discard.Request{Space: "space", Key: key, Consent: discard.ConsentKeep}
+func keepRequest(key string) request.Request {
+	return request.Request{Space: "space", Key: key, Consent: request.ConsentKeep}
 }
 
 func TestDiscardThroughTheServiceRemovesTheSubtree(t *testing.T) {
@@ -127,7 +129,7 @@ func TestDiscardThroughTheServiceRefusesWorkAtRisk(t *testing.T) {
 	s := newScenario()
 	s.risk = merge.Risk{UncommittedFiles: 2}
 	err := s.service.Discard(keepRequest(scenarioWtKey))
-	var atRisk discard.WorkAtRiskError
+	var atRisk fault.WorkAtRiskError
 	if !errors.As(err, &atRisk) || atRisk.Total().UncommittedFiles != 2 {
 		t.Fatalf("err = %v, want work at risk of 2 files", err)
 	}
@@ -151,7 +153,7 @@ func TestDiscardThroughTheServiceSavesTheCheckAndFinishesTheOperation(t *testing
 
 func TestRemoveRepoThroughTheServiceRemovesEveryFolder(t *testing.T) {
 	s := newScenario()
-	request := discard.RepoRequest{Space: "space", Key: scenarioRepoKey, Consent: discard.ConsentKeep}
+	request := request.RepoRequest{Space: "space", Key: scenarioRepoKey, Consent: request.ConsentKeep}
 	if err := s.service.Remove(request); err != nil {
 		t.Fatalf("remove repo: %v", err)
 	}

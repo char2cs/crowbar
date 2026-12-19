@@ -36,7 +36,7 @@ ENGINE_TAGS := testhooks,noEmbed,gitBundle
 STAGE := $(WORK)/stage
 WASM_TARGET := $(WORK)/wasip1-node.json
 WASM_RUNNER := $(CURDIR)/report/wasm-runner.mjs
-WASM_PACKAGES := branchimport change cli decorate discard folder forge guest guest/export ignore integrate lock migrate repoimport review/... schedule/... tool/...
+WASM_PACKAGES := branchimport branchimport/plan branchout/cutting branchout/notice branchout/rename change change/blocker change/folder change/payload cli decorate decorate/mark diff/arg diff/cache diff/commit diff/hunk diff/scan diff/tree discard discard/fault discard/plan discard/request discard/risk discard/value folder folder/failure folder/owner folder/repo forge forge/avatar forge/cache forge/check forge/double forge/fault forge/identity forge/kind forge/provider forge/pull forge/run forge/tile guest guest/export ignore integrate lock migrate repoimport review/... schedule/... tool/...
 WASM_GITLESS_PACKAGES := branchout diff provision search/...
 WASM_GITLESS_TESTS := Codec
 WASM_APP_TESTS := ^TestRetryDispatchesOnTheKindOfTheRetryState$$
@@ -83,7 +83,7 @@ wasm-test: bindings
 	printf '{"inherits":["wasip1"],"emulator":"node --no-warnings $(WASM_RUNNER) {tmpDir} {}"}\n' >$(WASM_TARGET)
 	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) $(addprefix ./internal/,$(WASM_PACKAGES))
 	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) -run '$(WASM_GITLESS_TESTS)' $(addprefix ./internal/,$(WASM_GITLESS_PACKAGES))
-	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) -run '$(WASM_APP_TESTS)' ./internal/app
+	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo test -target=$(WASM_TARGET) -run '$(WASM_APP_TESTS)' ./internal/app/session
 
 test: bindings
 	go test -race -count=1 ./...

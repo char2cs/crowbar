@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
@@ -37,66 +40,66 @@ func (s *Service) Import(
 	if lockErr != nil {
 		return "", lockErr
 	}
-	return t.key, nil
+	return t.Key, nil
 }
 
 func (s *Service) targetOf(
 	call guest.Call,
 	branch string,
 ) (
-	t target,
+	t plan.Target,
 	err error,
 ) {
-	owner, owned := folder.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == folder.KindPlaceholder {
-		return target{}, guest.Invalid(reasonNoRepository)
+	owner, owned := folderowner.ParseKey(call.FolderKey)
+	if !owned || owner.Kind == folderowner.KindPlaceholder {
+		return plan.Target{}, guest.Invalid(reasonNoRepository)
 	}
 	if call.PendingThreadID == "" {
-		return target{}, guest.Invalid(reasonNoPendingThread)
+		return plan.Target{}, guest.Invalid(reasonNoPendingThread)
 	}
 	defaultBranch := s.deps.Defaults.DefaultBranch(owner.Root)
 	if branch == defaultBranch {
-		return target{}, guest.Invalid(fmt.Sprintf(reasonDefaultBranch, branch))
+		return plan.Target{}, guest.Invalid(fmt.Sprintf(reasonDefaultBranch, branch))
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
 	if err != nil {
-		return target{}, err
+		return plan.Target{}, err
 	}
 	path, err := s.allocate(call.SpaceID, branch)
 	if err != nil {
-		return target{}, err
+		return plan.Target{}, err
 	}
-	t = target{
-		call:          call,
-		repo:          owner.Root,
-		branch:        branch,
-		path:          path,
-		key:           folder.WorktreeKey(owner.Root, path),
-		defaultBranch: defaultBranch,
-		roster:        known,
+	t = plan.Target{
+		Call:          call,
+		Repo:          owner.Root,
+		Branch:        branch,
+		Path:          path,
+		Key:           folderowner.WorktreeKey(owner.Root, path),
+		DefaultBranch: defaultBranch,
+		Roster:        known,
 	}
-	if holder, taken := known.byBranch[branch]; taken && holder != t.key {
-		return target{}, guest.Refused(fmt.Sprintf(reasonImported, branch))
+	if holder, taken := known.ByBranch[branch]; taken && holder != t.Key {
+		return plan.Target{}, guest.Refused(fmt.Sprintf(reasonImported, branch))
 	}
 	return t, nil
 }
 
-func (s *Service) settle(t target) (
-	stored folder.Stored,
+func (s *Service) settle(t plan.Target) (
+	stored store.Stored,
 	err error,
 ) {
-	prior := t.roster.byKey[t.key]
-	if prior.Spec.State.Phase == folder.PhaseReady {
+	prior := t.Roster.ByKey[t.Key]
+	if prior.Spec.State.Phase == record.PhaseReady {
 		return prior, nil
 	}
 	nested := s.nest(t)
-	thread := t.call.PendingThreadID
-	return s.provisionBranch(t.attempt(t.branch, t.path, nested.parentOf(t.branch), &thread))
+	thread := t.Call.PendingThreadID
+	return s.provisionBranch(t.Attempt(t.Branch, t.Path, nested.ParentOf(t.Branch), &thread))
 }
 
 func (s *Service) lockRequested(
 	request provision.ImportRequest,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	if !request.Lock || stored.ID == "" {
 		return nil
@@ -131,4 +134,73 @@ func (s *Service) warn(err error) {
 		return
 	}
 	s.deps.Logger.Warn("branchimport: " + err.Error())
+}
+
+func (s *Service) rosterOf(
+	space string,
+	repo string,
+) (
+	found plan.Roster,
+	err error,
+) {
+	listed, err := s.deps.Listing.List(space)
+	if err != nil {
+		return plan.Roster{}, fmt.Errorf("branchimport: list %s: %w", space, err)
+	}
+	found = plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Stored{}}
+	for _, stored := range listed {
+		owner, owned := folderowner.ParseKey(stored.Spec.Key)
+		if owned && owner.Root == repo {
+			found.Add(owner, stored)
+		}
+	}
+	return found, nil
+}
+
+func (s *Service) nest(t plan.Target) (nested plan.Nesting) {
+	nested = plan.Nesting{
+		Base:     s.pullBases(t.Repo),
+		Roster:   t.Roster,
+		Created:  map[string]string{},
+		Fallback: t.Call.FolderKey,
+	}
+	imported := func(branch string) bool {
+		_, found := t.Roster.ByBranch[branch]
+		return found
+	}
+	for _, ancestor := range plan.AncestorsOf(t.Branch, t.DefaultBranch, nested.Base, imported) {
+		if key := s.importAncestor(t, nested, ancestor); key != "" {
+			nested.Created[ancestor] = key
+		}
+	}
+	return nested
+}
+
+func (s *Service) importAncestor(
+	t plan.Target,
+	nested plan.Nesting,
+	branch string,
+) string {
+	path, err := s.allocate(t.Call.SpaceID, branch)
+	if err != nil {
+		s.warn(err)
+		return ""
+	}
+	stored, err := s.provisionBranch(t.Attempt(branch, path, nested.ParentOf(branch), nil))
+	s.warn(err)
+	if stored.ID == "" {
+		return ""
+	}
+	s.warn(s.mint(t.Call.SpaceID, stored))
+	return stored.Spec.Key
+}
+
+func (s *Service) pullBases(repo string) (base map[string]string) {
+	base = map[string]string{}
+	for _, link := range s.deps.Forge.OpenPullRequests(repo) {
+		if link.Head != "" && link.Base != "" {
+			base[link.Head] = link.Base
+		}
+	}
+	return base
 }

@@ -2,9 +2,15 @@ package discard_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
+	discardrequest "github.com/char2cs/crowbar/extensions/git/internal/discard/request"
+	"github.com/char2cs/crowbar/extensions/git/internal/discard/risk"
+	discardtree "github.com/char2cs/crowbar/extensions/git/internal/discard/tree"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 type errorCheck func(
@@ -17,37 +23,37 @@ var errBoom = errors.New("boom")
 type discardCase struct {
 	name      string
 	setup     func(*world)
-	request   discard.Request
+	request   discardrequest.Request
 	wantCalls []string
 	wantErr   func(*testing.T, error)
-	wantRisks []discard.RiskQuery
+	wantRisks []risk.RiskQuery
 	wantWarn  bool
 }
 
-func request(key string) discard.Request {
-	return discard.Request{Space: space, Key: key}
+func request(key string) discardrequest.Request {
+	return discardrequest.Request{Space: space, Key: key}
 }
 
 func withConsent(
-	req discard.Request,
-	consent discard.Consent,
-) discard.Request {
+	req discardrequest.Request,
+	consent discardrequest.Consent,
+) discardrequest.Request {
 	req.Consent = consent
 	return req
 }
 
 func seedSubtree(w *world) {
-	w.seed(aKey, discard.Thread{ID: "t-a"})
-	w.seed(bKey, discard.Thread{ID: "t-b"})
-	w.seed(cKey, discard.Thread{ID: "t-c"})
-	w.seed(holderKey, discard.Thread{ID: "t-p"})
+	w.seed(aKey, discardtree.Thread{ID: "t-a"})
+	w.seed(bKey, discardtree.Thread{ID: "t-b"})
+	w.seed(cKey, discardtree.Thread{ID: "t-c"})
+	w.seed(holderKey, discardtree.Thread{ID: "t-p"})
 }
 
 func nothing(*world) {}
 
 func atRisk(w *world) {
-	w.risks[riskKey("/crowbar/b", "")] = discard.Risk{UncommittedFiles: 2}
-	w.risks[riskKey("/crowbar/a", "")] = discard.Risk{UnmergedCommits: 1}
+	w.risks[riskKey("/crowbar/b", "")] = risk.Risk{UncommittedFiles: 2}
+	w.risks[riskKey("/crowbar/a", "")] = risk.Risk{UnmergedCommits: 1}
 }
 
 func failing(call string) func(*world) {
@@ -66,7 +72,7 @@ func requireWorkAtRisk(
 		t *testing.T,
 		err error,
 	) {
-		if got := requireError[discard.WorkAtRiskError](t, err).Total().Summary(); got != want {
+		if got := requireError[fault.WorkAtRiskError](t, err).Total().Summary(); got != want {
 			t.Fatalf("risk = %q, want %q", got, want)
 		}
 	}
@@ -108,12 +114,12 @@ func requireOutcome(
 	}
 }
 
-func bQuery() discard.RiskQuery {
-	return discard.RiskQuery{Repo: "/r", Worktree: "/crowbar/b", Forced: true}
+func bQuery() risk.RiskQuery {
+	return risk.RiskQuery{Repo: "/r", Worktree: "/crowbar/b", Forced: true}
 }
 
-func subtreeQueries() []discard.RiskQuery {
-	return []discard.RiskQuery{
+func subtreeQueries() []risk.RiskQuery {
+	return []risk.RiskQuery{
 		bQuery(),
 		{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
 		{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
@@ -136,12 +142,12 @@ func TestDiscardChecksOnceThenRemovesUnderAnOperation(t *testing.T) {
 			setup:     nothing,
 			request:   request(bKey),
 			wantCalls: checkedB(),
-			wantRisks: []discard.RiskQuery{bQuery()},
+			wantRisks: []risk.RiskQuery{bQuery()},
 		},
 		{
 			name:      "consent to lose work skips the check and the operation",
 			setup:     atRisk,
-			request:   withConsent(request(bKey), discard.ConsentDiscard),
+			request:   withConsent(request(bKey), discardrequest.ConsentDiscard),
 			wantCalls: removeB(),
 		},
 		{
@@ -161,7 +167,7 @@ func TestDiscardChecksOnceThenRemovesUnderAnOperation(t *testing.T) {
 			},
 			request:   request(bKey),
 			wantCalls: checkedB(),
-			wantRisks: []discard.RiskQuery{bQuery()},
+			wantRisks: []risk.RiskQuery{bQuery()},
 			wantWarn:  true,
 		},
 		{
@@ -193,5 +199,301 @@ func (tc discardCase) run(t *testing.T) {
 	requireQueries(t, w.queries, tc.wantRisks)
 	if got := len(w.warns) > 0; got != tc.wantWarn {
 		t.Fatalf("warned = %v (%v), want %v", got, w.warns, tc.wantWarn)
+	}
+}
+
+type discardActionCase struct {
+	name      string
+	id        string
+	call      guest.Call
+	values    string
+	wantCalls []string
+	wantErr   bool
+}
+
+func (tc discardActionCase) run(t *testing.T) {
+	w := newWorld()
+	atRisk(w)
+	tc.call.FolderKey = aKey
+	_, err := invoke(t, w, tc.id, tc.call, tc.values)
+	if (err != nil) != tc.wantErr {
+		t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
+	}
+	for _, want := range tc.wantCalls {
+		if !slices.Contains(w.calls, want) {
+			t.Fatalf("calls %v lack %q", w.calls, want)
+		}
+	}
+}
+
+func TestDiscardActionsReachDiscardWithConsentRetryStateAndBranchChoice(t *testing.T) {
+	cases := []discardActionCase{
+		{
+			name:    "the hold run refuses work at risk under keep",
+			id:      discard.ActionDiscard,
+			call:    guest.Call{Consent: guest.ConsentKeep},
+			values:  `{}`,
+			wantErr: true,
+		},
+		{
+			name:      "delete anyway removes it and ticks the branch",
+			id:        discard.ActionDiscardDone,
+			call:      guest.Call{Consent: guest.ConsentDiscard},
+			values:    `{"dropBranch":true}`,
+			wantCalls: []string{"folder.remove wt:a", "git /r branch -D feat/a"},
+		},
+		{
+			name:      "a checked retry state removes without checking again",
+			id:        discard.ActionDiscard,
+			call:      guest.Call{Consent: guest.ConsentKeep, RetryState: checkedJSON},
+			wantCalls: []string{"folder.remove wt:a"},
+		},
+		{
+			name:      "the owned folder wins over the call folder",
+			id:        discard.ActionDiscardDone,
+			call:      guest.Call{Consent: guest.ConsentDiscard, OwnedFolder: bKey},
+			values:    `{}`,
+			wantCalls: []string{"folder.remove wt:b"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type retryActionCase struct {
+	name      string
+	call      guest.Call
+	values    string
+	wantKind  guest.ErrorKind
+	wantCalls []string
+}
+
+func (tc retryActionCase) run(t *testing.T) {
+	w := newWorld()
+	atRisk(w)
+	tc.call.SpaceID = space
+	_, err := w.service().Retry(tc.call, tc.values)
+	if tc.wantKind == "" && err != nil {
+		t.Fatalf("unexpected %v", err)
+	}
+	if tc.wantKind != "" {
+		requireKind(t, err, tc.wantKind)
+	}
+	for _, want := range tc.wantCalls {
+		if !slices.Contains(w.calls, want) {
+			t.Fatalf("calls %v lack %q", w.calls, want)
+		}
+	}
+}
+
+func TestRetryDiscardsTheFolderTheRetryNamesWithoutCheckingAgain(t *testing.T) {
+	cases := []retryActionCase{
+		{
+			name:      "a checked state removes the retried folder",
+			call:      guest.Call{RetryOf: aKey, Consent: guest.ConsentKeep, RetryState: checkedJSON},
+			values:    `{}`,
+			wantCalls: []string{"folder.remove wt:a"},
+		},
+		{
+			name:      "the branch choice survives the retry",
+			call:      guest.Call{RetryOf: aKey, RetryState: checkedJSON},
+			values:    `{"dropBranch":true}`,
+			wantCalls: []string{"folder.remove wt:a", "git /r branch -D feat/a"},
+		},
+		{
+			name:     "a retry without a folder is invalid",
+			call:     guest.Call{RetryState: checkedJSON},
+			wantKind: guest.KindInvalid,
+		},
+		{
+			name:     "unreadable values are invalid",
+			call:     guest.Call{RetryOf: aKey, RetryState: checkedJSON},
+			values:   "{",
+			wantKind: guest.KindInvalid,
+		},
+		{
+			name:     "an unchecked state still refuses work at risk",
+			call:     guest.Call{RetryOf: aKey, Consent: guest.ConsentKeep},
+			values:   `{}`,
+			wantKind: guest.KindRefused,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func running(folder string) func(*world) {
+	return func(w *world) {
+		seedSubtree(w)
+		w.seed(folder, discardtree.Thread{ID: "t-run", Running: true})
+	}
+}
+
+func busy(key string) func(*world) {
+	return func(w *world) {
+		w.edit(key, func(folder *discardtree.Folder) { folder.Busy = true })
+	}
+}
+
+func TestDiscardRefusesWhileWorkingOrBusyBeforeTheRiskCheck(t *testing.T) {
+	cases := []discardCase{
+		{
+			name:    "a working thread in a descendant",
+			setup:   running(cKey),
+			request: request(aKey),
+			wantErr: requireIs(fault.ErrWorking),
+		},
+		{
+			name:    "a working thread in a kept locked descendant",
+			setup:   running(lockedKey),
+			request: request(aKey),
+			wantErr: requireIs(fault.ErrWorking),
+		},
+		{
+			name:    "a busy descendant",
+			setup:   busy(bKey),
+			request: request(aKey),
+			wantErr: requireType[fault.BusyError],
+		},
+		{
+			name: "working wins over busy and busy over work at risk",
+			setup: func(w *world) {
+				atRisk(w)
+				busy(bKey)(w)
+				w.seed(aKey, discardtree.Thread{ID: "t-run", Running: true})
+			},
+			request: request(aKey),
+			wantErr: requireIs(fault.ErrWorking),
+		},
+		{
+			name:    "busy wins over work at risk",
+			setup:   func(w *world) { atRisk(w); busy(bKey)(w) },
+			request: request(aKey),
+			wantErr: requireType[fault.BusyError],
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestDiscardStopsAtTheFirstFailedTearDownStep(t *testing.T) {
+	cases := []discardCase{
+		{
+			name:    "a row that cannot be removed",
+			setup:   failing("folder.remove wt:b"),
+			request: withConsent(request(aKey), discardrequest.ConsentDiscard),
+			wantErr: requireIs(errBoom),
+			wantCalls: []string{
+				"folder.reparent wt:l repo:/r",
+				"thread.delete t-b",
+				"folder.remove wt:b",
+			},
+		},
+		{
+			name:    "a row whose threads cannot be listed",
+			setup:   failing("threads.list " + bKey),
+			request: request(aKey),
+			wantErr: requireIs(errBoom),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestDiscardFailsWhenTheRowsCannotBeListed(t *testing.T) {
+	cases := []discardCase{
+		{name: "listing", setup: failing("folders.list"), request: request(aKey), wantErr: requireIs(errBoom)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestDiscardResumesWithTheCheckedStateOnly(t *testing.T) {
+	cases := []discardCase{
+		{
+			name:  "a resume holding the checked state removes without checking again",
+			setup: atRisk,
+			request: discardrequest.Request{
+				Space: space, Key: bKey, Consent: discardrequest.ConsentKeep, RetryState: checkedJSON,
+			},
+			wantCalls: removeB(),
+		},
+		{
+			name:  "a resume with unreadable state checks again",
+			setup: atRisk,
+			request: discardrequest.Request{
+				Space: space, Key: bKey, Consent: discardrequest.ConsentKeep, RetryState: "{",
+			},
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+		{
+			name:  "state that is not checked checks again",
+			setup: atRisk,
+			request: discardrequest.Request{
+				Space: space, Key: bKey, RetryState: `{"checked":false}`,
+			},
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+		{
+			name:  "state of another kind checks again",
+			setup: atRisk,
+			request: discardrequest.Request{
+				Space: space, Key: bKey, RetryState: `{"kind":"integrate","checked":true}`,
+			},
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestDiscardRefusesRowsThatCannotBeDiscarded(t *testing.T) {
+	cases := []discardCase{
+		{name: "a repository row", setup: nothing, request: request(repoKey), wantErr: requireType[fault.RefusedError]},
+		{name: "a locked row", setup: nothing, request: request(lockedKey), wantErr: requireType[fault.RefusedError]},
+		{name: "an unknown row", setup: nothing, request: request("wt:none"), wantErr: requireType[fault.NotFoundError]},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestRequestConsentDecidesWhetherTheCheckRuns(t *testing.T) {
+	cases := []discardCase{
+		{
+			name:      "an absent consent checks like keep",
+			setup:     atRisk,
+			request:   request(bKey),
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+		{
+			name:      "keep checks",
+			setup:     atRisk,
+			request:   withConsent(request(bKey), discardrequest.ConsentKeep),
+			wantErr:   requireWorkAtRisk("2 uncommitted files"),
+			wantRisks: []risk.RiskQuery{bQuery()},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestMalformedValuesAreInvalid(t *testing.T) {
+	for _, id := range []string{discard.ActionDiscard, discard.ActionWorkAtRisk, discard.ActionFolderLabel} {
+		t.Run(id, func(t *testing.T) {
+			_, err := invoke(t, newWorld(), id, guest.Call{FolderKey: aKey}, `{`)
+			requireKind(t, err, guest.KindInvalid)
+		})
 	}
 }

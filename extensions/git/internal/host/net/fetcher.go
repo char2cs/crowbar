@@ -6,7 +6,7 @@ import (
 	"time"
 
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 	"go.bytecodealliance.org/cm"
 )
@@ -24,18 +24,18 @@ func New(imports Imports) Fetcher {
 	return Fetcher{imports: imports}
 }
 
-func (f Fetcher) Fetch(req forge.FetchRequest) (
-	resp forge.FetchResponse,
+func (f Fetcher) Fetch(req avatar.FetchRequest) (
+	resp avatar.FetchResponse,
 	err error,
 ) {
 	response, failure := f.imports.Fetch(requestOf(req))
 	if failure != nil {
-		return forge.FetchResponse{}, wit.Error(*failure)
+		return avatar.FetchResponse{}, wit.Error(*failure)
 	}
 	return responseOf(response), nil
 }
 
-func requestOf(req forge.FetchRequest) witnet.Request {
+func requestOf(req avatar.FetchRequest) witnet.Request {
 	timeout := cm.None[uint32]()
 	if req.Timeout > 0 {
 		timeout = cm.Some(uint32(min(req.Timeout/time.Millisecond, math.MaxUint32)))
@@ -49,8 +49,8 @@ func requestOf(req forge.FetchRequest) witnet.Request {
 	}
 }
 
-func responseOf(response witnet.Response) forge.FetchResponse {
-	return forge.FetchResponse{
+func responseOf(response witnet.Response) avatar.FetchResponse {
+	return avatar.FetchResponse{
 		Status:      int(response.Status),
 		ContentType: headerValue(response.Headers.Slice(), contentTypeHeader),
 		Body:        response.Body.Slice(),

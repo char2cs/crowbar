@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
@@ -61,7 +61,7 @@ func (v FolderView) viewOf(
 	if spec.Path != nil {
 		view.Path = *spec.Path
 	}
-	owner, owned := folder.ParseKey(spec.Key)
+	owner, owned := folderowner.ParseKey(spec.Key)
 	if !owned {
 		return view, nil
 	}
@@ -70,7 +70,7 @@ func (v FolderView) viewOf(
 	if err != nil {
 		return view, err
 	}
-	if owner.Kind == folder.KindRepo || owner.Kind == folder.KindWorktree {
+	if owner.Kind == folderowner.KindRepo || owner.Kind == folderowner.KindWorktree {
 		view.Kind = schedule.Kind(owner.Kind)
 	}
 	view.Locked, err = v.locked(spec.Key)

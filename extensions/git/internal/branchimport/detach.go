@@ -1,10 +1,18 @@
 package branchimport
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -21,19 +29,19 @@ func (s *Service) Detach(
 	result guest.ActionResult,
 	err error,
 ) {
-	owner, owned := folder.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == folder.KindRepo {
+	owner, owned := folderowner.ParseKey(call.FolderKey)
+	if !owned || owner.Kind == folderowner.KindRepo {
 		return guest.ActionResult{}, guest.Invalid(reasonNotHeld)
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
 	if err != nil {
 		return guest.ActionResult{}, err
 	}
-	stored, found := known.byKey[call.FolderKey]
+	stored, found := known.ByKey[call.FolderKey]
 	if !found {
 		return guest.ActionResult{}, guest.Error{Kind: guest.KindNotFound, Message: fmt.Sprintf(reasonNoFolder, call.FolderKey)}
 	}
-	branch := branchOf(owner, stored.Spec)
+	branch := plan.BranchOf(owner, stored.Spec)
 	if err = s.release(call, owner.Root, branch); err != nil {
 		return guest.ActionResult{}, err
 	}
@@ -53,9 +61,9 @@ func (s *Service) release(
 	case holder.Kind == worktree.Free:
 		return nil
 	case holder.Kind == worktree.HeldByManaged:
-		return guest.Failed(reasonHeldManaged)
-	case !folder.Inside(call.SpaceRoot, holder.Path):
-		return guest.Failed(reasonHeldOutside)
+		return guest.Failed(plan.ReasonHeldManaged)
+	case !folderowner.Inside(call.SpaceRoot, holder.Path):
+		return guest.Failed(plan.ReasonHeldOutside)
 	}
 	if err = s.deps.Detacher.Detach(holder.Path); err != nil {
 		return fmt.Errorf("branchimport: detach %s: %w", holder.Path, err)
@@ -67,7 +75,7 @@ func (s *Service) rehome(
 	call guest.Call,
 	repo string,
 	branch string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &call.FolderKey, nil)
 	if err != nil {
@@ -85,7 +93,7 @@ func (s *Service) readd(
 	call guest.Call,
 	repo string,
 	branch string,
-	stored folder.Stored,
+	stored store.Stored,
 ) error {
 	path, err := s.allocate(call.SpaceID, branch)
 	if err != nil {
@@ -96,11 +104,83 @@ func (s *Service) readd(
 	}
 	spec := stored.Spec
 	spec.Path = &path
-	spec.State = folder.State{Phase: folder.PhaseReady}
+	spec.State = record.State{Phase: record.PhaseReady}
 	ready, err := s.upsert(call.SpaceID, spec, stored.Rev)
 	if err != nil {
 		return err
 	}
 	s.warn(s.offer(ready.ID, nil))
+	return nil
+}
+
+func (s *Service) abandon(
+	operation work.Operation,
+	a plan.Attempt,
+	stored store.Stored,
+	cause error,
+) (
+	failed store.Stored,
+	err error,
+) {
+	found := s.failureOf(a, cause)
+	state := record.State{Phase: record.PhaseFailed, Detail: found.Reason}
+	failed, upsertErr := s.upsert(a.Space, a.Spec(state), stored.Rev)
+	if upsertErr != nil {
+		s.warn(upsertErr)
+		failed = stored
+	}
+	if upsertErr == nil {
+		s.warn(s.offer(failed.ID, found.Actions))
+	}
+	s.warn(operation.Fail(found.Reason))
+	return failed, found.Err
+}
+
+func (s *Service) failureOf(
+	a plan.Attempt,
+	cause error,
+) plan.Failure {
+	var denied guest.Error
+	if errors.As(cause, &denied) && denied.Kind == guest.KindNeedsApproval {
+		return plan.Failure{Reason: plan.NeedsApprovalReason, Actions: []string{plan.RetryAction}, Err: denied}
+	}
+	if held, found := s.heldFailure(a); found {
+		return held
+	}
+	reason := plan.ReasonOf(cause, a.Branch)
+	return plan.Failure{Reason: reason, Actions: []string{plan.RetryAction}, Err: guest.Failed(reason)}
+}
+
+func (s *Service) heldFailure(a plan.Attempt) (
+	held plan.Failure,
+	found bool,
+) {
+	holder, err := s.deps.Holders.ResolveHolder(a.Repo, a.Branch)
+	if err != nil {
+		s.warn(err)
+		return plan.Failure{}, false
+	}
+	switch {
+	case holder.Kind == worktree.Free:
+		return plan.Failure{}, false
+	case holder.Kind == worktree.HeldByManaged:
+		return plan.Refusal(plan.ReasonHeldManaged, plan.RetryAction), true
+	case !owner.Inside(a.SpaceRoot, holder.Path):
+		return plan.Refusal(plan.ReasonHeldOutside), true
+	}
+	return plan.Refusal(fmt.Sprintf(plan.ReasonHeldAt, a.Branch, holder.Path), plan.DetachAction), true
+}
+
+func (s *Service) offer(
+	folderID string,
+	actions []string,
+) error {
+	kept := slices.DeleteFunc(slices.Clone(s.deps.Actions.Get(folderID)), plan.IsRepair)
+	for _, action := range actions {
+		kept = append(kept, lock.ActionState{ID: action, Enabled: true})
+	}
+	if err := s.deps.Actions.Set(folderID, kept); err != nil {
+		return fmt.Errorf("branchimport: offer %s: %w", folderID, err)
+	}
 	return nil
 }

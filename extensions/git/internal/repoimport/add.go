@@ -4,7 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 const (
@@ -25,7 +26,7 @@ func (s *Service) Add(req Request) (
 	if err != nil {
 		return "", err
 	}
-	key = folder.RepoKey(top)
+	key = owner.RepoKey(top)
 	stored, found, err := s.stored(req.Space, key)
 	if err != nil {
 		return "", err
@@ -49,7 +50,7 @@ func (s *Service) topLevel(
 	top string,
 	err error,
 ) {
-	if !folder.Inside(space.Root, path) {
+	if !owner.Inside(space.Root, path) {
 		return "", RefusedError{Reason: reasonOutsideSpace}
 	}
 	top, found, err := s.deps.Repos.TopLevel(path)
@@ -59,7 +60,7 @@ func (s *Service) topLevel(
 	if !found {
 		return "", RefusedError{Reason: reasonNotRepository}
 	}
-	if !folder.Inside(space.Root, top) {
+	if !owner.Inside(space.Root, top) {
 		return "", RefusedError{Reason: reasonOutsideSpace}
 	}
 	return top, nil
@@ -69,25 +70,25 @@ func (s *Service) stored(
 	space string,
 	key string,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	found bool,
 	err error,
 ) {
 	listed, err := s.deps.Listing.List(space)
 	if err != nil {
-		return folder.Stored{}, false, fmt.Errorf("repoimport: list %s: %w", space, err)
+		return store.Stored{}, false, fmt.Errorf("repoimport: list %s: %w", space, err)
 	}
 	for _, candidate := range listed {
 		if candidate.Spec.Key == key {
 			return candidate, true, nil
 		}
 	}
-	return folder.Stored{}, false, nil
+	return store.Stored{}, false, nil
 }
 
 func (s *Service) finish(
 	space Space,
-	stored folder.Stored,
+	stored store.Stored,
 	top string,
 ) error {
 	stored, err := s.mint(space.ID, stored)

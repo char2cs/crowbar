@@ -6,8 +6,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
@@ -17,7 +18,7 @@ func read(
 	t *testing.T,
 	w *world,
 	key string,
-) change.Payload {
+) changepayload.Payload {
 	t.Helper()
 	payload, err := w.service().Read(change.Request{Space: space, Key: key})
 	if err != nil {
@@ -36,25 +37,25 @@ func text(value *string) string {
 func TestReadWorktreeComposesEveryOwnersRead(t *testing.T) {
 	w := newWorld()
 	w.strategy = lock.StrategySquash
-	w.summaries = []diff.Summary{
-		{Path: "a.ts", Status: diff.StatusModified, Additions: 3, Deletions: 1},
-		{Path: "b.ts", Status: diff.StatusAdded, Additions: 4, Uncommitted: true},
+	w.summaries = []summary.Summary{
+		{Path: "a.ts", Status: summary.StatusModified, Additions: 3, Deletions: 1},
+		{Path: "b.ts", Status: summary.StatusAdded, Additions: 4, Uncommitted: true},
 	}
 	payload := read(t, w, childKey)
-	want := change.Payload{
+	want := changepayload.Payload{
 		Branch: childName,
 		Parent: ptr(parentName),
-		Files: []change.File{
+		Files: []changepayload.File{
 			{Path: "a.ts", Status: "modified", Added: 3, Deleted: 1, Signature: "M||3|1"},
 			{Path: "b.ts", Status: "added", Added: 4, Signature: "A||4|0"},
 		},
 		Threads: map[string]int{},
-		Merge: &change.MergeBox{
+		Merge: &changepayload.MergeBox{
 			Parent:      ptr(parentName),
 			Strategy:    lock.StrategySquash,
 			Blocked:     ptr("1 uncommitted change — commit them first."),
 			Uncommitted: []string{"b.ts"},
-			Work:        change.WorkIdle,
+			Work:        changepayload.WorkIdle,
 		},
 	}
 	if !reflect.DeepEqual(payload, want) {
@@ -153,7 +154,7 @@ func requireUnreadable(
 
 type mergedCase struct {
 	name   string
-	pull   *forge.PRInfo
+	pull   *pull.PRInfo
 	fault  error
 	merged bool
 	warns  int
@@ -162,8 +163,8 @@ type mergedCase struct {
 func TestReadMergedFollowsThePullRequest(t *testing.T) {
 	cases := []mergedCase{
 		{name: "none"},
-		{name: "open", pull: &forge.PRInfo{Status: "open"}},
-		{name: "merged", pull: &forge.PRInfo{Status: "merged"}, merged: true},
+		{name: "open", pull: &pull.PRInfo{Status: "open"}},
+		{name: "merged", pull: &pull.PRInfo{Status: "merged"}, merged: true},
 		{name: "lookup fails", fault: errors.New("offline"), warns: 1},
 	}
 	for _, c := range cases {
@@ -190,14 +191,14 @@ func TestReadWorkIsMergingWhileTheFolderMerges(t *testing.T) {
 	folder := w.folders[childKey]
 	folder.Merging = true
 	w.folders[childKey] = folder
-	if got := read(t, w, childKey).Merge.Work; got != change.WorkMerging {
+	if got := read(t, w, childKey).Merge.Work; got != changepayload.WorkMerging {
 		t.Fatalf("work = %q", got)
 	}
 }
 
 func TestPayloadFixtureMatchesTheChangesPanelStatus(t *testing.T) {
 	w := newWorld()
-	w.summaries = []diff.Summary{{Path: "src/a.ts", OldPath: "src/b.ts", Status: diff.StatusRenamed, Additions: 2, Deletions: 1}}
+	w.summaries = []summary.Summary{{Path: "src/a.ts", OldPath: "src/b.ts", Status: summary.StatusRenamed, Additions: 2, Deletions: 1}}
 	encoded, err := guest.EncodeJSON(read(t, w, childKey))
 	if err != nil {
 		t.Fatal(err)

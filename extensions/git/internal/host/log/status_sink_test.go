@@ -3,26 +3,27 @@ package log_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	fakelog "github.com/char2cs/crowbar/extensions/git/internal/fake/log"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/check"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/tile"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
 )
 
 func TestStatusSinkReplacesLinesAndMapsTones(t *testing.T) {
 	cases := []struct {
 		name  string
-		lines []forge.StatusLine
-		want  []fake.StatusLine
+		lines []check.StatusLine
+		want  []fakelog.StatusLine
 	}{
 		{
 			"every tone",
-			[]forge.StatusLine{
-				{Tone: forge.TonePositive, Text: "Authenticated"},
-				{Tone: forge.ToneWarning, Text: "Not installed"},
-				{Tone: forge.ToneNegative, Text: "Not found"},
+			[]check.StatusLine{
+				{Tone: tile.TonePositive, Text: "Authenticated"},
+				{Tone: tile.ToneWarning, Text: "Not installed"},
+				{Tone: tile.ToneNegative, Text: "Not found"},
 				{Tone: "other", Text: "plain"},
 			},
-			[]fake.StatusLine{
+			[]fakelog.StatusLine{
 				{Tone: "positive", Text: "Authenticated"},
 				{Tone: "warning", Text: "Not installed"},
 				{Tone: "negative", Text: "Not found"},
@@ -31,7 +32,7 @@ func TestStatusSinkReplacesLinesAndMapsTones(t *testing.T) {
 		},
 		{"cleared", nil, nil},
 	}
-	sink := fake.NewLog()
+	sink := fakelog.NewLog()
 	status := log.NewStatusSink(tableOf(sink))
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

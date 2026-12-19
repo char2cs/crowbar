@@ -4,44 +4,50 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/app"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
 type serveCase struct {
 	name  string
-	serve func(w *testWorld) error
-	check func(t *testing.T, w *testWorld)
+	serve func(w *world.World) error
+	check func(t *testing.T, w *world.World)
 }
 
 func (tc serveCase) run(t *testing.T) {
-	w := newTestWorld(t)
+	w := world.New(t)
 	if err := tc.serve(w); err != nil {
 		t.Fatalf("serve: %v", err)
 	}
 	tc.check(t, w)
 }
 
-func serveAddRepo(w *testWorld) error {
-	_, err := w.router.Action("git.add-repo", guest.Call{SpaceID: testSpace}, `{"path":"`+w.repo.Dir()+`"}`)
+func serveAddRepo(w *world.World) error {
+	_, err := w.Router.Action("git.add-repo", guest.Call{SpaceID: world.Space}, `{"path":"`+w.Repo.Dir()+`"}`)
 	return err
 }
 
-func serveBranchOut(w *testWorld) error {
-	turn := fake.TurnInfo{ID: "turn-1"}
-	w.host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: testSpace, State: "idle", LastTurn: &turn}, "")
-	call := guest.Call{SpaceID: testSpace, FolderKey: w.repoKey(), ThreadID: "t1", CWD: w.repo.Dir()}
-	_, err := w.router.Tool("branch_out", call, `{"name":"feat-x"}`)
+func serveBranchOut(w *world.World) error {
+	turn := turn.TurnInfo{ID: "turn-1"}
+	w.Host.Threads.Seed(fakethread.ThreadInfo{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turn}, "")
+	call := guest.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), ThreadID: "t1", CWD: w.Repo.Dir()}
+	_, err := w.Router.Tool("branch_out", call, `{"name":"feat-x"}`)
 	return err
 }
 
 func requireRepoFolder(
 	t *testing.T,
-	w *testWorld,
+	w *world.World,
 ) {
-	listed, err := w.host.Folders.List(testSpace)
-	stored := slices.ContainsFunc(listed, func(folder fake.Folder) bool {
-		return folder.Spec.Key == w.repoKey()
+	listed, err := w.Host.Folders.List(world.Space)
+	stored := slices.ContainsFunc(listed, func(folder fakefolder.Folder) bool {
+		return folder.Spec.Key == w.RepoKey()
 	})
 	if err != nil || !stored {
 		t.Fatalf("folders = %v, %v", listed, err)
@@ -50,9 +56,9 @@ func requireRepoFolder(
 
 func requireQueuedMove(
 	t *testing.T,
-	w *testWorld,
+	w *world.World,
 ) {
-	if moves := w.host.Threads.Moves(); len(moves) != 1 {
+	if moves := w.Host.Threads.Moves(); len(moves) != 1 {
 		t.Fatalf("moves = %v", moves)
 	}
 }
@@ -61,6 +67,236 @@ func TestBuildServesEventsActionsAndToolsOverTheHost(t *testing.T) {
 	cases := []serveCase{
 		{"git.add-repo stores the repository folder", serveAddRepo, requireRepoFolder},
 		{"branch_out queues the move", serveBranchOut, requireQueuedMove},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type baseCase struct {
+	name  string
+	setup func(t *testing.T, w *world.World) guest.Call
+	want  []string
+}
+
+func changedPaths(
+	t *testing.T,
+	value string,
+) (paths []string) {
+	var files []struct {
+		Path string `json:"path"`
+	}
+	if err := guest.DecodeJSON([]byte(value), &files); err != nil {
+		t.Fatalf("payload %q: %v", value, err)
+	}
+	for _, file := range files {
+		paths = append(paths, file.Path)
+	}
+	return paths
+}
+
+func (tc baseCase) run(t *testing.T) {
+	w := world.New(t)
+	call := tc.setup(t, w)
+	result, err := w.Router.Action("git.diff", call, `{"view":"files"}`)
+	if err != nil {
+		t.Fatalf("diff: %v", err)
+	}
+	got := changedPaths(t, result.Value)
+	if !slices.Equal(got, tc.want) {
+		t.Fatalf("files = %v, want %v", got, tc.want)
+	}
+}
+
+func repositoryWithAScratchFile(
+	t *testing.T,
+	w *world.World,
+) guest.Call {
+	w.SeedRepo(t)
+	w.Repo.Write("scratch.txt", "new\n")
+	return guest.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), CWD: w.Repo.Dir()}
+}
+
+func worktreeBesideAChangedParent(
+	t *testing.T,
+	w *world.World,
+) guest.Call {
+	w.SeedRepo(t)
+	key, _ := w.SeedWorktree(t, "feat")
+	w.Repo.Write("only-in-parent.txt", "parent\n")
+	return guest.Call{SpaceID: world.Space, FolderKey: key, CWD: world.WorktreePath(key)}
+}
+
+func TestDiffBaseIsTheForkPointOfTheOwnedParent(t *testing.T) {
+	cases := []baseCase{
+		{"a repository diffs its working tree against HEAD", repositoryWithAScratchFile, []string{"scratch.txt"}},
+		{"a worktree diffs only what it changed since it left its parent", worktreeBesideAChangedParent, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type statusView struct {
+	Branch string  `json:"branch"`
+	Parent *string `json:"parent"`
+}
+
+type statusCase struct {
+	name       string
+	setup      func(t *testing.T, w *world.World) string
+	wantBranch string
+	wantParent string
+	wantKind   guest.ErrorKind
+}
+
+func parentOf(view statusView) string {
+	if view.Parent == nil {
+		return ""
+	}
+	return *view.Parent
+}
+
+func (tc statusCase) run(t *testing.T) {
+	w := world.New(t)
+	key := tc.setup(t, w)
+	result, err := w.Router.Action("git.status", guest.Call{SpaceID: world.Space, FolderKey: key}, "")
+	if tc.wantKind != "" {
+		if guest.AsError(err).Kind != tc.wantKind {
+			t.Fatalf("err = %v, want kind %s", err, tc.wantKind)
+		}
+		return
+	}
+	var view statusView
+	if err != nil || guest.DecodeJSON([]byte(result.Value), &view) != nil {
+		t.Fatalf("status = %q, %v", result.Value, err)
+	}
+	if view.Branch != tc.wantBranch || parentOf(view) != tc.wantParent {
+		t.Fatalf("payload = %s, want branch %q parent %q", result.Value, tc.wantBranch, tc.wantParent)
+	}
+}
+
+func repositoryFolder(
+	t *testing.T,
+	w *world.World,
+) string {
+	w.SeedRepo(t)
+	return w.RepoKey()
+}
+
+func worktreeFolder(
+	t *testing.T,
+	w *world.World,
+) string {
+	w.SeedRepo(t)
+	key, _ := w.SeedWorktree(t, "feat")
+	return key
+}
+
+func unknownFolder(
+	*testing.T,
+	*world.World,
+) string {
+	return "repo:/nowhere"
+}
+
+func TestStatusReadsTheFolderAndItsOwnedParentFromTheTree(t *testing.T) {
+	cases := []statusCase{
+		{name: "a repository has no parent", setup: repositoryFolder, wantBranch: "main"},
+		{name: "a worktree reports the branch of its owned parent", setup: worktreeFolder, wantBranch: "feat", wantParent: "main"},
+		{name: "a folder the tree does not know is refused", setup: unknownFolder, wantKind: guest.KindRefused},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestCoreRunsGitThroughTheProcessTable(t *testing.T) {
+	repo := fake.NewRepo(t)
+	host := fake.NewHost(t.TempDir())
+	result, err := app.CoreGit(world.ImportsOver(host, repo), repo.Dir(), "rev-parse", "--abbrev-ref", "HEAD")
+	if err != nil {
+		t.Fatalf("git: %v", err)
+	}
+	if result.ExitCode != 0 || result.Stdout != "main\n" {
+		t.Fatalf("result = %+v", result)
+	}
+}
+
+func TestPortsAreBuiltOverTheirOwnHostTables(t *testing.T) {
+	host := fake.NewHost(t.TempDir())
+	imports := world.ImportsOver(host, fake.NewRepo(t))
+	cases := []struct {
+		name string
+		run  func(t *testing.T)
+	}{
+		{"the clock reads the clock table", func(t *testing.T) {
+			if got := app.PortNow(imports); !got.Equal(host.Clock.Now()) {
+				t.Fatalf("now = %v, want %v", got, host.Clock.Now())
+			}
+		}},
+		{"names come from the random table", func(t *testing.T) {
+			first, second := app.PortShortNames(imports)
+			if first == "" || first == second {
+				t.Fatalf("names = %q, %q", first, second)
+			}
+		}},
+		{"the log writer reaches the log table", func(t *testing.T) {
+			app.PortWarn(imports, "careful")
+			if entries := host.Log.Entries(); len(entries) != 1 || entries[0].Message != "careful" {
+				t.Fatalf("entries = %+v", entries)
+			}
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type footerCase struct {
+	name      string
+	key       func(w *world.World) string
+	wantItems int
+}
+
+func (tc footerCase) run(t *testing.T) {
+	w := world.New(t)
+	call := guest.Call{SpaceID: world.Space, FolderKey: tc.key(w), CWD: w.Repo.Dir()}
+	items := w.Router.Slot("new-thread.footer", []guest.Call{call})
+	if len(items) != 1 || len(items[0]) != tc.wantItems {
+		t.Fatalf("items = %+v, want %d", items, tc.wantItems)
+	}
+}
+
+func repositoryKey(w *world.World) string {
+	return w.RepoKey()
+}
+
+func foreignKey(*world.World) string {
+	return "user:folder"
+}
+
+func TestBranchOutQueuesTheMoveOfTheThreadIntoANewWorktree(t *testing.T) {
+	w := world.New(t)
+	turn := turn.TurnInfo{ID: "turn-1"}
+	w.Host.Threads.Seed(fakethread.ThreadInfo{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turn}, "")
+	call := guest.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), ThreadID: "t1", CWD: w.Repo.Dir()}
+	if _, err := w.Router.Tool("branch_out", call, `{"name":"feat-x"}`); err != nil {
+		t.Fatalf("branch_out: %v", err)
+	}
+	moves := w.Host.Threads.Moves()
+	if len(moves) != 1 || moves[0].Prepare == nil {
+		t.Fatalf("moves = %+v", moves)
+	}
+	if *moves[0].Prepare != "git.branch-out-cut" {
+		t.Fatalf("prepare = %q", *moves[0].Prepare)
+	}
+}
+
+func TestNewThreadFooterOffersTheBranchChoiceOnARepository(t *testing.T) {
+	cases := []footerCase{
+		{"a repository", repositoryKey, 1},
+		{"a folder git does not own", foreignKey, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

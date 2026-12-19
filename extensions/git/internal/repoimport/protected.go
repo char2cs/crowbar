@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
@@ -35,14 +37,14 @@ func (s *Service) protectedBranches(top string) []string {
 }
 
 func provisioned(
-	listed []folder.Stored,
+	listed []store.Stored,
 	top string,
 	branch string,
 ) bool {
-	parent := folder.RepoKey(top)
+	parent := owner.RepoKey(top)
 	for _, candidate := range listed {
 		spec := candidate.Spec
-		if spec.Key == folder.BranchKey(top, branch) {
+		if spec.Key == owner.BranchKey(top, branch) {
 			return true
 		}
 		if childLabelled(spec, parent, branch) {
@@ -88,7 +90,7 @@ func (s *Service) exists(
 
 func (s *Service) place(
 	space string,
-	spec folder.Spec,
+	spec record.Spec,
 	kind lock.Kind,
 ) error {
 	stored, err := s.upsert(space, spec, 0)
@@ -103,8 +105,8 @@ func (s *Service) place(
 	return err
 }
 
-func lockedStyle(branch string) folder.Style {
-	return folder.Style{Label: branch, Font: folder.FontMono, TitleFrom: folder.TitleFromLabel}
+func lockedStyle(branch string) record.Style {
+	return record.Style{Label: branch, Font: record.FontMono, TitleFrom: record.TitleFromLabel}
 }
 
 func hintOf(branch string) string {
@@ -112,7 +114,7 @@ func hintOf(branch string) string {
 }
 
 func childLabelled(
-	spec folder.Spec,
+	spec record.Spec,
 	parent string,
 	branch string,
 ) bool {

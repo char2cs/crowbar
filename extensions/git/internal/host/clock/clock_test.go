@@ -5,11 +5,11 @@ import (
 	"time"
 
 	wallclock "github.com/char2cs/crowbar/extensions/git/internal/bindings/wasi/clocks/wall-clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakeclock "github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
 )
 
-func tableOver(source *fake.Clock) clock.Imports {
+func tableOver(source *fakeclock.Clock) clock.Imports {
 	return clock.Imports{
 		Now: func() wallclock.DateTime {
 			now := source.Now()
@@ -25,7 +25,7 @@ type nowCase struct {
 }
 
 func (tc nowCase) run(t *testing.T) {
-	got := clock.New(tableOver(fake.NewClock(tc.start))).Now()
+	got := clock.New(tableOver(fakeclock.New(tc.start))).Now()
 	if !got.Equal(tc.start) {
 		t.Fatalf("got %v, want %v", got, tc.start)
 	}

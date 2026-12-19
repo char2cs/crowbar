@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	hostfolders "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
@@ -58,10 +59,10 @@ type world struct {
 type noFiles struct{}
 
 func (noFiles) Stat(path string) (
-	entry cli.Entry,
+	entry file.Entry,
 	err error,
 ) {
-	return cli.Entry{}, guest.Error{Kind: guest.KindNotFound, Message: path}
+	return file.Entry{}, guest.Error{Kind: guest.KindNotFound, Message: path}
 }
 
 func (noFiles) Remove(path string) error {

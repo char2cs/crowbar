@@ -1,0 +1,44 @@
+package arg_test
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
+
+type baseRefs struct {
+	ref string
+	err error
+}
+
+func (b baseRefs) Base(guest.Call) (string, error) {
+	return b.ref, b.err
+}
+
+func TestResolve(t *testing.T) {
+	failure := errors.New("no base")
+	tests := []struct {
+		name    string
+		refs    baseRefs
+		commit  string
+		want    string
+		wantErr error
+	}{
+		{name: "a commit is diffed against its parent", commit: "abc", want: "abc^..abc"},
+		{name: "no commit uses the base", refs: baseRefs{ref: "main..HEAD"}, want: "main..HEAD"},
+		{name: "base failure", refs: baseRefs{err: failure}, wantErr: failure},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := arg.Resolve(tc.refs, guest.Call{}, tc.commit)
+			if !errors.Is(err, tc.wantErr) || got != tc.want {
+				t.Fatalf("Resolve = %q, %v", got, err)
+			}
+		})
+	}
+	if _, err := arg.Resolve(baseRefs{}, guest.Call{}, "-x"); !errors.As(err, new(arg.InvalidError)) {
+		t.Fatalf("option commit error = %v", err)
+	}
+}

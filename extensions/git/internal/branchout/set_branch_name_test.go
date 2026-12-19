@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -120,7 +121,7 @@ func detached(s sandbox) string {
 }
 
 func TestSetBranchNameReportsInfrastructureFailures(t *testing.T) {
-	tests := []fake.CallName{fake.CallFoldersList, fake.CallFoldersUpsert}
+	tests := []fault.CallName{fault.CallFoldersList, fault.CallFoldersUpsert}
 	for _, fault := range tests {
 		t.Run(string(fault), func(t *testing.T) {
 			requireRenameFails(t, fault)
@@ -130,7 +131,7 @@ func TestSetBranchNameReportsInfrastructureFailures(t *testing.T) {
 
 func requireRenameFails(
 	t *testing.T,
-	fault fake.CallName,
+	fault fault.CallName,
 ) {
 	t.Helper()
 	r := newRig(t)
@@ -148,5 +149,49 @@ func TestSetBranchNameReportsGitFailures(t *testing.T) {
 	r.git.failure = guest.Failed("no process")
 	if _, err := r.service.SetBranchName(r.callAt(key), `{"name":"x"}`); err == nil {
 		t.Fatal("SetBranchName should report the failure")
+	}
+}
+
+func TestNamesAreTrimmed(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.BranchOut(r.call(), `{"name":"  fix-login "}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	r.requireQueued("fix-login")
+}
+
+func TestMalformedArgumentsAreInvalid(t *testing.T) {
+	tests := []string{`{"name":`, `[]`, `{"name":3}`}
+	for _, args := range tests {
+		t.Run(args, func(t *testing.T) {
+			r := newRig(t)
+			_, err := r.service.BranchOut(r.call(), args)
+			requireKind(t, err, guest.KindInvalid)
+			r.requireNothingQueued()
+		})
+	}
+}
+
+func TestSetBranchNameNeedsAName(t *testing.T) {
+	tests := []string{``, `{}`, `{"name":"  "}`, `{`}
+	for _, args := range tests {
+		t.Run(args, func(t *testing.T) {
+			r := newRig(t)
+			key, _ := r.worktree()
+			_, err := r.service.SetBranchName(r.callAt(key), args)
+			requireKind(t, err, guest.KindInvalid)
+		})
+	}
+}
+
+func TestNameCodec(t *testing.T) {
+	name, err := branchout.DecodeName(`{"name":"  fix-login "}`)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	requireEqual(t, name, "fix-login")
+	for _, raw := range []string{`{"name":`, `[]`, `{"name":3}`} {
+		_, err = branchout.DecodeName(raw)
+		requireKind(t, err, guest.KindInvalid)
 	}
 }

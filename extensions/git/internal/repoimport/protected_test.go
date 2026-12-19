@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
@@ -59,7 +59,7 @@ func TestProtectedWorktreeIsLockedAndOwnsAThread(t *testing.T) {
 	w.repo(t, "")
 	stored := w.get(developKey)
 	spec := stored.Spec
-	if spec.Style.Font != folder.FontMono || spec.Style.TitleFrom != folder.TitleFromLabel {
+	if spec.Style.Font != record.FontMono || spec.Style.TitleFrom != record.TitleFromLabel {
 		t.Fatalf("style = %+v", spec.Style)
 	}
 	if spec.Style.Label != "develop" {
@@ -116,14 +116,14 @@ func TestProtectedWorktreesAreNotProvisionedTwice(t *testing.T) {
 	parent := repoKey
 	path := developPath
 	top := repoPath
-	_, _ = w.Upsert(space, folder.Spec{Key: repoKey, Path: &top}, 0)
-	_, _ = w.Upsert(space, folder.Spec{
+	_, _ = w.Upsert(space, record.Spec{Key: repoKey, Path: &top}, 0)
+	_, _ = w.Upsert(space, record.Spec{
 		Key:    developKey,
 		Parent: &parent,
 		Path:   &path,
-		Style:  folder.Style{Label: "develop"},
+		Style:  record.Style{Label: "develop"},
 	}, 0)
-	_, _ = w.Upsert(space, folder.Spec{Key: repoKey + "/branch:main"}, 0)
+	_, _ = w.Upsert(space, record.Spec{Key: repoKey + "/branch:main"}, 0)
 	w.repo(t, "")
 	if len(w.checkedOut) != 0 || len(w.locks) != 0 {
 		t.Fatalf("provisioned again: %v %v", w.checkedOut, w.locks)

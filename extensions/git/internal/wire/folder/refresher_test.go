@@ -5,9 +5,12 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/forge"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
@@ -30,8 +33,8 @@ type recorder struct {
 	calls    []string
 	snapshot status.Snapshot
 	threads  map[string][]hostthread.Thread
-	pull     *forge.PRInfo
-	checkout decorate.Checkout
+	pull     *pull.PRInfo
+	checkout checkout.Checkout
 	listed   []string
 	ignored  ignore.Checkout
 	locked   lock.Folder
@@ -52,7 +55,7 @@ func (r *recorder) Read(
 }
 
 func (r *recorder) Refresh(
-	checkout decorate.Checkout,
+	checkout checkout.Checkout,
 	threads []string,
 ) error {
 	r.calls = append(r.calls, "decorate")
@@ -86,10 +89,10 @@ func (r *recorder) PollOnView(
 	cwd string,
 	branch string,
 ) (
-	state forge.State,
+	state pull.State,
 	err error,
 ) {
-	return forge.State{PR: r.pull}, r.failures["pull"]
+	return pull.State{PR: r.pull}, r.failures["pull"]
 }
 
 func (r *recorder) refresher(
@@ -121,8 +124,8 @@ func hostFolder(
 	return hostfolder.Folder{ID: id, Spec: spec}
 }
 
-func storedTree() folder.Stored {
-	return folder.Stored{ID: "f2", Spec: folder.Spec{Key: treeKey, Parent: pointerTo(repoKey), Path: pointerTo(treePath)}}
+func storedTree() store.Stored {
+	return store.Stored{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: pointerTo(repoKey), Path: pointerTo(treePath)}}
 }
 
 func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
@@ -147,14 +150,14 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	if want := []string{"status", "decorate", "ignore", "lock"}; !reflect.DeepEqual(run.calls, want) {
 		t.Fatalf("calls = %v, want %v", run.calls, want)
 	}
-	wantCheckout := decorate.Checkout{
+	wantCheckout := checkout.Checkout{
 		Space:   spaceID,
 		Folder:  "f2",
 		Path:    treePath,
-		Place:   decorate.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Branch: "feat"},
+		Place:   checkout.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Branch: "feat"},
 		Added:   3,
 		Deleted: 1,
-		Entries: []decorate.Entry{{Path: "a.go", Kind: decorate.KindModified}, {Path: "b.go", Kind: decorate.KindModified, Conflicted: true}},
+		Entries: []mark.Entry{{Path: "a.go", Kind: mark.KindModified}, {Path: "b.go", Kind: mark.KindModified, Conflicted: true}},
 	}
 	sameThreads := reflect.DeepEqual(run.listed, []string{"t1", "t2"})
 	sameCheckout := reflect.DeepEqual(run.checkout, wantCheckout) && sameThreads
@@ -170,7 +173,7 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 
 type parentCase struct {
 	name     string
-	stored   folder.Stored
+	stored   store.Stored
 	listed   []hostfolder.Folder
 	wantBase string
 	wantKind ignore.Kind
@@ -191,18 +194,18 @@ func (tc parentCase) run(t *testing.T) {
 }
 
 func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
-	placeholderKey := folder.BranchKey(repoRoot, "dev")
+	placeholderKey := owner.BranchKey(repoRoot, "dev")
 	cases := []parentCase{
 		{
 			name:     "repo without parent",
-			stored:   folder.Stored{ID: "f1", Spec: folder.Spec{Key: repoKey, Path: pointerTo(repoRoot)}},
+			stored:   store.Stored{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}},
 			listed:   []hostfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")},
 			wantKind: ignore.KindRepo,
 			ignores:  true,
 		},
 		{
 			name:     "placeholder parent",
-			stored:   folder.Stored{ID: "f2", Spec: folder.Spec{Key: treeKey, Parent: &placeholderKey, Path: pointerTo(treePath)}},
+			stored:   store.Stored{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: &placeholderKey, Path: pointerTo(treePath)}},
 			listed:   []hostfolder.Folder{hostFolder("f3", placeholderKey, "", "dev")},
 			wantBase: "dev",
 			wantKind: ignore.KindWorktree,
@@ -210,7 +213,7 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 		},
 		{
 			name:   "placeholder is not synced for ignores",
-			stored: folder.Stored{ID: "f3", Spec: folder.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
+			stored: store.Stored{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
 			listed: []hostfolder.Folder{hostFolder("f3", placeholderKey, repoRoot, "dev")},
 		},
 	}
@@ -221,7 +224,7 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 
 type skipCase struct {
 	name   string
-	stored folder.Stored
+	stored store.Stored
 }
 
 func (tc skipCase) run(t *testing.T) {
@@ -233,9 +236,9 @@ func (tc skipCase) run(t *testing.T) {
 
 func TestRefresherSkipsFoldersItDoesNotOwnOrWithoutPath(t *testing.T) {
 	cases := []skipCase{
-		{"user folder", folder.Stored{Spec: folder.Spec{Key: "notes", Path: pointerTo("/n")}}},
-		{"no path", folder.Stored{Spec: folder.Spec{Key: treeKey}}},
-		{"empty path", folder.Stored{Spec: folder.Spec{Key: treeKey, Path: pointerTo("")}}},
+		{"user folder", store.Stored{Spec: record.Spec{Key: "notes", Path: pointerTo("/n")}}},
+		{"no path", store.Stored{Spec: record.Spec{Key: treeKey}}},
+		{"empty path", store.Stored{Spec: record.Spec{Key: treeKey, Path: pointerTo("")}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -288,10 +291,10 @@ func TestRefresherReportsListingAndThreadFailures(t *testing.T) {
 
 type pullCase struct {
 	name    string
-	pull    *forge.PRInfo
+	pull    *pull.PRInfo
 	failure error
 	branch  string
-	want    decorate.Pull
+	want    checkout.Pull
 }
 
 func (tc pullCase) run(t *testing.T) {
@@ -311,13 +314,13 @@ func (tc pullCase) run(t *testing.T) {
 
 func TestRefresherCarriesThePullRequestStateIntoTheCheckout(t *testing.T) {
 	cases := []pullCase{
-		{name: "open", pull: &forge.PRInfo{Status: "open"}, branch: "feat", want: decorate.PullOpen},
-		{name: "merged", pull: &forge.PRInfo{Status: "merged"}, branch: "feat", want: decorate.PullMerged},
-		{name: "closed", pull: &forge.PRInfo{Status: "closed"}, branch: "feat", want: decorate.PullClosed},
-		{name: "unknown status", pull: &forge.PRInfo{Status: "draft"}, branch: "feat", want: decorate.PullNone},
-		{name: "no pull request", branch: "feat", want: decorate.PullNone},
-		{name: "lookup failure", failure: errBoom, branch: "feat", want: decorate.PullNone},
-		{name: "detached head", pull: &forge.PRInfo{Status: "open"}, want: decorate.PullNone},
+		{name: "open", pull: &pull.PRInfo{Status: "open"}, branch: "feat", want: checkout.PullOpen},
+		{name: "merged", pull: &pull.PRInfo{Status: "merged"}, branch: "feat", want: checkout.PullMerged},
+		{name: "closed", pull: &pull.PRInfo{Status: "closed"}, branch: "feat", want: checkout.PullClosed},
+		{name: "unknown status", pull: &pull.PRInfo{Status: "draft"}, branch: "feat", want: checkout.PullNone},
+		{name: "no pull request", branch: "feat", want: checkout.PullNone},
+		{name: "lookup failure", failure: errBoom, branch: "feat", want: checkout.PullNone},
+		{name: "detached head", pull: &pull.PRInfo{Status: "open"}, want: checkout.PullNone},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -329,7 +332,7 @@ func TestRefresherDecoratesThreadsOfUserFoldersNestedUnderTheOwnedFolder(t *test
 	notes.Spec.Parent = pointerTo(treeKey)
 	deeper := hostFolder("f4", "deeper", "", "deeper")
 	deeper.Spec.Parent = pointerTo("notes")
-	other := hostFolder("f5", folder.BranchKey(repoRoot, "dev"), "", "dev")
+	other := hostFolder("f5", owner.BranchKey(repoRoot, "dev"), "", "dev")
 	other.Spec.Parent = pointerTo(treeKey)
 	nestedUnderOther := hostFolder("f6", "elsewhere", "", "elsewhere")
 	nestedUnderOther.Spec.Parent = pointerTo(other.Spec.Key)

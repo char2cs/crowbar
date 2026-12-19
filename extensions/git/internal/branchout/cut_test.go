@@ -4,7 +4,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -27,15 +29,15 @@ func TestCutMakesTheBranchInANewWorktree(t *testing.T) {
 type breakage struct {
 	name  string
 	setup func(r *rig)
-	fault fake.CallName
+	fault fault.CallName
 	want  guest.ErrorKind
 }
 
 func TestCutFailureLeavesNothingBehind(t *testing.T) {
 	tests := []breakage{
 		{name: "branch already exists", setup: takeBranch, want: guest.KindFailed},
-		{name: "notice cannot be set", fault: fake.CallDecorationsSet, want: guest.KindFailed},
-		{name: "folder cannot be upserted", fault: fake.CallFoldersUpsert, want: guest.KindFailed},
+		{name: "notice cannot be set", fault: fault.CallDecorationsSet, want: guest.KindFailed},
+		{name: "folder cannot be upserted", fault: fault.CallFoldersUpsert, want: guest.KindFailed},
 		{name: "the grant is not approved", setup: denyProcess, want: guest.KindNeedsApproval},
 	}
 	for _, tt := range tests {
@@ -81,7 +83,7 @@ func requireClean(
 func TestCutReportsAnOperationThatCannotStart(t *testing.T) {
 	r := newRig(t)
 	r.queue()
-	r.fail(fake.CallOperationsStart)
+	r.fail(fault.CallOperationsStart)
 	_, err := r.service.Cut(r.call(), cutValues)
 	requireKind(t, err, guest.KindFailed)
 	requireEqual(t, len(r.host.Operations.Started()), 0)
@@ -90,9 +92,181 @@ func TestCutReportsAnOperationThatCannotStart(t *testing.T) {
 func TestCutWarnsWhenTheOperationCannotFinish(t *testing.T) {
 	r := newRig(t)
 	r.queue()
-	r.fail(fake.CallOperationFinish)
+	r.fail(fault.CallOperationFinish)
 	if _, err := r.service.Cut(r.call(), cutValues); err != nil {
 		t.Fatalf("Cut: %v", err)
 	}
 	requireEqual(t, len(r.log.messages), 1)
+}
+
+func TestRetryQueuesAFreshCutOnANewPath(t *testing.T) {
+	r := newRig(t)
+	_, first := r.queue()
+	r.repo.Git("branch", cutBranch)
+	if _, err := r.service.Cut(r.call(), cutValues); err == nil {
+		t.Fatal("cut should have failed")
+	}
+	delete(r.threads.pending, threadID)
+	if _, err := r.service.Retry(r.call(), cutValues); err != nil {
+		t.Fatalf("Retry: %v", err)
+	}
+	moves := r.host.Threads.Moves()
+	requireEqual(t, len(moves), 1)
+	requireEqual(t, *moves[0].Prepare, cutAction)
+	requireEqual(t, *moves[0].PrepareValues, cutValues)
+	allocations := r.host.Folders.Allocations()
+	requireEqual(t, len(allocations), 1)
+	requireEqual(t, moves[0].Folder, r.repoKey()+worktreeMark+allocations[0].Path)
+	requireEqual(t, allocations[0].Path == first, false)
+	requireEqual(t, r.notice().Text, "Becoming a branch after this turn")
+}
+
+func TestRetryRefusesOutsideARepository(t *testing.T) {
+	r := newRig(t)
+	_, err := r.service.Retry(r.callAt("folder-1"), cutValues)
+	requireKind(t, err, guest.KindRefused)
+	r.requireNothingQueued()
+}
+
+func TestCutReturnsTheNoteForTheMoveReminder(t *testing.T) {
+	r := newRig(t)
+	r.queue()
+	fork := r.head()
+	result, err := r.service.Cut(r.call(), cutValues)
+	if err != nil {
+		t.Fatalf("Cut: %v", err)
+	}
+	var value struct {
+		Note string `json:"note"`
+	}
+	if err = guest.DecodeJSON([]byte(result.Value), &value); err != nil {
+		t.Fatalf("decode %q: %v", result.Value, err)
+	}
+	requireEqual(t, value.Note, "You are on branch feat, which starts from commit "+fork+". This branch is yours: "+
+		"if its name does not say what the work is, rename it with set_branch_name to a short descriptive one.")
+	requireEqual(t, result.Then == nil, true)
+}
+
+func TestNoteResultCodec(t *testing.T) {
+	result, err := branchout.NoteResult(`say "hi"`)
+	if err != nil {
+		t.Fatalf("note result: %v", err)
+	}
+	requireEqual(t, result.Value, `{"note":"say \"hi\""}`)
+}
+
+func TestCutNeedsWellFormedValues(t *testing.T) {
+	tests := []string{`{`, `{}`, ``, `{"branch":""}`}
+	for _, values := range tests {
+		t.Run(values, func(t *testing.T) {
+			r := newRig(t)
+			r.queue()
+			_, err := r.service.Cut(r.call(), values)
+			requireKind(t, err, guest.KindInvalid)
+			requireEqual(t, len(r.host.Operations.Started()), 0)
+		})
+	}
+}
+
+func TestRetryNeedsWellFormedValues(t *testing.T) {
+	r := newRig(t)
+	_, err := r.service.Retry(r.call(), `{`)
+	requireKind(t, err, guest.KindInvalid)
+	r.requireNothingQueued()
+}
+
+func TestRetryGeneratesANameWhenTheNoticeCarriedNone(t *testing.T) {
+	r := newRig(t)
+	if _, err := r.service.Retry(r.call(), ``); err != nil {
+		t.Fatalf("Retry: %v", err)
+	}
+	r.requireQueued("chat-aaaa1111")
+}
+
+func TestCutValuesCodec(t *testing.T) {
+	encoded, err := branchout.EncodeCutValues("feat")
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	requireEqual(t, encoded, `{"branch":"feat"}`)
+	branch, err := branchout.DecodeCutValues(encoded)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	requireEqual(t, branch, "feat")
+	_, err = branchout.DecodeCutValues(`{"branch":3}`)
+	requireKind(t, err, guest.KindInvalid)
+}
+
+type unusable struct {
+	name   string
+	queued bool
+	call   func(r *rig) guest.Call
+	fault  fault.CallName
+	want   guest.ErrorKind
+}
+
+func TestCutRejectsWhatItCannotRun(t *testing.T) {
+	tests := []unusable{
+		{name: "nothing pending", call: (*rig).call, want: guest.KindInvalid},
+		{name: "no working directory", queued: true, call: withoutCheckout, want: guest.KindInvalid},
+		{name: "no folder to hang the branch under", queued: true, call: withoutFolder, want: guest.KindInvalid},
+		{name: "thread unreadable", queued: true, call: (*rig).call, fault: fault.CallThreadsGet, want: guest.KindFailed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			requireUnusable(t, tt)
+		})
+	}
+}
+
+func withoutCheckout(r *rig) guest.Call {
+	call := r.call()
+	call.CWD = ""
+	return call
+}
+
+func withoutFolder(r *rig) guest.Call {
+	call := r.call()
+	call.FolderKey = ""
+	return call
+}
+
+func requireUnusable(
+	t *testing.T,
+	tt unusable,
+) {
+	t.Helper()
+	r := newRig(t)
+	if tt.queued {
+		r.queue()
+	}
+	if tt.fault != "" {
+		r.fail(tt.fault)
+	}
+	_, err := r.service.Cut(tt.call(r), cutValues)
+	requireKind(t, guest.AsError(err), tt.want)
+	requireEqual(t, len(r.host.Operations.Started()), 0)
+}
+
+func TestCutPlacesTheFolderUnderTheThreadsOwnedFolder(t *testing.T) {
+	r := newRig(t)
+	key, path := r.queue()
+	call := r.call()
+	call.FolderKey = "user-folder"
+	call.OwnedFolder = r.repoKey()
+	if _, err := r.service.Cut(call, cutValues); err != nil {
+		t.Fatalf("Cut: %v", err)
+	}
+	folder, found := r.folder(key)
+	if !found {
+		t.Fatalf("no folder %s", key)
+	}
+	requireEqual(t, *folder.Spec.Parent, r.repoKey())
+	requireEqual(t, *folder.Spec.ForThread, threadID)
+	requireEqual(t, *folder.Spec.Path, path)
+	requireEqual(t, folder.Spec.State.Phase, fakefolder.PhaseReady)
+	requireEqual(t, folder.Spec.Style.Label, cutBranch)
+	requireEqual(t, folder.Spec.Style.Font, "text")
+	requireEqual(t, folder.Spec.Style.TitleFrom, "thread")
 }

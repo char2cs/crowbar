@@ -3,32 +3,35 @@ package decoration_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
+	fakedecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakeview "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	decoration "github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 )
 
 type toneCase struct {
-	tone decorate.Tone
+	tone view.Tone
 	want string
 }
 
 func (c toneCase) run(t *testing.T) {
-	source := fake.NewDecorations(fake.NewFaults())
-	target := decorate.Target{Kind: decorate.TargetFolder, ID: "f"}
-	badge := []decorate.Decoration{{Badge: &decorate.Badge{Tone: c.tone}}}
+	source := fakedecoration.NewDecorations(fault.NewFaults())
+	target := target.Target{Kind: target.Folder, ID: "f"}
+	badge := []view.Decoration{{Badge: &view.Badge{Tone: c.tone}}}
 	requireEqual(t, decoration.NewDecorate(tableOf(source)).Set(target, "row.badges", badge), nil)
-	requireEqual(t, source.Get(fake.Target{Kind: fake.TargetFolder, ID: "f"}, "row.badges")[0].Badge.Tone, c.want)
+	requireEqual(t, source.Get(fakeview.Target{Kind: fakeview.TargetFolder, ID: "f"}, "row.badges")[0].Badge.Tone, c.want)
 }
 
 func TestDecorateMapsEveryToneAndFallsBackToNeutral(t *testing.T) {
 	cases := []toneCase{
-		{decorate.ToneNeutral, "neutral"},
-		{decorate.ToneMuted, "muted"},
-		{decorate.TonePositive, "positive"},
-		{decorate.ToneNegative, "negative"},
-		{decorate.ToneWarning, "warning"},
-		{decorate.ToneAccent, "accent"},
+		{view.ToneNeutral, "neutral"},
+		{view.ToneMuted, "muted"},
+		{view.TonePositive, "positive"},
+		{view.ToneNegative, "negative"},
+		{view.ToneWarning, "warning"},
+		{view.ToneAccent, "accent"},
 		{"unknown", "neutral"},
 	}
 	for _, tc := range cases {

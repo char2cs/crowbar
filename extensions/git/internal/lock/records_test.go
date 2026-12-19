@@ -3,7 +3,7 @@ package lock_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
@@ -16,7 +16,7 @@ func TestUpdateRetriesAfterALostRace(t *testing.T) {
 
 func TestUpdateGivesUpAfterRepeatedConflicts(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallStorageSet, fake.Conflict(9), 100)
+	r.host.Faults.Inject(fault.CallStorageSet, fault.Conflict(9), 100)
 	err := r.service.Lock(worktree())
 	conflict := requireAs[lock.ConflictError](t, err)
 	requireEqual(t, conflict.Revision, uint64(9))
@@ -34,7 +34,7 @@ func TestUndecodableRecordsSurface(t *testing.T) {
 
 func TestStorageReadFailuresSurface(t *testing.T) {
 	r := newRig(t)
-	r.host.Faults.Inject(fake.CallStorageGet, fake.NewError(fake.KindUnavailable, "down"), 3)
+	r.host.Faults.Inject(fault.CallStorageGet, fault.NewError(fault.KindUnavailable, "down"), 3)
 	if err := r.service.Check(ownerKey, lock.Commit); err == nil {
 		t.Fatal("check should fail")
 	}

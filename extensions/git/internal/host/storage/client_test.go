@@ -8,7 +8,8 @@ import (
 
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"go.bytecodealliance.org/cm"
@@ -22,36 +23,36 @@ type (
 )
 
 func encodeFault(err error) types.Error {
-	var fault fake.Error
+	var fault fakefault.Error
 	if !errors.As(err, &fault) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch fault.Kind {
-	case fake.KindDeniedRefused:
+	case fakefault.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(fault.Message))
-	case fake.KindDeniedNeedsApproval:
+	case fakefault.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(fault.Message))
-	case fake.KindUnavailable:
+	case fakefault.KindUnavailable:
 		return types.ErrorUnavailable(fault.Message)
-	case fake.KindInvalid:
+	case fakefault.KindInvalid:
 		return types.ErrorInvalid(fault.Message)
-	case fake.KindNotFound:
+	case fakefault.KindNotFound:
 		return types.ErrorNotFound(fault.Message)
-	case fake.KindConflict:
+	case fakefault.KindConflict:
 		return types.ErrorConflict(fault.Revision)
-	case fake.KindTimeout:
+	case fakefault.KindTimeout:
 		return types.ErrorTimeout()
-	case fake.KindCancelled:
+	case fakefault.KindCancelled:
 		return types.ErrorCancelled()
-	case fake.KindFull:
+	case fakefault.KindFull:
 		return types.ErrorFull()
-	case fake.KindFailed:
+	case fakefault.KindFailed:
 		return types.ErrorFailed(fault.Message)
 	}
 	return types.ErrorFailed(fault.Message)
 }
 
-func tableOf(store *fake.Storage) storage.Imports {
+func tableOf(store *fakestorage.Storage) storage.Imports {
 	return storage.Imports{
 		Get: func(key string) getResult {
 			entry, found, err := store.Get(key)
@@ -142,9 +143,9 @@ func requireEqual[T any](
 func seeded(
 	t *testing.T,
 	keys ...string,
-) *fake.Storage {
+) *fakestorage.Storage {
 	t.Helper()
-	store := fake.NewStorage(fake.NewFaults())
+	store := fakestorage.NewStorage(fakefault.NewFaults())
 	for _, key := range keys {
 		_, err := store.Set(key, []byte(key), nil)
 		requireNoError(t, err)

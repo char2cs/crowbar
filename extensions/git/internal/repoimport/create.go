@@ -5,24 +5,26 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
 func (s *Service) create(
 	req Request,
 	top string,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
 	if err = s.refuseElsewhere(req.Space, top); err != nil {
-		return folder.Stored{}, err
+		return store.Stored{}, err
 	}
-	spec := folder.Spec{
-		Key:   folder.RepoKey(top),
+	spec := record.Spec{
+		Key:   owner.RepoKey(top),
 		Path:  &top,
-		Style: folder.Style{Label: labelOf(req.Name, top), Font: folder.FontMono, TitleFrom: folder.TitleFromLabel},
-		State: folder.State{Phase: folder.PhaseReady},
+		Style: record.Style{Label: labelOf(req.Name, top), Font: record.FontMono, TitleFrom: record.TitleFromLabel},
+		State: record.State{Phase: record.PhaseReady},
 	}
 	return s.upsert(req.Space, spec, 0)
 }
@@ -35,7 +37,7 @@ func (s *Service) refuseElsewhere(
 		if other.ID == space {
 			continue
 		}
-		_, found, err := s.stored(other.ID, folder.RepoKey(top))
+		_, found, err := s.stored(other.ID, owner.RepoKey(top))
 		if err != nil {
 			return err
 		}
@@ -48,9 +50,9 @@ func (s *Service) refuseElsewhere(
 
 func (s *Service) mint(
 	space string,
-	stored folder.Stored,
+	stored store.Stored,
 ) (
-	minted folder.Stored,
+	minted store.Stored,
 	err error,
 ) {
 	if stored.Spec.ForThread != nil {
@@ -58,7 +60,7 @@ func (s *Service) mint(
 	}
 	id, err := s.homeThread(space, stored.Spec.Key)
 	if err != nil {
-		return folder.Stored{}, err
+		return store.Stored{}, err
 	}
 	spec := stored.Spec
 	spec.ForThread = &id
@@ -88,15 +90,15 @@ func (s *Service) homeThread(
 
 func (s *Service) upsert(
 	space string,
-	spec folder.Spec,
+	spec record.Spec,
 	rev uint64,
 ) (
-	stored folder.Stored,
+	stored store.Stored,
 	err error,
 ) {
 	stored, err = s.deps.Upserts.Upsert(space, spec, rev)
 	if err != nil {
-		return folder.Stored{}, fmt.Errorf("repoimport: upsert %s: %w", spec.Key, err)
+		return store.Stored{}, fmt.Errorf("repoimport: upsert %s: %w", spec.Key, err)
 	}
 	return stored, nil
 }

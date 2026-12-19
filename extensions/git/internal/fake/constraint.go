@@ -1,8 +1,0 @@
-package fake
-
-type Constraint struct {
-	On     string
-	Effect string
-	Reason string
-	Then   *string
-}

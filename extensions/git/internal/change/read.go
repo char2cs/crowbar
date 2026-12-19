@@ -4,6 +4,9 @@ import (
 	"cmp"
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/change/blocker"
+	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
+	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 )
 
@@ -14,19 +17,19 @@ const (
 )
 
 func (s *Service) Read(req Request) (
-	payload Payload,
+	payload changepayload.Payload,
 	err error,
 ) {
 	folder, found, err := s.deps.Folders.Find(req.Space, req.Key)
 	if err != nil {
-		return Payload{}, fmt.Errorf("changes: find %s: %w", req.Key, err)
+		return changepayload.Payload{}, fmt.Errorf("changes: find %s: %w", req.Key, err)
 	}
 	if !found || !hasWorktree(folder) {
-		return Payload{}, guest.Refused(noWorktreeRefusal)
+		return changepayload.Payload{}, guest.Refused(noWorktreeRefusal)
 	}
 	parent, err := s.parentOf(req, folder)
 	if err != nil {
-		return Payload{}, err
+		return changepayload.Payload{}, err
 	}
 	payload, err = s.compose(folder, parent)
 	if err != nil {
@@ -37,109 +40,109 @@ func (s *Service) Read(req Request) (
 
 func (s *Service) parentOf(
 	req Request,
-	folder Folder,
+	folder changefolder.Folder,
 ) (
-	parent ancestor,
+	parent changefolder.Ancestor,
 	err error,
 ) {
-	if folder.Kind == KindRepo {
-		return ancestor{}, nil
+	if folder.Kind == changefolder.KindRepo {
+		return changefolder.Ancestor{}, nil
 	}
 	found, ok, err := s.deps.Folders.OwnedParent(req.Space, req.Key)
 	if err != nil {
-		return ancestor{}, fmt.Errorf("changes: parent of %s: %w", req.Key, err)
+		return changefolder.Ancestor{}, fmt.Errorf("changes: parent of %s: %w", req.Key, err)
 	}
-	return ancestor{folder: found, found: ok}, nil
+	return changefolder.Ancestor{Folder: found, Found: ok}, nil
 }
 
 func (s *Service) compose(
-	folder Folder,
-	parent ancestor,
+	folder changefolder.Folder,
+	parent changefolder.Ancestor,
 ) (
-	payload Payload,
+	payload changepayload.Payload,
 	err error,
 ) {
 	read, err := s.gather(folder, parent)
 	if err != nil {
-		return Payload{}, err
+		return changepayload.Payload{}, err
 	}
-	open := countOpen(read.threads)
-	payload = Payload{
-		Branch:  read.snap.Branch,
-		Parent:  parent.branch(),
-		Files:   changedFiles(read.summaries),
-		Threads: open.byPath,
+	open := blocker.CountOpen(read.Threads)
+	payload = changepayload.Payload{
+		Branch:  read.Snap.Branch,
+		Parent:  parent.Branch(),
+		Files:   changepayload.ChangedFiles(read.Summaries),
+		Threads: open.ByPath,
 	}
-	if folder.Kind == KindRepo {
+	if folder.Kind == changefolder.KindRepo {
 		return payload, nil
 	}
 	box, err := s.mergeBox(folder, parent, read, open)
 	if err != nil {
-		return Payload{}, err
+		return changepayload.Payload{}, err
 	}
 	payload.Merge = &box
 	return payload, nil
 }
 
 func (s *Service) gather(
-	folder Folder,
-	parent ancestor,
+	folder changefolder.Folder,
+	parent changefolder.Ancestor,
 ) (
-	read facts,
+	read blocker.Facts,
 	err error,
 ) {
-	base := parent.base()
-	read.snap, err = s.deps.Status.Read(folder.Path, base)
+	base := parent.Base()
+	read.Snap, err = s.deps.Status.Read(folder.Path, base)
 	if err != nil {
-		return facts{}, fmt.Errorf("changes: status %s: %w", folder.Key, err)
+		return blocker.Facts{}, fmt.Errorf("changes: status %s: %w", folder.Key, err)
 	}
 	point, err := s.deps.Status.ForkPoint(folder.Path, base)
 	if err != nil {
-		return facts{}, fmt.Errorf("changes: fork point %s: %w", folder.Key, err)
+		return blocker.Facts{}, fmt.Errorf("changes: fork point %s: %w", folder.Key, err)
 	}
-	read.summaries, err = s.deps.Diff.Files(folder.Path, cmp.Or(point.Commit, headRef))
+	read.Summaries, err = s.deps.Diff.Files(folder.Path, cmp.Or(point.Commit, headRef))
 	if err != nil {
-		return facts{}, fmt.Errorf("changes: files %s: %w", folder.Key, err)
+		return blocker.Facts{}, fmt.Errorf("changes: files %s: %w", folder.Key, err)
 	}
-	read.threads, err = s.deps.Threads.List(folder.Key)
+	read.Threads, err = s.deps.Threads.List(folder.Key)
 	if err != nil {
-		return facts{}, fmt.Errorf("changes: threads %s: %w", folder.Key, err)
+		return blocker.Facts{}, fmt.Errorf("changes: threads %s: %w", folder.Key, err)
 	}
 	return read, nil
 }
 
 func (s *Service) mergeBox(
-	folder Folder,
-	parent ancestor,
-	read facts,
-	open openThreads,
+	folder changefolder.Folder,
+	parent changefolder.Ancestor,
+	read blocker.Facts,
+	open blocker.OpenThreads,
 ) (
-	box MergeBox,
+	box changepayload.MergeBox,
 	err error,
 ) {
 	strategy, err := s.deps.Strategies.Strategy(folder.Key)
 	if err != nil {
-		return MergeBox{}, fmt.Errorf("changes: strategy %s: %w", folder.Key, err)
+		return changepayload.MergeBox{}, fmt.Errorf("changes: strategy %s: %w", folder.Key, err)
 	}
-	uncommitted := uncommittedPaths(read.summaries)
-	blocked := obstacles{
-		files:       len(read.summaries),
-		uncommitted: len(uncommitted),
-		openThreads: open.total,
-		conflicted:  len(read.snap.Conflicts) > 0,
-		parent:      parent,
+	uncommitted := changepayload.UncommittedPaths(read.Summaries)
+	blocked := blocker.Obstacles{
+		Files:       len(read.Summaries),
+		Uncommitted: len(uncommitted),
+		OpenThreads: open.Total,
+		Conflicted:  len(read.Snap.Conflicts) > 0,
+		Parent:      parent,
 	}
-	return MergeBox{
-		Parent:      parent.branch(),
+	return changepayload.MergeBox{
+		Parent:      parent.Branch(),
 		Merged:      s.merged(folder),
 		Strategy:    strategy,
-		Blocked:     blocked.reason(),
+		Blocked:     blocked.Reason(),
 		Uncommitted: uncommitted,
 		Work:        workOf(folder),
 	}, nil
 }
 
-func (s *Service) merged(folder Folder) bool {
+func (s *Service) merged(folder changefolder.Folder) bool {
 	state, err := s.deps.Pulls.PollOnView(folder.Path, folder.Branch)
 	if err != nil {
 		s.deps.Logger.Warn(fmt.Sprintf("changes: pull request of %s (continuing): %v", folder.Key, err))
@@ -148,25 +151,25 @@ func (s *Service) merged(folder Folder) bool {
 	return state.PR != nil && state.PR.Status == prMerged
 }
 
-func hasWorktree(folder Folder) bool {
-	return folder.Path != "" && folder.Kind != KindPlaceholder
+func hasWorktree(folder changefolder.Folder) bool {
+	return folder.Path != "" && folder.Kind != changefolder.KindPlaceholder
 }
 
-func workOf(folder Folder) Work {
+func workOf(folder changefolder.Folder) changepayload.Work {
 	if folder.Merging {
-		return WorkMerging
+		return changepayload.WorkMerging
 	}
-	return WorkIdle
+	return changepayload.WorkIdle
 }
 
 func unreadable(
-	folder Folder,
+	folder changefolder.Folder,
 	cause error,
-) Payload {
+) changepayload.Payload {
 	reason := cause.Error()
-	return Payload{
+	return changepayload.Payload{
 		Branch:  folder.Branch,
-		Files:   []File{},
+		Files:   []changepayload.File{},
 		Threads: map[string]int{},
 		Error:   &reason,
 	}

@@ -8,8 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
@@ -22,7 +27,7 @@ const (
 )
 
 type storeView struct {
-	storage *fake.Storage
+	storage *storage.Storage
 }
 
 func (s storeView) Get(key string) (
@@ -58,7 +63,7 @@ func (s storeView) Delete(
 }
 
 type waitView struct {
-	calls *fake.Calls
+	calls *call.Calls
 }
 
 func (w waitView) List(topic string) []string {
@@ -69,7 +74,7 @@ func (w waitView) Complete(
 	waitID string,
 	value review.ToolResult,
 ) error {
-	return w.calls.Complete(waitID, fake.ToolResult{Text: value.Text})
+	return w.calls.Complete(waitID, turn.ToolResult{Text: value.Text})
 }
 
 func (w waitView) Pending(
@@ -80,7 +85,7 @@ func (w waitView) Pending(
 	waitID string,
 	err error,
 ) {
-	return w.calls.Pending(timeoutMS, fake.ToolResult{Text: onTimeout.Text}, topic), nil
+	return w.calls.Pending(timeoutMS, turn.ToolResult{Text: onTimeout.Text}, topic), nil
 }
 
 type noAvatars struct{}
@@ -102,8 +107,8 @@ func (m *sequentialMinter) Mint() string {
 }
 
 type scriptedDiff struct {
-	files   []diff.Summary
-	outline []diff.FileOutline
+	files   []summary.Summary
+	outline []scan.FileOutline
 	err     error
 	dirs    []string
 	refs    []string
@@ -113,7 +118,7 @@ func (d *scriptedDiff) Files(
 	dir string,
 	ref string,
 ) (
-	files []diff.Summary,
+	files []summary.Summary,
 	err error,
 ) {
 	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
@@ -124,7 +129,7 @@ func (d *scriptedDiff) Outline(
 	dir string,
 	ref string,
 ) (
-	files []diff.FileOutline,
+	files []scan.FileOutline,
 	err error,
 ) {
 	d.dirs, d.refs = append(d.dirs, dir), append(d.refs, ref)
@@ -183,7 +188,7 @@ func newRig(t *testing.T) (built *rig) {
 		Events:  host.Events,
 		Calls:   waits,
 		Avatars: noAvatars{},
-		Clock:   fake.NewClock(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
+		Clock:   clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
 		Minter:  &sequentialMinter{},
 	})
 	built = &rig{host: host, diff: &scriptedDiff{}, refs: &fixedRefs{}}
@@ -222,8 +227,8 @@ func (r *rig) call(
 }
 
 func (r *rig) withChangedFile() {
-	r.diff.files = []diff.Summary{{Path: "a.go", Status: "M", Additions: 4, Deletions: 1}}
-	r.diff.outline = []diff.FileOutline{{Path: "a.go", Hunks: []diff.HunkShape{{NewStart: 1, NewLines: 5}}}}
+	r.diff.files = []summary.Summary{{Path: "a.go", Status: "M", Additions: 4, Deletions: 1}}
+	r.diff.outline = []scan.FileOutline{{Path: "a.go", Hunks: []scan.HunkShape{{NewStart: 1, NewLines: 5}}}}
 }
 
 type flowStep struct {

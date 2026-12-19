@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/arg"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
 )
 
 const (
@@ -13,7 +15,7 @@ const (
 	skipFlag        = "--skip="
 	maxCountFlag    = "--max-count="
 	formatFlag      = "--format="
-	logFormat       = recordSeparatorByte + "%H\n%h\n%s\n%b\n" + fieldSeparatorByte + "%aN\n%aE\n%aI"
+	logFormat       = commit.RecordSeparatorByte + "%H\n%h\n%s\n%b\n" + commit.FieldSeparatorByte + "%aN\n%aE\n%aI"
 )
 
 func (r *Reader) Log(
@@ -21,7 +23,7 @@ func (r *Reader) Log(
 	limit int,
 	skip int,
 ) (
-	commits []Commit,
+	commits []commit.Commit,
 	err error,
 ) {
 	if limit <= 0 {
@@ -29,7 +31,7 @@ func (r *Reader) Log(
 	}
 	out, err := r.git.Run(
 		dir,
-		logOp,
+		arg.LogOp,
 		fmt.Sprintf("%s%d", skipFlag, skip),
 		fmt.Sprintf("%s%d", maxCountFlag, limit),
 		formatFlag+logFormat,
@@ -38,10 +40,10 @@ func (r *Reader) Log(
 		return nil, fmt.Errorf("diff: log: %w", err)
 	}
 	if out.ExitCode != 0 && strings.Contains(out.Stderr, emptyRepoNotice) {
-		return []Commit{}, nil
+		return []commit.Commit{}, nil
 	}
 	if err = cli.RequireSuccess("diff: log", out); err != nil {
 		return nil, err
 	}
-	return parseCommits(out.Stdout)
+	return commit.ParseCommits(out.Stdout)
 }

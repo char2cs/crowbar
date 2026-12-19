@@ -6,7 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/diff"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
@@ -59,10 +60,10 @@ func TestScopeResolvesTheCheckoutOfTheOwner(t *testing.T) {
 
 func TestScopeMapsFilesAndOutline(t *testing.T) {
 	source := &scriptedDiff{
-		files: []diff.Summary{{Path: "b.go", OldPath: "a.go", Status: "R", Additions: 2, Deletions: 3}},
-		outline: []diff.FileOutline{{
+		files: []summary.Summary{{Path: "b.go", OldPath: "a.go", Status: "R", Additions: 2, Deletions: 3}},
+		outline: []scan.FileOutline{{
 			Path: "b.go", OldPath: "a.go", IsPartial: true,
-			Hunks: []diff.HunkShape{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
+			Hunks: []scan.HunkShape{{OldStart: 1, OldLines: 2, NewStart: 3, NewLines: 4}},
 		}},
 	}
 	scope, err := wire.NewDeps(wire.Ports{Diff: source, Refs: &fixedRefs{}}).Scopes.Scope(worktreeOwner)

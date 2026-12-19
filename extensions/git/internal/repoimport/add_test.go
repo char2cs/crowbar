@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 )
 
@@ -93,7 +93,7 @@ func TestAddResumesAnInterruptedImport(t *testing.T) {
 func TestAddAdoptsTheThreadMintedBeforeAKill(t *testing.T) {
 	path := repoPath
 	w := newWorld()
-	_, _ = w.Upsert(space, folder.Spec{Key: repoKey, Path: &path}, 0)
+	_, _ = w.Upsert(space, record.Spec{Key: repoKey, Path: &path}, 0)
 	w.threads = []string{repoKey}
 	key, err := w.add(repoPath)
 	if err != nil || key != repoKey {
