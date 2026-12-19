@@ -1,32 +1,46 @@
 package integrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/commit"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/parent"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retry"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/strategy"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/combine"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/parent"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/reparent"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
 )
 
 type Service struct {
-	*commit.Committer
-	*combine.Merger
-	*reparent.Reparenter
-	*retry.Retrier
-	*strategy.Strategist
-	*parent.Parenter
+	committer  *commit.Committer
+	merger     *combine.Merger
+	reparenter *reparent.Reparenter
+	retrier    *retry.Retrier
+	strategist *strategy.Strategist
+	parenter   *parent.Parenter
 }
 
-func New(deps lifecycle.Deps) *Service {
+func New(deps Deps) *Service {
 	session := lifecycle.NewSession(deps)
 	return &Service{
-		Committer:  &commit.Committer{Session: session},
-		Merger:     &combine.Merger{Session: session},
-		Reparenter: &reparent.Reparenter{Session: session},
-		Retrier:    &retry.Retrier{Session: session},
-		Strategist: &strategy.Strategist{Session: session},
-		Parenter:   &parent.Parenter{Session: session},
+		committer:  &commit.Committer{Session: session},
+		merger:     &combine.Merger{Session: session},
+		reparenter: &reparent.Reparenter{Session: session},
+		retrier:    &retry.Retrier{Session: session},
+		strategist: &strategy.Strategist{Session: session},
+		parenter:   &parent.Parenter{Session: session},
 	}
+}
+
+func (s *Service) Merge(req MergeRequest) (
+	result MergeResult,
+	err error,
+) {
+	return s.merger.Merge(req)
+}
+
+func (s *Service) Reparent(req ReparentRequest) (
+	result ReparentResult,
+	err error,
+) {
+	return s.reparenter.Reparent(req)
 }

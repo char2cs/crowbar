@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/trial"
 )
 
@@ -28,7 +28,7 @@ func newRetryRoutes(
 ) retryRoutes {
 	return retryRoutes{byKind: map[string]route.ActionFunc{
 		trial.RetryKind:     provisionRetry,
-		lifecycle.RetryKind: integrateRetry,
+		integrate.RetryKind: integrateRetry,
 		discard.RetryKind:   discardRetry,
 	}}
 }

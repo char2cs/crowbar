@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/fixture/rootfix"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/assert"
 )
 
 func TestRunReissuesEachPendingBranchOut(t *testing.T) {
@@ -15,19 +15,19 @@ func TestRunReissuesEachPendingBranchOut(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 	allocations := r.host.Folders.Allocations()
-	rootfix.RequireEqual(t, len(allocations), 1)
-	rootfix.RequireEqual(t, allocations[0].SpaceID, spaceID)
-	rootfix.RequireEqual(t, allocations[0].Hint, "feat-x")
+	assert.RequireEqual(t, len(allocations), 1)
+	assert.RequireEqual(t, allocations[0].SpaceID, spaceID)
+	assert.RequireEqual(t, allocations[0].Hint, "feat-x")
 	moves := r.host.Threads.Moves()
-	rootfix.RequireEqual(t, len(moves), 1)
-	rootfix.RequireEqual(t, moves[0].ID, threadID)
-	rootfix.RequireEqual(t, moves[0].Folder, "repo:/work/app/wt:"+allocations[0].Path)
-	rootfix.RequireEqual(t, *moves[0].Prepare, cutAction)
-	rootfix.RequireEqual(t, *moves[0].PrepareValues, `{"branch":"feat/x"}`)
+	assert.RequireEqual(t, len(moves), 1)
+	assert.RequireEqual(t, moves[0].ID, threadID)
+	assert.RequireEqual(t, moves[0].Folder, "repo:/work/app/wt:"+allocations[0].Path)
+	assert.RequireEqual(t, *moves[0].Prepare, cutAction)
+	assert.RequireEqual(t, *moves[0].PrepareValues, `{"branch":"feat/x"}`)
 	notice := r.host.Decorations.Get(fake.Target{Kind: fake.TargetThread, ID: threadID}, noticeLabel)[0].Notice
-	rootfix.RequireEqual(t, notice.Text, becoming)
-	rootfix.RequireEqual(t, *notice.TurnID, turnID)
-	rootfix.RequireEqual(t, notice.Params[0].Value, "feat/x")
+	assert.RequireEqual(t, notice.Text, becoming)
+	assert.RequireEqual(t, *notice.TurnID, turnID)
+	assert.RequireEqual(t, notice.Params[0].Value, "feat/x")
 }
 
 func TestRunAcceptsABranchOutFromAWorktree(t *testing.T) {
@@ -36,7 +36,7 @@ func TestRunAcceptsABranchOutFromAWorktree(t *testing.T) {
 	if err := r.service.Run(); err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	rootfix.RequireEqual(t, strings.HasPrefix(r.host.Threads.Moves()[0].Folder, "repo:/work/app/wt:"), true)
+	assert.RequireEqual(t, strings.HasPrefix(r.host.Threads.Moves()[0].Folder, "repo:/work/app/wt:"), true)
 }
 
 func TestRunSkipsWhatCannotBeApplied(t *testing.T) {
@@ -62,7 +62,7 @@ func requireSkipped(
 	t.Helper()
 	r := newRig(t)
 	r.provide(handed)
-	rootfix.RequireEqual(t, r.service.Run(), nil)
-	rootfix.RequireEqual(t, len(r.host.Threads.Moves()), 0)
-	rootfix.RequireEqual(t, len(r.keys()), 0)
+	assert.RequireEqual(t, r.service.Run(), nil)
+	assert.RequireEqual(t, len(r.host.Threads.Moves()), 0)
+	assert.RequireEqual(t, len(r.keys()), 0)
 }

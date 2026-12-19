@@ -2,9 +2,9 @@ package integrate
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retry"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/combine"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/reparent"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
 )
 
 const (
@@ -19,10 +19,10 @@ func (s *Service) Actions() (
 	retry retry.Func,
 ) {
 	routes = map[string]route.ActionFunc{
-		ActionMerge:    s.MergeAction,
-		ActionCommit:   s.CommitAction,
-		ActionStrategy: s.StrategyAction,
-		ActionReparent: s.ReparentAction,
+		ActionMerge:    s.merger.MergeAction,
+		ActionCommit:   s.committer.CommitAction,
+		ActionStrategy: s.strategist.StrategyAction,
+		ActionReparent: s.reparenter.ReparentAction,
 	}
-	return routes, s.RetryAction
+	return routes, s.retrier.RetryAction
 }

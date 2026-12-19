@@ -17,10 +17,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -330,7 +326,7 @@ func newRig(t *testing.T) (r *rig) {
 	return r
 }
 
-func (r *rig) deps() lifecycle.Deps {
+func (r *rig) deps() integrate.Deps {
 	r.ports.Locks = r.locks
 	r.ports.Threads = r.threads
 	r.ports.Listing = r.listing
@@ -392,7 +388,7 @@ func TestMergeThroughTheWiredDepsLandsTheChildInItsParent(t *testing.T) {
 	r := newRig(t)
 	r.setup()
 	key, _ := r.branch("feat", r.repoKey())
-	result, err := integrate.New(r.deps()).Merge(combine.MergeRequest{Space: spaceID, Key: key})
+	result, err := integrate.New(r.deps()).Merge(integrate.MergeRequest{Space: spaceID, Key: key})
 	if err != nil {
 		t.Fatalf("Merge: %v", err)
 	}
@@ -410,8 +406,8 @@ func TestMergeThroughTheWiredDepsRefusesALockedParent(t *testing.T) {
 	r.setup()
 	key, _ := r.branch("feat", r.repoKey())
 	r.locks.refused[r.repoKey()] = true
-	_, err := integrate.New(r.deps()).Merge(combine.MergeRequest{Space: spaceID, Key: key})
-	var refused refuse.RefusedError
+	_, err := integrate.New(r.deps()).Merge(integrate.MergeRequest{Space: spaceID, Key: key})
+	var refused integrate.RefusedError
 	if !errors.As(err, &refused) || refused.Reason != "parent is locked" {
 		t.Fatalf("err = %v, want the parent-is-locked refusal", err)
 	}
@@ -424,7 +420,7 @@ func TestReparentThroughTheWiredDepsReplaysTheChildOntoTheNewParent(t *testing.T
 	parentKey, parentPath := r.branch("base", r.repoKey())
 	r.repo.Git("-C", parentPath, "commit", "--allow-empty", "-m", "base two")
 	childKey, childPath := r.branch("child", r.repoKey())
-	result, err := integrate.New(r.deps()).Reparent(reparent.Request{Space: spaceID, Key: childKey, ToOwnedKey: parentKey})
+	result, err := integrate.New(r.deps()).Reparent(integrate.ReparentRequest{Space: spaceID, Key: childKey, ToOwnedKey: parentKey})
 	if err != nil {
 		t.Fatalf("Reparent: %v", err)
 	}

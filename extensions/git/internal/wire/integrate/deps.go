@@ -1,11 +1,11 @@
 package integrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 )
 
-func NewDeps(ports Ports) lifecycle.Deps {
-	return lifecycle.Deps{
+func NewDeps(ports Ports) integrate.Deps {
+	return integrate.Deps{
 		Folders:    folderView{folders: ports.Folders, lister: ports.Lister, checker: ports.Locks},
 		Threads:    ports.Threads,
 		Operations: starter{operations: ports.Operations},
