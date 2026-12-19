@@ -9,7 +9,7 @@ import (
 type Builder interface {
 	Build(
 		operation port.Operation,
-		a trial.Attempt,
+		attempt trial.Attempt,
 	) error
 	BranchAt(dir string) (
 		branch string,

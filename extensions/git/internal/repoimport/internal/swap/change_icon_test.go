@@ -77,7 +77,7 @@ func (c iconFailure) run(t *testing.T) {
 		rig.RequireRefusal(t, err, c.reason)
 		return
 	}
-	if !errors.Is(err, rig.ErrBoom) {
+	if !errors.Is(err, w.Boom) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -92,12 +92,12 @@ func TestChangeIconFailures(t *testing.T) {
 		},
 		{
 			name:   "a failing forge avatar",
-			setup:  func(w *rig.World) { w.OwnerErr = rig.ErrBoom },
+			setup:  func(w *rig.World) { w.OwnerErr = w.Boom },
 			change: emblem.IconChange{Source: emblem.SourceForge},
 		},
 		{
 			name:   "an image the engine refuses",
-			setup:  func(w *rig.World) { w.PutErr = rig.ErrBoom },
+			setup:  func(w *rig.World) { w.PutErr = w.Boom },
 			change: emblem.IconChange{Image: []byte("png")},
 		},
 		{

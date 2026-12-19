@@ -13,7 +13,7 @@ func (s *builder) BranchAt(dir string) (
 	branch string,
 	err error,
 ) {
-	result, err := s.session.Deps.Git.Run(dir, "symbolic-ref", "--quiet", "--short", "HEAD")
+	result, err := s.git.Run(dir, "symbolic-ref", "--quiet", "--short", "HEAD")
 	if err != nil {
 		return "", fmt.Errorf("provision: current branch: %w", err)
 	}
@@ -33,7 +33,7 @@ func (s *builder) revision(
 	sha string,
 	err error,
 ) {
-	result, err := s.session.Deps.Git.Run(repo, "rev-parse", "--verify", "--quiet", rev)
+	result, err := s.git.Run(repo, "rev-parse", "--verify", "--quiet", rev)
 	if err != nil {
 		return "", fmt.Errorf("provision: resolve %s: %w", rev, err)
 	}
@@ -64,7 +64,7 @@ func (s *builder) adopted(
 	adopted bool,
 	err error,
 ) {
-	result, err := s.session.Deps.Git.Run(repo, "-C", path, "symbolic-ref", "--quiet", "--short", "HEAD")
+	result, err := s.git.Run(repo, "-C", path, "symbolic-ref", "--quiet", "--short", "HEAD")
 	if err != nil {
 		return false, fmt.Errorf("provision: inspect %s: %w", path, err)
 	}

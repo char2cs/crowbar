@@ -6,7 +6,26 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 )
 
-func (s *Session) Stored(
+type Lookup interface {
+	Stored(
+		space string,
+		key string,
+	) (
+		stored folder.Stored,
+		found bool,
+		err error,
+	)
+}
+
+type lookup struct {
+	listing folder.Listing
+}
+
+func NewLookup(listing folder.Listing) Lookup {
+	return &lookup{listing: listing}
+}
+
+func (s *lookup) Stored(
 	space string,
 	key string,
 ) (
@@ -14,7 +33,7 @@ func (s *Session) Stored(
 	found bool,
 	err error,
 ) {
-	listed, err := s.Deps.Listing.List(space)
+	listed, err := s.listing.List(space)
 	if err != nil {
 		return folder.Stored{}, false, fmt.Errorf("repoimport: list %s: %w", space, err)
 	}

@@ -215,7 +215,7 @@ type rig struct {
 	repo     *fake.Repo
 	host     *fake.Host
 	importer *recordingImporter
-	service  *provision.Service
+	service  provision.Service
 }
 
 func newRig(t *testing.T) (r *rig) {

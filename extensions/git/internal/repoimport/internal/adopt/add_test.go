@@ -17,15 +17,15 @@ type addFailure struct {
 func (c addFailure) run(t *testing.T) {
 	w := rig.NewWorld()
 	c.setup(w)
-	if _, err := w.Add(rig.RepoPath); !errors.Is(err, rig.ErrBoom) {
+	if _, err := w.Add(rig.RepoPath); !errors.Is(err, w.Boom) {
 		t.Fatalf("err = %v", err)
 	}
 }
 
 func TestAddFailures(t *testing.T) {
 	tests := []addFailure{
-		{name: "top level", setup: func(w *rig.World) { w.TopErr = rig.ErrBoom }},
-		{name: "listing", setup: func(w *rig.World) { w.ListErr = rig.ErrBoom }},
+		{name: "top level", setup: func(w *rig.World) { w.TopErr = w.Boom }},
+		{name: "listing", setup: func(w *rig.World) { w.ListErr = w.Boom }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
@@ -75,9 +75,9 @@ func TestAddReturnsAnExistingRepoUnchanged(t *testing.T) {
 
 func TestAddResumesAnInterruptedImport(t *testing.T) {
 	w := rig.NewWorld()
-	w.ThreadErr = rig.ErrBoom
+	w.ThreadErr = w.Boom
 	_, err := w.Add(rig.RepoPath)
-	if !errors.Is(err, rig.ErrBoom) || w.Get(rig.RepoKey).Spec.ForThread != nil {
+	if !errors.Is(err, w.Boom) || w.Get(rig.RepoKey).Spec.ForThread != nil {
 		t.Fatalf("err = %v, spec = %+v", err, w.Get(rig.RepoKey).Spec)
 	}
 	w.ThreadErr = nil
@@ -109,9 +109,9 @@ func TestAddAdoptsTheThreadMintedBeforeAKill(t *testing.T) {
 
 func TestAddFailsWhenTheHomeThreadsCannotBeListed(t *testing.T) {
 	w := rig.NewWorld()
-	w.ThreadListErr = rig.ErrBoom
+	w.ThreadListErr = w.Boom
 	_, err := w.Add(rig.RepoPath)
-	if !errors.Is(err, rig.ErrBoom) || len(w.Threads) != 0 {
+	if !errors.Is(err, w.Boom) || len(w.Threads) != 0 {
 		t.Fatalf("err = %v, threads = %v", err, w.Threads)
 	}
 }

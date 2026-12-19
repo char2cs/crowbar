@@ -7,8 +7,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 )
 
 const (
@@ -64,7 +64,7 @@ func (s *iconChanger) forgeIcon(stored folder.Stored) (
 	if stored.Spec.Path == nil {
 		return "", reject.RefusedError{Reason: reasonNoAvatar}
 	}
-	image, err := s.session.Deps.Avatars.OwnerImage(*stored.Spec.Path)
+	image, err := s.avatars.OwnerImage(*stored.Spec.Path)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: owner avatar: %w", err)
 	}
@@ -78,7 +78,7 @@ func (s *iconChanger) putImage(image []byte) (
 	icon string,
 	err error,
 ) {
-	icon, err = s.session.Deps.Icons.PutIcon(image)
+	icon, err = s.icons.PutIcon(image)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: store icon: %w", err)
 	}
@@ -86,15 +86,17 @@ func (s *iconChanger) putImage(image []byte) (
 }
 
 type iconChanger struct {
-	session *setup.Session
+	avatars port.Avatars
+	icons   emblem.Icons
 	locator locate.Locator
 	creator mint.Creator
 }
 
 func New(
-	session *setup.Session,
+	avatars port.Avatars,
+	icons emblem.Icons,
 	locator locate.Locator,
 	creator mint.Creator,
 ) IconChanger {
-	return &iconChanger{session: session, locator: locator, creator: creator}
+	return &iconChanger{avatars: avatars, icons: icons, locator: locator, creator: creator}
 }

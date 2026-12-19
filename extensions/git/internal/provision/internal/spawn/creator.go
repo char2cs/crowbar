@@ -14,3 +14,13 @@ type Creator interface {
 		err error,
 	)
 }
+
+type Brancher interface {
+	NewBranch(
+		call invocation.Call,
+		name string,
+	) (
+		result answer.ActionResult,
+		err error,
+	)
+}

@@ -10,13 +10,13 @@ const (
 	SlotNewThread   = "new-thread.footer"
 )
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *service) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
 		ActionNewThread: s.NewThread,
 	}
 }
 
-func (s *Service) Slots() map[string]route.SlotFunc {
+func (s *service) Slots() map[string]route.SlotFunc {
 	return map[string]route.SlotFunc{
 		SlotNewThread: s.Slot,
 	}

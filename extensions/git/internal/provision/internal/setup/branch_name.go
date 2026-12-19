@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
 )
 
 const (
@@ -14,7 +15,29 @@ const (
 	namePrefix      = "chat-"
 )
 
-func (s *Session) BranchFor(
+type Namer interface {
+	BranchFor(
+		repo string,
+		requested string,
+	) (
+		branch string,
+		err error,
+	)
+}
+
+type namer struct {
+	git   port.Git
+	names port.Names
+}
+
+func NewNamer(
+	git port.Git,
+	names port.Names,
+) Namer {
+	return &namer{git: git, names: names}
+}
+
+func (s *namer) BranchFor(
 	repo string,
 	requested string,
 ) (
@@ -29,7 +52,7 @@ func (s *Session) BranchFor(
 		return "", err
 	}
 	for range maxNameAttempts {
-		candidate := namePrefix + s.Deps.Names.Short()
+		candidate := namePrefix + s.names.Short()
 		if !collides(taken, candidate) {
 			return candidate, nil
 		}
@@ -37,11 +60,11 @@ func (s *Session) BranchFor(
 	return "", problem.Failed(fmt.Sprintf("no free branch name after %d attempts", maxNameAttempts))
 }
 
-func (s *Session) branches(repo string) (
+func (s *namer) branches(repo string) (
 	names []string,
 	err error,
 ) {
-	result, err := s.Deps.Git.Run(repo, "branch", "--format=%(refname:short)")
+	result, err := s.git.Run(repo, "branch", "--format=%(refname:short)")
 	if err != nil {
 		return nil, fmt.Errorf("provision: list branches: %w", err)
 	}

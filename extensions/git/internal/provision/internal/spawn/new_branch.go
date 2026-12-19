@@ -6,7 +6,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/style"
@@ -14,7 +17,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
 )
 
-func (s *creator) onNewBranch(
+func (s *brancher) NewBranch(
 	call invocation.Call,
 	name string,
 ) (
@@ -24,7 +27,7 @@ func (s *creator) onNewBranch(
 	if call.PendingThreadID == "" {
 		return answer.ActionResult{}, problem.Invalid("a new branch needs a pending thread")
 	}
-	owner, found := s.session.Owner(call.FolderKey)
+	owner, found := setup.OwnerOf(s.keys, call.FolderKey)
 	if !found || owner.Kind == lineage.KindPlaceholder {
 		return answer.ActionResult{}, problem.Invalid("this row cannot start a branch")
 	}
@@ -36,7 +39,7 @@ func (s *creator) onNewBranch(
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
-	key := s.session.Deps.Keys.Worktree(owner.Root, path)
+	key := s.keys.Worktree(owner.Root, path)
 	err = s.executor.Execute(trial.Attempt{
 		Space:    call.SpaceID,
 		Repo:     owner.Root,
@@ -57,7 +60,7 @@ func (s *creator) onNewBranch(
 	return where.FolderResult(key)
 }
 
-func (s *creator) target(
+func (s *brancher) target(
 	call invocation.Call,
 	repo string,
 	name string,
@@ -75,23 +78,23 @@ func (s *creator) target(
 			return pending.Style.Label, *pending.Path, nil
 		}
 	}
-	branch, err = s.session.BranchFor(repo, name)
+	branch, err = s.namer.BranchFor(repo, name)
 	if err != nil {
 		return "", "", err
 	}
-	path, err = s.session.Deps.Allocator.AllocatePath(call.SpaceID, setup.HintOf(branch))
+	path, err = s.allocator.AllocatePath(call.SpaceID, setup.HintOf(branch))
 	if err != nil {
 		return "", "", fmt.Errorf("provision: allocate path: %w", err)
 	}
 	return branch, path, nil
 }
 
-func (s *creator) pendingWorktree(call invocation.Call) (
+func (s *brancher) pendingWorktree(call invocation.Call) (
 	specValue spec.Spec,
 	found bool,
 	err error,
 ) {
-	specs, err := s.session.Deps.Listing.List(call.SpaceID)
+	specs, err := s.listing.List(call.SpaceID)
 	if err != nil {
 		return spec.Spec{}, false, fmt.Errorf("provision: list folders: %w", err)
 	}
@@ -118,4 +121,31 @@ func pendingFor(
 
 func worktreeStyle(branch string) style.Style {
 	return style.Style{Font: style.FontText, Label: branch, TitleFrom: style.TitleFromThread}
+}
+
+type brancher struct {
+	keys      lineage.Keys
+	namer     setup.Namer
+	allocator port.Allocator
+	listing   spec.Listing
+	executor  perform.Executor
+	builder   craft.Builder
+}
+
+func NewBrancher(
+	keys lineage.Keys,
+	namer setup.Namer,
+	allocator port.Allocator,
+	listing spec.Listing,
+	executor perform.Executor,
+	builder craft.Builder,
+) Brancher {
+	return &brancher{
+		keys:      keys,
+		namer:     namer,
+		allocator: allocator,
+		listing:   listing,
+		executor:  executor,
+		builder:   builder,
+	}
 }

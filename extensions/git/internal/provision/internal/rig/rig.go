@@ -31,7 +31,7 @@ type Rig struct {
 	Importer  *recordingImporter
 	Names     *sequenceNames
 	Log       *recorder
-	Service   *provision.Service
+	Service   provision.Service
 }
 
 func NewRig(

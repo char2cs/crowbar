@@ -1,16 +1,14 @@
 package adopt
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/stamp"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
 )
 
 const (
@@ -22,7 +20,7 @@ func (s *adder) Add(req locale.Request) (
 	key string,
 	err error,
 ) {
-	space, err := s.session.Deps.Spaces.Get(req.Space)
+	space, err := s.spaces.Get(req.Space)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: space %s: %w", req.Space, err)
 	}
@@ -31,7 +29,7 @@ func (s *adder) Add(req locale.Request) (
 		return "", err
 	}
 	key = folder.RepoKey(top)
-	stored, found, err := s.session.Stored(req.Space, key)
+	stored, found, err := s.lookup.Stored(req.Space, key)
 	if err != nil {
 		return "", err
 	}
@@ -44,7 +42,7 @@ func (s *adder) Add(req locale.Request) (
 	if err != nil {
 		return "", err
 	}
-	return key, s.finish(space, stored, top)
+	return key, s.finisher.Finish(space, stored, top)
 }
 
 func (s *adder) topLevel(
@@ -57,7 +55,7 @@ func (s *adder) topLevel(
 	if !folder.Inside(space.Root, path) {
 		return "", reject.RefusedError{Reason: reasonOutsideSpace}
 	}
-	top, found, err := s.session.Deps.Repos.TopLevel(path)
+	top, found, err := s.repos.TopLevel(path)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: top level %s: %w", path, err)
 	}
@@ -70,33 +68,20 @@ func (s *adder) topLevel(
 	return top, nil
 }
 
-func (s *adder) finish(
-	space locale.Space,
-	stored folder.Stored,
-	top string,
-) error {
-	stored, err := s.creator.Mint(space.ID, stored)
-	if err != nil {
-		return err
-	}
-	failures := []error{s.marker.Mark(space.ID, stored, top)}
-	failures = append(failures, s.protector.Provision(space, top))
-	failures = append(failures, s.session.Deps.Reconciler.ReconcileRepo(space.ID, stored.Spec.Key))
-	return errors.Join(failures...)
-}
-
 type adder struct {
-	session   *setup.Session
-	creator   mint.Creator
-	marker    stamp.Marker
-	protector guard.Protector
+	spaces   locale.Spaces
+	repos    store.Repos
+	lookup   setup.Lookup
+	creator  mint.Creator
+	finisher Finisher
 }
 
 func New(
-	session *setup.Session,
+	spaces locale.Spaces,
+	repos store.Repos,
+	lookup setup.Lookup,
 	creator mint.Creator,
-	marker stamp.Marker,
-	protector guard.Protector,
+	finisher Finisher,
 ) Adder {
-	return &adder{session: session, creator: creator, marker: marker, protector: protector}
+	return &adder{spaces: spaces, repos: repos, lookup: lookup, creator: creator, finisher: finisher}
 }

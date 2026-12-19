@@ -95,7 +95,7 @@ func TestProtectedWorktreeFailureIsLoggedAndTheImportStands(t *testing.T) {
 	w := rig.NewWorld()
 	w.Protected = []string{"develop"}
 	w.Local["develop"] = true
-	w.AddErr = rig.ErrBoom
+	w.AddErr = w.Boom
 	key, err := w.Adder().Add(locale.Request{Space: rig.Space, Path: rig.RepoPath})
 	if err != nil || key != rig.RepoKey {
 		t.Fatalf("key = %q, err = %v", key, err)

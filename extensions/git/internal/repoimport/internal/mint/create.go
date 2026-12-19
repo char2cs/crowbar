@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
 )
 
 const reasonAlreadyAdded = "this repository is already added in the Space “%s”"
@@ -36,11 +37,11 @@ func (s *creator) refuseElsewhere(
 	space string,
 	top string,
 ) error {
-	for _, other := range s.session.Deps.Spaces.List() {
+	for _, other := range s.spaces.List() {
 		if other.ID == space {
 			continue
 		}
-		_, found, err := s.session.Stored(other.ID, folder.RepoKey(top))
+		_, found, err := s.lookup.Stored(other.ID, folder.RepoKey(top))
 		if err != nil {
 			return err
 		}
@@ -77,14 +78,14 @@ func (s *creator) homeThread(
 	id string,
 	err error,
 ) {
-	existing, err := s.session.Deps.Threads.List(key)
+	existing, err := s.threads.List(key)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: threads of %s: %w", key, err)
 	}
 	if len(existing) > 0 {
 		return existing[0], nil
 	}
-	id, err = s.session.Deps.Threads.Create(space, key)
+	id, err = s.threads.Create(space, key)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: thread for %s: %w", key, err)
 	}
@@ -99,7 +100,7 @@ func (s *creator) Upsert(
 	stored folder.Stored,
 	err error,
 ) {
-	stored, err = s.session.Deps.Upserts.Upsert(space, spec, rev)
+	stored, err = s.upserts.Upsert(space, spec, rev)
 	if err != nil {
 		return folder.Stored{}, fmt.Errorf("repoimport: upsert %s: %w", spec.Key, err)
 	}
@@ -117,9 +118,17 @@ func labelOf(
 }
 
 type creator struct {
-	session *setup.Session
+	spaces  locale.Spaces
+	lookup  setup.Lookup
+	threads store.Threads
+	upserts folder.Upserts
 }
 
-func New(session *setup.Session) Creator {
-	return &creator{session: session}
+func New(
+	spaces locale.Spaces,
+	lookup setup.Lookup,
+	threads store.Threads,
+	upserts folder.Upserts,
+) Creator {
+	return &creator{spaces: spaces, lookup: lookup, threads: threads, upserts: upserts}
 }

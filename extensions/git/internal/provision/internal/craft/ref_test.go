@@ -7,7 +7,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
 )
 
 func TestBranchAt(t *testing.T) {
@@ -33,7 +32,7 @@ func TestBranchAt(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 			tc.prepare(r)
-			builder := craft.New(setup.NewSession(setup.Deps{Git: r.Git}))
+			builder := craft.New(r.Git, nil, nil)
 			branch, err := builder.BranchAt(r.Repo.Dir())
 			if (err != nil) != tc.wantErr || branch != tc.want {
 				t.Fatalf("branch = %q err = %v", branch, err)

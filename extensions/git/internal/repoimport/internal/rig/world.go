@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/adopt"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
@@ -28,9 +29,8 @@ const (
 	RepoKey   = "repo:/work/app"
 )
 
-var ErrBoom = errors.New("boom")
-
 type World struct {
+	Boom           error
 	Spaces         []locale.Space
 	folders        map[string]map[string]folder.Stored
 	issued         int
@@ -63,6 +63,7 @@ type World struct {
 
 func NewWorld() *World {
 	return &World{
+		Boom:     errors.New("boom"),
 		Spaces:   []locale.Space{{ID: Space, Name: "Main", Root: spaceRoot}},
 		folders:  map[string]map[string]folder.Stored{},
 		Tops:     map[string]string{RepoPath: RepoPath},
@@ -74,24 +75,39 @@ func NewWorld() *World {
 	}
 }
 
-func (w *World) Service() *repoimport.Service {
+func (w *World) Service() repoimport.Service {
 	return repoimport.New(w.deps())
 }
 
 func (w *World) Adder() adopt.Adder {
-	session := setup.NewSession(w.deps())
-	creator := mint.New(session)
-	return adopt.New(session, creator, stamp.New(session, creator), guard.New(session, creator))
+	return adopt.New(w.spaceSource(), w, w.lookup(), w.creator(), w.finisher())
 }
 
 func (w *World) Renamer() rename.Renamer {
-	session := setup.NewSession(w.deps())
-	return rename.New(locate.New(session), mint.New(session))
+	return rename.New(locate.New(w.lookup()), w.creator())
 }
 
 func (w *World) IconChanger() swap.IconChanger {
-	session := setup.NewSession(w.deps())
-	return swap.New(session, locate.New(session), mint.New(session))
+	return swap.New(w, w, locate.New(w.lookup()), w.creator())
+}
+
+func (w *World) spaceSource() locale.Spaces {
+	return spaceView{world: w}
+}
+
+func (w *World) lookup() setup.Lookup {
+	return setup.NewLookup(w)
+}
+
+func (w *World) creator() mint.Creator {
+	return mint.New(w.spaceSource(), w.lookup(), threadView{world: w}, w)
+}
+
+func (w *World) finisher() adopt.Finisher {
+	creator := w.creator()
+	sources := []emblem.ImageSource{setup.LogoSource(w), w.OwnerImage}
+	protector := guard.New(w, w, w, guard.NewSelector(w, w, w), guard.NewSpecs(w, w), creator)
+	return adopt.NewFinisher(creator, stamp.New(sources, w, w, creator), protector, w)
 }
 
 func (w *World) deps() setup.Deps {

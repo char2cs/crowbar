@@ -2,19 +2,24 @@ package setup
 
 import (
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/store"
 )
 
 func defaultCandidates() []string {
 	return []string{"main", "develop", "master"}
 }
 
-func (s *Session) DefaultBranch(repo string) string {
+func DefaultBranch(
+	repos store.Repos,
+	repo string,
+) string {
 	for _, candidate := range defaultCandidates() {
-		if s.Deps.Repos.Verify(repo, candidate) {
+		if repos.Verify(repo, candidate) {
 			return candidate
 		}
 	}
-	if ref, found := s.Deps.Repos.HeadRef(repo); found && ref != "" {
+	if ref, found := repos.HeadRef(repo); found && ref != "" {
 		return lastSegment(ref)
 	}
 	return defaultCandidates()[0]

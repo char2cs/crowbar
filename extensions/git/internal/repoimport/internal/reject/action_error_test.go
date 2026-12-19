@@ -10,9 +10,9 @@ import (
 
 func TestActionErrorKeepsUnexpectedFailuresAsTheyAre(t *testing.T) {
 	w := rig.NewWorld()
-	w.ListErr = rig.ErrBoom
+	w.ListErr = w.Boom
 	err := w.Invoke(t, "git.add-repo", invocation.Call{}, `{"path":"/work/app"}`)
-	if !errors.Is(err, rig.ErrBoom) {
+	if !errors.Is(err, w.Boom) {
 		t.Fatalf("err = %v", err)
 	}
 }

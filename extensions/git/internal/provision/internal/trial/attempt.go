@@ -15,15 +15,15 @@ type Attempt struct {
 	Strategy strategy
 }
 
-func (a Attempt) Path() string {
-	return *a.Spec.Path
+func (attempt Attempt) Path() string {
+	return *attempt.Spec.Path
 }
 
-func (a Attempt) WithState(
+func (attempt Attempt) WithState(
 	phase spec.Phase,
 	detail string,
 ) spec.Spec {
-	next := a.Spec
+	next := attempt.Spec
 	next.State = spec.State{Phase: phase, Detail: detail}
 	return next
 }

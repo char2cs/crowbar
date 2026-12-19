@@ -18,7 +18,7 @@ import (
 type recordFlows struct {
 	review     *review.Service
 	discard    *discard.Service
-	repoimport *repoimport.Service
+	repoimport repoimport.Service
 	schedule   *schedule.Service
 	migrate    *migrate.Service
 }

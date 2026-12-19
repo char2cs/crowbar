@@ -5,5 +5,5 @@ import (
 )
 
 type Executor interface {
-	Execute(a trial.Attempt) error
+	Execute(attempt trial.Attempt) error
 }

@@ -4,14 +4,17 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
 )
 
-func (s *Session) Owner(key string) (
+func OwnerOf(
+	keys lineage.Keys,
+	key string,
+) (
 	owner lineage.Owner,
 	found bool,
 ) {
 	if key == "" {
 		return lineage.Owner{}, false
 	}
-	return s.Deps.Keys.Parse(key)
+	return keys.Parse(key)
 }
 
 func DirOf(owner lineage.Owner) string {

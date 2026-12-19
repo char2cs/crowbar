@@ -20,7 +20,7 @@ func (l listingStub) List(string) (
 	return l.listed, l.err
 }
 
-func TestSessionStored(t *testing.T) {
+func TestLookupStored(t *testing.T) {
 	boom := errors.New("boom")
 	listed := []folder.Stored{{ID: "a", Spec: folder.Spec{Key: "repo:/a"}}, {ID: "b", Spec: folder.Spec{Key: "repo:/b"}}}
 	cases := []struct {
@@ -37,8 +37,7 @@ func TestSessionStored(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			session := setup.NewSession(setup.Deps{Listing: tc.listing})
-			stored, found, err := session.Stored("space-1", tc.key)
+			stored, found, err := setup.NewLookup(tc.listing).Stored("space-1", tc.key)
 			if !errors.Is(err, tc.wantErr) || found != tc.wantFound || stored.ID != tc.wantID {
 				t.Fatalf("stored = %+v found = %v err = %v", stored, found, err)
 			}

@@ -42,7 +42,7 @@ func (w *World) Upsert(
 	}
 	current, found := w.folders[spaceID][spec.Key]
 	if rev != 0 && rev != current.Rev {
-		return folder.Stored{}, ErrBoom
+		return folder.Stored{}, w.Boom
 	}
 	if !found {
 		w.issued++

@@ -19,7 +19,7 @@ func (s *locator) RepoFolder(
 	if !isOwned || owner.Kind != folder.KindRepo {
 		return folder.Stored{}, reject.RefusedError{Reason: reasonNoRepo}
 	}
-	stored, found, err := s.session.Stored(space, key)
+	stored, found, err := s.lookup.Stored(space, key)
 	if err != nil {
 		return folder.Stored{}, err
 	}
@@ -30,9 +30,9 @@ func (s *locator) RepoFolder(
 }
 
 type locator struct {
-	session *setup.Session
+	lookup setup.Lookup
 }
 
-func New(session *setup.Session) Locator {
-	return &locator{session: session}
+func New(lookup setup.Lookup) Locator {
+	return &locator{lookup: lookup}
 }

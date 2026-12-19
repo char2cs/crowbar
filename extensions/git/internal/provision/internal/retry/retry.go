@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
@@ -38,7 +39,7 @@ func (s *retrier) Retry(
 		return answer.ActionResult{}, err
 	}
 	prepared.Space = call.SpaceID
-	path, err := s.session.Deps.Allocator.AllocatePath(call.SpaceID, setup.HintOf(prepared.Branch))
+	path, err := s.allocator.AllocatePath(call.SpaceID, setup.HintOf(prepared.Branch))
 	if err != nil {
 		return answer.ActionResult{}, fmt.Errorf("provision: allocate path: %w", err)
 	}
@@ -56,7 +57,7 @@ func (s *retrier) prepare(
 	prepared trial.Attempt,
 	err error,
 ) {
-	owner, found := s.session.Owner(stored.Key)
+	owner, found := setup.OwnerOf(s.keys, stored.Key)
 	if !found || owner.Kind == lineage.KindRepo {
 		return trial.Attempt{}, problem.Invalid("this row cannot be retried")
 	}
@@ -79,7 +80,7 @@ func (s *retrier) parentOf(key *string) (
 	if key == nil {
 		return lineage.Parent{}, nil
 	}
-	owner, found := s.session.Owner(*key)
+	owner, found := setup.OwnerOf(s.keys, *key)
 	if !found || owner.Kind == lineage.KindPlaceholder {
 		return lineage.Parent{}, nil
 	}
@@ -93,7 +94,7 @@ func (s *retrier) stored(
 	specValue spec.Spec,
 	err error,
 ) {
-	specs, err := s.session.Deps.Listing.List(space)
+	specs, err := s.listing.List(space)
 	if err != nil {
 		return spec.Spec{}, fmt.Errorf("provision: list folders: %w", err)
 	}
@@ -106,15 +107,19 @@ func (s *retrier) stored(
 }
 
 type retrier struct {
-	session  *setup.Session
-	executor perform.Executor
-	builder  craft.Builder
+	keys      lineage.Keys
+	allocator port.Allocator
+	listing   spec.Listing
+	executor  perform.Executor
+	builder   craft.Builder
 }
 
 func New(
-	session *setup.Session,
+	keys lineage.Keys,
+	allocator port.Allocator,
+	listing spec.Listing,
 	executor perform.Executor,
 	builder craft.Builder,
 ) Retrier {
-	return &retrier{session: session, executor: executor, builder: builder}
+	return &retrier{keys: keys, allocator: allocator, listing: listing, executor: executor, builder: builder}
 }

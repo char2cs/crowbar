@@ -187,7 +187,7 @@ func newWorld() *world {
 	}
 }
 
-func (w *world) service() *repoimport.Service {
+func (w *world) service() repoimport.Service {
 	return repoimport.New(wire.NewDeps(wire.Ports{
 		Spaces:     w.spaces,
 		Listing:    wirefolder.NewListing(w.store),

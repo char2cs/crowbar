@@ -24,8 +24,7 @@ func (stubKeys) Worktree(
 	return rig.TestKeys{}.Worktree(root, path)
 }
 
-func TestSessionOwner(t *testing.T) {
-	session := setup.NewSession(setup.Deps{Keys: stubKeys{}})
+func TestOwnerOf(t *testing.T) {
 	cases := []struct {
 		name      string
 		key       string
@@ -39,7 +38,7 @@ func TestSessionOwner(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			owner, found := session.Owner(tc.key)
+			owner, found := setup.OwnerOf(stubKeys{}, tc.key)
 			if found != tc.wantFound || owner != tc.want {
 				t.Fatalf("owner = %+v found = %v", owner, found)
 			}
