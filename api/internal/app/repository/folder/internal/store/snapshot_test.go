@@ -10,31 +10,32 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 func TestGet_ReturnsTheSpaceRevAndTheOutboxOffsetItReflects(t *testing.T) {
-	f := open(t)
+	f := spy.Open(t)
 	ctx := context.Background()
-	first := aggregateOf(t, userFolder(t, "first"))
-	both := aggregateOf(t, userFolder(t, "first"), userFolder(t, "second"))
-	require.NoError(t, f.project(t, aggregateOf(t), first, 1))
-	require.NoError(t, f.project(t, first, both, 2))
+	first := spy.AggregateOf(t, spy.UserFolder(t, "first"))
+	both := spy.AggregateOf(t, spy.UserFolder(t, "first"), spy.UserFolder(t, "second"))
+	require.NoError(t, f.Project(t, spy.AggregateOf(t), first, 1))
+	require.NoError(t, f.Project(t, first, both, 2))
 
-	snapshot, err := f.store.Get(ctx, testSpace)
+	snapshot, err := f.Store.Get(ctx, spy.TestSpace)
 
 	require.NoError(t, err)
 	assert.EqualValues(t, 2, snapshot.Rev)
-	assert.Len(t, f.facts(t), int(snapshot.Offset))
+	assert.Len(t, f.Facts(t), int(snapshot.Offset))
 	assert.Len(t, snapshot.Tree.Folders(), 2)
-	assert.Equal(t, testSpace, snapshot.Tree.Space())
+	assert.Equal(t, spy.TestSpace, snapshot.Tree.Space())
 }
 
 func TestGet_UnknownSpaceIsEmpty(t *testing.T) {
-	f := open(t)
+	f := spy.Open(t)
 
-	snapshot, err := f.store.Get(context.Background(), "nobody")
+	snapshot, err := f.Store.Get(context.Background(), "nobody")
 
 	require.NoError(t, err)
 	assert.Equal(t, folder.Empty("nobody"), snapshot.Tree)
@@ -43,18 +44,18 @@ func TestGet_UnknownSpaceIsEmpty(t *testing.T) {
 }
 
 func TestGet_ReadsOncePerReadSession(t *testing.T) {
-	f := open(t)
+	f := spy.Open(t)
 	ctx, end := readonce.Begin(context.Background())
 	defer end()
-	first := aggregateOf(t, userFolder(t, "first"))
-	require.NoError(t, f.project(t, aggregateOf(t), first, 1))
-	seen, err := f.store.Get(ctx, testSpace)
+	first := spy.AggregateOf(t, spy.UserFolder(t, "first"))
+	require.NoError(t, f.Project(t, spy.AggregateOf(t), first, 1))
+	seen, err := f.Store.Get(ctx, spy.TestSpace)
 	require.NoError(t, err)
-	both := aggregateOf(t, userFolder(t, "first"), userFolder(t, "second"))
-	require.NoError(t, f.project(t, first, both, 2))
+	both := spy.AggregateOf(t, spy.UserFolder(t, "first"), spy.UserFolder(t, "second"))
+	require.NoError(t, f.Project(t, first, both, 2))
 
-	again, err := f.store.Get(ctx, testSpace)
-	fresh, freshErr := f.store.Get(context.Background(), testSpace)
+	again, err := f.Store.Get(ctx, spy.TestSpace)
+	fresh, freshErr := f.Store.Get(context.Background(), spy.TestSpace)
 
 	require.NoError(t, err)
 	require.NoError(t, freshErr)
@@ -63,20 +64,20 @@ func TestGet_ReadsOncePerReadSession(t *testing.T) {
 }
 
 func TestGet_ReadsWhileAWriterHoldsTheDatabase(t *testing.T) {
-	f := open(t)
+	f := spy.Open(t)
 	ctx, cancel := context.WithTimeout(context.Background(), readWindow)
 	defer cancel()
 	var snapshot store.Snapshot
 	var readErr error
 
-	writeErr := f.events.Atomically(context.Background(), func(models.Tx) error {
-		snapshot, readErr = f.store.Get(ctx, testSpace)
+	writeErr := f.Events.Atomically(context.Background(), func(models.Tx) error {
+		snapshot, readErr = f.Store.Get(ctx, spy.TestSpace)
 		return nil
 	})
 
 	require.NoError(t, writeErr)
 	require.NoError(t, readErr)
-	assert.Equal(t, folder.Empty(testSpace), snapshot.Tree)
+	assert.Equal(t, folder.Empty(spy.TestSpace), snapshot.Tree)
 }
 
 const readWindow = 2 * time.Second

@@ -3,7 +3,9 @@ package extension
 import (
 	"github.com/gin-gonic/gin"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
+	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
+	extensionpower "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 )
 
 const (
@@ -18,9 +20,9 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	installs usecase.Installs,
-	power usecase.Power,
-	reader usecase.Reader,
+	installs extensioninstall.Installs,
+	power extensionpower.Power,
+	reader contribution.Reader,
 ) {
 	guarded.GET(pathExtensions, list(installs, reader))
 	guarded.POST(pathExtensions, install(installs))

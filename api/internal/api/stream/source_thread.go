@@ -7,7 +7,9 @@ import (
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -25,15 +27,15 @@ var (
 )
 
 type SourceThread struct {
-	feeds     thread.Feeds
-	artifacts thread.Artifacts
-	reads     thread.Reads
+	feeds     feed.Feeds
+	artifacts artifact.Artifacts
+	reads     read.Reads
 }
 
 func NewSourceThread(
-	feeds thread.Feeds,
-	artifacts thread.Artifacts,
-	reads thread.Reads,
+	feeds feed.Feeds,
+	artifacts artifact.Artifacts,
+	reads read.Reads,
 ) *SourceThread {
 	return &SourceThread{feeds: feeds, artifacts: artifacts, reads: reads}
 }

@@ -5,11 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
 )
 
 func get(
-	reader usecase.Reader,
+	reader read.Reader,
 ) (
 	handler gin.HandlerFunc,
 ) {

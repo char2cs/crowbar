@@ -6,14 +6,15 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/edit"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 const sourceQuery = "source"
 
 func rename(
-	reads usecase.Reads,
-	edits usecase.Edits,
+	reads read.Reads,
+	edits edit.Edits,
 ) (
 	handler gin.HandlerFunc,
 ) {

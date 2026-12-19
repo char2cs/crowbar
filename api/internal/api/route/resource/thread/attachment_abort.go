@@ -4,12 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	threadattachment "github.com/char2cs/crowbar/api/internal/app/usecase/thread/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func abortUpload(
-	reads usecase.Reads,
-	attachments usecase.Attachments,
+	reads read.Reads,
+	attachments threadattachment.Attachments,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {

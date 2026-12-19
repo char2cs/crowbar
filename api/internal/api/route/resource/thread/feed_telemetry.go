@@ -4,12 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func telemetry(
-	reads usecase.Reads,
-	artifacts usecase.Artifacts,
+	reads read.Reads,
+	artifacts artifact.Artifacts,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {

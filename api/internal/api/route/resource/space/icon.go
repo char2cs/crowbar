@@ -5,11 +5,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
 )
 
 func serveIcon(
-	reader usecase.Reader,
+	reader read.Reader,
 	pictures Pictures,
 ) (
 	handler gin.HandlerFunc,

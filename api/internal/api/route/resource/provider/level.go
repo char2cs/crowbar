@@ -6,11 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	providerselection "github.com/char2cs/crowbar/api/internal/app/usecase/provider/selection"
 )
 
 func getLevel(
-	selection usecase.Selection,
+	selection providerselection.Selection,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -25,7 +25,7 @@ func getLevel(
 }
 
 func putLevel(
-	selection usecase.Selection,
+	selection providerselection.Selection,
 ) (
 	handler gin.HandlerFunc,
 ) {

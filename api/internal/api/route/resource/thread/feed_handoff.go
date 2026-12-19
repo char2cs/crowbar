@@ -5,12 +5,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func handoff(
-	reads usecase.Reads,
-	artifacts usecase.Artifacts,
+	reads read.Reads,
+	artifacts artifact.Artifacts,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {

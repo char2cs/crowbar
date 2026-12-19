@@ -1,30 +1,21 @@
 package operation
 
-import repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
+import (
+	repooperation "github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/control"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/dismiss"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/operation/read"
+)
 
 func New(
 	reader repooperation.Reader,
 	settler repooperation.Settler,
 	dismisser repooperation.Dismisser,
-	retrier Retrier,
+	retrier control.Retrier,
 ) (
-	Reader,
-	Controller,
-	Dismisser,
+	read.Reader,
+	control.Controller,
+	dismiss.Dismisser,
 ) {
-	return newUsecase(reader, settler, dismisser, retrier)
-}
-
-func newUsecase(
-	reader repooperation.Reader,
-	settler repooperation.Settler,
-	dismisser repooperation.Dismisser,
-	retrier Retrier,
-) (
-	r Reader,
-	c Controller,
-	d Dismisser,
-) {
-	u := &usecase{reader: reader, settler: settler, dismisser: dismisser, retrier: retrier}
-	return u, u, u
+	return read.New(reader), control.New(settler, retrier), dismiss.New(dismisser)
 }

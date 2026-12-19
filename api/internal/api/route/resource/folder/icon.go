@@ -5,11 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/api/route/system/icon"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 )
 
 func serveIcon(
-	reader usecase.Reader,
+	reader read.Reader,
 ) (
 	handler gin.HandlerFunc,
 ) {

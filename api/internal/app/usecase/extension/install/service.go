@@ -1,0 +1,62 @@
+package install
+
+import (
+	"context"
+	"fmt"
+	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/domain"
+)
+
+type installService struct {
+	installer Installer
+	records   Records
+}
+
+func (s *installService) List(
+	ctx context.Context,
+) (
+	views []model.ExtensionView,
+	err error,
+) {
+	held, err := s.records.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("extension: list: %w", err)
+	}
+	views = make([]model.ExtensionView, 0, len(held))
+	for _, record := range held {
+		entry, _ := s.records.Entry(record.ID)
+		views = append(views, viewOf(record, entry))
+	}
+	return views, nil
+}
+
+func (s *installService) Install(
+	ctx context.Context,
+	path string,
+) (
+	view model.ExtensionView,
+	err error,
+) {
+	if !filepath.IsAbs(path) {
+		return view, ErrPathNotAbsolute
+	}
+	installed, err := s.installer.Install(ctx, path)
+	if err != nil {
+		return view, err
+	}
+	entry, _ := s.records.Entry(installed.ID)
+	return viewOf(installed, entry), nil
+}
+
+func (s *installService) Uninstall(
+	ctx context.Context,
+	id string,
+) error {
+	parsed, err := domain.NewExtensionID(id)
+	if err != nil {
+		return err
+	}
+	return s.installer.Uninstall(ctx, parsed)
+}

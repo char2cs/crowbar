@@ -6,12 +6,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	threadretry "github.com/char2cs/crowbar/api/internal/app/usecase/thread/retry"
 )
 
 func retry(
-	reads usecase.Reads,
-	retries usecase.Retries,
+	reads read.Reads,
+	retries threadretry.Retries,
 ) (
 	handler gin.HandlerFunc,
 ) {

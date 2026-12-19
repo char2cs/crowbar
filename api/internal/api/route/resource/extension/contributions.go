@@ -4,11 +4,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 )
 
 func contributions(
-	reader usecase.Reader,
+	reader contribution.Reader,
 ) (
 	handler gin.HandlerFunc,
 ) {

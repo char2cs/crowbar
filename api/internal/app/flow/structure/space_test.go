@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -37,8 +37,8 @@ type spaceWorld struct {
 	forgetErr  error
 	recordErr  error
 
-	specs    []operation.Spec
-	intents  []operation.Intent
+	specs    []fact.Spec
+	intents  []fact.Intent
 	failed   []error
 	removals []structure.SpaceRemoval
 	actions  []structure.SpaceAction
@@ -49,7 +49,7 @@ type spaceOperations struct{ world *spaceWorld }
 
 func (o spaceOperations) Start(
 	_ context.Context,
-	spec operation.Spec,
+	spec fact.Spec,
 ) (
 	domainoperation.Operation,
 	error,
@@ -91,7 +91,7 @@ func (o spaceOperations) Fail(
 func (w *spaceWorld) Store(
 	_ context.Context,
 	_ string,
-	intent operation.Intent,
+	intent fact.Intent,
 ) error {
 	w.intents = append(w.intents, intent)
 	return w.storeErr

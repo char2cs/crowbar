@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
 )
 
 func TestPrompt(t *testing.T) {
@@ -20,16 +20,16 @@ func TestPrompt(t *testing.T) {
 		body       string
 		err        error
 		wantStatus int
-		wantSends  []usecase.SendRequest
+		wantSends  []threadprompt.SendRequest
 		wantBody   string
 	}{
 		{
 			name:       "sends the prompt with the selection",
 			body:       `{"text":"hi","clientRequestId":"r-1","retryOf":"r-0","provider":"claude","model":"m","effort":"high"}`,
 			wantStatus: http.StatusOK,
-			wantSends: []usecase.SendRequest{{
+			wantSends: []threadprompt.SendRequest{{
 				Thread: threadID, Text: "hi", RequestID: "r-1", RetryOf: "r-0", Provider: "claude",
-				Selection: &usecase.SendSelection{Model: "m", Effort: "high"},
+				Selection: &threadprompt.SendSelection{Model: "m", Effort: "high"},
 			}},
 			wantBody: `"runnerId":"runner-1","terminalSessionId":"term-1"`,
 		},
@@ -37,15 +37,15 @@ func TestPrompt(t *testing.T) {
 			name:       "model alone makes a selection",
 			body:       `{"text":"hi","model":"m"}`,
 			wantStatus: http.StatusOK,
-			wantSends: []usecase.SendRequest{{
-				Thread: threadID, Text: "hi", Selection: &usecase.SendSelection{Model: "m"},
+			wantSends: []threadprompt.SendRequest{{
+				Thread: threadID, Text: "hi", Selection: &threadprompt.SendSelection{Model: "m"},
 			}},
 		},
 		{
 			name:       "no model or effort sends no selection",
 			body:       `{"text":"hi"}`,
 			wantStatus: http.StatusOK,
-			wantSends:  []usecase.SendRequest{{Thread: threadID, Text: "hi"}},
+			wantSends:  []threadprompt.SendRequest{{Thread: threadID, Text: "hi"}},
 		},
 		{name: "malformed body is refused", body: `{`, wantStatus: http.StatusBadRequest},
 		{
@@ -53,7 +53,7 @@ func TestPrompt(t *testing.T) {
 			body:       `{"text":"hi"}`,
 			err:        errBusy,
 			wantStatus: http.StatusConflict,
-			wantSends:  []usecase.SendRequest{{Thread: threadID, Text: "hi"}},
+			wantSends:  []threadprompt.SendRequest{{Thread: threadID, Text: "hi"}},
 			wantBody:   `"code":"chat_busy"`,
 		},
 	}

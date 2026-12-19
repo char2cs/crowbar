@@ -5,12 +5,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
 )
 
 func reset(
-	reader usecase.Reader,
-	writer usecase.Writer,
+	reader read.Reader,
+	writer write.Writer,
 ) (
 	handler gin.HandlerFunc,
 ) {

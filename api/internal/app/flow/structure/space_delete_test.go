@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -17,7 +17,7 @@ func gitSpaceWorld() *spaceWorld {
 
 func requireKeepConsent(
 	t *testing.T,
-	intent operation.Intent,
+	intent fact.Intent,
 ) {
 	t.Helper()
 	keepsOnStore := intent.Consent == domainoperation.KeepWorkAtRisk

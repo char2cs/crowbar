@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -26,7 +26,7 @@ type retryRig struct {
 	tree        domainfolder.Tree
 	log         []string
 	calls       []newthread.RetryCall
-	stored      []operation.Intent
+	stored      []fact.Intent
 	starts      []newthread.StartInput
 	failed      []error
 	pulled      map[domain.ExtensionID]newthread.CreateFooter
@@ -72,7 +72,7 @@ func (r *retryRig) BeginAttempt(
 func (r *retryRig) Store(
 	_ context.Context,
 	_ string,
-	intent operation.Intent,
+	intent fact.Intent,
 ) error {
 	r.log = append(r.log, "store")
 	r.stored = append(r.stored, intent)

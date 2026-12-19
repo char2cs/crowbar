@@ -2,6 +2,7 @@ package folder
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/asynx"
@@ -9,10 +10,15 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/alloc"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/writer"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
@@ -36,7 +42,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: %w", err)
 	}
-	ax, err := asynx.New[store.Aggregate]().
+	ax, err := asynx.New[ledger.Aggregate]().
 		WithEventStore(events).
 		WithSnapshotStore(snapshots).
 		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
@@ -45,7 +51,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: build: %w", err)
 	}
-	return &Repository{Writer: command.NewWriter(ax, rows, blobs, home), rows: rows, blobs: blobs}, nil
+	return &Repository{Writer: writer.NewWriter(ax, rows, blobs, home), rows: rows, blobs: blobs}, nil
 }
 
 func (r *Repository) Tree(
@@ -91,7 +97,7 @@ func (r *Repository) Placements(
 	if err != nil {
 		return nil, err
 	}
-	return command.PlacementsOf(held.Tree, ids), nil
+	return place.PlacementsOf(held.Tree, ids), nil
 }
 
 func (r *Repository) FolderByPath(
@@ -107,7 +113,7 @@ func (r *Repository) FolderByPath(
 	if err != nil {
 		return domainfolder.Folder{}, false, err
 	}
-	found, ok = command.FolderByPath(held.Tree, path)
+	found, ok = place.FolderByPath(held.Tree, path)
 	return found, ok, nil
 }
 
@@ -141,7 +147,7 @@ func (r *Repository) NearestOwned(
 	if err != nil {
 		return domainfolder.Folder{}, false, err
 	}
-	nearest, found = command.NearestOwnedFolder(held.Tree, from)
+	nearest, found = place.NearestOwnedFolder(held.Tree, from)
 	return nearest, found, nil
 }
 
@@ -157,7 +163,7 @@ func (r *Repository) RowsWithoutThread(
 	if err != nil {
 		return nil, err
 	}
-	return command.RowsWithoutThread(held.Tree, known), nil
+	return place.RowsWithoutThread(held.Tree, known), nil
 }
 
 func (r *Repository) Allocated(
@@ -173,7 +179,7 @@ func (r *Repository) Allocated(
 	if err != nil {
 		return false, err
 	}
-	return command.Allocated(&store.Aggregate{Allocations: held.Allocations}, extension, path), nil
+	return alloc.Allocated(&ledger.Aggregate{Allocations: held.Allocations}, extension, path), nil
 }
 
 func (r *Repository) IgnorePatterns(
@@ -190,21 +196,32 @@ func (r *Repository) IgnorePatterns(
 	return held.Ignore, nil
 }
 
-var (
-	_ Reader     = (*Repository)(nil)
-	_ Creator    = (*Repository)(nil)
-	_ Arranger   = (*Repository)(nil)
-	_ Remover    = (*Repository)(nil)
-	_ Owners     = (*Repository)(nil)
-	_ Detacher   = (*Repository)(nil)
-	_ Sweeper    = (*Repository)(nil)
-	_ IconWriter = (*Repository)(nil)
-	_ IconReader = (*Repository)(nil)
-	_ Placements = (*Repository)(nil)
-	_ PathFinder = (*Repository)(nil)
-	_ Orphans    = (*Repository)(nil)
-	_ Place      = (*Repository)(nil)
-	_ Allocation = (*Repository)(nil)
-	_ Ignore     = (*Repository)(nil)
-	_ Forgetter  = (*Repository)(nil)
-)
+func (r *Repository) Icon(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	image []byte,
+	err error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return nil, fmt.Errorf("folder: icon %s: %w", id, err)
+	}
+	stored, found := held.Tree.Folder(id)
+	if !found {
+		return nil, fmt.Errorf("folder: icon %s: %w", id, problem.ErrNotFound)
+	}
+	digest, hasImage := record.ImageDigest(stored.Style.Icon)
+	if !hasImage {
+		return nil, fmt.Errorf("folder: icon %s: no image: %w", id, problem.ErrNotFound)
+	}
+	image, err = r.blobs.Get(blob.RefPrefix + digest)
+	if errors.Is(err, blob.ErrNotFound) {
+		return nil, fmt.Errorf("folder: icon %s: %w", id, problem.ErrNotFound)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("folder: icon %s: %w", id, err)
+	}
+	return image, nil
+}

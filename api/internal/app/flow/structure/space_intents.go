@@ -3,13 +3,13 @@ package structure
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 )
 
 type SpaceIntents interface {
 	Store(
 		ctx context.Context,
 		id string,
-		intent operation.Intent,
+		intent fact.Intent,
 	) error
 }

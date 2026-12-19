@@ -12,14 +12,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type fakeThreadFeeds struct {
-	thread.Feeds
+	feed.Feeds
 	frames []model.FeedFrameView
 	err    error
 	opened []string
@@ -47,7 +49,7 @@ func (f *fakeThreadFeeds) Subscribe(
 }
 
 type fakeThreadArtifacts struct {
-	thread.Artifacts
+	artifact.Artifacts
 	held map[string]model.ThreadTelemetryView
 }
 
@@ -74,7 +76,7 @@ func observedTelemetry(
 }
 
 type fakeThreadReads struct {
-	thread.Reads
+	read.Reads
 	held map[string]model.ThreadView
 }
 

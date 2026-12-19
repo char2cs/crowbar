@@ -6,11 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	providermanifest "github.com/char2cs/crowbar/api/internal/app/usecase/provider/manifest"
 )
 
 func getManifest(
-	manifest usecase.Manifest,
+	manifest providermanifest.Manifest,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -25,7 +25,7 @@ func getManifest(
 }
 
 func putManifest(
-	manifest usecase.Manifest,
+	manifest providermanifest.Manifest,
 ) (
 	handler gin.HandlerFunc,
 ) {

@@ -4,14 +4,14 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 type migratePending struct {
 	migrateFolders
-	operations *operation.Importer
+	operations importer.Importer
 }
 
 func (m migratePending) Open(

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
-	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -17,7 +17,7 @@ import (
 )
 
 var (
-	_ extensionuse.Records = (*registry.Registry)(nil)
+	_ install.Records = (*registry.Registry)(nil)
 	_ permission.Records   = (*registry.Registry)(nil)
 )
 

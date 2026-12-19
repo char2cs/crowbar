@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	extensioninstall "github.com/char2cs/crowbar/api/internal/app/usecase/extension/install"
 )
 
 func TestInstallAnswers(t *testing.T) {
@@ -29,7 +29,7 @@ func TestInstallAnswers(t *testing.T) {
 		{
 			name:       "relative path is refused",
 			body:       `{"path":"quiver.crowbarext"}`,
-			err:        extension.ErrPathNotAbsolute,
+			err:        extensioninstall.ErrPathNotAbsolute,
 			wantStatus: http.StatusBadRequest,
 			wantBody:   "must be absolute",
 			wantPaths:  []string{"quiver.crowbarext"},

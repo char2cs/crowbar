@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -79,7 +79,7 @@ func (f *fakeThreads) Start(
 }
 
 type fakeOperations struct {
-	started  []operation.Spec
+	started  []fact.Spec
 	finished []string
 	order    *[]string
 	failOn   string
@@ -87,7 +87,7 @@ type fakeOperations struct {
 
 func (f *fakeOperations) Start(
 	_ context.Context,
-	spec operation.Spec,
+	spec fact.Spec,
 ) (
 	domainoperation.Operation,
 	error,

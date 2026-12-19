@@ -6,7 +6,12 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lease"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
+
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -14,7 +19,7 @@ import (
 func New(
 	ctx context.Context,
 	db *gorm.DB,
-	clock Clock,
+	clock fact.Clock,
 ) (
 	reader Reader,
 	starter Starter,
@@ -78,28 +83,28 @@ func (r *operations) CountExpired(
 	int,
 	error,
 ) {
-	return command.CountExpired(ctx, r.rows, now)
+	return lease.CountExpired(ctx, r.rows, now)
 }
 
 func (r *operations) Start(
 	ctx context.Context,
-	spec Spec,
+	spec fact.Spec,
 ) (
 	domainoperation.Operation,
 	error,
 ) {
-	return command.Start(ctx, r.rows, r.clock, spec)
+	return start.Start(ctx, r.rows, r.clock, spec)
 }
 
 func (r *operations) Record(
 	ctx context.Context,
-	spec Spec,
+	spec fact.Spec,
 	cause error,
 ) (
 	domainoperation.Operation,
 	error,
 ) {
-	return command.Record(ctx, r.rows, r.clock, spec, cause)
+	return start.Record(ctx, r.rows, r.clock, spec, cause)
 }
 
 func (r *operations) Progress(
@@ -110,7 +115,7 @@ func (r *operations) Progress(
 	domainoperation.Operation,
 	error,
 ) {
-	return command.Progress(ctx, r.rows, r.clock, id, item)
+	return finish.Progress(ctx, r.rows, r.clock, id, item)
 }
 
 func (r *operations) Finish(
@@ -120,7 +125,7 @@ func (r *operations) Finish(
 	domainoperation.Operation,
 	error,
 ) {
-	return command.Finish(ctx, r.rows, r.clock, id)
+	return finish.Finish(ctx, r.rows, r.clock, id)
 }
 
 func (r *operations) Fail(
@@ -131,7 +136,7 @@ func (r *operations) Fail(
 	domainoperation.Operation,
 	error,
 ) {
-	return command.Fail(ctx, r.rows, r.clock, id, cause)
+	return finish.Fail(ctx, r.rows, r.clock, id, cause)
 }
 
 func (r *operations) Cancel(
@@ -141,7 +146,7 @@ func (r *operations) Cancel(
 	domainoperation.Operation,
 	error,
 ) {
-	return command.Cancel(ctx, r.rows, r.clock, id)
+	return dismiss.Cancel(ctx, r.rows, r.clock, id)
 }
 
 func (r *operations) Dismiss(
@@ -151,18 +156,18 @@ func (r *operations) Dismiss(
 	domainoperation.Operation,
 	error,
 ) {
-	return command.Dismiss(ctx, r.rows, r.clock, id)
+	return dismiss.Dismiss(ctx, r.rows, r.clock, id)
 }
 
 func (r *operations) DismissFailed(
 	ctx context.Context,
 	kind domainoperation.Kind,
-	subject Subject,
+	subject fact.Subject,
 ) error {
-	return command.DismissFailed(ctx, r.rows, r.clock, kind, subject)
+	return dismiss.DismissFailed(ctx, r.rows, r.clock, kind, subject)
 }
 
 type operations struct {
 	rows  store.Operations
-	clock Clock
+	clock fact.Clock
 }

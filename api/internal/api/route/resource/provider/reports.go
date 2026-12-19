@@ -4,11 +4,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/descriptor"
 )
 
 func reports(
-	descriptors usecase.Descriptors,
+	descriptors descriptor.Descriptors,
 ) (
 	handler gin.HandlerFunc,
 ) {

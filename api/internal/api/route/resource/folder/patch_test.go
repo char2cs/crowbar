@@ -8,12 +8,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func placed() usecase.Snapshot {
-	return usecase.Snapshot{Tree: model.TreeView{Folders: []model.FolderView{{ID: "f1", Parent: "home"}}}}
+func placed() read.Snapshot {
+	return read.Snapshot{Tree: model.TreeView{Folders: []model.FolderView{{ID: "f1", Parent: "home"}}}}
 }
 
 func TestPatchAnswers(t *testing.T) {
@@ -24,7 +25,7 @@ func TestPatchAnswers(t *testing.T) {
 		wantStatus int
 		wantBody   string
 		wantRename []string
-		wantMoves  []usecase.MoveInput
+		wantMoves  []arrange.MoveInput
 	}{
 		{
 			name:       "rename only",
@@ -39,21 +40,21 @@ func TestPatchAnswers(t *testing.T) {
 			body:       `{"parentId":"other","order":3}`,
 			fake:       &fakeEngine{},
 			wantStatus: http.StatusOK,
-			wantMoves:  []usecase.MoveInput{{Space: "s1", ID: "f1", Parent: "other", Index: 3}},
+			wantMoves:  []arrange.MoveInput{{Space: "s1", ID: "f1", Parent: "other", Index: 3}},
 		},
 		{
 			name:       "move to Space level appends",
 			body:       `{"parentId":""}`,
 			fake:       &fakeEngine{},
 			wantStatus: http.StatusOK,
-			wantMoves:  []usecase.MoveInput{{Space: "s1", ID: "f1", Index: math.MaxInt32}},
+			wantMoves:  []arrange.MoveInput{{Space: "s1", ID: "f1", Index: math.MaxInt32}},
 		},
 		{
 			name:       "reorder keeps the current parent",
 			body:       `{"order":0}`,
 			fake:       &fakeEngine{snapshot: placed()},
 			wantStatus: http.StatusOK,
-			wantMoves:  []usecase.MoveInput{{Space: "s1", ID: "f1", Parent: "home", Index: 0}},
+			wantMoves:  []arrange.MoveInput{{Space: "s1", ID: "f1", Parent: "home", Index: 0}},
 		},
 		{
 			name:       "rename and move together",
@@ -61,7 +62,7 @@ func TestPatchAnswers(t *testing.T) {
 			fake:       &fakeEngine{},
 			wantStatus: http.StatusOK,
 			wantRename: []string{"s1/f1/Docs"},
-			wantMoves:  []usecase.MoveInput{{Space: "s1", ID: "f1", Parent: "other", Index: 1}},
+			wantMoves:  []arrange.MoveInput{{Space: "s1", ID: "f1", Parent: "other", Index: 1}},
 		},
 		{
 			name:       "reorder of an unknown folder is not found",
@@ -95,7 +96,7 @@ func TestPatchAnswers(t *testing.T) {
 			fake:       &fakeEngine{moveErr: problem.New(problem.TreeCrossContext, "git: Read-only: this branch is locked")},
 			wantStatus: http.StatusConflict,
 			wantBody:   "git: Read-only: this branch is locked",
-			wantMoves:  []usecase.MoveInput{{Space: "s1", ID: "f1", Parent: "other", Index: 0}},
+			wantMoves:  []arrange.MoveInput{{Space: "s1", ID: "f1", Parent: "other", Index: 0}},
 		},
 		{
 			name:       "tree read failure on reorder is reported",

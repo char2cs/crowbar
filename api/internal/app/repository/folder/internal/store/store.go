@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 )
 
 const purgeQuery = "DELETE FROM %s WHERE space = ?"
@@ -23,12 +24,12 @@ func New(
 	error,
 ) {
 	err := db.WithContext(ctx).AutoMigrate(
-		&FolderRecord{},
-		&PlacementRecord{},
-		&AllocationRecord{},
-		&ignoreRow{},
-		&iconRow{},
-		&revisionRow{},
+		&record.FolderRecord{},
+		&record.PlacementRecord{},
+		&record.AllocationRecord{},
+		&record.IgnoreRow{},
+		&record.IconRow{},
+		&record.RevisionRow{},
 	)
 	if err != nil {
 		return Store{}, fmt.Errorf("folder store: migrate: %w", err)
@@ -57,12 +58,12 @@ func purgeTables(
 	space string,
 ) error {
 	for _, table := range []string{
-		foldersTable,
-		placementsTable,
-		allocationsTable,
-		ignoreTable,
-		iconsTable,
-		revisionsTable,
+		record.FoldersTable,
+		record.PlacementsTable,
+		record.AllocationsTable,
+		record.IgnoreTable,
+		record.IconsTable,
+		record.RevisionsTable,
 	} {
 		if err := tx.Exec(fmt.Sprintf(purgeQuery, table), space).Error; err != nil {
 			return fmt.Errorf("%s: %w", table, err)
@@ -77,7 +78,7 @@ func (s Store) IconRefs(
 	refs []string,
 	err error,
 ) {
-	err = s.db.WithContext(ctx).Table(iconsTable).Distinct("ref").Order("ref").Pluck("ref", &refs).Error
+	err = s.db.WithContext(ctx).Table(record.IconsTable).Distinct("ref").Order("ref").Pluck("ref", &refs).Error
 	if err != nil {
 		return nil, fmt.Errorf("folder store: icon refs: %w", err)
 	}

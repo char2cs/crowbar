@@ -4,12 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	threadstructure "github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 )
 
 func remove(
-	reads usecase.Reads,
-	structure usecase.Structure,
+	reads read.Reads,
+	structure threadstructure.Structure,
 ) (
 	handler gin.HandlerFunc,
 ) {

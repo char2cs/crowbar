@@ -6,12 +6,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 )
 
 func resume(
-	reads usecase.Reads,
-	sessions usecase.Sessions,
+	reads read.Reads,
+	sessions session.Sessions,
 ) (
 	handler gin.HandlerFunc,
 ) {

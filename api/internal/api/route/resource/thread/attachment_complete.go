@@ -6,12 +6,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
+	threadupload "github.com/char2cs/crowbar/api/internal/app/usecase/thread/upload"
 )
 
 func completeUpload(
-	reads usecase.Reads,
-	uploads usecase.Uploads,
+	reads read.Reads,
+	uploads threadupload.Uploads,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !inSpace(c, reads) {

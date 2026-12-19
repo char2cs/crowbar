@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	threadstructure "github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 )
 
 func TestDeleteThread(t *testing.T) {
@@ -49,4 +49,4 @@ func runDeleteThread(
 	}
 }
 
-var _ usecase.Deleter = (*structure.Delete)(nil)
+var _ threadstructure.Deleter = (*structure.Delete)(nil)

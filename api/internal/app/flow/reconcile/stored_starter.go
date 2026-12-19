@@ -3,14 +3,14 @@ package reconcile
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 type StoredStarter interface {
 	Start(
 		ctx context.Context,
-		spec operation.Spec,
+		spec fact.Spec,
 	) (
 		domainoperation.Operation,
 		error,

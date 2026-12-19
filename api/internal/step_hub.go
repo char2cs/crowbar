@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	folderagent "github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
 )
 
 func openHub(
@@ -28,7 +28,7 @@ func openHub(
 	spaces := stream.NewSourceSpaces(in.repos.SpaceReader, in.bus)
 	threads := in.app.Usecases.Threads
 	gates := map[stream.ScopeKind]stream.ScopeGate{
-		stream.ScopeFiles: stream.NewSourceFiles(folder.NewPlacementFolders(in.repos.SpaceReader)),
+		stream.ScopeFiles: stream.NewSourceFiles(folderagent.NewRoots(in.repos.SpaceReader)),
 		stream.ScopeDoc:   stream.NewSourceDoc(in.app.Access.DocumentAdmitter),
 	}
 	reads := map[stream.ScopeKind]stream.ReadReader{

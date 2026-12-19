@@ -3,7 +3,8 @@ package setting
 import (
 	"github.com/gin-gonic/gin"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
 )
 
 const (
@@ -15,8 +16,8 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	reader usecase.Reader,
-	writer usecase.Writer,
+	reader read.Reader,
+	writer write.Writer,
 ) {
 	guarded.GET(pathSettings, list(reader))
 	guarded.GET(pathSetting, get(reader))

@@ -7,11 +7,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	extensionpower "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 )
 
 func enable(
-	power usecase.Power,
+	power extensionpower.Power,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -19,7 +19,7 @@ func enable(
 }
 
 func disable(
-	power usecase.Power,
+	power extensionpower.Power,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -27,7 +27,7 @@ func disable(
 }
 
 func restart(
-	power usecase.Power,
+	power extensionpower.Power,
 ) (
 	handler gin.HandlerFunc,
 ) {

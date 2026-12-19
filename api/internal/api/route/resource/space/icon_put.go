@@ -4,12 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
 )
 
 func putIcon(
-	reader usecase.Reader,
-	icons usecase.Icons,
+	reader read.Reader,
+	icons icon.Icons,
 	pictures Pictures,
 ) (
 	handler gin.HandlerFunc,

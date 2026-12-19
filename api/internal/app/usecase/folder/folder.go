@@ -1,22 +1,24 @@
 package folder
 
+import (
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
+)
+
 func New(
-	reads Reads,
-	creates Creates,
-	renames Renames,
-	moves Moves,
-	deletes Deletes,
-	iconFolders IconFolders,
-	iconExtensions IconExtensions,
+	reads read.Reads,
+	creates write.Creates,
+	renames write.Renames,
+	moves arrange.Moves,
+	deletes arrange.Deletes,
+	iconFolders icon.IconFolders,
+	iconExtensions icon.IconExtensions,
 ) Usecase {
-	s := &service{
-		reads:          reads,
-		creates:        creates,
-		renames:        renames,
-		moves:          moves,
-		deletes:        deletes,
-		iconFolders:    iconFolders,
-		iconExtensions: iconExtensions,
+	return Usecase{
+		Reader:   read.New(reads, iconFolders),
+		Writer:   write.New(creates, renames, icon.New(iconFolders, iconExtensions)),
+		Arranger: arrange.New(moves, deletes),
 	}
-	return Usecase{Reader: s, Writer: s, Arranger: s}
 }

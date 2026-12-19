@@ -5,12 +5,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	providercatalog "github.com/char2cs/crowbar/api/internal/app/usecase/provider/catalog"
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 func list(
-	catalog usecase.Catalog,
+	catalog providercatalog.Catalog,
 ) (
 	handler gin.HandlerFunc,
 ) {

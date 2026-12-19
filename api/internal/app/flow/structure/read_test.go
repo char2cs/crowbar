@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
@@ -131,32 +131,32 @@ func TestTree_UserFolderInsideLockedFolderInheritsTheDeny(t *testing.T) {
 func TestTree_UnfinishedDeleteHidesTheSubtree(t *testing.T) {
 	tests := []struct {
 		name        string
-		targets     []operation.Subject
+		targets     []fact.Subject
 		wantFolders []string
 		wantThreads []string
 	}{
 		{"nothing deleting", nil, []string{"repo", "u", "wt"}, []string{"t-root", "t-wt", "t-sub"}},
 		{
 			"folder named by an operation takes everything under it",
-			[]operation.Subject{{Space: spaceID, Folder: "repo"}},
+			[]fact.Subject{{Space: spaceID, Folder: "repo"}},
 			[]string{"u"},
 			[]string{"t-root"},
 		},
 		{
 			"space named by an operation hides the whole tree",
-			[]operation.Subject{{Space: spaceID}},
+			[]fact.Subject{{Space: spaceID}},
 			nil,
 			nil,
 		},
 		{
 			"another space's delete does not touch this one",
-			[]operation.Subject{{Space: "other"}, {Space: "other", Folder: "repo"}},
+			[]fact.Subject{{Space: "other"}, {Space: "other", Folder: "repo"}},
 			[]string{"repo", "u", "wt"},
 			[]string{"t-root", "t-wt", "t-sub"},
 		},
 		{
 			"an operation naming only a thread hides nothing",
-			[]operation.Subject{{Space: spaceID, Thread: "t-wt"}},
+			[]fact.Subject{{Space: spaceID, Thread: "t-wt"}},
 			[]string{"repo", "u", "wt"},
 			[]string{"t-root", "t-wt", "t-sub"},
 		},
@@ -185,7 +185,7 @@ func TestTree_UnfinishedDeleteHidesTheSubtree(t *testing.T) {
 
 func TestTree_HiddenSpaceStillReportsOffsets(t *testing.T) {
 	w := newWorld([]domainfolder.Folder{user("u", "")}, nil)
-	w.operations.targets = []operation.Subject{{Space: spaceID}}
+	w.operations.targets = []fact.Subject{{Space: spaceID}}
 
 	got, err := w.tree(t)
 

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -29,7 +29,7 @@ func TestCreate_WritesTheOperationBeforeTheThread(t *testing.T) {
 	assert.Equal(t, []string{"operation.start", "thread.create"}, *r.order)
 	assert.Equal(t, domainoperation.ThreadCreate, r.operations.started[0].Kind)
 	assert.Equal(t, threadID, r.operations.started[0].ID)
-	assert.Equal(t, operation.Subject{Space: spaceID, Folder: gitFolder, Thread: threadID}, r.operations.started[0].Subject)
+	assert.Equal(t, fact.Subject{Space: spaceID, Folder: gitFolder, Thread: threadID}, r.operations.started[0].Subject)
 	stored := *r.operations.started[0].Intent
 	assert.True(t, stored.Origin.IsUser())
 	assert.JSONEq(

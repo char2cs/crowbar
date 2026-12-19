@@ -3,7 +3,11 @@ package space
 import (
 	"github.com/gin-gonic/gin"
 
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
+	spacecreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
+	spaceremove "github.com/char2cs/crowbar/api/internal/app/usecase/space/remove"
 )
 
 const (
@@ -16,12 +20,12 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	reader usecase.Reader,
-	creator usecase.Creator,
-	editor usecase.Editor,
-	icons usecase.Icons,
-	remover usecase.Remover,
-	deletions usecase.Deletions,
+	reader read.Reader,
+	creator spacecreate.Creator,
+	editor edit.Editor,
+	icons icon.Icons,
+	remover spaceremove.Remover,
+	deletions read.Deletions,
 	pictures Pictures,
 ) {
 	guarded.GET(pathSpaces, list(reader))

@@ -4,12 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/halt"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
 func kill(
-	reads usecase.Reads,
-	halts usecase.Halts,
+	reads read.Reads,
+	halts halt.Halts,
 ) (
 	handler gin.HandlerFunc,
 ) {

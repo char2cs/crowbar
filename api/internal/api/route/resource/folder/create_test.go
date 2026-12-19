@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -62,7 +62,7 @@ func TestCreateAnswers(t *testing.T) {
 		fake       *fakeEngine
 		wantStatus int
 		wantBody   string
-		wantInput  usecase.CreateInput
+		wantInput  write.CreateInput
 	}{
 		{
 			name:       "create appends to the named parent",
@@ -70,14 +70,14 @@ func TestCreateAnswers(t *testing.T) {
 			fake:       &fakeEngine{},
 			wantStatus: http.StatusCreated,
 			wantBody:   `"id":"made"`,
-			wantInput:  usecase.CreateInput{Space: "s1", Parent: "home", Label: "Docs", Index: math.MaxInt32},
+			wantInput:  write.CreateInput{Space: "s1", Parent: "home", Label: "Docs", Index: math.MaxInt32},
 		},
 		{
 			name:       "create honours the minted id and order",
 			body:       `{"id":"f9","name":"Docs","order":2}`,
 			fake:       &fakeEngine{},
 			wantStatus: http.StatusCreated,
-			wantInput:  usecase.CreateInput{Space: "s1", ID: "f9", Label: "Docs", Index: 2},
+			wantInput:  write.CreateInput{Space: "s1", ID: "f9", Label: "Docs", Index: 2},
 		},
 		{
 			name:       "malformed body is refused",
@@ -91,7 +91,7 @@ func TestCreateAnswers(t *testing.T) {
 			fake:       &fakeEngine{createErr: problem.New(problem.TreeNotAContainer, "That row can't hold this one")},
 			wantStatus: http.StatusConflict,
 			wantBody:   "tree_not_a_container",
-			wantInput:  usecase.CreateInput{Space: "s1", Label: "Docs", Index: math.MaxInt32},
+			wantInput:  write.CreateInput{Space: "s1", Label: "Docs", Index: math.MaxInt32},
 		},
 	}
 	for _, tt := range tests {

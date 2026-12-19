@@ -9,14 +9,14 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/descriptor"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const maxDescriptorBytes = 1 << 20
 
 func upload(
-	descriptors usecase.Descriptors,
+	descriptors descriptor.Descriptors,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -31,7 +31,7 @@ func upload(
 
 func install(
 	c *gin.Context,
-	descriptors usecase.Descriptors,
+	descriptors descriptor.Descriptors,
 	raw []byte,
 ) {
 	ctx := c.Request.Context()

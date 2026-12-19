@@ -6,29 +6,29 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	threadcreation "github.com/char2cs/crowbar/api/internal/app/usecase/thread/creation"
 )
 
 func create(
-	creation usecase.Creation,
+	creation threadcreation.Creation,
 ) (
 	handler gin.HandlerFunc,
 ) {
 	return func(c *gin.Context) {
 		var in struct {
-			ID           string                 `json:"id"`
-			Folder       string                 `json:"folder"`
-			ParentThread string                 `json:"parentThreadId"`
-			Provider     string                 `json:"provider"`
-			Prompt       string                 `json:"prompt"`
-			Surface      string                 `json:"surface"`
-			Footers      []usecase.CreateFooter `json:"footers"`
+			ID           string                        `json:"id"`
+			Folder       string                        `json:"folder"`
+			ParentThread string                        `json:"parentThreadId"`
+			Provider     string                        `json:"provider"`
+			Prompt       string                        `json:"prompt"`
+			Surface      string                        `json:"surface"`
+			Footers      []threadcreation.CreateFooter `json:"footers"`
 		}
 		if err := c.ShouldBindJSON(&in); err != nil {
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		created, err := creation.Create(c.Request.Context(), usecase.CreateRequest{
+		created, err := creation.Create(c.Request.Context(), threadcreation.CreateRequest{
 			ID:           in.ID,
 			Space:        c.Param(spaceParam),
 			Folder:       in.Folder,

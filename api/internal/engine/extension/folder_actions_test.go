@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	folderuse "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	foldericon "github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
@@ -19,7 +19,7 @@ var (
 	_ structure.ReadExtensions   = (*extension.Extension)(nil)
 	_ structure.CreateExtensions = (*extension.Extension)(nil)
 	_ structure.DueExtensions    = (*extension.Extension)(nil)
-	_ folderuse.IconExtensions   = (*extension.Extension)(nil)
+	_ foldericon.IconExtensions  = (*extension.Extension)(nil)
 )
 
 const owningContributions = `  slots: [new-thread.footer]

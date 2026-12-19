@@ -1,26 +1,26 @@
 package provider
 
+import (
+	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/catalog"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/descriptor"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/manifest"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/selection"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
+)
+
 func New(
-	offers Offers,
-	choices Choices,
-	levels Levels,
-	manifest Manifest,
-	descriptors Descriptors,
-	slash SlashSource,
+	offers catalog.Offers,
+	choices selection.Choices,
+	levels selection.Levels,
+	manifestPort manifest.Manifest,
+	descriptors descriptor.Descriptors,
+	slashSource slash.SlashSource,
 ) Usecase {
-	s := &service{
-		offers:      offers,
-		choices:     choices,
-		levels:      levels,
-		manifest:    manifest,
-		descriptors: descriptors,
-		slash:       slash,
-	}
 	return Usecase{
-		Catalog:     s,
-		Selection:   s,
-		Manifest:    s,
-		Descriptors: s,
-		Slash:       s,
+		Catalog:     catalog.New(offers, choices),
+		Selection:   selection.New(choices, levels),
+		Manifest:    manifest.New(manifestPort),
+		Descriptors: descriptor.New(descriptors),
+		Slash:       slash.New(slashSource),
 	}
 }

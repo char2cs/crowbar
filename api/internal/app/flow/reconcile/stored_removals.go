@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -251,11 +251,11 @@ func (s *StoredRemovals) Hold(
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	op, err := s.starter.Start(ctx, operation.Spec{
+	op, err := s.starter.Start(ctx, fact.Spec{
 		ID:      req.ID,
 		Kind:    domainoperation.Kind(req.Action),
 		Label:   req.Action,
-		Subject: operation.Subject{Space: req.Space, Folder: req.Folder},
+		Subject: fact.Subject{Space: req.Space, Folder: req.Folder},
 		Origin:  domain.UserOrigin(),
 	})
 	if err != nil {
@@ -264,7 +264,7 @@ func (s *StoredRemovals) Hold(
 	if op.State != domainoperation.Running || op.Action != nil {
 		return nil
 	}
-	intent := operation.Intent{
+	intent := fact.Intent{
 		Origin:        op.Origin,
 		Action:        &domainoperation.Action{ID: req.Action, Target: req.Folder, Values: req.Values},
 		Consent:       req.Consent,
