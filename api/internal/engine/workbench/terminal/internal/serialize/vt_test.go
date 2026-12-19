@@ -663,11 +663,11 @@ func wrapFlags(
 	var b strings.Builder
 	b.WriteString("grid")
 	for y := 0; y < emu.Height(); y++ {
-		b.WriteString(" " + flagLetter((emu.RowWrapped(y))))
+		b.WriteString(" " + flagLetter(emu.RowWrapped(y)))
 	}
 	b.WriteString(" | scrollback")
 	for i := 0; i < emu.ScrollbackLen(); i++ {
-		b.WriteString(" " + flagLetter((emu.ScrollbackRowWrapped(i))))
+		b.WriteString(" " + flagLetter(emu.ScrollbackRowWrapped(i)))
 	}
 	return b.String()
 }

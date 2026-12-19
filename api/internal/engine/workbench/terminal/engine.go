@@ -1,29 +1,71 @@
 package terminal
 
 import (
-	"sync"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/stream"
 )
 
 type Engine struct {
-	profileReader ProfileReader
-	profileWriter ProfileWriter
-	themes        ThemeStore
-	renderer      renderer
+	reg     *registry.Registry
+	life    *lifecycle.Lifecycle
+	birth   *birth.Birth
+	stream  *stream.Stream
+	maint   *ceiling.Maintainer
+	catalog *catalog.Catalog
+	host    *palette.Host
+}
 
-	regMu   sync.RWMutex
-	entries map[string]*sessionEntry
-	byOwner map[string]map[string]*sessionEntry
+type Options struct {
+	Sessions SessionStore
+	Home     string
+	Clock    func() time.Time
+	Ticks    <-chan time.Time
+	Limits   Limits
+}
 
-	sessions SessionStore
-	home     string
-	clock    func() time.Time
-	limits   Limits
+func New(
+	profileReader ProfileReader,
+	profileWriter ProfileWriter,
+	themes ThemeStore,
+	opts Options,
+) *Engine {
+	reg := registry.New()
+	reaps := &reap.Tracker{}
+	store := persist.New(opts.Sessions, opts.Home, opts.Clock)
+	life := lifecycle.New(reg, store, reaps, opts.Clock)
+	host := palette.NewHost(themes)
+	born := birth.New(reg, life, store, reaps, renderer.New(), themes, profileReader, opts.Limits.MaxSessions)
+	ticks, release := maintenanceTicks(opts)
+	return &Engine{
+		reg:     reg,
+		life:    life,
+		birth:   born,
+		stream:  stream.New(reg, born, store, host),
+		maint:   ceiling.Start(ceiling.New(reg, life, store, opts.Limits), ticks, release),
+		catalog: catalog.New(profileReader, profileWriter),
+		host:    host,
+	}
+}
 
-	reaps reapTracker
-
-	stop         chan struct{}
-	stopOnce     sync.Once
-	maintDone    chan struct{}
-	releaseTicks func()
+func maintenanceTicks(
+	opts Options,
+) (
+	ticks <-chan time.Time,
+	release func(),
+) {
+	if opts.Ticks != nil {
+		return opts.Ticks, func() {}
+	}
+	ticker := time.NewTicker(opts.Limits.MaintenanceTick)
+	return ticker.C, ticker.Stop
 }

@@ -2,13 +2,19 @@ package terminal_test
 
 import (
 	"context"
+	"encoding/json"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/char2cs/crowbar/api/internal/core/paths"
+	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 func kill(
@@ -244,4 +250,782 @@ func TestEngine_AttachRestoresSuspendedScreen(t *testing.T) {
 	require.NoError(t, conn.Close())
 	require.NoError(t, <-attached)
 	assert.Equal(t, "detached", r.row(t, id).State)
+}
+
+func TestEngine_CreateCommandFailures(t *testing.T) {
+	tests := []struct {
+		name    string
+		argv    []string
+		wantErr error
+	}{
+		{name: "binary missing", argv: []string{"crowbar-no-such-binary"}, wantErr: terminal.ErrCommandNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			engine := newEngine(t)
+
+			_, err := engine.CreateCommand(
+				context.Background(), spaceFixtureID, t.TempDir(), tt.argv, os.Environ(), nil,
+			)
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.ErrorIs(t, err, agentport.ErrTerminalCommandNotFound)
+			assert.Empty(t, engine.ListSessions())
+		})
+	}
+}
+
+func TestEngine_CreateCommandRejectsEmptyArgv(t *testing.T) {
+	engine := newEngine(t)
+
+	_, err := engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), nil, os.Environ(), nil)
+
+	require.Error(t, err)
+	assert.Empty(t, engine.ListSessions())
+}
+
+func TestEngine_CreateCommandReportsExit(t *testing.T) {
+	tests := []struct {
+		name       string
+		script     string
+		wantCode   int
+		wantScreen string
+	}{
+		{name: "success", script: "echo finished-$((5+5))", wantCode: 0, wantScreen: "finished-10"},
+		{name: "failure", script: "echo broken; exit 3", wantCode: 3, wantScreen: "broken"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			engine := newEngine(t)
+
+			report := runCommand(t, engine, tt.script)
+
+			assert.Equal(t, tt.wantCode, report.code)
+			assert.Contains(t, report.screen, tt.wantScreen)
+		})
+	}
+}
+
+func TestEngine_CreateCommandKeysSessionBySpace(t *testing.T) {
+	engine := newEngine(t)
+	id, err := engine.CreateCommand(
+		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil,
+	)
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{id}, engine.ListSessionsForSpace(spaceFixtureID))
+	assert.Empty(t, engine.ListSessionsForThread(spaceFixtureID+"-thread"))
+}
+
+func TestEngine_CreateAfterShutdownIsRefused(t *testing.T) {
+	engine := newEngine(t)
+	engine.Shutdown(context.Background())
+
+	_, shellErr := engine.Create(context.Background(), terminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), "")
+	_, commandErr := engine.CreateCommand(
+		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/true"}, os.Environ(), nil,
+	)
+
+	require.ErrorIs(t, shellErr, terminal.ErrShuttingDown)
+	require.ErrorIs(t, commandErr, terminal.ErrShuttingDown)
+}
+
+func seedRow(
+	t *testing.T,
+	r *rig,
+	row terminal.StoreSession,
+	scrollback string,
+) {
+	t.Helper()
+	require.NoError(t, r.rows.Save(context.Background(), row))
+	if scrollback == "" {
+		return
+	}
+	dir := paths.TerminalDir(r.home, row.ThreadID)
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, row.ID+".buf"), []byte(scrollback), 0o600))
+}
+
+func seedRows(
+	t *testing.T,
+	r *rig,
+	rows []terminal.StoreSession,
+) {
+	t.Helper()
+	for _, row := range rows {
+		seedRow(t, r, row, "saved screen")
+	}
+}
+
+func attachTo(
+	t *testing.T,
+	engine *terminal.Engine,
+	id string,
+) (
+	conn *fakeConn,
+	attached <-chan error,
+) {
+	t.Helper()
+	conn = newFakeConn()
+	result := make(chan error, 1)
+	go func() { result <- engine.Attach(context.Background(), id, conn, conn) }()
+	t.Cleanup(func() { _ = conn.Close() })
+	return conn, result
+}
+
+func TestEngine_RestorePersistedRoundTrip(t *testing.T) {
+	first := newRig(t)
+	cwd := t.TempDir()
+	id := readyShell(t, first, threadOwner(), cwd)
+	require.NoError(t, first.engine.Write(context.Background(), id, []byte("echo restart-crossboundary-marker\n")))
+	awaitScreen(t, first.engine, id, "restart-crossboundary-marker")
+	touch(t, first, id)
+	command, err := first.engine.CreateCommand(context.Background(), spaceFixtureID, cwd, []string{"/bin/cat"}, os.Environ(), nil)
+	require.NoError(t, err)
+	first.engine.Shutdown(context.Background())
+
+	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
+	require.NoError(t, second.engine.RestorePersisted(context.Background()))
+
+	state, ok := second.engine.StateOf(id)
+	assert.True(t, ok)
+	assert.Equal(t, "suspended", state)
+	assert.Contains(t, second.engine.ListSessionsForThread(threadOwner().ThreadID), id)
+	assert.False(t, second.engine.SessionLive(context.Background(), id))
+	assert.False(t, second.engine.SessionExists(context.Background(), command))
+	conn, attached := attachTo(t, second.engine, id)
+	conn.awaitOutput(t, "restart-crossboundary-marker")
+	require.NoError(t, second.engine.Write(context.Background(), id, []byte("[ . -ef '"+cwd+"' ] && echo restored-cwd-$((6*7))\n")))
+	conn.awaitOutput(t, "restored-cwd-42")
+	require.NoError(t, conn.Close())
+	require.NoError(t, <-attached)
+	assert.Equal(t, "detached", second.row(t, id).State)
+}
+
+func assertRestored(
+	t *testing.T,
+	r *rig,
+	ids []string,
+) {
+	t.Helper()
+	for _, id := range ids {
+		assert.True(t, r.engine.SessionExists(context.Background(), id), id)
+		assert.NotNil(t, r.row(t, id), id)
+	}
+}
+
+func assertEvicted(
+	t *testing.T,
+	r *rig,
+	ids []string,
+) {
+	t.Helper()
+	for _, id := range ids {
+		assert.False(t, r.engine.SessionExists(context.Background(), id), id)
+		assert.Nil(t, r.row(t, id), id)
+	}
+}
+
+func TestEngine_RestorePersistedRows(t *testing.T) {
+	base := time.Date(2026, time.December, 1, 9, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name         string
+		maxSessions  int
+		rows         []terminal.StoreSession
+		wantRestored []string
+		wantGone     []string
+	}{
+		{
+			name:        "newest rows win the session cap",
+			maxSessions: 1,
+			rows: []terminal.StoreSession{
+				{ID: "older", ThreadID: "thread-a", SpaceID: spaceFixtureID, LastActiveAt: base},
+				{ID: "newer", ThreadID: "thread-b", SpaceID: spaceFixtureID, LastActiveAt: base.Add(time.Hour)},
+			},
+			wantRestored: []string{"newer"},
+			wantGone:     []string{"older"},
+		},
+		{
+			name:        "rows without an owner are dropped",
+			maxSessions: 10,
+			rows: []terminal.StoreSession{
+				{ID: "ownerless", LastActiveAt: base},
+				{ID: "owned", ThreadID: "thread-a", SpaceID: spaceFixtureID, LastActiveAt: base},
+			},
+			wantRestored: []string{"owned"},
+			wantGone:     []string{"ownerless"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			limits := terminal.DefaultLimits()
+			limits.MaxSessions = tt.maxSessions
+			r := newRigLimited(t, limits)
+			seedRows(t, r, tt.rows)
+
+			require.NoError(t, r.engine.RestorePersisted(context.Background()))
+
+			assertRestored(t, r, tt.wantRestored)
+			assertEvicted(t, r, tt.wantGone)
+		})
+	}
+}
+
+func TestEngine_RestoredSessionFallsBackWhenItsDirectoryIsGone(t *testing.T) {
+	r := newRig(t)
+	pinShell(t)
+	seedRow(t, r, terminal.StoreSession{
+		ID:           "vanished",
+		ThreadID:     threadOwner().ThreadID,
+		SpaceID:      spaceFixtureID,
+		CWD:          filepath.Join(t.TempDir(), "removed"),
+		Shell:        "/bin/sh",
+		State:        "suspended",
+		LastActiveAt: r.clock.Now(),
+	}, "")
+	require.NoError(t, r.engine.RestorePersisted(context.Background()))
+
+	conn, attached := attachTo(t, r.engine, "vanished")
+
+	conn.awaitOutput(t, "previous directory unavailable")
+	require.NoError(t, conn.Close())
+	require.NoError(t, <-attached)
+}
+
+func TestEngine_RestorePersistedReportsListFailure(t *testing.T) {
+	r := newRig(t)
+	r.rows.fail()
+
+	require.ErrorIs(t, r.engine.RestorePersisted(context.Background()), errStoreDown)
+}
+
+func TestEngine_ShutdownPersistsShellsAndDropsCommands(t *testing.T) {
+	r := newRig(t)
+	shell := readyShell(t, r, threadOwner(), t.TempDir())
+	require.NoError(t, r.engine.Write(context.Background(), shell, []byte("echo parked-marker\n")))
+	awaitScreen(t, r.engine, shell, "parked-marker")
+	command, err := r.engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
+	require.NoError(t, err)
+
+	r.engine.Shutdown(context.Background())
+
+	row := r.row(t, shell)
+	require.NotNil(t, row)
+	assert.Equal(t, "suspended", row.State)
+	assert.Equal(t, threadOwner().ThreadID, row.ThreadID)
+	saved, readErr := os.ReadFile(r.scrollbackPath(threadOwner(), shell))
+	require.NoError(t, readErr)
+	assert.Contains(t, string(saved), "parked-marker")
+	assert.Nil(t, r.row(t, command))
+	assert.False(t, r.hasScrollback(spaceOwner(), command))
+}
+
+func TestEngine_ShutdownRefusesNewSessions(t *testing.T) {
+	tests := []struct {
+		name   string
+		create func(engine *terminal.Engine) error
+	}{
+		{
+			name: "shell",
+			create: func(engine *terminal.Engine) error {
+				_, err := engine.Create(context.Background(), spaceOwner(), t.TempDir(), "")
+				return err
+			},
+		},
+		{
+			name: "command",
+			create: func(engine *terminal.Engine) error {
+				_, err := engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
+				return err
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			engine := newEngine(t)
+			engine.Shutdown(context.Background())
+
+			require.ErrorIs(t, tt.create(engine), terminal.ErrShuttingDown)
+			assert.Empty(t, engine.ListSessions())
+		})
+	}
+}
+
+func TestEngine_ShutdownWaitsForEveryReaper(t *testing.T) {
+	engine := newEngine(t)
+	exited := make(chan struct{})
+	_, err := engine.CreateCommand(
+		context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(),
+		closeOnExit(exited),
+	)
+	require.NoError(t, err)
+
+	engine.Shutdown(context.Background())
+
+	select {
+	case <-exited:
+	default:
+		assert.Fail(t, "shutdown returned before the exit callback ran")
+	}
+}
+
+func TestEngine_ShutdownIsRepeatable(t *testing.T) {
+	engine := newEngine(t)
+
+	engine.Shutdown(context.Background())
+	engine.Shutdown(context.Background())
+
+	assert.Empty(t, engine.ListSessions())
+}
+
+func TestEngine_FailedBirthReleasesTheReapTracker(t *testing.T) {
+	engine := newEngine(t)
+	_, err := engine.CreateCommand(
+		context.Background(), spaceFixtureID, t.TempDir(), []string{"crowbar-no-such-binary"}, os.Environ(), nil,
+	)
+	require.Error(t, err)
+
+	engine.Shutdown(context.Background())
+
+	assert.Empty(t, engine.ListSessions())
+}
+
+func threadOwner() terminal.Owner {
+	return terminal.Owner{SpaceID: spaceFixtureID, ThreadID: "thread-1"}
+}
+
+func spaceOwner() terminal.Owner {
+	return terminal.Owner{SpaceID: spaceFixtureID}
+}
+
+func TestEngine_DetachPersistsScreenAndRow(t *testing.T) {
+	tests := []struct {
+		name  string
+		owner terminal.Owner
+	}{
+		{name: "thread owner", owner: threadOwner()},
+		{name: "space owner", owner: spaceOwner()},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			cwd := t.TempDir()
+			id := readyShell(t, r, tt.owner, cwd)
+			require.NoError(t, r.engine.Write(context.Background(), id, []byte("echo persisted-marker\n")))
+			awaitScreen(t, r.engine, id, "persisted-marker")
+
+			touch(t, r, id)
+
+			row := r.row(t, id)
+			require.NotNil(t, row)
+			assert.Equal(t, "detached", row.State)
+			assert.Equal(t, tt.owner.ThreadID, row.ThreadID)
+			assert.Equal(t, tt.owner.SpaceID, row.SpaceID)
+			assert.Equal(t, cwd, row.CWD)
+			assert.True(t, row.LastActiveAt.After(r.start))
+			saved, err := os.ReadFile(r.scrollbackPath(tt.owner, id))
+			require.NoError(t, err)
+			assert.Contains(t, string(saved), "persisted-marker")
+		})
+	}
+}
+
+func endByKill(
+	t *testing.T,
+	r *rig,
+	id string,
+) {
+	t.Helper()
+	require.NoError(t, r.engine.Kill(context.Background(), id))
+}
+
+func endByShellExit(
+	t *testing.T,
+	r *rig,
+	id string,
+) {
+	t.Helper()
+	require.NoError(t, r.engine.Write(context.Background(), id, []byte("exit\n")))
+	require.Eventually(t, func() bool {
+		return !r.engine.SessionExists(context.Background(), id)
+	}, awaitTimeout, pollInterval)
+}
+
+func endByKillForThread(
+	t *testing.T,
+	r *rig,
+	_ string,
+) {
+	t.Helper()
+	r.engine.KillForThread(context.Background(), threadOwner().ThreadID)
+}
+
+func TestEngine_EndedSessionsDiscardTheirPersistedState(t *testing.T) {
+	tests := []struct {
+		name string
+		end  func(t *testing.T, r *rig, id string)
+	}{
+		{name: "kill", end: endByKill},
+		{name: "shell exit", end: endByShellExit},
+		{name: "kill for thread", end: endByKillForThread},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			id := readyShell(t, r, threadOwner(), t.TempDir())
+			touch(t, r, id)
+			require.NotNil(t, r.row(t, id))
+			require.True(t, r.hasScrollback(threadOwner(), id))
+
+			tt.end(t, r, id)
+
+			assert.Nil(t, r.row(t, id))
+			assert.False(t, r.hasScrollback(threadOwner(), id))
+		})
+	}
+}
+
+func TestEngine_StoreFailuresDoNotStopSessions(t *testing.T) {
+	r := newRig(t)
+	id := readyShell(t, r, threadOwner(), t.TempDir())
+	r.rows.fail()
+
+	touch(t, r, id)
+
+	assert.True(t, r.engine.SessionLive(context.Background(), id))
+	require.NoError(t, r.engine.Kill(context.Background(), id))
+	assert.False(t, r.engine.SessionExists(context.Background(), id))
+}
+
+func TestEngine_CommandSessionsAreNeverPersisted(t *testing.T) {
+	r := newRig(t)
+	id, err := r.engine.CreateCommand(context.Background(), spaceFixtureID, t.TempDir(), []string{"/bin/cat"}, os.Environ(), nil)
+	require.NoError(t, err)
+	conn := newFakeConn()
+	attached := make(chan error, 1)
+	go func() { attached <- r.engine.Attach(context.Background(), id, conn, conn) }()
+	require.NoError(t, r.engine.Write(context.Background(), id, []byte("typed\n")))
+	conn.awaitOutput(t, "typed")
+	require.NoError(t, conn.Close())
+	require.NoError(t, <-attached)
+
+	r.maintain()
+
+	assert.Nil(t, r.row(t, id))
+	assert.False(t, r.hasScrollback(spaceOwner(), id))
+}
+
+func startShell(
+	t *testing.T,
+	engine *terminal.Engine,
+) (
+	id string,
+	conn *fakeConn,
+	attached <-chan error,
+) {
+	t.Helper()
+	id, err := engine.Create(
+		context.Background(),
+		terminal.Owner{SpaceID: spaceFixtureID},
+		t.TempDir(),
+		"",
+	)
+	require.NoError(t, err)
+	conn = newFakeConn()
+	result := make(chan error, 1)
+	go func() { result <- engine.Attach(context.Background(), id, conn, conn) }()
+	t.Cleanup(func() { _ = conn.Close() })
+	return id, conn, result
+}
+
+func TestEngine_AttachRejectsUnknownSession(t *testing.T) {
+	engine := newEngine(t)
+	conn := newFakeConn()
+
+	err := engine.Attach(context.Background(), "missing", conn, conn)
+
+	require.ErrorIs(t, err, terminal.ErrSessionNotFound)
+}
+
+func TestEngine_AttachRelaysInput(t *testing.T) {
+	tests := []struct {
+		name     string
+		messages []map[string]any
+		want     string
+	}{
+		{
+			name:     "keystrokes",
+			messages: []map[string]any{{"data": "echo typed-$((6*7))\n"}},
+			want:     "typed-42",
+		},
+		{
+			name: "resize",
+			messages: []map[string]any{
+				{"type": "resize", "cols": 101, "rows": 31},
+				{"data": "stty size\n"},
+			},
+			want: "31 101",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			engine := newEngine(t)
+			_, conn, _ := startShell(t, engine)
+
+			conn.sendAll(t, tt.messages)
+
+			conn.awaitOutput(t, tt.want)
+		})
+	}
+}
+
+func TestEngine_AttachDeliversExitFrame(t *testing.T) {
+	engine := newEngine(t)
+	id, err := engine.Create(context.Background(), terminal.Owner{SpaceID: spaceFixtureID}, t.TempDir(), "")
+	require.NoError(t, err)
+	conn := newFakeConn()
+	attached := make(chan error, 1)
+	go func() { attached <- engine.Attach(context.Background(), id, conn, conn) }()
+
+	conn.send(t, map[string]any{"data": "exit 7\n"})
+
+	frame := conn.awaitFrame(t, func(frame receivedFrame) bool { return frame.kind == websocket.TextMessage })
+	var message struct {
+		Type string `json:"type"`
+		Code int    `json:"code"`
+	}
+	require.NoError(t, json.Unmarshal(frame.data, &message))
+	assert.Equal(t, "exit", message.Type)
+	assert.Equal(t, 7, message.Code)
+	require.NoError(t, <-attached)
+}
+
+func TestEngine_AttachThemeMessagePersistsHostTheme(t *testing.T) {
+	engine := newEngine(t)
+	_, conn, _ := startShell(t, engine)
+
+	conn.send(t, map[string]any{"type": "theme", "bg": "#101010", "fg": "#eeeeee", "dark": true})
+	conn.send(t, map[string]any{"data": "echo themed-$((2+2))\n"})
+	conn.awaitOutput(t, "themed-4")
+
+	theme, err := engine.HostTheme(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, terminal.Theme{Background: "#101010", Foreground: "#eeeeee"}, theme)
+}
+
+func TestEngine_AttachIgnoresMalformedMessages(t *testing.T) {
+	engine := newEngine(t)
+	_, conn, _ := startShell(t, engine)
+
+	conn.inbox <- []byte("not json")
+	conn.send(t, map[string]any{"data": "echo alive-$((3+4))\n"})
+
+	conn.awaitOutput(t, "alive-7")
+}
+
+func TestEngine_AttachRestoresSuspendedSession(t *testing.T) {
+	engine := newEngine(t)
+	id, conn, attached := startShell(t, engine)
+	conn.send(t, map[string]any{"data": "echo before-suspend\n"})
+	conn.awaitOutput(t, "before-suspend")
+	require.NoError(t, conn.Close())
+	require.NoError(t, <-attached)
+
+	require.Eventually(t, func() bool {
+		require.NoError(t, engine.Suspend(context.Background(), id))
+		state, _ := engine.StateOf(id)
+		return state == "suspended"
+	}, awaitTimeout, pollInterval)
+
+	again := newFakeConn()
+	result := make(chan error, 1)
+	go func() { result <- engine.Attach(context.Background(), id, again, again) }()
+	again.awaitOutput(t, "before-suspend")
+	require.NoError(t, again.Close())
+	require.NoError(t, <-result)
+}
+
+func BenchmarkEngine_AttachStreamsOutput(b *testing.B) {
+	for b.Loop() {
+		benchmarkStream(b)
+	}
+}
+
+func benchmarkStream(
+	b *testing.B,
+) {
+	b.Helper()
+	engine := newEngine(b)
+	id, err := engine.CreateCommand(
+		context.Background(), spaceFixtureID, b.TempDir(),
+		[]string{"/bin/sh", "-c", "read go; i=0; while [ $i -lt 2000 ]; do echo bench-line-$i; i=$((i+1)); done"},
+		os.Environ(), nil,
+	)
+	if err != nil {
+		b.Fatal(err)
+	}
+	conn := newFakeConn()
+	go func() { _ = engine.Attach(context.Background(), id, conn, conn) }()
+	conn.inbox <- []byte(`{"data":"\n"}`)
+	for frame := range conn.frames {
+		if frame.kind == websocket.TextMessage {
+			break
+		}
+	}
+	_ = conn.Close()
+}
+
+func TestFrameCoalescer_DeliversLargeOutputThenExit(t *testing.T) {
+	engine := newEngine(t)
+	id, err := engine.CreateCommand(
+		context.Background(), spaceFixtureID, t.TempDir(),
+		[]string{"/bin/sh", "-c", "read go; i=0; while [ $i -lt 200 ]; do echo line-$i; i=$((i+1)); done; true"},
+		os.Environ(), nil,
+	)
+	require.NoError(t, err)
+	conn := newFakeConn()
+	attached := make(chan error, 1)
+	go func() { attached <- engine.Attach(context.Background(), id, conn, conn) }()
+
+	conn.send(t, map[string]any{"data": "\n"})
+
+	var seen strings.Builder
+	exit := conn.awaitFrame(t, func(frame receivedFrame) bool {
+		seen.Write(frame.data)
+		return frame.kind == websocket.TextMessage
+	})
+	assert.JSONEq(t, `{"type":"exit","code":0}`, string(exit.data))
+	assert.Contains(t, seen.String(), "line-0")
+	assert.Contains(t, seen.String(), "line-199")
+	require.NoError(t, conn.Close())
+	require.NoError(t, <-attached)
+}
+
+func runWithEnv(
+	t *testing.T,
+	env []string,
+	script string,
+) string {
+	t.Helper()
+	engine := newEngine(t)
+	reports := make(chan exitReport, 1)
+	_, err := engine.CreateCommand(
+		context.Background(),
+		spaceFixtureID,
+		t.TempDir(),
+		[]string{"/bin/sh", "-c", script},
+		env,
+		exitCollector(reports),
+	)
+	require.NoError(t, err)
+	return (<-reports).screen
+}
+
+func TestCreateCommand_AppliesTerminalDefaults(t *testing.T) {
+	tests := []struct {
+		name string
+		env  []string
+		want string
+	}{
+		{name: "adds missing", env: []string{"PATH=" + os.Getenv("PATH")}, want: "T=xterm-256color C=truecolor"},
+		{name: "keeps provided", env: []string{"PATH=" + os.Getenv("PATH"), "TERM=vt100", "COLORTERM=24bit"}, want: "T=vt100 C=24bit"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			screen := runWithEnv(t, tt.env, `echo "T=$TERM C=$COLORTERM"`)
+
+			assert.Contains(t, screen, tt.want)
+		})
+	}
+}
+
+func TestCreateCommand_DefaultsLocaleOnlyWhenAbsent(t *testing.T) {
+	tests := []struct {
+		name string
+		env  []string
+		want string
+	}{
+		{name: "absent", env: []string{"PATH=" + os.Getenv("PATH")}, want: "L=C.UTF-8"},
+		{name: "provided", env: []string{"PATH=" + os.Getenv("PATH"), "LANG=fr_FR.UTF-8"}, want: "L=fr_FR.UTF-8"},
+		{name: "lc_all counts", env: []string{"PATH=" + os.Getenv("PATH"), "LC_ALL=de_DE.UTF-8"}, want: "L="},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			screen := runWithEnv(t, tt.env, `echo "L=$LANG"`)
+
+			assert.Contains(t, screen, tt.want)
+		})
+	}
+}
+
+func TestCreate_ForcesTerminalEnvironment(t *testing.T) {
+	t.Setenv("TERM", "dumb")
+	t.Setenv("COLORTERM", "")
+	engine := newEngine(t)
+	id := createProfiled(t, engine, "echo forced-$TERM-$COLORTERM")
+	conn := newFakeConn()
+	go func() { _ = engine.Attach(context.Background(), id, conn, conn) }()
+	t.Cleanup(func() { _ = conn.Close() })
+
+	conn.awaitOutput(t, "forced-xterm-256color-truecolor")
+}
+
+func TestWrappedEmitter_StreamsDiffsAfterTheSnapshot(t *testing.T) {
+	engine := newEngine(t)
+	_, conn, _ := startShell(t, engine)
+
+	conn.send(t, map[string]any{"data": "echo one-$((1+0))\n"})
+	conn.awaitOutput(t, "one-1")
+	conn.send(t, map[string]any{"data": "echo two-$((1+1))\n"})
+	conn.awaitOutput(t, "two-2")
+
+	assert.Len(t, engine.ListSessions(), 1)
+}
+
+func TestWrappedModel_ExposesScreenStateAndText(t *testing.T) {
+	engine := newEngine(t)
+	id, err := engine.CreateCommand(
+		context.Background(), spaceFixtureID, t.TempDir(),
+		[]string{"/bin/sh", "-c", "printf 'row-one\\nrow-two'; cat"}, os.Environ(), nil,
+	)
+	require.NoError(t, err)
+
+	require.Eventually(t, func() bool {
+		state, stateErr := engine.ScreenState(id)
+		return stateErr == nil && strings.Contains(state.Text, "row-two")
+	}, awaitTimeout, pollInterval)
+
+	state, err := engine.ScreenState(id)
+	require.NoError(t, err)
+	assert.Contains(t, state.Text, "row-one")
+	assert.Equal(t, 1, state.CursorRow)
+}
+
+func TestWrappedSerializer_SnapshotCarriesTheScreen(t *testing.T) {
+	engine := newEngine(t)
+	id, first, attached := startShell(t, engine)
+	first.send(t, map[string]any{"data": "echo persisted-$((9+1))\n"})
+	first.awaitOutput(t, "persisted-10")
+	require.NoError(t, first.Close())
+	require.NoError(t, <-attached)
+
+	second := newFakeConn()
+	result := make(chan error, 1)
+	go func() { result <- engine.Attach(context.Background(), id, second, second) }()
+
+	second.awaitOutput(t, "persisted-10")
+	require.NoError(t, second.Close())
+	require.NoError(t, <-result)
+	assert.True(t, engine.SessionExists(context.Background(), id))
+}
+
+func TestRenderer_FramesAreBinaryAndTagged(t *testing.T) {
+	engine := newEngine(t)
+	_, conn, _ := startShell(t, engine)
+	conn.send(t, map[string]any{"data": "echo tagged-$((1+1))\n"})
+
+	frame := conn.awaitFrame(t, func(frame receivedFrame) bool { return len(frame.data) > 0 })
+
+	assert.Equal(t, websocket.BinaryMessage, frame.kind)
+	assert.Contains(t, []byte{terminal.FrameOutput, terminal.FrameSnapshot}, frame.data[0])
 }
