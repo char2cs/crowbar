@@ -6,3 +6,14 @@ type Folder struct {
 	Rev      uint64
 	Detached bool
 }
+
+type FolderState struct {
+	Phase  string
+	Detail string
+}
+
+const (
+	PhaseReady  = "ready"
+	PhaseBusy   = "busy"
+	PhaseFailed = "failed"
+)
