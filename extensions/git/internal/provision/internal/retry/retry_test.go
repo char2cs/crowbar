@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
@@ -17,7 +18,7 @@ type refusalCase struct {
 }
 
 func (tc refusalCase) run(t *testing.T) {
-	f := rig.FailedFolder(t)
+	f := rig.FailedFolder(t, fake.NewRepo(t), t.TempDir())
 	call := f.Call(tc.State(f))
 	call.RetryOf = tc.retryOf(f)
 	_, err := f.R.Service.Retry(call, "")
@@ -69,7 +70,7 @@ func TestRetryRefusals(t *testing.T) {
 }
 
 func TestRetryPlaceholderAddsTheExistingBranch(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Repo.Git("branch", "feature")
 	key := rig.RepoPrefix + r.Repo.Dir() + rig.BranchMark + "feature"
 	parent := r.RepoKey()
@@ -93,7 +94,7 @@ func TestRetryPlaceholderAddsTheExistingBranch(t *testing.T) {
 }
 
 func TestRetryOfARepoRowIsInvalid(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Seed(spec.Spec{Key: r.RepoKey(), State: spec.State{Phase: spec.PhaseFailed}})
 	call := r.Call()
 	call.RetryOf = r.RepoKey()

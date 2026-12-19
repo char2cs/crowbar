@@ -6,14 +6,16 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
 )
 
-func (s *Retrier) Retry(
+func (s *retrier) Retry(
 	call invocation.Call,
 	_ string,
 ) (
@@ -36,25 +38,25 @@ func (s *Retrier) Retry(
 		return answer.ActionResult{}, err
 	}
 	prepared.Space = call.SpaceID
-	path, err := s.Deps.Allocator.AllocatePath(call.SpaceID, setup.HintOf(prepared.Branch))
+	path, err := s.session.Deps.Allocator.AllocatePath(call.SpaceID, setup.HintOf(prepared.Branch))
 	if err != nil {
 		return answer.ActionResult{}, fmt.Errorf("provision: allocate path: %w", err)
 	}
 	prepared.Spec.Path = &path
-	if err = s.Execute(prepared); err != nil {
+	if err = s.executor.Execute(prepared); err != nil {
 		return answer.ActionResult{}, err
 	}
 	return where.FolderResult(stored.Key)
 }
 
-func (s *Retrier) prepare(
+func (s *retrier) prepare(
 	stored spec.Spec,
 	state trial.RetryState,
 ) (
 	prepared trial.Attempt,
 	err error,
 ) {
-	owner, found := s.Owner(stored.Key)
+	owner, found := s.session.Owner(stored.Key)
 	if !found || owner.Kind == lineage.KindRepo {
 		return trial.Attempt{}, problem.Invalid("this row cannot be retried")
 	}
@@ -70,28 +72,28 @@ func (s *Retrier) prepare(
 	return prepared, err
 }
 
-func (s *Retrier) parentOf(key *string) (
+func (s *retrier) parentOf(key *string) (
 	parent lineage.Parent,
 	err error,
 ) {
 	if key == nil {
 		return lineage.Parent{}, nil
 	}
-	owner, found := s.Owner(*key)
+	owner, found := s.session.Owner(*key)
 	if !found || owner.Kind == lineage.KindPlaceholder {
 		return lineage.Parent{}, nil
 	}
-	return s.ParentAt(setup.DirOf(owner))
+	return s.builder.ParentAt(setup.DirOf(owner))
 }
 
-func (s *Retrier) stored(
+func (s *retrier) stored(
 	space string,
 	key string,
 ) (
 	specValue spec.Spec,
 	err error,
 ) {
-	specs, err := s.Deps.Listing.List(space)
+	specs, err := s.session.Deps.Listing.List(space)
 	if err != nil {
 		return spec.Spec{}, fmt.Errorf("provision: list folders: %w", err)
 	}
@@ -101,4 +103,18 @@ func (s *Retrier) stored(
 		}
 	}
 	return spec.Spec{}, problem.Error{Kind: problem.KindNotFound, Message: "no folder " + key}
+}
+
+type retrier struct {
+	session  *setup.Session
+	executor perform.Executor
+	builder  craft.Builder
+}
+
+func New(
+	session *setup.Session,
+	executor perform.Executor,
+	builder craft.Builder,
+) Retrier {
+	return &retrier{session: session, executor: executor, builder: builder}
 }

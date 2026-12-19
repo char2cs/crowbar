@@ -12,18 +12,18 @@ import (
 )
 
 type Service struct {
-	adder   *adopt.Adder
-	renamer *rename.Renamer
-	changer *swap.IconChanger
+	adder   adopt.Adder
+	renamer rename.Renamer
+	changer swap.IconChanger
 }
 
 func New(deps setup.Deps) *Service {
-	creator := &mint.Creator{Session: setup.NewSession(deps)}
-	protector := &guard.Protector{Marker: &stamp.Marker{Creator: creator}}
-	locator := &locate.Locator{Creator: creator}
+	session := setup.NewSession(deps)
+	creator := mint.New(session)
+	locator := locate.New(session)
 	return &Service{
-		adder:   &adopt.Adder{Protector: protector},
-		renamer: &rename.Renamer{Locator: locator},
-		changer: &swap.IconChanger{Locator: locator},
+		adder:   adopt.New(session, creator, stamp.New(session, creator), guard.New(session, creator)),
+		renamer: rename.New(locator, creator),
+		changer: swap.New(session, locator, creator),
 	}
 }

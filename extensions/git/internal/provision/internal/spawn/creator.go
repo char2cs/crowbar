@@ -1,9 +1,16 @@
 package spawn
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/retry"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
-type Creator struct {
-	*retry.Retrier
+type Creator interface {
+	NewThread(
+		call invocation.Call,
+		raw string,
+	) (
+		result answer.ActionResult,
+		err error,
+	)
 }

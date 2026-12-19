@@ -3,6 +3,7 @@ package where_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
@@ -15,7 +16,7 @@ type valuesCase struct {
 }
 
 func (tc valuesCase) run(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	result, err := r.Service.NewThread(r.Call(), tc.raw)
 	if tc.wantKind != "" {
 		rig.RequireKind(t, err, tc.wantKind)

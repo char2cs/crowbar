@@ -5,8 +5,12 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/stamp"
 )
 
 const (
@@ -14,11 +18,11 @@ const (
 	reasonNotRepository = "not a git repository"
 )
 
-func (s *Adder) Add(req locale.Request) (
+func (s *adder) Add(req locale.Request) (
 	key string,
 	err error,
 ) {
-	space, err := s.Deps.Spaces.Get(req.Space)
+	space, err := s.session.Deps.Spaces.Get(req.Space)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: space %s: %w", req.Space, err)
 	}
@@ -27,7 +31,7 @@ func (s *Adder) Add(req locale.Request) (
 		return "", err
 	}
 	key = folder.RepoKey(top)
-	stored, found, err := s.Stored(req.Space, key)
+	stored, found, err := s.session.Stored(req.Space, key)
 	if err != nil {
 		return "", err
 	}
@@ -35,7 +39,7 @@ func (s *Adder) Add(req locale.Request) (
 		return key, nil
 	}
 	if !found {
-		stored, err = s.Create(req, top)
+		stored, err = s.creator.Create(req, top)
 	}
 	if err != nil {
 		return "", err
@@ -43,7 +47,7 @@ func (s *Adder) Add(req locale.Request) (
 	return key, s.finish(space, stored, top)
 }
 
-func (s *Adder) topLevel(
+func (s *adder) topLevel(
 	space locale.Space,
 	path string,
 ) (
@@ -53,7 +57,7 @@ func (s *Adder) topLevel(
 	if !folder.Inside(space.Root, path) {
 		return "", reject.RefusedError{Reason: reasonOutsideSpace}
 	}
-	top, found, err := s.Deps.Repos.TopLevel(path)
+	top, found, err := s.session.Deps.Repos.TopLevel(path)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: top level %s: %w", path, err)
 	}
@@ -66,17 +70,33 @@ func (s *Adder) topLevel(
 	return top, nil
 }
 
-func (s *Adder) finish(
+func (s *adder) finish(
 	space locale.Space,
 	stored folder.Stored,
 	top string,
 ) error {
-	stored, err := s.Mint(space.ID, stored)
+	stored, err := s.creator.Mint(space.ID, stored)
 	if err != nil {
 		return err
 	}
-	failures := []error{s.Mark(space.ID, stored, top)}
-	failures = append(failures, s.Provision(space, top))
-	failures = append(failures, s.Deps.Reconciler.ReconcileRepo(space.ID, stored.Spec.Key))
+	failures := []error{s.marker.Mark(space.ID, stored, top)}
+	failures = append(failures, s.protector.Provision(space, top))
+	failures = append(failures, s.session.Deps.Reconciler.ReconcileRepo(space.ID, stored.Spec.Key))
 	return errors.Join(failures...)
+}
+
+type adder struct {
+	session   *setup.Session
+	creator   mint.Creator
+	marker    stamp.Marker
+	protector guard.Protector
+}
+
+func New(
+	session *setup.Session,
+	creator mint.Creator,
+	marker stamp.Marker,
+	protector guard.Protector,
+) Adder {
+	return &adder{session: session, creator: creator, marker: marker, protector: protector}
 }

@@ -5,9 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 )
 
-func (s *Marker) Mark(
+func (s *marker) Mark(
 	space string,
 	stored folder.Stored,
 	top string,
@@ -21,12 +23,12 @@ func (s *Marker) Mark(
 	}
 	spec := stored.Spec
 	spec.Style.Icon = icon
-	_, err := s.Upsert(space, spec, stored.Rev)
+	_, err := s.creator.Upsert(space, spec, stored.Rev)
 	return err
 }
 
-func (s *Marker) repoIcon(repo string) string {
-	for _, source := range []emblem.ImageSource{s.Logo, s.Deps.Avatars.OwnerImage} {
+func (s *marker) repoIcon(repo string) string {
+	for _, source := range []emblem.ImageSource{s.session.Logo, s.session.Deps.Avatars.OwnerImage} {
 		if icon := s.storedIcon(repo, source); icon != "" {
 			return icon
 		}
@@ -34,22 +36,34 @@ func (s *Marker) repoIcon(repo string) string {
 	return ""
 }
 
-func (s *Marker) storedIcon(
+func (s *marker) storedIcon(
 	repo string,
 	source emblem.ImageSource,
 ) string {
 	image, err := source(repo)
 	if err != nil {
-		s.Deps.Logger.Warn(fmt.Sprintf("repoimport: icon source for %s: %v", repo, err))
+		s.session.Deps.Logger.Warn(fmt.Sprintf("repoimport: icon source for %s: %v", repo, err))
 		return ""
 	}
 	if len(image) == 0 {
 		return ""
 	}
-	reference, err := s.Deps.Icons.PutIcon(image)
+	reference, err := s.session.Deps.Icons.PutIcon(image)
 	if err != nil {
-		s.Deps.Logger.Warn(fmt.Sprintf("repoimport: store icon for %s: %v", repo, err))
+		s.session.Deps.Logger.Warn(fmt.Sprintf("repoimport: store icon for %s: %v", repo, err))
 		return ""
 	}
 	return reference
+}
+
+type marker struct {
+	session *setup.Session
+	creator mint.Creator
+}
+
+func New(
+	session *setup.Session,
+	creator mint.Creator,
+) Marker {
+	return &marker{session: session, creator: creator}
 }

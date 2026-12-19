@@ -2,16 +2,13 @@ package craft
 
 import (
 	"fmt"
-	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
 )
 
-const missingExitCode = 1
-
-func (s *Builder) Build(
+func (s *builder) Build(
 	operation port.Operation,
 	a trial.Attempt,
 ) error {
@@ -21,14 +18,14 @@ func (s *Builder) Build(
 	}
 	switch a.Strategy {
 	case trial.StrategyExisting:
-		return s.Deps.Worktrees.AddExisting(a.Repo, a.Path(), a.Branch)
+		return s.session.Deps.Worktrees.AddExisting(a.Repo, a.Path(), a.Branch)
 	case trial.StrategyConverge:
 		return s.converge(operation, a)
 	}
 	return s.create(operation, a)
 }
 
-func (s *Builder) create(
+func (s *builder) create(
 	operation port.Operation,
 	a trial.Attempt,
 ) error {
@@ -36,7 +33,7 @@ func (s *Builder) create(
 	if err != nil {
 		return err
 	}
-	start := s.Deps.ParentStarts.ParentStart(a.Repo, a.Parent)
+	start := s.session.Deps.ParentStarts.ParentStart(a.Repo, a.Parent)
 	sha, err := s.revision(a.Repo, start)
 	if err != nil {
 		return err
@@ -47,14 +44,14 @@ func (s *Builder) create(
 	if err = save(operation, trial.RetryState{Kind: trial.RetryKind, Branch: a.Branch, Sha: sha}); err != nil {
 		return err
 	}
-	err = s.Deps.Worktrees.Create(a.Repo, a.Path(), a.Branch, a.Parent)
+	err = s.session.Deps.Worktrees.Create(a.Repo, a.Path(), a.Branch, a.Parent)
 	if err != nil && existing != "" {
 		return &trial.BranchExistsError{Branch: a.Branch}
 	}
 	return err
 }
 
-func (s *Builder) converge(
+func (s *builder) converge(
 	operation port.Operation,
 	a trial.Attempt,
 ) error {
@@ -67,13 +64,13 @@ func (s *Builder) converge(
 	}
 	switch {
 	case tip != "" && tip == a.State.Sha:
-		return s.Deps.Worktrees.AddExisting(a.Repo, a.Path(), a.Branch)
+		return s.session.Deps.Worktrees.AddExisting(a.Repo, a.Path(), a.Branch)
 	case tip != "":
 		return &trial.BranchExistsError{Branch: a.Branch}
 	case a.State.Sha != "":
-		return s.Deps.Worktrees.AddBranch(a.Repo, a.Path(), a.Branch, a.State.Sha)
+		return s.session.Deps.Worktrees.AddBranch(a.Repo, a.Path(), a.Branch, a.State.Sha)
 	}
-	return s.Deps.Worktrees.Create(a.Repo, a.Path(), a.Branch, a.Parent)
+	return s.session.Deps.Worktrees.Create(a.Repo, a.Path(), a.Branch, a.Parent)
 }
 
 func save(
@@ -88,64 +85,10 @@ func save(
 	return nil
 }
 
-func (s *Builder) BranchAt(dir string) (
-	branch string,
-	err error,
-) {
-	result, err := s.Deps.Git.Run(dir, "symbolic-ref", "--quiet", "--short", "HEAD")
-	if err != nil {
-		return "", fmt.Errorf("provision: current branch: %w", err)
-	}
-	if result.ExitCode == missingExitCode {
-		return "", nil
-	}
-	if err = cli.RequireSuccess("symbolic-ref", result); err != nil {
-		return "", fmt.Errorf("provision: current branch: %w", err)
-	}
-	return strings.TrimSpace(result.Stdout), nil
+type builder struct {
+	session *setup.Session
 }
 
-func (s *Builder) revision(
-	repo string,
-	rev string,
-) (
-	sha string,
-	err error,
-) {
-	result, err := s.Deps.Git.Run(repo, "rev-parse", "--verify", "--quiet", rev)
-	if err != nil {
-		return "", fmt.Errorf("provision: resolve %s: %w", rev, err)
-	}
-	if result.ExitCode == missingExitCode {
-		return "", nil
-	}
-	if err = cli.RequireSuccess("rev-parse", result); err != nil {
-		return "", fmt.Errorf("provision: resolve %s: %w", rev, err)
-	}
-	return strings.TrimSpace(result.Stdout), nil
-}
-
-func (s *Builder) tip(
-	repo string,
-	branch string,
-) (
-	sha string,
-	err error,
-) {
-	return s.revision(repo, "refs/heads/"+branch)
-}
-
-func (s *Builder) adopted(
-	repo string,
-	path string,
-	branch string,
-) (
-	adopted bool,
-	err error,
-) {
-	result, err := s.Deps.Git.Run(repo, "-C", path, "symbolic-ref", "--quiet", "--short", "HEAD")
-	if err != nil {
-		return false, fmt.Errorf("provision: inspect %s: %w", path, err)
-	}
-	return result.ExitCode == 0 && strings.TrimSpace(result.Stdout) == branch, nil
+func New(session *setup.Session) Builder {
+	return &builder{session: session}
 }

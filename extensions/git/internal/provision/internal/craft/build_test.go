@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 )
@@ -17,7 +18,7 @@ type convergeCase struct {
 }
 
 func (tc convergeCase) run(t *testing.T) {
-	f := rig.FailedFolder(t)
+	f := rig.FailedFolder(t, fake.NewRepo(t), t.TempDir())
 	tc.prepare(f)
 	result, err := f.R.Service.Retry(f.Call(f.State()), "")
 	folder := f.R.Folder(f.Key)
@@ -78,7 +79,7 @@ func TestRetryConvergence(t *testing.T) {
 }
 
 func TestNewThreadReplayAdoptsTheWorktreeItMade(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	first, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
 	if err != nil {
 		t.Fatalf("first: %v", err)
@@ -96,7 +97,7 @@ func TestNewThreadReplayAdoptsTheWorktreeItMade(t *testing.T) {
 }
 
 func TestNewThreadReplayWithoutANameReusesTheWorktree(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	call := r.Call()
 	first, err := r.Service.NewThread(call, `{"where":"new-branch"}`)
 	if err != nil {

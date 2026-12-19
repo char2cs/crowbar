@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
 )
 
-func (s *Renamer) RenameAction(
+func (s *renamer) RenameAction(
 	call invocation.Call,
 	raw string,
 ) (

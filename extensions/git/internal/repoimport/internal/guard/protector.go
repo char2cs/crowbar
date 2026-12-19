@@ -1,9 +1,12 @@
 package guard
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/stamp"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 )
 
-type Protector struct {
-	*stamp.Marker
+type Protector interface {
+	Provision(
+		space locale.Space,
+		top string,
+	) error
 }

@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/lineage"
 )
 
-func (s *Builder) ParentAt(dir string) (
+func (s *builder) ParentAt(dir string) (
 	parent lineage.Parent,
 	err error,
 ) {

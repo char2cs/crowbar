@@ -1,9 +1,13 @@
 package stamp
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 )
 
-type Marker struct {
-	*mint.Creator
+type Marker interface {
+	Mark(
+		space string,
+		stored folder.Stored,
+		top string,
+	) error
 }

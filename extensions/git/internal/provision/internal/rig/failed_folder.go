@@ -2,8 +2,8 @@ package rig
 
 import (
 	"fmt"
-	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/style"
@@ -16,9 +16,13 @@ type RetryFixture struct {
 	Sha  string
 }
 
-func FailedFolder(t *testing.T) (f RetryFixture) {
+func FailedFolder(
+	t Failer,
+	repo *fake.Repo,
+	root string,
+) (f RetryFixture) {
 	t.Helper()
-	r := NewRig(t)
+	r := NewRig(t, repo, root)
 	path := r.Path("feat-x.1")
 	key := TestKeys{}.Worktree(r.Repo.Dir(), path)
 	parent := r.RepoKey()

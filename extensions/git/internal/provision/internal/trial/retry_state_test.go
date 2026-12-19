@@ -3,13 +3,14 @@ package trial_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
 )
 
 func TestRetryStateIsSavedAgainByEachAttempt(t *testing.T) {
-	f := rig.FailedFolder(t)
+	f := rig.FailedFolder(t, fake.NewRepo(t), t.TempDir())
 	if _, err := f.R.Service.Retry(f.Call(f.State()), ""); err != nil {
 		t.Fatalf("retry: %v", err)
 	}

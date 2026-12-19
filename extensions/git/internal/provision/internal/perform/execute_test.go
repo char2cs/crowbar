@@ -17,7 +17,7 @@ type failureCase struct {
 }
 
 func (tc failureCase) run(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	tc.prepare(r)
 	_, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
 	rig.RequireKind(t, err, tc.wantKind)
@@ -32,7 +32,7 @@ func (tc failureCase) run(t *testing.T) {
 }
 
 func TestNewThreadNewBranch(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	start := r.Head()
 	result, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
 	if err != nil {
@@ -65,7 +65,7 @@ func TestNewThreadNewBranch(t *testing.T) {
 }
 
 func TestNewThreadOnAWorktreeRowForksItsBranch(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Repo.Git("checkout", "--quiet", "-b", "base")
 	r.Repo.Git("commit", "--quiet", "--allow-empty", "-m", "base work")
 	base := r.Repo.Git("rev-parse", "base")
@@ -116,7 +116,7 @@ func TestNewThreadFailures(t *testing.T) {
 }
 
 func TestNewThreadDeniedBeforeAnyFolderLeavesNothing(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Git.Failure = problem.NeedsApproval("process:git")
 	_, err := r.Service.NewThread(r.Call(), rig.NewBranchValues)
 	rig.RequireKind(t, err, problem.KindNeedsApproval)

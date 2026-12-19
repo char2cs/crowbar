@@ -8,11 +8,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 )
 
 const reasonAlreadyAdded = "this repository is already added in the Space “%s”"
 
-func (s *Creator) Create(
+func (s *creator) Create(
 	req locale.Request,
 	top string,
 ) (
@@ -31,15 +32,15 @@ func (s *Creator) Create(
 	return s.Upsert(req.Space, spec, 0)
 }
 
-func (s *Creator) refuseElsewhere(
+func (s *creator) refuseElsewhere(
 	space string,
 	top string,
 ) error {
-	for _, other := range s.Deps.Spaces.List() {
+	for _, other := range s.session.Deps.Spaces.List() {
 		if other.ID == space {
 			continue
 		}
-		_, found, err := s.Stored(other.ID, folder.RepoKey(top))
+		_, found, err := s.session.Stored(other.ID, folder.RepoKey(top))
 		if err != nil {
 			return err
 		}
@@ -50,7 +51,7 @@ func (s *Creator) refuseElsewhere(
 	return nil
 }
 
-func (s *Creator) Mint(
+func (s *creator) Mint(
 	space string,
 	stored folder.Stored,
 ) (
@@ -69,28 +70,28 @@ func (s *Creator) Mint(
 	return s.Upsert(space, spec, stored.Rev)
 }
 
-func (s *Creator) homeThread(
+func (s *creator) homeThread(
 	space string,
 	key string,
 ) (
 	id string,
 	err error,
 ) {
-	existing, err := s.Deps.Threads.List(key)
+	existing, err := s.session.Deps.Threads.List(key)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: threads of %s: %w", key, err)
 	}
 	if len(existing) > 0 {
 		return existing[0], nil
 	}
-	id, err = s.Deps.Threads.Create(space, key)
+	id, err = s.session.Deps.Threads.Create(space, key)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: thread for %s: %w", key, err)
 	}
 	return id, nil
 }
 
-func (s *Creator) Upsert(
+func (s *creator) Upsert(
 	space string,
 	spec folder.Spec,
 	rev uint64,
@@ -98,7 +99,7 @@ func (s *Creator) Upsert(
 	stored folder.Stored,
 	err error,
 ) {
-	stored, err = s.Deps.Upserts.Upsert(space, spec, rev)
+	stored, err = s.session.Deps.Upserts.Upsert(space, spec, rev)
 	if err != nil {
 		return folder.Stored{}, fmt.Errorf("repoimport: upsert %s: %w", spec.Key, err)
 	}
@@ -113,4 +114,12 @@ func labelOf(
 		return trimmed
 	}
 	return filepath.Base(top)
+}
+
+type creator struct {
+	session *setup.Session
+}
+
+func New(session *setup.Session) Creator {
+	return &creator{session: session}
 }

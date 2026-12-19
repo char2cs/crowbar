@@ -5,7 +5,10 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 )
 
 const (
@@ -14,7 +17,7 @@ const (
 	reasonNoAvatar      = "no avatar found for this repository"
 )
 
-func (s *IconChanger) ChangeIcon(
+func (s *iconChanger) ChangeIcon(
 	space string,
 	key string,
 	change emblem.IconChange,
@@ -22,7 +25,7 @@ func (s *IconChanger) ChangeIcon(
 	if change.Chosen() != 1 {
 		return reject.RefusedError{Reason: reasonOneIcon}
 	}
-	stored, err := s.RepoFolder(space, key)
+	stored, err := s.locator.RepoFolder(space, key)
 	if err != nil {
 		return err
 	}
@@ -32,11 +35,11 @@ func (s *IconChanger) ChangeIcon(
 	}
 	spec := stored.Spec
 	spec.Style.Icon = icon
-	_, err = s.Upsert(space, spec, stored.Rev)
+	_, err = s.creator.Upsert(space, spec, stored.Rev)
 	return err
 }
 
-func (s *IconChanger) resolveIcon(
+func (s *iconChanger) resolveIcon(
 	stored folder.Stored,
 	change emblem.IconChange,
 ) (
@@ -54,14 +57,14 @@ func (s *IconChanger) resolveIcon(
 	return "", reject.RefusedError{Reason: reasonUnknownSource}
 }
 
-func (s *IconChanger) forgeIcon(stored folder.Stored) (
+func (s *iconChanger) forgeIcon(stored folder.Stored) (
 	icon string,
 	err error,
 ) {
 	if stored.Spec.Path == nil {
 		return "", reject.RefusedError{Reason: reasonNoAvatar}
 	}
-	image, err := s.Deps.Avatars.OwnerImage(*stored.Spec.Path)
+	image, err := s.session.Deps.Avatars.OwnerImage(*stored.Spec.Path)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: owner avatar: %w", err)
 	}
@@ -71,13 +74,27 @@ func (s *IconChanger) forgeIcon(stored folder.Stored) (
 	return s.putImage(image)
 }
 
-func (s *IconChanger) putImage(image []byte) (
+func (s *iconChanger) putImage(image []byte) (
 	icon string,
 	err error,
 ) {
-	icon, err = s.Deps.Icons.PutIcon(image)
+	icon, err = s.session.Deps.Icons.PutIcon(image)
 	if err != nil {
 		return "", fmt.Errorf("repoimport: store icon: %w", err)
 	}
 	return icon, nil
+}
+
+type iconChanger struct {
+	session *setup.Session
+	locator locate.Locator
+	creator mint.Creator
+}
+
+func New(
+	session *setup.Session,
+	locator locate.Locator,
+	creator mint.Creator,
+) IconChanger {
+	return &iconChanger{session: session, locator: locator, creator: creator}
 }

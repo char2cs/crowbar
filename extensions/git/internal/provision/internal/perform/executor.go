@@ -1,9 +1,9 @@
 package perform
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/trial"
 )
 
-type Executor struct {
-	*craft.Builder
+type Executor interface {
+	Execute(a trial.Attempt) error
 }

@@ -1,9 +1,16 @@
 package retry
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/perform"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
-type Retrier struct {
-	*perform.Executor
+type Retrier interface {
+	Retry(
+		call invocation.Call,
+		raw string,
+	) (
+		result answer.ActionResult,
+		err error,
+	)
 }

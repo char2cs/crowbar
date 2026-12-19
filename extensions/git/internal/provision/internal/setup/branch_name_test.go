@@ -3,6 +3,7 @@ package setup_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig"
 )
@@ -16,7 +17,7 @@ type nameCase struct {
 }
 
 func (tc nameCase) run(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	for _, branch := range tc.branches {
 		r.Repo.Git("branch", branch)
 	}
@@ -55,7 +56,7 @@ func TestAutomaticBranchName(t *testing.T) {
 }
 
 func TestAutomaticBranchNameGivesUpAfterTwentyCollisions(t *testing.T) {
-	r := rig.NewRig(t)
+	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Repo.Git("branch", "chat-same")
 	r.Names.Queue = make([]string, 20)
 	for index := range r.Names.Queue {

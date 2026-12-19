@@ -13,15 +13,20 @@ import (
 )
 
 type Service struct {
-	creator *spawn.Creator
-	slotter *preview.Slotter
+	creator spawn.Creator
+	retrier retry.Retrier
+	slotter preview.Slotter
 }
 
 func New(deps setup.Deps) *Service {
-	builder := &craft.Builder{Session: setup.NewSession(deps)}
+	session := setup.NewSession(deps)
+	builder := craft.New(session)
+	executor := perform.New(session, builder)
+	retrier := retry.New(session, executor, builder)
 	return &Service{
-		creator: &spawn.Creator{Retrier: &retry.Retrier{Executor: &perform.Executor{Builder: builder}}},
-		slotter: &preview.Slotter{Builder: builder},
+		creator: spawn.New(session, executor, retrier, builder),
+		retrier: retrier,
+		slotter: preview.New(session, builder),
 	}
 }
 
@@ -42,7 +47,7 @@ func (s *Service) Retry(
 	result answer.ActionResult,
 	err error,
 ) {
-	return s.creator.Retry(call, raw)
+	return s.retrier.Retry(call, raw)
 }
 
 func (s *Service) Slot(call invocation.Call) (

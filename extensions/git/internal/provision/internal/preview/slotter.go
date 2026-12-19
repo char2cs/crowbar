@@ -1,9 +1,13 @@
 package preview
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/craft"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 )
 
-type Slotter struct {
-	*craft.Builder
+type Slotter interface {
+	Slot(call invocation.Call) (
+		items []slot.Item,
+		err error,
+	)
 }

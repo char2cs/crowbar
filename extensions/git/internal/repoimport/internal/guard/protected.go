@@ -8,13 +8,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locale"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/setup"
 )
 
-func (s *Protector) Provision(
+func (s *protector) Provision(
 	space locale.Space,
 	top string,
 ) error {
-	listed, err := s.Deps.Listing.List(space.ID)
+	listed, err := s.session.Deps.Listing.List(space.ID)
 	if err != nil {
 		return fmt.Errorf("repoimport: list %s: %w", space.ID, err)
 	}
@@ -23,17 +25,17 @@ func (s *Protector) Provision(
 			continue
 		}
 		if err := s.provisionBranch(space, top, branch); err != nil {
-			s.Deps.Logger.Warn(fmt.Sprintf("repoimport: protected branch %s of %s: %v", branch, top, err))
+			s.session.Deps.Logger.Warn(fmt.Sprintf("repoimport: protected branch %s of %s: %v", branch, top, err))
 		}
 	}
 	return nil
 }
 
-func (s *Protector) protectedBranches(top string) []string {
-	if branches := s.Deps.Forge.ProtectedBranches(top); len(branches) > 0 {
+func (s *protector) protectedBranches(top string) []string {
+	if branches := s.session.Deps.Forge.ProtectedBranches(top); len(branches) > 0 {
 		return branches
 	}
-	return []string{s.DefaultBranch(top)}
+	return []string{s.session.DefaultBranch(top)}
 }
 
 func provisioned(
@@ -54,7 +56,7 @@ func provisioned(
 	return false
 }
 
-func (s *Protector) provisionBranch(
+func (s *protector) provisionBranch(
 	space locale.Space,
 	top string,
 	branch string,
@@ -63,7 +65,7 @@ func (s *Protector) provisionBranch(
 	if err != nil || !exists {
 		return err
 	}
-	holder, err := s.Deps.Checkouts.ResolveHolder(top, branch)
+	holder, err := s.session.Deps.Checkouts.ResolveHolder(top, branch)
 	if err != nil {
 		return fmt.Errorf("resolve holder: %w", err)
 	}
@@ -74,34 +76,34 @@ func (s *Protector) provisionBranch(
 	return s.place(space.ID, spec, kind)
 }
 
-func (s *Protector) exists(
+func (s *protector) exists(
 	top string,
 	branch string,
 ) (
 	exists bool,
 	err error,
 ) {
-	local, err := s.Deps.Branches.HasLocalBranch(top, branch)
+	local, err := s.session.Deps.Branches.HasLocalBranch(top, branch)
 	if err != nil || local {
 		return local, err
 	}
-	return s.Deps.Branches.HasTrackingBranch(top, branch)
+	return s.session.Deps.Branches.HasTrackingBranch(top, branch)
 }
 
-func (s *Protector) place(
+func (s *protector) place(
 	space string,
 	spec folder.Spec,
 	kind scope.Kind,
 ) error {
-	stored, err := s.Upsert(space, spec, 0)
+	stored, err := s.creator.Upsert(space, spec, 0)
 	if err != nil {
 		return err
 	}
-	err = s.Deps.Locks.SyncProtected(site.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
+	err = s.session.Deps.Locks.SyncProtected(site.Folder{ID: stored.ID, Owner: spec.Key, Kind: kind})
 	if err != nil {
 		return fmt.Errorf("repoimport: lock %s: %w", spec.Key, err)
 	}
-	_, err = s.Mint(space, stored)
+	_, err = s.creator.Mint(space, stored)
 	return err
 }
 
@@ -122,4 +124,16 @@ func childLabelled(
 		return false
 	}
 	return *spec.Parent == parent && spec.Style.Label == branch
+}
+
+type protector struct {
+	session *setup.Session
+	creator mint.Creator
+}
+
+func New(
+	session *setup.Session,
+	creator mint.Creator,
+) Protector {
+	return &protector{session: session, creator: creator}
 }

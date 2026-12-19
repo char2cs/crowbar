@@ -1,9 +1,22 @@
 package swap
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/emblem"
 )
 
-type IconChanger struct {
-	*locate.Locator
+type IconChanger interface {
+	ChangeIcon(
+		space string,
+		key string,
+		change emblem.IconChange,
+	) error
+	ChangeIconAction(
+		call invocation.Call,
+		raw string,
+	) (
+		result answer.ActionResult,
+		err error,
+	)
 }

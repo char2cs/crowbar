@@ -14,7 +14,7 @@ const (
 	reasonHeldManaged = "branch is checked out in another Crowbar workspace"
 )
 
-func (s *Protector) protectedSpec(
+func (s *protector) protectedSpec(
 	space locale.Space,
 	top string,
 	branch string,
@@ -41,7 +41,7 @@ func (s *Protector) protectedSpec(
 	return spec, scope.KindWorktree, nil
 }
 
-func (s *Protector) checkout(
+func (s *protector) checkout(
 	space string,
 	top string,
 	branch string,
@@ -49,11 +49,11 @@ func (s *Protector) checkout(
 	path string,
 	err error,
 ) {
-	path, err = s.Deps.Allocator.AllocatePath(space, hintOf(branch))
+	path, err = s.session.Deps.Allocator.AllocatePath(space, hintOf(branch))
 	if err != nil {
 		return "", fmt.Errorf("allocate path: %w", err)
 	}
-	if _, err = s.Deps.Checkouts.AddExisting(top, path, branch); err != nil {
+	if _, err = s.session.Deps.Checkouts.AddExisting(top, path, branch); err != nil {
 		return "", fmt.Errorf("add worktree: %w", err)
 	}
 	return path, nil
