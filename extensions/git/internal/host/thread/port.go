@@ -7,14 +7,26 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
-type Port interface {
+type Writer interface {
 	Create(spec state.Spec) (id string, err error)
-	List(folder string) (listed []state.Thread, err error)
-	Move(id string, folder string, prepare *string, prepareValues *string) error
-	Get(id string) (thread state.Thread, err error)
 	Post(id string, text string) error
 	Delete(id string) error
+}
+
+type Reader interface {
+	List(folder string) (listed []state.Thread, err error)
+	Get(id string) (thread state.Thread, err error)
 	Running(folder string) (running bool, err error)
+}
+
+type Mover interface {
+	Move(id string, folder string, prepare *string, prepareValues *string) error
+}
+
+type Port struct {
+	Writer
+	Reader
+	Mover
 }
 
 type port struct {
@@ -22,7 +34,8 @@ type port struct {
 }
 
 func New(imports Imports) Port {
-	return &port{imports: imports}
+	backing := &port{imports: imports}
+	return Port{Writer: backing, Reader: backing, Mover: backing}
 }
 
 func (p *port) Create(spec state.Spec) (

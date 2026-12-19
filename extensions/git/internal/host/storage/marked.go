@@ -11,15 +11,20 @@ import (
 
 const markedRoot = "badged/"
 
-type Marked struct {
+type Marked interface {
+	Badged(folder string) (paths []string, err error)
+	Record(folder string, paths []string) error
+}
+
+type marked struct {
 	store kv.Client
 }
 
 func NewMarked(imports Imports) Marked {
-	return Marked{store: kv.Client{Imports: imports}}
+	return marked{store: kv.Client{Imports: imports}}
 }
 
-func (m Marked) Badged(folder string) (
+func (m marked) Badged(folder string) (
 	paths []string,
 	err error,
 ) {
@@ -33,7 +38,7 @@ func (m Marked) Badged(folder string) (
 	return paths, nil
 }
 
-func (m Marked) Record(
+func (m marked) Record(
 	folder string,
 	paths []string,
 ) error {

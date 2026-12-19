@@ -9,15 +9,27 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
-type Port interface {
+type Reader interface {
 	List(space string) (folders []spec.Folder, err error)
+	AllocatePath(space string, hint string) (path string, err error)
+}
+
+type Writer interface {
 	Upsert(specValue spec.Spec, expectedRev *uint64) (folder spec.Folder, err error)
 	Remove(space string, key string) error
-	AllocatePath(space string, hint string) (path string, err error)
 	PutIcon(image []byte) (reference string, err error)
+}
+
+type Reviser interface {
 	SetIgnorePatterns(space string, key string, patterns []string) error
 	SetState(space string, key string, state spec.State) error
 	Move(space string, key string, parent string) error
+}
+
+type Port struct {
+	Reader
+	Writer
+	Reviser
 }
 
 type port struct {
@@ -25,7 +37,8 @@ type port struct {
 }
 
 func New(imports Imports) Port {
-	return &port{imports: imports}
+	backing := &port{imports: imports}
+	return Port{Reader: backing, Writer: backing, Reviser: backing}
 }
 
 func (p *port) List(space string) (

@@ -5,15 +5,19 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
 )
 
-type MigrateNotices struct {
+type MigrateNotices interface {
+	Set(thread string, value report.Notice) error
+}
+
+type migrateNotices struct {
 	store surface.Client
 }
 
 func NewMigrateNotices(imports surface.Imports) MigrateNotices {
-	return MigrateNotices{store: surface.Client{Imports: imports}}
+	return migrateNotices{store: surface.Client{Imports: imports}}
 }
 
-func (n MigrateNotices) Set(
+func (n migrateNotices) Set(
 	thread string,
 	value report.Notice,
 ) error {

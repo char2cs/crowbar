@@ -6,15 +6,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 )
 
-type BranchOutNotices struct {
+type BranchOutNotices interface {
+	Set(thread string, value branchout.Notice) error
+	Get(thread string) (value branchout.Notice, found bool, err error)
+}
+
+type branchOutNotices struct {
 	store surface.Client
 }
 
 func NewBranchOutNotices(imports surface.Imports) BranchOutNotices {
-	return BranchOutNotices{store: surface.Client{Imports: imports}}
+	return branchOutNotices{store: surface.Client{Imports: imports}}
 }
 
-func (n BranchOutNotices) Set(
+func (n branchOutNotices) Set(
 	thread string,
 	value branchout.Notice,
 ) error {
@@ -22,7 +27,7 @@ func (n BranchOutNotices) Set(
 	return notice{text: value.Text, tone: string(value.Tone), action: value.Action, turnID: value.TurnID, params: params}.Set(n.store, thread)
 }
 
-func (n BranchOutNotices) Get(thread string) (
+func (n branchOutNotices) Get(thread string) (
 	value branchout.Notice,
 	found bool,
 	err error,
