@@ -1,7 +1,14 @@
 package read
 
-import "github.com/char2cs/crowbar/api/internal/app/repository/folder"
+import "context"
 
 type Icons interface {
-	folder.IconReader
+	Icon(
+		ctx context.Context,
+		space string,
+		id string,
+	) (
+		image []byte,
+		err error,
+	)
 }

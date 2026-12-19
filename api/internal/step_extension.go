@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	folderextension "github.com/char2cs/crowbar/api/internal/app/repository/folder/extension"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
@@ -88,16 +88,16 @@ func extensionFolders(
 	in layers,
 ) extension.FolderPorts {
 	repo := in.repos.Folder
-	folders := folder.NewExtensionFolders(repo)
-	paths := folder.NewExtensionPaths(repo)
+	folders := folderextension.NewFolders(repo)
+	paths := folderextension.NewPaths(repo)
 	return extension.FolderPorts{
 		Lister:      folders,
 		Writer:      folders,
-		Ignore:      folder.NewExtensionIgnore(repo),
-		Icons:       folder.NewExtensionIcons(repo),
+		Ignore:      folderextension.NewIgnore(repo),
+		Icons:       folderextension.NewIcons(repo),
 		Allocator:   paths,
 		Allocations: paths,
-		Allocated:   repo.Allocations(),
+		Allocated:   folderextension.NewAllocations(repo),
 	}
 }
 

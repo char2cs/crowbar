@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	foldermigrate "github.com/char2cs/crowbar/api/internal/app/repository/folder/migrate"
 	operationimporter "github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
 	"github.com/char2cs/crowbar/api/internal/app/repository/space/importer"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -66,9 +66,9 @@ func importArgs(
 	if err != nil {
 		return args, fmt.Errorf("operation importer: %w", err)
 	}
-	folders := migrateFolders{folders: folder.NewImporter(in.repos.Folder), owners: in.agent.Importer()}
+	folders := migrateFolders{folders: foldermigrate.NewImporter(in.repos.Folder), owners: in.agent.Importer()}
 	return migration.ImplArgs{
-		Spaces:    migrateSpaces{spaces: spaces, folders: folder.NewImporter(in.repos.Folder)},
+		Spaces:    migrateSpaces{spaces: spaces, folders: foldermigrate.NewImporter(in.repos.Folder)},
 		Folders:   folders,
 		Threads:   migrateThreads{threads: in.agent.Importer()},
 		Pending:   migratePending{migrateFolders: folders, operations: operations},

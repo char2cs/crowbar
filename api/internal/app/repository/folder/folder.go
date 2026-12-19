@@ -2,6 +2,7 @@ package folder
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/asynx"
@@ -14,8 +15,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/writer"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
@@ -193,21 +196,32 @@ func (r *Repository) IgnorePatterns(
 	return held.Ignore, nil
 }
 
-var (
-	_ Reader     = (*Repository)(nil)
-	_ Creator    = (*Repository)(nil)
-	_ Arranger   = (*Repository)(nil)
-	_ Remover    = (*Repository)(nil)
-	_ Owners     = (*Repository)(nil)
-	_ Detacher   = (*Repository)(nil)
-	_ Sweeper    = (*Repository)(nil)
-	_ IconWriter = (*Repository)(nil)
-	_ IconReader = (*Repository)(nil)
-	_ Placements = (*Repository)(nil)
-	_ PathFinder = (*Repository)(nil)
-	_ Orphans    = (*Repository)(nil)
-	_ Place      = (*Repository)(nil)
-	_ Allocation = (*Repository)(nil)
-	_ Ignore     = (*Repository)(nil)
-	_ Forgetter  = (*Repository)(nil)
-)
+func (r *Repository) Icon(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	image []byte,
+	err error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return nil, fmt.Errorf("folder: icon %s: %w", id, err)
+	}
+	stored, found := held.Tree.Folder(id)
+	if !found {
+		return nil, fmt.Errorf("folder: icon %s: %w", id, problem.ErrNotFound)
+	}
+	digest, hasImage := record.ImageDigest(stored.Style.Icon)
+	if !hasImage {
+		return nil, fmt.Errorf("folder: icon %s: no image: %w", id, problem.ErrNotFound)
+	}
+	image, err = r.blobs.Get(blob.RefPrefix + digest)
+	if errors.Is(err, blob.ErrNotFound) {
+		return nil, fmt.Errorf("folder: icon %s: %w", id, problem.ErrNotFound)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("folder: icon %s: %w", id, err)
+	}
+	return image, nil
+}

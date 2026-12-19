@@ -5,13 +5,13 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	foldermigrate "github.com/char2cs/crowbar/api/internal/app/repository/folder/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type migrateFolders struct {
-	folders *folder.Importer
+	folders *foldermigrate.Importer
 	owners  *agent.Importer
 }
 
@@ -29,7 +29,7 @@ func (m migrateFolders) PutFolder(
 	ctx context.Context,
 	write migration.FolderWrite,
 ) error {
-	return m.folders.Import(ctx, folder.Imported{Folder: write.Folder, Allocation: write.Allocation, Image: write.Image})
+	return m.folders.Import(ctx, foldermigrate.Imported{Folder: write.Folder, Allocation: write.Allocation, Image: write.Image})
 }
 
 func (m migrateFolders) MintThread(

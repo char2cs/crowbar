@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	commandalloc "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/alloc"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/icon"
@@ -13,8 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestWriter_AllocateReplaysTheFirstPathForTheSameKey(t *testing.T) {

@@ -14,5 +14,12 @@ type IconFolders interface {
 		snapshot folder.Snapshot,
 		err error,
 	)
-	folder.IconReader
+	Icon(
+		ctx context.Context,
+		space string,
+		id string,
+	) (
+		image []byte,
+		err error,
+	)
 }

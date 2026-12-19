@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	folderagent "github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/core/config"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
@@ -119,13 +119,13 @@ func agentFolders(
 	ports *agent.Ports,
 ) {
 	repo := in.repos.Folder
-	placement := folder.NewAgentPlacement(repo)
+	placement := folderagent.NewPlacement(repo)
 	ports.Placement = placement
 	ports.PlacementOwner = placement
-	ports.PlacementTree = folder.NewThreadTree(repo)
-	ports.PlacementFolders = folder.NewPlacementFolders(in.repos.SpaceReader)
-	ports.ThreadFolders = folder.NewThreadFolders(repo)
-	ports.OwnedFolders = folder.NewOwnedFolders(repo)
+	ports.PlacementTree = folderagent.NewTree(repo)
+	ports.PlacementFolders = folderagent.NewRoots(in.repos.SpaceReader)
+	ports.ThreadFolders = folderagent.NewFolders(repo)
+	ports.OwnedFolders = folderagent.NewOwned(repo)
 }
 
 func agentLedger(

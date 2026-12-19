@@ -3,11 +3,12 @@ package spy
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	commandowner "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/owner"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/stretchr/testify/require"
 )
 
 type AllowedPaths map[string]bool

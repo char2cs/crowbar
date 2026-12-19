@@ -11,7 +11,7 @@ import (
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	folderaccess "github.com/char2cs/crowbar/api/internal/app/repository/folder/access"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file"
@@ -36,13 +36,13 @@ func (a *Access) addFiles(
 	repos := in.Repositories
 	bench := in.Engines.Workbench
 	constraints := extension.NewFolderConstraints(in.Engines.Extensions)
-	folders := folder.NewAccessFolders(repos.Folder, repos.SpaceReader)
+	folders := folderaccess.NewFolders(repos.Folder, repos.SpaceReader)
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	a.FileViewer, a.FileMaker, a.FileChanger = threads, threads, threads
 	a.SpaceFileViewer, a.SpaceFileMaker, a.SpaceFileChanger = spaces, spaces, spaces
 	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
-	documents := documentaccess.New(folder.NewDocumentFolders(repos.Folder, repos.SpaceReader), constraints, bench.File, bench.File, in.StateRoot)
+	documents := documentaccess.New(folderaccess.NewDocuments(repos.Folder, repos.SpaceReader), constraints, bench.File, bench.File, in.StateRoot)
 	a.DocumentReader, a.DocumentWriter, a.DocumentAdmitter = documents, documents, documents
 }
 
@@ -50,7 +50,7 @@ func (a *Access) addWorkbench(
 	in Inputs,
 ) {
 	bench := in.Engines.Workbench
-	placement := folder.NewTerminalPlacement(in.Repositories.Folder, in.Repositories.SpaceReader)
+	placement := folderaccess.NewTerminal(in.Repositories.Folder, in.Repositories.SpaceReader)
 	a.TerminalLauncher = terminalaccess.NewLauncher(bench.Terminal, placement)
 	a.TerminalRoster = terminalaccess.NewRoster(bench.Terminal)
 	a.TerminalReaper = terminalaccess.NewReaper(bench.Terminal)
