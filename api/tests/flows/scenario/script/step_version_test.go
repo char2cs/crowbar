@@ -1,6 +1,7 @@
 package script_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -8,7 +9,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
-	"github.com/char2cs/crowbar/api/tests/flows/scenario/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 )
@@ -37,14 +37,14 @@ func TestScenarioVersionOverrides(t *testing.T) {
 		wantErr error
 	}{
 		{name: "both versions", mutate: func(s string) string { return s }},
-		{name: "unknown version", mutate: func(s string) string { return double.ReplaceOnce(s, "      v0:", "      v2:") }, wantErr: script.ErrUnknownAPIVersion},
+		{name: "unknown version", mutate: func(s string) string { return strings.Replace(s, "      v0:", "      v2:", 1) }, wantErr: script.ErrUnknownAPIVersion},
 		{name: "empty override", mutate: func(s string) string {
-			return double.ReplaceOnce(s, "v0: {expect: {status: 201}, capture: {thread: /id}}", "v0: {}")
+			return strings.Replace(s, "v0: {expect: {status: 201}, capture: {thread: /id}}", "v0: {}", 1)
 		}, wantErr: script.ErrEmptyVersion},
 		{name: "wait-for override on a step without one", mutate: func(s string) string {
-			return double.ReplaceOnce(s, "v0: {expect: {status: 201}", "v0: {wait-for: {event: x, deadline: 1s}, expect: {status: 201}")
+			return strings.Replace(s, "v0: {expect: {status: 201}", "v0: {wait-for: {event: x, deadline: 1s}, expect: {status: 201}", 1)
 		}, wantErr: script.ErrVersionTarget},
-		{name: "invalid override", mutate: func(s string) string { return double.ReplaceOnce(s, "capture: {thread: /id}", "capture: {thread: id}") }, wantErr: kind.ErrBadPointer},
+		{name: "invalid override", mutate: func(s string) string { return strings.Replace(s, "capture: {thread: /id}", "capture: {thread: id}", 1) }, wantErr: kind.ErrBadPointer},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -55,7 +55,7 @@ func TestScenarioVersionOverrides(t *testing.T) {
 }
 
 func TestScenarioVersionOverrideRefusesUnknownKeys(t *testing.T) {
-	_, err := scenario.Parse([]byte(double.ReplaceOnce(versionScenario, "v0: {expect", "v0: {surface: api, expect")))
+	_, err := scenario.Parse([]byte(strings.Replace(versionScenario, "v0: {expect", "v0: {surface: api, expect", 1)))
 	require.ErrorContains(t, err, "surface")
 }
 

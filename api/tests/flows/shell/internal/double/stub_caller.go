@@ -9,11 +9,6 @@ import (
 
 var ErrDriver = errors.New("driver down")
 
-type SentCall struct {
-	Op     string
-	Fields map[string]any
-}
-
 type StubCaller struct {
 	Reply wire.Reply
 	Err   error

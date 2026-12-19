@@ -1,7 +1,5 @@
 package double
 
-import "strings"
-
 const ValidScenario = `id: UF-THR-03
 surfaces: [api, cli, shell, pane]
 variants: [steady, engine-kill9-step-3, provider-hang, shell-restart]
@@ -27,11 +25,3 @@ then:
   - cli: {args: [pair], exit: 0}
   - pane.query: {label: Chat, expect: done}
 `
-
-func ReplaceOnce(
-	text string,
-	from string,
-	to string,
-) string {
-	return strings.Replace(text, from, to, 1)
-}

@@ -173,12 +173,12 @@ func TestScenarioExpectOverrides(t *testing.T) {
 		wantErr error
 	}{
 		{name: "listed variants", mutate: func(s string) string { return s }},
-		{name: "unlisted variant", mutate: func(s string) string { return double.ReplaceOnce(s, "variants: {steady", "variants: {provider-hang") }, wantErr: invoke.ErrUnlistedVariant},
+		{name: "unlisted variant", mutate: func(s string) string { return strings.Replace(s, "variants: {steady", "variants: {provider-hang", 1) }, wantErr: invoke.ErrUnlistedVariant},
 		{name: "override not a mapping", mutate: func(s string) string {
-			return double.ReplaceOnce(s, "engine-kill9-prompt: {status: 200}", "engine-kill9-prompt: 200")
+			return strings.Replace(s, "engine-kill9-prompt: {status: 200}", "engine-kill9-prompt: 200", 1)
 		}, wantErr: invoke.ErrBadOverride},
 		{name: "variants not a mapping", mutate: func(s string) string {
-			return double.ReplaceOnce(s, "variants: {engine-kill9-prompt: {status: 200}}", "variants: 3")
+			return strings.Replace(s, "variants: {engine-kill9-prompt: {status: 200}}", "variants: 3", 1)
 		}, wantErr: invoke.ErrBadOverride},
 	}
 	for _, tc := range tests {
