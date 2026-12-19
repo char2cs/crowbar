@@ -23,19 +23,17 @@ type Mover interface {
 	Move(id string, folder string, prepare *string, prepareValues *string) error
 }
 
-type Port struct {
-	Writer
-	Reader
-	Mover
-}
-
 type port struct {
 	imports Imports
 }
 
-func New(imports Imports) Port {
+func New(imports Imports) (
+	writer Writer,
+	reader Reader,
+	mover Mover,
+) {
 	backing := &port{imports: imports}
-	return Port{Writer: backing, Reader: backing, Mover: backing}
+	return backing, backing, backing
 }
 
 func (p *port) Create(spec state.Spec) (

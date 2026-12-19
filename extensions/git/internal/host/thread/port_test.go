@@ -41,10 +41,10 @@ type createCase struct {
 }
 
 func (c createCase) run(t *testing.T) {
-	port, _ := threadfake.NewPort(t.TempDir())
-	id, err := port.Create(c.spec)
+	writer, reader, _, _ := threadfake.NewPort(t.TempDir())
+	id, err := writer.Create(c.spec)
 	requireNoError(t, err)
-	found, err := port.Get(id)
+	found, err := reader.Get(id)
 	requireNoError(t, err)
 	got := state.Thread{ID: found.ID, SpaceID: found.SpaceID, Title: found.Title, Provider: found.Provider, State: found.State}
 	want := state.Thread{ID: id, SpaceID: "s1", Title: c.wantTitle, Provider: c.wantProvider, State: state.Pending}
@@ -64,8 +64,8 @@ func TestCreateThenGet(t *testing.T) {
 }
 
 func TestGetRefusesUnknownThreads(t *testing.T) {
-	port, _ := threadfake.NewPort(t.TempDir())
-	_, err := port.Get("thread-9")
+	_, reader, _, _ := threadfake.NewPort(t.TempDir())
+	_, err := reader.Get("thread-9")
 	requireKind(t, err, problem.KindNotFound)
 }
 
@@ -76,10 +76,10 @@ type listCase struct {
 }
 
 func (c listCase) run(t *testing.T) {
-	port, host := threadfake.NewPort(t.TempDir())
+	_, reader, _, host := threadfake.NewPort(t.TempDir())
 	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
 	host.Threads.Seed(fake.ThreadInfo{ID: "t2", SpaceID: "s1", State: "ready"}, "wt:/b")
-	listed, err := port.List(c.folder)
+	listed, err := reader.List(c.folder)
 	requireNoError(t, err)
 	ids := make([]string, 0, len(listed))
 	for _, listedThread := range listed {
@@ -109,9 +109,9 @@ type moveCase struct {
 }
 
 func (c moveCase) run(t *testing.T) {
-	port, host := threadfake.NewPort(t.TempDir())
+	_, _, mover, host := threadfake.NewPort(t.TempDir())
 	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
-	err := port.Move(c.id, "wt:/b", c.prepare, c.prepareValues)
+	err := mover.Move(c.id, "wt:/b", c.prepare, c.prepareValues)
 	if c.want != "" {
 		requireKind(t, err, c.want)
 		return
@@ -135,17 +135,17 @@ func TestMove(t *testing.T) {
 }
 
 func TestPostAndDelete(t *testing.T) {
-	port, host := threadfake.NewPort(t.TempDir())
+	writer, reader, _, host := threadfake.NewPort(t.TempDir())
 	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1"}, "wt:/a")
-	requireNoError(t, port.Post("t1", "continue"))
+	requireNoError(t, writer.Post("t1", "continue"))
 	want := []fake.ThreadPost{{ID: "t1", Text: "continue"}}
 	if posts := host.Threads.Posts(); !reflect.DeepEqual(posts, want) {
 		t.Fatalf("posts = %+v", posts)
 	}
-	requireKind(t, port.Post("t9", "x"), problem.KindNotFound)
-	requireNoError(t, port.Delete("t1"))
-	requireKind(t, port.Delete("t1"), problem.KindNotFound)
-	_, err := port.Get("t1")
+	requireKind(t, writer.Post("t9", "x"), problem.KindNotFound)
+	requireNoError(t, writer.Delete("t1"))
+	requireKind(t, writer.Delete("t1"), problem.KindNotFound)
+	_, err := reader.Get("t1")
 	requireKind(t, err, problem.KindNotFound)
 }
 

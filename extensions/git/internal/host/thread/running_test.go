@@ -16,11 +16,11 @@ type runningCase struct {
 }
 
 func (c runningCase) run(t *testing.T) {
-	port, host := threadfake.NewPort(t.TempDir())
+	_, reader, _, host := threadfake.NewPort(t.TempDir())
 	for index, state := range c.states {
 		host.Threads.Seed(fake.ThreadInfo{ID: "t" + strconv.Itoa(index), SpaceID: "s1", State: state}, "wt:/a")
 	}
-	running, err := port.Running("wt:/a")
+	running, err := reader.Running("wt:/a")
 	requireNoError(t, err)
 	if running != c.want {
 		t.Fatalf("running = %v, want %v", running, c.want)
@@ -39,8 +39,8 @@ func TestRunning(t *testing.T) {
 }
 
 func TestRunningReturnsListFailures(t *testing.T) {
-	port, host := threadfake.NewPort(t.TempDir())
+	_, reader, _, host := threadfake.NewPort(t.TempDir())
 	host.Faults.Inject(fake.CallThreadsList, fake.NewError(fake.KindUnavailable, "down"), 1)
-	_, err := port.Running("wt:/a")
+	_, err := reader.Running("wt:/a")
 	requireKind(t, err, problem.KindUnavailable)
 }

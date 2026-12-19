@@ -14,8 +14,8 @@ type encodeCase struct {
 }
 
 func (c encodeCase) run(t *testing.T) {
-	port, host := threadfake.NewPort(t.TempDir())
-	id, err := port.Create(c.spec)
+	writer, _, _, host := threadfake.NewPort(t.TempDir())
+	id, err := writer.Create(c.spec)
 	requireNoError(t, err)
 	listed, err := host.Threads.List(c.spec.Folder)
 	requireNoError(t, err)

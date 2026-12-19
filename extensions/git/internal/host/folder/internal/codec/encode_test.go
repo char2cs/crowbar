@@ -56,8 +56,8 @@ func TestUpsertEncodesEverySpecField(t *testing.T) {
 }
 
 func (c encodeCase) run(t *testing.T) {
-	port, host := folderfake.NewPort(t.TempDir())
-	_, err := port.Upsert(c.spec, nil)
+	_, writer, _, host := folderfake.NewPort(t.TempDir())
+	_, err := writer.Upsert(c.spec, nil)
 	requireNoError(t, err)
 	stored, found := host.Folders.Find(c.spec.SpaceID, c.spec.Key)
 	if !found {

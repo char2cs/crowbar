@@ -26,19 +26,17 @@ type Reviser interface {
 	Move(space string, key string, parent string) error
 }
 
-type Port struct {
-	Reader
-	Writer
-	Reviser
-}
-
 type port struct {
 	imports Imports
 }
 
-func New(imports Imports) Port {
+func New(imports Imports) (
+	reader Reader,
+	writer Writer,
+	reviser Reviser,
+) {
 	backing := &port{imports: imports}
-	return Port{Reader: backing, Writer: backing, Reviser: backing}
+	return backing, backing, backing
 }
 
 func (p *port) List(space string) (

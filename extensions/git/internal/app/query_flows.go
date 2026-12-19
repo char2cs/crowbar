@@ -23,7 +23,7 @@ func newQueryFlows(
 	w worktreeFlows,
 	r recordFlows,
 ) queryFlows {
-	folders := changeFolders{folders: p.folders, worktrees: c.worktrees, locks: wirefolder.NewLocks(s.lock)}
+	folders := changeFolders{folders: p.folderReader, worktrees: c.worktrees, locks: wirefolder.NewLocks(s.lock)}
 	refs := baseRefs{calls: calls, folders: folders, status: c.status}
 	return queryFlows{
 		refs: refs,

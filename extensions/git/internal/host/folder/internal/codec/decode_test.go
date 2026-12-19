@@ -12,7 +12,7 @@ import (
 )
 
 func TestListDecodesEverySpecField(t *testing.T) {
-	port, host := folderfake.NewPort(t.TempDir())
+	reader, _, _, host := folderfake.NewPort(t.TempDir())
 	seeded := fake.FolderSpec{
 		SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), Path: text("/work/b"), ForThread: text("thread-1"),
 		Style: fake.Style{Icon: "git", Font: "heading", Label: "b", Subtext: text("main"), TitleFrom: "thread", View: text("tree")},
@@ -23,7 +23,7 @@ func TestListDecodesEverySpecField(t *testing.T) {
 	_, err = host.Folders.Upsert(fake.FolderSpec{SpaceID: "s1", Key: "wt:/c", Style: fake.Style{Font: "mono", TitleFrom: "label"}, State: fake.FolderState{Phase: fake.PhaseBusy, Detail: "Creating"}}, nil)
 	requireNoError(t, err)
 
-	listed, err := port.List("s1")
+	listed, err := reader.List("s1")
 	requireNoError(t, err)
 	if len(listed) != 2 {
 		t.Fatalf("listed = %+v", listed)

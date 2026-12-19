@@ -34,7 +34,7 @@ func newCore(
 	git := wiregit.NewGit(runner)
 	files := wiregit.NewFiles(p.files)
 	roots := wiregit.NewRoots(calls.Current, spaceRoots{spaces: p.spaces})
-	removable := wiregit.NewRoots(calls.Current, ownedRoots{spaceRoots: spaceRoots{spaces: p.spaces}, folders: p.folders})
+	removable := wiregit.NewRoots(calls.Current, ownedRoots{spaceRoots: spaceRoots{spaces: p.spaces}, folders: p.folderReader})
 	checkouts := wiregit.NewWorktree(runner)
 	return core{
 		runner:    runner,

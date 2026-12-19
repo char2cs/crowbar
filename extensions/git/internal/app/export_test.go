@@ -77,7 +77,7 @@ func NewOwnedRoots(
 	imports space.Imports,
 	folders folder.Imports,
 ) ownedRoots {
-	return ownedRoots{spaceRoots: NewSpaceRoots(imports), folders: folder.New(folders)}
+	return ownedRoots{spaceRoots: NewSpaceRoots(imports), folders: folderReaderOf(folders)}
 }
 
 func PortNow(imports Imports) time.Time {
@@ -108,4 +108,9 @@ func CoreGit(
 	err error,
 ) {
 	return newCore(newPorts(imports), &session{}).git.Run(dir, args...)
+}
+
+func folderReaderOf(imports folder.Imports) folder.Reader {
+	reader, _, _ := folder.New(imports)
+	return reader
 }

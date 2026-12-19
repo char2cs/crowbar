@@ -19,13 +19,13 @@ type decodeCase struct {
 }
 
 func (c decodeCase) run(t *testing.T) {
-	port, host := threadfake.NewPort(t.TempDir())
+	_, reader, _, host := threadfake.NewPort(t.TempDir())
 	host.Threads.Seed(fake.ThreadInfo{
 		ID: "t1", SpaceID: "s1", Title: "title", Provider: "claude", State: c.fakeState,
 		LastTurn:    &fake.TurnInfo{ID: "turn-1", Status: c.status, Text: text("reply")},
 		PendingMove: text("wt:/b"), MoveFailed: text("nope"),
 	}, "wt:/a")
-	found, err := port.Get("t1")
+	found, err := reader.Get("t1")
 	requireNoError(t, err)
 	want := state.Thread{
 		ID: "t1", SpaceID: "s1", Title: "title", Provider: "claude", State: c.state,
@@ -50,9 +50,9 @@ func TestGetDecodesEveryField(t *testing.T) {
 }
 
 func TestGetDecodesAbsentOptionals(t *testing.T) {
-	port, host := threadfake.NewPort(t.TempDir())
+	_, reader, _, host := threadfake.NewPort(t.TempDir())
 	host.Threads.Seed(fake.ThreadInfo{ID: "t1", SpaceID: "s1", State: "ready"}, "wt:/a")
-	found, err := port.Get("t1")
+	found, err := reader.Get("t1")
 	requireNoError(t, err)
 	want := state.Thread{ID: "t1", SpaceID: "s1", State: state.Ready}
 	if !reflect.DeepEqual(found, want) {

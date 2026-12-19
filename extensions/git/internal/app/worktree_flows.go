@@ -24,13 +24,13 @@ func newWorktreeFlows(
 	c core,
 	s state,
 ) worktreeFlows {
-	listing := wirefolder.NewListing(p.folders)
-	upserts := wirefolder.NewUpserts(p.folders)
+	listing := wirefolder.NewListing(p.folderReader)
+	upserts := wirefolder.NewUpserts(p.folderWriter)
 	imports := branchimport.New(wirebranchimport.NewDeps(wirebranchimport.Ports{
 		Listing:    listing,
 		Upserts:    upserts,
-		Allocator:  p.folders,
-		Threads:    p.threads,
+		Allocator:  p.folderReader,
+		Threads:    p.threadWriter,
 		Operations: p.operations,
 		Checkouts:  c.worktrees,
 		Holders:    c.worktrees,
@@ -45,7 +45,7 @@ func newWorktreeFlows(
 	return worktreeFlows{
 		branchimport: imports,
 		provision: provision.New(wireprovision.NewDeps(wireprovision.Ports{
-			Allocator:    p.folders,
+			Allocator:    p.folderReader,
 			Git:          c.git,
 			Importer:     imports,
 			Listing:      listing,
@@ -57,10 +57,10 @@ func newWorktreeFlows(
 			Logger:       p.logger,
 		})),
 		branchout: branchout.New(wirebranchout.NewDeps(wirebranchout.Ports{
-			Threads:    p.threads,
+			Threads:    p.threadRelocator,
 			Notices:    p.branchNotices,
-			Folders:    p.folders,
-			Allocator:  p.folders,
+			Folders:    p.folderEditor,
+			Allocator:  p.folderReader,
 			Git:        c.git,
 			Worktrees:  c.worktrees,
 			Operations: p.operations,
@@ -71,10 +71,10 @@ func newWorktreeFlows(
 			Logger:     p.logger,
 		})),
 		integrate: integrate.New(wireintegrate.NewDeps(wireintegrate.Ports{
-			Folders:    p.folders,
+			Folders:    p.folderMover,
 			Lister:     c.worktrees,
 			Locks:      s.lock,
-			Threads:    p.threads,
+			Threads:    p.threadReader,
 			Operations: p.operations,
 			Merging:    c.merge,
 			Git:        c.git,

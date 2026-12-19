@@ -18,11 +18,14 @@ type (
 )
 
 func NewPort(dir string) (
-	port folder.Port,
+	reader folder.Reader,
+	writer folder.Writer,
+	reviser folder.Reviser,
 	host *fake.Host,
 ) {
 	host = fake.NewHost(dir)
-	return folder.New(TableOver(host.Folders)), host
+	reader, writer, reviser = folder.New(TableOver(host.Folders))
+	return reader, writer, reviser, host
 }
 
 func TableOver(store *fake.Folders) folder.Imports {

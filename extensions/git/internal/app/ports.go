@@ -21,13 +21,41 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
+type folderEditor struct {
+	folder.Reader
+	folder.Writer
+}
+
+type folderMover struct {
+	folder.Reader
+	folder.Reviser
+}
+
+type threadEditor struct {
+	thread.Reader
+	thread.Writer
+}
+
+type threadRelocator struct {
+	thread.Reader
+	thread.Mover
+}
+
 type ports struct {
 	process         cli.Process
 	clock           cli.Clock
 	files           fs.Files
-	folders         folder.Port
+	folderEditor    folderEditor
+	folderMover     folderMover
+	folderReader    folder.Reader
+	folderWriter    folder.Writer
+	folderReviser   folder.Reviser
 	spaces          *space.Port
-	threads         thread.Port
+	threadEditor    threadEditor
+	threadRelocator threadRelocator
+	threadWriter    thread.Writer
+	threadReader    thread.Reader
+	threadMover     thread.Mover
 	operations      *operation.Port
 	decorations     decoration.Decorate
 	badges          decoration.Badges
@@ -53,13 +81,23 @@ type ports struct {
 }
 
 func newPorts(host Imports) ports {
+	folderReader, folderWriter, folderReviser := folder.New(host.Folder)
+	threadWriter, threadReader, threadMover := thread.New(host.Thread)
 	return ports{
+		folderEditor:    folderEditor{Reader: folderReader, Writer: folderWriter},
+		folderMover:     folderMover{Reader: folderReader, Reviser: folderReviser},
+		threadEditor:    threadEditor{Reader: threadReader, Writer: threadWriter},
+		threadRelocator: threadRelocator{Reader: threadReader, Mover: threadMover},
 		process:         process.New(host.Process),
 		clock:           clock.New(host.Clock),
 		files:           fs.New(host.Fs),
-		folders:         folder.New(host.Folder),
+		folderReader:    folderReader,
+		folderWriter:    folderWriter,
+		folderReviser:   folderReviser,
 		spaces:          space.New(host.Space),
-		threads:         thread.New(host.Thread),
+		threadWriter:    threadWriter,
+		threadReader:    threadReader,
+		threadMover:     threadMover,
 		operations:      operation.New(host.Operation),
 		decorations:     decoration.NewDecorate(host.Decoration),
 		badges:          decoration.NewBadges(host.Decoration),

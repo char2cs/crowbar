@@ -18,11 +18,14 @@ type (
 )
 
 func NewPort(dir string) (
-	port thread.Port,
+	writer thread.Writer,
+	reader thread.Reader,
+	mover thread.Mover,
 	host *fake.Host,
 ) {
 	host = fake.NewHost(dir)
-	return thread.New(tableOver(host.Threads)), host
+	writer, reader, mover = thread.New(tableOver(host.Threads))
+	return writer, reader, mover, host
 }
 
 func tableOver(store *fake.Threads) thread.Imports {
