@@ -2,6 +2,7 @@ package assemble
 
 import (
 	"fmt"
+	"path"
 	"regexp"
 	"strings"
 )
@@ -50,10 +51,11 @@ func genSiblingImports(
 	body string,
 	imports Imports,
 ) (siblings []importMarker) {
-	for _, name := range imports.Siblings {
+	for _, relative := range imports.Siblings {
+		name := path.Base(relative)
 		pattern := regexp.MustCompile(`(^|[^\w.])` + regexp.QuoteMeta(name) + `\.[A-Z]`)
 		if pattern.MatchString(body) {
-			siblings = append(siblings, importMarker{Marker: name + ".", Path: imports.Base + "/" + name})
+			siblings = append(siblings, importMarker{Marker: name + ".", Path: imports.Base + "/" + relative})
 		}
 	}
 	return siblings

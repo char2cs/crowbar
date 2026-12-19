@@ -37,16 +37,16 @@ func genPrimitiveEntries(entries []*collect.Entry) []*collect.Entry {
 }
 
 func genPrimitiveSource(entries []*collect.Entry) string {
-	var w writer.Writer
+	w := writer.NewLocal()
 	for _, entry := range entries {
-		prim, found := typing.PrimOf(entry.Type.Name)
+		prim, found := typing.PrimOfLocal(entry.Type.Name)
 		if !found {
-			sequence.Emit(&w, typing.Qual{}, nil, entry)
+			sequence.EmitString(w, entry)
 			continue
 		}
-		scalar.EmitPrimitive(&w, entry, prim)
+		scalar.EmitPrimitive(w, entry, prim)
 	}
-	return strings.ReplaceAll(w.String(), Package+".", "")
+	return w.String()
 }
 
 func genAppendPrimitives(
@@ -61,7 +61,7 @@ func genAppendPrimitives(
 	if len(primitives) == 0 {
 		return files, nil
 	}
-	file, err := assemble.Assemble(genPrimFile, Package, genPrimitiveSource(primitives), imports)
+	file, err := assemble.Assemble(genPrimFile, typing.AbiPackage, genPrimitiveSource(primitives), imports)
 	if err != nil {
 		return nil, err
 	}

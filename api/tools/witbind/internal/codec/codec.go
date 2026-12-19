@@ -22,36 +22,42 @@ const (
 	genGroupScalars  = "scalars"
 	genGroupLists    = "lists"
 	genGroupForward  = "forward"
-	genChunkLines    = 450
+	genChunkLines    = 480
+	genChunkBase     = "codec"
 )
 
 type Part struct {
-	Group  string
+	Name   string
 	Source string
+}
+
+type Router interface {
+	Lift(owner *model.Interface) string
+	Lower(owner *model.Interface) string
 }
 
 func Emit(
 	q typing.Qual,
 	layout *layoutpkg.Layout,
 	entries []*collect.Entry,
+	router Router,
 ) (parts []Part) {
-	chunks := make(map[string][]*writer.Writer)
-	for _, e := range entries {
-		group := genGroupOf(e)
-		if group == "" {
-			continue
-		}
-		list := chunks[group]
-		if len(list) == 0 || genLines(list[len(list)-1]) >= genChunkLines {
-			list = append(list, &writer.Writer{})
-			chunks[group] = list
-		}
-		genEmitCodec(list[len(list)-1], q, layout, e)
-	}
+	var chunks []*writer.Writer
 	for _, group := range genGroups() {
-		for index, w := range chunks[group] {
-			parts = append(parts, Part{Group: genChunkName(group, index), Source: w.String()})
+		for _, e := range entries {
+			if genGroupOf(e) != group {
+				continue
+			}
+			var rendered writer.Writer
+			genEmitCodec(&rendered, q, layout, e, router)
+			if len(chunks) == 0 || genLines(chunks[len(chunks)-1])+genLines(&rendered) > genChunkLines {
+				chunks = append(chunks, &writer.Writer{})
+			}
+			chunks[len(chunks)-1].Raw(rendered.String())
 		}
+	}
+	for index, w := range chunks {
+		parts = append(parts, Part{Name: genChunkName(index), Source: w.String()})
 	}
 	return parts
 }
@@ -60,14 +66,11 @@ func genLines(w *writer.Writer) int {
 	return strings.Count(w.String(), "\n")
 }
 
-func genChunkName(
-	group string,
-	index int,
-) string {
+func genChunkName(index int) string {
 	if index == 0 {
-		return group
+		return genChunkBase
 	}
-	return fmt.Sprintf("%s%d", group, index+1)
+	return fmt.Sprintf("%s%d", genChunkBase, index+1)
 }
 
 func genGroups() []string {
@@ -90,8 +93,6 @@ func genGroupOf(e *collect.Entry) string {
 		return genGroupVariants
 	case model.KindEnum, model.KindFlags, model.KindOwn, model.KindBorrow:
 		return genGroupScalars
-	case model.KindPrimitive, model.KindNamed, model.KindAlias, model.KindResource:
-		return ""
 	}
 	return ""
 }
@@ -101,9 +102,10 @@ func genEmitCodec(
 	q typing.Qual,
 	layout *layoutpkg.Layout,
 	e *collect.Entry,
+	router Router,
 ) {
 	if e.Foreign {
-		genEmitForward(w, e)
+		genEmitForward(w, e, router)
 		return
 	}
 	switch e.Type.Kind {
@@ -119,7 +121,5 @@ func genEmitCodec(
 		scalar.EmitFlags(w, e)
 	case model.KindOwn, model.KindBorrow:
 		handle.Emit(w, e)
-	case model.KindPrimitive, model.KindNamed, model.KindAlias, model.KindResource:
-		return
 	}
 }

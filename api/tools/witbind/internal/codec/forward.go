@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/collect"
-	"github.com/char2cs/crowbar/api/tools/witbind/internal/typing"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/writer"
 )
 
@@ -18,14 +17,16 @@ const (
 func genEmitForward(
 	w *writer.Writer,
 	e *collect.Entry,
+	router Router,
 ) {
-	owner := typing.GoPackage(e.Type.Interface.Name)
 	if e.Lift {
-		w.Function(writer.SigLiftFlat, e, fmt.Sprintf(genForwardLiftFlat, owner, e.Key))
-		w.Function(writer.SigLoadMem, e, fmt.Sprintf(genForwardLoadMem, owner, e.Key))
+		lift := router.Lift(e.Type.Interface)
+		w.Function(writer.SigLiftFlat, e, fmt.Sprintf(genForwardLiftFlat, lift, e.Key))
+		w.Function(writer.SigLoadMem, e, fmt.Sprintf(genForwardLoadMem, lift, e.Key))
 	}
 	if e.Lower {
-		w.Function(writer.SigLowerFlat, e, fmt.Sprintf(genForwardLowerFlat, owner, e.Key))
-		w.Function(writer.SigStoreMem, e, fmt.Sprintf(genForwardStoreMem, owner, e.Key))
+		lower := router.Lower(e.Type.Interface)
+		w.Function(writer.SigLowerFlat, e, fmt.Sprintf(genForwardLowerFlat, lower, e.Key))
+		w.Function(writer.SigStoreMem, e, fmt.Sprintf(genForwardStoreMem, lower, e.Key))
 	}
 }

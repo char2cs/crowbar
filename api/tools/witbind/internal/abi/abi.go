@@ -8,10 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/assemble"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/collect"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/model"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/typing"
 )
 
 const (
-	Package      = "abi"
 	genAbiFile   = "abi/abi_witbind.go"
 	genTupleFile = "abi/tuple_witbind.go"
 	genPrimFile  = "abi/primitive_witbind.go"
@@ -49,7 +49,7 @@ func SupportFiles(
 	err error,
 ) {
 	imports := assemble.Imports{Base: importBase}
-	abi, err := assemble.Assemble(genAbiFile, Package, genAbiSource, imports)
+	abi, err := assemble.Assemble(genAbiFile, typing.AbiPackage, genAbiSource, imports)
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +62,7 @@ func SupportFiles(
 	if len(arities) == 0 {
 		return files, nil
 	}
-	tuples, err := assemble.Assemble(genTupleFile, Package, genTupleSource(arities), imports)
+	tuples, err := assemble.Assemble(genTupleFile, typing.AbiPackage, genTupleSource(arities), imports)
 	if err != nil {
 		return nil, err
 	}

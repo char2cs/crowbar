@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/abi"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/alias"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/assemble"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/binding"
 	codecpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/codec"
@@ -25,8 +27,7 @@ import (
 const (
 	genWorldFile       = "world_witbind.go"
 	genGoSuffix        = "_witbind.go"
-	genCodecPrefix     = "codec_"
-	genUnitName        = "iface" + genGoSuffix
+	genUnitName        = "iface"
 	genMissingPackage  = "package name is required"
 	genMissingImport   = "import path is required"
 	genExportResources = "exported interface %s declares resources"
@@ -133,68 +134,46 @@ func genGeneratedFiles(
 	files []assemble.File,
 	err error,
 ) {
-	imports := assemble.Imports{Base: options.Import, Siblings: genSiblingNames(scope)}
-	var impls []*model.Interface
+	layout := layoutpkg.New()
+	plans, err := genPlans(scope, layout, collectors)
+	if err != nil {
+		return nil, err
+	}
+	imports := assemble.Imports{Base: options.Import, Siblings: genSiblingNames(plans)}
+	world, err := assemble.Assemble(genWorldFile, options.Package, worldpkg.Emit(scope, genImpls(scope)), imports)
+	if err != nil {
+		return nil, err
+	}
+	files = append(files, world)
+	routes := genRoutes(plans)
+	for _, plan := range plans {
+		planFiles, planErr := plan.files(layout, collectors[plan.iface], routes, imports)
+		if planErr != nil {
+			return nil, planErr
+		}
+		files = append(files, planFiles...)
+	}
+	return files, nil
+}
+
+func genImpls(scope *collect.Scope) (impls []*model.Interface) {
 	for _, iface := range scope.Imports {
 		if binding.HasImpl(iface) {
 			impls = append(impls, iface)
 		}
 	}
-	world, err := assemble.Assemble(genWorldFile, options.Package, worldpkg.Emit(scope, impls), imports)
-	if err != nil {
-		return nil, err
-	}
-	files = append(files, world)
-	layout := layoutpkg.New()
-	seen := make(map[string]bool)
-	for _, iface := range scope.All() {
-		dir := typing.GoPackage(iface.Name)
-		if seen[dir] {
-			return nil, &failure.Error{Subject: iface.ID, Reason: fmt.Sprintf(genDuplicateFile, dir)}
-		}
-		seen[dir] = true
-		pair, assembleErr := genInterfaceFiles(dir, scope, layout, collectors[iface], imports)
-		if assembleErr != nil {
-			return nil, assembleErr
-		}
-		files = append(files, pair...)
-	}
-	return files, nil
+	return impls
 }
 
-func genSiblingNames(scope *collect.Scope) (names []string) {
-	names = append(names, abi.Package)
-	for _, iface := range scope.All() {
-		names = append(names, typing.GoPackage(iface.Name))
+func genSiblingNames(plans []*interfacePlan) (names []string) {
+	names = append(names, typing.AbiPackage)
+	for _, plan := range plans {
+		names = append(names, plan.dir)
+		if plan.split {
+			names = append(names, path.Join(plan.dir, genLiftPackage), path.Join(plan.dir, genLowerPackage))
+		}
 	}
 	return names
-}
-
-func genInterfaceFiles(
-	dir string,
-	scope *collect.Scope,
-	layout *layoutpkg.Layout,
-	collector *collect.Plan,
-	imports assemble.Imports,
-) (
-	files []assemble.File,
-	err error,
-) {
-	iface := collector.Owner
-	unit, err := assemble.Assemble(path.Join(dir, genUnitName), dir, genInterfaceSource(scope, collector.Qual, layout, iface), imports)
-	if err != nil {
-		return nil, err
-	}
-	files = append(files, unit)
-	for _, part := range codecpkg.Emit(collector.Qual, layout, collector.Sorted()) {
-		name := path.Join(dir, genCodecPrefix+part.Group+genGoSuffix)
-		codec, assembleErr := assemble.Assemble(name, dir, part.Source, imports)
-		if assembleErr != nil {
-			return nil, assembleErr
-		}
-		files = append(files, codec)
-	}
-	return files, nil
 }
 
 func genInterfaceSource(
@@ -210,4 +189,49 @@ func genInterfaceSource(
 	}
 	binding.EmitImported(&w, q, layout, iface)
 	return w.String()
+}
+
+func genUnitFileName(
+	dir string,
+	index int,
+) string {
+	name := genUnitName
+	if index > 0 {
+		name = fmt.Sprintf("%s%d", genUnitName, index+1)
+	}
+	return path.Join(dir, name+genGoSuffix)
+}
+
+func genCodecFiles(
+	dir string,
+	pkg string,
+	parts []codecpkg.Part,
+	imports assemble.Imports,
+) (
+	files []assemble.File,
+	err error,
+) {
+	for _, part := range parts {
+		file, assembleErr := assemble.Assemble(path.Join(dir, part.Name+genGoSuffix), pkg, part.Source, imports)
+		if assembleErr != nil {
+			return nil, assembleErr
+		}
+		files = append(files, file)
+	}
+	return files, nil
+}
+
+func genAliasFile(
+	plan *interfacePlan,
+	pkg string,
+	imports assemble.Imports,
+) (
+	file assemble.File,
+	err error,
+) {
+	source, err := alias.Source(plan.dir, strings.Join(plan.units, "\n"))
+	if err != nil {
+		return file, err
+	}
+	return assemble.Assemble(path.Join(plan.dir, pkg, genAliasName+genGoSuffix), pkg, source, imports)
 }

@@ -27,3 +27,16 @@ func (e *Entry) mark(dir Direction) {
 	}
 	e.Lower = true
 }
+
+func (e *Entry) Only(dir Direction) (
+	restricted *Entry,
+	kept bool,
+) {
+	if !e.has(dir) {
+		return nil, false
+	}
+	copied := *e
+	copied.Lift = dir == Lift
+	copied.Lower = dir == Lower
+	return &copied, true
+}

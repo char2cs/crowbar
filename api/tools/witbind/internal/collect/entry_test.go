@@ -16,3 +16,14 @@ func TestEntryDirections(t *testing.T) {
 		t.Fatalf("entry = %+v", entry)
 	}
 }
+
+func TestEntryOnly(t *testing.T) {
+	both := &Entry{Key: "K", Lift: true, Lower: true}
+	lifted, kept := both.Only(Lift)
+	if !kept || !lifted.Lift || lifted.Lower || !both.Lower {
+		t.Fatalf("lifted = %+v kept = %v", lifted, kept)
+	}
+	if _, kept = (&Entry{Lift: true}).Only(Lower); kept {
+		t.Fatal("an entry without the direction is dropped")
+	}
+}

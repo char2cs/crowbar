@@ -9,7 +9,9 @@ import (
 
 const (
 	genSharedInterface = "types"
-	genUnitGo          = "abi.Unit"
+	genUnitGo          = AbiPackage + ".Unit"
+	genResultGo        = AbiPackage + ".Result[%s, %s]"
+	genTupleGo         = AbiPackage + ".Tuple%d[%s]"
 	genUnitKey         = "Unit"
 	genOptionNone      = "none"
 	genOptionSome      = "some"
@@ -71,9 +73,9 @@ func GoType(
 	case model.KindOption:
 		return "*" + GoType(q, t.Elem)
 	case model.KindResult:
-		return fmt.Sprintf("abi.Result[%s, %s]", genGoPayload(q, t.Ok), genGoPayload(q, t.Err))
+		return fmt.Sprintf(genResultGo, genGoPayload(q, t.Ok), genGoPayload(q, t.Err))
 	case model.KindTuple:
-		return fmt.Sprintf("abi.Tuple%d[%s]", len(t.Elems), strings.Join(genGoTypes(q, t.Elems), ", "))
+		return fmt.Sprintf(genTupleGo, len(t.Elems), strings.Join(genGoTypes(q, t.Elems), ", "))
 	case model.KindOwn, model.KindBorrow:
 		return q.Name(t.Elem)
 	case model.KindNamed, model.KindAlias, model.KindRecord, model.KindVariant, model.KindEnum, model.KindFlags, model.KindResource:

@@ -5,10 +5,16 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/collect"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/typing"
 )
 
 type Writer struct {
-	buf strings.Builder
+	buf   strings.Builder
+	local bool
+}
+
+func NewLocal() *Writer {
+	return &Writer{local: true}
 }
 
 func (w *Writer) Emitf(
@@ -27,9 +33,16 @@ func (w *Writer) Function(
 	e *collect.Entry,
 	body string,
 ) {
-	w.Emitf(signature, e.Key, e.Go)
+	w.Emitf(signature, e.Key, e.Go, w.qualifier())
 	w.Raw(body)
 	w.Raw(genFuncEnd)
+}
+
+func (w *Writer) qualifier() string {
+	if w.local {
+		return ""
+	}
+	return typing.AbiPackage + "."
 }
 
 func (w *Writer) String() string {

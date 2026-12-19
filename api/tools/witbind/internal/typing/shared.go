@@ -1,23 +1,30 @@
 package typing
 
 const (
+	AbiPackage  = "abi"
 	OpLiftFlat  = "LiftFlat"
 	OpLoadMem   = "LoadMem"
 	OpLowerFlat = "LowerFlat"
 	OpStoreMem  = "StoreMem"
 	StringKey   = "String"
-	abiPrefix   = "abi."
+	genKeyBool  = "Bool"
+	genKeyU8    = "U8"
+	genKeyU16   = "U16"
+	genKeyU32   = "U32"
+	genKeyU64   = "U64"
+	genKeyS8    = "S8"
+	genKeyS16   = "S16"
+	genKeyS32   = "S32"
+	genKeyS64   = "S64"
+	genKeyF32   = "F32"
+	genKeyF64   = "F64"
+	genKeyChar  = "Char"
 )
 
-func PrimitiveNames() []string {
-	return []string{"bool", "u8", "u16", "u32", "u64", "s8", "s16", "s32", "s64", "f32", "f64", "char", "string"}
-}
-
 func Shared(key string) bool {
-	for _, name := range PrimitiveNames() {
-		if Exported(name) == key {
-			return true
-		}
+	switch key {
+	case genKeyBool, genKeyU8, genKeyU16, genKeyU32, genKeyU64, genKeyS8, genKeyS16, genKeyS32, genKeyS64, genKeyF32, genKeyF64, genKeyChar, StringKey:
+		return true
 	}
 	return false
 }
@@ -27,7 +34,7 @@ func Call(
 	key string,
 ) string {
 	if Shared(key) {
-		return abiPrefix + op + key
+		return AbiPackage + "." + op + key
 	}
 	return op + key
 }

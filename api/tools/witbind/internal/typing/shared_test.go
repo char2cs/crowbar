@@ -26,3 +26,16 @@ func TestCall(t *testing.T) {
 		})
 	}
 }
+
+func TestShared(t *testing.T) {
+	for _, name := range []string{"bool", "u8", "u16", "u32", "u64", "s8", "s16", "s32", "s64", "f32", "f64", "char", "string"} {
+		if !typing.Shared(typing.Exported(name)) {
+			t.Fatalf("Shared(%s) = false", typing.Exported(name))
+		}
+	}
+	for _, key := range []string{"", "Unit", "IRec", "OptBool"} {
+		if typing.Shared(key) {
+			t.Fatalf("Shared(%s) = true", key)
+		}
+	}
+}

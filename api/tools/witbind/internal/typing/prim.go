@@ -19,9 +19,26 @@ func PrimOf(name string) (
 	prim Prim,
 	found bool,
 ) {
+	return genPrimOf(name, AbiPackage+".")
+}
+
+func PrimOfLocal(name string) (
+	prim Prim,
+	found bool,
+) {
+	return genPrimOf(name, "")
+}
+
+func genPrimOf(
+	name string,
+	qualifier string,
+) (
+	prim Prim,
+	found bool,
+) {
 	switch name {
 	case "bool":
-		return Prim{"bool", "host.Bool", Width8, "uint32(%s) != 0", "abi.BoolBits(%s)"}, true
+		return Prim{"bool", "host.Bool", Width8, "uint32(%s) != 0", qualifier + "BoolBits(%s)"}, true
 	case "u8":
 		return Prim{"uint8", "host.U8", Width8, "uint8(%s)", "uint64(%s)"}, true
 	case "u16":

@@ -28,15 +28,43 @@ func Emit(
 ) {
 	read, write := genSequenceCalls(e)
 	if e.Lift {
-		w.Function(writer.SigLiftFlat, e, fmt.Sprintf(genSeqLiftFlat, read))
-		w.Function(writer.SigLoadMem, e, fmt.Sprintf(genSeqLoadMem, read))
+		genEmitLift(w, e, read)
 		genEmitListRead(w, q, layout, e)
 	}
 	if e.Lower {
-		w.Function(writer.SigLowerFlat, e, fmt.Sprintf(genSeqLowerFlat, write))
-		w.Function(writer.SigStoreMem, e, fmt.Sprintf(genSeqStoreMem, write))
+		genEmitLower(w, e, write)
 		genEmitListWrite(w, q, layout, e)
 	}
+}
+
+func EmitString(
+	w *writer.Writer,
+	e *collect.Entry,
+) {
+	if e.Lift {
+		genEmitLift(w, e, genReadStr)
+	}
+	if e.Lower {
+		genEmitLower(w, e, genWriteStr)
+	}
+}
+
+func genEmitLift(
+	w *writer.Writer,
+	e *collect.Entry,
+	read string,
+) {
+	w.Function(writer.SigLiftFlat, e, fmt.Sprintf(genSeqLiftFlat, read))
+	w.Function(writer.SigLoadMem, e, fmt.Sprintf(genSeqLoadMem, read))
+}
+
+func genEmitLower(
+	w *writer.Writer,
+	e *collect.Entry,
+	write string,
+) {
+	w.Function(writer.SigLowerFlat, e, fmt.Sprintf(genSeqLowerFlat, write))
+	w.Function(writer.SigStoreMem, e, fmt.Sprintf(genSeqStoreMem, write))
 }
 
 func genSequenceCalls(e *collect.Entry) (
