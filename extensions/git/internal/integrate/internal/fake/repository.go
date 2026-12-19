@@ -4,10 +4,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	domainmerge "github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
 func (w *World) Script(
@@ -35,36 +33,36 @@ func (w *World) Run(
 	return scripted, nil
 }
 
-func (w *World) Merge(req plan.Request) (
-	outcome plan.Outcome,
+func (w *World) Merge(req domainmerge.Request) (
+	outcome domainmerge.Outcome,
 	err error,
 ) {
 	w.merges = append(w.merges, req)
 	return w.outcome, w.faults["merge"]
 }
 
-func (w *World) Merges() []plan.Request {
+func (w *World) Merges() []domainmerge.Request {
 	return w.merges
 }
 
-func (w *World) Reparent(req move.ReparentRequest) (
-	outcome plan.Outcome,
+func (w *World) Reparent(req domainmerge.ReparentRequest) (
+	outcome domainmerge.Outcome,
 	err error,
 ) {
 	w.reparents = append(w.reparents, req)
 	return w.outcome, w.faults["reparent"]
 }
 
-func (w *World) Reparents() []move.ReparentRequest {
+func (w *World) Reparents() []domainmerge.ReparentRequest {
 	return w.reparents
 }
 
-func (w *World) Commit(req save.CommitRequest) error {
+func (w *World) Commit(req domainmerge.CommitRequest) error {
 	w.commits = append(w.commits, req)
 	return w.faults["commit"]
 }
 
-func (w *World) Commits() []save.CommitRequest {
+func (w *World) Commits() []domainmerge.CommitRequest {
 	return w.commits
 }
 
@@ -78,7 +76,7 @@ func (w *World) Restored() []string {
 }
 
 func (w *World) Strategy(string) (
-	strategy scope.Strategy,
+	strategy lock.Strategy,
 	err error,
 ) {
 	return w.chosen, w.faults["strategy"]
@@ -86,7 +84,7 @@ func (w *World) Strategy(string) (
 
 func (w *World) SetStrategy(
 	owner string,
-	strategy scope.Strategy,
+	strategy lock.Strategy,
 ) error {
 	w.stored = append(w.stored, owner+"="+string(strategy))
 	return w.faults["set-strategy"]

@@ -17,7 +17,7 @@ type WorktreeFlows struct {
 	Branchimport *branchimport.Service
 	Provision    *provision.Service
 	Branchout    *branchout.Service
-	Integrate    *integrate.Service
+	Integrate    integrate.Integrator
 }
 
 func NewWorktreeFlows(

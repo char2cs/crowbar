@@ -10,10 +10,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
 var ErrBoom = errors.New("boom")
@@ -26,15 +24,15 @@ type World struct {
 	operation *operationRecord
 	states    []string
 	moves     []string
-	merges    []plan.Request
-	reparents []move.ReparentRequest
-	commits   []save.CommitRequest
+	merges    []merge.Request
+	reparents []merge.ReparentRequest
+	commits   []merge.CommitRequest
 	restored  []string
 	refreshed []string
-	chosen    scope.Strategy
+	chosen    lock.Strategy
 	stored    []string
 	warns     []string
-	outcome   plan.Outcome
+	outcome   merge.Outcome
 	started   int
 }
 
@@ -44,7 +42,7 @@ func NewWorld() *World {
 		live:    map[string]bool{},
 		scripts: map[string]cli.Result{},
 		faults:  map[string]error{},
-		chosen:  scope.StrategySquash,
+		chosen:  lock.StrategySquash,
 	}
 }
 
@@ -69,11 +67,11 @@ func (w *World) MarkRunning(
 	}
 }
 
-func (w *World) SetOutcome(outcome plan.Outcome) {
+func (w *World) SetOutcome(outcome merge.Outcome) {
 	w.outcome = outcome
 }
 
-func (w *World) SetChosen(chosen scope.Strategy) {
+func (w *World) SetChosen(chosen lock.Strategy) {
 	w.chosen = chosen
 }
 

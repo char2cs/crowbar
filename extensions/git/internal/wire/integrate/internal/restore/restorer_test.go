@@ -21,7 +21,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
@@ -181,7 +181,7 @@ type rig struct {
 	ports     wire.Ports
 }
 
-func (r *rig) deps() lifecycle.Deps {
+func (r *rig) deps() integrate.Deps {
 	r.ports.Locks = r.locks
 	r.ports.Threads = r.threads
 	r.ports.Listing = r.listing

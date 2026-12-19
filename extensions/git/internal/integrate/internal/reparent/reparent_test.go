@@ -9,8 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/reparent"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	domainmerge "github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
 type reparentRefusal struct {
@@ -112,7 +111,7 @@ type reparentCase struct {
 	key     string
 	to      string
 	setup   func(*fake.World)
-	Outcome plan.Outcome
+	Outcome domainmerge.Outcome
 	moved   bool
 	base    string
 	Note    string
@@ -170,7 +169,7 @@ func requireReplayed(
 	if !slices.Equal(w.States(), wantStates) {
 		t.Fatalf("states = %v, want %v", w.States(), wantStates)
 	}
-	want := []move.ReparentRequest{{Dir: "/w/c", NewTip: "tip-a", Base: tc.base, Branch: "feat/c"}}
+	want := []domainmerge.ReparentRequest{{Dir: "/w/c", NewTip: "tip-a", Base: tc.base, Branch: "feat/c"}}
 	if !reflect.DeepEqual(w.Reparents(), want) {
 		t.Fatalf("reparents = %+v, want %+v", w.Reparents(), want)
 	}
@@ -195,7 +194,7 @@ func TestReparent(t *testing.T) {
 			to:      fake.AKey,
 			moved:   true,
 			base:    "base-old",
-			Outcome: plan.Outcome{ConflictsPending: true},
+			Outcome: domainmerge.Outcome{ConflictsPending: true},
 			Note:    "conflicts pending",
 		},
 		{name: "dropping onto the current parent changes nothing", key: fake.CKey, to: fake.RepoKey},

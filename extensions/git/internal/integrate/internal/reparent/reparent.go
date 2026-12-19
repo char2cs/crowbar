@@ -9,8 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	domainmerge "github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
 const (
@@ -118,28 +117,28 @@ func (s *reparenter) replay(
 	target kind.Folder,
 	current kind.Folder,
 ) (
-	outcome plan.Outcome,
+	outcome domainmerge.Outcome,
 	err error,
 ) {
 	tip, err := s.output(target.Path, "rev-parse", "HEAD")
 	if err != nil {
-		return plan.Outcome{}, fmt.Errorf("integrate: new parent tip: %w", err)
+		return domainmerge.Outcome{}, fmt.Errorf("integrate: new parent tip: %w", err)
 	}
 	base, err := s.replayBase(child, current, tip)
 	if err != nil {
-		return plan.Outcome{}, err
+		return domainmerge.Outcome{}, err
 	}
-	outcome, err = s.session.Deps().Merging.Reparent(move.ReparentRequest{
+	outcome, err = s.session.Deps().Merging.Reparent(domainmerge.ReparentRequest{
 		Dir:    child.Path,
 		NewTip: tip,
 		Base:   base,
 		Branch: child.Branch,
 	})
 	if err != nil {
-		return plan.Outcome{}, fmt.Errorf("integrate: reparent %s: %w", child.Key, err)
+		return domainmerge.Outcome{}, fmt.Errorf("integrate: reparent %s: %w", child.Key, err)
 	}
 	if err = s.session.Deps().Folders.Move(space, child.Key, target.Key); err != nil {
-		return plan.Outcome{}, fmt.Errorf("integrate: move %s: %w", child.Key, err)
+		return domainmerge.Outcome{}, fmt.Errorf("integrate: move %s: %w", child.Key, err)
 	}
 	return outcome, nil
 }

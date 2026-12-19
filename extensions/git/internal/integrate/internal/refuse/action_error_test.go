@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type actionErrorCase struct {
@@ -41,7 +41,7 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 			name:  "an unknown strategy",
 			id:    "git.set-merge-strategy",
 			key:   fake.CKey,
-			setup: func(w *fake.World) { w.Fail("set-strategy", veto.InvalidStrategyError{Value: "x"}) },
+			setup: func(w *fake.World) { w.Fail("set-strategy", lock.InvalidStrategyError{Value: "x"}) },
 			Kind:  problem.KindInvalid,
 		},
 		{name: "any other failure", id: "git.merge", key: fake.CKey, setup: fake.Fault("merge"), Kind: problem.KindFailed},

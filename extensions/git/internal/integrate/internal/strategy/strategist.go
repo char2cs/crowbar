@@ -4,13 +4,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/lifecycle"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 )
 
 type Strategist interface {
 	SetMergeStrategy(
 		key string,
-		strategy scope.Strategy,
+		strategy lock.Strategy,
 	) error
 	StrategyAction(
 		call invocation.Call,

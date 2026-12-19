@@ -6,20 +6,20 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	domainmerge "github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
 type mergeCase struct {
 	name    string
 	key     string
-	outcome plan.Outcome
+	outcome domainmerge.Outcome
 	failed  bool
 }
 
 func TestServiceMerge(t *testing.T) {
 	cases := []mergeCase{
-		{name: "a branch merging into its parent", key: fake.AKey, outcome: plan.Outcome{ParentTip: "tip"}},
-		{name: "a merge that leaves conflicts", key: fake.AKey, outcome: plan.Outcome{ConflictsPending: true}},
+		{name: "a branch merging into its parent", key: fake.AKey, outcome: domainmerge.Outcome{ParentTip: "tip"}},
+		{name: "a merge that leaves conflicts", key: fake.AKey, outcome: domainmerge.Outcome{ConflictsPending: true}},
 		{name: "a row that does not exist", key: "wt:nope", failed: true},
 	}
 	for _, tc := range cases {

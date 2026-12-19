@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/refuse"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 )
 
 const (
@@ -24,7 +24,7 @@ func (s *committer) Commit(req Request) error {
 	if folder.Locked {
 		return refuse.LockedError{Reason: commitLockedRefusal}
 	}
-	err = s.session.Deps().Merging.Commit(save.CommitRequest{
+	err = s.session.Deps().Merging.Commit(merge.CommitRequest{
 		Dir:     folder.Path,
 		Chosen:  req.Chosen,
 		Staged:  req.Staged,
