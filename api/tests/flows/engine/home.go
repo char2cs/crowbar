@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	corehome "github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
@@ -17,8 +19,6 @@ const (
 	envFakes    = "CROWBAR_FLOWS_FAKES"
 	envPairFmt  = "%s=%s"
 	logFileName = "engine.log"
-
-	crowbarDirName = ".crowbar"
 
 	gitConfigName = ".gitconfig"
 	gitConfigBody = "[user]\n\tname = Flows\n\temail = flows@example.invalid\n"
@@ -66,7 +66,7 @@ func writeGitConfig(
 func CrowbarDirIn(
 	root string,
 ) string {
-	return filepath.Join(root, crowbarDirName)
+	return corehome.DefaultRootIn(root)
 }
 
 func (h Home) LogPath() string {
