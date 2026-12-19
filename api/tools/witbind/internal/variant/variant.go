@@ -60,7 +60,7 @@ func genLiftFlatBranch(arm variantBranch) string {
 	if arm.Payload == nil {
 		return fmt.Sprintf(genBranchLiftBare, arm.Disc, arm.Construct)
 	}
-	return fmt.Sprintf(genBranchLiftPayloadFlat, arm.Disc, typing.Key(arm.Payload), arm.Construct)
+	return fmt.Sprintf(genBranchLiftPayloadFlat, arm.Disc, typing.Call(typing.OpLiftFlat, typing.Key(arm.Payload)), arm.Construct)
 }
 
 func genLoadMemBranch(offset int) func(variantBranch) string {
@@ -68,7 +68,7 @@ func genLoadMemBranch(offset int) func(variantBranch) string {
 		if arm.Payload == nil {
 			return fmt.Sprintf(genBranchLiftBare, arm.Disc, arm.Construct)
 		}
-		return fmt.Sprintf(genBranchLiftPayloadMem, arm.Disc, typing.Key(arm.Payload), offset, arm.Construct)
+		return fmt.Sprintf(genBranchLiftPayloadMem, arm.Disc, typing.Call(typing.OpLoadMem, typing.Key(arm.Payload)), offset, arm.Construct)
 	}
 }
 
@@ -80,7 +80,7 @@ func genLowerFlatBranch(
 		text := fmt.Sprintf(genBranchLowerDiscFlat, arm.Disc)
 		padding := variant.Joined
 		if arm.Payload != nil {
-			text += fmt.Sprintf(genBranchLowerPayFlat, typing.Key(arm.Payload), arm.Expr)
+			text += fmt.Sprintf(genBranchLowerPayFlat, typing.Call(typing.OpLowerFlat, typing.Key(arm.Payload)), arm.Expr)
 			padding -= layout.Shape(arm.Payload).Flat
 		}
 		if padding > 0 {
@@ -95,7 +95,7 @@ func genStoreMemBranch(variant layoutpkg.Variant) func(variantBranch) string {
 	return func(arm variantBranch) string {
 		text := fmt.Sprintf(genBranchLowerDiscMem, bits, bits, arm.Disc)
 		if arm.Payload != nil {
-			text += fmt.Sprintf(genBranchLowerPayMem, typing.Key(arm.Payload), variant.PayloadOffset, arm.Expr)
+			text += fmt.Sprintf(genBranchLowerPayMem, typing.Call(typing.OpStoreMem, typing.Key(arm.Payload)), variant.PayloadOffset, arm.Expr)
 		}
 		return text
 	}

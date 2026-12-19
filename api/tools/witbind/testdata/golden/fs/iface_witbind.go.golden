@@ -112,15 +112,15 @@ func wrapFsRead(ctx context.Context, cc *host.CallContext, h *host.ComponentInst
 	var err error
 	state := h.UserState().(*fsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatU64(a, in)
+	p1, err := abi.LiftFlatU64(a, in)
 	if err != nil {
 		return err
 	}
-	p2, err := LiftFlatU32(a, in)
+	p2, err := abi.LiftFlatU32(a, in)
 	if err != nil {
 		return err
 	}
@@ -145,7 +145,7 @@ func wrapFsWrite(ctx context.Context, cc *host.CallContext, h *host.ComponentIns
 	var err error
 	state := h.UserState().(*fsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -174,7 +174,7 @@ func wrapFsList(ctx context.Context, cc *host.CallContext, h *host.ComponentInst
 	var err error
 	state := h.UserState().(*fsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -199,7 +199,7 @@ func wrapFsStat(ctx context.Context, cc *host.CallContext, h *host.ComponentInst
 	var err error
 	state := h.UserState().(*fsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -224,7 +224,7 @@ func wrapFsRemove(ctx context.Context, cc *host.CallContext, h *host.ComponentIn
 	var err error
 	state := h.UserState().(*fsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -253,11 +253,11 @@ func wrapFsRename(ctx context.Context, cc *host.CallContext, h *host.ComponentIn
 	var err error
 	state := h.UserState().(*fsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -282,7 +282,7 @@ func wrapFsMkdir(ctx context.Context, cc *host.CallContext, h *host.ComponentIns
 	var err error
 	state := h.UserState().(*fsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}

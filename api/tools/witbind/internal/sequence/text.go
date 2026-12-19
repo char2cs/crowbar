@@ -20,7 +20,7 @@ const genListRead = `func readList%[1]s(a *abi.Ctx, base uint32, count uint32) (
 	}
 	v = make([]%[2]s, 0, count)
 	for index := range count {
-		item, err := LoadMem%[4]s(a, base+index*%[3]d)
+		item, err := %[4]s(a, base+index*%[3]d)
 		if err != nil {
 			return nil, err
 		}
@@ -37,7 +37,7 @@ const genListWrite = `func writeList%[1]s(a *abi.Ctx, v []%[2]s) (base uint32, e
 		return 0, err
 	}
 	for index, item := range v {
-		if err = StoreMem%[4]s(a, base+uint32(index)*%[3]d, item); err != nil {
+		if err = %[4]s(a, base+uint32(index)*%[3]d, item); err != nil {
 			return 0, err
 		}
 	}

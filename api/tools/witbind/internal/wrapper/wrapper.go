@@ -22,12 +22,12 @@ const (
 	genWrapState    = "\tstate := h.UserState().(*%s)\n"
 	genWrapFlatIn   = "\tin := abi.NewIn(stack)\n"
 	genWrapMemIn    = "\tbase := uint32(stack[0])\n"
-	genWrapLiftFlat = "\tp%[1]d, err := LiftFlat%[2]s(a, in)\n\tif err != nil {\n\t\treturn err\n\t}\n"
-	genWrapLiftMem  = "\tp%[1]d, err := LoadMem%[2]s(a, base+%[3]d)\n\tif err != nil {\n\t\treturn err\n\t}\n"
+	genWrapLiftFlat = "\tp%[1]d, err := %[2]s(a, in)\n\tif err != nil {\n\t\treturn err\n\t}\n"
+	genWrapLiftMem  = "\tp%[1]d, err := %[2]s(a, base+%[3]d)\n\tif err != nil {\n\t\treturn err\n\t}\n"
 	genWrapCallBare = "\terr = %s\n\tif err != nil {\n\t\treturn fmt.Errorf(\"%s: %%w\", err)\n\t}\n\treturn nil\n}\n\n"
 	genWrapCallRes  = "\tresult, err := %s\n\tif err != nil {\n\t\treturn fmt.Errorf(\"%s: %%w\", err)\n\t}\n"
-	genWrapOutFlat  = "\tout := abi.NewOut(stack)\n\treturn LowerFlat%s(a, out, result)\n}\n\n"
-	genWrapOutMem   = "\toutPtr, err := a.Alloc(%d, %d)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif err = StoreMem%s(a, outPtr, result); err != nil {\n\t\treturn err\n\t}\n\tstack[0] = uint64(outPtr)\n\treturn nil\n}\n\n"
+	genWrapOutFlat  = "\tout := abi.NewOut(stack)\n\treturn %s(a, out, result)\n}\n\n"
+	genWrapOutMem   = "\toutPtr, err := a.Alloc(%d, %d)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif err = %s(a, outPtr, result); err != nil {\n\t\treturn err\n\t}\n\tstack[0] = uint64(outPtr)\n\treturn nil\n}\n\n"
 	genWrapMethod   = "p0.%s(%s)"
 	genWrapImpl     = "state.impl.%s(%s)"
 	genWrapArgCtx   = "ctx"
@@ -97,14 +97,14 @@ func genLiftParams(
 	if function.FlatTotal(layout, types) <= MaxFlatParams {
 		builder.WriteString(genWrapFlatIn)
 		for index, current := range types {
-			fmt.Fprintf(&builder, genWrapLiftFlat, index, typing.Key(current))
+			fmt.Fprintf(&builder, genWrapLiftFlat, index, typing.Call(typing.OpLiftFlat, typing.Key(current)))
 		}
 		return builder.String()
 	}
 	offsets, _ := layout.Offsets(types)
 	builder.WriteString(genWrapMemIn)
 	for index, current := range types {
-		fmt.Fprintf(&builder, genWrapLiftMem, index, typing.Key(current), offsets[index])
+		fmt.Fprintf(&builder, genWrapLiftMem, index, typing.Call(typing.OpLoadMem, typing.Key(current)), offsets[index])
 	}
 	return builder.String()
 }
@@ -115,7 +115,7 @@ func genLowerResult(
 ) string {
 	shape := layout.Shape(result)
 	if shape.Flat <= MaxFlatResults {
-		return fmt.Sprintf(genWrapOutFlat, typing.Key(result))
+		return fmt.Sprintf(genWrapOutFlat, typing.Call(typing.OpLowerFlat, typing.Key(result)))
 	}
-	return fmt.Sprintf(genWrapOutMem, shape.Align, shape.Size, typing.Key(result))
+	return fmt.Sprintf(genWrapOutMem, shape.Align, shape.Size, typing.Call(typing.OpStoreMem, typing.Key(result)))
 }

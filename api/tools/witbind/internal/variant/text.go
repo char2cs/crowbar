@@ -15,13 +15,13 @@ const (
 )
 
 const (
-	genBranchLiftPayloadFlat = "\tcase %d:\n\t\tp, err := LiftFlat%s(a, in)\n\t\tif err != nil {\n\t\t\treturn v, err\n\t\t}\n\t\t%s\n"
-	genBranchLiftPayloadMem  = "\tcase %d:\n\t\tp, err := LoadMem%s(a, ptr+%d)\n\t\tif err != nil {\n\t\t\treturn v, err\n\t\t}\n\t\t%s\n"
+	genBranchLiftPayloadFlat = "\tcase %d:\n\t\tp, err := %s(a, in)\n\t\tif err != nil {\n\t\t\treturn v, err\n\t\t}\n\t\t%s\n"
+	genBranchLiftPayloadMem  = "\tcase %d:\n\t\tp, err := %s(a, ptr+%d)\n\t\tif err != nil {\n\t\t\treturn v, err\n\t\t}\n\t\t%s\n"
 	genBranchLiftBare        = "\tcase %d:\n\t\t%s\n"
 	genBranchLowerHead       = "\t%s\n"
 	genBranchLowerDiscFlat   = "\t\tout.Put(%d)\n"
 	genBranchLowerDiscMem    = "\t\tif err = a.Write%d(ptr, uint%d(%d)); err != nil {\n\t\t\treturn err\n\t\t}\n"
-	genBranchLowerPayFlat    = "\t\tif err = LowerFlat%s(a, out, %s); err != nil {\n\t\t\treturn err\n\t\t}\n"
-	genBranchLowerPayMem     = "\t\tif err = StoreMem%s(a, ptr+%d, %s); err != nil {\n\t\t\treturn err\n\t\t}\n"
+	genBranchLowerPayFlat    = "\t\tif err = %s(a, out, %s); err != nil {\n\t\t\treturn err\n\t\t}\n"
+	genBranchLowerPayMem     = "\t\tif err = %s(a, ptr+%d, %s); err != nil {\n\t\t\treturn err\n\t\t}\n"
 	genBranchLowerPad        = "\t\tout.Pad(%d)\n"
 )

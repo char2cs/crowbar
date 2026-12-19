@@ -14,6 +14,7 @@ const (
 	Package      = "abi"
 	genAbiFile   = "abi/abi_witbind.go"
 	genTupleFile = "abi/tuple_witbind.go"
+	genPrimFile  = "abi/primitive_witbind.go"
 )
 
 func genTupleArities(entries []*collect.Entry) (arities []int) {
@@ -53,6 +54,10 @@ func SupportFiles(
 		return nil, err
 	}
 	files = append(files, abi)
+	files, err = genAppendPrimitives(files, entries, imports)
+	if err != nil {
+		return nil, err
+	}
 	arities := genTupleArities(entries)
 	if len(arities) == 0 {
 		return files, nil

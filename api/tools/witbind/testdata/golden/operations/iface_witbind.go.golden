@@ -114,11 +114,11 @@ func wrapOperationsStart(ctx context.Context, cc *host.CallContext, h *host.Comp
 	var err error
 	state := h.UserState().(*operationsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -162,7 +162,7 @@ func wrapOperationsOperationsOperationId(ctx context.Context, cc *host.CallConte
 	if err != nil {
 		return err
 	}
-	if err = StoreMemString(a, outPtr, result); err != nil {
+	if err = abi.StoreMemString(a, outPtr, result); err != nil {
 		return err
 	}
 	stack[0] = uint64(outPtr)
@@ -178,7 +178,7 @@ func wrapOperationsOperationsOperationSaveState(ctx context.Context, cc *host.Ca
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -202,7 +202,7 @@ func wrapOperationsOperationsOperationProgress(ctx context.Context, cc *host.Cal
 	if err != nil {
 		return err
 	}
-	p2, err := LiftFlatString(a, in)
+	p2, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -227,7 +227,7 @@ func wrapOperationsOperationsOperationCancelled(ctx context.Context, cc *host.Ca
 		return fmt.Errorf("[method]operation.cancelled: %w", err)
 	}
 	out := abi.NewOut(stack)
-	return LowerFlatBool(a, out, result)
+	return abi.LowerFlatBool(a, out, result)
 }
 
 func wrapOperationsOperationsOperationFinish(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {

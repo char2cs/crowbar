@@ -59,7 +59,7 @@ func wrapSettingsGet(ctx context.Context, cc *host.CallContext, h *host.Componen
 	var err error
 	state := h.UserState().(*settingsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}

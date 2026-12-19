@@ -25,7 +25,7 @@ import (
 const (
 	genWorldFile       = "world_witbind.go"
 	genGoSuffix        = "_witbind.go"
-	genCodecName       = "codec" + genGoSuffix
+	genCodecPrefix     = "codec_"
 	genUnitName        = "iface" + genGoSuffix
 	genMissingPackage  = "package name is required"
 	genMissingImport   = "import path is required"
@@ -185,11 +185,16 @@ func genInterfaceFiles(
 	if err != nil {
 		return nil, err
 	}
-	codec, err := assemble.Assemble(path.Join(dir, genCodecName), dir, codecpkg.Emit(collector.Qual, layout, collector.Sorted()), imports)
-	if err != nil {
-		return nil, err
+	files = append(files, unit)
+	for _, part := range codecpkg.Emit(collector.Qual, layout, collector.Sorted()) {
+		name := path.Join(dir, genCodecPrefix+part.Group+genGoSuffix)
+		codec, assembleErr := assemble.Assemble(name, dir, part.Source, imports)
+		if assembleErr != nil {
+			return nil, assembleErr
+		}
+		files = append(files, codec)
 	}
-	return []assemble.File{unit, codec}, nil
+	return files, nil
 }
 
 func genInterfaceSource(

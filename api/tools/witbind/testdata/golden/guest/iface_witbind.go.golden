@@ -132,7 +132,7 @@ func (g *exports) Migrate(ctx context.Context, p0 uint32) (abi.Result[abi.Unit, 
 			a := abi.NewCtx(ctx, callee, g.caller)
 			_ = a
 			out := abi.NewOut(stack)
-			if err := LowerFlatU32(a, out, p0); err != nil {
+			if err := abi.LowerFlatU32(a, out, p0); err != nil {
 				return err
 			}
 			return nil
@@ -162,13 +162,13 @@ func (g *exports) OnEvent(ctx context.Context, p0 string, p1 string, p2 string, 
 				return err
 			}
 			stack[0] = uint64(base)
-			if err := StoreMemString(a, base+0, p0); err != nil {
+			if err := abi.StoreMemString(a, base+0, p0); err != nil {
 				return err
 			}
-			if err := StoreMemString(a, base+8, p1); err != nil {
+			if err := abi.StoreMemString(a, base+8, p1); err != nil {
 				return err
 			}
-			if err := StoreMemString(a, base+16, p2); err != nil {
+			if err := abi.StoreMemString(a, base+16, p2); err != nil {
 				return err
 			}
 			if err := StoreMemContext(a, base+24, p3); err != nil {
@@ -197,7 +197,7 @@ func (g *exports) Slot(ctx context.Context, p0 string, p1 []types.Context) ([][]
 			a := abi.NewCtx(ctx, callee, g.caller)
 			_ = a
 			out := abi.NewOut(stack)
-			if err := LowerFlatString(a, out, p0); err != nil {
+			if err := abi.LowerFlatString(a, out, p0); err != nil {
 				return err
 			}
 			if err := LowerFlatListContext(a, out, p1); err != nil {
@@ -230,13 +230,13 @@ func (g *exports) Action(ctx context.Context, p0 string, p1 types.Context, p2 st
 				return err
 			}
 			stack[0] = uint64(base)
-			if err := StoreMemString(a, base+0, p0); err != nil {
+			if err := abi.StoreMemString(a, base+0, p0); err != nil {
 				return err
 			}
 			if err := StoreMemContext(a, base+8, p1); err != nil {
 				return err
 			}
-			if err := StoreMemString(a, base+200, p2); err != nil {
+			if err := abi.StoreMemString(a, base+200, p2); err != nil {
 				return err
 			}
 			return nil
@@ -266,10 +266,10 @@ func (g *exports) McpCall(ctx context.Context, p0 string, p1 string, p2 types.Co
 				return err
 			}
 			stack[0] = uint64(base)
-			if err := StoreMemString(a, base+0, p0); err != nil {
+			if err := abi.StoreMemString(a, base+0, p0); err != nil {
 				return err
 			}
-			if err := StoreMemString(a, base+8, p1); err != nil {
+			if err := abi.StoreMemString(a, base+8, p1); err != nil {
 				return err
 			}
 			if err := StoreMemContext(a, base+16, p2); err != nil {
@@ -302,13 +302,13 @@ func (g *exports) Serve(ctx context.Context, p0 string, p1 string, p2 string, p3
 				return err
 			}
 			stack[0] = uint64(base)
-			if err := StoreMemString(a, base+0, p0); err != nil {
+			if err := abi.StoreMemString(a, base+0, p0); err != nil {
 				return err
 			}
-			if err := StoreMemString(a, base+8, p1); err != nil {
+			if err := abi.StoreMemString(a, base+8, p1); err != nil {
 				return err
 			}
-			if err := StoreMemString(a, base+16, p2); err != nil {
+			if err := abi.StoreMemString(a, base+16, p2); err != nil {
 				return err
 			}
 			if err := StoreMemContext(a, base+24, p3); err != nil {

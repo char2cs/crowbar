@@ -96,7 +96,7 @@ func wrapDecorationsGet(ctx context.Context, cc *host.CallContext, h *host.Compo
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -125,7 +125,7 @@ func wrapDecorationsSet(ctx context.Context, cc *host.CallContext, h *host.Compo
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -158,7 +158,7 @@ func wrapDecorationsClear(ctx context.Context, cc *host.CallContext, h *host.Com
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}

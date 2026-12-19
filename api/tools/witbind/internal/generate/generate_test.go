@@ -110,7 +110,7 @@ func TestGenerateFileNames(t *testing.T) {
 		names = append(names, file.Name)
 	}
 	joined := strings.Join(names, " ")
-	for _, want := range []string{"abi/abi_witbind.go", "abi/tuple_witbind.go", "world_witbind.go", "folders/iface_witbind.go", "folders/codec_witbind.go", "guest/iface_witbind.go", "types/iface_witbind.go"} {
+	for _, want := range []string{"abi/abi_witbind.go", "abi/tuple_witbind.go", "world_witbind.go", "folders/iface_witbind.go", "folders/codec_lists_witbind.go", "abi/primitive_witbind.go", "guest/iface_witbind.go", "types/iface_witbind.go"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("files = %s, missing %s", joined, want)
 		}

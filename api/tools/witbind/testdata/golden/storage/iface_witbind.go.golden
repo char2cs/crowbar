@@ -125,7 +125,7 @@ func wrapStorageGet(ctx context.Context, cc *host.CallContext, h *host.Component
 	var err error
 	state := h.UserState().(*storageState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -150,7 +150,7 @@ func wrapStorageSet(ctx context.Context, cc *host.CallContext, h *host.Component
 	var err error
 	state := h.UserState().(*storageState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -183,7 +183,7 @@ func wrapStorageDelete(ctx context.Context, cc *host.CallContext, h *host.Compon
 	var err error
 	state := h.UserState().(*storageState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -237,7 +237,7 @@ func wrapStorageList(ctx context.Context, cc *host.CallContext, h *host.Componen
 	var err error
 	state := h.UserState().(*storageState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -262,7 +262,7 @@ func wrapStorageBlobPut(ctx context.Context, cc *host.CallContext, h *host.Compo
 	var err error
 	state := h.UserState().(*storageState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -291,7 +291,7 @@ func wrapStorageBlobGet(ctx context.Context, cc *host.CallContext, h *host.Compo
 	var err error
 	state := h.UserState().(*storageState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -316,7 +316,7 @@ func wrapStorageBlobDelete(ctx context.Context, cc *host.CallContext, h *host.Co
 	var err error
 	state := h.UserState().(*storageState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -341,7 +341,7 @@ func wrapStorageBlobList(ctx context.Context, cc *host.CallContext, h *host.Comp
 	var err error
 	state := h.UserState().(*storageState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}

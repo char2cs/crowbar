@@ -84,15 +84,15 @@ func wrapInteropCall(ctx context.Context, cc *host.CallContext, h *host.Componen
 	var err error
 	state := h.UserState().(*interopState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
-	p2, err := LiftFlatString(a, in)
+	p2, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -117,7 +117,7 @@ func wrapInteropAvailable(ctx context.Context, cc *host.CallContext, h *host.Com
 	var err error
 	state := h.UserState().(*interopState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -126,7 +126,7 @@ func wrapInteropAvailable(ctx context.Context, cc *host.CallContext, h *host.Com
 		return fmt.Errorf("available: %w", err)
 	}
 	out := abi.NewOut(stack)
-	return LowerFlatBool(a, out, result)
+	return abi.LowerFlatBool(a, out, result)
 }
 
 func wrapInteropCatalogue(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {

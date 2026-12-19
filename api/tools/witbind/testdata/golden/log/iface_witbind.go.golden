@@ -82,7 +82,7 @@ func wrapLogWrite(ctx context.Context, cc *host.CallContext, h *host.ComponentIn
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}

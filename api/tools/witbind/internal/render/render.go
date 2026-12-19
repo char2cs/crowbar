@@ -50,8 +50,8 @@ func RequireFragments(
 	wants []string,
 ) {
 	t.Helper()
-	text, found := output[name]
-	if !found {
+	text := joinGenerated(output, name)
+	if text == "" {
 		t.Fatalf("file %s was not generated", name)
 	}
 	for _, want := range wants {
@@ -59,4 +59,21 @@ func RequireFragments(
 			t.Fatalf("%s lacks %q", name, want)
 		}
 	}
+}
+
+func joinGenerated(
+	output map[string]string,
+	name string,
+) string {
+	if text, found := output[name]; found {
+		return text
+	}
+	prefix := strings.TrimSuffix(name, "_witbind.go") + "_"
+	var joined strings.Builder
+	for file, text := range output {
+		if strings.HasPrefix(file, prefix) {
+			joined.WriteString(text)
+		}
+	}
+	return joined.String()
 }

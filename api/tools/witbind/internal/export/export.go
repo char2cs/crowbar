@@ -51,12 +51,12 @@ func Bind(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) (Exp
 `
 	genExportVar       = "\tvar result %s\n"
 	genExportFlatParam = "\t\t\tout := abi.NewOut(stack)\n"
-	genExportLower     = "\t\t\tif err := LowerFlat%s(a, out, p%d); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n"
+	genExportLower     = "\t\t\tif err := %s(a, out, p%d); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n"
 	genExportMemHead   = "\t\t\tbase, err := a.Alloc(%d, %d)\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tstack[0] = uint64(base)\n"
-	genExportStore     = "\t\t\tif err := StoreMem%s(a, base+%d, p%d); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n"
+	genExportStore     = "\t\t\tif err := %s(a, base+%d, p%d); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n"
 	genExportReturn    = "\t\t\treturn nil\n"
-	genExportLiftFlat  = "\t\t\tin := abi.NewIn(stack)\n\t\t\tvalue, err := LiftFlat%s(a, in)\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tresult = value\n\t\t\treturn nil\n"
-	genExportLiftMem   = "\t\t\tvalue, err := LoadMem%s(a, uint32(stack[0]))\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tresult = value\n\t\t\treturn nil\n"
+	genExportLiftFlat  = "\t\t\tin := abi.NewIn(stack)\n\t\t\tvalue, err := %s(a, in)\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tresult = value\n\t\t\treturn nil\n"
+	genExportLiftMem   = "\t\t\tvalue, err := %s(a, uint32(stack[0]))\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tresult = value\n\t\t\treturn nil\n"
 )
 
 func EmitExported(
@@ -124,7 +124,7 @@ func genExportParams(
 	if function.FlatTotal(layout, types) <= wrapper.MaxFlatParams {
 		builder.WriteString(genExportFlatParam)
 		for index, current := range types {
-			fmt.Fprintf(&builder, genExportLower, typing.Key(current), index)
+			fmt.Fprintf(&builder, genExportLower, typing.Call(typing.OpLowerFlat, typing.Key(current)), index)
 		}
 		builder.WriteString(genExportReturn)
 		return builder.String()
@@ -132,7 +132,7 @@ func genExportParams(
 	offsets, shape := layout.Offsets(types)
 	fmt.Fprintf(&builder, genExportMemHead, shape.Align, shape.Size)
 	for index, current := range types {
-		fmt.Fprintf(&builder, genExportStore, typing.Key(current), offsets[index], index)
+		fmt.Fprintf(&builder, genExportStore, typing.Call(typing.OpStoreMem, typing.Key(current)), offsets[index], index)
 	}
 	builder.WriteString(genExportReturn)
 	return builder.String()
@@ -146,7 +146,7 @@ func genExportLift(
 		return genExportReturn
 	}
 	if layout.Shape(member.Func.Result).Flat <= wrapper.MaxFlatResults {
-		return fmt.Sprintf(genExportLiftFlat, typing.Key(member.Func.Result))
+		return fmt.Sprintf(genExportLiftFlat, typing.Call(typing.OpLiftFlat, typing.Key(member.Func.Result)))
 	}
-	return fmt.Sprintf(genExportLiftMem, typing.Key(member.Func.Result))
+	return fmt.Sprintf(genExportLiftMem, typing.Call(typing.OpLoadMem, typing.Key(member.Func.Result)))
 }

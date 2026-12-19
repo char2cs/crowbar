@@ -66,7 +66,7 @@ func genEmitListRead(
 		return
 	}
 	elem := layout.Shape(e.Type.Elem)
-	w.Emitf(genListRead, e.Key, typing.GoType(q, e.Type.Elem), elem.Size, typing.Key(e.Type.Elem))
+	w.Emitf(genListRead, e.Key, typing.GoType(q, e.Type.Elem), elem.Size, typing.Call(typing.OpLoadMem, typing.Key(e.Type.Elem)))
 }
 
 func genEmitListWrite(
@@ -79,5 +79,5 @@ func genEmitListWrite(
 		return
 	}
 	elem := layout.Shape(e.Type.Elem)
-	w.Emitf(genListWrite, e.Key, typing.GoType(q, e.Type.Elem), elem.Size, typing.Key(e.Type.Elem), elem.Align)
+	w.Emitf(genListWrite, e.Key, typing.GoType(q, e.Type.Elem), elem.Size, typing.Call(typing.OpStoreMem, typing.Key(e.Type.Elem)), elem.Align)
 }

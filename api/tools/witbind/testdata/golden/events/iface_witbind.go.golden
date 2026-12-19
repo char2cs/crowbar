@@ -64,11 +64,11 @@ func wrapEventsEmit(ctx context.Context, cc *host.CallContext, h *host.Component
 	var err error
 	state := h.UserState().(*eventsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}

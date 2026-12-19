@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/collect"
 	layoutpkg "github.com/char2cs/crowbar/api/tools/witbind/internal/layout"
+	"github.com/char2cs/crowbar/api/tools/witbind/internal/typing"
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/writer"
 )
 
@@ -37,17 +38,17 @@ func genMemberLines(
 }
 
 func genLiftFlatLine(member recordMember) string {
-	return fmt.Sprintf(genFieldLiftFlat, member.Go, member.Key)
+	return fmt.Sprintf(genFieldLiftFlat, member.Go, typing.Call(typing.OpLiftFlat, member.Key))
 }
 
 func genLoadMemLine(member recordMember) string {
-	return fmt.Sprintf(genFieldLoadMem, member.Go, member.Key, member.Offset)
+	return fmt.Sprintf(genFieldLoadMem, member.Go, typing.Call(typing.OpLoadMem, member.Key), member.Offset)
 }
 
 func genLowerFlatLine(member recordMember) string {
-	return fmt.Sprintf(genFieldLowerFlat, member.Key, member.Go)
+	return fmt.Sprintf(genFieldLowerFlat, typing.Call(typing.OpLowerFlat, member.Key), member.Go)
 }
 
 func genStoreMemLine(member recordMember) string {
-	return fmt.Sprintf(genFieldStoreMem, member.Key, member.Offset, member.Go)
+	return fmt.Sprintf(genFieldStoreMem, typing.Call(typing.OpStoreMem, member.Key), member.Offset, member.Go)
 }

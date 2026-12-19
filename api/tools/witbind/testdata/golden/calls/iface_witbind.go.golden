@@ -81,7 +81,7 @@ func wrapCallsPending(ctx context.Context, cc *host.CallContext, h *host.Compone
 	var err error
 	state := h.UserState().(*callsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatU64(a, in)
+	p0, err := abi.LiftFlatU64(a, in)
 	if err != nil {
 		return err
 	}
@@ -89,7 +89,7 @@ func wrapCallsPending(ctx context.Context, cc *host.CallContext, h *host.Compone
 	if err != nil {
 		return err
 	}
-	p2, err := LiftFlatString(a, in)
+	p2, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func wrapCallsPending(ctx context.Context, cc *host.CallContext, h *host.Compone
 	if err != nil {
 		return err
 	}
-	if err = StoreMemString(a, outPtr, result); err != nil {
+	if err = abi.StoreMemString(a, outPtr, result); err != nil {
 		return err
 	}
 	stack[0] = uint64(outPtr)
@@ -114,7 +114,7 @@ func wrapCallsComplete(ctx context.Context, cc *host.CallContext, h *host.Compon
 	var err error
 	state := h.UserState().(*callsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -143,7 +143,7 @@ func wrapCallsList(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 	var err error
 	state := h.UserState().(*callsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
@@ -168,11 +168,11 @@ func wrapCallsFail(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 	var err error
 	state := h.UserState().(*callsState)
 	in := abi.NewIn(stack)
-	p0, err := LiftFlatString(a, in)
+	p0, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}
-	p1, err := LiftFlatString(a, in)
+	p1, err := abi.LiftFlatString(a, in)
 	if err != nil {
 		return err
 	}

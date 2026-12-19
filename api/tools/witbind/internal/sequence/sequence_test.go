@@ -8,7 +8,7 @@ import (
 
 func TestCodecSeq(t *testing.T) {
 	cases := []render.FragmentCase{
-		{Name: "string", File: "i/codec_witbind.go", Wants: []string{"func LiftFlatString(", "func LoadMemString("}},
+		{Name: "string", File: "abi/primitive_witbind.go", Wants: []string{"func LiftFlatString(", "func LoadMemString("}},
 		{Name: "byte list", File: "i/codec_witbind.go", Wants: []string{"func LiftFlatListU8(", "ReadBytes"}},
 		{Name: "record list", File: "i/codec_witbind.go", Wants: []string{"func LoadMemListIRec("}},
 	}
