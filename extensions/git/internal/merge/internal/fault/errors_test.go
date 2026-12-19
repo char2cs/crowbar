@@ -5,9 +5,11 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/logger"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/script"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/save"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
 )
 
 type classifyCase struct {
@@ -17,17 +19,17 @@ type classifyCase struct {
 }
 
 func (tc classifyCase) Run(t *testing.T) {
-	git := testutil.NewScriptedGit(testutil.Script{})
-	scripted := &replyGit{ScriptedGit: git, reply: tc.result}
-	service := merge.New(scripted, git, &testutil.RecordingLogger{})
-	err := service.Commit(save.CommitRequest{Dir: testutil.ScriptDir, Subject: "s"})
-	if !testutil.SameError(err, tc.WantErr) {
+	git := script.New(script.Script{})
+	scripted := &replyGit{Git: git, reply: tc.result}
+	service := merge.New(scripted, git, logger.New())
+	err := service.Commit(save.CommitRequest{Dir: script.Dir, Subject: "s"})
+	if !check.SameError(err, tc.WantErr) {
 		t.Fatalf("err = %v, want %v", err, tc.WantErr)
 	}
 }
 
 type replyGit struct {
-	*testutil.ScriptedGit
+	script.Git
 	reply cli.Result
 }
 

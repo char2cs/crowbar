@@ -3,18 +3,18 @@ package join_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
 )
 
-func divergeWithoutConflict(f *testutil.Fixture) {
+func divergeWithoutConflict(f fixture.Fixture) {
 	f.Commit(f.Parent(), "c.txt", "c\n")
-	f.Commit(f.Child, "b.txt", "b\n")
+	f.Commit(f.Child(), "b.txt", "b\n")
 }
 
 func requireLinearHistory(
 	t *testing.T,
-	f *testutil.Fixture,
+	f fixture.Fixture,
 ) {
 	t.Helper()
 	if merges := f.In(f.Parent(), "rev-list", "--merges", "--count", "HEAD"); merges != "0" {
@@ -27,11 +27,11 @@ func requireLinearHistory(
 
 func requireChildAbortedClean(
 	t *testing.T,
-	f *testutil.Fixture,
+	f fixture.Fixture,
 ) {
 	t.Helper()
-	f.RequireClean(f.Child)
-	if branch := f.In(f.Child, "symbolic-ref", "--short", "HEAD"); branch != testutil.FeatBranch {
+	f.RequireClean(f.Child())
+	if branch := f.In(f.Child(), "symbolic-ref", "--short", "HEAD"); branch != fixture.FeatBranch {
 		t.Fatalf("child on %q", branch)
 	}
 }

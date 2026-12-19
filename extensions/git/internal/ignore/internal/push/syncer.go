@@ -1,4 +1,4 @@
-package ignore
+package push
 
 import (
 	"errors"
@@ -7,20 +7,28 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/collect"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/listing"
 )
 
-type Syncer struct {
+type Pusher interface {
+	Sync(
+		space string,
+		checkout listing.Checkout,
+	) error
+}
+
+type syncer struct {
 	deps    Deps
 	pushed  map[slot][]string
 	flagged map[slot]struct{}
 }
 
-func New(deps Deps) *Syncer {
-	return &Syncer{deps: deps, pushed: map[slot][]string{}, flagged: map[slot]struct{}{}}
+func New(deps Deps) Pusher {
+	return &syncer{deps: deps, pushed: map[slot][]string{}, flagged: map[slot]struct{}{}}
 }
 
-func (s *Syncer) Sync(
+func (s *syncer) Sync(
 	space string,
 	checkout listing.Checkout,
 ) error {
@@ -28,21 +36,21 @@ func (s *Syncer) Sync(
 	if err != nil {
 		return fmt.Errorf("ignore: collect %s: %w", checkout.Root, err)
 	}
-	reason, over := collect.Overflow(patterns)
-	if over {
+	reason := collect.Overflow(patterns)
+	if reason != "" {
 		patterns, err = collect.Listed(s.deps.Runner, checkout.Root)
 		if err != nil {
 			return err
 		}
-		reason, over = collect.Overflow(patterns)
+		reason = collect.Overflow(patterns)
 	}
-	if over {
+	if reason != "" {
 		return s.flag(space, checkout, reason)
 	}
 	return s.push(space, checkout, patterns)
 }
 
-func (s *Syncer) push(
+func (s *syncer) push(
 	space string,
 	checkout listing.Checkout,
 	patterns []string,
@@ -52,7 +60,7 @@ func (s *Syncer) push(
 		return s.unflag(space, checkout)
 	}
 	err := s.deps.Patterns.SetIgnorePatterns(space, checkout.Key, patterns)
-	var refused RefusedError
+	var refused fault.RefusedError
 	if errors.As(err, &refused) {
 		return nil
 	}
@@ -63,7 +71,7 @@ func (s *Syncer) push(
 	return s.unflag(space, checkout)
 }
 
-func (s *Syncer) flag(
+func (s *syncer) flag(
 	space string,
 	checkout listing.Checkout,
 	reason string,
@@ -76,7 +84,7 @@ func (s *Syncer) flag(
 	return nil
 }
 
-func (s *Syncer) unflag(
+func (s *syncer) unflag(
 	space string,
 	checkout listing.Checkout,
 ) error {

@@ -13,11 +13,11 @@ const (
 	changeRefusal = "workspace is locked"
 )
 
-func (s *Checker) Check(
+func (s checker) Check(
 	owner string,
 	operation scope.Operation,
 ) error {
-	current, err := s.Records.Load(owner)
+	current, err := s.records.Load(owner)
 	if err != nil {
 		return fmt.Errorf("lock: check %s: %w", operation, err)
 	}

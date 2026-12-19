@@ -4,26 +4,26 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
 )
 
 func requireSquashCommit(
 	t *testing.T,
-	f *testutil.Fixture,
+	f fixture.Fixture,
 ) {
 	t.Helper()
 	if parents := strings.Fields(f.In(f.Parent(), "rev-list", "--parents", "-n1", "HEAD")); len(parents) != 2 {
 		t.Fatalf("head is not a squash commit: %v", parents)
 	}
-	if subject := f.In(f.Parent(), "log", "-1", "--format=%s"); subject != testutil.SquashSubject {
+	if subject := f.In(f.Parent(), "log", "-1", "--format=%s"); subject != fixture.SquashSubject {
 		t.Fatalf("subject = %q", subject)
 	}
 }
 
 func TestMergeSquash(t *testing.T) {
 	cases := []mergeCase{
-		{Name: "clean squash", strategy: plan.StrategySquash, setup: testutil.ChildWork, verify: requireSquashCommit},
+		{Name: "clean squash", strategy: plan.StrategySquash, setup: fixture.ChildWork, verify: requireSquashCommit},
 		{Name: "nothing to squash", strategy: plan.StrategySquash, verify: requireParentClean},
 		{Name: "conflict is aborted", strategy: plan.StrategySquash, setup: diverge, pending: true, verify: requireParentClean},
 	}

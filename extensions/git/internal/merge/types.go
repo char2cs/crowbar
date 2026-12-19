@@ -13,6 +13,7 @@ type (
 	RiskRequest     = audit.RiskRequest
 	Files           = dep.Files
 	Git             = dep.Git
+	Logger          = dep.Logger
 	ReparentRequest = move.ReparentRequest
 	Outcome         = plan.Outcome
 	Request         = plan.Request

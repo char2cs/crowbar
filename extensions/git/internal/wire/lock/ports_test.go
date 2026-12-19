@@ -125,7 +125,7 @@ func (h *host) storeImports() kv.Imports {
 	}
 }
 
-func (h *host) service() *lock.Service {
+func (h *host) service() lock.Service {
 	return lock.New(wire.NewDeps(wire.Ports{
 		Store:       storage.NewLockStore(h.storeImports()),
 		Badges:      decoration.NewBadges(h.decorationImports()),

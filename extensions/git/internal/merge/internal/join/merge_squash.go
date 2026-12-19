@@ -16,7 +16,7 @@ const (
 	squashMessageFile = "SQUASH_MSG"
 )
 
-func (m *Merger) mergeSquash(
+func (m merger) mergeSquash(
 	dir string,
 	branch string,
 	subject string,
@@ -24,10 +24,10 @@ func (m *Merger) mergeSquash(
 	if err := m.refuseUnsettledParent(dir); err != nil {
 		return err
 	}
-	if err := m.Stoppable(dir, "merge --squash", "merge", "--squash", "--", branch); err != nil {
+	if err := m.leaver.Stoppable(dir, "merge --squash", "merge", "--squash", "--", branch); err != nil {
 		return err
 	}
-	result, err := m.Run(dir, "commit", "-m", subject)
+	result, err := m.session.Run(dir, "commit", "-m", subject)
 	if err != nil {
 		return err
 	}
@@ -35,7 +35,7 @@ func (m *Merger) mergeSquash(
 	if err == nil {
 		return nil
 	}
-	if resetErr := m.Require("reset --merge", dir, "reset", "--merge"); resetErr != nil {
+	if resetErr := m.session.Require("reset --merge", dir, "reset", "--merge"); resetErr != nil {
 		return fmt.Errorf("%w; restoring the worktree: %w", err, resetErr)
 	}
 	if errors.Is(err, fault.ErrNothingToCommit) {
@@ -44,8 +44,8 @@ func (m *Merger) mergeSquash(
 	return err
 }
 
-func (m *Merger) refuseUnsettledParent(dir string) error {
-	staged, err := m.Run(dir, "diff-index", "--cached", "--quiet", "HEAD")
+func (m merger) refuseUnsettledParent(dir string) error {
+	staged, err := m.session.Run(dir, "diff-index", "--cached", "--quiet", "HEAD")
 	if err != nil {
 		return err
 	}
@@ -55,17 +55,17 @@ func (m *Merger) refuseUnsettledParent(dir string) error {
 	if staged.ExitCode == fault.ExitFailure {
 		return fault.Refusal(stagedMessage)
 	}
-	if m.Exists(filepath.Join(m.GitDir(dir), squashMessageFile)) {
+	if m.session.Exists(filepath.Join(m.session.GitDir(dir), squashMessageFile)) {
 		return fault.Refusal(squashMsgMessage)
 	}
 	return nil
 }
 
-func (m *Merger) refuseUnbornOrFail(
+func (m merger) refuseUnbornOrFail(
 	dir string,
 	staged cli.Result,
 ) error {
-	head, err := m.Run(dir, "rev-parse", "--verify", "--quiet", "HEAD")
+	head, err := m.session.Run(dir, "rev-parse", "--verify", "--quiet", "HEAD")
 	if err != nil {
 		return err
 	}

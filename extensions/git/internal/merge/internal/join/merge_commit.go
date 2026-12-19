@@ -1,8 +1,8 @@
 package join
 
-func (m *Merger) mergeCommit(
+func (m merger) mergeCommit(
 	dir string,
 	branch string,
 ) error {
-	return m.Stoppable(dir, "merge --no-ff", "merge", "--no-ff", "--no-edit", "--", branch)
+	return m.leaver.Stoppable(dir, "merge --no-ff", "merge", "--no-ff", "--no-edit", "--", branch)
 }

@@ -1,11 +1,10 @@
-package testutil
+package world
 
 import (
 	"fmt"
 	"io/fs"
 	"slices"
 	"strings"
-	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/badge"
@@ -33,7 +32,7 @@ type World struct {
 	ListCalls [][]string
 }
 
-func NewWorld() *World {
+func New() *World {
 	return &World{
 		Files:    map[string]string{},
 		Patterns: map[string][]string{},
@@ -41,7 +40,7 @@ func NewWorld() *World {
 	}
 }
 
-func (w *World) Syncer() *ignore.Syncer {
+func (w *World) Syncer() ignore.Syncer {
 	return ignore.New(ignore.Deps{Files: w, Runner: w, Patterns: w, Badges: w})
 }
 
@@ -135,8 +134,16 @@ func Tree() listing.Checkout {
 	return listing.Checkout{Key: TreeKey, Root: TreeRoot, Kind: listing.KindWorktree, BadgeKey: RepoKey}
 }
 
+type Reporter interface {
+	Helper()
+	Fatalf(
+		format string,
+		args ...any,
+	)
+}
+
 func RequireNoError(
-	t *testing.T,
+	t Reporter,
 	err error,
 ) {
 	t.Helper()

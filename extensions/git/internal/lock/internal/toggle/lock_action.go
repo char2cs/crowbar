@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
 )
 
-func (s *Locker) LockAction(
+func (s locker) LockAction(
 	call invocation.Call,
 	_ string,
 ) (
@@ -18,7 +18,7 @@ func (s *Locker) LockAction(
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
-	if err = s.Lock(target); err != nil {
+	if err = s.keeper.Lock(target); err != nil {
 		return answer.ActionResult{}, veto.ActionError(err)
 	}
 	return answer.ActionResult{}, nil

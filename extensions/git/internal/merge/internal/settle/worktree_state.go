@@ -17,13 +17,13 @@ type worktreeState struct {
 	err      error
 }
 
-func (m *Leaver) snapshot(dir string) (state worktreeState) {
-	gitDir := m.GitDir(dir)
+func (m leaver) snapshot(dir string) (state worktreeState) {
+	gitDir := m.session.GitDir(dir)
 	state.markers = map[string]bool{}
 	for _, marker := range stopMarkers() {
-		state.markers[marker] = m.Exists(filepath.Join(gitDir, marker))
+		state.markers[marker] = m.session.Exists(filepath.Join(gitDir, marker))
 	}
-	result, err := m.Run(dir, "ls-files", "--unmerged")
+	result, err := m.session.Run(dir, "ls-files", "--unmerged")
 	if err == nil {
 		err = cli.RequireSuccess("ls-files --unmerged", result)
 	}

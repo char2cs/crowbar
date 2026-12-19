@@ -3,36 +3,38 @@ package join_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
 )
 
 type mergeCase struct {
 	Name     string
 	strategy plan.Strategy
-	setup    func(f *testutil.Fixture)
+	setup    func(f fixture.Fixture)
 	pending  bool
 	WantErr  error
 	verify   func(
 		t *testing.T,
-		f *testutil.Fixture,
+		f fixture.Fixture,
 	)
 }
 
 func (tc mergeCase) Run(t *testing.T) {
-	f := testutil.NewFixture(t)
+	f := fixture.New(t, fake.NewRepo(t))
 	if tc.setup != nil {
 		tc.setup(f)
 	}
-	outcome, err := f.Service.Merge(plan.Request{
+	outcome, err := f.Service().Merge(plan.Request{
 		Strategy:     tc.strategy,
 		ParentPath:   f.Parent(),
-		ParentBranch: testutil.MainBranch,
-		ChildPath:    f.Child,
-		ChildBranch:  testutil.FeatBranch,
-		Subject:      testutil.SquashSubject,
+		ParentBranch: fixture.MainBranch,
+		ChildPath:    f.Child(),
+		ChildBranch:  fixture.FeatBranch,
+		Subject:      fixture.SquashSubject,
 	})
-	if !testutil.SameError(err, tc.WantErr) {
+	if !check.SameError(err, tc.WantErr) {
 		t.Fatalf("err = %v, want %v", err, tc.WantErr)
 	}
 	if outcome.ConflictsPending != tc.pending {
@@ -48,7 +50,7 @@ func (tc mergeCase) Run(t *testing.T) {
 
 func requireParentTip(
 	t *testing.T,
-	f *testutil.Fixture,
+	f fixture.Fixture,
 	outcome plan.Outcome,
 ) {
 	t.Helper()
@@ -57,14 +59,14 @@ func requireParentTip(
 	}
 }
 
-func diverge(f *testutil.Fixture) {
+func diverge(f fixture.Fixture) {
 	f.Commit(f.Parent(), "a.txt", "parent edit\n")
-	f.Commit(f.Child, "a.txt", "child edit\n")
+	f.Commit(f.Child(), "a.txt", "child edit\n")
 }
 
 func requireParentClean(
 	t *testing.T,
-	f *testutil.Fixture,
+	f fixture.Fixture,
 ) {
 	t.Helper()
 	f.RequireClean(f.Parent())
@@ -74,7 +76,7 @@ func TestMergeDefaultsToAMergeCommit(t *testing.T) {
 	tc := mergeCase{
 		Name:     "unknown strategy",
 		strategy: plan.Strategy("other"),
-		setup:    testutil.ChildWork,
+		setup:    fixture.ChildWork,
 		verify:   requireMergeCommit,
 	}
 	tc.Run(t)

@@ -18,7 +18,7 @@ type core struct {
 	removals  *worktree.Service
 	git       *wiregit.Git
 	worktrees *worktree.Service
-	merge     *merge.Service
+	merge     merge.Service
 	forge     *wireforge.Instance
 	status    *status.Reader
 	diff      *diff.Reader

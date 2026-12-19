@@ -9,21 +9,37 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/dep"
 )
 
-type Session struct {
-	git    dep.Git
-	files  dep.Files
-	Logger dep.Logger
+type Runner interface {
+	Run(
+		dir string,
+		args ...string,
+	) (
+		result cli.Result,
+		err error,
+	)
+	Require(
+		op string,
+		dir string,
+		args ...string,
+	) error
+	Exists(path string) bool
+	GitDir(dir string) string
+	Abort(dir string) error
 }
 
-func NewSession(
+type session struct {
+	git   dep.Git
+	files dep.Files
+}
+
+func New(
 	git dep.Git,
 	files dep.Files,
-	logger dep.Logger,
-) *Session {
-	return &Session{git: git, files: files, Logger: logger}
+) Runner {
+	return &session{git: git, files: files}
 }
 
-func (m *Session) Run(
+func (m *session) Run(
 	dir string,
 	args ...string,
 ) (
@@ -37,7 +53,7 @@ func (m *Session) Run(
 	return result, nil
 }
 
-func (m *Session) Require(
+func (m *session) Require(
 	op string,
 	dir string,
 	args ...string,
@@ -49,12 +65,12 @@ func (m *Session) Require(
 	return cli.RequireSuccess(op, result)
 }
 
-func (m *Session) Exists(path string) bool {
+func (m *session) Exists(path string) bool {
 	_, err := m.files.Stat(path)
 	return err == nil
 }
 
-func (m *Session) GitDir(dir string) string {
+func (m *session) GitDir(dir string) string {
 	result, err := m.Run(dir, "rev-parse", "--git-dir")
 	if err != nil || result.ExitCode != 0 {
 		return filepath.Join(dir, ".git")

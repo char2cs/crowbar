@@ -22,9 +22,9 @@ const (
 )
 
 type collector struct {
-	Files    listing.Files
+	files    listing.Files
 	root     string
-	Patterns []string
+	patterns []string
 }
 
 func Collect(
@@ -34,7 +34,7 @@ func Collect(
 	patterns []string,
 	err error,
 ) {
-	c := &collector{Files: files, root: checkout.Root}
+	c := &collector{files: files, root: checkout.Root}
 	if checkout.Kind == listing.KindRepo {
 		if err = c.read(filepath.Join(checkout.Root, gitDir, excludeFile), ""); err != nil {
 			return nil, err
@@ -43,11 +43,11 @@ func Collect(
 	if err = c.walk(""); err != nil {
 		return nil, err
 	}
-	return append(c.Patterns, keepGit, keepGitInside), nil
+	return append(c.patterns, keepGit, keepGitInside), nil
 }
 
 func (c *collector) walk(rel string) error {
-	entries, err := c.Files.ReadDir(filepath.Join(c.root, rel))
+	entries, err := c.files.ReadDir(filepath.Join(c.root, rel))
 	if err != nil {
 		return err
 	}
@@ -78,7 +78,7 @@ func (c *collector) descend(
 	entry listing.Entry,
 ) error {
 	child := path.Join(rel, entry.Name)
-	skipped := entry.Name == gitDir || match.Ignored(c.Patterns, child)
+	skipped := entry.Name == gitDir || match.Ignored(c.patterns, child)
 	if !entry.Dir || skipped {
 		return nil
 	}
@@ -89,7 +89,7 @@ func (c *collector) read(
 	file string,
 	rel string,
 ) error {
-	content, err := c.Files.ReadFile(file)
+	content, err := c.files.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -99,7 +99,7 @@ func (c *collector) read(
 	for line := range strings.SplitSeq(string(content), "\n") {
 		line = strings.TrimRight(line, lineTrim)
 		if line != "" && !strings.HasPrefix(line, commentMark) {
-			c.Patterns = append(c.Patterns, match.Anchor(rel, line))
+			c.patterns = append(c.patterns, match.Anchor(rel, line))
 		}
 	}
 	return nil

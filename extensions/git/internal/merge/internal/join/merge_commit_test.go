@@ -4,13 +4,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
 )
 
 func requireMergeCommit(
 	t *testing.T,
-	f *testutil.Fixture,
+	f fixture.Fixture,
 ) {
 	t.Helper()
 	if parents := strings.Fields(f.In(f.Parent(), "rev-list", "--parents", "-n1", "HEAD")); len(parents) != 3 {
@@ -21,14 +21,14 @@ func requireMergeCommit(
 	}
 }
 
-func detachParent(f *testutil.Fixture) {
+func detachParent(f fixture.Fixture) {
 	f.In(f.Parent(), "checkout", "-q", "--detach")
-	testutil.ChildWork(f)
+	fixture.ChildWork(f)
 }
 
 func TestMergeCommit(t *testing.T) {
 	cases := []mergeCase{
-		{Name: "clean merge", strategy: plan.StrategyMerge, setup: testutil.ChildWork, verify: requireMergeCommit},
+		{Name: "clean merge", strategy: plan.StrategyMerge, setup: fixture.ChildWork, verify: requireMergeCommit},
 		{Name: "detached parent", strategy: plan.StrategyMerge, setup: detachParent, verify: requireMergeCommit},
 		{Name: "conflict is aborted", strategy: plan.StrategyMerge, setup: diverge, pending: true, verify: requireParentClean},
 	}

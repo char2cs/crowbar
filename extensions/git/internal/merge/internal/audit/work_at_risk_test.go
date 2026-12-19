@@ -3,23 +3,24 @@ package audit_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/audit"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 )
 
 type riskCase struct {
 	Name     string
-	setup    func(f *testutil.Fixture)
-	worktree func(f *testutil.Fixture) string
+	setup    func(f fixture.Fixture)
+	worktree func(f fixture.Fixture) string
 	removal  audit.Removal
 	drop     string
 	want     audit.Risk
 }
 
 func (tc riskCase) Run(t *testing.T) {
-	f := testutil.NewFixture(t)
+	f := fixture.New(t, fake.NewRepo(t))
 	tc.setup(f)
-	risk, err := f.Service.WorkAtRisk(audit.RiskRequest{
+	risk, err := f.Service().WorkAtRisk(audit.RiskRequest{
 		Repo:       f.Parent(),
 		Worktree:   tc.worktree(f),
 		Removal:    tc.removal,
@@ -33,31 +34,31 @@ func (tc riskCase) Run(t *testing.T) {
 	}
 }
 
-func childPath(f *testutil.Fixture) string {
-	return f.Child
+func childPath(f fixture.Fixture) string {
+	return f.Child()
 }
 
-func emptyDirectory(f *testutil.Fixture) string {
-	return f.T.TempDir()
+func emptyDirectory(f fixture.Fixture) string {
+	return f.TempDir()
 }
 
-func noWorktree(*testutil.Fixture) string {
+func noWorktree(fixture.Fixture) string {
 	return ""
 }
 
-func dirtyChild(f *testutil.Fixture) {
-	f.Write(f.Child, "a.txt", "changed\n")
-	f.Write(f.Child, "new.txt", "n\n")
+func dirtyChild(f fixture.Fixture) {
+	f.Write(f.Child(), "a.txt", "changed\n")
+	f.Write(f.Child(), "new.txt", "n\n")
 }
 
-func detachedCommit(f *testutil.Fixture) {
-	f.In(f.Child, "checkout", "-q", "--detach")
-	testutil.ChildWork(f)
+func detachedCommit(f fixture.Fixture) {
+	f.In(f.Child(), "checkout", "-q", "--detach")
+	fixture.ChildWork(f)
 }
 
-func taggedChildWork(f *testutil.Fixture) {
-	testutil.ChildWork(f)
-	f.In(f.Parent(), "tag", "kept", testutil.FeatBranch)
+func taggedChildWork(f fixture.Fixture) {
+	fixture.ChildWork(f)
+	f.In(f.Parent(), "tag", "kept", fixture.FeatBranch)
 }
 
 func TestWorkAtRisk(t *testing.T) {
@@ -84,16 +85,16 @@ func TestWorkAtRisk(t *testing.T) {
 		},
 		{
 			Name:     "keep-branch counts nothing for a commit a branch holds",
-			setup:    testutil.ChildWork,
+			setup:    fixture.ChildWork,
 			worktree: childPath,
 			removal:  audit.RemovalForced,
 		},
 		{
 			Name:     "drop-branch counts commits only the branch holds",
-			setup:    testutil.ChildWork,
+			setup:    fixture.ChildWork,
 			worktree: childPath,
 			removal:  audit.RemovalForced,
-			drop:     testutil.FeatBranch,
+			drop:     fixture.FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
 		{
@@ -101,14 +102,14 @@ func TestWorkAtRisk(t *testing.T) {
 			setup:    taggedChildWork,
 			worktree: childPath,
 			removal:  audit.RemovalForced,
-			drop:     testutil.FeatBranch,
+			drop:     fixture.FeatBranch,
 		},
 		{
 			Name:     "a path without a checkout counts the branch tip in the repo",
-			setup:    testutil.ChildWork,
+			setup:    fixture.ChildWork,
 			worktree: emptyDirectory,
 			removal:  audit.RemovalForced,
-			drop:     testutil.FeatBranch,
+			drop:     fixture.FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
 		{
@@ -125,10 +126,10 @@ func TestWorkAtRisk(t *testing.T) {
 		},
 		{
 			Name:     "a checkout left in place still counts a dropped tip",
-			setup:    testutil.ChildWork,
+			setup:    fixture.ChildWork,
 			worktree: noWorktree,
 			removal:  audit.RemovalPlain,
-			drop:     testutil.FeatBranch,
+			drop:     fixture.FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
 	}
@@ -138,11 +139,11 @@ func TestWorkAtRisk(t *testing.T) {
 }
 
 func TestWorkAtRiskFailsOutsideARepository(t *testing.T) {
-	f := testutil.NewFixture(t)
-	_, err := f.Service.WorkAtRisk(audit.RiskRequest{
-		Repo:       f.T.TempDir(),
+	f := fixture.New(t, fake.NewRepo(t))
+	_, err := f.Service().WorkAtRisk(audit.RiskRequest{
+		Repo:       f.TempDir(),
 		Removal:    audit.RemovalPlain,
-		DropBranch: testutil.FeatBranch,
+		DropBranch: fixture.FeatBranch,
 	})
 	if err == nil {
 		t.Fatal("expected an error outside a repository")

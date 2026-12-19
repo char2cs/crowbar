@@ -4,11 +4,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
 )
 
 func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
-	f := testutil.NewFixture(t)
+	f := fixture.New(t, fake.NewRepo(t))
 	cases := []struct {
 		name string
 		dir  string
@@ -19,7 +21,7 @@ func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := f.Service.Leaver.GitDir(tc.dir)
+			got := runner.New(f.Git(), f.Files()).GitDir(tc.dir)
 			if tc.want == "" {
 				tc.want = filepath.Join(tc.dir, ".git")
 			}

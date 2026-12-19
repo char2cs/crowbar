@@ -4,51 +4,52 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/adapter"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/testutil"
 )
 
 func TestLockPublishesBadgeRulesAndUnlockAction(t *testing.T) {
-	r := testutil.NewRig(t)
-	testutil.RequireNoError(t, r.Service.Lock(testutil.Worktree()))
-	testutil.RequireEqual(t, r.Badges(), testutil.LockBadge())
-	testutil.RequireEqual(t, r.Rules(), []fake.Constraint{testutil.ReparentRule(), testutil.DenyRule()})
-	testutil.RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
+	r := rig.New(t)
+	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
+	rig.RequireEqual(t, r.Badges(), rig.LockBadge())
+	rig.RequireEqual(t, r.Rules(), []fake.Constraint{rig.ReparentRule(), rig.DenyRule()})
+	rig.RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
 }
 
 func TestUnlockClearsBadgeAndRestoresReparentRuleOnly(t *testing.T) {
-	r := testutil.NewRig(t)
-	testutil.RequireNoError(t, r.Service.Lock(testutil.Worktree()))
-	testutil.RequireNoError(t, r.Service.Unlock(testutil.Worktree()))
-	testutil.RequireEqual(t, len(r.Badges()), 0)
-	testutil.RequireEqual(t, r.Rules(), []fake.Constraint{testutil.ReparentRule()})
-	testutil.RequireEqual(t, r.ActionIDs(), []string{"git.lock"})
+	r := rig.New(t)
+	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
+	rig.RequireNoError(t, r.Service().Unlock(rig.Worktree()))
+	rig.RequireEqual(t, len(r.Badges()), 0)
+	rig.RequireEqual(t, r.Rules(), []fake.Constraint{rig.ReparentRule()})
+	rig.RequireEqual(t, r.ActionIDs(), []string{"git.lock"})
 }
 
 func TestLockKeepsActionsOtherPacketsPushed(t *testing.T) {
-	r := testutil.NewRig(t)
+	r := rig.New(t)
 	other := []fake.Decoration{{Actions: []fake.ActionState{{ID: "git.retry", Enabled: true}}}}
-	testutil.RequireNoError(t, r.Host.Decorations.Set(testutil.FolderTarget(testutil.FolderID), testutil.ActionsSurface, other))
-	testutil.RequireNoError(t, r.Service.Lock(testutil.Worktree()))
-	testutil.RequireNoError(t, r.Service.Unlock(testutil.Worktree()))
-	testutil.RequireEqual(t, r.ActionIDs(), []string{"git.retry", "git.lock"})
+	rig.RequireNoError(t, r.Host().Decorations.Set(adapter.FolderTarget(rig.FolderID), adapter.ActionsSurface, other))
+	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
+	rig.RequireNoError(t, r.Service().Unlock(rig.Worktree()))
+	rig.RequireEqual(t, r.ActionIDs(), []string{"git.retry", "git.lock"})
 }
 
 func TestSyncDecoratesPlaceholdersWithoutOfferingActions(t *testing.T) {
-	r := testutil.NewRig(t)
-	testutil.RequireNoError(t, r.Service.SyncProtected(testutil.OfKind(scope.KindPlaceholder)))
-	testutil.RequireEqual(t, r.Badges(), testutil.LockBadge())
-	testutil.RequireEqual(t, r.Rules(), []fake.Constraint{testutil.ReparentRule(), testutil.DenyRule()})
-	testutil.RequireEqual(t, len(r.ActionIDs()), 0)
+	r := rig.New(t)
+	rig.RequireNoError(t, r.Service().SyncProtected(rig.OfKind(scope.KindPlaceholder)))
+	rig.RequireEqual(t, r.Badges(), rig.LockBadge())
+	rig.RequireEqual(t, r.Rules(), []fake.Constraint{rig.ReparentRule(), rig.DenyRule()})
+	rig.RequireEqual(t, len(r.ActionIDs()), 0)
 }
 
 func TestRefusedWriteConstraintLeavesTheReparentRuleAlone(t *testing.T) {
-	r := testutil.NewRig(t)
-	r.Host.Faults.Inject(fake.CallConstraintsSet, fake.NewError(fake.KindDeniedRefused, "fs grant"), 1)
-	testutil.RequireNoError(t, r.Service.Lock(testutil.Worktree()))
-	testutil.RequireEqual(t, r.Rules(), []fake.Constraint{testutil.ReparentRule()})
-	testutil.RequireEqual(t, r.Badges(), testutil.LockBadge())
-	testutil.RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
+	r := rig.New(t)
+	r.Host().Faults.Inject(fake.CallConstraintsSet, fake.NewError(fake.KindDeniedRefused, "fs grant"), 1)
+	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
+	rig.RequireEqual(t, r.Rules(), []fake.Constraint{rig.ReparentRule()})
+	rig.RequireEqual(t, r.Badges(), rig.LockBadge())
+	rig.RequireEqual(t, r.ActionIDs(), []string{"git.unlock"})
 }
 
 type failureCase struct {
@@ -56,9 +57,9 @@ type failureCase struct {
 }
 
 func (c failureCase) run(t *testing.T) {
-	r := testutil.NewRig(t)
-	r.Host.Faults.Inject(c.call, fake.NewError(fake.KindFailed, "boom"), 1)
-	if err := r.Service.Lock(testutil.Worktree()); err == nil {
+	r := rig.New(t)
+	r.Host().Faults.Inject(c.call, fake.NewError(fake.KindFailed, "boom"), 1)
+	if err := r.Service().Lock(rig.Worktree()); err == nil {
 		t.Fatal("expected the host failure to surface")
 	}
 }

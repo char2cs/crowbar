@@ -6,9 +6,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 )
 
-func (m *Committer) Commit(req CommitRequest) error {
+func (m committer) Commit(req CommitRequest) error {
 	for _, path := range req.Chosen {
-		if err := m.Require("stage file", req.Dir, "add", "--", path); err != nil {
+		if err := m.session.Require("stage file", req.Dir, "add", "--", path); err != nil {
 			return err
 		}
 	}
@@ -16,7 +16,7 @@ func (m *Committer) Commit(req CommitRequest) error {
 		if slices.Contains(req.Chosen, path) {
 			continue
 		}
-		if err := m.Require("unstage file", req.Dir, "restore", "--staged", "--", path); err != nil {
+		if err := m.session.Require("unstage file", req.Dir, "restore", "--staged", "--", path); err != nil {
 			return err
 		}
 	}
@@ -24,7 +24,7 @@ func (m *Committer) Commit(req CommitRequest) error {
 	if req.Body != "" {
 		args = append(args, "-m", req.Body)
 	}
-	result, err := m.Run(req.Dir, args...)
+	result, err := m.session.Run(req.Dir, args...)
 	if err != nil {
 		return err
 	}

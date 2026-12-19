@@ -3,8 +3,9 @@ package move_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/move"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
 )
 
 type reparentCase struct {
@@ -15,17 +16,17 @@ type reparentCase struct {
 }
 
 func (tc reparentCase) Run(t *testing.T) {
-	f := testutil.NewFixture(t)
+	f := fixture.New(t, fake.NewRepo(t))
 	base := f.In(f.Parent(), "rev-parse", "HEAD")
-	f.Commit(f.Child, tc.edit, "child\n")
+	f.Commit(f.Child(), tc.edit, "child\n")
 	f.In(f.Parent(), "checkout", "-q", "-b", "other")
 	f.Commit(f.Parent(), "a.txt", "other\n")
 	tip := f.In(f.Parent(), "rev-parse", "HEAD")
-	outcome, err := f.Service.Reparent(move.ReparentRequest{
-		Dir:    f.Child,
+	outcome, err := f.Service().Reparent(move.ReparentRequest{
+		Dir:    f.Child(),
 		NewTip: tip,
 		Base:   base,
-		Branch: testutil.FeatBranch,
+		Branch: fixture.FeatBranch,
 	})
 	if err != nil {
 		t.Fatalf("reparent: %v", err)
@@ -33,12 +34,12 @@ func (tc reparentCase) Run(t *testing.T) {
 	if outcome.ConflictsPending != tc.pending {
 		t.Fatalf("conflicts pending = %v, want %v", outcome.ConflictsPending, tc.pending)
 	}
-	f.RequireClean(f.Child)
-	if branch := f.In(f.Child, "symbolic-ref", "--short", "HEAD"); branch != testutil.FeatBranch {
+	f.RequireClean(f.Child())
+	if branch := f.In(f.Child(), "symbolic-ref", "--short", "HEAD"); branch != fixture.FeatBranch {
 		t.Fatalf("child on %q", branch)
 	}
 	if tc.moved {
-		f.In(f.Child, "merge-base", "--is-ancestor", tip, testutil.FeatBranch)
+		f.In(f.Child(), "merge-base", "--is-ancestor", tip, fixture.FeatBranch)
 	}
 }
 

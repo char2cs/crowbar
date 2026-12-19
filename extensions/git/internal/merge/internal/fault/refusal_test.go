@@ -4,28 +4,30 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/testutil"
 )
 
 type refusalCase struct {
 	Name    string
-	setup   func(f *testutil.Fixture)
+	setup   func(f fixture.Fixture)
 	message string
 }
 
 func (tc refusalCase) Run(t *testing.T) {
-	f := testutil.NewFixture(t)
+	f := fixture.New(t, fake.NewRepo(t))
 	tc.setup(f)
-	_, err := f.Service.Merge(plan.Request{
+	_, err := f.Service().Merge(plan.Request{
 		Strategy:    plan.StrategySquash,
 		ParentPath:  f.Parent(),
-		ChildPath:   f.Child,
-		ChildBranch: testutil.FeatBranch,
-		Subject:     testutil.SquashSubject,
+		ChildPath:   f.Child(),
+		ChildBranch: fixture.FeatBranch,
+		Subject:     fixture.SquashSubject,
 	})
-	if !testutil.SameError(err, fault.ErrDirtyTree) {
+	if !check.SameError(err, fault.ErrDirtyTree) {
 		t.Fatalf("err = %v, want %v", err, fault.ErrDirtyTree)
 	}
 	if !strings.Contains(err.Error(), tc.message) {
@@ -36,19 +38,19 @@ func (tc refusalCase) Run(t *testing.T) {
 	}
 }
 
-func stageInParent(f *testutil.Fixture) {
-	testutil.ChildWork(f)
+func stageInParent(f fixture.Fixture) {
+	fixture.ChildWork(f)
 	f.Write(f.Parent(), "a.txt", "staged\n")
 	f.In(f.Parent(), "add", "a.txt")
 }
 
-func leavePendingSquash(f *testutil.Fixture) {
-	testutil.ChildWork(f)
+func leavePendingSquash(f fixture.Fixture) {
+	fixture.ChildWork(f)
 	f.Write(f.Parent(), ".git/SQUASH_MSG", "pending\n")
 }
 
-func unbornParent(f *testutil.Fixture) {
-	testutil.ChildWork(f)
+func unbornParent(f fixture.Fixture) {
+	fixture.ChildWork(f)
 	f.In(f.Parent(), "checkout", "-q", "--orphan", "unborn")
 	f.In(f.Parent(), "rm", "-rfq", ".")
 }

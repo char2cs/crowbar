@@ -1,8 +1,6 @@
-package testutil
+package rig
 
 import (
-	"testing"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
@@ -13,13 +11,13 @@ const (
 )
 
 func Invoke(
-	t *testing.T,
-	r *rig,
+	t Reporter,
+	r Rig,
 	id string,
 	call invocation.Call,
 ) error {
 	t.Helper()
-	route, found := r.Service.Actions()[id]
+	route, found := r.Service().Actions()[id]
 	if !found {
 		t.Fatalf("no route %q", id)
 	}

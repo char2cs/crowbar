@@ -15,11 +15,11 @@ const (
 	excludeFlag = "--exclude="
 )
 
-func (m *Auditor) WorkAtRisk(req RiskRequest) (
+func (m auditor) WorkAtRisk(req RiskRequest) (
 	risk Risk,
 	err error,
 ) {
-	live := req.Worktree != "" && m.Exists(filepath.Join(req.Worktree, ".git"))
+	live := req.Worktree != "" && m.session.Exists(filepath.Join(req.Worktree, ".git"))
 	if live && req.Removal == RemovalForced {
 		risk.UncommittedFiles, err = m.uncommittedFiles(req.Worktree)
 		if err != nil {
@@ -43,11 +43,11 @@ func (m *Auditor) WorkAtRisk(req RiskRequest) (
 	return risk, nil
 }
 
-func (m *Auditor) uncommittedFiles(dir string) (
+func (m auditor) uncommittedFiles(dir string) (
 	count int,
 	err error,
 ) {
-	result, err := m.Run(dir, "status", "--porcelain", "--untracked-files=all")
+	result, err := m.session.Run(dir, "status", "--porcelain", "--untracked-files=all")
 	if err != nil {
 		return 0, err
 	}
@@ -62,7 +62,7 @@ func (m *Auditor) uncommittedFiles(dir string) (
 	return count, nil
 }
 
-func (m *Auditor) unmergedCommits(
+func (m auditor) unmergedCommits(
 	dir string,
 	tips []string,
 	dropBranch string,
@@ -76,7 +76,7 @@ func (m *Auditor) unmergedCommits(
 		args = append(args, excludeFlag+dropBranch)
 	}
 	args = append(args, "--branches", "--remotes", "--tags")
-	result, err := m.Run(dir, args...)
+	result, err := m.session.Run(dir, args...)
 	if err != nil {
 		return 0, err
 	}

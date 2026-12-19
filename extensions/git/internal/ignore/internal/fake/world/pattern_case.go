@@ -1,8 +1,7 @@
-package testutil
+package world
 
 import (
 	"slices"
-	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/listing"
 )
@@ -14,8 +13,8 @@ type PatternCase struct {
 	Want     []string
 }
 
-func (c PatternCase) Run(t *testing.T) {
-	w := NewWorld()
+func (c PatternCase) Run(t Reporter) {
+	w := New()
 	w.Files = c.Files
 	RequireNoError(t, w.Syncer().Sync(Space, c.Checkout))
 	if got := w.Patterns[c.Checkout.Key]; !slices.Equal(got, c.Want) {

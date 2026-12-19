@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/plan"
 )
 
-func (m *Merger) Merge(req plan.Request) (
+func (m merger) Merge(req plan.Request) (
 	outcome plan.Outcome,
 	err error,
 ) {
@@ -21,14 +21,14 @@ func (m *Merger) Merge(req plan.Request) (
 	if err != nil {
 		return plan.Outcome{}, fmt.Errorf("merge: run: %w", err)
 	}
-	result, err := m.Run(req.ParentPath, "rev-parse", "HEAD")
+	result, err := m.session.Run(req.ParentPath, "rev-parse", "HEAD")
 	if err != nil {
 		return plan.Outcome{}, fmt.Errorf("merge: parent tip: %w", err)
 	}
 	return plan.Outcome{ParentTip: strings.TrimSpace(result.Stdout)}, nil
 }
 
-func (m *Merger) apply(req plan.Request) error {
+func (m merger) apply(req plan.Request) error {
 	switch req.Strategy {
 	case plan.StrategySquash:
 		return m.mergeSquash(req.ParentPath, req.ChildBranch, req.Subject)
@@ -38,12 +38,12 @@ func (m *Merger) apply(req plan.Request) error {
 	return m.mergeCommit(req.ParentPath, req.ChildBranch)
 }
 
-func (m *Merger) abortConflict(req plan.Request) {
+func (m merger) abortConflict(req plan.Request) {
 	dir := req.ParentPath
 	if req.Strategy == plan.StrategyRebase {
 		dir = req.ChildPath
 	}
-	if err := m.Abort(dir); err != nil {
-		m.Logger.Warn("merge: abort after conflict failed; worktree may be stuck: " + dir + ": " + err.Error())
+	if err := m.session.Abort(dir); err != nil {
+		m.logger.Warn("merge: abort after conflict failed; worktree may be stuck: " + dir + ": " + err.Error())
 	}
 }

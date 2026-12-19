@@ -30,7 +30,7 @@ func writeDenyRule() rule.Rule {
 	return rule.Rule{On: scope.OnFileWrite, Effect: scope.EffectDeny, Reason: lockedReason}
 }
 
-func (s *Session) presentFor(
+func (s *session) presentFor(
 	folder site.Folder,
 	current record.Record,
 ) error {
@@ -40,10 +40,10 @@ func (s *Session) presentFor(
 	return s.presentUnlocked(folder)
 }
 
-func (s *Session) presentLocked(folder site.Folder) error {
+func (s *session) presentLocked(folder site.Folder) error {
 	badge := []badge.Badge{{Icon: lockIcon, Lead: true}}
 	err := errors.Join(
-		s.Badges.Set(folder.ID, badge),
+		s.badges.Set(folder.ID, badge),
 		s.constrain(folder, []rule.Rule{reparentRule(), writeDenyRule()}),
 	)
 	if err != nil {
@@ -52,9 +52,9 @@ func (s *Session) presentLocked(folder site.Folder) error {
 	return s.offer(folder, ActionUnlock)
 }
 
-func (s *Session) presentUnlocked(folder site.Folder) error {
+func (s *session) presentUnlocked(folder site.Folder) error {
 	err := errors.Join(
-		s.Badges.Clear(folder.ID),
+		s.badges.Clear(folder.ID),
 		s.constraints.Set(folder.ID, []rule.Rule{reparentRule()}),
 	)
 	if err != nil {
@@ -63,7 +63,7 @@ func (s *Session) presentUnlocked(folder site.Folder) error {
 	return s.offer(folder, ActionLock)
 }
 
-func (s *Session) constrain(
+func (s *session) constrain(
 	folder site.Folder,
 	rules []rule.Rule,
 ) error {
@@ -75,7 +75,7 @@ func (s *Session) constrain(
 	return s.constraints.Set(folder.ID, []rule.Rule{reparentRule()})
 }
 
-func (s *Session) offer(
+func (s *session) offer(
 	folder site.Folder,
 	actionValue string,
 ) error {

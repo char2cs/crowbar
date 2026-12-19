@@ -16,7 +16,7 @@ const (
 	operationMerge
 )
 
-func (m *Session) inProgress(dir string) operation {
+func (m *session) inProgress(dir string) operation {
 	gitDir := m.GitDir(dir)
 	present := func(name string) bool {
 		return m.Exists(filepath.Join(gitDir, name))
@@ -34,7 +34,7 @@ func (m *Session) inProgress(dir string) operation {
 	return operationNone
 }
 
-func (m *Session) Abort(dir string) error {
+func (m *session) Abort(dir string) error {
 	switch m.inProgress(dir) {
 	case operationRebase:
 		return m.Require("rebase --abort", dir, "rebase", "--abort")

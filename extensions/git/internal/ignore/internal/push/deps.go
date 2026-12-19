@@ -1,4 +1,4 @@
-package ignore
+package push
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/badge"

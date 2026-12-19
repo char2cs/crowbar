@@ -3,15 +3,15 @@ package record_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/testutil"
 )
 
 func TestRecordsLiveUnderTheLocksNamespaceOfTheirOwner(t *testing.T) {
-	r := testutil.NewRig(t)
-	testutil.RequireNoError(t, r.Service.Lock(testutil.Worktree()))
-	_, found, err := r.Host.Storage.Get("locks/" + testutil.OwnerKey)
-	testutil.RequireNoError(t, err)
-	testutil.RequireEqual(t, found, true)
-	testutil.RequireNoError(t, r.Service.Check("owner-2", scope.Commit))
+	r := rig.New(t)
+	rig.RequireNoError(t, r.Service().Lock(rig.Worktree()))
+	_, found, err := r.Host().Storage.Get("locks/" + rig.OwnerKey)
+	rig.RequireNoError(t, err)
+	rig.RequireEqual(t, found, true)
+	rig.RequireNoError(t, r.Service().Check("owner-2", scope.Commit))
 }

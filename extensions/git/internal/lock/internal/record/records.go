@@ -10,11 +10,29 @@ import (
 
 const maxAttempts = 8
 
-type Records struct {
-	Store Store
+type Records interface {
+	Load(owner string) (
+		current Record,
+		err error,
+	)
+	Update(
+		owner string,
+		change func(Record) Record,
+	) (
+		next Record,
+		err error,
+	)
 }
 
-func (r Records) Load(owner string) (
+type records struct {
+	store Store
+}
+
+func New(store Store) Records {
+	return records{store: store}
+}
+
+func (r records) Load(owner string) (
 	current Record,
 	err error,
 ) {
@@ -22,7 +40,7 @@ func (r Records) Load(owner string) (
 	return current, err
 }
 
-func (r Records) Update(
+func (r records) Update(
 	owner string,
 	change func(Record) Record,
 ) (
@@ -38,7 +56,7 @@ func (r Records) Update(
 	return next, fmt.Errorf("lock: update %s: %w", owner, err)
 }
 
-func (r Records) attempt(
+func (r records) attempt(
 	owner string,
 	change func(Record) Record,
 ) (
@@ -54,18 +72,18 @@ func (r Records) attempt(
 	if err != nil {
 		return Record{}, fmt.Errorf("lock: encode %s: %w", owner, err)
 	}
-	if err = r.Store.Set(recordKey(owner), data, revision); err != nil {
+	if err = r.store.Set(recordKey(owner), data, revision); err != nil {
 		return Record{}, fmt.Errorf("lock: set %s: %w", owner, err)
 	}
 	return next, nil
 }
 
-func (r Records) read(owner string) (
+func (r records) read(owner string) (
 	current Record,
 	revision uint64,
 	err error,
 ) {
-	entry, found, err := r.Store.Get(recordKey(owner))
+	entry, found, err := r.store.Get(recordKey(owner))
 	if err != nil {
 		return Record{}, 0, fmt.Errorf("lock: get %s: %w", owner, err)
 	}

@@ -1,15 +1,15 @@
-package lock_test
+package toggle_test
 
 import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/fake/rig"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/keeper"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/testutil"
 )
 
 func TestActionsExposeTheirIds(t *testing.T) {
-	routes := testutil.NewRig(t).Service.Actions()
+	routes := rig.New(t).Service().Actions()
 	ids := make([]string, 0, len(routes))
 	for id := range routes {
 		ids = append(ids, id)

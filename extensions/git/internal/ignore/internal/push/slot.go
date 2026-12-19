@@ -1,4 +1,4 @@
-package ignore
+package push
 
 type slot struct {
 	space string
