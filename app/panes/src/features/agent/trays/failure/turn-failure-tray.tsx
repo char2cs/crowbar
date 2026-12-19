@@ -1,15 +1,8 @@
 import { useState } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/trays/turn-failure-tray.tsx
 import { Button } from '@/components/ui/button/button'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { limitResetsAt, useChatTelemetry } from '@/features/agent/hooks/chat/use-chat-entity'
 import { openModelPicker } from '@/features/agent/controls/model/model-picker-open'
-=======
-import { Button } from '@/components/ui/button/button'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { limitResetsAt, useChatTelemetry } from '@/features/agent/hooks/chat/use-chat-entity'
-import { openModelPicker } from '@/features/agent/controls/model/model-picker-open'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/trays/failure/turn-failure-tray.tsx
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { MarkerItem } from '@/features/agent/stores/item/kind/marker-item'

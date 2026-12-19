@@ -17,7 +17,10 @@ import {
   trailingTextDivergence,
 } from '@/features/agent/transcript/plate/stream/streaming-value-blocks'
 import type { TextDivergence } from '@/features/agent/transcript/plate/fresh/text-divergence'
-import { splitIntoWords, staggerDelay } from '@/features/agent/transcript/plate/fresh/fresh-word-stagger'
+import {
+  splitIntoWords,
+  staggerDelay,
+} from '@/features/agent/transcript/plate/fresh/fresh-word-stagger'
 
 export const CHAT_FRESH_MARK = 'chatFresh'
 export const CHAT_FRESH_DELAY_MARK = 'chatFreshDelay'

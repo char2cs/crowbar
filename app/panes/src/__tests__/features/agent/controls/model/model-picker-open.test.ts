@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { openModelPicker, useModelPickerOpen } from '@/features/agent/controls/model/model-picker-open'
+import {
+  openModelPicker,
+  useModelPickerOpen,
+} from '@/features/agent/controls/model/model-picker-open'
 
 describe('useModelPickerOpen', () => {
   it('keeps its own open state for a picker with no chat', () => {

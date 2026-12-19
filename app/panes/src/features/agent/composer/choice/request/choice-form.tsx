@@ -1,19 +1,10 @@
 import { useId } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/choice-form.tsx
 import { Input } from '@/components/ui/input/input'
 import { RadioGroupPrimitive, RadioPrimitive } from '@/components/ui/toggle/radio-group'
 import { Switch } from '@/components/ui/toggle/switch'
 import { shortFieldError } from '@/features/agent/composer/choice/ask/ask-form'
 import { FIELD_KIND, type FormField } from '@/features/agent/composer/choice/flow/form-field'
 import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
-=======
-import { Input } from '@/components/ui/input/input'
-import { RadioGroupPrimitive, RadioPrimitive } from '@/components/ui/toggle/radio-group'
-import { Switch } from '@/components/ui/toggle/switch'
-import { shortFieldError } from '@/features/agent/composer/choice/ask/ask-form'
-import { FIELD_KIND, type FormField } from '@/features/agent/composer/choice/flow/form-field'
-import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/choice/request/choice-form.tsx
 
 interface FieldControlProps {
   field: FormField

@@ -3,21 +3,16 @@
 import type { ReactNode } from 'react'
 import type { TCodeBlockElement } from 'platejs'
 import { PlateElement, type PlateElementProps, useComposedRef } from 'platejs/react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachments/chat-code-block-element.tsx
 import { cn } from '@/lib/styling/class-names'
 import { useRedecorateWhenGrammarReady } from '@/components/editor/plugins/code-block/use-redecorate-when-grammar-ready'
 import { useAttachmentDraggable } from '@/features/agent/composer/plate/drag/attachment-drag-handle'
 import { AttachmentControls } from '@/features/agent/composer/plate/drag/attachment-controls'
 import { AttachmentDropLine } from '@/features/agent/composer/plate/drag/attachment-drop-line'
-import { renderDiagram, useCodeBlockPreview, useDiagramTarget } from './chat-code-block-node'
-=======
-import { cn } from '@/lib/styling/class-names'
-import { useRedecorateWhenGrammarReady } from '@/components/editor/plugins/code-block/use-redecorate-when-grammar-ready'
-import { useAttachmentDraggable } from '@/features/agent/composer/plate/drag/attachment-drag-handle'
-import { AttachmentControls } from '@/features/agent/composer/plate/drag/attachment-controls'
-import { AttachmentDropLine } from '@/features/agent/composer/plate/drag/attachment-drop-line'
-import { renderDiagram, useCodeBlockPreview, useDiagramTarget } from '@/features/agent/composer/plate/attachments/code/chat-code-block-node'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/attachments/code/chat-code-block-element.tsx
+import {
+  renderDiagram,
+  useCodeBlockPreview,
+  useDiagramTarget,
+} from '@/features/agent/composer/plate/attachments/code/chat-code-block-node'
 
 function DraggableAttachmentBlock({
   preview,

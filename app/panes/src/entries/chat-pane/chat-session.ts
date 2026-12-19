@@ -1,11 +1,6 @@
 import { createStore } from 'zustand'
-<<<<<<< HEAD:app/panes/src/entries/chat-pane/chat-session.ts
 import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
 import { NO_DRAFT, type DraftTarget } from '../document/draft-target'
-=======
-import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
-import { NO_DRAFT, type DraftTarget } from './draft-target'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/entries/chat-session.ts
 
 export interface ChatSession {
   chatId: string | null

@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
-import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/draft/persist/draft-file'
+import {
+  holdDraftFiles,
+  useDraftFilesStore,
+} from '@/features/agent/composer/draft/persist/draft-file'
 import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/draft/persist/draft-pick'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'

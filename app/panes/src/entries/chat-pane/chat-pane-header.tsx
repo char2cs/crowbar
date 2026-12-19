@@ -1,6 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
 import { CodeIcon } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/entries/chat-pane/chat-pane-header.tsx
 import { InlineRenameInput } from '@/components/sidebar/row/inline-rename-input'
 import { performRenameChat } from '@/components/sidebar/row/row-actions'
 import { Button } from '@/components/ui/button/button'
@@ -13,19 +12,6 @@ import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
 import { cn } from '@/lib/styling/class-names'
-=======
-import { InlineRenameInput } from '@/components/sidebar/row/inline-rename-input'
-import { performRenameChat } from '@/components/sidebar/row/row-actions'
-import { Button } from '@/components/ui/button/button'
-import { CHAT_TITLE_TEXT } from '@/components/ui/chat/chat-title-text'
-import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
-import { ChipRoute } from '@/features/tabs/components/chip/chip-route'
-import { ActionChip, isActionChip } from '@/features/tabs/components/chip/action-chip'
-import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
-import type { PaneClient } from '@/sdk/pane/pane-client'
-import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
-import { cn } from '@/lib/styling/class-names'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/entries/chat-pane-header.tsx
 import '@/features/agent/styles/chat-header.css'
 
 interface ChatPaneHeaderProps {

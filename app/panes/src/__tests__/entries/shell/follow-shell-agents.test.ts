@@ -1,13 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/entries/shell/follow-shell-agents.test.ts
 import { followShellAgents } from '@/entries/shell/follow-shell-agents'
 import * as api from '@/features/agent/api/provider/agent-providers-api'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-=======
-import { followShellAgents } from '@/entries/shell/follow-shell-agents'
-import * as api from '@/features/agent/api/provider/agent-providers-api'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/entries/follow-shell-agents.test.ts
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 

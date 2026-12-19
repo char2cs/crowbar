@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/choice-question.tsx
 import { Checkbox } from '@/components/ui/toggle/checkbox'
 import { RadioGroup } from '@/components/ui/toggle/radio-group'
 import { Radio } from '@/components/ui/toggle/radio'
@@ -8,16 +7,6 @@ import type { AgentChoiceQuestion } from '@/features/agent/api/choice/agent-choi
 import { ChoiceOptionKey } from '@/features/agent/composer/choice/option/choice-option-key'
 import { optionLabel } from '@/features/agent/composer/choice/ask/ask-labels'
 import { toggledPicks } from '@/features/agent/composer/choice/ask/question-picks'
-=======
-import { Checkbox } from '@/components/ui/toggle/checkbox'
-import { RadioGroup } from '@/components/ui/toggle/radio-group'
-import { Radio } from '@/components/ui/toggle/radio'
-import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
-import type { AgentChoiceQuestion } from '@/features/agent/api/choice/agent-choice-question'
-import { ChoiceOptionKey } from '@/features/agent/composer/choice/option/choice-option-key'
-import { optionLabel } from '@/features/agent/composer/choice/ask/ask-labels'
-import { toggledPicks } from '@/features/agent/composer/choice/ask/question-picks'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/choice/request/choice-question.tsx
 
 const OPTIONS_TESTID = 'agent-choice-options'
 

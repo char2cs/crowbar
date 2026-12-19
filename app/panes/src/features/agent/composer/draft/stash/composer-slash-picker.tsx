@@ -1,16 +1,9 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/composer-slash-picker.tsx
 import { commandGroup } from '@/features/agent/hooks/input/use-slash-catalog'
 import { positioned } from '@/features/agent/composer/handle/positioned'
 import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
 import { cn } from '@/lib/styling/class-names'
-=======
-import { commandGroup } from '@/features/agent/hooks/input/use-slash-catalog'
-import { positioned } from '@/features/agent/composer/handle/positioned'
-import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
-import { cn } from '@/lib/styling/class-names'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/draft/stash/composer-slash-picker.tsx
 
 const GROUPS = ['Commands', 'Runs in the terminal', 'Skills']
 const FILE_ICON_SIZE = 14

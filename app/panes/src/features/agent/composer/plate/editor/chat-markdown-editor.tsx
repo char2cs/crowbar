@@ -26,17 +26,10 @@ import type { ChatMarkdownEditorProps } from '@/features/agent/composer/plate/ed
 import {
   chatUploadSink,
   createChatPastePlugin,
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/chat-markdown-editor.tsx
 } from '@/features/agent/composer/plate/editor/chat-paste-plugin'
 import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
-=======
-} from '@/features/agent/composer/plate/editor/chat-paste-plugin'
-import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
-import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/editor/chat-markdown-editor.tsx
 import {
   keepDraft,
   openDraftBox,

@@ -1,17 +1,10 @@
 import { createRef, memo, Profiler, StrictMode } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/chat/dnd-scope.test.tsx
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
-=======
-import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
-import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
-import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
-import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/chat/dock/dnd-scope.test.tsx
 
 const dndRenders = vi.hoisted(() => ({ count: 0 }))
 vi.mock('@dnd-kit/core', async (importOriginal) => {

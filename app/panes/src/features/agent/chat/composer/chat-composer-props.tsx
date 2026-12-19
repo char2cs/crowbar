@@ -1,19 +1,10 @@
 import type { ReactNode } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/chat/chat-composer-props.tsx
 import { ViewSwitch } from '@/features/agent/controls/view/view-switch'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import type { ChatInput } from '@/features/agent/chat/draft/chat-input'
 import type { ChatState } from '@/features/agent/chat/state/chat-state'
-=======
-import { ViewSwitch } from '@/features/agent/controls/view/view-switch'
-import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
-import { IS_MOBILE } from '@/lib/bridge/platform'
-import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
-import type { ChatInput } from '@/features/agent/chat/draft/chat-input'
-import type { ChatState } from '@/features/agent/chat/state/chat-state'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/chat/composer/chat-composer-props.tsx
 
 function selectionProps(props: AgentChatViewProps, state: ChatState) {
   const { wsId, chatId, providers, switchDisabled, onSelectionChange, onSelectPresentation } = props

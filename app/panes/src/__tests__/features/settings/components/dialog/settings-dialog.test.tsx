@@ -22,13 +22,8 @@ import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
-<<<<<<< HEAD:app/panes/src/__tests__/features/settings/components/dialog/settings-dialog.test.tsx
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-=======
-} from '@/features/workspace/stores/registry/workspace-store-registry'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/components/settings-dialog.test.tsx
 
 const CLAUDE: AgentProvider = {
   id: 'claude',

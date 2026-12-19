@@ -1,13 +1,10 @@
 import type { TLinkElement } from 'platejs'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachments/chat-link-target.ts
-import { useMarkdownAsset } from '@/features/editor/markdown/plate/asset/markdown-asset'
-import { parseChatAttachmentRef } from './chat-asset-resolver'
-import { chatFileHref, openChatFileLink } from './chat-file-link'
-=======
 import { useMarkdownAsset } from '@/features/editor/markdown/plate/asset/markdown-asset'
 import { parseChatAttachmentRef } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
-import { chatFileHref, openChatFileLink } from '@/features/agent/composer/plate/attachments/link/chat-file-link'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/attachments/link/chat-link-target.ts
+import {
+  chatFileHref,
+  openChatFileLink,
+} from '@/features/agent/composer/plate/attachments/link/chat-file-link'
 
 export function useChatWorkspace(): string | null {
   const asset = useMarkdownAsset()

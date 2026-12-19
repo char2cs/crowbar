@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/lib/kill-agent.test.ts
 vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ killChat: vi.fn() }))
 vi.mock('@/components/ui/primitive-dialog/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
 vi.mock('@/lib/errors/report', () => ({ report: vi.fn() }))
@@ -8,15 +7,6 @@ vi.mock('@/lib/errors/report', () => ({ report: vi.fn() }))
 import { confirmAndKillAgent } from '@/features/agent/lib/chat/kill-agent'
 import { killChat } from '@/features/agent/api/chat/agent-chat-commands'
 import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
-=======
-vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ killChat: vi.fn() }))
-vi.mock('@/components/ui/primitive-dialog/primitive-dialog', () => ({ primitiveConfirm: vi.fn() }))
-vi.mock('@/lib/errors/report', () => ({ report: vi.fn() }))
-
-import { confirmAndKillAgent } from '@/features/agent/lib/chat/kill-agent'
-import { killChat } from '@/features/agent/api/chat/agent-chat-commands'
-import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/lib/chat/kill-agent.test.ts
 import { report } from '@/lib/errors/report'
 
 const session = { hostId: 'host-1', chatId: 'c1', title: 'Fix login', viewers: 0 }

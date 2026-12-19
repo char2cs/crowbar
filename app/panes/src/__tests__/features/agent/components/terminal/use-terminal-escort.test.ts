@@ -1,17 +1,10 @@
 import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/components/use-terminal-escort.test.ts
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import * as readsApi from '@/features/agent/api/chat/agent-chat-reads'
 import { applyEntityFrame } from '@/core/entities/entity/entity-store'
-=======
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import * as readsApi from '@/features/agent/api/chat/agent-chat-reads'
-import { applyEntityFrame } from '@/core/entities/entity/entity-store'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/components/terminal/use-terminal-escort.test.ts
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'

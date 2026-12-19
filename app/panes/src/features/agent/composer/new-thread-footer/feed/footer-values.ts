@@ -1,15 +1,8 @@
 import { create } from 'zustand'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/new-thread-footer/footer-values.ts
-import type { SlotField } from '@/sdk/slot/field/slot-field'
-import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
-import type { FieldValue } from './field-value'
-import { useFooterFeed } from './footer-feed'
-=======
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/new-thread-footer/feed/footer-values.ts
 
 type Held = Record<string, Record<string, FieldValue>>
 

@@ -9,7 +9,6 @@ import {
   type RefObject,
   type SetStateAction,
 } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/components/draft-chat-pane.tsx
 import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
 import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
@@ -21,19 +20,6 @@ import { ComposerActionButton } from '@/features/agent/composer/field/composer-a
 import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
 import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
-=======
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
-import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
-import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
-import { Button } from '@/components/ui/button/button'
-import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
-import { isSendKey } from '@/features/agent/chat/key/send-key'
-import { useNewThreadGreeting } from '@/features/agent/hooks/pane/use-new-thread-greeting'
-import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
-import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
-import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
-import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/pane/draft-chat-pane.tsx
 import {
   holdDraftFiles,
   useDraftFilesStore,
@@ -52,7 +38,6 @@ import { ViewSwitch } from '@/features/agent/controls/view/view-switch'
 import {
   defaultProvider,
   providerCanStartOnTerminal,
-<<<<<<< HEAD:app/panes/src/features/agent/components/draft-chat-pane.tsx
 } from '@/features/agent/api/provider/agent-providers-api'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
@@ -62,17 +47,6 @@ import type { ComposerSurface } from '@/features/agent/lib/selection/composer-su
 import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import { refusal } from '@/features/agent/stores/outbox/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
-=======
-} from '@/features/agent/api/provider/agent-providers-api'
-import { IS_MOBILE } from '@/lib/bridge/platform'
-import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
-import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
-import { useDraftFit } from '@/features/agent/hooks/input/use-draft-fit'
-import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
-import { PlusIcon } from '@/features/agent/shared/agent-icons'
-import { refusal } from '@/features/agent/stores/outbox/outbox'
-import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/pane/draft-chat-pane.tsx
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { fileNameOf } from '@/lib/bridge/desktop-file-upload'
 import { isImeKey } from '@/lib/keyboard/is-ime-key'

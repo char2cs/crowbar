@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/hooks/use-chat-feed.ts
 import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { useFeedHost } from '@/features/hosts/lib/placement/host-resolve-cached'
-=======
-import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
-import { useFeedHost } from '@/features/hosts/lib/placement/host-resolve-cached'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/hooks/chat/use-chat-feed.ts
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { liveKey } from '@/features/agent/stores/item/transcript-items'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'

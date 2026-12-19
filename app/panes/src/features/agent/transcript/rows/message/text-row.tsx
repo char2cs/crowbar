@@ -1,17 +1,9 @@
 import { memo, useState } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/transcript/rows/text-row.tsx
 import { cn } from '@/lib/styling/class-names'
 import { Button } from '@/components/ui/button/button'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { useLiveText } from '@/features/agent/hooks/chat/use-chat-feed'
 import { turnTimestampLabel, turnTimeTitle } from '@/features/agent/lib/turn/turn-time'
-=======
-import { cn } from '@/lib/styling/class-names'
-import { Button } from '@/components/ui/button/button'
-import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-import { useLiveText } from '@/features/agent/hooks/chat/use-chat-feed'
-import { turnTimestampLabel, turnTimeTitle } from '@/features/agent/lib/turn/turn-time'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/transcript/rows/message/text-row.tsx
 import { CopyIcon } from '@/features/agent/shared/agent-icons'
 import { fuller } from '@/features/agent/stores/fold/fold-live'
 import type { TextItem } from '@/features/agent/stores/item/kind/text-item'

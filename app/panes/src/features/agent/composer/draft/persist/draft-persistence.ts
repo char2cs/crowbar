@@ -2,15 +2,9 @@ import type { Value } from 'platejs'
 import {
   chatMarkdownToValue,
   chatValueToMarkdown,
-<<<<<<< HEAD:app/panes/src/features/agent/composer/lib/draft-persistence.ts
 } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 import { blankParagraph } from '@/features/agent/composer/plate/shape/chat-composer-structure'
 import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-storage'
-=======
-} from '@/features/agent/composer/plate/shape/chat-composer-serialization'
-import { blankParagraph } from '@/features/agent/composer/plate/shape/chat-composer-structure'
-import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-storage'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/draft/persist/draft-persistence.ts
 
 interface DraftBox {
   read: () => string

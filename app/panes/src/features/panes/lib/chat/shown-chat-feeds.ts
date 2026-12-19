@@ -1,10 +1,5 @@
-<<<<<<< HEAD:app/panes/src/features/panes/lib/chat/shown-chat-feeds.ts
 import type { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { showingLayout } from '@/features/panes/lib/view/view-state'
-=======
-import type { attachFeed } from '@/features/agent/stores/feed/chat-feed'
-import { showingLayout } from '@/features/panes/lib/view/view-state'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/panes/lib/shown-chat-feeds.ts
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
 import { subscribeHostResolution } from '@/lib/host/host-resolve'

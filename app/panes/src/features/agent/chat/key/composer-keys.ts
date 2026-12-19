@@ -1,19 +1,10 @@
 import type { KeyboardEvent } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/chat/lib/composer-keys.ts
 import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
 import { matchesPromptStashShortcut } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edges'
 import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 import { isSendKey } from '@/features/agent/chat/key/send-key'
 import { isImeKey } from '@/lib/keyboard/is-ime-key'
-=======
-import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
-import { matchesPromptStashShortcut } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
-import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edges'
-import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
-import { isSendKey } from '@/features/agent/chat/key/send-key'
-import { isImeKey } from '@/lib/keyboard/is-ime-key'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/chat/key/composer-keys.ts
 
 interface ComposerKeyTargets {
   slash: {

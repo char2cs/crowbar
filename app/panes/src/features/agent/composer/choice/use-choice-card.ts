@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useMemo, useState, type KeyboardEvent } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/use-choice-card.ts
 import { answerChoice } from '@/features/agent/api/chat/agent-chat-commands'
 import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
 import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
@@ -7,15 +6,6 @@ import type { AgentChoiceQuestion } from '@/features/agent/api/choice/agent-choi
 import { choiceQuestions } from '@/features/agent/composer/choice/ask/ask-labels'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { actionErrorMessage } from '@/features/hosts/lib/failure/host-failure-notice'
-=======
-import { answerChoice } from '@/features/agent/api/chat/agent-chat-commands'
-import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
-import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
-import type { AgentChoiceQuestion } from '@/features/agent/api/choice/agent-choice-question'
-import { choiceQuestions } from '@/features/agent/composer/choice/ask/ask-labels'
-import { ApiError } from '@/lib/errors/problem/api-error'
-import { actionErrorMessage } from '@/features/hosts/lib/failure/host-failure-notice'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/choice/use-choice-card.ts
 import {
   ACCEPT_OPTION,
   DECLINE_OPTION,
@@ -23,19 +13,11 @@ import {
   formContent,
   initialValues,
   parseForm,
-<<<<<<< HEAD:app/panes/src/features/agent/composer/use-choice-card.ts
 } from '@/features/agent/composer/choice/ask/ask-form'
 import type { FormField } from '@/features/agent/composer/choice/flow/form-field'
 import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
 import { digitIndex, toggledPicks } from '@/features/agent/composer/choice/ask/question-picks'
 import { isImeKey } from '@/lib/keyboard/is-ime-key'
-=======
-} from '@/features/agent/composer/choice/ask/ask-form'
-import type { FormField } from '@/features/agent/composer/choice/flow/form-field'
-import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
-import { digitIndex, toggledPicks } from '@/features/agent/composer/choice/ask/question-picks'
-import { isImeKey } from '@/lib/keyboard/is-ime-key'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/choice/use-choice-card.ts
 
 const ENTER = 'Enter'
 const ESCAPE = 'Escape'

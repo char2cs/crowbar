@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
-<<<<<<< HEAD:app/panes/src/features/agent/components/use-pane-state.ts
 import { selectRunnerChat, useSelect } from '@/core/entities/selection/select'
 import { isBlankChat, useComposerFacts } from '@/features/agent/chat/draft/use-composer-facts'
 import type { AgentChatPaneBodyProps } from '@/features/agent/components/pane/agent-chat-pane-body-props'
-=======
-import { selectRunnerChat, useSelect } from '@/core/entities/selection/select'
-import { isBlankChat, useComposerFacts } from '@/features/agent/chat/draft/use-composer-facts'
-import type { AgentChatPaneBodyProps } from '@/features/agent/components/pane/agent-chat-pane-body-props'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/state/use-pane-state.ts
 import {
   ATTACHED,
   CHAT_VIEW,
@@ -26,7 +20,6 @@ import {
 import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
 import { holdForTerminal } from '@/features/agent/stores/outbox/chat-outbox'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-<<<<<<< HEAD:app/panes/src/features/agent/components/use-pane-state.ts
 import { deliveryPending as promptOnItsWay } from '@/features/agent/stores/outbox/outbox'
 import { isChatRecalled } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -35,16 +28,6 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
-=======
-import { deliveryPending as promptOnItsWay } from '@/features/agent/stores/outbox/outbox'
-import { isChatRecalled } from '@/features/hosts/lib/placement/host-resolve-cached'
-import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
-import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/state/use-pane-state.ts
 
 function usePaneOpened({ isVisible }: AgentChatPaneBodyProps): boolean {
   const [opened, setOpened] = useState(isVisible)

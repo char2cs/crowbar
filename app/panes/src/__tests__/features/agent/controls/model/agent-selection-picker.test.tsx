@@ -1,14 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/controls/agent-selection-picker.test.tsx
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
 import type { NativeModelPicker } from '@/features/window/native-chrome/types/sheet/native-model-picker'
-=======
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeModelPicker } from '@/features/window/native-chrome/types/sheet/native-model-picker'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/controls/model/agent-selection-picker.test.tsx
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 
 const chrome = vi.hoisted(() => ({
@@ -33,9 +27,12 @@ vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
   },
 }))
 const setLevel = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
-vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ setChatPermissionLevel: setLevel }))
+vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({
+  setChatPermissionLevel: setLevel,
+}))
 
-const { AgentSelectionPicker } = await import('@/features/agent/controls/model/agent-selection-picker')
+const { AgentSelectionPicker } =
+  await import('@/features/agent/controls/model/agent-selection-picker')
 const { openModelPicker } = await import('@/features/agent/controls/model/model-picker-open')
 
 const claude: AgentProvider = {

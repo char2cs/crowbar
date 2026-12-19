@@ -6,7 +6,6 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/composer-choice.tsx
 import type { ToolFamily } from '@/features/agent/transcript/lib/tool/tool-family'
 import { Button } from '@/components/ui/button/button'
 import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
@@ -19,22 +18,11 @@ import { ChoiceRequest } from '@/features/agent/composer/choice/request/choice-r
 import { ChoiceRequestHead } from '@/features/agent/composer/choice/request/choice-request-head'
 import { ChoiceStepper } from '@/features/agent/composer/choice/request/choice-stepper'
 import { choiceDetail, describeChoice } from '@/features/agent/composer/choice/ask/ask-labels'
-import { ACCEPT_OPTION, DECLINE_OPTION, formContent } from '@/features/agent/composer/choice/ask/ask-form'
-=======
-import type { ToolFamily } from '@/features/agent/transcript/lib/tool/tool-family'
-import { Button } from '@/components/ui/button/button'
-import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
-import { ChoiceButtons } from '@/features/agent/composer/choice/option/choice-buttons'
-import { ChoiceForm } from '@/features/agent/composer/choice/request/choice-form'
-import { ChoicePeeks } from '@/features/agent/composer/choice/option/choice-peeks'
-import { ChoiceQuestion } from '@/features/agent/composer/choice/request/choice-question'
-import { ChoiceReadOnly } from '@/features/agent/composer/choice/request/choice-read-only'
-import { ChoiceRequest } from '@/features/agent/composer/choice/request/choice-request'
-import { ChoiceRequestHead } from '@/features/agent/composer/choice/request/choice-request-head'
-import { ChoiceStepper } from '@/features/agent/composer/choice/request/choice-stepper'
-import { choiceDetail, describeChoice } from '@/features/agent/composer/choice/ask/ask-labels'
-import { ACCEPT_OPTION, DECLINE_OPTION, formContent } from '@/features/agent/composer/choice/ask/ask-form'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/choice/composer-choice.tsx
+import {
+  ACCEPT_OPTION,
+  DECLINE_OPTION,
+  formContent,
+} from '@/features/agent/composer/choice/ask/ask-form'
 import {
   foldCode,
   foldedCue,

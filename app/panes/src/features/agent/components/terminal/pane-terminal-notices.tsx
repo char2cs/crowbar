@@ -1,19 +1,10 @@
 import { TrashIcon } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/agent/components/pane-terminal-notices.tsx
 import { Button } from '@/components/ui/button/button'
 import { AgentReturnToChatNotice } from '@/features/agent/components/terminal/agent-return-to-chat-notice'
 import type { PaneActions } from '@/features/agent/components/state/pane-actions'
 import type { PaneState } from '@/features/agent/components/state/pane-state'
 import { CHAT_VIEW, TERMINAL_VIEW } from '@/features/agent/components/state/pane-views'
 import { discardUnsent } from '@/features/agent/stores/outbox/chat-outbox'
-=======
-import { Button } from '@/components/ui/button/button'
-import { AgentReturnToChatNotice } from '@/features/agent/components/terminal/agent-return-to-chat-notice'
-import type { PaneActions } from '@/features/agent/components/state/pane-actions'
-import type { PaneState } from '@/features/agent/components/state/pane-state'
-import { CHAT_VIEW, TERMINAL_VIEW } from '@/features/agent/components/state/pane-views'
-import { discardUnsent } from '@/features/agent/stores/outbox/chat-outbox'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/terminal/pane-terminal-notices.tsx
 
 interface PaneTerminalNoticesProps {
   state: PaneState

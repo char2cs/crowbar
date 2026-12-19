@@ -4,7 +4,6 @@ import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledg
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/chat/agent-chat-view.test.tsx
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import * as reads from '@/features/agent/api/chat/agent-chat-reads'
@@ -14,17 +13,6 @@ import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed/feed-folds'
-=======
-import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
-import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
-import * as reads from '@/features/agent/api/chat/agent-chat-reads'
-import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
-import * as serialization from '@/features/agent/composer/plate/shape/chat-composer-serialization'
-import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
-import { chatStore } from '@/features/agent/stores/chat-store'
-import { entityStore } from '@/core/entities/entity/entity-store'
-import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed/feed-folds'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/chat/view/agent-chat-view.test.tsx
 import { provider, slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
 import {
   box,

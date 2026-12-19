@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getDefaultPermissionLevel,
   PERMISSION_LEVEL_OPTIONS,
-<<<<<<< HEAD:app/panes/src/features/agent/composer/use-permission-level.ts
 } from '@/features/agent/api/provider/agent-providers-api'
 import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
 import { setChatPermissionLevel } from '@/features/agent/api/chat/agent-chat-commands'
@@ -11,16 +10,6 @@ import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { toastHostFailure } from '@/features/hosts/lib/failure/host-failure-notice'
 import { useChatHost } from '@/lib/host/host-resolve'
-=======
-} from '@/features/agent/api/provider/agent-providers-api'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
-import { setChatPermissionLevel } from '@/features/agent/api/chat/agent-chat-commands'
-import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
-import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
-import { toast } from '@/features/window/stores/notice/toast-store'
-import { toastHostFailure } from '@/features/hosts/lib/failure/host-failure-notice'
-import { useChatHost } from '@/lib/host/host-resolve'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/permission/use-permission-level.ts
 
 interface KnownLevel {
   hostId: string

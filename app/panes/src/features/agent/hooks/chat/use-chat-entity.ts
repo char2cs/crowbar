@@ -1,17 +1,9 @@
 import { useStore } from 'zustand'
-<<<<<<< HEAD:app/panes/src/features/agent/hooks/use-chat-entity.ts
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { entityOf, entityStore } from '@/core/entities/entity/entity-store'
 import { useChatHost } from '@/lib/host/host-resolve'
 import { selectAgentChat, useSelect } from '@/core/entities/selection/select'
-=======
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
-import { entityOf, entityStore } from '@/core/entities/entity/entity-store'
-import { useChatHost } from '@/lib/host/host-resolve'
-import { selectAgentChat, useSelect } from '@/core/entities/selection/select'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/hooks/chat/use-chat-entity.ts
 
 export function useChatField<T>(chatId: string, pick: (chat: AgentChat | undefined) => T): T {
   return useSelect((s) => pick(selectAgentChat(s, chatId)))

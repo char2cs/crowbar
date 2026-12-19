@@ -13,7 +13,6 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { useCallback, useMemo } from 'react'
-<<<<<<< HEAD:app/panes/src/features/settings/components/tabs/provider-order/sortable-provider-list.tsx
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { SettingsCard } from '@/features/settings/components/row/settings-card'
 import { ProviderColumnHeader } from '@/features/settings/components/tabs/provider/provider-column-header'
@@ -22,15 +21,6 @@ import { SortableProviderRow } from '@/features/settings/components/tabs/provide
 import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
-=======
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { SettingsCard } from '@/features/settings/components/row/settings-card'
-import { ProviderColumnHeader } from '@/features/settings/components/tabs/provider/provider-column-header'
-import { reorderProviderIds } from '@/features/settings/components/tabs/provider/provider-preferences'
-import { SortableProviderRow } from '@/features/settings/components/tabs/provider-order/sortable-provider-row'
-import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/settings/components/tabs/sortable-provider-list.tsx
 
 const DRAG_ACTIVATION_DISTANCE = 6
 

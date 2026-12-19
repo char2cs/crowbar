@@ -1,5 +1,8 @@
 import type { Value } from 'platejs'
-import { DIAGRAM_FENCES, type DiagramFence } from '@/features/agent/transcript/plate/message/diagram-fence'
+import {
+  DIAGRAM_FENCES,
+  type DiagramFence,
+} from '@/features/agent/transcript/plate/message/diagram-fence'
 import type { StreamCursor } from '@/features/agent/transcript/plate/stream/stream-cursor'
 
 export const FRESH_CURSOR: StreamCursor = { offset: 0, blocks: 0, prefix: '', disabled: false }

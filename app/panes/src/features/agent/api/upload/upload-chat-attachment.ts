@@ -4,17 +4,10 @@ import { chatBase } from '@/features/agent/api/chat/agent-chat-reads'
 import { CHUNK_BYTES, uploadInChunks } from '@/features/agent/api/upload/upload-chunked'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { apiFetchRaw } from '@/lib/api/fetch'
-<<<<<<< HEAD:app/panes/src/features/agent/api/upload-chat-attachment.ts
 import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/bridge/desktop-file-upload'
 import { splitHostPath } from '@/lib/host/host-path'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
 import type { UploadChatAttachmentOptions } from '@/features/agent/api/upload/upload-chat-attachment-options'
-=======
-import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/bridge/desktop-file-upload'
-import { splitHostPath } from '@/lib/host/host-path'
-import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
-import type { UploadChatAttachmentOptions } from '@/features/agent/api/upload/upload-chat-attachment-options'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/api/upload/upload-chat-attachment.ts
 
 const FILE = 'file'
 

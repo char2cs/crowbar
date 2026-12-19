@@ -1,19 +1,10 @@
 import { useCallback } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/components/use-pane-attachment.ts
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { resumeChat } from '@/features/agent/api/chat/agent-chat-commands'
 import type { ComposerRevival } from '@/features/agent/composer/draft/persist/composer-revival'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
 import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
-=======
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import { resumeChat } from '@/features/agent/api/chat/agent-chat-commands'
-import type { ComposerRevival } from '@/features/agent/composer/draft/persist/composer-revival'
-import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
-import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
-import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/state/use-pane-attachment.ts
 import { useHostDotState } from '@/features/hosts/hooks/use-host-status'
 import { hostStatusOf } from '@/features/hosts/lib/probe/host-status'
 import { hostIsUnreachable } from '@/features/hosts/lib/probe/host-tone'

@@ -1,15 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/tabs/components/header/chat-column-header.test.tsx
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { ChatColumnHeader } from '@/features/tabs/components/header/chat-column-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
-=======
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import { ChatColumnHeader } from '@/features/tabs/components/header/chat-column-header'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/tabs/components/chat-column-header.test.tsx
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import {

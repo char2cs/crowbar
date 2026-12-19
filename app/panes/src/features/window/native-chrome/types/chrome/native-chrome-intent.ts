@@ -1,10 +1,5 @@
-<<<<<<< HEAD:app/panes/src/features/window/native-chrome/types/chrome/native-chrome-intent.ts
 import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
 import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
-=======
-import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/window/native-chrome/types/native-chrome-intent.ts
 
 export type NativeChromeIntent =
   | { type: 'start' }

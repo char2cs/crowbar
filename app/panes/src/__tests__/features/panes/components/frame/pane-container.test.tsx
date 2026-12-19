@@ -20,7 +20,6 @@ import { buildPaneContentStyle } from '@/features/panes/lib/layout/pane-border'
 import { useSettingsStore } from '@/features/settings/store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 
-<<<<<<< HEAD:app/panes/src/__tests__/features/panes/components/frame/pane-container.test.tsx
 import * as sidebar from '@/components/ui/sidebar/sidebar-context'
 import * as terminalPane from '@/features/panes/components/content/terminal-pane'
 import * as chatPaneGate from '@/features/agent/components/pane/agent-chat-pane-gate'
@@ -28,15 +27,6 @@ import * as editorPane from '@/features/panes/components/editor/editor-pane'
 import * as newTabView from '@/features/panes/components/content/new-tab-view'
 import * as tabBar from '@/features/tabs/components/bar/tab-bar'
 import * as splitDropOverlay from '@/features/panes/components/split/split-drop-overlay'
-=======
-import * as sidebar from '@/components/ui/sidebar/sidebar-context'
-import * as terminalPane from '@/features/panes/components/content/terminal-pane'
-import * as chatPaneGate from '@/features/agent/components/pane/agent-chat-pane-gate'
-import * as editorPane from '@/features/panes/components/editor/editor-pane'
-import * as newTabView from '@/features/panes/components/content/new-tab-view'
-import * as tabBar from '@/features/tabs/components/bar/tab-bar'
-import * as splitDropOverlay from '@/features/panes/components/split/split-drop-overlay'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/panes/components/pane-container.test.tsx
 
 const sidebarOpenOverride = { current: true }
 vi.spyOn(sidebar, 'useSidebarOptional').mockImplementation(

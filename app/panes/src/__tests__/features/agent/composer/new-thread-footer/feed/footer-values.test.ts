@@ -7,13 +7,8 @@ import {
   setFooterValue,
   useFooterValues,
   visibleFields,
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/new-thread-footer/footer-values.test.ts
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
-=======
-} from '@/features/agent/composer/new-thread-footer/feed/footer-values'
-import type { SlotField } from '@/sdk/slot/field/slot-field'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/new-thread-footer/feed/footer-values.test.ts
 
 const field = (over: Partial<SlotField> & Pick<SlotField, 'id' | 'kind'>): SlotField => ({
   label: over.id,

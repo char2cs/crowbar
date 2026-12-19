@@ -1,12 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/transcript/rows/notice-row.test.tsx
 import { NoticeRow } from '@/features/agent/transcript/rows/notice/notice-row'
 import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
-=======
-import { NoticeRow } from '@/features/agent/transcript/rows/notice/notice-row'
-import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/transcript/rows/notice/notice-row.test.tsx
 
 const base: SlotNotice = { extensionId: 'git', text: 'Becoming a branch', tone: 'muted' }
 

@@ -1,10 +1,5 @@
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachment-drop-line.tsx
 import { DROP_LINE, type DropLine } from '@/features/agent/composer/plate/move/drop-line'
 import { cn } from '@/lib/styling/class-names'
-=======
-import { DROP_LINE, type DropLine } from '@/features/agent/composer/plate/move/drop-line'
-import { cn } from '@/lib/styling/class-names'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/drag/attachment-drop-line.tsx
 
 export function AttachmentDropLine({ line }: { line: DropLine | undefined }) {
   if (!line) return null

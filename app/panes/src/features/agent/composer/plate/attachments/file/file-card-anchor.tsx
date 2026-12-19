@@ -3,23 +3,16 @@
 import { useEffect, useState } from 'react'
 import { PlateElement, type PlateElementProps } from 'platejs/react'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachments/file-card-anchor.tsx
-import { useHostResolved } from '@/lib/host/host-resolve'
-import { handleMarkdownAnchorClick } from '@/lib/file/markdown-link'
-import { cn } from '@/lib/styling/class-names'
-import { formatAttachmentSize } from './attachment-size'
-import { ATTACHMENT_BOX_CLASS } from './attachment-box'
-import { chatAttachmentUrl, fetchChatAttachmentMetadata } from './chat-asset-resolver'
-import type { FileCardProps } from './file-card-props'
-=======
 import { useHostResolved } from '@/lib/host/host-resolve'
 import { handleMarkdownAnchorClick } from '@/lib/file/markdown-link'
 import { cn } from '@/lib/styling/class-names'
 import { formatAttachmentSize } from '@/features/agent/composer/plate/attachments/attachment-size'
 import { ATTACHMENT_BOX_CLASS } from '@/features/agent/composer/plate/attachments/attachment-box'
-import { chatAttachmentUrl, fetchChatAttachmentMetadata } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
+import {
+  chatAttachmentUrl,
+  fetchChatAttachmentMetadata,
+} from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
 import type { FileCardProps } from '@/features/agent/composer/plate/attachments/file/file-card-props'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/attachments/file/file-card-anchor.tsx
 
 const FILE_ICON_SIZE = 28
 

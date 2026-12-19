@@ -1,12 +1,7 @@
 import { flushSync } from 'react-dom'
 import { observeElementOffset, type VirtualItem } from '@tanstack/react-virtual'
-<<<<<<< HEAD:app/panes/src/features/agent/transcript/lib/scroll-observers.ts
 import { layoutHeight } from '@/lib/styling/layout-size'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/row/row-virtualizer'
-=======
-import { layoutHeight } from '@/lib/styling/layout-size'
-import type { RowVirtualizer } from '@/features/agent/transcript/lib/row/row-virtualizer'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/transcript/lib/row/scroll-observers.ts
 
 interface Size {
   width: number

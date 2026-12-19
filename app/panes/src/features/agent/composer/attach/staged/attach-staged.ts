@@ -1,12 +1,6 @@
-<<<<<<< HEAD:app/panes/src/features/agent/composer/lib/attach-staged.ts
 import type { AttachSummary } from '@/features/agent/composer/attach/staged/attach-summary'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
 import type { NativeAttachSheet } from '@/features/window/native-chrome/types/sheet/native-attach-sheet'
-=======
-import type { AttachSummary } from '@/features/agent/composer/attach/staged/attach-summary'
-import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
-import type { NativeAttachSheet } from '@/features/window/native-chrome/types/sheet/native-attach-sheet'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/attach/staged/attach-staged.ts
 
 export const LIMIT_MB = 25
 

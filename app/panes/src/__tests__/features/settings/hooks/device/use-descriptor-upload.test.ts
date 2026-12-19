@@ -10,13 +10,11 @@ vi.mock('@/features/window/stores/notice/toast-store', () => ({
 }))
 vi.mock('@/lib/errors/report', () => ({ report: vi.fn() }))
 
-<<<<<<< HEAD:app/panes/src/__tests__/features/settings/hooks/device/use-descriptor-upload.test.ts
-import { listGlobalProviders, uploadDescriptor } from '@/features/agent/api/provider/agent-providers-api'
+import {
+  listGlobalProviders,
+  uploadDescriptor,
+} from '@/features/agent/api/provider/agent-providers-api'
 import { useDescriptorUpload } from '@/features/settings/hooks/device/use-descriptor-upload'
-=======
-import { listGlobalProviders, uploadDescriptor } from '@/features/agent/api/provider/agent-providers-api'
-import { useDescriptorUpload } from '@/features/settings/hooks/device/use-descriptor-upload'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/hooks/use-descriptor-upload.test.ts
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { report } from '@/lib/errors/report'

@@ -1,19 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/new-thread-footer/select-chip.test.tsx
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { SlotChoice } from '@/sdk/slot/composer/slot-choice'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
-=======
-import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
-import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
-import type { SlotChoice } from '@/sdk/slot/composer/slot-choice'
-import type { SlotField } from '@/sdk/slot/field/slot-field'
-import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/new-thread-footer/chip/select-chip.test.tsx
 
 const loads = vi.hoisted(() => ({ loadChoices: vi.fn() }))
 vi.mock('@/features/agent/composer/new-thread-footer/feed/load-choices', () => loads)

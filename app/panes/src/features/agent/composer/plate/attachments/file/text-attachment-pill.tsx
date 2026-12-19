@@ -2,13 +2,8 @@
 
 import { useState } from 'react'
 import { FileText } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachments/text-attachment-pill.tsx
-import { AppDialog } from '@/components/ui/dialog-host/app-dialog'
-import { ATTACHMENT_BOX_CLASS } from './attachment-box'
-=======
 import { AppDialog } from '@/components/ui/dialog-host/app-dialog'
 import { ATTACHMENT_BOX_CLASS } from '@/features/agent/composer/plate/attachments/attachment-box'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/attachments/file/text-attachment-pill.tsx
 
 const PILL_ICON_SIZE = 28
 

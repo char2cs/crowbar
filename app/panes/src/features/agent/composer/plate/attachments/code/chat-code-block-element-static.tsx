@@ -2,7 +2,11 @@
 
 import type { TCodeBlockElement } from 'platejs'
 import { PlateElement, type PlateElementProps } from 'platejs/react'
-import { renderDiagram, useCodeBlockPreview, useDiagramTarget } from '@/features/agent/composer/plate/attachments/code/chat-code-block-node'
+import {
+  renderDiagram,
+  useCodeBlockPreview,
+  useDiagramTarget,
+} from '@/features/agent/composer/plate/attachments/code/chat-code-block-node'
 
 export function ChatCodeBlockElementStatic(props: PlateElementProps<TCodeBlockElement>) {
   const diagram = useDiagramTarget(props)

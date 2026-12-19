@@ -1,12 +1,7 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/plate/attachments/diagram-block.test.tsx
 import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid/mermaid-render-state'
 import { DiagramBlock } from '@/features/agent/composer/plate/attachments/code/diagram-block'
-=======
-import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid/mermaid-render-state'
-import { DiagramBlock } from '@/features/agent/composer/plate/attachments/code/diagram-block'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/plate/attachments/code/diagram-block.test.tsx
 
 let report: ((state: MermaidRenderState) => void) | undefined
 vi.mock('@/features/editor/markdown/plate/mermaid/mermaid-diagram', () => ({

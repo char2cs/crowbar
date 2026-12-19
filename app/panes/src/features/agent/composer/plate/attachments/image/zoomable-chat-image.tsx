@@ -1,12 +1,10 @@
 'use client'
 
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachments/zoomable-chat-image.tsx
 import { cn } from '@/lib/styling/class-names'
-import { ChatImageLightbox, useChatImageLightbox } from './chat-image-lightbox'
-=======
-import { cn } from '@/lib/styling/class-names'
-import { ChatImageLightbox, useChatImageLightbox } from '@/features/agent/composer/plate/attachments/image/chat-image-lightbox'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/attachments/image/zoomable-chat-image.tsx
+import {
+  ChatImageLightbox,
+  useChatImageLightbox,
+} from '@/features/agent/composer/plate/attachments/image/chat-image-lightbox'
 
 const IMAGE_MAX_HEIGHT_CLASS = 'max-h-80'
 

@@ -6,13 +6,8 @@ import {
 } from '@/features/settings/lib/chat/chat-presentation'
 import { type LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
-<<<<<<< HEAD:app/panes/src/features/agent/hooks/use-chat-presentation.ts
 import { IS_MOBILE } from '@/lib/bridge/platform'
 import type { PaneViewPresentation } from '@/features/agent/hooks/pane/pane-view-presentation'
-=======
-import { IS_MOBILE } from '@/lib/bridge/platform'
-import type { PaneViewPresentation } from '@/features/agent/hooks/pane/pane-view-presentation'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/hooks/chat/use-chat-presentation.ts
 
 const TERMINAL = 'terminal'
 const CHAT = 'chat'

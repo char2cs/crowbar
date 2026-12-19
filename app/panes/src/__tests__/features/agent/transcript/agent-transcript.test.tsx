@@ -17,7 +17,8 @@ import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcrip
 
 const { toolRenders } = vi.hoisted(() => ({ toolRenders: new Map<string, number>() }))
 vi.mock('@/features/agent/transcript/rows/work/tool-row', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/agent/transcript/rows/work/tool-row')>()
+  const actual =
+    await importOriginal<typeof import('@/features/agent/transcript/rows/work/tool-row')>()
   const { memo } = await import('react')
   type Props = ComponentProps<typeof actual.ToolRow>
   const Counted = (props: Props) => {

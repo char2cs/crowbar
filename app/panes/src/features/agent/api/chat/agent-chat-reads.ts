@@ -1,5 +1,4 @@
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
-<<<<<<< HEAD:app/panes/src/features/agent/api/agent-chat-reads.ts
 import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
@@ -7,15 +6,6 @@ import type { AgentChatFolder } from '@/features/agent/api/folder/agent-chat-fol
 import type { AgentChatFolderWire } from '@/features/agent/api/folder/agent-chat-folder-wire'
 import type { FolderShift } from '@/features/agent/api/folder/folder-shift'
 import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
-=======
-import { isNotFoundError } from '@/lib/errors/problem/api-error'
-import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { AgentChatFolder } from '@/features/agent/api/folder/agent-chat-folder'
-import type { AgentChatFolderWire } from '@/features/agent/api/folder/agent-chat-folder-wire'
-import type { FolderShift } from '@/features/agent/api/folder/folder-shift'
-import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/api/chat/agent-chat-reads.ts
 
 export function chatBase(wsId: string): string {
   return threadsBaseForWorkspace(wsId)

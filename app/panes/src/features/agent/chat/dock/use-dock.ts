@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/chat/use-dock.ts
 import { layoutHeight } from '@/lib/styling/layout-size'
 import { playArrival } from '@/features/agent/chat/view/arrival-animation'
 import { measureScrollbarWidth } from '@/features/agent/chat/view/scrollbar-width'
-=======
-import { layoutHeight } from '@/lib/styling/layout-size'
-import { playArrival } from '@/features/agent/chat/view/arrival-animation'
-import { measureScrollbarWidth } from '@/features/agent/chat/view/scrollbar-width'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/chat/dock/use-dock.ts
 
 const noop = () => undefined
 

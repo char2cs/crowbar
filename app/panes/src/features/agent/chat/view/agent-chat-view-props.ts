@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/chat/agent-chat-view-props.ts
 import type { AgentTerminalAnswer } from '@/features/agent/api/prompt/agent-terminal-answer'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
-=======
-import type { AgentTerminalAnswer } from '@/features/agent/api/prompt/agent-terminal-answer'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/chat/view/agent-chat-view-props.ts
 
 export interface AgentChatViewProps {
   wsId: string

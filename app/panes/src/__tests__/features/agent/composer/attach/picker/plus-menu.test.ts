@@ -4,13 +4,8 @@ import {
   isAttachShortcut,
   PASTE_SHORTCUT_LABEL,
   readClipboardImages,
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/lib/plus-menu.test.ts
 } from '@/features/agent/composer/attach/picker/plus-menu'
 import { IS_MAC } from '@/lib/bridge/platform'
-=======
-} from '@/features/agent/composer/attach/picker/plus-menu'
-import { IS_MAC } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/attach/picker/plus-menu.test.ts
 
 const primary = (init: object) => (IS_MAC ? { metaKey: true, ...init } : { ctrlKey: true, ...init })
 const press = (init: object) => ({

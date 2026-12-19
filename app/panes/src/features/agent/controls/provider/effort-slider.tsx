@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/controls/effort-slider.tsx
 import { cn } from '@/lib/styling/class-names'
 import { effortLabel } from '@/features/agent/controls/model/agent-selection-efforts'
-=======
-import { cn } from '@/lib/styling/class-names'
-import { effortLabel } from '@/features/agent/controls/model/agent-selection-efforts'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/controls/provider/effort-slider.tsx
 
 const PERCENT = 100
 const EFFORT_UP_KEYS = ['ArrowRight', 'ArrowUp']

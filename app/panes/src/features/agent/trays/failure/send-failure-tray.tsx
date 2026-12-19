@@ -1,16 +1,8 @@
-<<<<<<< HEAD:app/panes/src/features/agent/trays/send-failure-tray.tsx
 import { Button } from '@/components/ui/button/button'
 import { discardPrompt, retryPrompt } from '@/features/agent/stores/outbox/chat-outbox'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import { describeSendFailure } from '@/features/agent/trays/failure/send-failure'
 import { FailureNotice } from '@/features/agent/transcript/rows/notice/failure-notice'
-=======
-import { Button } from '@/components/ui/button/button'
-import { discardPrompt, retryPrompt } from '@/features/agent/stores/outbox/chat-outbox'
-import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
-import { describeSendFailure } from '@/features/agent/trays/failure/send-failure'
-import { FailureNotice } from '@/features/agent/transcript/rows/notice/failure-notice'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/trays/failure/send-failure-tray.tsx
 
 function SendFailureButtons({
   chatId,

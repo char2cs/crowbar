@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/components/descriptor-status.tsx
 import { Badge } from '@/components/ui/badge/badge'
 import { getDescriptorReports } from '@/features/agent/api/provider/agent-providers-api'
 import type { DescriptorReport } from '@/features/agent/api/provider/descriptor-report'
-=======
-import { Badge } from '@/components/ui/badge/badge'
-import { getDescriptorReports } from '@/features/agent/api/provider/agent-providers-api'
-import type { DescriptorReport } from '@/features/agent/api/provider/descriptor-report'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/frame/descriptor-status.tsx
 
 const LOADING = 'loading'
 const FAILED = 'failed'

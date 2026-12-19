@@ -1,10 +1,5 @@
-<<<<<<< HEAD:app/panes/src/features/agent/lib/kill-agent.ts
 import { killChat } from '@/features/agent/api/chat/agent-chat-commands'
 import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
-=======
-import { killChat } from '@/features/agent/api/chat/agent-chat-commands'
-import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/lib/chat/kill-agent.ts
 import { report } from '@/lib/errors/report'
 import type { ActiveSession } from '@/core/entities/selection/active-session'
 

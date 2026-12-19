@@ -1,18 +1,10 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/stores/lib/older-rows.test.ts
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { readOlderRows } from '@/features/agent/api/feed/chat-rows-reads'
 import type { RowsPage } from '@/features/agent/api/feed/rows-page'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { attachFeed as attachReal, loadOlder } from '@/features/agent/stores/feed/chat-feed'
-=======
-import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
-import { readOlderRows } from '@/features/agent/api/feed/chat-rows-reads'
-import type { RowsPage } from '@/features/agent/api/feed/rows-page'
-import { ApiError } from '@/lib/errors/problem/api-error'
-import { attachFeed as attachReal, loadOlder } from '@/features/agent/stores/feed/chat-feed'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/stores/feed/older-rows.test.ts
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
 import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'

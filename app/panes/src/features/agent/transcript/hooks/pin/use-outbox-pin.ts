@@ -1,13 +1,8 @@
 import { useEffectEvent, useLayoutEffect, useState } from 'react'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { NO_OUTBOX } from '@/features/agent/transcript/hooks/use-transcript-rows'
-<<<<<<< HEAD:app/panes/src/features/agent/transcript/hooks/use-outbox-pin.ts
 import { OutboxWatch } from '@/features/agent/transcript/lib/notice/outbox-watch'
 import { IS_MOBILE } from '@/lib/bridge/platform'
-=======
-import { OutboxWatch } from '@/features/agent/transcript/lib/notice/outbox-watch'
-import { IS_MOBILE } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/transcript/hooks/pin/use-outbox-pin.ts
 
 interface OutboxPinQuery {
   chatId: string

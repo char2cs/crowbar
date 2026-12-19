@@ -8,15 +8,9 @@ vi.mock('@/features/workspace/stores/registry/workspace-store-registry', () => (
   getActiveWorkspaceId: vi.fn(() => null),
 }))
 
-<<<<<<< HEAD:app/panes/src/__tests__/features/panes/lib/buffer/release-closed-chat.test.ts
 import { releaseClosedChat } from '@/features/panes/lib/buffer/release-closed-chat'
 import { killChat, stopChat } from '@/features/agent/api/chat/agent-chat-commands'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
-=======
-import { releaseClosedChat } from '@/features/panes/lib/buffer/release-closed-chat'
-import { killChat, stopChat } from '@/features/agent/api/chat/agent-chat-commands'
-import { getActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/panes/lib/release-closed-chat.test.ts
 import { subscribeWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'

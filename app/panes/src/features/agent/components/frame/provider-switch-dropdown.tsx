@@ -1,18 +1,10 @@
 import { useRef, useState } from 'react'
 import { CaretUpDown } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/agent/components/provider-switch-dropdown.tsx
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { dropdownTriggerClassName } from '@/components/ui/dropdown/dropdown-styles'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-=======
-import { Dropdown } from '@/components/ui/dropdown/dropdown'
-import { dropdownTriggerClassName } from '@/components/ui/dropdown/dropdown-styles'
-import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-import { ProviderIcon } from '@/components/ui/chat/provider-icon'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/frame/provider-switch-dropdown.tsx
 
 const SWITCHER_WIDTH_PX = 180
 const SWITCHER_WIDTH_CLASS = 'w-[180px]'

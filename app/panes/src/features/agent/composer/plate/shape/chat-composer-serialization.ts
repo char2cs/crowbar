@@ -1,11 +1,6 @@
 import type { Value } from 'platejs'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/chat-composer-serialization.ts
 import { createMarkdownCodec } from '@/features/editor/markdown/plate/source/markdown-codec'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
-=======
-import { createMarkdownCodec } from '@/features/editor/markdown/plate/source/markdown-codec'
-import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/shape/chat-composer-serialization.ts
 
 const codec = createMarkdownCodec(chatComposerPlugins)
 

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { listGlobalProviders, uploadDescriptor } from '@/features/agent/api/provider/agent-providers-api'
+import {
+  listGlobalProviders,
+  uploadDescriptor,
+} from '@/features/agent/api/provider/agent-providers-api'
 import {
   beginProviderWrite,
   isLatestProviderWrite,

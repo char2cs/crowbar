@@ -6,13 +6,8 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { heldScopes } from '@/__tests__/__fixtures__/stream-daemon'
 import { wsManager } from '@/core/stream/ws-manager'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/components/agent-chat-pane.test.tsx
 import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/pane/agent-chat-pane-gate'
 import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
-=======
-import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/pane/agent-chat-pane-gate'
-import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/components/pane/agent-chat-pane.test.tsx
 import {
   seedChats,
   setChatTerminalWait,

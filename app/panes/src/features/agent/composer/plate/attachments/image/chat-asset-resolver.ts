@@ -1,14 +1,8 @@
 import { chatBase } from '@/features/agent/api/chat/agent-chat-reads'
 import { apiUrl } from '@/lib/api/fetch'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachments/chat-asset-resolver.ts
 import type { ChatAttachmentMetadata } from '@/features/agent/composer/plate/attachments/file/chat-attachment-metadata'
 import type { ParsedChatAttachmentRef } from '@/features/agent/composer/plate/attachments/file/parsed-chat-attachment-ref'
 import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/asset/markdown-asset-info'
-=======
-import type { ChatAttachmentMetadata } from '@/features/agent/composer/plate/attachments/file/chat-attachment-metadata'
-import type { ParsedChatAttachmentRef } from '@/features/agent/composer/plate/attachments/file/parsed-chat-attachment-ref'
-import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/asset/markdown-asset-info'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/attachments/image/chat-asset-resolver.ts
 
 const ABORT_EVENT = 'abort'
 const REF_PATTERN = /^chats\/([^/]+)\/attachments\/(.+)$/

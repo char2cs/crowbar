@@ -22,7 +22,6 @@ import {
   TablePlugin,
   TableRowPlugin,
 } from '@platejs/table/react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/chat-composer-plugins.ts
 import { MarkFloatingToolbarKit } from '@/components/editor/plugins/inline/mark-floating-toolbar-kit'
 import { HtmlKit } from '@/features/editor/markdown/plate/asset/html-node'
 import { MarkdownImageKit } from '@/features/editor/markdown/plate/asset/markdown-image-node'
@@ -36,21 +35,6 @@ import { createShikiLowlight } from '@/components/editor/plugins/code-block/shik
 import { CodeSyntaxLeaf } from '@/components/ui/code-leaf/code-syntax-leaf'
 import { CodeSyntaxLeafStatic } from '@/components/ui/code-leaf/code-syntax-leaf-static'
 import { CodeLeafStatic } from '@/components/ui/code-leaf/code-leaf-static'
-=======
-import { MarkFloatingToolbarKit } from '@/components/editor/plugins/inline/mark-floating-toolbar-kit'
-import { HtmlKit } from '@/features/editor/markdown/plate/asset/html-node'
-import { MarkdownImageKit } from '@/features/editor/markdown/plate/asset/markdown-image-node'
-import { calloutMarkdownRules } from '@/features/editor/markdown/plate/rule/markdown-callout-rules'
-import { htmlMarkdownRules } from '@/features/editor/markdown/plate/rule/markdown-html-rules'
-import { underlineMarkdownRules } from '@/features/editor/markdown/plate/rule/markdown-underline-rules'
-import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/fresh/chat-fresh-text-plugin'
-import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/message/chat-missing-path-plugin'
-import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
-import { createShikiLowlight } from '@/components/editor/plugins/code-block/shiki-lowlight'
-import { CodeSyntaxLeaf } from '@/components/ui/code-leaf/code-syntax-leaf'
-import { CodeSyntaxLeafStatic } from '@/components/ui/code-leaf/code-syntax-leaf-static'
-import { CodeLeafStatic } from '@/components/ui/code-leaf/code-leaf-static'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/editor/chat-composer-plugins.ts
 import { CodePlugin } from '@platejs/basic-nodes/react'
 import { CommentCodeLineElement } from '@/features/editor/markdown/plate/comment/comment-code-line-element'
 import { CommentTableCellElement } from '@/features/editor/markdown/plate/comment/comment-table-cell-element'

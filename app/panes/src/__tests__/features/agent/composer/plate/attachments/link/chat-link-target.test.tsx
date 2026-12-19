@@ -6,17 +6,10 @@ import {
   cardTarget,
   fileLinkFor,
   useChatWorkspace,
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/plate/attachments/chat-link-target.test.tsx
 } from '@/features/agent/composer/plate/attachments/link/chat-link-target'
 import { MarkdownAssetContext } from '@/features/editor/markdown/plate/asset/markdown-asset'
 import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/asset/markdown-asset-info'
 import { openChatFileLink } from '@/features/agent/composer/plate/attachments/link/chat-file-link'
-=======
-} from '@/features/agent/composer/plate/attachments/link/chat-link-target'
-import { MarkdownAssetContext } from '@/features/editor/markdown/plate/asset/markdown-asset'
-import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/asset/markdown-asset-info'
-import { openChatFileLink } from '@/features/agent/composer/plate/attachments/link/chat-file-link'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/plate/attachments/link/chat-link-target.test.tsx
 
 vi.mock('@/features/agent/composer/plate/attachments/link/chat-file-link', async (original) => ({
   ...(await original<

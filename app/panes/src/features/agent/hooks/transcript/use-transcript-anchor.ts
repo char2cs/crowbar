@@ -1,5 +1,8 @@
 import { useLayoutEffect, useState } from 'react'
-import { createFollowScroll, type FollowScroll } from '@/features/agent/hooks/transcript/follow-scroll'
+import {
+  createFollowScroll,
+  type FollowScroll,
+} from '@/features/agent/hooks/transcript/follow-scroll'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
 import type { TranscriptAnchor } from '@/features/agent/hooks/transcript/transcript-anchor'
 

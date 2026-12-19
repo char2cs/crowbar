@@ -1,11 +1,6 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/use-keyboard-target.ts
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { IS_MOBILE } from '@/lib/bridge/platform'
-=======
-import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
-import { IS_MOBILE } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/field/use-keyboard-target.ts
 
 const TAKES_KEYS =
   'input, textarea, select, button, a[href], [role], [contenteditable="true"], [contenteditable="true"] *'

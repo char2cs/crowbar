@@ -3,15 +3,9 @@ import type { MutableRefObject } from 'react'
 import {
   getDefaultPermissionLevel,
   updateDefaultPermissionLevel,
-<<<<<<< HEAD:app/panes/src/features/settings/hooks/provider/use-default-permission-level.ts
 } from '@/features/agent/api/provider/agent-providers-api'
 import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
 import { toast } from '@/features/window/stores/notice/toast-store'
-=======
-} from '@/features/agent/api/provider/agent-providers-api'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
-import { toast } from '@/features/window/stores/notice/toast-store'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/settings/hooks/use-default-permission-level.ts
 
 const DAEMON_UNREACHABLE = 'Crowbar could not reach the daemon — try again.'
 

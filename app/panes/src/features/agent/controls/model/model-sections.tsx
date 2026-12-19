@@ -1,16 +1,8 @@
-<<<<<<< HEAD:app/panes/src/features/agent/controls/model-sections.tsx
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { cn } from '@/lib/styling/class-names'
 import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/view/menu-tick'
 import type { ProviderSection } from '@/features/agent/controls/provider/provider-section'
-=======
-import { ProviderIcon } from '@/components/ui/chat/provider-icon'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { cn } from '@/lib/styling/class-names'
-import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/view/menu-tick'
-import type { ProviderSection } from '@/features/agent/controls/provider/provider-section'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/controls/model/model-sections.tsx
 
 type ModelRow = ProviderSection['rows'][number]
 

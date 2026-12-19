@@ -1,12 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/components/use-window-chord.test.ts
 import { useWindowChord } from '@/features/agent/components/frame/use-window-chord'
 import * as registry from '@/features/workspace/stores/registry/workspace-store-registry'
-=======
-import { useWindowChord } from '@/features/agent/components/frame/use-window-chord'
-import * as registry from '@/features/workspace/stores/registry/workspace-store-registry'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/components/frame/use-window-chord.test.ts
 
 function setup(over: { chord?: string; enabled?: boolean; active?: string | null } = {}) {
   vi.spyOn(registry, 'getActiveWorkspaceId').mockReturnValue(

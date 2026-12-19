@@ -1,23 +1,19 @@
 import type { ChangeEvent, ComponentProps, DragEvent, KeyboardEvent, RefObject } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { XIcon } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/attach-file-modal.tsx
 import { Dialog } from '@/components/ui/dialog/dialog'
 import { DialogContent } from '@/components/ui/dialog/dialog-content'
 import { DialogTitle } from '@/components/ui/dialog/dialog-title'
 import { AttachFileList } from '@/features/agent/composer/attach/picker/attach-file-list'
 import { useStagedUploads } from '@/features/agent/composer/attach/upload/use-staged-uploads'
-=======
-import { Dialog } from '@/components/ui/dialog/dialog'
-import { DialogContent } from '@/components/ui/dialog/dialog-content'
-import { DialogTitle } from '@/components/ui/dialog/dialog-title'
-import { AttachFileList } from '@/features/agent/composer/attach/picker/attach-file-list'
-import { useStagedUploads } from '@/features/agent/composer/attach/upload/use-staged-uploads'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/attach/picker/attach-file-modal.tsx
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { NativeAttachSheetView } from '@/features/agent/composer/attach/picker/native-attach-sheet-view'
 import { useOnCancel } from '@/features/agent/composer/field/use-on-cancel'
-import { attachSheetFiles, LIMIT_MB, summarize } from '@/features/agent/composer/attach/staged/attach-staged'
+import {
+  attachSheetFiles,
+  LIMIT_MB,
+  summarize,
+} from '@/features/agent/composer/attach/staged/attach-staged'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'

@@ -3,17 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
-<<<<<<< HEAD:app/panes/src/__tests__/features/tabs/components/bar/tab-bar.test.tsx
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
-=======
-import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
-import type { EditorContent } from '@/features/panes/types/editor/editor-content'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/tabs/components/tab-bar.test.tsx
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'

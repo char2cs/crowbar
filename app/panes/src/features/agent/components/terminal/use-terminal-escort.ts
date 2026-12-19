@@ -1,19 +1,10 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/components/use-terminal-escort.ts
 import { switchToNative, switchToTerminal } from '@/features/agent/api/chat/agent-chat-commands'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
 import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import { IS_MOBILE } from '@/lib/bridge/platform'
-=======
-import { switchToNative, switchToTerminal } from '@/features/agent/api/chat/agent-chat-commands'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
-import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
-import { IS_MOBILE } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/terminal/use-terminal-escort.ts
 
 interface EscortOptions {
   wsId: string

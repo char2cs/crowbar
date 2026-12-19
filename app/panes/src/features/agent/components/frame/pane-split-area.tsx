@@ -10,17 +10,10 @@ import { ATTACHED, CHAT_VIEW, TERMINAL_VIEW } from '@/features/agent/components/
 import {
   SPLIT_MIN_HALF_PX,
   SPLIT_MIN_STACKED_PX,
-<<<<<<< HEAD:app/panes/src/features/agent/components/pane-split-area.tsx
 } from '@/features/agent/hooks/chat/use-chat-presentation'
 import { PaneSash } from '@/features/panes/components/split/pane-sash'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
 import { cn } from '@/lib/styling/class-names'
-=======
-} from '@/features/agent/hooks/chat/use-chat-presentation'
-import { PaneSash } from '@/features/panes/components/split/pane-sash'
-import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
-import { cn } from '@/lib/styling/class-names'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/frame/pane-split-area.tsx
 
 interface PaneSplitAreaProps {
   props: AgentChatPaneBodyProps

@@ -1,12 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
-<<<<<<< HEAD:app/panes/src/entries/document/document-pane-host.tsx
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
-=======
-import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/entries/document-pane-host.tsx
 import { HtmlPreviewView } from '@/features/editor/components/html/html-preview-view'
 import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview-view'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'

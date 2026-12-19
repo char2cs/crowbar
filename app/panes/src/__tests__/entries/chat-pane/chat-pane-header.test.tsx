@@ -1,17 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/entries/chat-pane/chat-pane-header.test.tsx
 import { useChatHeaderSlotElement } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
 import type { ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
 import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
-=======
-import { useChatHeaderSlotElement } from '@/features/agent/hooks/pane/chat-header-slot'
-import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
-import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/entries/chat-pane-header.test.tsx
 
 const header = vi.hoisted(() => ({ model: null as unknown }))
 const rename = vi.hoisted(() => vi.fn())

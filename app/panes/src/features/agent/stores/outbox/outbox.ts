@@ -1,4 +1,3 @@
-<<<<<<< HEAD:app/panes/src/features/agent/stores/lib/outbox.ts
 import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { TurnFacts } from '@/features/agent/stores/prompt/turn-facts'
@@ -7,16 +6,6 @@ import type { UserItem } from '@/features/agent/stores/item/kind/user-item'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import type { SendFailure } from '@/features/agent/stores/outbox/send-failure'
 import type { Retractable } from '@/features/agent/stores/outbox/retractable'
-=======
-import type { ProblemCode } from '@/lib/errors/problem/problem-code'
-import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
-import type { TurnFacts } from '@/features/agent/stores/prompt/turn-facts'
-import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import type { UserItem } from '@/features/agent/stores/item/kind/user-item'
-import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
-import type { SendFailure } from '@/features/agent/stores/outbox/send-failure'
-import type { Retractable } from '@/features/agent/stores/outbox/retractable'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/stores/outbox/outbox.ts
 
 const MAX_PROMPT_TEXT_BYTES = 64 * 1024
 const SERVER_ERROR_STATUS = 500

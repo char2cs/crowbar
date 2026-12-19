@@ -1,5 +1,4 @@
 import { Skull } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/settings/components/tabs/device/active-sessions-settings.tsx
 import { cn } from '@/lib/styling/class-names'
 import { Button } from '@/components/ui/button/button'
 import { confirmAndKillAgent } from '@/features/agent/lib/chat/kill-agent'
@@ -7,15 +6,6 @@ import { useChatPlace } from '@/features/tabs/hooks/header/use-chat-thread-heade
 import { useActiveSessionList, viewersLabel } from '@/core/entities/selection/active-sessions'
 import { type ActiveSession } from '@/core/entities/selection/active-session'
 import { entityKey } from '@/core/stream/scope/host-scope'
-=======
-import { cn } from '@/lib/styling/class-names'
-import { Button } from '@/components/ui/button/button'
-import { confirmAndKillAgent } from '@/features/agent/lib/chat/kill-agent'
-import { useChatPlace } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
-import { useActiveSessionList, viewersLabel } from '@/core/entities/selection/active-sessions'
-import { type ActiveSession } from '@/core/entities/selection/active-session'
-import { entityKey } from '@/core/stream/scope/host-scope'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/settings/components/tabs/active-sessions-settings.tsx
 
 const SHORT_ID_LENGTH = 8
 const SECONDARY = 'ui-font ui-text-sm truncate text-muted-foreground'

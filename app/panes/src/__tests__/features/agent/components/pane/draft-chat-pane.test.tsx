@@ -1,19 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/components/draft-chat-pane.test.tsx
 import * as promote from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import * as drafts from '@/components/layout/draft/draft-thread'
 import * as starts from '@/components/layout/draft/draft-start'
 import * as uploads from '@/features/agent/api/upload/upload-chat-attachment'
-=======
-import * as promote from '@/components/layout/draft/draft-promote'
-import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
-import * as drafts from '@/components/layout/draft/draft-thread'
-import * as starts from '@/components/layout/draft/draft-start'
-import * as uploads from '@/features/agent/api/upload/upload-chat-attachment'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/components/pane/draft-chat-pane.test.tsx
 import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'

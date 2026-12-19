@@ -2,15 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   followFooterFeed,
   useFooterFeed,
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/new-thread-footer/footer-feed.test.ts
 } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
-=======
-} from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
-import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
-import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/new-thread-footer/feed/footer-feed.test.ts
 
 const footer: SlotFooter = { extensionId: 'git', fields: [], submit: 'git.create' }
 const waiting: SlotFooterState = { waiting: ['git'], didNotAnswer: [] }

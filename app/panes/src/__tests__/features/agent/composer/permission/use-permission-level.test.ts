@@ -1,16 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/use-permission-level.test.ts
 import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { toast } from '@/features/window/stores/notice/toast-store'
-=======
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
-import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
-import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
-import { toast } from '@/features/window/stores/notice/toast-store'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/permission/use-permission-level.test.ts
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 

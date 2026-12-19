@@ -6,17 +6,10 @@ import {
   retractPrompt,
   stopChat,
   submitAgentPrompt,
-<<<<<<< HEAD:app/panes/src/features/agent/stores/chat-outbox.ts
 } from '@/features/agent/api/chat/agent-chat-commands'
 import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { chatHostOf } from '@/lib/host/host-resolve'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
-=======
-} from '@/features/agent/api/chat/agent-chat-commands'
-import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
-import { chatHostOf } from '@/lib/host/host-resolve'
-import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/stores/outbox/chat-outbox.ts
 import {
   addPromptStash,
   createPromptStash,
@@ -25,21 +18,12 @@ import {
 } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
-<<<<<<< HEAD:app/panes/src/features/agent/stores/chat-outbox.ts
 import type { SubmitAgentPromptOptions } from '@/features/agent/api/prompt/submit-agent-prompt-options'
 import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import { clearStopping, markStopping } from '@/features/agent/stores/feed/feed-folds'
 import { entityOf, entityStore, patchEntities } from '@/core/entities/entity/entity-store'
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import { entityKey } from '@/core/stream/scope/host-scope'
-=======
-import type { SubmitAgentPromptOptions } from '@/features/agent/api/prompt/submit-agent-prompt-options'
-import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
-import { clearStopping, markStopping } from '@/features/agent/stores/feed/feed-folds'
-import { entityOf, entityStore, patchEntities } from '@/core/entities/entity/entity-store'
-import type { EntityState } from '@/core/entities/entity/entity-state'
-import { entityKey } from '@/core/stream/scope/host-scope'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/stores/outbox/chat-outbox.ts
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
 import {
   mayBeHeld,

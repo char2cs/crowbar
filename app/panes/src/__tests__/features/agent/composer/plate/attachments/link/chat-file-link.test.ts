@@ -2,21 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   chatFileHref,
   openChatFileLink,
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/plate/attachments/chat-file-link.test.ts
 } from '@/features/agent/composer/plate/attachments/link/chat-file-link'
 import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
-=======
-} from '@/features/agent/composer/plate/attachments/link/chat-file-link'
-import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
-import { toast } from '@/features/window/stores/notice/toast-store'
-import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/plate/attachments/link/chat-file-link.test.ts
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
 import {
   loadProjects,

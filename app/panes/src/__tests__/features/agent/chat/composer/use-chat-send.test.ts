@@ -2,17 +2,10 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
 import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/chat/use-chat-send.test.ts
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { useChatSend } from '@/features/agent/chat/composer/use-chat-send'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { toastManager } from '@/lib/toast/toast-manager'
-=======
-import * as commands from '@/features/agent/api/chat/agent-chat-commands'
-import { useChatSend } from '@/features/agent/chat/composer/use-chat-send'
-import { ApiError } from '@/lib/errors/problem/api-error'
-import { toastManager } from '@/lib/toast/toast-manager'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/chat/composer/use-chat-send.test.ts
 
 const withProvider = new ApiError('agent: retract: with its provider', 409, 'prompt_with_provider')
 

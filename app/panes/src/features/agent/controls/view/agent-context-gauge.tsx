@@ -1,15 +1,8 @@
 import { useCallback, useRef, useState, type ReactElement } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/controls/agent-context-gauge.tsx
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { NativePlusMenuSheet } from '@/features/agent/composer/attach/picker/native-plus-menu-sheet'
-=======
-import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
-import { Dropdown } from '@/components/ui/dropdown/dropdown'
-import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-import { NativePlusMenuSheet } from '@/features/agent/composer/attach/picker/native-plus-menu-sheet'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/controls/view/agent-context-gauge.tsx
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 

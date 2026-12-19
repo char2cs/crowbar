@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import { uploadDraftFiles } from '@/features/agent/composer/attach/upload/upload-draft-files'
 
-vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({ uploadChatAttachment: vi.fn() }))
+vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
+  uploadChatAttachment: vi.fn(),
+}))
 
 const files = ['a.txt', 'b.txt'].map((name) => new File(['x'], name, { type: 'text/plain' }))
 const uploaded = (name: string) => ({

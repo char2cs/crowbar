@@ -1,15 +1,9 @@
 import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/components/pane-split-area.test.tsx
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
-=======
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/components/frame/pane-split-area.test.tsx
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'

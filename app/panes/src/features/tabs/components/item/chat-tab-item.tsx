@@ -1,10 +1,5 @@
-<<<<<<< HEAD:app/panes/src/features/tabs/components/item/chat-tab-item.tsx
 import { Tab } from '@/components/ui/tabs/tabs'
 import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
-=======
-import { Tab } from '@/components/ui/tabs/tabs'
-import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/tabs/components/chat-tab-item.tsx
 import { AgentChatGlyph } from '@/features/agent/shared/agent-chat-glyph'
 import { useChatField, useChatWorking } from '@/features/agent/hooks/chat/use-chat-entity'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'

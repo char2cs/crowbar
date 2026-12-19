@@ -10,15 +10,9 @@ import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-
 import { writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/stores/chat-feed.test.ts
 import { getDB } from '@/lib/persistence/idb/idb'
 import { forgetFeed, loadFeed, saveFeed } from '@/features/agent/stores/feed/feed-cache'
 import { applyReady } from '@/features/agent/stores/fold/fold-live'
-=======
-import { getDB } from '@/lib/persistence/idb/idb'
-import { forgetFeed, loadFeed, saveFeed } from '@/features/agent/stores/feed/feed-cache'
-import { applyReady } from '@/features/agent/stores/fold/fold-live'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/stores/feed/chat-feed.test.ts
 import { applyRows } from '@/__tests__/__fixtures__/ledger-rows'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
 

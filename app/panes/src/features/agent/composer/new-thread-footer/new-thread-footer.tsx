@@ -1,16 +1,5 @@
 import { useRef } from 'react'
 import { useStore } from 'zustand'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/new-thread-footer.tsx
-import { Popover, PopoverContent } from '@/components/ui/popover/popover'
-import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
-import { Skeleton } from '@/components/ui/decoration/skeleton'
-import { chatSession } from '@/entries/chat-pane/chat-session'
-import type { SlotField } from '@/sdk/slot/field/slot-field'
-import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
-import type { SlotUnanswered } from '@/sdk/slot/composer/slot-unanswered'
-import { FieldChip } from './new-thread-footer/field-chip'
-import { useFooterFeed } from './new-thread-footer/footer-feed'
-=======
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
 import { Skeleton } from '@/components/ui/decoration/skeleton'
@@ -20,7 +9,6 @@ import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotUnanswered } from '@/sdk/slot/composer/slot-unanswered'
 import { FieldChip } from '@/features/agent/composer/new-thread-footer/chip/field-chip'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/new-thread-footer/new-thread-footer.tsx
 import {
   resolvedValue,
   setFooterValue,

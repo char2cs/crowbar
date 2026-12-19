@@ -2,15 +2,9 @@ import { useMemo } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Plate, PlateContent, usePlateEditor } from 'platejs/react'
-<<<<<<< HEAD:app/panes/src/__tests__/features/editor/markdown/plate/asset/html-node.test.tsx
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { markdownPlugins } from '@/features/editor/markdown/plate/rule/markdown-plugins'
 import { parseMarkdown } from '@/features/editor/markdown/plate/source/markdown-serialization'
-=======
-import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
-import { markdownPlugins } from '@/features/editor/markdown/plate/rule/markdown-plugins'
-import { parseMarkdown } from '@/features/editor/markdown/plate/source/markdown-serialization'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/editor/markdown/plate/html-node.test.tsx
 
 const HOSTILE_HTML = `<div>
 <img src=x onerror="document.body.dataset.xss=1">

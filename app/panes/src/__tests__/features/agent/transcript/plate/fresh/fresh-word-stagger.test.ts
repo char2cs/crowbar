@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { splitIntoWords, staggerDelay } from '@/features/agent/transcript/plate/fresh/fresh-word-stagger'
+import {
+  splitIntoWords,
+  staggerDelay,
+} from '@/features/agent/transcript/plate/fresh/fresh-word-stagger'
 
 describe('splitIntoWords', () => {
   it.each([

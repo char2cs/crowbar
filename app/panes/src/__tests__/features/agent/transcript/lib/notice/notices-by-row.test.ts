@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/transcript/lib/notices-by-row.test.ts
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import { noticesByRow } from '@/features/agent/transcript/lib/notice/notices-by-row'
 import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
-=======
-import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import { noticesByRow } from '@/features/agent/transcript/lib/notice/notices-by-row'
-import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/transcript/lib/notice/notices-by-row.test.ts
 
 const items: Record<string, Partial<TranscriptItem>> = {
   a: { turnId: 't1' },

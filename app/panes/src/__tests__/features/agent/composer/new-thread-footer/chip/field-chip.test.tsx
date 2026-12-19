@@ -1,14 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/new-thread-footer/field-chip.test.tsx
 import { FieldChip } from '@/features/agent/composer/new-thread-footer/chip/field-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
-=======
-import { FieldChip } from '@/features/agent/composer/new-thread-footer/chip/field-chip'
-import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
-import type { SlotField } from '@/sdk/slot/field/slot-field'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/new-thread-footer/chip/field-chip.test.tsx
 
 const target = { spaceId: 's1', folderId: 'f1' }
 const field = (over: Partial<SlotField> & Pick<SlotField, 'kind'>): SlotField => ({

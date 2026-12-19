@@ -5,13 +5,8 @@ import { chatSession } from '@/entries/chat-pane/chat-session'
 import { draftOfPane } from '@/components/layout/draft/draft-thread'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-<<<<<<< HEAD:app/panes/src/__tests__/entries/chat-pane/chat-pane-mount.test.tsx
 import { NO_DRAFT } from '@/entries/document/draft-target'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
-=======
-import { NO_DRAFT } from '@/entries/document/draft-target'
-import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/entries/chat-pane-mount.test.tsx
 
 const broken = vi.hoisted(() => ({ chatId: '' }))
 

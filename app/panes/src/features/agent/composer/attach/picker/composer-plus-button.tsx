@@ -30,13 +30,8 @@ import {
   readClipboardImages,
 } from '@/features/agent/composer/attach/picker/plus-menu'
 import { report, UNREACHED } from '@/lib/errors/report'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/composer-plus-button.tsx
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { NativePlusMenuSheet } from '@/features/agent/composer/attach/picker/native-plus-menu-sheet'
-=======
-import { toast } from '@/features/window/stores/notice/toast-store'
-import { NativePlusMenuSheet } from '@/features/agent/composer/attach/picker/native-plus-menu-sheet'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/attach/picker/composer-plus-button.tsx
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { IS_MOBILE } from '@/lib/bridge/platform'
 import { composerActionItems } from '@/features/agent/composer/slot/composer-action-items'

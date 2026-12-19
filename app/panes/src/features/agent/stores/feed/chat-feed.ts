@@ -6,17 +6,10 @@ import {
   streamOpened,
   watchScope,
 } from '@/core/stream/stream'
-<<<<<<< HEAD:app/panes/src/features/agent/stores/chat-feed.ts
 import type { Frame } from '@/core/stream/frame/frame'
 import type { FeedDelta } from '@/features/agent/api/feed/feed-delta'
 import type { FeedFrame } from '@/features/agent/api/feed/feed-frame'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
-=======
-import type { Frame } from '@/core/stream/frame/frame'
-import type { FeedDelta } from '@/features/agent/api/feed/feed-delta'
-import type { FeedFrame } from '@/features/agent/api/feed/feed-frame'
-import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/stores/feed/chat-feed.ts
 import { chatStore } from '@/features/agent/stores/chat-store'
 import {
   applyFeedBatch,

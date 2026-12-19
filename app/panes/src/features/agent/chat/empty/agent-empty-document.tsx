@@ -7,15 +7,9 @@ import {
   useRef,
 } from 'react'
 import type { ReactNode, Ref, RefObject } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/chat/agent-empty-document.tsx
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { IS_MOBILE } from '@/lib/bridge/platform'
-=======
-import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
-import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
-import { IS_MOBILE } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/chat/empty/agent-empty-document.tsx
 
 const MOBILE_FIRST_LINE_OFFSET_PX = 68
 const DESKTOP_FIRST_LINE_OFFSET_PX = 88

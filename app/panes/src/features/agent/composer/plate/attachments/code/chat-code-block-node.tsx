@@ -3,33 +3,27 @@
 import { useContext, type ReactNode } from 'react'
 import { type TCodeBlockElement, NodeApi } from 'platejs'
 import { PlateElement, type PlateElementProps } from 'platejs/react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachments/chat-code-block-node.tsx
 import { cn } from '@/lib/styling/class-names'
 import { CODE_SYNTAX_THEME } from '@/components/ui/code-block/code-block-element'
-import { extensionAttachmentRef, parseAttachmentLang } from './attachment-lang'
-import { TextAttachmentPill } from './text-attachment-pill'
-import { BlockRendererFrame } from '@/features/agent/composer/slot/block-renderer-frame'
-import { ExtensionAttachmentChip } from '@/features/agent/composer/slot/extension-attachment-chip'
-import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
-import { DiagramBlock } from './diagram-block'
-import { DIAGRAM_TARGET, type DiagramTarget } from './diagram-target'
-import { StreamingFenceContext } from '@/features/agent/transcript/plate/stream/streaming-fence'
-import type { SlotBlockRenderer } from '@/sdk/slot/feed/slot-block-renderer'
-import { DIAGRAM_FENCE, type DiagramFence } from '@/features/agent/transcript/plate/message/diagram-fence'
-=======
-import { cn } from '@/lib/styling/class-names'
-import { CODE_SYNTAX_THEME } from '@/components/ui/code-block/code-block-element'
-import { extensionAttachmentRef, parseAttachmentLang } from '@/features/agent/composer/plate/attachments/attachment-lang'
+import {
+  extensionAttachmentRef,
+  parseAttachmentLang,
+} from '@/features/agent/composer/plate/attachments/attachment-lang'
 import { TextAttachmentPill } from '@/features/agent/composer/plate/attachments/file/text-attachment-pill'
 import { BlockRendererFrame } from '@/features/agent/composer/slot/block-renderer-frame'
 import { ExtensionAttachmentChip } from '@/features/agent/composer/slot/extension-attachment-chip'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { DiagramBlock } from '@/features/agent/composer/plate/attachments/code/diagram-block'
-import { DIAGRAM_TARGET, type DiagramTarget } from '@/features/agent/composer/plate/attachments/code/diagram-target'
+import {
+  DIAGRAM_TARGET,
+  type DiagramTarget,
+} from '@/features/agent/composer/plate/attachments/code/diagram-target'
 import { StreamingFenceContext } from '@/features/agent/transcript/plate/stream/streaming-fence'
 import type { SlotBlockRenderer } from '@/sdk/slot/feed/slot-block-renderer'
-import { DIAGRAM_FENCE, type DiagramFence } from '@/features/agent/transcript/plate/message/diagram-fence'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/attachments/code/chat-code-block-node.tsx
+import {
+  DIAGRAM_FENCE,
+  type DiagramFence,
+} from '@/features/agent/transcript/plate/message/diagram-fence'
 
 type CodeBlockProps = PlateElementProps<TCodeBlockElement>
 

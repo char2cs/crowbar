@@ -1,17 +1,9 @@
 import type { ReactNode } from 'react'
-<<<<<<< HEAD:app/panes/src/features/settings/components/tabs/provider/providers-settings-view.tsx
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { SettingsCard } from '@/features/settings/components/row/settings-card'
 import Section from '@/features/settings/components/row/settings-section'
 import { ProvidersListNotice } from '@/features/settings/components/tabs/provider/providers-list-notice'
 import { SortableProviderList } from '@/features/settings/components/tabs/provider-order/sortable-provider-list'
-=======
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { SettingsCard } from '@/features/settings/components/row/settings-card'
-import Section from '@/features/settings/components/row/settings-section'
-import { ProvidersListNotice } from '@/features/settings/components/tabs/provider/providers-list-notice'
-import { SortableProviderList } from '@/features/settings/components/tabs/provider-order/sortable-provider-list'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/settings/components/tabs/providers-settings-view.tsx
 import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
 import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'

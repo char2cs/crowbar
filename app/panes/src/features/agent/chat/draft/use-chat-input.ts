@@ -1,5 +1,4 @@
 import { useState, type KeyboardEvent } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/chat/use-chat-input.ts
 import { OFFLINE_SEND_REASON } from '@/features/agent/composer/draft/composer-state'
 import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
 import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edges'
@@ -13,21 +12,6 @@ import { usePromptTakeBack } from '@/features/agent/chat/composer/use-prompt-tak
 import type { ChatComposer } from '@/features/agent/chat/composer/chat-composer'
 import type { ChatDraft } from '@/features/agent/chat/draft/chat-draft'
 import type { ChatState } from '@/features/agent/chat/state/chat-state'
-=======
-import { OFFLINE_SEND_REASON } from '@/features/agent/composer/draft/composer-state'
-import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
-import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edges'
-import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
-import { chatPromptToSend } from '@/features/agent/composer/plate/shape/chat-prompt-send'
-import { SendMemo } from '@/features/agent/composer/plate/shape/send-memo'
-import { useChatPlace } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
-import { handleComposerKey } from '@/features/agent/chat/key/composer-keys'
-import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
-import { usePromptTakeBack } from '@/features/agent/chat/composer/use-prompt-take-back'
-import type { ChatComposer } from '@/features/agent/chat/composer/chat-composer'
-import type { ChatDraft } from '@/features/agent/chat/draft/chat-draft'
-import type { ChatState } from '@/features/agent/chat/state/chat-state'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/chat/draft/use-chat-input.ts
 
 export function missingAgentNote(props: AgentChatViewProps) {
   const { selectionKnown = true, provider, providers } = props

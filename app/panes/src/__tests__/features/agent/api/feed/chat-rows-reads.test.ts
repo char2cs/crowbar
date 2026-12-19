@@ -3,15 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const apiFetch = vi.fn()
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/api/chat-rows-reads.test.ts
 import { readOlderRows, readRow } from '@/features/agent/api/feed/chat-rows-reads'
 import { PAGE_BYTES } from '@/features/agent/lib/turn/feed-window'
 import { qualify } from '@/lib/host/host-path'
-=======
-import { readOlderRows, readRow } from '@/features/agent/api/feed/chat-rows-reads'
-import { PAGE_BYTES } from '@/features/agent/lib/turn/feed-window'
-import { qualify } from '@/lib/host/host-path'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/api/feed/chat-rows-reads.test.ts
 import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
 
 beforeEach(() => {

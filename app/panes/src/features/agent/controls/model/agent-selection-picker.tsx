@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MagnifyingGlass as Search } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/agent/controls/agent-selection-picker.tsx
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { Input } from '@/components/ui/input/input'
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
@@ -9,16 +8,6 @@ import type { PermissionLevel } from '@/features/agent/api/provider/permission-l
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { useModelPickerOpen } from '@/features/agent/controls/model/model-picker-open'
-=======
-import { Dropdown } from '@/components/ui/dropdown/dropdown'
-import { Input } from '@/components/ui/input/input'
-import { ProviderIcon } from '@/components/ui/chat/provider-icon'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
-import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
-import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
-import { useModelPickerOpen } from '@/features/agent/controls/model/model-picker-open'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/controls/model/agent-selection-picker.tsx
 import { UpDownIcon } from '@/features/agent/shared/agent-icons'
 import { isImeKey } from '@/lib/keyboard/is-ime-key'
 import { cn } from '@/lib/styling/class-names'
@@ -28,23 +17,16 @@ import {
   effortLabel,
   effortLevelsFor,
   resolveEffort,
-<<<<<<< HEAD:app/panes/src/features/agent/controls/agent-selection-picker.tsx
 } from '@/features/agent/controls/model/agent-selection-efforts'
 import { EffortSlider } from '@/features/agent/controls/provider/effort-slider'
 import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/view/menu-tick'
 import { ModelSections } from '@/features/agent/controls/model/model-sections'
 import { NativeModelPicker } from '@/features/agent/controls/model/native-model-picker'
-import { buildSections, type ProviderSection } from '@/features/agent/controls/provider/provider-section'
+import {
+  buildSections,
+  type ProviderSection,
+} from '@/features/agent/controls/provider/provider-section'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-=======
-} from '@/features/agent/controls/model/agent-selection-efforts'
-import { EffortSlider } from '@/features/agent/controls/provider/effort-slider'
-import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/view/menu-tick'
-import { ModelSections } from '@/features/agent/controls/model/model-sections'
-import { NativeModelPicker } from '@/features/agent/controls/model/native-model-picker'
-import { buildSections, type ProviderSection } from '@/features/agent/controls/provider/provider-section'
-import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/controls/model/agent-selection-picker.tsx
 
 const MENU_WIDTH_PX = 280
 const CHEVRON_PX = 12

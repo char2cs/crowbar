@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { Plate, PlateContent, usePlateEditor } from 'platejs/react'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/plate/attachments/chat-markdown-asset-provider.test.tsx
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
@@ -11,15 +10,6 @@ import { toast } from '@/features/window/stores/notice/toast-store'
 import { useMarkdownAsset } from '@/features/editor/markdown/plate/asset/markdown-asset'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
-=======
-import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
-import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
-import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
-import { toast } from '@/features/window/stores/notice/toast-store'
-import { useMarkdownAsset } from '@/features/editor/markdown/plate/asset/markdown-asset'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider.test.tsx
 import {
   loadProjects,
   pairRemoteHost,

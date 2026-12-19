@@ -1,12 +1,6 @@
-<<<<<<< HEAD:app/panes/src/features/agent/composer/lib/prompt-stash-persistence.ts
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 import type { StashRegistry } from '@/features/agent/composer/draft/stash/stash-registry'
 import { IS_MAC } from '@/lib/bridge/platform'
-=======
-import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
-import type { StashRegistry } from '@/features/agent/composer/draft/stash/stash-registry'
-import { IS_MAC } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/draft/stash/prompt-stash-persistence.ts
 import { nanoid } from 'nanoid'
 import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-storage'
 

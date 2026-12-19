@@ -13,13 +13,8 @@ import {
 } from '@/__tests__/__fixtures__/remote-host'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
-<<<<<<< HEAD:app/panes/src/__tests__/components/sidebar/row/row-actions.test.ts
 import type * as api from '@/lib/project/api'
 import * as agentApi from '@/features/agent/api/chat/agent-chat-commands'
-=======
-import type * as api from '@/lib/project/api'
-import * as agentApi from '@/features/agent/api/chat/agent-chat-commands'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/components/sidebar/lib/row-actions.test.ts
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
 import { resetEntities, seedHome, seedHomeTree } from '@/__tests__/__fixtures__/sidebar-entities'
 

@@ -1,19 +1,11 @@
 import type { KeyboardEvent } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/use-choice-card.test.ts
 import { answerChoice } from '@/features/agent/api/chat/agent-chat-commands'
 import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
 import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
 import { useChoiceCard } from '@/features/agent/composer/choice/use-choice-card'
 import { ApiError } from '@/lib/errors/problem/api-error'
-=======
-import { answerChoice } from '@/features/agent/api/chat/agent-chat-commands'
-import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
-import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
-import { useChoiceCard } from '@/features/agent/composer/choice/use-choice-card'
-import { ApiError } from '@/lib/errors/problem/api-error'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/choice/use-choice-card.test.ts
 
 vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ answerChoice: vi.fn() }))
 

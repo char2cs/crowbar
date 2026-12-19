@@ -1,14 +1,7 @@
-<<<<<<< HEAD:app/panes/src/features/agent/composer/choice-buttons.tsx
 import { Button } from '@/components/ui/button/button'
 import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
 import { ChoiceOptionKey } from '@/features/agent/composer/choice/option/choice-option-key'
 import { optionLabel } from '@/features/agent/composer/choice/ask/ask-labels'
-=======
-import { Button } from '@/components/ui/button/button'
-import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
-import { ChoiceOptionKey } from '@/features/agent/composer/choice/option/choice-option-key'
-import { optionLabel } from '@/features/agent/composer/choice/ask/ask-labels'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/choice/option/choice-buttons.tsx
 
 const ALLOW = 'allow'
 const ROLE = { refuse: 'refuse', primary: 'primary', grant: 'grant' } as const

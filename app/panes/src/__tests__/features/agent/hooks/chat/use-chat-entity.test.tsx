@@ -1,13 +1,8 @@
 import { act, render, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/hooks/use-chat-entity.test.tsx
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { applyEntityFrame } from '@/core/entities/entity/entity-store'
-=======
-import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
-import { applyEntityFrame } from '@/core/entities/entity/entity-store'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/hooks/chat/use-chat-entity.test.tsx
 import {
   limitResetsAt,
   useChatTelemetry,

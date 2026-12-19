@@ -1,18 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 import { nanoid } from 'nanoid'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/lib/use-staged-uploads.ts
 import type { UploadChatAttachmentInput } from '@/features/agent/api/upload/upload-chat-attachment-input'
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/upload/attachment-upload'
 import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
 import { fileNameOf } from '@/lib/bridge/desktop-file-upload'
-=======
-import type { UploadChatAttachmentInput } from '@/features/agent/api/upload/upload-chat-attachment-input'
-import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/upload/attachment-upload'
-import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
-import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
-import { fileNameOf } from '@/lib/bridge/desktop-file-upload'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/attach/upload/use-staged-uploads.ts
 import { UNREACHED, userWords } from '@/lib/errors/report'
 
 const BYTES_PER_MB = 1024 * 1024

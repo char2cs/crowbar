@@ -12,21 +12,12 @@ import {
   stopTurn,
 } from '@/features/agent/stores/outbox/chat-outbox'
 import { chatStore } from '@/features/agent/stores/chat-store'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/stores/chat-outbox.test.ts
 import { applyFeedFrame } from '@/features/agent/stores/feed/feed-folds'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import * as errors from '@/lib/errors/report'
 import { toastManager } from '@/lib/toast/toast-manager'
 import { loadPromptStashes } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
-=======
-import { applyFeedFrame } from '@/features/agent/stores/feed/feed-folds'
-import { ApiError } from '@/lib/errors/problem/api-error'
-import * as errors from '@/lib/errors/report'
-import { toastManager } from '@/lib/toast/toast-manager'
-import { loadPromptStashes } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
-import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/stores/outbox/chat-outbox.test.ts
 import { resetChatStore, setChatTerminalWait, writeChat } from '@/__tests__/__fixtures__/agent-chat'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 let submit: MockInstance<typeof commands.submitAgentPrompt>

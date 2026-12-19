@@ -1,6 +1,5 @@
 import { JSON_HEADERS } from '@/features/agent/api/json-headers'
 import { apiFetch } from '@/lib/api/fetch'
-<<<<<<< HEAD:app/panes/src/features/agent/api/agent-chat-commands.ts
 import { chatBase, mapChat, mapShift } from '@/features/agent/api/chat/agent-chat-reads'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import type { AgentChatFolder } from '@/features/agent/api/folder/agent-chat-folder'
@@ -11,18 +10,6 @@ import { chatBaseOn } from '@/lib/workspace/scope/workspace-scope-url'
 import type { AgentPromptResult } from '@/features/agent/api/prompt/agent-prompt-result'
 import type { SubmitAgentPromptOptions } from '@/features/agent/api/prompt/submit-agent-prompt-options'
 import type { RetractAnswer } from '@/features/agent/api/choice/retract-answer'
-=======
-import { chatBase, mapChat, mapShift } from '@/features/agent/api/chat/agent-chat-reads'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { AgentChatFolder } from '@/features/agent/api/folder/agent-chat-folder'
-import type { FolderShift } from '@/features/agent/api/folder/folder-shift'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
-import { chatBaseOn } from '@/lib/workspace/scope/workspace-scope-url'
-import type { AgentPromptResult } from '@/features/agent/api/prompt/agent-prompt-result'
-import type { SubmitAgentPromptOptions } from '@/features/agent/api/prompt/submit-agent-prompt-options'
-import type { RetractAnswer } from '@/features/agent/api/choice/retract-answer'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/api/chat/agent-chat-commands.ts
 
 const POST = 'POST'
 

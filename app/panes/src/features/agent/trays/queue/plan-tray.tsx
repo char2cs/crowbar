@@ -1,12 +1,7 @@
 import { useState } from 'react'
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/agent/trays/plan-tray.tsx
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import type { PlanItem } from '@/features/agent/api/row/plan-item'
-=======
-import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
-import type { PlanItem } from '@/features/agent/api/row/plan-item'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/trays/queue/plan-tray.tsx
 
 const MAX_PIPS = 8
 const CARET_PX = 12

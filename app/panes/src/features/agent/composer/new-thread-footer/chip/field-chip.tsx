@@ -1,14 +1,7 @@
-<<<<<<< HEAD:app/panes/src/features/agent/composer/new-thread-footer/field-chip.tsx
-import { Switch } from '@/components/ui/toggle/switch'
-import type { SlotField } from '@/sdk/slot/field/slot-field'
-import type { FieldValue } from './field-value'
-import { SelectChip } from './select-chip'
-=======
 import { Switch } from '@/components/ui/toggle/switch'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/new-thread-footer/chip/field-chip.tsx
 
 interface FieldChipProps {
   extensionId: string

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/draft/persist/draft-file'
+import {
+  holdDraftFiles,
+  useDraftFilesStore,
+} from '@/features/agent/composer/draft/persist/draft-file'
 
 describe('holdDraftFiles', () => {
   it('keeps each draft’s files apart', () => {

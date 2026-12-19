@@ -1,7 +1,6 @@
 import { DotsSixVertical } from '@phosphor-icons/react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-<<<<<<< HEAD:app/panes/src/features/settings/components/tabs/provider-order/sortable-provider-row.tsx
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import { Switch } from '@/components/ui/toggle/switch'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
@@ -11,16 +10,6 @@ import { IS_MOBILE } from '@/lib/bridge/platform'
 import { PROVIDER_COLUMN_CELL } from '@/features/settings/components/tabs/provider/provider-column-header'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
-=======
-import { ProviderIcon } from '@/components/ui/chat/provider-icon'
-import { Switch } from '@/components/ui/toggle/switch'
-import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-import { Label } from '@/components/ui/input/label'
-import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/bridge/platform'
-import { PROVIDER_COLUMN_CELL } from '@/features/settings/components/tabs/provider/provider-column-header'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/settings/components/tabs/sortable-provider-row.tsx
 
 interface ReorderHandleProps {
   provider: AgentProvider

@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/hooks/use-slash-catalog.ts
 import { getSlashCatalog } from '@/features/agent/api/chat/agent-chat-reads'
 import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
 import type { SlashCatalogItem } from '@/features/agent/api/slash/slash-catalog-item'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import type { SlashCatalogOptions } from '@/features/agent/hooks/input/slash-catalog-options'
-=======
-import { getSlashCatalog } from '@/features/agent/api/chat/agent-chat-reads'
-import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
-import type { SlashCatalogItem } from '@/features/agent/api/slash/slash-catalog-item'
-import { ApiError } from '@/lib/errors/problem/api-error'
-import type { SlashCatalogOptions } from '@/features/agent/hooks/input/slash-catalog-options'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/hooks/input/use-slash-catalog.ts
 
 const SLASH_DEBOUNCE_MS = 150
 const UNPROCESSABLE_STATUS = 422

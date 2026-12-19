@@ -5,15 +5,12 @@ import {
   onNativeChromeIntent,
   setNativeModelPicker,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-<<<<<<< HEAD:app/panes/src/features/agent/controls/native-model-picker.tsx
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
 import type { NativeModelPicker as NativeModelPickerState } from '@/features/window/native-chrome/types/sheet/native-model-picker'
-import { effortLevelsFor, resolveEffort } from '@/features/agent/controls/model/agent-selection-efforts'
-=======
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeModelPicker as NativeModelPickerState } from '@/features/window/native-chrome/types/sheet/native-model-picker'
-import { effortLevelsFor, resolveEffort } from '@/features/agent/controls/model/agent-selection-efforts'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/controls/model/native-model-picker.tsx
+import {
+  effortLevelsFor,
+  resolveEffort,
+} from '@/features/agent/controls/model/agent-selection-efforts'
 
 const ICON_PX = 60
 

@@ -1,21 +1,14 @@
 import { memo, useState } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/transcript/rows/marker-row.tsx
 import { Button } from '@/components/ui/button/button'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { MarkerItem } from '@/features/agent/stores/item/kind/marker-item'
 import type { NoticeActions } from '@/features/agent/transcript/lib/notice/notice-actions'
 import { markerPill } from '@/features/agent/transcript/rows/notice/marker-pill'
-import { noticeAction, noticeWords } from '@/features/agent/transcript/rows/notice/marker-notice-words'
+import {
+  noticeAction,
+  noticeWords,
+} from '@/features/agent/transcript/rows/notice/marker-notice-words'
 import { MoveMarker } from '@/features/agent/transcript/rows/notice/move-marker'
-=======
-import { Button } from '@/components/ui/button/button'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { MarkerItem } from '@/features/agent/stores/item/kind/marker-item'
-import type { NoticeActions } from '@/features/agent/transcript/lib/notice/notice-actions'
-import { markerPill } from '@/features/agent/transcript/rows/notice/marker-pill'
-import { noticeAction, noticeWords } from '@/features/agent/transcript/rows/notice/marker-notice-words'
-import { MoveMarker } from '@/features/agent/transcript/rows/notice/move-marker'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/transcript/rows/notice/marker-row.tsx
 
 interface NoticeProps {
   item: MarkerItem

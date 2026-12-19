@@ -1,12 +1,6 @@
-<<<<<<< HEAD:app/panes/src/features/agent/chat/lib/offered-stop-shell.ts
 import { stopShell } from '@/features/agent/api/chat/agent-chat-commands'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
-=======
-import { stopShell } from '@/features/agent/api/chat/agent-chat-commands'
-import { toast } from '@/features/window/stores/notice/toast-store'
-import { ApiError } from '@/lib/errors/problem/api-error'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/chat/key/offered-stop-shell.ts
 import { report } from '@/lib/errors/report'
 
 function reportStopFailure(error: unknown) {

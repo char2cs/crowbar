@@ -1,12 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/hooks/use-slash-catalog.test.ts
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { useSlashCatalog } from '@/features/agent/hooks/input/use-slash-catalog'
-=======
-import { ApiError } from '@/lib/errors/problem/api-error'
-import { useSlashCatalog } from '@/features/agent/hooks/input/use-slash-catalog'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/hooks/input/use-slash-catalog.test.ts
 
 const getSlashCatalog = vi.fn()
 

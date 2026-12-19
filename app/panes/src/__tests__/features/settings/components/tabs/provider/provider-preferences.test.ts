@@ -4,13 +4,8 @@ import {
   buildProviderPreferences,
   providerDisabledMap,
   reorderProviderIds,
-<<<<<<< HEAD:app/panes/src/__tests__/features/settings/components/tabs/provider/provider-preferences.test.ts
 } from '@/features/settings/components/tabs/provider/provider-preferences'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-=======
-} from '@/features/settings/components/tabs/provider/provider-preferences'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/components/tabs/provider-preferences.test.ts
 
 interface ProviderSwitches {
   enabled: boolean

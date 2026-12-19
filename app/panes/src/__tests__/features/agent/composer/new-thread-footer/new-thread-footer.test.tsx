@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/composer/new-thread-footer.test.tsx
 import { chatSession } from '@/entries/chat-pane/chat-session'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
@@ -12,18 +11,6 @@ import {
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
-=======
-import { chatSession } from '@/entries/chat-pane/chat-session'
-import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
-import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
-import {
-  footerEntries,
-  useFooterValues,
-} from '@/features/agent/composer/new-thread-footer/feed/footer-values'
-import type { SlotField } from '@/sdk/slot/field/slot-field'
-import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
-import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/composer/new-thread-footer/new-thread-footer.test.tsx
 
 const text = (id: string, label = id): SlotField => ({
   id,

@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/api/upload-chunked.test.ts
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import { CHUNK_BYTES } from '@/features/agent/api/upload/upload-chunked'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-=======
-import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
-import { CHUNK_BYTES } from '@/features/agent/api/upload/upload-chunked'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/api/upload/upload-chunked.test.ts
 
 const BASE = '/v1/spaces/p1/threads/c1/attachments'
 

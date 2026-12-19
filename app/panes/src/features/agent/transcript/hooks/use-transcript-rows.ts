@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useRef } from 'react'
-import { useChatItems, useDisplayRows, useLiveTail } from '@/features/agent/hooks/chat/use-chat-feed'
+import {
+  useChatItems,
+  useDisplayRows,
+  useLiveTail,
+} from '@/features/agent/hooks/chat/use-chat-feed'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { ItemMap } from '@/features/agent/stores/item/item-map'
 import { openingPrompt } from '@/features/agent/stores/outbox/outbox'

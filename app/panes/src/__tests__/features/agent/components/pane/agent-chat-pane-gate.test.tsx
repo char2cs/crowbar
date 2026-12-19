@@ -47,13 +47,8 @@ vi.mock('@/features/agent/chat/view/agent-chat-view', () => ({
   },
 }))
 
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/components/agent-chat-pane-gate.test.tsx
 import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
-=======
-import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/components/pane/agent-chat-pane-gate.test.tsx
 
 const WAITING = 'Opening this chat…'
 

@@ -11,7 +11,8 @@ import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
 
 const actions = noRowActions
 
-type StaticModule = typeof import('@/features/agent/transcript/plate/message/markdown-message-static')
+type StaticModule =
+  typeof import('@/features/agent/transcript/plate/message/markdown-message-static')
 
 function failingOnBoom(real: StaticModule): StaticModule['MarkdownMessageStatic'] {
   return (props) => {
@@ -20,10 +21,13 @@ function failingOnBoom(real: StaticModule): StaticModule['MarkdownMessageStatic'
   }
 }
 
-vi.mock('@/features/agent/transcript/plate/message/markdown-message-static', async (importOriginal) => {
-  const real = await importOriginal<StaticModule>()
-  return { ...real, MarkdownMessageStatic: failingOnBoom(real) }
-})
+vi.mock(
+  '@/features/agent/transcript/plate/message/markdown-message-static',
+  async (importOriginal) => {
+    const real = await importOriginal<StaticModule>()
+    return { ...real, MarkdownMessageStatic: failingOnBoom(real) }
+  },
+)
 
 const providers = [{ id: 'fake', displayName: 'Fake', icon: '<svg/>' }] as AgentProvider[]
 const ID = 'm:turn-1:m1'

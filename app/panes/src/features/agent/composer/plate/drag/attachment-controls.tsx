@@ -1,13 +1,7 @@
 import { DotsSixVerticalIcon, TrashIcon } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachment-controls.tsx
 import { Button } from '@/components/ui/button/button'
 import type { AttachmentHandleProps } from '@/features/agent/composer/plate/drag/attachment-handle-props'
 import { cn } from '@/lib/styling/class-names'
-=======
-import { Button } from '@/components/ui/button/button'
-import type { AttachmentHandleProps } from '@/features/agent/composer/plate/drag/attachment-handle-props'
-import { cn } from '@/lib/styling/class-names'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/drag/attachment-controls.tsx
 
 const ATTACHMENT_BUTTON_OPAQUE_BG = cn(
   'bg-popover dark:bg-popover',

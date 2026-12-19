@@ -3,7 +3,12 @@ import type { Dispatch, MouseEvent, SetStateAction } from 'react'
 import { switchProvider } from '@/features/agent/api/chat/agent-chat-commands'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { AgentChatPaneBodyProps } from '@/features/agent/components/pane/agent-chat-pane-body-props'
-import { IDLE, REVIVING, TERMINAL_VIEW, ATTACHED } from '@/features/agent/components/state/pane-views'
+import {
+  IDLE,
+  REVIVING,
+  TERMINAL_VIEW,
+  ATTACHED,
+} from '@/features/agent/components/state/pane-views'
 import type { PaneState } from '@/features/agent/components/state/pane-state'
 import { useTerminalEscort } from '@/features/agent/components/terminal/use-terminal-escort'
 import { useWindowChord } from '@/features/agent/components/frame/use-window-chord'

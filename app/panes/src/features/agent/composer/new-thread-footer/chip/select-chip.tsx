@@ -2,19 +2,11 @@ import { useState } from 'react'
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
 import { report, UNREACHED } from '@/lib/errors/report'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/new-thread-footer/select-chip.tsx
-import type { SlotChoice } from '@/sdk/slot/composer/slot-choice'
-import type { SlotField } from '@/sdk/slot/field/slot-field'
-import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
-import type { FieldValue } from './field-value'
-import { loadChoices } from './load-choices'
-=======
 import type { SlotChoice } from '@/sdk/slot/composer/slot-choice'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import { loadChoices } from '@/features/agent/composer/new-thread-footer/feed/load-choices'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/new-thread-footer/chip/select-chip.tsx
 
 type Loaded = SlotChoice[] | 'loading' | 'failed'
 

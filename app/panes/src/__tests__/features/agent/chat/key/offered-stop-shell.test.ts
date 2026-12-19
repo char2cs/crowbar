@@ -1,15 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/features/agent/chat/lib/offered-stop-shell.test.ts
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { offeredStopShell } from '@/features/agent/chat/key/offered-stop-shell'
 import * as toasts from '@/features/window/stores/notice/toast-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
-=======
-import * as commands from '@/features/agent/api/chat/agent-chat-commands'
-import { offeredStopShell } from '@/features/agent/chat/key/offered-stop-shell'
-import * as toasts from '@/features/window/stores/notice/toast-store'
-import { ApiError } from '@/lib/errors/problem/api-error'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/agent/chat/key/offered-stop-shell.test.ts
 import * as errors from '@/lib/errors/report'
 
 afterEach(() => vi.restoreAllMocks())

@@ -54,15 +54,9 @@ import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
-<<<<<<< HEAD:app/panes/src/__tests__/features/settings/components/tabs/provider/providers-settings.test.tsx
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-=======
-} from '@/features/workspace/stores/registry/workspace-store-registry'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/features/settings/components/tabs/providers-settings.test.tsx
 import {
   loadProjects,
   pairRemoteHost,

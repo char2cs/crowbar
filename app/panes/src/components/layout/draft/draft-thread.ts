@@ -3,7 +3,6 @@ import type { PermissionLevel } from '@/features/agent/api/provider/permission-l
 import { setChatPermissionLevel } from '@/features/agent/api/chat/agent-chat-commands'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-<<<<<<< HEAD:app/panes/src/components/layout/draft/draft-thread.ts
 import { holdDraftFiles, type DraftFile } from '@/features/agent/composer/draft/persist/draft-file'
 import { forgetDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
 import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
@@ -11,15 +10,6 @@ import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/d
 import { uploadDraftFiles } from '@/features/agent/composer/attach/upload/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/outbox/chat-outbox'
 import { chatSession } from '@/entries/chat-pane/chat-session'
-=======
-import { holdDraftFiles, type DraftFile } from '@/features/agent/composer/draft/persist/draft-file'
-import { forgetDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
-import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
-import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
-import { uploadDraftFiles } from '@/features/agent/composer/attach/upload/upload-draft-files'
-import { sendPrompt } from '@/features/agent/stores/outbox/chat-outbox'
-import { chatSession } from '@/entries/chat-pane/chat-session'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/components/layout/draft-thread.ts
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import type { DraftPrompt } from './draft-prompt'

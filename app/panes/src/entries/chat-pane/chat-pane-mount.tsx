@@ -17,13 +17,8 @@ import { ChatPaneHost } from './chat-pane-host'
 import { chatSession, type ChatSession } from './chat-session'
 import { draftOf } from '../document/draft-target'
 import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
-<<<<<<< HEAD:app/panes/src/entries/chat-pane/chat-pane-mount.tsx
 import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { FontStyleInjector } from '@/features/settings/components/font/font-style-injector'
-=======
-import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
-import { FontStyleInjector } from '@/features/settings/components/font/font-style-injector'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/entries/chat-pane-mount.tsx
 
 export class ChatPaneMount {
   private root: Root | null = null

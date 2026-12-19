@@ -1,14 +1,8 @@
 import { memo } from 'react'
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react'
-<<<<<<< HEAD:app/panes/src/features/agent/transcript/rows/user-row.tsx
 import { Button } from '@/components/ui/button/button'
 import { cn } from '@/lib/styling/class-names'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-=======
-import { Button } from '@/components/ui/button/button'
-import { cn } from '@/lib/styling/class-names'
-import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/transcript/rows/message/user-row.tsx
 import { PencilIcon } from '@/features/agent/shared/agent-icons'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { SESSION_LOST_TEXT } from '@/features/agent/stores/outbox/outbox'

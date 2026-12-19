@@ -1,15 +1,8 @@
 import { useEffect, useState } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/transcript/rows/tool-payload.tsx
 import { readBlob } from '@/features/agent/api/chat/agent-chat-reads'
 import { payloadCache } from '@/features/agent/transcript/lib/payload/payload-cache'
 import { payloadText } from '@/features/agent/transcript/lib/payload/payload-text'
 import { useChatHost } from '@/lib/host/host-resolve'
-=======
-import { readBlob } from '@/features/agent/api/chat/agent-chat-reads'
-import { payloadCache } from '@/features/agent/transcript/lib/payload/payload-cache'
-import { payloadText } from '@/features/agent/transcript/lib/payload/payload-text'
-import { useChatHost } from '@/lib/host/host-resolve'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/transcript/rows/work/tool-payload.tsx
 
 type Read = { state: 'loading' } | { state: 'read'; text: string | null } | { state: 'failed' }
 

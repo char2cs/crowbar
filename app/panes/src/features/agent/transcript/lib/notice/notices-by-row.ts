@@ -1,10 +1,5 @@
-<<<<<<< HEAD:app/panes/src/features/agent/transcript/lib/notices-by-row.ts
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
-=======
-import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/transcript/lib/notice/notices-by-row.ts
 
 interface NoticeQuery {
   notices: SlotNotice[]

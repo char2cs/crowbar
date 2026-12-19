@@ -1,4 +1,3 @@
-<<<<<<< HEAD:app/panes/src/features/agent/components/agent-chat-pane.tsx
 import type { AgentChatPaneBodyProps } from '@/features/agent/components/pane/agent-chat-pane-body-props'
 import { PaneSplitArea } from '@/features/agent/components/frame/pane-split-area'
 import { PaneTerminalNotices } from '@/features/agent/components/terminal/pane-terminal-notices'
@@ -8,17 +7,6 @@ import { usePaneSignpost } from '@/features/agent/components/frame/use-pane-sign
 import { usePaneState } from '@/features/agent/components/state/use-pane-state'
 import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/bridge/platform'
-=======
-import type { AgentChatPaneBodyProps } from '@/features/agent/components/pane/agent-chat-pane-body-props'
-import { PaneSplitArea } from '@/features/agent/components/frame/pane-split-area'
-import { PaneTerminalNotices } from '@/features/agent/components/terminal/pane-terminal-notices'
-import { CHAT_VIEW } from '@/features/agent/components/state/pane-views'
-import { usePaneActions } from '@/features/agent/components/state/use-pane-actions'
-import { usePaneSignpost } from '@/features/agent/components/frame/use-pane-signpost'
-import { usePaneState } from '@/features/agent/components/state/use-pane-state'
-import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/bridge/platform'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/components/pane/agent-chat-pane.tsx
 
 export function AgentChatPane(props: AgentChatPaneBodyProps) {
   const state = usePaneState(props)

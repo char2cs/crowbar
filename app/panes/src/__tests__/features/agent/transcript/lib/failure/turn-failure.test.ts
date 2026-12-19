@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { describeFailure, warningHeadline } from '@/features/agent/transcript/lib/failure/turn-failure'
+import {
+  describeFailure,
+  warningHeadline,
+} from '@/features/agent/transcript/lib/failure/turn-failure'
 
 const NOW = new Date(2026, 10, 11, 16, 46)
 

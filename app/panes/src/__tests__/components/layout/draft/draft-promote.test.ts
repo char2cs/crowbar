@@ -1,19 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-<<<<<<< HEAD:app/panes/src/__tests__/components/layout/draft/draft-promote.test.ts
 import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import * as drafts from '@/components/layout/draft/draft-thread'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import * as starts from '@/components/layout/draft/draft-start'
 import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
-=======
-import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
-import * as drafts from '@/components/layout/draft/draft-thread'
-import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
-import * as starts from '@/components/layout/draft/draft-start'
-import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
-import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/__tests__/components/layout/draft-promote.test.ts
 import * as reports from '@/__tests__/__fixtures__/reports'
 
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }

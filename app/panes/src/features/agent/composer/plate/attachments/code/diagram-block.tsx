@@ -1,17 +1,15 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-<<<<<<< HEAD:app/panes/src/features/agent/composer/plate/attachments/diagram-block.tsx
 import { Skeleton } from '@/components/ui/decoration/skeleton'
 import { MermaidDiagram } from '@/features/editor/markdown/plate/mermaid/mermaid-diagram'
 import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid/mermaid-render-state'
-import { DIAGRAM_FENCE, type DiagramFence } from '@/features/agent/transcript/plate/message/diagram-fence'
-import { DIAGRAM_TARGET, type DiagramTarget } from './diagram-target'
-=======
-import { Skeleton } from '@/components/ui/decoration/skeleton'
-import { MermaidDiagram } from '@/features/editor/markdown/plate/mermaid/mermaid-diagram'
-import type { MermaidRenderState } from '@/features/editor/markdown/plate/mermaid/mermaid-render-state'
-import { DIAGRAM_FENCE, type DiagramFence } from '@/features/agent/transcript/plate/message/diagram-fence'
-import { DIAGRAM_TARGET, type DiagramTarget } from '@/features/agent/composer/plate/attachments/code/diagram-target'
->>>>>>> pkt/RS-24-rs3-r1:app/panes/src/features/agent/composer/plate/attachments/code/diagram-block.tsx
+import {
+  DIAGRAM_FENCE,
+  type DiagramFence,
+} from '@/features/agent/transcript/plate/message/diagram-fence'
+import {
+  DIAGRAM_TARGET,
+  type DiagramTarget,
+} from '@/features/agent/composer/plate/attachments/code/diagram-target'
 
 interface DiagramBlockProps {
   kind: DiagramFence
