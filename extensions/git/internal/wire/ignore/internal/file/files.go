@@ -5,17 +5,18 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
 type Files struct {
-	files ignore.Files
+	files listing.Files
 }
 
-func NewFiles(files hostfs.Files) Files {
-	return Files{files: hostfs.Ignore(files)}
+func NewFiles(files entry.Files) Files {
+	return Files{files: view.Ignore(files)}
 }
 
 func (f Files) ReadFile(path string) (
@@ -27,7 +28,7 @@ func (f Files) ReadFile(path string) (
 }
 
 func (f Files) ReadDir(path string) (
-	entries []ignore.Entry,
+	entries []listing.Entry,
 	err error,
 ) {
 	entries, err = f.files.ReadDir(path)
@@ -35,8 +36,8 @@ func (f Files) ReadDir(path string) (
 }
 
 func missing(err error) error {
-	var failure guest.Error
-	if errors.As(err, &failure) && failure.Kind == guest.KindNotFound {
+	var failure problem.Error
+	if errors.As(err, &failure) && failure.Kind == problem.KindNotFound {
 		return fmt.Errorf("%w: %w", fs.ErrNotExist, err)
 	}
 	return err

@@ -3,33 +3,38 @@ package export_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+
 	"go.bytecodealliance.org/cm"
 
 	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
 func marshalCall(
-	call guest.Call,
+	call invocation.Call,
 	_ string,
 ) (
-	guest.ActionResult,
+	answer.ActionResult,
 	error,
 ) {
-	encoded, err := guest.EncodeJSON(call)
-	return guest.ActionResult{Value: string(encoded)}, err
+	encoded, err := codec.EncodeJSON(call)
+	return answer.ActionResult{Value: string(encoded)}, err
 }
 
 func decodedCall(
 	t *testing.T,
 	context types.Context,
-) (call guest.Call) {
+) (call invocation.Call) {
 	t.Helper()
-	bound(guest.Routes{Actions: map[string]guest.ActionFunc{"git.x": marshalCall}})
+	bound(guest.Routes{Actions: map[string]route.ActionFunc{"git.x": marshalCall}})
 	result := witguest.Exports.Action("git.x", context, "{}")
 	requireEqual(t, result.IsOK(), true)
-	requireEqual(t, guest.DecodeJSON([]byte(result.OK().Value), &call), nil)
+	requireEqual(t, codec.DecodeJSON([]byte(result.OK().Value), &call), nil)
 	return call
 }
 
@@ -57,14 +62,14 @@ func fullContext() types.Context {
 }
 
 func TestEveryContextFieldIsDecoded(t *testing.T) {
-	want := guest.Call{
+	want := invocation.Call{
 		HostID:          "host-1",
 		SpaceID:         "space-1",
 		SpaceRoot:       "/spaces/one",
 		FolderID:        "folder-1",
 		FolderKey:       "repo:/a",
 		ThreadID:        "thread-1",
-		Origin:          guest.Origin{Kind: guest.OriginAgent, Name: "claude"},
+		Origin:          invocation.Origin{Kind: invocation.OriginAgent, Name: "claude"},
 		Caller:          "other",
 		DeadlineMS:      99,
 		TraceID:         "trace-1",
@@ -72,7 +77,7 @@ func TestEveryContextFieldIsDecoded(t *testing.T) {
 		Params:          map[string]string{"mode": "import"},
 		PendingThreadID: "pending-1",
 		RetryState:      `{"x":1}`,
-		Consent:         guest.ConsentDiscard,
+		Consent:         invocation.ConsentDiscard,
 		OwnedFolder:     "repo:/a/wt",
 		CWD:             "/work",
 		RetryOf:         "repo:/a/failed",
@@ -85,12 +90,12 @@ func TestOriginAndConsentVariants(t *testing.T) {
 		name    string
 		origin  types.Origin
 		consent cm.Option[types.DeleteConsent]
-		want    guest.Origin
-		keep    guest.Consent
+		want    invocation.Origin
+		keep    invocation.Consent
 	}{
-		{"user", types.OriginUser(), cm.None[types.DeleteConsent](), guest.Origin{Kind: guest.OriginUser}, guest.ConsentNone},
-		{"event", types.OriginEvent("timer:forge-poll"), cm.Some(types.DeleteConsentKeepWorkAtRisk), guest.Origin{Kind: guest.OriginEvent, Name: "timer:forge-poll"}, guest.ConsentKeep},
-		{"page", types.OriginPage("review"), cm.None[types.DeleteConsent](), guest.Origin{Kind: guest.OriginPage, Name: "review"}, guest.ConsentNone},
+		{"user", types.OriginUser(), cm.None[types.DeleteConsent](), invocation.Origin{Kind: invocation.OriginUser}, invocation.ConsentNone},
+		{"event", types.OriginEvent("timer:forge-poll"), cm.Some(types.DeleteConsentKeepWorkAtRisk), invocation.Origin{Kind: invocation.OriginEvent, Name: "timer:forge-poll"}, invocation.ConsentKeep},
+		{"page", types.OriginPage("review"), cm.None[types.DeleteConsent](), invocation.Origin{Kind: invocation.OriginPage, Name: "review"}, invocation.ConsentNone},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

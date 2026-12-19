@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 )
 
 type Source struct {
@@ -16,7 +16,7 @@ func New(imports Imports) *Source {
 }
 
 func (s *Source) Handoff() (
-	entries []migrate.Entry,
+	entries []record.Entry,
 	err error,
 ) {
 	result := s.imports.Handoff()
@@ -24,11 +24,11 @@ func (s *Source) Handoff() (
 		return nil, fmt.Errorf("migration: handoff: %w", wit.Error(*failure))
 	}
 	records := result.OK().Slice()
-	entries = make([]migrate.Entry, 0, len(records))
-	for _, record := range records {
-		entries = append(entries, migrate.Entry{
-			Key:   record.F0,
-			Value: append([]byte(nil), record.F1.Slice()...),
+	entries = make([]record.Entry, 0, len(records))
+	for _, recordValue := range records {
+		entries = append(entries, record.Entry{
+			Key:   recordValue.F0,
+			Value: append([]byte(nil), recordValue.F1.Slice()...),
 		})
 	}
 	return entries, nil

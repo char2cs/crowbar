@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 
+	"go.bytecodealliance.org/cm"
+
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
@@ -21,13 +23,15 @@ import (
 	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
-	"go.bytecodealliance.org/cm"
 )
 
 type (
@@ -144,7 +148,7 @@ func filesOver(source *fakefs.Fs) fs.Imports {
 type world struct {
 	host   *fake.Host
 	runner *cli.Runner
-	files  fs.Files
+	files  entry.Files
 }
 
 func newWorld(repo *fake.Repo) world {
@@ -310,8 +314,8 @@ func TestMergeRunsOverRealRepository(t *testing.T) {
 	}
 
 	log := &warnings{}
-	outcome, err := merge.New(git, wire.NewFiles(w.files), log).Merge(merge.Request{
-		Strategy:    merge.StrategyMerge,
+	outcome, err := merge.New(git, wire.NewFiles(w.files), log).Merge(plan.Request{
+		Strategy:    plan.StrategyMerge,
 		ParentPath:  repo.Dir(),
 		ChildPath:   child,
 		ChildBranch: "feat",
@@ -334,6 +338,6 @@ func TestOneRunnerSatisfiesEveryGitDependency(t *testing.T) {
 		_ port.Git   = git
 		_ side.Git   = git
 		_ search.Git = git
-		_ merge.Git  = git
+		_ dep.Git    = git
 	)
 }

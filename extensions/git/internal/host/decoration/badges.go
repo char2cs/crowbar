@@ -1,29 +1,32 @@
 package decoration
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/option"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 )
 
 const surfaceBadges = "row.badges"
 
 type Badges struct {
-	store client
+	store surface.Client
 }
 
-func NewBadges(imports Imports) Badges {
-	return Badges{store: client{imports: imports}}
+func NewBadges(imports surface.Imports) Badges {
+	return Badges{store: surface.Client{Imports: imports}}
 }
 
 func (b Badges) Set(
 	folder string,
-	items []lock.Badge,
+	items []badge.Badge,
 ) error {
 	encoded := make([]types.Decoration, 0, len(items))
 	for _, item := range items {
 		badge := types.Badge{
-			Icon:    textOf(item.Icon),
+			Icon:    option.TextOf(item.Icon),
 			Text:    cm.None[string](),
 			Tone:    types.ToneNeutral,
 			Tooltip: cm.None[string](),
@@ -31,9 +34,9 @@ func (b Badges) Set(
 		}
 		encoded = append(encoded, types.DecorationBadge(badge))
 	}
-	return b.store.set(types.TargetFolder(folder), surfaceBadges, encoded)
+	return b.store.Set(types.TargetFolder(folder), surfaceBadges, encoded)
 }
 
 func (b Badges) Clear(folder string) error {
-	return b.store.clear(types.TargetFolder(folder), surfaceBadges)
+	return b.store.Clear(types.TargetFolder(folder), surfaceBadges)
 }

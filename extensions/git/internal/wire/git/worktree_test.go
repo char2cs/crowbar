@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -66,9 +66,9 @@ func TestWorktreeServiceRunsOverRealRepository(t *testing.T) {
 	runner := wire.NewWorktree(newWorld(repo).runner)
 	allocated := filepath.Join(t.TempDir(), "spaces", "s1", "git")
 	space := spaces{roots: map[string][]string{"s1": {allocated}}}
-	call := guest.Call{SpaceID: "s1"}
+	call := invocation.Call{SpaceID: "s1"}
 	log := &warnings{}
-	service := worktree.New(runner, log, wire.NewRoots(func() guest.Call { return call }, space))
+	service := worktree.New(runner, log, wire.NewRoots(func() invocation.Call { return call }, space))
 	path := filepath.Join(allocated, "feat.1")
 
 	if _, err := service.Create(repo.Dir(), path, "feat", worktree.Parent{Branch: "main"}); err != nil {

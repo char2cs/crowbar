@@ -1,66 +1,35 @@
 package merge
 
 import (
-	"fmt"
-	"path/filepath"
-	"strings"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/join"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/move"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/runner"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/settle"
 )
 
 type Service struct {
-	git    Git
-	files  Files
-	logger Logger
+	*save.Committer
+	*join.Merger
+	*move.Reparenter
+	*audit.Auditor
+	*settle.Leaver
 }
 
 func New(
-	git Git,
-	files Files,
-	logger Logger,
+	git dep.Git,
+	files dep.Files,
+	logger dep.Logger,
 ) *Service {
-	return &Service{git: git, files: files, logger: logger}
-}
-
-func (m *Service) run(
-	dir string,
-	args ...string,
-) (
-	result cli.Result,
-	err error,
-) {
-	result, err = m.git.Run(dir, args...)
-	if err != nil {
-		return cli.Result{}, fmt.Errorf("merge: %s: %w", args[0], err)
+	session := runner.NewSession(git, files, logger)
+	leaver := &settle.Leaver{Session: session}
+	return &Service{
+		Committer:  &save.Committer{Session: session},
+		Merger:     &join.Merger{Leaver: leaver},
+		Reparenter: &move.Reparenter{Leaver: leaver},
+		Auditor:    &audit.Auditor{Session: session},
+		Leaver:     leaver,
 	}
-	return result, nil
-}
-
-func (m *Service) require(
-	op string,
-	dir string,
-	args ...string,
-) error {
-	result, err := m.run(dir, args...)
-	if err != nil {
-		return err
-	}
-	return cli.RequireSuccess(op, result)
-}
-
-func (m *Service) exists(path string) bool {
-	_, err := m.files.Stat(path)
-	return err == nil
-}
-
-func (m *Service) gitDir(dir string) string {
-	result, err := m.run(dir, "rev-parse", "--git-dir")
-	if err != nil || result.ExitCode != 0 {
-		return filepath.Join(dir, ".git")
-	}
-	path := strings.TrimSpace(result.Stdout)
-	if filepath.IsAbs(path) {
-		return path
-	}
-	return filepath.Join(dir, path)
 }

@@ -2,6 +2,8 @@ package thread
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
@@ -13,11 +15,11 @@ func New(imports Imports) *Port {
 	return &Port{imports: imports}
 }
 
-func (p *Port) Create(spec Spec) (
+func (p *Port) Create(spec state.Spec) (
 	id string,
 	err error,
 ) {
-	result := p.imports.Create(encodeSpec(spec))
+	result := p.imports.Create(codec.EncodeSpec(spec))
 	if failure := result.Err(); failure != nil {
 		return "", wit.Error(*failure)
 	}
@@ -25,14 +27,14 @@ func (p *Port) Create(spec Spec) (
 }
 
 func (p *Port) List(folder string) (
-	listed []Thread,
+	listed []state.Thread,
 	err error,
 ) {
 	result := p.imports.List(types.FolderKey(folder))
 	if failure := result.Err(); failure != nil {
 		return nil, wit.Error(*failure)
 	}
-	return decodeThreads(*result.OK()), nil
+	return codec.DecodeThreads(*result.OK()), nil
 }
 
 func (p *Port) Move(
@@ -46,14 +48,14 @@ func (p *Port) Move(
 }
 
 func (p *Port) Get(id string) (
-	thread Thread,
+	thread state.Thread,
 	err error,
 ) {
 	result := p.imports.Get(id)
 	if failure := result.Err(); failure != nil {
-		return Thread{}, wit.Error(*failure)
+		return state.Thread{}, wit.Error(*failure)
 	}
-	return decodeThread(*result.OK()), nil
+	return codec.DecodeThread(*result.OK()), nil
 }
 
 func (p *Port) Post(

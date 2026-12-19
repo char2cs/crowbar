@@ -9,7 +9,7 @@ import (
 
 	witspaces "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/spaces"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 )
 
@@ -47,7 +47,7 @@ type getCase struct {
 	id      string
 	failure types.Error
 	want    space.Space
-	wantErr guest.Error
+	wantErr problem.Error
 }
 
 func (c getCase) run(t *testing.T) {
@@ -64,10 +64,10 @@ func (c getCase) run(t *testing.T) {
 func requireFailure(
 	t *testing.T,
 	err error,
-	want guest.Error,
+	want problem.Error,
 ) {
 	t.Helper()
-	if got := guest.AsError(err); err == nil || got != want {
+	if got := problem.AsError(err); err == nil || got != want {
 		t.Fatalf("err = %v, want %+v", err, want)
 	}
 }
@@ -75,7 +75,7 @@ func requireFailure(
 func TestGet(t *testing.T) {
 	cases := []getCase{
 		{name: "known", id: "s2", want: space.Space{ID: "s2", Name: "Two", Root: "/work/two"}},
-		{name: "not found", id: "s9", failure: types.ErrorNotFound("no space s9"), wantErr: guest.Error{Kind: guest.KindNotFound, Message: "no space s9"}},
+		{name: "not found", id: "s9", failure: types.ErrorNotFound("no space s9"), wantErr: problem.Error{Kind: problem.KindNotFound, Message: "no space s9"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

@@ -1,0 +1,5 @@
+package store
+
+type Reconciler interface {
+	ReconcileRepo(space string, key string) error
+}

@@ -3,7 +3,7 @@ package space
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
@@ -28,9 +28,9 @@ func (w WorkingSide) Read(
 }
 
 func grantDoesNotReach(err error) bool {
-	var failure guest.Error
+	var failure problem.Error
 	if !errors.As(err, &failure) {
 		return false
 	}
-	return failure.Kind == guest.KindRefused || failure.Kind == guest.KindNeedsApproval
+	return failure.Kind == problem.KindRefused || failure.Kind == problem.KindNeedsApproval
 }

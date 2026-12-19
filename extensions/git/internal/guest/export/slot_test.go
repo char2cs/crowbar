@@ -3,36 +3,43 @@ package export_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+
 	"go.bytecodealliance.org/cm"
 
 	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/choice"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/form"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 )
 
-func fieldsSlot(call guest.Call) (
-	items []guest.SlotItem,
+func fieldsSlot(call invocation.Call) (
+	items []slot.Item,
 	err error,
 ) {
 	if call.Params["mode"] == "denied" {
-		return nil, guest.NeedsApproval("process:git")
+		return nil, problem.NeedsApproval("process:git")
 	}
-	return []guest.SlotItem{{Footer: guest.Footer{Submit: "Create", Fields: footerFields()}}}, nil
+	return []slot.Item{{Footer: form.Footer{Submit: "Create", Fields: footerFields()}}}, nil
 }
 
-func footerFields() []guest.Field {
+func footerFields() []form.Field {
 	text, icon := "main", "git-branch"
-	return []guest.Field{
-		{ID: "name", Label: "Name", Kind: guest.FieldKind{Type: guest.FieldText}, Required: true, Default: &text, ShowIf: &guest.ShowIf{Field: "mode", Value: "new"}},
-		{ID: "flag", Label: "Flag", Kind: guest.FieldKind{Type: guest.FieldToggle, Toggle: true}},
-		{ID: "base", Label: "Base", Kind: guest.FieldKind{Type: guest.FieldSelect, Options: guest.OptionsSource{Fixed: []guest.Choice{{Value: "main", Label: "main", Icon: &icon, Enabled: true}}}}},
-		{ID: "many", Label: "Many", Kind: guest.FieldKind{Type: guest.FieldMultiselect, Options: guest.OptionsSource{FromAction: "git.remote-branches"}}},
+	return []form.Field{
+		{ID: "name", Label: "Name", Kind: form.FieldKind{Type: form.FieldText}, Required: true, Default: &text, ShowIf: &form.ShowIf{Field: "mode", Value: "new"}},
+		{ID: "flag", Label: "Flag", Kind: form.FieldKind{Type: form.FieldToggle, Toggle: true}},
+		{ID: "base", Label: "Base", Kind: form.FieldKind{Type: form.FieldSelect, Options: choice.OptionsSource{Fixed: []choice.Choice{{Value: "main", Label: "main", Icon: &icon, Enabled: true}}}}},
+		{ID: "many", Label: "Many", Kind: form.FieldKind{Type: form.FieldMultiselect, Options: choice.OptionsSource{FromAction: "git.remote-branches"}}},
 	}
 }
 
 func slotFields(t *testing.T) []types.Field {
 	t.Helper()
-	bound(guest.Routes{Slots: map[string]guest.SlotFunc{"new-thread.footer": fieldsSlot}})
+	bound(guest.Routes{Slots: map[string]route.SlotFunc{"new-thread.footer": fieldsSlot}})
 	contexts := cm.ToList([]types.Context{{}})
 	rows := witguest.Exports.Slot("new-thread.footer", contexts).Slice()
 	requireEqual(t, len(rows), 1)
@@ -82,7 +89,7 @@ func slotSizes(
 }
 
 func TestSlotAnswersEveryContext(t *testing.T) {
-	bound(guest.Routes{Slots: map[string]guest.SlotFunc{"new-thread.footer": fieldsSlot}})
+	bound(guest.Routes{Slots: map[string]route.SlotFunc{"new-thread.footer": fieldsSlot}})
 	contexts := cm.ToList([]types.Context{
 		{Params: cm.ToList([][2]string{{"mode", "import"}})},
 		{Params: cm.ToList([][2]string{{"mode", "denied"}})},

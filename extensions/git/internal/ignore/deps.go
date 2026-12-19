@@ -1,8 +1,14 @@
 package ignore
 
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/collect"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+)
+
 type Deps struct {
-	Files    Files
-	Runner   Runner
-	Patterns Patterns
-	Badges   Badges
+	Files    listing.Files
+	Runner   collect.Runner
+	Patterns collect.Patterns
+	Badges   badge.Badges
 }

@@ -3,21 +3,21 @@ package fault
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func AsGuest(err error) error {
 	var invalid InvalidError
 	if errors.As(err, &invalid) {
-		return guest.Invalid(invalid.Error())
+		return problem.Invalid(invalid.Error())
 	}
 	var missing NotFoundError
 	if errors.As(err, &missing) {
-		return guest.Error{Kind: guest.KindNotFound, Message: missing.Error()}
+		return problem.Error{Kind: problem.KindNotFound, Message: missing.Error()}
 	}
 	var conflict ConflictError
 	if errors.As(err, &conflict) {
-		return guest.Error{Kind: guest.KindConflict, Message: conflict.Error(), Revision: conflict.Revision}
+		return problem.Error{Kind: problem.KindConflict, Message: conflict.Error(), Revision: conflict.Revision}
 	}
 	return err
 }

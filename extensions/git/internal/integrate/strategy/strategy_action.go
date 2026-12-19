@@ -1,0 +1,25 @@
+package strategy
+
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/value"
+)
+
+func (s *Strategist) StrategyAction(
+	call invocation.Call,
+	raw string,
+) (
+	result answer.ActionResult,
+	err error,
+) {
+	values, err := value.DecodeValues[Values](raw)
+	if err != nil {
+		return answer.ActionResult{}, err
+	}
+	if err = s.SetMergeStrategy(value.OwnedKey(call), values.Strategy); err != nil {
+		return answer.ActionResult{}, refuse.ActionError(err)
+	}
+	return answer.ActionResult{}, nil
+}

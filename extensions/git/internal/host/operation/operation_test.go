@@ -5,9 +5,8 @@ import (
 	"testing"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakeoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 )
 
@@ -24,7 +23,7 @@ func TestWorkReachesTheOperation(t *testing.T) {
 	if !saved || state != "{\"step\":1}" {
 		t.Fatalf("state = %q, saved %v", state, saved)
 	}
-	want := []fakeoperation.ProgressUpdate{{Percent: &percent, Text: "Merging"}, {Text: "Almost"}}
+	want := []fake.ProgressUpdate{{Percent: &percent, Text: "Merging"}, {Text: "Almost"}}
 	if updates := started.Updates(); !reflect.DeepEqual(updates, want) {
 		t.Fatalf("updates = %+v, want %+v", updates, want)
 	}
@@ -45,7 +44,7 @@ func TestCancelledFollowsTheHost(t *testing.T) {
 
 type finishCase struct {
 	name string
-	want fakeoperation.Outcome
+	want fake.Outcome
 }
 
 func (c finishCase) run(t *testing.T) {
@@ -57,8 +56,8 @@ func (c finishCase) run(t *testing.T) {
 	if !finished || got != c.want {
 		t.Fatalf("result = %+v finished %v, want %+v", got, finished, c.want)
 	}
-	requireKind(t, operation.Succeed("again"), guest.KindInvalid)
-	requireKind(t, operation.Fail("again"), guest.KindInvalid)
+	requireKind(t, operation.Succeed("again"), problem.KindInvalid)
+	requireKind(t, operation.Fail("again"), problem.KindInvalid)
 	requireDrops(t, h, 1)
 }
 
@@ -82,9 +81,9 @@ func requireDrops(
 
 func TestFinishRecordsTheOutcomeAndDropsOnce(t *testing.T) {
 	cases := []finishCase{
-		{name: "succeeded with a note", want: fakeoperation.Outcome{Succeeded: true, Text: "merged"}},
-		{name: "succeeded without a note", want: fakeoperation.Outcome{Succeeded: true}},
-		{name: "failed", want: fakeoperation.Outcome{Text: "conflicts"}},
+		{name: "succeeded with a note", want: fake.Outcome{Succeeded: true, Text: "merged"}},
+		{name: "succeeded without a note", want: fake.Outcome{Succeeded: true}},
+		{name: "failed", want: fake.Outcome{Text: "conflicts"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -95,8 +94,8 @@ func TestFinishDropsEvenWhenTheHostRefuses(t *testing.T) {
 	h := newHarness(t)
 	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
-	h.host.Faults.Inject(fault.CallOperationFinish, fault.NewError(fault.KindUnavailable, "down"), 1)
-	requireKind(t, operation.Succeed(""), guest.KindUnavailable)
+	h.host.Faults.Inject(fake.CallOperationFinish, fake.NewError(fake.KindUnavailable, "down"), 1)
+	requireKind(t, operation.Succeed(""), problem.KindUnavailable)
 	requireDrops(t, h, 1)
 }
 

@@ -3,16 +3,16 @@ package storage_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
 )
 
 func TestScheduleStorageListsAndDeletesWithoutARevision(t *testing.T) {
 	cases := []struct {
 		name   string
-		delete string
+		Delete string
 		prefix string
 		want   []string
 	}{
@@ -22,11 +22,11 @@ func TestScheduleStorageListsAndDeletesWithoutARevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			schedule := storage.NewScheduleStorage(tableOf(seeded(t, "schedule/a", "schedule/b", "other/c")))
-			requireNoError(t, schedule.Delete(tc.delete))
+			schedule := storage.NewScheduleStorage(kvfix.TableOf(kvfix.Seeded(t, "schedule/a", "schedule/b", "other/c")))
+			kvfix.RequireNoError(t, schedule.Delete(tc.Delete))
 			keys, err := schedule.List(tc.prefix)
-			requireNoError(t, err)
-			requireEqual(t, keys, tc.want)
+			kvfix.RequireNoError(t, err)
+			kvfix.RequireEqual(t, keys, tc.want)
 		})
 	}
 }
@@ -34,23 +34,23 @@ func TestScheduleStorageListsAndDeletesWithoutARevision(t *testing.T) {
 func TestScheduleStoragePropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
-		call fault.CallName
+		call fake.CallName
 		run  func(storage.ScheduleStorage) error
 	}{
-		{"delete", fault.CallStorageDelete, func(s storage.ScheduleStorage) error {
+		{"delete", fake.CallStorageDelete, func(s storage.ScheduleStorage) error {
 			return s.Delete("schedule/a")
 		}},
-		{"list", fault.CallStorageList, func(s storage.ScheduleStorage) error {
+		{"list", fake.CallStorageList, func(s storage.ScheduleStorage) error {
 			_, err := s.List("schedule/")
 			return err
 		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			faults := fault.NewFaults()
-			faults.Inject(tc.call, fault.NewError(fault.KindUnavailable, "down"), 1)
-			schedule := storage.NewScheduleStorage(tableOf(fakestorage.NewStorage(faults)))
-			requireKind(t, tc.run(schedule), guest.KindUnavailable)
+			faults := fake.NewFaults()
+			faults.Inject(tc.call, fake.NewError(fake.KindUnavailable, "down"), 1)
+			schedule := storage.NewScheduleStorage(kvfix.TableOf(fake.NewStorage(faults)))
+			kvfix.RequireKind(t, tc.run(schedule), problem.KindUnavailable)
 		})
 	}
 }

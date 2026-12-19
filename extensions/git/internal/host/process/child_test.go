@@ -8,10 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 )
 
@@ -19,9 +17,9 @@ func startShell(
 	t *testing.T,
 	table *table,
 	script string,
-) spawn.Child {
+) cli.Child {
 	t.Helper()
-	child, err := process.New(table.imports()).Run(spawn.Command{Template: "sh", Args: []string{"-c", script}, Cwd: t.TempDir()})
+	child, err := process.New(table.imports()).Run(cli.Command{Template: "sh", Args: []string{"-c", script}, Cwd: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,9 +27,9 @@ func startShell(
 }
 
 func TestChildReadsChunksThenWaits(t *testing.T) {
-	table := newTable(fault.NewFaults())
+	table := newTable(fake.NewFaults())
 	child := startShell(t, table, "printf out; printf err >&2; exit 2")
-	want := []spawn.Chunk{{Data: []byte("out")}, {Stderr: true, Data: []byte("err")}}
+	want := []cli.Chunk{{Data: []byte("out")}, {Stderr: true, Data: []byte("err")}}
 	for _, chunk := range want {
 		got, found, err := child.Read()
 		if err != nil || !found {
@@ -54,7 +52,7 @@ func TestChildReadsChunksThenWaits(t *testing.T) {
 }
 
 func TestChildKillReleasesOnce(t *testing.T) {
-	table := newTable(fault.NewFaults())
+	table := newTable(fake.NewFaults())
 	child := startShell(t, table, "printf out")
 	child.Kill()
 	child.Kill()
@@ -62,22 +60,22 @@ func TestChildKillReleasesOnce(t *testing.T) {
 		t.Fatalf("killed %v dropped %d", table.children[1].Killed(), len(table.dropped))
 	}
 	_, _, err := child.Read()
-	requireKind(t, err, guest.KindFailed)
+	requireKind(t, err, problem.KindFailed)
 	_, err = child.Wait()
-	requireKind(t, err, guest.KindFailed)
+	requireKind(t, err, problem.KindFailed)
 }
 
 func TestRunnerKillsTheChildWhenReadTimesOut(t *testing.T) {
-	table := newTable(fault.NewFaults())
+	table := newTable(fake.NewFaults())
 	imports := table.imports()
 	imports.Read = func(uint32) (result readResult) {
 		result.SetErr(types.ErrorTimeout())
 		return result
 	}
-	runner := cli.New(process.New(imports), clock.New(time.Time{}), nil)
+	runner := cli.New(process.New(imports), fake.NewClock(time.Time{}), nil)
 	_, err := runner.Run(cli.Request{Template: "sh", Args: []string{"-c", "printf out"}, Cwd: t.TempDir()})
-	var failure guest.Error
-	if !errors.As(err, &failure) || failure.Kind != guest.KindTimeout {
+	var failure problem.Error
+	if !errors.As(err, &failure) || failure.Kind != problem.KindTimeout {
 		t.Fatalf("got %v", err)
 	}
 	if !table.children[1].Killed() || len(table.dropped) != 1 {
@@ -86,18 +84,18 @@ func TestRunnerKillsTheChildWhenReadTimesOut(t *testing.T) {
 }
 
 func TestChildWaitFailureIsMapped(t *testing.T) {
-	table := newTable(fault.NewFaults())
+	table := newTable(fake.NewFaults())
 	imports := table.imports()
 	imports.Wait = func(uint32) (result waitResult) {
 		result.SetErr(types.ErrorCancelled())
 		return result
 	}
-	child, err := process.New(imports).Run(spawn.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: t.TempDir()})
+	child, err := process.New(imports).Run(cli.Command{Template: "sh", Args: []string{"-c", "exit 0"}, Cwd: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, err = child.Wait()
-	requireKind(t, err, guest.KindCancelled)
+	requireKind(t, err, problem.KindCancelled)
 	if len(table.dropped) != 1 {
 		t.Fatalf("dropped %d", len(table.dropped))
 	}

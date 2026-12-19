@@ -1,33 +1,28 @@
 package integrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retry"
 )
 
 const (
-	ActionMerge      = mergeKind
-	ActionCommit     = "git.commit"
-	ActionStrategy   = "git.set-merge-strategy"
-	ActionReparent   = reparentKind
-	retryNeedsFolder = "retry needs the folder to repair"
+	ActionMerge    = combine.MergeKind
+	ActionCommit   = "git.commit"
+	ActionStrategy = "git.set-merge-strategy"
+	ActionReparent = reparent.Kind
 )
 
 func (s *Service) Actions() (
-	routes map[string]guest.ActionFunc,
-	retry RetryFunc,
+	routes map[string]route.ActionFunc,
+	retry retry.Func,
 ) {
-	routes = map[string]guest.ActionFunc{
-		ActionMerge:    s.mergeAction,
-		ActionCommit:   s.commitAction,
-		ActionStrategy: s.strategyAction,
-		ActionReparent: s.reparentAction,
+	routes = map[string]route.ActionFunc{
+		ActionMerge:    s.MergeAction,
+		ActionCommit:   s.CommitAction,
+		ActionStrategy: s.StrategyAction,
+		ActionReparent: s.ReparentAction,
 	}
-	return routes, s.retryAction
-}
-
-func ownedKey(call guest.Call) string {
-	if call.OwnedFolder != "" {
-		return call.OwnedFolder
-	}
-	return call.FolderKey
+	return routes, s.RetryAction
 }

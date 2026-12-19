@@ -3,23 +3,25 @@ package change
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 func (s *Service) statusAction(
-	call guest.Call,
+	call invocation.Call,
 	_ string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	payload, err := s.Read(Request{Space: call.SpaceID, Key: ownedKey(call)})
 	if err != nil {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
-	encoded, err := guest.EncodeJSON(payload)
+	encoded, err := codec.EncodeJSON(payload)
 	if err != nil {
-		return guest.ActionResult{}, fmt.Errorf("changes: encode status: %w", err)
+		return answer.ActionResult{}, fmt.Errorf("changes: encode status: %w", err)
 	}
-	return guest.ActionResult{Value: string(encoded)}, nil
+	return answer.ActionResult{Value: string(encoded)}, nil
 }

@@ -5,17 +5,18 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func TestStatusActionReadsTheOwnedFolderBeforeTheCallFolder(t *testing.T) {
 	cases := []struct {
 		name string
-		call guest.Call
+		call invocation.Call
 		want string
 	}{
-		{name: "call folder", call: guest.Call{FolderKey: childKey}, want: childName},
-		{name: "owned folder", call: guest.Call{FolderKey: "ignored", OwnedFolder: repoKey}, want: parentName},
+		{name: "call folder", call: invocation.Call{FolderKey: childKey}, want: childName},
+		{name: "owned folder", call: invocation.Call{FolderKey: "ignored", OwnedFolder: repoKey}, want: parentName},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { requireBranch(t, c.call, c.want) })
@@ -24,7 +25,7 @@ func TestStatusActionReadsTheOwnedFolderBeforeTheCallFolder(t *testing.T) {
 
 func requireBranch(
 	t *testing.T,
-	call guest.Call,
+	call invocation.Call,
 	want string,
 ) {
 	t.Helper()
@@ -41,8 +42,8 @@ func requireBranch(
 }
 
 func TestStatusActionRefusesARowWithoutAWorktree(t *testing.T) {
-	_, err := newWorld().service().Actions()[change.ActionStatus](guest.Call{SpaceID: space, FolderKey: holderKey}, "")
-	if guest.AsError(err).Kind != guest.KindRefused {
+	_, err := newWorld().service().Actions()[change.ActionStatus](invocation.Call{SpaceID: space, FolderKey: holderKey}, "")
+	if problem.AsError(err).Kind != problem.KindRefused {
 		t.Fatalf("err = %v", err)
 	}
 }

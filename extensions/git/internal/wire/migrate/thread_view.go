@@ -1,8 +1,8 @@
 package migrate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
 )
 
 type threadView struct {
@@ -10,22 +10,22 @@ type threadView struct {
 }
 
 func (v threadView) Get(id string) (
-	thread migrate.Thread,
+	threadValue thread.Thread,
 	found bool,
 	err error,
 ) {
 	host, err := v.threads.Get(id)
 	if err != nil {
-		return migrate.Thread{}, false, missing(err)
+		return thread.Thread{}, false, missing(err)
 	}
-	thread = migrate.Thread{SpaceID: host.SpaceID}
+	threadValue = thread.Thread{SpaceID: host.SpaceID}
 	if host.LastTurn != nil {
-		thread.LastTurn = host.LastTurn.ID
+		threadValue.LastTurn = host.LastTurn.ID
 	}
 	if host.PendingMove != nil {
-		thread.PendingMove = *host.PendingMove
+		threadValue.PendingMove = *host.PendingMove
 	}
-	return thread, true, nil
+	return threadValue, true, nil
 }
 
 func (v threadView) Move(
@@ -38,7 +38,7 @@ func (v threadView) Move(
 }
 
 func missing(err error) error {
-	if guest.AsError(err).Kind == guest.KindNotFound {
+	if problem.AsError(err).Kind == problem.KindNotFound {
 		return nil
 	}
 	return err

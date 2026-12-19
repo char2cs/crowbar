@@ -5,16 +5,14 @@ import (
 	"testing"
 	"time"
 
+	"go.bytecodealliance.org/cm"
+
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
-	"go.bytecodealliance.org/cm"
 )
 
 type (
@@ -24,16 +22,16 @@ type (
 )
 
 type table struct {
-	exec     *fakeprocess.Exec
-	children map[uint32]*fakeprocess.Child
+	exec     *fake.Exec
+	children map[uint32]*fake.Child
 	dropped  []uint32
 	next     uint32
 }
 
-func newTable(faults *fault.Faults) *table {
+func newTable(faults *fake.Faults) *table {
 	return &table{
-		exec:     fakeprocess.NewExec(faults, ""),
-		children: map[uint32]*fakeprocess.Child{},
+		exec:     fake.NewExec(faults, ""),
+		children: map[uint32]*fake.Child{},
 	}
 }
 
@@ -78,8 +76,8 @@ func (tb *table) wait(handle uint32) (result waitResult) {
 	return result
 }
 
-func fakeCommand(cmd witprocess.Command) (converted fakeprocess.Command) {
-	converted = fakeprocess.Command{
+func fakeCommand(cmd witprocess.Command) (converted fake.Command) {
+	converted = fake.Command{
 		Template:  cmd.Template,
 		Args:      cmd.Args.Slice(),
 		Cwd:       cmd.CWD,
@@ -87,34 +85,34 @@ func fakeCommand(cmd witprocess.Command) (converted fakeprocess.Command) {
 		TimeoutMs: cmd.TimeoutMs.Some(),
 	}
 	for _, pair := range cmd.Env.Slice() {
-		converted.Env = append(converted.Env, fakepair.Pair{Key: pair[0], Value: pair[1]})
+		converted.Env = append(converted.Env, fake.Pair{Key: pair[0], Value: pair[1]})
 	}
 	return converted
 }
 
 func witError(err error) types.Error {
-	var failure fault.Error
+	var failure fake.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fault.KindDeniedRefused:
+	case fake.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
+	case fake.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
+	case fake.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
+	case fake.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
+	case fake.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
+	case fake.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
+	case fake.KindTimeout:
 		return types.ErrorTimeout()
-	case fault.KindCancelled:
+	case fake.KindCancelled:
 		return types.ErrorCancelled()
-	case fault.KindFull:
+	case fake.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
@@ -123,10 +121,10 @@ func witError(err error) types.Error {
 func requireKind(
 	t *testing.T,
 	err error,
-	want guest.ErrorKind,
+	want problem.ErrorKind,
 ) {
 	t.Helper()
-	var failure guest.Error
+	var failure problem.Error
 	if !errors.As(err, &failure) || failure.Kind != want {
 		t.Fatalf("got %v, want kind %s", err, want)
 	}
@@ -139,8 +137,8 @@ type runnerCase struct {
 }
 
 func (tc runnerCase) run(t *testing.T) {
-	table := newTable(fault.NewFaults())
-	runner := cli.New(process.New(table.imports()), clock.New(time.Time{}), nil)
+	table := newTable(fake.NewFaults())
+	runner := cli.New(process.New(table.imports()), fake.NewClock(time.Time{}), nil)
 	got, err := runner.Run(cli.Request{Template: "sh", Args: []string{"-c", tc.script}, Cwd: t.TempDir()})
 	if err != nil || got != tc.want {
 		t.Fatalf("got %+v, %v; want %+v", got, err, tc.want)

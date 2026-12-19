@@ -10,9 +10,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakeoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 )
 
@@ -88,44 +86,44 @@ func (h *harness) imports() operation.Imports {
 	}
 }
 
-func (h *harness) operation(handle witoperations.Operation) *fakeoperation.Operation {
+func (h *harness) operation(handle witoperations.Operation) *fake.Operation {
 	return h.host.Operations.Started()[int(handle)-1]
 }
 
-func toFakeOutcome(outcome witoperations.Outcome) fakeoperation.Outcome {
+func toFakeOutcome(outcome witoperations.Outcome) fake.Outcome {
 	if failed := outcome.Failed(); failed != nil {
-		return fakeoperation.Outcome{Succeeded: false, Text: *failed}
+		return fake.Outcome{Succeeded: false, Text: *failed}
 	}
 	note := outcome.Succeeded().Some()
 	if note == nil {
-		return fakeoperation.Outcome{Succeeded: true}
+		return fake.Outcome{Succeeded: true}
 	}
-	return fakeoperation.Outcome{Succeeded: true, Text: *note}
+	return fake.Outcome{Succeeded: true, Text: *note}
 }
 
 func toBindingError(err error) types.Error {
-	var failure fault.Error
+	var failure fake.Error
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
 	switch failure.Kind {
-	case fault.KindDeniedRefused:
+	case fake.KindDeniedRefused:
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindDeniedNeedsApproval:
+	case fake.KindDeniedNeedsApproval:
 		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fault.KindUnavailable:
+	case fake.KindUnavailable:
 		return types.ErrorUnavailable(failure.Message)
-	case fault.KindInvalid:
+	case fake.KindInvalid:
 		return types.ErrorInvalid(failure.Message)
-	case fault.KindNotFound:
+	case fake.KindNotFound:
 		return types.ErrorNotFound(failure.Message)
-	case fault.KindConflict:
+	case fake.KindConflict:
 		return types.ErrorConflict(failure.Revision)
-	case fault.KindTimeout:
+	case fake.KindTimeout:
 		return types.ErrorTimeout()
-	case fault.KindCancelled:
+	case fake.KindCancelled:
 		return types.ErrorCancelled()
-	case fault.KindFull:
+	case fake.KindFull:
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)
@@ -138,18 +136,18 @@ func text(value string) *string {
 func failureOf(
 	t *testing.T,
 	err error,
-) guest.Error {
+) problem.Error {
 	t.Helper()
 	if err == nil {
 		t.Fatal("want an error, got nil")
 	}
-	return guest.AsError(err)
+	return problem.AsError(err)
 }
 
 func requireKind(
 	t *testing.T,
 	err error,
-	want guest.ErrorKind,
+	want problem.ErrorKind,
 ) {
 	t.Helper()
 	if got := failureOf(t, err).Kind; got != want {
@@ -201,7 +199,7 @@ func TestStartPassesTheScope(t *testing.T) {
 
 func TestStartReturnsHostFailures(t *testing.T) {
 	h := newHarness(t)
-	h.host.Faults.Inject(fault.CallOperationsStart, fault.NewError(fault.KindFull, ""), 1)
+	h.host.Faults.Inject(fake.CallOperationsStart, fake.NewError(fake.KindFull, ""), 1)
 	_, err := h.port.Start("git.merge", "Merging", nil, nil)
-	requireKind(t, err, guest.KindFull)
+	requireKind(t, err, problem.KindFull)
 }

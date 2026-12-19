@@ -1,16 +1,18 @@
 package storage
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
 type ReviewWriter struct {
-	store client
+	store kv.Client
 }
 
-func NewReviewWriter(imports Imports) ReviewWriter {
-	return ReviewWriter{store: client{imports: imports}}
+func NewReviewWriter(imports kv.Imports) ReviewWriter {
+	return ReviewWriter{store: kv.Client{Imports: imports}}
 }
 
 func (w ReviewWriter) Set(
@@ -18,18 +20,18 @@ func (w ReviewWriter) Set(
 	value []byte,
 	ifRevision uint64,
 ) error {
-	return reviewFailure(w.store.set(key, value, cm.Some(ifRevision)))
+	return reviewFailure(w.store.Set(key, value, cm.Some(ifRevision)))
 }
 
 func (w ReviewWriter) Delete(
 	key string,
 	ifRevision uint64,
 ) error {
-	return reviewFailure(w.store.delete(key, cm.Some(ifRevision)))
+	return reviewFailure(w.store.Delete(key, cm.Some(ifRevision)))
 }
 
 func reviewFailure(err error) error {
-	if revision, conflicted := conflictRevision(err); conflicted {
+	if revision, conflicted := kv.ConflictRevision(err); conflicted {
 		return review.ConflictError{Revision: revision}
 	}
 	return err

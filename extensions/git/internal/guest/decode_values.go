@@ -3,6 +3,10 @@ package guest
 import (
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const (
@@ -11,15 +15,15 @@ const (
 	missingFolder = "call has no folder checkout"
 )
 
-func RequireFolder(call Call) error {
+func RequireFolder(call invocation.Call) error {
 	if call.CWD == "" {
-		return Invalid(missingFolder)
+		return problem.Invalid(missingFolder)
 	}
 	return nil
 }
 
 func DecodeValues(
-	call Call,
+	call invocation.Call,
 	values string,
 	target any,
 ) error {
@@ -29,8 +33,8 @@ func DecodeValues(
 	if strings.TrimSpace(values) == "" {
 		values = emptyValues
 	}
-	if err := DecodeJSON([]byte(values), target); err != nil {
-		return Invalid(fmt.Sprintf(invalidValues, err))
+	if err := codec.DecodeJSON([]byte(values), target); err != nil {
+		return problem.Invalid(fmt.Sprintf(invalidValues, err))
 	}
 	return nil
 }

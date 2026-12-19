@@ -7,7 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
 )
 
@@ -18,7 +19,7 @@ type fixedRefs struct {
 	err error
 }
 
-func (f fixedRefs) Base(guest.Call) (
+func (f fixedRefs) Base(invocation.Call) (
 	ref string,
 	err error,
 ) {
@@ -31,7 +32,7 @@ type actionCase struct {
 	bare   bool
 	refs   func(base string) fixedRefs
 	want   string
-	kind   guest.ErrorKind
+	kind   problem.ErrorKind
 }
 
 func (tc actionCase) run(t *testing.T) {
@@ -44,13 +45,13 @@ func (tc actionCase) run(t *testing.T) {
 	if tc.refs != nil {
 		refs = tc.refs(base)
 	}
-	call := guest.Call{CWD: repo.Dir()}
+	call := invocation.Call{CWD: repo.Dir()}
 	if tc.bare {
 		call.CWD = ""
 	}
 	result, err := search.New(search.NewExecGit(repo)).Actions(refs)[search.ActionSearch](call, tc.values)
 	if tc.kind != "" {
-		var failure guest.Error
+		var failure problem.Error
 		if !errors.As(err, &failure) || failure.Kind != tc.kind {
 			t.Fatalf("error = %v, want kind %s", err, tc.kind)
 		}
@@ -79,10 +80,10 @@ func TestSearchAction(t *testing.T) {
 			want: `"preview":"Alpha beta"`,
 		},
 		{name: "empty query", values: `{"query":""}`, want: `"hits":null`},
-		{name: "bad pattern", values: `{"query":"(","regex":true}`, kind: guest.KindInvalid},
-		{name: "option as commit", values: `{"query":"x","commit":"--all"}`, kind: guest.KindInvalid},
+		{name: "bad pattern", values: `{"query":"(","regex":true}`, kind: problem.KindInvalid},
+		{name: "option as commit", values: `{"query":"x","commit":"--all"}`, kind: problem.KindInvalid},
 		{
-			name: "base unresolved", values: `{"query":"x"}`, kind: guest.KindFailed,
+			name: "base unresolved", values: `{"query":"x"}`, kind: problem.KindFailed,
 			refs: func(string) fixedRefs { return fixedRefs{err: errBase} },
 		},
 	}
@@ -108,7 +109,7 @@ func (c cannedGit) Run(
 func TestSearchActionCodec(t *testing.T) {
 	const patch = "diff --git a.txt a.txt\n--- a.txt\n+++ a.txt\n@@ -1,1 +1,2 @@\n a\n+needle\n"
 	routes := search.New(cannedGit{stdout: patch}).Actions(fixedRefs{ref: "HEAD"})
-	result, err := routes[search.ActionSearch](guest.Call{CWD: "/repo"}, `{"query":"needle","caseSensitive":true}`)
+	result, err := routes[search.ActionSearch](invocation.Call{CWD: "/repo"}, `{"query":"needle","caseSensitive":true}`)
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}

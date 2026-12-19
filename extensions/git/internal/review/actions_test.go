@@ -5,7 +5,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/discussion"
 )
@@ -14,7 +16,7 @@ func (r *rig) act(
 	id string,
 	values string,
 ) (
-	result guest.ActionResult,
+	result answer.ActionResult,
 	err error,
 ) {
 	r.t.Helper()
@@ -22,7 +24,7 @@ func (r *rig) act(
 	if !found {
 		r.t.Fatalf("no action %s", id)
 	}
-	return handler(guest.Call{}, values)
+	return handler(invocation.Call{}, values)
 }
 
 func (r *rig) actValue(
@@ -40,7 +42,7 @@ func decodedThread(
 	value string,
 ) (thread discussion.Thread) {
 	t.Helper()
-	requireNoError(t, guest.DecodeJSON([]byte(value), &thread))
+	requireNoError(t, codec.DecodeJSON([]byte(value), &thread))
 	return thread
 }
 

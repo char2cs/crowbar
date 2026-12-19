@@ -6,21 +6,21 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 )
 
 const surfaceBadges = "row.badges"
 
 type Badges struct {
 	index   Index
-	imports decoration.Imports
+	imports surface.Imports
 }
 
 func NewBadges(
 	index Index,
-	imports decoration.Imports,
+	imports surface.Imports,
 ) Badges {
 	return Badges{index: index, imports: imports}
 }
@@ -28,7 +28,7 @@ func NewBadges(
 func (b Badges) Set(
 	space string,
 	key string,
-	badge ignore.Badge,
+	badge badge.Badge,
 ) error {
 	id, err := b.idOf(space, key)
 	if err != nil {
@@ -76,7 +76,7 @@ func (b Badges) idOf(
 	return "", fmt.Errorf("ignore: no folder %s in space %s", key, space)
 }
 
-func encode(badge ignore.Badge) types.Badge {
+func encode(badge badge.Badge) types.Badge {
 	return types.Badge{
 		Icon:    cm.Some(badge.Icon),
 		Text:    cm.None[string](),

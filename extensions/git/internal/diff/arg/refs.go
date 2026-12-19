@@ -3,7 +3,7 @@ package arg
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
 const (
@@ -12,7 +12,7 @@ const (
 )
 
 type Refs interface {
-	Base(call guest.Call) (
+	Base(call invocation.Call) (
 		ref string,
 		err error,
 	)
@@ -20,7 +20,7 @@ type Refs interface {
 
 func Resolve(
 	refs Refs,
-	call guest.Call,
+	call invocation.Call,
 	commit string,
 ) (
 	ref string,

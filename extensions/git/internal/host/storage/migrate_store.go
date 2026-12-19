@@ -1,18 +1,22 @@
 package storage
 
-import "go.bytecodealliance.org/cm"
+import (
+	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+)
 
 type MigrateStore struct {
-	store client
+	store kv.Client
 }
 
-func NewMigrateStore(imports Imports) MigrateStore {
-	return MigrateStore{store: client{imports: imports}}
+func NewMigrateStore(imports kv.Imports) MigrateStore {
+	return MigrateStore{store: kv.Client{Imports: imports}}
 }
 
 func (s MigrateStore) Set(
 	key string,
 	value []byte,
 ) error {
-	return s.store.set(key, value, cm.None[uint64]())
+	return s.store.Set(key, value, cm.None[uint64]())
 }

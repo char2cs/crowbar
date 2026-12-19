@@ -1,6 +1,8 @@
 package ignore
 
-import "fmt"
+import (
+	"fmt"
+)
 
 type RefusedError struct {
 	Reason string

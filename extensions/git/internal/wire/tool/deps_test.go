@@ -16,6 +16,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
@@ -79,7 +81,7 @@ func (w waitView) Complete(
 
 func (w waitView) Pending(
 	timeoutMS uint64,
-	onTimeout guest.ToolResult,
+	onTimeout answer.ToolResult,
 	topic string,
 ) (
 	waitID string,
@@ -138,10 +140,10 @@ func (d *scriptedDiff) Outline(
 
 type fixedRefs struct {
 	err   error
-	calls []guest.Call
+	calls []invocation.Call
 }
 
-func (f *fixedRefs) Base(call guest.Call) (
+func (f *fixedRefs) Base(call invocation.Call) (
 	ref string,
 	err error,
 ) {
@@ -152,23 +154,23 @@ func (f *fixedRefs) Base(call guest.Call) (
 type namedBranch struct{}
 
 func (namedBranch) BranchOut(
-	_ guest.Call,
+	_ invocation.Call,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: "out:" + args}}, nil
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: "out:" + args}}, nil
 }
 
 func (namedBranch) SetBranchName(
-	_ guest.Call,
+	_ invocation.Call,
 	args string,
 ) (
-	outcome guest.ToolOutcome,
+	outcome answer.ToolOutcome,
 	err error,
 ) {
-	return guest.ToolOutcome{Result: guest.ToolResult{Text: "name:" + args}}, nil
+	return answer.ToolOutcome{Result: answer.ToolResult{Text: "name:" + args}}, nil
 }
 
 type rig struct {
@@ -204,12 +206,12 @@ func newRig(t *testing.T) (built *rig) {
 	return built
 }
 
-func agentCall() guest.Call {
-	return guest.Call{
+func agentCall() invocation.Call {
+	return invocation.Call{
 		FolderKey:   "folder",
 		OwnedFolder: worktreeOwner,
 		ThreadID:    "chat-1",
-		Origin:      guest.Origin{Kind: guest.OriginAgent, Name: "claude"},
+		Origin:      invocation.Origin{Kind: invocation.OriginAgent, Name: "claude"},
 	}
 }
 
@@ -217,7 +219,7 @@ func (r *rig) call(
 	t *testing.T,
 	name string,
 	args string,
-) guest.ToolOutcome {
+) answer.ToolOutcome {
 	t.Helper()
 	outcome, err := r.router.Tool(name, agentCall(), args)
 	if err != nil {

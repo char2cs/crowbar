@@ -3,6 +3,8 @@ package migrate
 import (
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 )
 
 const (
@@ -37,7 +39,7 @@ func (s *Service) Run() error {
 	return nil
 }
 
-func (s *Service) carry(entry Entry) error {
+func (s *Service) carry(entry record.Entry) error {
 	if owner, found := strings.CutPrefix(entry.Key, lockPrefix); found {
 		return s.carryLock(owner, entry)
 	}

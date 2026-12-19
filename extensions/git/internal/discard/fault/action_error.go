@@ -3,28 +3,28 @@ package fault
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 func ActionError(err error) error {
 	var risk WorkAtRiskError
 	if errors.As(err, &risk) {
-		return guest.WorkAtRisk(risk.Total().Summary())
+		return problem.WorkAtRisk(risk.Total().Summary())
 	}
 	var refused RefusedError
 	if errors.As(err, &refused) {
-		return guest.Refused(refused.Reason)
+		return problem.Refused(refused.Reason)
 	}
 	var busy BusyError
 	if errors.As(err, &busy) {
-		return guest.Refused(busy.Error())
+		return problem.Refused(busy.Error())
 	}
 	var missing NotFoundError
 	if errors.As(err, &missing) {
-		return guest.Error{Kind: guest.KindNotFound, Message: missing.Error()}
+		return problem.Error{Kind: problem.KindNotFound, Message: missing.Error()}
 	}
 	if errors.Is(err, ErrWorking) {
-		return guest.Refused(ErrWorking.Error())
+		return problem.Refused(ErrWorking.Error())
 	}
 	return err
 }

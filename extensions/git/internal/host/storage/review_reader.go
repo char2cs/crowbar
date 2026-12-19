@@ -1,15 +1,16 @@
 package storage
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 )
 
 type ReviewReader struct {
-	store client
+	store kv.Client
 }
 
-func NewReviewReader(imports Imports) ReviewReader {
-	return ReviewReader{store: client{imports: imports}}
+func NewReviewReader(imports kv.Imports) ReviewReader {
+	return ReviewReader{store: kv.Client{Imports: imports}}
 }
 
 func (r ReviewReader) Get(key string) (
@@ -17,16 +18,16 @@ func (r ReviewReader) Get(key string) (
 	found bool,
 	err error,
 ) {
-	current, found, err := r.store.get(key)
+	current, found, err := r.store.Get(key)
 	if err != nil || !found {
 		return review.Entry{}, false, err
 	}
-	return review.Entry{Value: current.value, Revision: current.revision}, true, nil
+	return review.Entry{Value: current.Value, Revision: current.Revision}, true, nil
 }
 
 func (r ReviewReader) List(prefix string) (
 	keys []string,
 	err error,
 ) {
-	return r.store.list(prefix)
+	return r.store.List(prefix)
 }

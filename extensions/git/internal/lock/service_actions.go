@@ -1,12 +1,13 @@
 package lock
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 )
 
-func (s *Service) Actions() map[string]guest.ActionFunc {
-	return map[string]guest.ActionFunc{
-		ActionLock:   s.lockAction,
-		ActionUnlock: s.unlockAction,
+func (s *Service) Actions() map[string]route.ActionFunc {
+	return map[string]route.ActionFunc{
+		keeper.ActionLock:   s.LockAction,
+		keeper.ActionUnlock: s.UnlockAction,
 	}
 }

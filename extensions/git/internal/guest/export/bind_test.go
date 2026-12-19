@@ -4,8 +4,9 @@ import (
 	"reflect"
 	"testing"
 
-	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+
+	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/export"
 )
 

@@ -3,19 +3,19 @@ package storage_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
 )
 
 func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {
-	store := fakestorage.NewStorage(fault.NewFaults())
+	store := fake.NewStorage(fake.NewFaults())
 	_, err := store.Set("review/a/1", []byte("one"), nil)
-	requireNoError(t, err)
+	kvfix.RequireNoError(t, err)
 	revision, err := store.Set("review/a/1", []byte("two"), nil)
-	requireNoError(t, err)
-	reader := storage.NewReviewReader(tableOf(store))
+	kvfix.RequireNoError(t, err)
+	reader := storage.NewReviewReader(kvfix.TableOf(store))
 	cases := []struct {
 		name      string
 		key       string
@@ -29,10 +29,10 @@ func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			entry, found, err := reader.Get(tc.key)
-			requireNoError(t, err)
-			requireEqual(t, found, tc.wantFound)
-			requireEqual(t, string(entry.Value), tc.wantValue)
-			requireEqual(t, entry.Revision, tc.wantRev)
+			kvfix.RequireNoError(t, err)
+			kvfix.RequireEqual(t, found, tc.wantFound)
+			kvfix.RequireEqual(t, string(entry.Value), tc.wantValue)
+			kvfix.RequireEqual(t, entry.Revision, tc.wantRev)
 		})
 	}
 }
@@ -40,24 +40,24 @@ func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {
 func TestReviewReaderPropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
-		call fault.CallName
+		call fake.CallName
 		run  func(storage.ReviewReader) error
 	}{
-		{"get", fault.CallStorageGet, func(r storage.ReviewReader) error {
+		{"get", fake.CallStorageGet, func(r storage.ReviewReader) error {
 			_, _, err := r.Get("review/a/1")
 			return err
 		}},
-		{"list", fault.CallStorageList, func(r storage.ReviewReader) error {
+		{"list", fake.CallStorageList, func(r storage.ReviewReader) error {
 			_, err := r.List("review/")
 			return err
 		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			faults := fault.NewFaults()
-			faults.Inject(tc.call, fault.NewError(fault.KindUnavailable, "down"), 1)
-			reader := storage.NewReviewReader(tableOf(fakestorage.NewStorage(faults)))
-			requireKind(t, tc.run(reader), guest.KindUnavailable)
+			faults := fake.NewFaults()
+			faults.Inject(tc.call, fake.NewError(fake.KindUnavailable, "down"), 1)
+			reader := storage.NewReviewReader(kvfix.TableOf(fake.NewStorage(faults)))
+			kvfix.RequireKind(t, tc.run(reader), problem.KindUnavailable)
 		})
 	}
 }

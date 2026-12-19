@@ -4,45 +4,11 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fixture/rootfix"
 )
 
-func invoke(
-	t *testing.T,
-	w *world,
-	id string,
-	call guest.Call,
-	values string,
-) (
-	result guest.ActionResult,
-	err error,
-) {
-	routes, _ := w.service().Actions()
-	route, found := routes[id]
-	if !found {
-		t.Fatalf("no route %q", id)
-	}
-	call.SpaceID = space
-	return route(call, values)
-}
-
-func guestKind(err error) guest.ErrorKind {
-	return guest.AsError(err).Kind
-}
-
-func requireKind(
-	t *testing.T,
-	err error,
-	kind guest.ErrorKind,
-) {
-	t.Helper()
-	if err == nil || guestKind(err) != kind {
-		t.Fatalf("err = %v, want kind %q", err, kind)
-	}
-}
-
 func TestActionsExposeTheirIds(t *testing.T) {
-	routes, retry := newWorld().service().Actions()
+	routes, retry := rootfix.NewWorld().Service().Actions()
 	ids := make([]string, 0, len(routes))
 	for id := range routes {
 		ids = append(ids, id)

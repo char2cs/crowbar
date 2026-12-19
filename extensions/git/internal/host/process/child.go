@@ -5,8 +5,8 @@ import (
 	"slices"
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
@@ -19,20 +19,20 @@ type child struct {
 }
 
 func (c *child) Read() (
-	chunk spawn.Chunk,
+	chunk cli.Chunk,
 	found bool,
 	err error,
 ) {
 	if c.released {
-		return spawn.Chunk{}, false, guest.Failed(releasedMessage)
+		return cli.Chunk{}, false, problem.Failed(releasedMessage)
 	}
 	result := c.imports.Read(c.handle)
 	if witErr := result.Err(); witErr != nil {
-		return spawn.Chunk{}, false, fmt.Errorf("process: read: %w", wit.Error(*witErr))
+		return cli.Chunk{}, false, fmt.Errorf("process: read: %w", wit.Error(*witErr))
 	}
 	piece := result.OK().Some()
 	if piece == nil {
-		return spawn.Chunk{}, false, nil
+		return cli.Chunk{}, false, nil
 	}
 	return decodeChunk(piece), true, nil
 }
@@ -42,7 +42,7 @@ func (c *child) Wait() (
 	err error,
 ) {
 	if c.released {
-		return 0, guest.Failed(releasedMessage)
+		return 0, problem.Failed(releasedMessage)
 	}
 	defer c.release()
 	result := c.imports.Wait(c.handle)
@@ -65,9 +65,9 @@ func (c *child) release() {
 	c.released = true
 }
 
-func decodeChunk(piece *witprocess.Chunk) spawn.Chunk {
+func decodeChunk(piece *witprocess.Chunk) cli.Chunk {
 	if data := piece.Stderr(); data != nil {
-		return spawn.Chunk{Stderr: true, Data: slices.Clone(data.Slice())}
+		return cli.Chunk{Stderr: true, Data: slices.Clone(data.Slice())}
 	}
-	return spawn.Chunk{Data: slices.Clone(piece.Stdout().Slice())}
+	return cli.Chunk{Data: slices.Clone(piece.Stdout().Slice())}
 }

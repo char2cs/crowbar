@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
@@ -29,7 +29,7 @@ type rootsCase struct {
 }
 
 func (tc rootsCase) run(
-	call *guest.Call,
+	call *invocation.Call,
 	roots worktree.Roots,
 ) func(t *testing.T) {
 	return func(t *testing.T) {
@@ -45,8 +45,8 @@ func TestRootsFollowTheCallsSpace(t *testing.T) {
 		"s1": {"/h/.crowbar/spaces/s1/git"},
 		"s2": {"/h/.crowbar/spaces/s2/git", "/h/projects"},
 	}}
-	call := guest.Call{SpaceID: "s1"}
-	roots := wire.NewRoots(func() guest.Call { return call }, space)
+	call := invocation.Call{SpaceID: "s1"}
+	roots := wire.NewRoots(func() invocation.Call { return call }, space)
 	cases := []rootsCase{
 		{name: "first space", space: "s1", want: []string{"/h/.crowbar/spaces/s1/git"}},
 		{name: "second space on the next call", space: "s2", want: []string{"/h/.crowbar/spaces/s2/git", "/h/projects"}},
@@ -59,7 +59,7 @@ func TestRootsFollowTheCallsSpace(t *testing.T) {
 
 func TestRootsOwnNothingWhenTheSpaceCannotBeRead(t *testing.T) {
 	space := spaces{roots: map[string][]string{"s1": {"/h/git"}}, failure: errors.New("boom")}
-	roots := wire.NewRoots(func() guest.Call { return guest.Call{SpaceID: "s1"} }, space)
+	roots := wire.NewRoots(func() invocation.Call { return invocation.Call{SpaceID: "s1"} }, space)
 	if got := roots(); got != nil {
 		t.Fatalf("roots = %v, want none", got)
 	}

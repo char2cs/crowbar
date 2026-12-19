@@ -5,20 +5,25 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+
 	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
-func failWith(err error) guest.ActionFunc {
+func failWith(err error) route.ActionFunc {
 	return func(
-		guest.Call,
+		invocation.Call,
 		string,
 	) (
-		guest.ActionResult,
+		answer.ActionResult,
 		error,
 	) {
-		return guest.ActionResult{}, err
+		return answer.ActionResult{}, err
 	}
 }
 
@@ -55,22 +60,22 @@ func TestErrorsMapToTheContract(t *testing.T) {
 		err  error
 		want string
 	}{
-		{"invalid", guest.Invalid("bad"), "invalid:bad"},
-		{"failed", guest.Failed("exit 1"), "failed:exit 1"},
-		{"refused", guest.Refused("loop cap"), "refused:loop cap"},
-		{"needs approval", guest.NeedsApproval("process:git"), "needs-approval:process:git"},
-		{"work at risk", guest.WorkAtRisk("1 commit"), "refused:work-at-risk 1 commit"},
-		{"unavailable", guest.Error{Kind: guest.KindUnavailable, Message: "busy"}, "unavailable:busy"},
-		{"not found", guest.Error{Kind: guest.KindNotFound, Message: "gone"}, "not-found:gone"},
-		{"conflict", guest.Error{Kind: guest.KindConflict, Revision: 7}, "conflict:7"},
-		{"timeout", guest.Error{Kind: guest.KindTimeout}, "timeout"},
-		{"cancelled", guest.Error{Kind: guest.KindCancelled}, "cancelled"},
-		{"full", guest.Error{Kind: guest.KindFull}, "full"},
+		{"invalid", problem.Invalid("bad"), "invalid:bad"},
+		{"failed", problem.Failed("exit 1"), "failed:exit 1"},
+		{"refused", problem.Refused("loop cap"), "refused:loop cap"},
+		{"needs approval", problem.NeedsApproval("process:git"), "needs-approval:process:git"},
+		{"work at risk", problem.WorkAtRisk("1 commit"), "refused:work-at-risk 1 commit"},
+		{"unavailable", problem.Error{Kind: problem.KindUnavailable, Message: "busy"}, "unavailable:busy"},
+		{"not found", problem.Error{Kind: problem.KindNotFound, Message: "gone"}, "not-found:gone"},
+		{"conflict", problem.Error{Kind: problem.KindConflict, Revision: 7}, "conflict:7"},
+		{"timeout", problem.Error{Kind: problem.KindTimeout}, "timeout"},
+		{"cancelled", problem.Error{Kind: problem.KindCancelled}, "cancelled"},
+		{"full", problem.Error{Kind: problem.KindFull}, "full"},
 		{"plain", errors.New("boom"), "failed:boom"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			bound(guest.Routes{Actions: map[string]guest.ActionFunc{"git.x": failWith(tc.err)}})
+			bound(guest.Routes{Actions: map[string]route.ActionFunc{"git.x": failWith(tc.err)}})
 			result := witguest.Exports.Action("git.x", types.Context{}, "{}")
 			requireEqual(t, describeError(result.Err()), tc.want)
 		})

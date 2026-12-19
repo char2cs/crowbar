@@ -4,6 +4,8 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/codec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
@@ -16,28 +18,28 @@ func New(imports Imports) *Port {
 }
 
 func (p *Port) List(space string) (
-	folders []Folder,
+	folders []spec.Folder,
 	err error,
 ) {
 	result := p.imports.List(space)
 	if failure := result.Err(); failure != nil {
 		return nil, wit.Error(*failure)
 	}
-	return decodeFolders(*result.OK()), nil
+	return codec.DecodeFolders(*result.OK()), nil
 }
 
 func (p *Port) Upsert(
-	spec Spec,
+	specValue spec.Spec,
 	expectedRev *uint64,
 ) (
-	folder Folder,
+	folder spec.Folder,
 	err error,
 ) {
-	result := p.imports.Upsert(encodeSpec(spec), wit.Some(expectedRev))
+	result := p.imports.Upsert(codec.EncodeSpec(specValue), wit.Some(expectedRev))
 	if failure := result.Err(); failure != nil {
-		return Folder{}, wit.Error(*failure)
+		return spec.Folder{}, wit.Error(*failure)
 	}
-	return decodeFolder(*result.OK()), nil
+	return codec.DecodeFolder(*result.OK()), nil
 }
 
 func (p *Port) Remove(
