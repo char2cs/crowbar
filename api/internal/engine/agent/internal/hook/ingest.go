@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 )
 
 type Ingest interface {
@@ -16,7 +16,7 @@ type Ingest interface {
 		raw []byte,
 		channel model.Channel,
 	) (
-		transcript.IngestReply,
+		deadletter.IngestReply,
 		error,
 	)
 }

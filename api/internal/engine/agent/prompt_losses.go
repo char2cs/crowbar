@@ -3,12 +3,12 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type promptLosses struct {
-	losses *lifecycle.ResumeLosses
+	losses resume.Losses
 }
 
 func (p promptLosses) LoseAPISession(

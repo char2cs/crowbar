@@ -3,12 +3,12 @@ package prompt
 import (
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func requireTypeable(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	sending request,
 	write []byte,
 ) error {
@@ -21,9 +21,9 @@ func requireTypeable(
 	elsewhere := slices.ContainsFunc(
 		st.PendingPrompts(),
 		func(
-			pending transcript.AliasLedgerPrompt,
+			pending ledger.Prompt,
 		) bool {
-			return pending.Delivery != transcript.LedgerDeliveryType || pending.RunnerID != sending.live.ID
+			return pending.Delivery != ledger.DeliveryType || pending.RunnerID != sending.live.ID
 		},
 	)
 	refused := refusedDuringTurn || refusedDuringCompaction

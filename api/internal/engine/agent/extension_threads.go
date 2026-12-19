@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/notfound"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -67,7 +67,7 @@ func (e *ExtensionThreads) List(
 	infos = make([]folder.ThreadInfo, 0, len(ids))
 	for _, id := range ids {
 		info, err := e.Get(ctx, id)
-		if transcript.IsNotFound(err) {
+		if notfound.Is(err) {
 			continue
 		}
 		if err != nil {

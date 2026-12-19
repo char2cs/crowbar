@@ -6,21 +6,46 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compact"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/exit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/reconcile"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/shellstop"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feedrole"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/fold"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/hookdep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type Stages struct {
 	Descriptors    *descriptor.Registry
-	Levels         *lifecycle.PermissionLevels
+	Levels         permission.Levels
 	Defaults       *provider.Level
 	Gate           *provider.Descriptors
 	Offers         *provider.Offers
@@ -32,53 +57,51 @@ type Stages struct {
 	Injector       *mcpinject.Injector
 	Probes         *spawn.ProbeExecutor
 	Launcher       port.Launcher
-	Writer         transcript.LockWriter
-	Payloads       *transcript.Payloads
-	Turns          *transcript.ReadTurns
-	BracketedPaste *lifecycle.StopBracketedPaste
+	Writer         hookdep.LockWriter
+	Payloads       payload.Payloads
+	Turns          fold.ReadTurns
+	BracketedPaste halt.StopBracketedPaste
 	Screens        *prompt.TerminalScreens
 	Live           Live
 	Desk           *prompt.AnswerDesk
 	Sigils         *prompt.SigilMarks
 	Injections     *prompt.Injections
 	Thread         *thread.Thread
-	Capabilities   *lifecycle.CapabilitiesContext
-	Telemetry      *snapshot.Telemetry
-	Fanout         *snapshot.Fanout
-	Feed           *snapshot.Feed
-	Frames         *snapshot.Frames
-	Conversations  *snapshot.ConversationAssembler
-	Handoff        *snapshot.Handoff
-	Ingest         *transcript.Ingest
-	Hook           *transcript.IngestHook
+	Capabilities   capability.CapabilitiesContext
+	Telemetry      telemetry.Telemetry
+	Feed           feedrole.Streaming
+	Frames         feed.Frames
+	Briefing       conversation.Briefing
+	Windowing      conversation.Windowing
+	Handoff        handoff.Handoff
+	Hook           deadletter.IngestHook
 	Termwait       *prompt.Termwait
-	Exits          *lifecycle.RunnerExitHandler
-	Ender          *lifecycle.ProcessEnder
-	Stop           *lifecycle.StopThread
-	Kill           *lifecycle.KillThread
-	Sessions       *lifecycle.ResumeSessions
-	Spawner        *lifecycle.SpawnRunner
-	Switching      *lifecycle.SwitchProvider
-	Resume         *lifecycle.ResumeChat
-	Compact        *lifecycle.CompactThread
-	Shellstop      *lifecycle.ShellstopStopper
-	MoveRequest    *lifecycle.MoveRequest
-	MoveCancel     *lifecycle.MoveCancel
-	DueWatch       *lifecycle.DueWatch
-	Reconcile      *lifecycle.ReconcileBoot
-	Unviewed       *lifecycle.UnviewedEnd
+	Exits          exit.RunnerExitHandler
+	Stop           halt.StopThread
+	Kill           interrupt.KillThread
+	Sessions       session.ResumeSessions
+	Spawner        spawnrun.SpawnRunner
+	Switching      swaplaunch.SwitchProvider
+	Resume         resume.Chat
+	Compact        compact.Thread
+	Shellstop      shellstop.Stopper
+	MoveRequest    move.Request
+	MoveCancel     move.Cancel
+	DueWatch       due.Watch
+	Reconcile      reconcile.Boot
+	Unviewed       unviewed.End
 	Prompt         *prompt.Prompt
-	Revive         *lifecycle.ReviveLauncher[prompt.Delivery]
+	Revive         *revive.Launcher[prompt.Delivery]
 	Answer         *prompt.AnswerChoice
 	WaitAnswer     *prompt.TermwaitAnswer
 	WaitCommands   *prompt.TermwaitCommands
-	Snapshot       *snapshot.Threads
+	Snapshot       store.Threads
 	Records        *thread.RecordStore
 }
 
 type Live struct {
-	Table      *lifecycle.RunnerLive
-	Conns      *lifecycle.RunnerConns
+	Table      *live.RunnerLive
+	Conns      *live.RunnerConns
 	Surfaces   *thread.LiveSurfaces
 	Attached   *thread.LiveAttached[*spawn.AliasDescriptor]
 	Locks      *thread.LiveLocks
@@ -105,14 +128,14 @@ func StagesOf(
 		},
 		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,
 		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.telemetry,
-		Fanout: s.feeds.fanout, Feed: s.feeds.feed, Frames: s.feeds.frames, Conversations: s.feeds.conversations,
-		Handoff: s.feeds.handoff, Ingest: s.ingest.ingest, Hook: s.ingest.hook, Termwait: s.termwait,
-		Exits: s.runner.exits, Ender: s.runner.ender, Stop: s.stop.thread, Kill: s.stop.kill,
+		Feed: s.feeds.streaming, Frames: s.feeds.frames, Briefing: s.feeds.briefing, Windowing: s.feeds.windowing,
+		Handoff: s.feeds.handoff, Hook: s.ingest.hook, Termwait: s.termwait,
+		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
 		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.runner, Switching: s.switching.provider,
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
 		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
 		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
-		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot, Records: s.records,
+		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot.threads, Records: s.records,
 	}
 }
 
@@ -135,16 +158,16 @@ func NewProbeSlots() interface {
 
 func SpawnInput(
 	in prompt.SpawnInput,
-) lifecycle.SpawnInput {
+) launch.SpawnInput {
 	return spawnInput(in)
 }
 
 func NewNoticeFailer(a *Agent) noticeFailer {
-	return noticeFailer{locks: a.stages.live.locks, ingest: a.stages.ingest.ingest}
+	return noticeFailer{locks: a.stages.live.locks, ingest: a.stages.ingest.watching}
 }
 
 func NewOffLockEnder(a *Agent) offLockEnder {
-	return offLockEnder{ender: a.stages.runner.ender, background: a.stages.live.background}
+	return offLockEnder{ender: a.stages.runner.ending, background: a.stages.live.background}
 }
 
 func NewRunnerLookup(
@@ -214,11 +237,11 @@ func NewPromptAttached(a *Agent) promptAttached {
 }
 
 func NewPromptDisplacer(a *Agent) promptDisplacer {
-	return promptDisplacer{ender: a.stages.runner.ender}
+	return promptDisplacer{ender: a.stages.runner.displacing}
 }
 
 func NewPromptEndings(a *Agent) promptEndings {
-	return promptEndings{ender: a.stages.runner.ender}
+	return promptEndings{ender: a.stages.runner.ending}
 }
 
 func NewPromptHomes(home string) promptHomes {
@@ -250,7 +273,7 @@ func NewResumeSettler(l port.Ledger) resumeSettler {
 }
 
 func NewRunnerSurface(a *Agent) runnerSurface {
-	return runnerSurface{surfaces: a.stages.live.surfaces, telemetry: a.stages.capabilities.telemetry}
+	return runnerSurface{surfaces: a.stages.live.surfaces}
 }
 
 func NewRunnerTurns(a *Agent) runnerTurns {
@@ -262,7 +285,7 @@ func NewSelectionCatalog() selectionCatalog {
 }
 
 func NewSelectionPlan(a *Agent) selectionPlan {
-	return selectionPlan{resolver: lifecycle.NewSelectionResolver(newSelectionCatalog(), a.stages.levels)}
+	return selectionPlan{resolver: permission.NewSelectionResolver(newSelectionCatalog(), a.stages.levels)}
 }
 
 func NewSnapshotTouch(a *Agent) snapshotTouch {
@@ -298,7 +321,7 @@ func NewThreadTitles(a *Agent) threadTitles {
 }
 
 func NewTurnRetirer(a *Agent) turnRetirer {
-	return turnRetirer{ingest: a.stages.ingest.ingest}
+	return turnRetirer{ingest: a.stages.ingest.exiting}
 }
 
 func NewTurnTraits(d *descriptor.Descriptor) turnTraits {

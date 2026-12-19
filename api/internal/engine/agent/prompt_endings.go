@@ -3,12 +3,12 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type promptEndings struct {
-	ender *lifecycle.ProcessEnder
+	ender process.Ending
 }
 
 func (p promptEndings) MarkEnding(

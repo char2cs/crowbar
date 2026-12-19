@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (p *Prompt) Retract(
@@ -55,44 +55,44 @@ func (p *Prompt) signal(
 
 func (p *Prompt) cliHolds(
 	runnerID string,
-	prompt transcript.AliasLedgerPrompt,
+	prompt ledger.Prompt,
 ) bool {
 	if prompt.RunnerID != runnerID {
 		return false
 	}
 	switch prompt.Delivery {
-	case transcript.LedgerDeliveryAPI, transcript.LedgerDeliveryType:
+	case ledger.DeliveryAPI, ledger.DeliveryType:
 		return true
-	case transcript.LedgerDeliveryRestart:
+	case ledger.DeliveryRestart:
 		return p.deps.API.Connected(runnerID)
 	}
 	return false
 }
 
-func (p *Prompt) heldBy(runnerID string) func(prompt transcript.AliasLedgerPrompt) bool {
-	return func(prompt transcript.AliasLedgerPrompt) bool {
+func (p *Prompt) heldBy(runnerID string) func(prompt ledger.Prompt) bool {
+	return func(prompt ledger.Prompt) bool {
 		return p.cliHolds(runnerID, prompt)
 	}
 }
 
-func notHeld(transcript.AliasLedgerPrompt) bool {
+func notHeld(ledger.Prompt) bool {
 	return false
 }
 
 func (p *Prompt) planInLedger(
 	plan *retraction,
 	requestID string,
-	held func(prompt transcript.AliasLedgerPrompt) bool,
+	held func(prompt ledger.Prompt) bool,
 ) func(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	return func(
-		st transcript.AliasLedgerState,
+		st ledger.State,
 	) (
-		rows []transcript.AliasLedgerRow,
+		rows []ledger.Row,
 		err error,
 	) {
 		*plan, err = planRetraction(st, requestID, held)

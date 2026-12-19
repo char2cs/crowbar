@@ -3,11 +3,11 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/process"
 )
 
 type promptDisplacer struct {
-	ender *lifecycle.ProcessEnder
+	ender process.Displacing
 }
 
 func (p promptDisplacer) MarkDisplaced(

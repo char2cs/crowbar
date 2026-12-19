@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/notfound"
 )
 
 type threadLookup struct {
@@ -20,7 +20,7 @@ func (t threadLookup) Present(
 	error,
 ) {
 	_, err := t.records.Get(ctx, threadID)
-	if transcript.IsNotFound(err) {
+	if notfound.Is(err) {
 		return false, nil
 	}
 	if err != nil {

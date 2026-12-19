@@ -1,8 +1,10 @@
 package prompt
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain"
+)
 
 type termwaitChange struct {
 	threadID string
-	wait     transcript.AliasAgentTerminalWait
+	wait     domain.AgentTerminalWait
 }

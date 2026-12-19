@@ -1,12 +1,16 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
 )
 
 type ingestStages struct {
-	ingest *transcript.Ingest
-	hook   *transcript.IngestHook
+	exiting    ingestrole.Exiting
+	watching   ingestrole.Watching
+	committing ingestrole.Committing
+	hook       deadletter.IngestHook
 }
 
 func newIngestStages(
@@ -14,7 +18,7 @@ func newIngestStages(
 	root *stages,
 	presence threadLookup,
 ) ingestStages {
-	ingest := transcript.NewIngest(transcript.IngestDeps{
+	turns, exiting, watching, committing := ingest.NewIngest(ingest.Deps{
 		Threads:     presence,
 		Dirs:        presence,
 		Ledger:      ports.Ledger,
@@ -29,15 +33,16 @@ func newIngestStages(
 		Refs:        attachmentRefs{paths: ports.Paths, home: ports.Home},
 		Prefixes:    root.promptBasics.injections,
 		Turns:       runnerTurns{root: root},
-		Surface:     runnerSurface{surfaces: root.live.surfaces, telemetry: root.capabilities.telemetry},
-		Screens:     providerScreens{descriptors: root.lookup},
+		Surface:     runnerSurface{surfaces: root.live.surfaces},
 	})
 	return ingestStages{
-		ingest: ingest,
-		hook: transcript.NewIngestHook(transcript.IngestHookDeps{
+		exiting:    exiting,
+		watching:   watching,
+		committing: committing,
+		hook: deadletter.NewIngestHook(deadletter.IngestHookDeps{
 			Runners:     runnerLookup{live: root.live.table, owners: ports.LedgerOwners, threads: presence},
 			Agents:      root.agents,
-			Turns:       ingest,
+			Turns:       turns,
 			DeadLetters: ports.LedgerDeadLetters,
 			Locks:       root.live.locks,
 		}),

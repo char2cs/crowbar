@@ -1,6 +1,8 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
 
 type feedDrafts struct {
 	root *stages
@@ -8,7 +10,7 @@ type feedDrafts struct {
 
 func (f feedDrafts) Snapshot(
 	threadID string,
-	st transcript.AliasLedgerState,
-) []transcript.AliasLedgerFeedDelta {
-	return f.root.ingest.ingest.Snapshot(threadID, st)
+	st ledger.State,
+) []ledger.FeedDelta {
+	return f.root.ingest.watching.Snapshot(threadID, st)
 }

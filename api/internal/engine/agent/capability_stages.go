@@ -1,24 +1,25 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 type capabilityStages struct {
-	provider  *lifecycle.ResumeProvider
-	context   *lifecycle.CapabilitiesContext
-	telemetry *lifecycle.CapabilitiesTelemetry
+	provider  resume.Provider
+	context   capability.CapabilitiesContext
+	telemetry capability.CapabilitiesTelemetry
 }
 
 func newCapabilityStages(
 	root *stages,
 ) capabilityStages {
-	provider := lifecycle.NewResumeProvider(root.records)
-	context := lifecycle.NewCapabilitiesContext(root.records, provider, root.lookup)
+	provider := resume.NewProvider(root.records)
+	context := capability.NewCapabilitiesContext(root.records, provider, root.lookup)
 	return capabilityStages{
 		provider:  provider,
 		context:   context,
-		telemetry: lifecycle.NewCapabilitiesTelemetry(context, mapping.SurfaceTelemetry(mapping.TelemetryOnSurface)),
+		telemetry: capability.NewCapabilitiesTelemetry(context, mapping.SurfaceTelemetry(mapping.TelemetryOnSurface)),
 	}
 }

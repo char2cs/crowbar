@@ -3,8 +3,8 @@ package prompt
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (w *Termwait) evaluate(
@@ -12,33 +12,33 @@ func (w *Termwait) evaluate(
 	runner model.Runner,
 	prev termwaitScreenCache,
 ) (
-	verdict transcript.AliasAgentTerminalWait,
+	verdict domain.AgentTerminalWait,
 	screen termwaitScreenCache,
 	ends bool,
 ) {
 	state, err := w.deps.Ledger.State(ctx, runner.CurrentChatID)
 	if err != nil {
-		return transcript.AliasAgentTerminalWait{}, prev, false
+		return domain.AgentTerminalWait{}, prev, false
 	}
 	if runner.TerminalSession == "" {
-		return transcript.AliasAgentTerminalWait{}, termwaitScreenCache{}, false
+		return domain.AgentTerminalWait{}, termwaitScreenCache{}, false
 	}
 	busy := state.Busy()
 	working := busy || len(state.PendingPrompts()) > 0
 	asking := len(state.OpenAsks()) > 0
 	askedWhileBusy := busy && asking
 	if !busy && asking {
-		return transcript.AliasAgentTerminalWait{}, prev, false
+		return domain.AgentTerminalWait{}, prev, false
 	}
 	screen = w.readScreen(ctx, runner, prev)
 	changedNotice := screen.notice != prev.notice || screen.session != prev.session
 	endsTurn := screen.notice.EndsTurn && changedNotice
 	ends = working && endsTurn
 	if ends && askedWhileBusy {
-		return transcript.AliasAgentTerminalWait{}, prev, false
+		return domain.AgentTerminalWait{}, prev, false
 	}
 	if askedWhileBusy && screen.matched.Waiting {
-		return transcript.AliasAgentTerminalWait{}, screen, ends
+		return domain.AgentTerminalWait{}, screen, ends
 	}
 	return screen.matched, screen, ends
 }
@@ -81,7 +81,7 @@ func (w *Termwait) match(
 		return
 	}
 	if prompt, matched := screens.MatchTerminalPrompt(screen.text); matched {
-		screen.matched = transcript.AliasAgentTerminalWait{Waiting: true, Kind: prompt.Kind, Answers: waitAnswers(prompt)}
+		screen.matched = domain.AgentTerminalWait{Waiting: true, Kind: prompt.Kind, Answers: waitAnswers(prompt)}
 	}
 	if notice, matched := screens.MatchTerminalNotice(screen.text); matched {
 		screen.notice = notice

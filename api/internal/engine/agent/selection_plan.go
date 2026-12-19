@@ -3,13 +3,13 @@ package agent
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 type selectionPlan struct {
-	resolver *lifecycle.SelectionResolver
+	resolver permission.SelectionResolver
 }
 
 func (s selectionPlan) Steps(

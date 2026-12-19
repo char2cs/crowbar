@@ -1,20 +1,20 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
 )
 
 func newUnviewedEnd(
 	ports Ports,
 	root *stages,
-) *lifecycle.UnviewedEnd {
+) unviewed.End {
 	live := root.live
-	return lifecycle.NewUnviewedEnd(
+	return unviewed.NewEnd(
 		ports.Ledger,
 		live.locks,
 		live.table,
-		root.runner.ender,
+		root.runner.ending,
 		live.background,
-		lifecycle.NewUnviewedSet(),
+		unviewed.NewSet(),
 	)
 }

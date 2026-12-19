@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -42,7 +41,7 @@ func (p *Prompt) settleOrphaned(
 	ctx context.Context,
 	threadID string,
 ) (
-	transcript.AliasLedgerState,
+	ledger.State,
 	error,
 ) {
 	live, _ := p.deps.Runners.ByThread(threadID)
@@ -50,12 +49,12 @@ func (p *Prompt) settleOrphaned(
 		ctx,
 		threadID,
 		func(
-			st transcript.AliasLedgerState,
+			st ledger.State,
 		) (
-			[]transcript.AliasLedgerRow,
+			[]ledger.Row,
 			error,
 		) {
-			return transcript.LedgerSettleOrphaned(
+			return ledger.SettleOrphaned(
 				st,
 				func(
 					runnerID string,
@@ -66,17 +65,17 @@ func (p *Prompt) settleOrphaned(
 		},
 	)
 	if err != nil {
-		return transcript.AliasLedgerState{}, fmt.Errorf("pending prompts: ledger: %w", err)
+		return ledger.State{}, fmt.Errorf("pending prompts: ledger: %w", err)
 	}
 	return st, nil
 }
 
 func priorPrompt(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	requestID string,
 	text string,
 ) (
-	prior transcript.AliasLedgerPrompt,
+	prior ledger.Prompt,
 	replay bool,
 	err error,
 ) {
@@ -84,7 +83,7 @@ func priorPrompt(
 	if !ok {
 		return prior, false, nil
 	}
-	if prior.Text != text || prior.Status == transcript.LedgerPromptStatusSettled {
+	if prior.Text != text || prior.Status == ledger.PromptStatusSettled {
 		return prior, false, ErrRequestIDConflict
 	}
 	return prior, true, nil

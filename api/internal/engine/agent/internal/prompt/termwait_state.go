@@ -1,8 +1,10 @@
 package prompt
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain"
+)
 
 type termwaitState struct {
 	screen    termwaitScreenCache
-	published transcript.AliasAgentTerminalWait
+	published domain.AgentTerminalWait
 }

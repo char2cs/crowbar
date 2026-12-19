@@ -5,14 +5,14 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 )
 
 type permissionSettings struct {
 	defaults    *provider.Level
 	descriptors *descriptor.Registry
-	levels      *lifecycle.PermissionLevels
+	levels      permission.Levels
 }
 
 func (p permissionSettings) Default(

@@ -1,0 +1,136 @@
+package ingest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/conversation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/held"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/row"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+const reasonUnclaimedScope = "unclaimed_scope"
+
+func (r *ingest) placeScope(
+	ctx context.Context,
+	chatID string,
+	st ledger.State,
+	frame held.Frame,
+	src *row.Source,
+) (
+	held bool,
+	err error,
+) {
+	switch {
+	case conversation.HandsBackUnbound(st, frame.Ev):
+		r.holdFrame(ctx, chatID, frame)
+		return true, nil
+	case !conversation.NamesAnotherConversation(src.SessionID, frame.Ev, frame.Channel):
+		return false, nil
+	case st.ScopeOpen(frame.Ev.SessionID):
+		src.Scope = frame.Ev.SessionID
+		return false, nil
+	case conversation.AwaitsBind(st, frame.Ev):
+		r.holdFrame(ctx, chatID, frame)
+		return true, nil
+	}
+	return false, fmt.Errorf("transcript: hook: session %s: %w", frame.Ev.SessionID, deadletter.ErrForeignConversation)
+}
+
+func (r *ingest) holdFrame(
+	ctx context.Context,
+	chatID string,
+	frame held.Frame,
+) {
+	if evicted, full := r.holding.Hold(chatID, frame); full {
+		r.unclaimed(ctx, chatID, []held.Frame{evicted})
+	}
+}
+
+func (r *ingest) drain(
+	ctx context.Context,
+	chatID string,
+	scope string,
+) {
+	for _, frame := range r.holding.Claim(chatID, scope) {
+		_, _, err := r.Dispatch(ctx, frame.Runner, frame.Agent, frame.Ev, frame.Raw, frame.Channel)
+		if err != nil {
+			slog.WarnContext(ctx, "transcript: a held frame of a bound subagent",
+				"chat_id", chatID, "scope", scope, "event", frame.Ev.Kind, "err", err)
+			r.deadLetterFrame(ctx, chatID, frame, drainReason(err))
+		}
+	}
+}
+
+func (r *ingest) unclaimed(
+	ctx context.Context,
+	chatID string,
+	frames []held.Frame,
+) {
+	for _, frame := range frames {
+		r.deadLetterFrame(ctx, chatID, frame, reasonUnclaimedScope)
+	}
+}
+
+func (r *ingest) settleUnclaimed(
+	ctx context.Context,
+	chatID string,
+	frames []held.Frame,
+) {
+	var rest []held.Frame
+	for _, frame := range frames {
+		if frame.Ev.Kind != model.HookSubagentResult {
+			rest = append(rest, frame)
+			continue
+		}
+		r.dispatchHandBack(ctx, chatID, frame)
+	}
+	r.unclaimed(ctx, chatID, rest)
+}
+
+func (r *ingest) dispatchHandBack(
+	ctx context.Context,
+	chatID string,
+	frame held.Frame,
+) {
+	_, _, err := r.Dispatch(ctx, frame.Runner, frame.Agent, frame.Ev, frame.Raw, frame.Channel)
+	if err == nil {
+		return
+	}
+	slog.WarnContext(ctx, "transcript: a held hand-back nothing bound",
+		"chat_id", chatID, "scope", held.Scope(frame.Ev), "err", err)
+	r.deadLetterFrame(ctx, chatID, frame, drainReason(err))
+}
+
+func (r *ingest) deadLetterFrame(
+	ctx context.Context,
+	chatID string,
+	frame held.Frame,
+	reason string,
+) {
+	err := r.deps.DeadLetters.DeadLetter(context.WithoutCancel(ctx), port.DeadLetter{
+		ChatID: chatID, RunnerID: frame.Runner.ID, Provider: frame.Runner.ProviderID, Event: frame.Ev.Kind,
+		Reason: reason, Payload: frame.Raw,
+	})
+	if err != nil {
+		slog.ErrorContext(ctx, "transcript: dead-letter a held frame", "chat_id", chatID, "err", err)
+	}
+}
+
+func drainReason(
+	err error,
+) string {
+	switch {
+	case errors.Is(err, deadletter.ErrForeignConversation):
+		return deadletter.ReasonForeign
+	case errors.Is(err, port.ErrHookNotRecorded):
+		return deadletter.ReasonNotRecorded
+	}
+	return deadletter.ReasonWriteFailed
+}

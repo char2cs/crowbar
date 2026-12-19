@@ -3,12 +3,12 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
 type promptSpawner struct {
-	runner *lifecycle.SpawnRunner
+	runner spawnrun.SpawnRunner
 }
 
 func (p promptSpawner) Spawn(

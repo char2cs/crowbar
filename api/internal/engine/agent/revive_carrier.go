@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -29,7 +29,7 @@ func (c reviveCarrier) Launch(
 	hold *thread.LiveHold,
 	record thread.Record,
 	delivery prompt.Delivery,
-	request lifecycle.ReviveRequest,
+	request revive.Request,
 ) (
 	model.AgentPromptSubmission,
 	error,

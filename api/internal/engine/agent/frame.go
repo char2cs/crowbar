@@ -1,5 +1,7 @@
 package agent
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
+)
 
-type Frame = snapshot.Frame
+type Frame = frame.Frame

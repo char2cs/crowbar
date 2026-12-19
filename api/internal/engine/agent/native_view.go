@@ -1,17 +1,17 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 )
 
 func newNativeView(
 	ports Ports,
 	root *stages,
-) *lifecycle.NativeView {
+) native.View {
 	live := root.live
 	handover := root.runner.handover
 	spawned := root.spawnRunner
-	attach := lifecycle.NewNativeAttach(
+	attach := native.NewAttach(
 		live.conns,
 		live.attached,
 		live.surfaces,
@@ -24,7 +24,7 @@ func newNativeView(
 		handover,
 		snapshotTouch{root: root},
 	)
-	detach := lifecycle.NewNativeDetach(
+	detach := native.NewDetach(
 		live.table,
 		live.attached,
 		live.surfaces,
@@ -36,5 +36,5 @@ func newNativeView(
 		handover,
 		root.runner.exits,
 	)
-	return lifecycle.NewNativeView(live.holds, live.table, live.attached, live.background, handover, attach, detach)
+	return native.NewView(live.holds, live.table, live.attached, live.background, handover, attach, detach)
 }

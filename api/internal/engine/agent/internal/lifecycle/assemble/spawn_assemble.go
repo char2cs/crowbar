@@ -1,0 +1,211 @@
+package assemble
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/abandon"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/prepare"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/render"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnport"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/surface"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+)
+
+const levelNarrowedNote = "This chat now writes only inside its new folder: " +
+	"its permission level cannot otherwise keep it out of the one it left."
+
+type SpawnAssemble interface {
+	Run(
+		ctx context.Context,
+		prepared prepare.SpawnPrepared,
+	) (
+		assembled surface.SpawnAssembled,
+		err error,
+	)
+}
+
+type spawnAssemble struct {
+	plan       surface.SpawnSelectionPlan
+	render     render.SpawnRender
+	planner    launch.SpawnPlanner
+	transport  apiserve.Transport
+	injections spawnport.SpawnInjections
+	live       *live.RunnerLive
+	surfaces   *thread.LiveSurfaces
+	divider    workdir.RunnerDivider
+	abandon    abandon.SpawnAbandon
+}
+
+func NewSpawnAssemble(
+	plan surface.SpawnSelectionPlan,
+	render render.SpawnRender,
+	planner launch.SpawnPlanner,
+	transport apiserve.Transport,
+	injections spawnport.SpawnInjections,
+	live *live.RunnerLive,
+	surfaces *thread.LiveSurfaces,
+	divider workdir.RunnerDivider,
+	abandon abandon.SpawnAbandon,
+) SpawnAssemble {
+	return &spawnAssemble{
+		plan: plan, render: render, planner: planner, transport: transport, injections: injections,
+		live: live, surfaces: surfaces, divider: divider, abandon: abandon,
+	}
+}
+
+func (a *spawnAssemble) Run(
+	ctx context.Context,
+	prepared prepare.SpawnPrepared,
+) (
+	assembled surface.SpawnAssembled,
+	err error,
+) {
+	d := prepared.Descriptor
+	selection := a.plan.Resolve(d, prepared.Pre.Selection)
+	tctx, inject := a.render.Render(a.contextOf(prepared, selection))
+	a.recordMove(ctx, prepared, tctx)
+	steps := launch.BuildSteps(prepared.SessionSteps, a.plan.Steps(d, selection), prepared.Input.FinalSteps)
+	resumeContext := ""
+	if inject {
+		a.injections.Record(prepared.RunnerID, tctx.Context, tctx.ContextPointer)
+		steps = launch.BuildStepsWithContext(
+			prepared.SessionSteps, a.plan.Steps(d, selection), contextSteps(prepared), prepared.Input.FinalSteps,
+		)
+		resumeContext = injectedOnResume(prepared, tctx)
+	}
+	if err = a.live.Add(model.Runner{
+		ID: prepared.RunnerID, ProviderID: prepared.ProviderID, CurrentChatID: prepared.ThreadID,
+	}); err != nil {
+		a.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
+		return surface.SpawnAssembled{}, err
+	}
+	a.surfaces.Set(prepared.RunnerID, surface.ForSpawn(d, prepared.Pre.Record.Surface))
+	attachArgv, err := a.transport.ForSurface(
+		ctx, prepared.RunnerID, d, tctx, resumeContext, prepared.Pre.Record.Surface,
+	)
+	if err != nil {
+		a.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
+		return surface.SpawnAssembled{}, refusal(err)
+	}
+	plan, err := a.planner.Build(ctx, d, tctx, steps, attachArgv)
+	if err != nil {
+		a.abandon.Abandon(ctx, prepared.RunnerID, prepared.Site)
+		return surface.SpawnAssembled{}, err
+	}
+	return surface.SpawnAssembled{
+		Selection: selection, Staged: stagedSelection(prepared.Pre.Staged, selection), Template: tctx,
+		AttachArgv: attachArgv, Plan: plan,
+	}, nil
+}
+
+func (a *spawnAssemble) contextOf(
+	prepared prepare.SpawnPrepared,
+	selection model.Selection,
+) render.SpawnContext {
+	d := prepared.Descriptor
+	return render.SpawnContext{
+		Record:          prepared.Pre.Record,
+		ProviderID:      prepared.ProviderID,
+		RunnerID:        prepared.RunnerID,
+		TmpDir:          prepared.Site.TmpDir,
+		WorkDir:         prepared.Site.WorkDir,
+		LaunchSessionID: prepared.Launch.ResumeID,
+		RelayID:         prepared.Launch.RelayID,
+		Threads:         prepared.Pre.Threads,
+		Conversation:    prepared.Conversation,
+		PromptMessage:   prepared.PromptMessage,
+		GapTurns:        prepared.Input.GapTurns,
+		Resuming:        prepared.Input.Resuming,
+		Selection:       selection,
+		PermissionVars:  permissionVars(prepared, selection.PermissionLevel),
+		ModelParts:      launch.ModelParts(d, selection.Model),
+	}
+}
+
+func permissionVars(
+	prepared prepare.SpawnPrepared,
+	level string,
+) map[string]string {
+	if prepared.Pre.Left {
+		return launch.PermissionVarsAfterLeaving(prepared.Descriptor, level)
+	}
+	return launch.PermissionVars(prepared.Descriptor, level)
+}
+
+func (a *spawnAssemble) recordMove(
+	ctx context.Context,
+	prepared prepare.SpawnPrepared,
+	tctx model.TemplateCtx,
+) {
+	note := prepared.Input.MoveNote
+	if note == "" {
+		return
+	}
+	a.injections.Record(prepared.RunnerID, strings.TrimSpace(note))
+	declared := launch.PermissionVars(prepared.Descriptor, tctx.PermissionLevel)
+	if !maps.Equal(declared, tctx.PermissionVars) {
+		a.divider.Divide(ctx, prepared.ThreadID, ledger.MarkerWarning, levelNarrowedNote)
+	}
+}
+
+func injectedOnResume(
+	prepared prepare.SpawnPrepared,
+	tctx model.TemplateCtx,
+) string {
+	if !prepared.Input.Resuming {
+		return ""
+	}
+	return tctx.Context
+}
+
+func stagedSelection(
+	staged *model.Selection,
+	resolved model.Selection,
+) *model.Selection {
+	if staged == nil {
+		return nil
+	}
+	return &model.Selection{Model: resolved.Model, Effort: resolved.Effort}
+}
+
+func contextSteps(
+	prepared prepare.SpawnPrepared,
+) []spawn.Step {
+	if prepared.Input.Resuming {
+		return declaredSteps(prepared.Descriptor.ResumeContextInject)
+	}
+	return declaredSteps(prepared.Descriptor.ContextInject)
+}
+
+func declaredSteps(
+	declared []spawn.AliasDescriptorInjectStep,
+) (
+	steps []spawn.Step,
+) {
+	steps = make([]spawn.Step, len(declared))
+	for index, step := range declared {
+		steps[index] = spawn.Step{Verb: step.Verb, Args: maps.Clone(step.Args)}
+	}
+	return steps
+}
+
+func refusal(
+	err error,
+) error {
+	if errors.Is(err, protocol.ErrApidriverSessionLost) {
+		return fmt.Errorf("%w: %w", spawnport.ErrSpawnSessionRefused, err)
+	}
+	return err
+}

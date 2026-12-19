@@ -3,12 +3,12 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type promptInterrupts struct {
-	interrupter *lifecycle.StopInterrupter
+	interrupter interrupt.StopInterrupter
 }
 
 func (p promptInterrupts) Interrupt(

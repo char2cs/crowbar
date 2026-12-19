@@ -5,13 +5,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 )
 
 var (
 	ErrUnauthorized      = fmt.Errorf("agent: token not accepted: %w", problem.ErrUnauthorized)
 	ErrServerNotInjected = fmt.Errorf("agent: server not injected for this token: %w", problem.ErrNotFound)
-	ErrUnknownRunner     = transcript.ErrUnknownRunner
+	ErrUnknownRunner     = deadletter.ErrUnknownRunner
 	ErrBusy              = prompt.ErrBusy
 	ErrMoving            = prompt.ErrMoving
 	ErrWithProvider      = prompt.ErrWithProvider

@@ -8,9 +8,9 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (p *Prompt) SetSelection(
@@ -72,10 +72,10 @@ func (p *Prompt) setSelectionHeld(
 		return nil
 	}
 	if modelID != before.Model {
-		p.divide(ctx, threadID, transcript.LedgerMarkerModelChanged, modelID)
+		p.divide(ctx, threadID, ledger.MarkerModelChanged, modelID)
 	}
 	if effort != before.Effort && effort != cmp.Or(before.Effort, st.ReportedEffort()) {
-		p.divide(ctx, threadID, transcript.LedgerMarkerEffortChanged, effort)
+		p.divide(ctx, threadID, ledger.MarkerEffortChanged, effort)
 	}
 	return nil
 }
@@ -86,7 +86,7 @@ func (p *Prompt) divide(
 	kind string,
 	detail string,
 ) {
-	row, err := transcript.LedgerNewRow(transcript.LedgerKindMarker, "", "", transcript.AliasLedgerMarker{Kind: kind, Detail: detail})
+	row, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: kind, Detail: detail})
 	if err == nil {
 		_, _, err = p.deps.Ledger.Append(context.WithoutCancel(ctx), threadID, row)
 	}

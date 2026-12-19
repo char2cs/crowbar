@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func (p *Prompt) SettleOnBoot(
@@ -26,16 +26,16 @@ func (p *Prompt) SettleOnBoot(
 }
 
 func settleAll(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
-	return transcript.LedgerSettle(st, anyPrompt, transcript.LedgerReasonDaemonRestart)
+	return ledger.Settle(st, anyPrompt, ledger.ReasonDaemonRestart)
 }
 
 func anyPrompt(
-	transcript.AliasLedgerPrompt,
+	ledger.Prompt,
 ) bool {
 	return true
 }

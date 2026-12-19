@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/hook"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -23,7 +23,7 @@ type ingestCall struct {
 
 type fakeIngest struct {
 	calls []ingestCall
-	reply transcript.IngestReply
+	reply deadletter.IngestReply
 	err   error
 }
 
@@ -35,7 +35,7 @@ func (f *fakeIngest) Hook(
 	raw []byte,
 	channel model.Channel,
 ) (
-	transcript.IngestReply,
+	deadletter.IngestReply,
 	error,
 ) {
 	f.calls = append(f.calls, ingestCall{runnerID, provider, event, raw, channel})
@@ -45,12 +45,12 @@ func (f *fakeIngest) Hook(
 func TestHandlerHandle(t *testing.T) {
 	cases := []struct {
 		name    string
-		reply   transcript.IngestReply
+		reply   deadletter.IngestReply
 		err     error
 		channel model.Channel
 	}{
-		{name: "reply body", reply: transcript.IngestReply{Body: []byte(`{"ok":true}`)}, channel: model.ChannelHooks},
-		{name: "reply ask", reply: transcript.IngestReply{Ask: "ask-1"}, channel: model.ChannelAPI},
+		{name: "reply body", reply: deadletter.IngestReply{Body: []byte(`{"ok":true}`)}, channel: model.ChannelHooks},
+		{name: "reply ask", reply: deadletter.IngestReply{Ask: "ask-1"}, channel: model.ChannelAPI},
 		{name: "empty reply", channel: model.ChannelHooks},
 		{name: "not recorded", err: port.ErrHookNotRecorded, channel: model.ChannelHooks},
 		{name: "other failure", err: errors.New("boom"), channel: model.ChannelHooks},

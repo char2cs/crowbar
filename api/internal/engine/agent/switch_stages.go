@@ -1,12 +1,14 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/resume"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swap"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swaplaunch"
 )
 
 type switchStages struct {
-	provider *lifecycle.SwitchProvider
-	resume   *lifecycle.ResumeChat
+	provider swaplaunch.SwitchProvider
+	resume   resume.Chat
 }
 
 func newSwitchStages(
@@ -14,26 +16,26 @@ func newSwitchStages(
 	root *stages,
 ) switchStages {
 	live := root.live
-	orphans := lifecycle.NewSwitchOrphans(ports.Ledger, live.table)
-	pending := lifecycle.NewSwitchPending(orphans, ports.LedgerReader)
-	gate := lifecycle.NewSwitchGate(lifecycle.NewSwitchSettled(live.table), root.stop.stale, ports.Ledger, pending)
-	launch := lifecycle.NewSwitchLaunch(
+	orphans := swap.NewSwitchOrphans(ports.Ledger, live.table)
+	pending := swap.NewSwitchPending(orphans, ports.LedgerReader)
+	gate := swap.NewSwitchGate(swap.NewSwitchSettled(live.table), root.stop.stale, ports.Ledger, pending)
+	launch := swaplaunch.NewSwitchLaunch(
 		root.provider.choices,
 		root.lookup,
 		ports.Ledger,
 		gate,
-		lifecycle.NewSwitchHandoff(root.feeds.conversations),
-		lifecycle.NewSwitchDisplace(live.table, orphans, root.runner.ender),
+		swaplaunch.NewSwitchHandoff(root.feeds.windowing),
+		swap.NewSwitchDisplace(live.table, orphans, root.runner.displacing),
 		root.spawnRunner.runner,
 	)
 	return switchStages{
-		provider: lifecycle.NewSwitchProvider(
+		provider: swaplaunch.NewSwitchProvider(
 			live.holds,
 			live.phases,
 			live.table,
 			threadSettings{thread: root.thread},
 			launch,
 		),
-		resume: lifecycle.NewResumeChat(live.holds, live.phases, live.table, root.capabilities.provider, launch),
+		resume: resume.NewChat(live.holds, live.phases, live.table, root.capabilities.provider, launch),
 	}
 }

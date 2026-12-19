@@ -3,11 +3,12 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/ingestrole"
 )
 
 type turnRetirer struct {
-	ingest *transcript.Ingest
+	ingest ingestrole.Exiting
 }
 
 func (t turnRetirer) Retire(
@@ -25,11 +26,11 @@ func (t turnRetirer) ForgetTelemetry(
 }
 
 func (t turnRetirer) ExitRows(
-	st transcript.AliasLedgerState,
+	st ledger.State,
 	threadID string,
 	runnerID string,
 ) (
-	[]transcript.AliasLedgerRow,
+	[]ledger.Row,
 	error,
 ) {
 	return t.ingest.ExitRows(st, threadID, runnerID)

@@ -5,13 +5,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
-
 	"github.com/google/uuid"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 func (p *Prompt) launchCarrying(
@@ -28,7 +27,7 @@ func (p *Prompt) launchCarrying(
 	defer p.deps.Launches.BeginLaunch(carrier)()
 	note, err := p.record(ctx, Entry{
 		ThreadID: threadID, RequestID: sending.id, Text: sending.text,
-		Delivery: transcript.LedgerDeliveryRestart, Carrier: carrier,
+		Delivery: ledger.DeliveryRestart, Carrier: carrier,
 	})
 	if err != nil {
 		return model.AgentPromptSubmission{}, err
