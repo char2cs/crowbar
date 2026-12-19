@@ -5,12 +5,12 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/spec"
 )
 
 const missingFolder = "no folder with key "
 
-func (p *Port) SetState(
+func (p *port) SetState(
 	space string,
 	key string,
 	state spec.State,
@@ -23,7 +23,7 @@ func (p *Port) SetState(
 	return p.write(folder)
 }
 
-func (p *Port) Move(
+func (p *port) Move(
 	space string,
 	key string,
 	parent string,
@@ -36,7 +36,7 @@ func (p *Port) Move(
 	return p.write(folder)
 }
 
-func (p *Port) find(
+func (p *port) find(
 	space string,
 	key string,
 ) (
@@ -56,7 +56,7 @@ func (p *Port) find(
 	return listed[index], nil
 }
 
-func (p *Port) write(folder spec.Folder) error {
+func (p *port) write(folder spec.Folder) error {
 	if _, err := p.Upsert(folder.Spec, &folder.Rev); err != nil {
 		return fmt.Errorf("folder: write %s: %w", folder.Spec.Key, err)
 	}

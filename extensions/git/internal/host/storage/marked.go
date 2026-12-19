@@ -6,20 +6,25 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/kv"
 )
 
 const markedRoot = "badged/"
 
-type Marked struct {
+type Marked interface {
+	Badged(folder string) (paths []string, err error)
+	Record(folder string, paths []string) error
+}
+
+type marked struct {
 	store kv.Client
 }
 
-func NewMarked(imports kv.Imports) Marked {
-	return Marked{store: kv.Client{Imports: imports}}
+func NewMarked(imports Imports) Marked {
+	return marked{store: kv.Client{Imports: imports}}
 }
 
-func (m Marked) Badged(folder string) (
+func (m marked) Badged(folder string) (
 	paths []string,
 	err error,
 ) {
@@ -33,7 +38,7 @@ func (m Marked) Badged(folder string) (
 	return paths, nil
 }
 
-func (m Marked) Record(
+func (m marked) Record(
 	folder string,
 	paths []string,
 ) error {

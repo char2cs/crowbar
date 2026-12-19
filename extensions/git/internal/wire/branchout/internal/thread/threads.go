@@ -1,12 +1,12 @@
 package thread
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	hostthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
 
 type Threads interface {
 	Get(id string) (
-		found state.Thread,
+		found hostthread.Thread,
 		err error,
 	)
 	Move(

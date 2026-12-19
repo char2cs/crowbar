@@ -6,8 +6,7 @@ import (
 	"io/fs"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
@@ -15,8 +14,8 @@ type Files struct {
 	files listing.Files
 }
 
-func NewFiles(files entry.Files) Files {
-	return Files{files: view.Ignore(files)}
+func NewFiles(files hostfs.Files) Files {
+	return Files{files: hostfs.IgnoreView(files)}
 }
 
 func (f Files) ReadFile(path string) (

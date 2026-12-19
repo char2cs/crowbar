@@ -4,30 +4,35 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 )
 
 const surfaceActions = "row.actions"
 
-type Actions struct {
+type Actions interface {
+	Get(folder string) (states []action.State)
+	Set(folder string, items []action.State) error
+}
+
+type actions struct {
 	store surface.Client
 }
 
-func NewActions(imports surface.Imports) Actions {
-	return Actions{store: surface.Client{Imports: imports}}
+func NewActions(imports Imports) Actions {
+	return actions{store: surface.Client{Imports: imports}}
 }
 
-func (a Actions) Get(folder string) (states []action.State) {
+func (a actions) Get(folder string) (states []action.State) {
 	for _, item := range a.store.Get(types.TargetFolder(folder), surfaceActions) {
-		if actions := item.Actions(); actions != nil {
-			states = append(states, decodeStates(actions.Slice())...)
+		if wire := item.Actions(); wire != nil {
+			states = append(states, decodeStates(wire.Slice())...)
 		}
 	}
 	return states
 }
 
-func (a Actions) Set(
+func (a actions) Set(
 	folder string,
 	items []action.State,
 ) error {

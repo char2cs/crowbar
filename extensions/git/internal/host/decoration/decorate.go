@@ -7,31 +7,34 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/option"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/option"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 )
 
-type Decorate struct {
+type Decorate interface {
+	Set(target decorate.Target, name string, items []decorate.Decoration) error
+	Clear(target decorate.Target, name string) error
+}
+
+type decorator struct {
 	store surface.Client
 }
 
-func NewDecorate(imports surface.Imports) Decorate {
-	return Decorate{store: surface.Client{Imports: imports}}
+func NewDecorate(imports Imports) Decorate {
+	return decorator{store: surface.Client{Imports: imports}}
 }
 
-func (d Decorate) Set(
-	target domaintarget.Target,
-	surface string,
-	items []view.Decoration,
+func (d decorator) Set(
+	target decorate.Target,
+	name string,
+	items []decorate.Decoration,
 ) error {
 	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
 		return err
 	}
-	err = d.store.Set(encoded, surface, encodeDecorations(items))
+	err = d.store.Set(encoded, name, encodeDecorations(items))
 	var failure problem.Error
 	if errors.As(err, &failure) && failure.Kind == problem.KindFull {
 		return decorate.FullError{Target: target}
@@ -39,18 +42,18 @@ func (d Decorate) Set(
 	return err
 }
 
-func (d Decorate) Clear(
-	target domaintarget.Target,
-	surface string,
+func (d decorator) Clear(
+	target decorate.Target,
+	name string,
 ) error {
 	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
 		return err
 	}
-	return d.store.Clear(encoded, surface)
+	return d.store.Clear(encoded, name)
 }
 
-func encodeDecorations(items []view.Decoration) (encoded []types.Decoration) {
+func encodeDecorations(items []decorate.Decoration) (encoded []types.Decoration) {
 	encoded = make([]types.Decoration, 0, len(items))
 	for _, item := range items {
 		if item.Subtitle != nil {
@@ -66,11 +69,11 @@ func encodeDecorations(items []view.Decoration) (encoded []types.Decoration) {
 	return encoded
 }
 
-func encodeSubtitle(subtitle view.Subtitle) types.Subtitle {
+func encodeSubtitle(subtitle decorate.Subtitle) types.Subtitle {
 	return types.Subtitle{Segments: encodeSegments(subtitle.Segments), Priority: subtitle.Priority}
 }
 
-func encodeBadge(badge view.Badge) types.Badge {
+func encodeBadge(badge decorate.Badge) types.Badge {
 	return types.Badge{
 		Icon:    cm.None[string](),
 		Text:    option.Of(badge.Text),
@@ -80,7 +83,7 @@ func encodeBadge(badge view.Badge) types.Badge {
 	}
 }
 
-func encodeChip(chip view.Chip) types.Chip {
+func encodeChip(chip decorate.Chip) types.Chip {
 	return types.Chip{
 		Icon:     option.Of(chip.Icon),
 		Segments: encodeSegments(chip.Segments),
@@ -89,7 +92,7 @@ func encodeChip(chip view.Chip) types.Chip {
 	}
 }
 
-func encodeSegments(segments []view.Segment) cm.List[types.Segment] {
+func encodeSegments(segments []decorate.Segment) cm.List[types.Segment] {
 	encoded := make([]types.Segment, 0, len(segments))
 	for _, segment := range segments {
 		encoded = append(encoded, types.Segment{Text: segment.Text, Tone: option.ToneOf(string(segment.Tone)), Mono: segment.Mono})

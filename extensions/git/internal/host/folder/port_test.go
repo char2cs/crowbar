@@ -6,11 +6,10 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
+	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/fixture/rootfix"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/spec"
 )
 
 func failureOf(
@@ -44,18 +43,18 @@ type upsertCase struct {
 }
 
 func (c upsertCase) run(t *testing.T) {
-	port, _ := rootfix.NewPort(t)
+	reader, writer, _, _ := folderfake.NewPort(t.TempDir())
 	if c.seed {
-		_, err := port.Upsert(rootfix.RepoSpec("s1", "repo:/a"), nil)
-		rootfix.RequireNoError(t, err)
+		_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
+		requireNoError(t, err)
 	}
-	folder, err := port.Upsert(rootfix.RepoSpec("s1", "repo:/a"), c.expected)
+	folder, err := writer.Upsert(repoSpec("s1", "repo:/a"), c.expected)
 	if c.conflict != 0 {
 		requireRevision(t, err, c.conflict)
 		return
 	}
-	rootfix.RequireNoError(t, err)
-	requireStored(t, port, folder, c.wantRev)
+	requireNoError(t, err)
+	requireStored(t, reader, folder, c.wantRev)
 }
 
 func requireRevision(
@@ -71,7 +70,7 @@ func requireRevision(
 
 func requireStored(
 	t *testing.T,
-	port *folder.Port,
+	reader folder.Reader,
 	folder spec.Folder,
 	wantRev uint64,
 ) {
@@ -79,8 +78,8 @@ func requireStored(
 	if folder.Rev != wantRev || folder.ID == "" {
 		t.Fatalf("folder = %+v, want rev %d with an id", folder, wantRev)
 	}
-	listed, err := port.List("s1")
-	rootfix.RequireNoError(t, err)
+	listed, err := reader.List("s1")
+	requireNoError(t, err)
 	if len(listed) != 1 || listed[0].Rev != wantRev {
 		t.Fatalf("listed = %+v", listed)
 	}
@@ -104,38 +103,40 @@ type keyedCase struct {
 }
 
 func seededPort(t *testing.T) (
-	port *folder.Port,
+	reader folder.Reader,
+	writer folder.Writer,
+	reviser folder.Reviser,
 	host *fake.Host,
 ) {
-	port, host = rootfix.NewPort(t)
-	_, err := port.Upsert(rootfix.RepoSpec("s1", "repo:/a"), nil)
-	rootfix.RequireNoError(t, err)
-	return port, host
+	reader, writer, reviser, host = folderfake.NewPort(t.TempDir())
+	_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
+	requireNoError(t, err)
+	return reader, writer, reviser, host
 }
 
 func (c keyedCase) runRemove(t *testing.T) {
-	port, _ := seededPort(t)
-	err := port.Remove("s1", c.key)
+	reader, writer, _, _ := seededPort(t)
+	err := writer.Remove("s1", c.key)
 	if c.want != "" {
 		requireKind(t, err, c.want)
 		return
 	}
-	rootfix.RequireNoError(t, err)
-	listed, err := port.List("s1")
-	rootfix.RequireNoError(t, err)
+	requireNoError(t, err)
+	listed, err := reader.List("s1")
+	requireNoError(t, err)
 	if len(listed) != 0 {
 		t.Fatalf("listed = %+v", listed)
 	}
 }
 
 func (c keyedCase) runIgnore(t *testing.T) {
-	port, host := seededPort(t)
-	err := port.SetIgnorePatterns("s1", c.key, []string{"build/", "*.log"})
+	_, _, reviser, host := seededPort(t)
+	err := reviser.SetIgnorePatterns("s1", c.key, []string{"build/", "*.log"})
 	if c.want != "" {
 		requireKind(t, err, c.want)
 		return
 	}
-	rootfix.RequireNoError(t, err)
+	requireNoError(t, err)
 	got := host.Folders.IgnorePatterns("s1", c.key)
 	if len(got) != 2 || got[0] != "build/" {
 		t.Fatalf("patterns = %v", got)
@@ -162,13 +163,13 @@ func TestSetIgnorePatterns(t *testing.T) {
 }
 
 func TestAllocatePathRecordsTheHint(t *testing.T) {
-	port, host := rootfix.NewPort(t)
-	first, err := port.AllocatePath("s1", "repo")
-	rootfix.RequireNoError(t, err)
-	second, err := port.AllocatePath("s1", "repo")
-	rootfix.RequireNoError(t, err)
+	reader, _, _, host := folderfake.NewPort(t.TempDir())
+	first, err := reader.AllocatePath("s1", "repo")
+	requireNoError(t, err)
+	second, err := reader.AllocatePath("s1", "repo")
+	requireNoError(t, err)
 	recorded := host.Folders.Allocations()
-	want := []domainfolder.Allocation{
+	want := []fake.Allocation{
 		{SpaceID: "s1", Hint: "repo", Path: first},
 		{SpaceID: "s1", Hint: "repo", Path: second},
 	}
@@ -178,10 +179,10 @@ func TestAllocatePathRecordsTheHint(t *testing.T) {
 }
 
 func TestPutIconStoresTheImage(t *testing.T) {
-	port, host := rootfix.NewPort(t)
+	_, writer, _, host := folderfake.NewPort(t.TempDir())
 	image := []byte{1, 2, 3}
-	reference, err := port.PutIcon(image)
-	rootfix.RequireNoError(t, err)
+	reference, err := writer.PutIcon(image)
+	requireNoError(t, err)
 	stored, found := host.Folders.Icon(reference)
 	if !found || !bytes.Equal(stored, image) {
 		t.Fatalf("icon %q = %v, found %v", reference, stored, found)
@@ -189,5 +190,31 @@ func TestPutIconStoresTheImage(t *testing.T) {
 }
 
 func revision(value uint64) *uint64 {
+	return &value
+}
+
+func requireNoError(
+	t *testing.T,
+	err error,
+) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func repoSpec(
+	space string,
+	key string,
+) folder.Spec {
+	return folder.Spec{
+		SpaceID: space,
+		Key:     key,
+		Style:   folder.Style{Font: folder.FontText, Label: key, TitleFrom: folder.TitleFromLabel},
+		State:   folder.State{Phase: folder.PhaseReady},
+	}
+}
+
+func text(value string) *string {
 	return &value
 }

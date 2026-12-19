@@ -2,20 +2,25 @@ package decoration
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/option"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/option"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
-type Schedule struct {
+type Schedule interface {
+	Get(target schedule.Target, surface string) (items []schedule.Decoration)
+	Clear(target schedule.Target, surface string) error
+}
+
+type scheduleStore struct {
 	store surface.Client
 }
 
-func NewSchedule(imports surface.Imports) Schedule {
-	return Schedule{store: surface.Client{Imports: imports}}
+func NewSchedule(imports Imports) Schedule {
+	return scheduleStore{store: surface.Client{Imports: imports}}
 }
 
-func (s Schedule) Get(
+func (s scheduleStore) Get(
 	target schedule.Target,
 	surface string,
 ) (items []schedule.Decoration) {
@@ -31,7 +36,7 @@ func (s Schedule) Get(
 	return items
 }
 
-func (s Schedule) Clear(
+func (s scheduleStore) Clear(
 	target schedule.Target,
 	surface string,
 ) error {

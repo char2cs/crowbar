@@ -7,16 +7,15 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/view"
+	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
 type Files struct {
 	files repo.Files
 }
 
-func NewFiles(files entry.Files) Files {
-	return Files{files: view.Folder(files)}
+func NewFiles(files hostfs.Files) Files {
+	return Files{files: hostfs.FolderView(files)}
 }
 
 func (f Files) ReadFile(path string) (

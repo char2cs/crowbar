@@ -4,22 +4,27 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/option"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/option"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 )
 
 const surfaceBadges = "row.badges"
 
-type Badges struct {
+type Badges interface {
+	Set(folder string, items []badge.Badge) error
+	Clear(folder string) error
+}
+
+type badges struct {
 	store surface.Client
 }
 
-func NewBadges(imports surface.Imports) Badges {
-	return Badges{store: surface.Client{Imports: imports}}
+func NewBadges(imports Imports) Badges {
+	return badges{store: surface.Client{Imports: imports}}
 }
 
-func (b Badges) Set(
+func (b badges) Set(
 	folder string,
 	items []badge.Badge,
 ) error {
@@ -37,6 +42,6 @@ func (b Badges) Set(
 	return b.store.Set(types.TargetFolder(folder), surfaceBadges, encoded)
 }
 
-func (b Badges) Clear(folder string) error {
+func (b badges) Clear(folder string) error {
 	return b.store.Clear(types.TargetFolder(folder), surfaceBadges)
 }

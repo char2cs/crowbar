@@ -3,11 +3,10 @@ package storage_test
 import (
 	"testing"
 
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/fixture/kvfix"
 )
 
 func writeAll(
@@ -17,7 +16,7 @@ func writeAll(
 ) {
 	t.Helper()
 	for _, value := range values {
-		kvfix.RequireNoError(t, migrated.Set("locks/a", []byte(value)))
+		requireNoError(t, migrated.Set("locks/a", []byte(value)))
 	}
 }
 
@@ -33,14 +32,14 @@ func TestMigrateStoreOverwritesWithoutARevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			store := domainstorage.NewStorage(domainfault.NewFaults())
-			migrated := storage.NewMigrateStore(kvfix.TableOf(store))
+			store := fake.NewStorage(fake.NewFaults())
+			migrated := storage.NewMigrateStore(storagefake.TableOf(store))
 			writeAll(t, migrated, tc.writes)
 			entry, found, err := store.Get("locks/a")
-			kvfix.RequireNoError(t, err)
-			kvfix.RequireEqual(t, found, true)
-			kvfix.RequireEqual(t, string(entry.Value), tc.wantValue)
-			kvfix.RequireEqual(t, entry.Revision, tc.wantRev)
+			requireNoError(t, err)
+			requireEqual(t, found, true)
+			requireEqual(t, string(entry.Value), tc.wantValue)
+			requireEqual(t, entry.Revision, tc.wantRev)
 		})
 	}
 }
@@ -48,18 +47,18 @@ func TestMigrateStoreOverwritesWithoutARevision(t *testing.T) {
 func TestMigrateStorePropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
-		kind domainfault.ErrorKind
+		kind fake.ErrorKind
 		want problem.ErrorKind
 	}{
-		{"full", domainfault.KindFull, problem.KindFull},
-		{"unavailable", domainfault.KindUnavailable, problem.KindUnavailable},
+		{"full", fake.KindFull, problem.KindFull},
+		{"unavailable", fake.KindUnavailable, problem.KindUnavailable},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			faults := domainfault.NewFaults()
-			faults.Inject(domainfault.CallStorageSet, domainfault.NewError(tc.kind, "fault"), 1)
-			migrated := storage.NewMigrateStore(kvfix.TableOf(domainstorage.NewStorage(faults)))
-			kvfix.RequireKind(t, migrated.Set("locks/a", nil), tc.want)
+			faults := fake.NewFaults()
+			faults.Inject(fake.CallStorageSet, fake.NewError(tc.kind, "fault"), 1)
+			migrated := storage.NewMigrateStore(storagefake.TableOf(fake.NewStorage(faults)))
+			requireKind(t, migrated.Set("locks/a", nil), tc.want)
 		})
 	}
 }

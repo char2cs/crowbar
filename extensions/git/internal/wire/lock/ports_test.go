@@ -14,9 +14,7 @@ import (
 	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -48,8 +46,8 @@ func newHost() *host {
 	}
 }
 
-func (h *host) decorationImports() surface.Imports {
-	return surface.Imports{
+func (h *host) decorationImports() decoration.Imports {
+	return decoration.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,
@@ -97,8 +95,8 @@ func (h *host) constraintImports() constraint.Imports {
 	}
 }
 
-func (h *host) storeImports() kv.Imports {
-	return kv.Imports{
+func (h *host) storeImports() storage.Imports {
+	return storage.Imports{
 		Get: func(key string) getResult {
 			entry, found, _ := h.store.Get(key)
 			if !found {
