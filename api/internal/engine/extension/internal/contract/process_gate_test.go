@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -92,13 +94,13 @@ func (a allocatedDirs) Allocated(
 	return a.dirs, a.err
 }
 
-type templateBook map[string]broker.Command
+type templateBook map[string]launch.Command
 
 func (b templateBook) Template(
 	_ domain.ExtensionID,
 	name string,
 ) (
-	command broker.Command,
+	command launch.Command,
 	declared bool,
 ) {
 	command, declared = b[name]

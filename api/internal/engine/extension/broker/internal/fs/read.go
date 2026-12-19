@@ -9,12 +9,13 @@ import (
 	"os"
 	"slices"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (files *Files) Read(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	path string,
 	offset int64,
 	length int64,
@@ -25,7 +26,7 @@ func (files *Files) Read(
 	if offset < 0 || length < 0 {
 		return nil, model.ErrInvalidRange
 	}
-	if length > brokermodel.MaxReadLength {
+	if length > tree.MaxReadLength {
 		return nil, model.ErrReadTooLarge
 	}
 	err = files.with(scope, path, func(
@@ -61,10 +62,10 @@ func readAt(
 }
 
 func (files *Files) List(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	path string,
 ) (
-	entries []brokermodel.Entry,
+	entries []tree.Entry,
 	err error,
 ) {
 	err = files.with(scope, path, func(
@@ -81,7 +82,7 @@ func readDir(
 	root *os.Root,
 	rel string,
 ) (
-	entries []brokermodel.Entry,
+	entries []tree.Entry,
 	err error,
 ) {
 	dir, err := root.Open(rel)
@@ -101,8 +102,8 @@ func readDir(
 		entries = append(entries, entryOf(info))
 	}
 	slices.SortFunc(entries, func(
-		left brokermodel.Entry,
-		right brokermodel.Entry,
+		left tree.Entry,
+		right tree.Entry,
 	) int {
 		return cmp.Compare(left.Name, right.Name)
 	})
@@ -110,10 +111,10 @@ func readDir(
 }
 
 func (files *Files) Stat(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	path string,
 ) (
-	entry brokermodel.Entry,
+	entry tree.Entry,
 	err error,
 ) {
 	err = files.with(scope, path, func(
@@ -130,8 +131,8 @@ func (files *Files) Stat(
 	return entry, err
 }
 
-func entryOf(info fs.FileInfo) (entry brokermodel.Entry) {
-	return brokermodel.Entry{
+func entryOf(info fs.FileInfo) (entry tree.Entry) {
+	return tree.Entry{
 		Name:    info.Name(),
 		Kind:    kindOf(info.Mode()),
 		Size:    info.Size(),
@@ -139,15 +140,15 @@ func entryOf(info fs.FileInfo) (entry brokermodel.Entry) {
 	}
 }
 
-func kindOf(mode fs.FileMode) (kind brokermodel.Kind) {
+func kindOf(mode fs.FileMode) (kind tree.Kind) {
 	switch {
 	case mode.IsRegular():
-		return brokermodel.KindFile
+		return tree.KindFile
 	case mode.IsDir():
-		return brokermodel.KindDir
+		return tree.KindDir
 	case mode&fs.ModeSymlink != 0:
-		return brokermodel.KindSymlink
+		return tree.KindSymlink
 	default:
-		return brokermodel.KindOther
+		return tree.KindOther
 	}
 }

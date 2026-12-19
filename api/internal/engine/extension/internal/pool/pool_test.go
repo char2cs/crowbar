@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -115,7 +117,7 @@ func newOpener() *fakeOpener {
 func (o *fakeOpener) Open(
 	context.Context,
 ) (
-	instance pool.Instance,
+	instance instance.Instance,
 	err error,
 ) {
 	o.mu.Lock()

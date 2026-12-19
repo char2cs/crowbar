@@ -7,8 +7,6 @@ import (
 	"strings"
 	"sync"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -22,7 +20,7 @@ const (
 )
 
 type Keychain struct {
-	backend brokermodel.Backend
+	backend Backend
 	guard   sync.Mutex
 }
 

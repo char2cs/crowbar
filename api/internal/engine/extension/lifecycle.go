@@ -6,8 +6,12 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
@@ -22,7 +26,7 @@ const (
 	removeFailure  = "extension: remove %s: %w"
 )
 
-func (e *Extension) Install(
+func (e *extension) Install(
 	ctx context.Context,
 	path string,
 ) (
@@ -49,9 +53,9 @@ func (e *Extension) Install(
 	return e.registry.Find(ctx, unpacked.ID)
 }
 
-func (e *Extension) first(
+func (e *extension) first(
 	ctx context.Context,
-	unpacked bundle.Unpacked,
+	unpacked unpack.Result,
 ) error {
 	offer, ask, storage, err := e.offerOf(unpacked)
 	if err != nil {
@@ -69,7 +73,7 @@ func (e *Extension) first(
 	return e.registry.Declare(offer)
 }
 
-func (e *Extension) BeginRemoval(
+func (e *extension) BeginRemoval(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
@@ -79,7 +83,7 @@ func (e *Extension) BeginRemoval(
 	return nil
 }
 
-func (e *Extension) Remove(
+func (e *extension) Remove(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
@@ -104,7 +108,7 @@ func wrapRemoval(
 }
 
 func candidateOf(
-	unpacked bundle.Unpacked,
+	unpacked unpack.Result,
 	storage int,
 ) (
 	offered registry.Candidate,
@@ -128,7 +132,7 @@ const (
 	noStagedFmt   = "staged update of %s"
 )
 
-func (e *Extension) Accept(
+func (e *extension) Accept(
 	ctx context.Context,
 	id domain.ExtensionID,
 	decision registry.Decision,
@@ -150,11 +154,11 @@ func (e *Extension) Accept(
 	return nil
 }
 
-func (e *Extension) staged(
+func (e *extension) staged(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
-	unpacked bundle.Unpacked,
+	unpacked unpack.Result,
 	err error,
 ) {
 	held, err := e.registry.Find(ctx, id)
@@ -164,12 +168,12 @@ func (e *Extension) staged(
 	if held == nil || held.Staged == nil {
 		return unpacked, model.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
 	}
-	return bundle.Unpacked{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
+	return unpack.Result{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
 }
 
-func (e *Extension) apply(
+func (e *extension) apply(
 	ctx context.Context,
-	staged bundle.Unpacked,
+	staged unpack.Result,
 ) error {
 	resume, err := e.hosts.Suspend(staged.ID)
 	if err != nil {
@@ -185,9 +189,9 @@ func (e *Extension) apply(
 	return e.finish(ctx, staged)
 }
 
-func (e *Extension) finish(
+func (e *extension) finish(
 	ctx context.Context,
-	staged bundle.Unpacked,
+	staged unpack.Result,
 ) error {
 	offer, _, storage, err := e.offerOf(staged)
 	if err != nil {
@@ -208,7 +212,7 @@ func (e *Extension) finish(
 	return errors.Join(e.unpacker.Settle(staged.ID), e.redeclare(staged.ID, offer))
 }
 
-func (e *Extension) redeclare(
+func (e *extension) redeclare(
 	id domain.ExtensionID,
 	offer registry.Offer,
 ) error {
@@ -221,9 +225,9 @@ func (e *Extension) redeclare(
 	return e.register(id)
 }
 
-func (e *Extension) update(
+func (e *extension) update(
 	ctx context.Context,
-	unpacked bundle.Unpacked,
+	unpacked unpack.Result,
 ) error {
 	_, ask, storage, err := e.offerOf(unpacked)
 	if err != nil {
@@ -239,8 +243,8 @@ func (e *Extension) update(
 	return e.apply(ctx, unpacked)
 }
 
-func (e *Extension) offerOf(
-	unpacked bundle.Unpacked,
+func (e *extension) offerOf(
+	unpacked unpack.Result,
 ) (
 	offer registry.Offer,
 	ask registry.Ask,
@@ -250,7 +254,7 @@ func (e *Extension) offerOf(
 	return registry.NewReader(e.unpacker.Pinned(unpacked.Version)).Read(unpacked)
 }
 
-func (e *Extension) recoverUpdates(
+func (e *extension) recoverUpdates(
 	ctx context.Context,
 ) error {
 	ids, err := e.unpacker.Installed()
@@ -264,7 +268,7 @@ func (e *Extension) recoverUpdates(
 	return errors.Join(failures...)
 }
 
-func (e *Extension) recoverUpdate(
+func (e *extension) recoverUpdate(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
@@ -279,7 +283,7 @@ func (e *Extension) recoverUpdate(
 	if err != nil || current != held.Staged.Version.String() {
 		return err
 	}
-	return e.finish(ctx, bundle.Unpacked{ID: id, Version: current, Digest: held.Staged.Digest})
+	return e.finish(ctx, unpack.Result{ID: id, Version: current, Digest: held.Staged.Digest})
 }
 
 func hasStagedUpdate(
@@ -290,7 +294,7 @@ func hasStagedUpdate(
 
 const migrateFailure = "extension: migrate %s: %w"
 
-func (e *Extension) migrate(
+func (e *extension) migrate(
 	ctx context.Context,
 	id domain.ExtensionID,
 	from int,
@@ -334,7 +338,7 @@ func storageFrom(
 	return uint32(version)
 }
 
-func (e *Extension) Boot(
+func (e *extension) Boot(
 	ctx context.Context,
 ) (
 	blamed []domain.ExtensionID,
@@ -350,12 +354,12 @@ func (e *Extension) Boot(
 	return blamed, errors.Join(seeded, identified, recovered, err)
 }
 
-func (e *Extension) seedBundled(
+func (e *extension) seedBundled(
 	ctx context.Context,
 ) error {
 	installer := bundle.NewBundledUnpacker(e.home, declaration.Decoder(registry.Decode), e.wasm)
 	enroller := registry.NewEnroll(e.registry, e.reader, e.clock.Now)
-	err := bundle.Seed(ctx, e.home, installer, enroller, e.bundled)
+	err := seed.Seed(ctx, e.home, installer, enroller, e.bundled)
 	if err == nil {
 		return nil
 	}
@@ -366,12 +370,12 @@ func (e *Extension) seedBundled(
 
 const drainFailure = "extension: drain %s: %w"
 
-func (e *Extension) Drain(
+func (e *extension) Drain(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
 	running, found := e.hosts.Take(id)
-	e.broker.Drain(ctx, broker.StopScope{Owner: id})
+	e.broker.Drain(ctx, launch.StopScope{Owner: id})
 	if !found {
 		return nil
 	}
@@ -381,7 +385,7 @@ func (e *Extension) Drain(
 	return nil
 }
 
-func (e *Extension) Shutdown(
+func (e *extension) Shutdown(
 	ctx context.Context,
 ) error {
 	e.closed.Store(true)
@@ -389,7 +393,7 @@ func (e *Extension) Shutdown(
 	<-e.stopped
 	failures := []error{e.inflight.MarkClean()}
 	for id, running := range e.hosts.TakeAll() {
-		e.broker.Drain(ctx, broker.StopScope{Owner: id})
+		e.broker.Drain(ctx, launch.StopScope{Owner: id})
 		failures = append(failures, running.Pool.Close(ctx))
 	}
 	e.continuations.Shutdown()

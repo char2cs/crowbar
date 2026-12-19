@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var _ extensionlife.CommandPackages = (*extension.Extension)(nil)
+var _ extensionlife.CommandPackages = extension.Extension(nil)
 
 func TestInstall(t *testing.T) {
 	tests := []struct {

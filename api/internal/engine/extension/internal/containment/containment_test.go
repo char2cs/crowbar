@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -120,7 +122,7 @@ func TestRunReturnsResultsAndCountsCalls(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []any{"done"}, results)
 	status := c.Status(git)
-	require.Equal(t, containment.CrashStateHealthy, status.State)
+	require.Equal(t, crash.StateHealthy, status.State)
 	require.Equal(t, uint64(1), status.Counters.Calls)
 	require.Zero(t, status.Counters.Crashes)
 }
@@ -132,7 +134,7 @@ func TestRunPassesPlainErrorsThroughWithoutCrash(t *testing.T) {
 
 	require.EqualError(t, err, "bad argument")
 	require.Zero(t, c.Status(git).Counters.Crashes)
-	require.Equal(t, containment.CrashStateHealthy, c.Status(git).State)
+	require.Equal(t, crash.StateHealthy, c.Status(git).State)
 }
 
 func TestRunRecoversPanicsAsCrashes(t *testing.T) {
@@ -152,7 +154,7 @@ func TestRunRecoversPanicsAsCrashes(t *testing.T) {
 
 			require.ErrorIs(t, err, model.ErrFailed)
 			require.Equal(t, uint64(1), c.Status(git).Counters.Crashes)
-			require.Equal(t, containment.CrashStateBackoff, c.Status(git).State)
+			require.Equal(t, crash.StateBackoff, c.Status(git).State)
 		})
 	}
 }
@@ -168,7 +170,7 @@ func TestRunRefusesCallsWhileBackingOff(t *testing.T) {
 
 	clock.advance(model.CrashBackoffFirst)
 	require.NoError(t, run(c, git, succeed))
-	require.Equal(t, containment.CrashStateHealthy, c.Status(git).State)
+	require.Equal(t, crash.StateHealthy, c.Status(git).State)
 }
 
 func TestCrashesAreIsolatedPerExtension(t *testing.T) {
@@ -176,7 +178,7 @@ func TestCrashesAreIsolatedPerExtension(t *testing.T) {
 	require.Error(t, run(c, git, trap))
 
 	require.NoError(t, run(c, other, succeed))
-	require.Equal(t, containment.CrashStateHealthy, c.Status(other).State)
+	require.Equal(t, crash.StateHealthy, c.Status(other).State)
 }
 
 func TestRestartLeavesCrashed(t *testing.T) {
@@ -185,11 +187,11 @@ func TestRestartLeavesCrashed(t *testing.T) {
 		require.Error(t, run(c, git, trap))
 		clock.advance(wait)
 	}
-	require.Equal(t, containment.CrashStateCrashed, c.Status(git).State)
+	require.Equal(t, crash.StateCrashed, c.Status(git).State)
 	require.ErrorIs(t, run(c, git, succeed), model.ErrUnavailable)
 
 	c.Restart(git)
 
-	require.Equal(t, containment.CrashStateHealthy, c.Status(git).State)
+	require.Equal(t, crash.StateHealthy, c.Status(git).State)
 	require.NoError(t, run(c, git, succeed))
 }

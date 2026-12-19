@@ -4,19 +4,21 @@ import (
 	"sync"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type Table struct {
-	clock    Clock
+	clock    clock.Clock
 	mu       sync.Mutex
 	waits    map[string]*wait
 	sequence uint64
 }
 
 func New(
-	clock Clock,
+	clock clock.Clock,
 ) *Table {
 	return &Table{clock: clock, waits: map[string]*wait{}}
 }

@@ -14,14 +14,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-func (r *Runner) launch(
+func (r *launcher) launch(
 	ctx context.Context,
-	spec brokermodel.Spec,
+	spec launch.Spec,
 	dir string,
 	timeout time.Duration,
 ) (
@@ -37,7 +38,7 @@ func (r *Runner) launch(
 		out.discard()
 		return nil, err
 	}
-	err = r.records.add(cmd.Process.Pid)
+	err = r.records.Add(cmd.Process.Pid)
 	if err != nil {
 		r.abort(cmd)
 		out.discard()
@@ -57,8 +58,8 @@ func (r *Runner) launch(
 	return proc, nil
 }
 
-func (r *Runner) start(
-	spec brokermodel.Spec,
+func (r *launcher) start(
+	spec launch.Spec,
 	dir string,
 	out *output,
 ) (
@@ -78,9 +79,9 @@ func (r *Runner) start(
 	return cmd, nil
 }
 
-func (r *Runner) begin(
+func (r *launcher) begin(
 	path string,
-	spec brokermodel.Spec,
+	spec launch.Spec,
 	dir string,
 	out *output,
 ) (
@@ -95,8 +96,8 @@ func (r *Runner) begin(
 		Args:        append([]string{path}, spec.Args...),
 		Dir:         dir,
 		Env:         environment(r.env, spec.Env, filepath.Dir(path)),
-		Stdout:      out.writers[brokermodel.Stdout],
-		Stderr:      out.writers[brokermodel.Stderr],
+		Stdout:      out.writers[stream.Stdout],
+		Stderr:      out.writers[stream.Stderr],
 		SysProcAttr: &syscall.SysProcAttr{Setsid: true},
 	}
 	if len(spec.Stdin) > 0 {
@@ -113,7 +114,7 @@ func notFound(
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, exec.ErrNotFound)
 }
 
-func (r *Runner) abort(
+func (r *launcher) abort(
 	cmd *exec.Cmd,
 ) {
 	r.signal(cmd.Process.Pid, syscall.SIGKILL)
@@ -124,7 +125,7 @@ func (r *Runner) abort(
 	}
 }
 
-func (r *Runner) terminate(
+func (r *launcher) terminate(
 	group int,
 	exited <-chan struct{},
 ) {
@@ -137,7 +138,7 @@ func (r *Runner) terminate(
 	}
 }
 
-func (r *Runner) signal(
+func (r *launcher) signal(
 	group int,
 	signal syscall.Signal,
 ) {
@@ -147,16 +148,9 @@ func (r *Runner) signal(
 	}
 }
 
-type processWaiter struct {
-	owner    domain.ExtensionID
-	lane     processLane
-	granted  chan struct{}
-	admitted bool
-}
-
-func (r *Runner) Drain(
+func (r *launcher) Drain(
 	ctx context.Context,
-	scope brokermodel.StopScope,
+	scope launch.StopScope,
 ) {
 	procs := r.covered(scope)
 	finished := make(chan struct{})
@@ -179,7 +173,7 @@ func (r *Runner) Drain(
 	<-finished
 }
 
-func (r *Runner) track(
+func (r *launcher) track(
 	proc *Process,
 ) {
 	r.liveMu.Lock()
@@ -187,7 +181,7 @@ func (r *Runner) track(
 	r.live[proc] = struct{}{}
 }
 
-func (r *Runner) untrack(
+func (r *launcher) untrack(
 	proc *Process,
 ) {
 	r.liveMu.Lock()
@@ -195,8 +189,8 @@ func (r *Runner) untrack(
 	delete(r.live, proc)
 }
 
-func (r *Runner) covered(
-	scope brokermodel.StopScope,
+func (r *launcher) covered(
+	scope launch.StopScope,
 ) (
 	procs []*Process,
 ) {

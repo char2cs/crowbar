@@ -7,12 +7,12 @@ import (
 	"path/filepath"
 	"slices"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
 func (files *Files) resolve(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	path string,
 ) (
 	found target,
@@ -73,7 +73,7 @@ func (files *Files) denies(full string) (denied bool) {
 }
 
 func candidates(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 ) (
 	roots []candidate,
 ) {
@@ -130,7 +130,7 @@ func (files *Files) open(
 }
 
 func (files *Files) with(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	path string,
 	operate func(root *os.Root, rel string) error,
 ) (
@@ -143,15 +143,4 @@ func (files *Files) with(
 	return files.open(found, func(root *os.Root) error {
 		return operate(root, found.rel)
 	})
-}
-
-type candidate struct {
-	path      string
-	allocated bool
-}
-
-type target struct {
-	root      string
-	rel       string
-	allocated bool
 }

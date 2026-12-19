@@ -8,7 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -18,7 +19,7 @@ const (
 )
 
 func (files *Files) Write(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	path string,
 	data []byte,
 ) (
@@ -103,7 +104,7 @@ func writeTemp(
 }
 
 func (files *Files) Mkdir(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	path string,
 ) (
 	err error,
@@ -120,9 +121,9 @@ func (files *Files) Mkdir(
 }
 
 func (files *Files) Remove(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	path string,
-	depth brokermodel.Depth,
+	depth tree.Depth,
 ) (
 	err error,
 ) {
@@ -140,14 +141,14 @@ func (files *Files) Remove(
 func removeAt(
 	root *os.Root,
 	rel string,
-	depth brokermodel.Depth,
+	depth tree.Depth,
 ) (
 	err error,
 ) {
 	switch depth {
-	case brokermodel.DepthSingle:
+	case tree.DepthSingle:
 		err = root.Remove(rel)
-	case brokermodel.DepthTree:
+	case tree.DepthTree:
 		err = root.RemoveAll(rel)
 	default:
 		return model.ErrInvalidDepth
@@ -159,7 +160,7 @@ func removeAt(
 }
 
 func (files *Files) Rename(
-	scope brokermodel.Scope,
+	scope tree.Scope,
 	from string,
 	to string,
 ) (

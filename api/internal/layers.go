@@ -37,7 +37,7 @@ type layers struct {
 	broker    *broker.Broker
 	wasm      *runtime.Wacogo
 	storage   *adapterextension.Storage
-	extension *extension.Extension
+	extension extension.Extension
 	stores    wire.Stores
 	app       *app.Container
 	hub       *stream.Hub

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 )
 
 const (
@@ -15,9 +15,9 @@ const (
 )
 
 func FilterEnv(
-	c brokermodel.Command,
-	variables []brokermodel.Variable,
-) (kept []brokermodel.Variable) {
+	c launch.Command,
+	variables []launch.Variable,
+) (kept []launch.Variable) {
 	for _, variable := range variables {
 		if slices.Contains(c.Env, variable.Name) && !alwaysDropped(variable.Name) {
 			kept = append(kept, variable)

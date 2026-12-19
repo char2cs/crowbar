@@ -15,8 +15,3 @@ type wait struct {
 	settled   bool
 	result    outcome
 }
-
-type outcome struct {
-	value []byte
-	err   error
-}

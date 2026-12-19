@@ -6,11 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 )
@@ -83,7 +84,7 @@ func read(
 	grant.Ask,
 ) {
 	t.Helper()
-	got, ask, _, err := contribution.NewReader(pack{manifest: manifestWith(t, edits...)}).Read(bundle.Unpacked{ID: gitID})
+	got, ask, _, err := contribution.NewReader(pack{manifest: manifestWith(t, edits...)}).Read(unpack.Result{ID: gitID})
 	require.NoError(t, err)
 	return got, ask
 }
@@ -91,7 +92,7 @@ func read(
 func TestRead(t *testing.T) {
 	reader := contribution.NewReader(pack{manifest: manifestWith(t)})
 
-	got, _, storage, err := reader.Read(bundle.Unpacked{ID: gitID})
+	got, _, storage, err := reader.Read(unpack.Result{ID: gitID})
 
 	require.NoError(t, err)
 	assert.Equal(t, gitID, got.ID)
@@ -116,7 +117,7 @@ func TestRead_Refuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, _, _, err := contribution.NewReader(tt.pack).Read(bundle.Unpacked{ID: gitID})
+			_, _, _, err := contribution.NewReader(tt.pack).Read(unpack.Result{ID: gitID})
 
 			require.Error(t, err)
 			assert.Equal(t, tt.want != nil, errors.Is(err, tt.want))

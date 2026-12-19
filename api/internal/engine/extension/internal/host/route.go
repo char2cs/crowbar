@@ -3,6 +3,8 @@ package host
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
@@ -74,5 +76,5 @@ func traced(
 	if !found || built.TraceID == "" {
 		return ctx
 	}
-	return pool.WithTrace(ctx, built.TraceID)
+	return trace.With(ctx, built.TraceID)
 }

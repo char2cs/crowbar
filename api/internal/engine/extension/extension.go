@@ -7,6 +7,13 @@ import (
 	"log/slog"
 	"sync/atomic"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
@@ -33,14 +40,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
-type Extension struct {
+type extension struct {
 	registry      *registry.Registry
 	reader        *registry.Reader
-	unpacker      *bundle.Unpacker
+	unpacker      bundle.Unpacker
 	home          string
 	bundled       []byte
-	bundles       *bundle.Server
-	local         *local.Local
+	bundles       serve.Server
+	local         local.Local
 	wasm          runtime.Runtime
 	cache         interface{ CacheEntries() (count int, err error) }
 	broker        *broker.Broker
@@ -60,7 +67,7 @@ type Extension struct {
 	opened        *space.Set
 	imports       contract.ImportPorts
 	clock         clock.Wall
-	reporter      *pool.SlogReporter
+	reporter      report.Reporter
 	logger        *slog.Logger
 	spaces        port.SpaceReader
 	ignores       space.Clearer
@@ -70,26 +77,26 @@ type Extension struct {
 }
 
 func BundledGit() []byte {
-	return bundle.EmbeddedGit()
+	return seed.EmbeddedGit()
 }
 
 func New(
 	ctx context.Context,
 	ports wire.Ports,
 ) (
-	extension *Extension,
+	engine Extension,
 ) {
 	clock := clock.NewWall()
 	handoff := contract.NewMigrationStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
-	extension = &Extension{
+	impl := &extension{
 		registry:      ports.Registry,
 		reader:        registry.NewReader(unpacker),
 		unpacker:      unpacker,
 		home:          ports.Home,
 		bundled:       ports.Bundled,
-		bundles:       bundle.NewServer(ports.Home, declaration.Decoder(registry.Decode)),
+		bundles:       serve.New(ports.Home, declaration.Decoder(registry.Decode)),
 		local:         local.New(ports.Home, "", ports.Logger),
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
@@ -106,21 +113,21 @@ func New(
 		operations:    operation.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
 		opened:        space.NewSet(),
 		clock:         clock,
-		reporter:      pool.NewSlogReporter(ports.Logger),
+		reporter:      report.NewSlog(ports.Logger),
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
 		ignores:       space.Clearer{Spaces: ports.Spaces, Lister: ports.Folders.Lister, Ignore: ports.Folders.Ignore},
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	extension.imports = extension.importPorts(ports)
-	extension.timers = schedule.New(clock, schedule.DispatchFunc(extension.dispatch))
-	extension.safemode = safemode.NewBoot(ports.State, clock.Now, extension.disableAll)
-	go extension.runTimers(background)
-	return extension
+	impl.imports = impl.importPorts(ports)
+	impl.timers = schedule.New(clock, schedule.DispatchFunc(impl.dispatch))
+	impl.safemode = safemode.NewBoot(ports.State, clock.Now, impl.disableAll)
+	go impl.runTimers(background)
+	return impl
 }
 
-func (e *Extension) runTimers(
+func (e *extension) runTimers(
 	ctx context.Context,
 ) {
 	defer close(e.stopped)
@@ -144,7 +151,7 @@ const (
 	targetSeparator  = "/"
 )
 
-func (e *Extension) serve(
+func (e *extension) serve(
 	ctx context.Context,
 	provider domain.ExtensionID,
 	lane contract.InteropLane,
@@ -164,7 +171,7 @@ func (e *Extension) serve(
 	return exports.Serve(contract.BindChain(ctx, chain), iface, function, args, built)
 }
 
-func (e *Extension) disableAll(
+func (e *extension) disableAll(
 	ctx context.Context,
 ) error {
 	ids, err := e.unpacker.Installed()
@@ -178,7 +185,7 @@ func (e *Extension) disableAll(
 	return errors.Join(failures...)
 }
 
-func (e *Extension) dispatch(
+func (e *extension) dispatch(
 	ctx context.Context,
 	tick schedule.Tick,
 ) {
@@ -197,7 +204,7 @@ const (
 	startFailure = "extension: start %s: %w"
 )
 
-func (e *Extension) host(
+func (e *extension) host(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
@@ -215,7 +222,7 @@ func (e *Extension) host(
 	})
 }
 
-func (e *Extension) component(
+func (e *extension) component(
 	id domain.ExtensionID,
 ) (
 	wasm []byte,
@@ -232,11 +239,11 @@ func (e *Extension) component(
 	return e.unpacker.File(id, spec.Wasm)
 }
 
-func (e *Extension) opener(
+func (e *extension) opener(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
-	opener *pool.RuntimeOpener,
+	opener instance.Opener,
 	err error,
 ) {
 	component, err := e.component(id)
@@ -247,10 +254,10 @@ func (e *Extension) opener(
 	if err != nil {
 		return nil, fmt.Errorf(startFailure, id, err)
 	}
-	return pool.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
+	return instance.NewRuntimeOpener(e.wasm, module, e.contract.Imports(id, e.imports)), nil
 }
 
-func (e *Extension) start(
+func (e *extension) start(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
@@ -266,7 +273,7 @@ func (e *Extension) start(
 
 const inflightFailure = "extension: in-flight marker of %s: %w"
 
-func (e *Extension) standard(
+func (e *extension) standard(
 	ctx context.Context,
 	id domain.ExtensionID,
 	invoke func(ctx context.Context) ([]any, error),
@@ -277,7 +284,7 @@ func (e *Extension) standard(
 	return e.marked(ctx, id, e.containment.Run, invoke)
 }
 
-func (e *Extension) pulled(
+func (e *extension) pulled(
 	ctx context.Context,
 	id domain.ExtensionID,
 	invoke func(ctx context.Context) ([]any, error),
@@ -288,7 +295,7 @@ func (e *Extension) pulled(
 	return e.marked(ctx, id, e.containment.RunPulled, invoke)
 }
 
-func (e *Extension) marked(
+func (e *extension) marked(
 	ctx context.Context,
 	id domain.ExtensionID,
 	run host.Runner,
@@ -308,17 +315,17 @@ func (e *Extension) marked(
 	return results, errors.Join(err, leaveErr)
 }
 
-func (e *Extension) Local() *local.Local {
+func (e *extension) Local() local.Local {
 	return e.local
 }
 
-func (e *Extension) On(
+func (e *extension) On(
 	id domain.ExtensionID,
 ) bool {
-	return e.registry.On(id) && e.containment.Status(id).State != containment.CrashStateCrashed
+	return e.registry.On(id) && e.containment.Status(id).State != crash.StateCrashed
 }
 
-func (e *Extension) Display(
+func (e *extension) Display(
 	id domain.ExtensionID,
 ) (
 	name string,

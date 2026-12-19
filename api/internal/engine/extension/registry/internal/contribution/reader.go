@@ -3,7 +3,8 @@ package contribution
 import (
 	"maps"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
@@ -19,7 +20,7 @@ func NewReader(
 }
 
 func (r *Reader) Read(
-	unpacked bundle.Unpacked,
+	unpacked unpack.Result,
 ) (
 	offer Offer,
 	declared grant.Ask,

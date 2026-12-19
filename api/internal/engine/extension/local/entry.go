@@ -1,14 +1,7 @@
 package local
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local/internal/role"
 )
 
-type Entry struct {
-	Path    string
-	Kind    Kind
-	ID      domain.ExtensionID
-	Release registry.Release
-	Invalid error
-}
+type Entry = role.Entry

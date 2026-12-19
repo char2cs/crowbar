@@ -162,12 +162,12 @@ func TestGateSerialisesExclusiveRuns(t *testing.T) {
 
 func TestCancelsFailEveryCallOfOneTrace(t *testing.T) {
 	r := newRig()
-	first := r.callTraced(trace, pool.Slot)
+	first := r.callTraced(traceOne, pool.Slot)
 	<-r.opener.started
-	second := r.callTraced(trace, pool.User)
+	second := r.callTraced(traceOne, pool.User)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.FailCall(context.Background(), trace, "denied"))
+	require.NoError(t, r.pool.FailCall(context.Background(), traceOne, "denied"))
 
 	require.ErrorIs(t, (<-first).err, model.ErrFailed)
 	require.ErrorIs(t, (<-second).err, model.ErrFailed)
@@ -175,13 +175,13 @@ func TestCancelsFailEveryCallOfOneTrace(t *testing.T) {
 
 func TestCancelsForgetFinishedCalls(t *testing.T) {
 	r := newRig()
-	first := r.callTraced(trace, pool.Slot)
+	first := r.callTraced(traceOne, pool.Slot)
 	firstRec := <-r.opener.started
-	second := r.callTraced(trace, pool.User)
+	second := r.callTraced(traceOne, pool.User)
 	secondRec := <-r.opener.started
 	finish(t, firstRec, first)
 
-	require.NoError(t, r.pool.FailCall(context.Background(), trace, "denied"))
+	require.NoError(t, r.pool.FailCall(context.Background(), traceOne, "denied"))
 
 	require.ErrorIs(t, (<-second).err, model.ErrFailed)
 	secondRec.finish <- nil
@@ -191,7 +191,7 @@ func TestCancelsLeaveUntracedCallsUnfailable(t *testing.T) {
 	r := newRig()
 	rec, done := r.hold(pool.Slot)
 
-	err := r.pool.FailCall(context.Background(), trace, "denied")
+	err := r.pool.FailCall(context.Background(), traceOne, "denied")
 
 	require.ErrorIs(t, err, model.ErrNotFound)
 	finish(t, rec, done)

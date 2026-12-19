@@ -27,7 +27,7 @@ const (
 	decodeWaitError = "extension: decode awaited result: %w"
 )
 
-func (e *Extension) Action(
+func (e *extension) Action(
 	ctx context.Context,
 	id domain.ExtensionID,
 	action string,
@@ -45,7 +45,7 @@ func (e *Extension) Action(
 	return exports.Action(ctx, action, e.contract.Action(call, origin), values)
 }
 
-func (e *Extension) Prepare(
+func (e *extension) Prepare(
 	ctx context.Context,
 	id domain.ExtensionID,
 	action string,
@@ -63,7 +63,7 @@ func (e *Extension) Prepare(
 	return exports.Prepare(ctx, action, e.contract.Action(call, origin), values)
 }
 
-func (e *Extension) Slot(
+func (e *extension) Slot(
 	ctx context.Context,
 	id domain.ExtensionID,
 	surface string,
@@ -87,7 +87,7 @@ func (e *Extension) Slot(
 	return exports.Slot(ctx, surface, builts)
 }
 
-func (e *Extension) Tool(
+func (e *extension) Tool(
 	ctx context.Context,
 	id domain.ExtensionID,
 	name string,
@@ -113,7 +113,7 @@ func (e *Extension) Tool(
 	return e.settleTool(ctx, outcome)
 }
 
-func (e *Extension) Event(
+func (e *extension) Event(
 	ctx context.Context,
 	id domain.ExtensionID,
 	eventID string,
@@ -124,7 +124,7 @@ func (e *Extension) Event(
 	return e.deliver(ctx, id, host.CallRoute(pool.Background), eventID, name, payload, call)
 }
 
-func (e *Extension) Signal(
+func (e *extension) Signal(
 	ctx context.Context,
 	id domain.ExtensionID,
 	name string,
@@ -135,7 +135,7 @@ func (e *Extension) Signal(
 	return e.deliver(ctx, id, host.CoalesceRoute(target), "", name, payload, call)
 }
 
-func (e *Extension) deliver(
+func (e *extension) deliver(
 	ctx context.Context,
 	id domain.ExtensionID,
 	delivery host.Route,
@@ -155,7 +155,7 @@ func (e *Extension) deliver(
 	return exports.OnEvent(ctx, eventID, name, payload, built)
 }
 
-func (e *Extension) settleTool(
+func (e *extension) settleTool(
 	ctx context.Context,
 	outcome runtime.ToolOutcome,
 ) (
@@ -171,7 +171,7 @@ func (e *Extension) settleTool(
 	return result, model.Failed{Reason: unexpectedTool}
 }
 
-func (e *Extension) awaitTool(
+func (e *extension) awaitTool(
 	ctx context.Context,
 	waitID string,
 ) (
@@ -188,7 +188,7 @@ func (e *Extension) awaitTool(
 	return result, nil
 }
 
-func (e *Extension) exports(
+func (e *extension) exports(
 	ctx context.Context,
 	id domain.ExtensionID,
 	delivery host.Route,
@@ -204,7 +204,7 @@ func (e *Extension) exports(
 	return e.contract.Exports(host.Instance{Id: id, Instances: started.Pool, Route: delivery, Run: run}), nil
 }
 
-func (e *Extension) Pending(
+func (e *extension) Pending(
 	owner domain.ExtensionID,
 	timeout time.Duration,
 	onTimeout []byte,
@@ -213,7 +213,7 @@ func (e *Extension) Pending(
 	return e.continuations.Pending(owner, timeout, onTimeout, topic)
 }
 
-func (e *Extension) Complete(
+func (e *extension) Complete(
 	owner domain.ExtensionID,
 	waitID string,
 	value []byte,
@@ -221,7 +221,7 @@ func (e *Extension) Complete(
 	return e.continuations.Complete(owner, waitID, value)
 }
 
-func (e *Extension) Fail(
+func (e *extension) Fail(
 	owner domain.ExtensionID,
 	waitID string,
 	reason string,
@@ -231,7 +231,7 @@ func (e *Extension) Fail(
 
 const crashAction = "crash"
 
-func (e *Extension) Crash(
+func (e *extension) Crash(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
@@ -252,7 +252,7 @@ func requestCrash(
 	return nil, &runtime.CrashError{Action: crashAction, Cause: fmt.Errorf("extension: %s requested", crashAction)}
 }
 
-func (e *Extension) RenameAction(
+func (e *extension) RenameAction(
 	owner domain.ExtensionID,
 ) (
 	action string,
@@ -261,7 +261,7 @@ func (e *Extension) RenameAction(
 	return e.registry.RenameAction(owner)
 }
 
-func (e *Extension) IconAction(
+func (e *extension) IconAction(
 	owner domain.ExtensionID,
 ) (
 	action string,
@@ -270,7 +270,7 @@ func (e *Extension) IconAction(
 	return e.registry.IconAction(owner)
 }
 
-func (e *Extension) RetryAction(
+func (e *extension) RetryAction(
 	owner domain.ExtensionID,
 ) (
 	action string,
@@ -279,21 +279,21 @@ func (e *Extension) RetryAction(
 	return e.registry.RetryAction(owner)
 }
 
-func (e *Extension) HeldAction(
+func (e *extension) HeldAction(
 	owner domain.ExtensionID,
 	action string,
 ) bool {
 	return e.registry.HeldAction(owner, action)
 }
 
-func (e *Extension) SpaceOpened(
+func (e *extension) SpaceOpened(
 	spaceID string,
 ) {
 	e.opened.Add(spaceID)
 	e.timers.Open(spaceID)
 }
 
-func (e *Extension) SpaceClosed(
+func (e *extension) SpaceClosed(
 	ctx context.Context,
 	spaceID string,
 ) error {
@@ -302,7 +302,7 @@ func (e *Extension) SpaceClosed(
 	return e.decorations.CloseSpace(ctx, spaceID)
 }
 
-func (e *Extension) CallIn(
+func (e *extension) CallIn(
 	ctx context.Context,
 	spaceID string,
 ) (
@@ -318,7 +318,7 @@ func (e *Extension) CallIn(
 	return call, nil
 }
 
-func (e *Extension) Advance(
+func (e *extension) Advance(
 	space string,
 ) uint64 {
 	revision, err := e.decorations.Advance(context.Background(), space)
@@ -329,14 +329,14 @@ func (e *Extension) Advance(
 	return revision
 }
 
-func (e *Extension) CloseSpace(
+func (e *extension) CloseSpace(
 	ctx context.Context,
 	space string,
 ) error {
 	return e.decorations.CloseSpace(ctx, space)
 }
 
-func (e *Extension) DeleteTarget(
+func (e *extension) DeleteTarget(
 	ctx context.Context,
 	space string,
 	kind string,
@@ -345,17 +345,17 @@ func (e *Extension) DeleteTarget(
 	return e.decorations.DeleteTarget(ctx, space, decoration.Target{Kind: decoration.TargetKind(kind), ID: id})
 }
 
-func (e *Extension) Tools(
+func (e *extension) Tools(
 	id domain.ExtensionID,
 ) []registry.ToolDefinition {
 	return e.registry.Tools(id)
 }
 
-func (e *Extension) Catalogue() registry.Catalogue {
+func (e *extension) Catalogue() registry.Catalogue {
 	return e.registry.Catalogue()
 }
 
-func (e *Extension) Decorations(
+func (e *extension) Decorations(
 	ctx context.Context,
 	spaceID string,
 ) (
@@ -365,7 +365,7 @@ func (e *Extension) Decorations(
 	return e.decorations.Snapshot(ctx, spaceID)
 }
 
-func (e *Extension) Constraints(
+func (e *extension) Constraints(
 	ctx context.Context,
 	owner domain.ExtensionID,
 	folder string,
@@ -376,6 +376,6 @@ func (e *Extension) Constraints(
 	return e.constraints.Constraints(ctx, owner.String(), folder)
 }
 
-func (e *Extension) Contributions() registry.Snapshot {
+func (e *extension) Contributions() registry.Snapshot {
 	return e.registry.Contributions()
 }

@@ -6,6 +6,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
@@ -45,7 +48,7 @@ type instantOpener struct{}
 func (instantOpener) Open(
 	context.Context,
 ) (
-	pool.Instance,
+	instance.Instance,
 	error,
 ) {
 	return instantInstance{}, nil
@@ -168,7 +171,7 @@ func TestExclusiveCancelledWhileWaitingReopensAdmission(t *testing.T) {
 	finish(t, next, nextDone)
 }
 
-const trace domain.TraceID = "trace-1"
+const traceOne domain.TraceID = "trace-1"
 
 func (r *rig) callTraced(
 	id domain.TraceID,
@@ -177,7 +180,7 @@ func (r *rig) callTraced(
 	done chan outcome,
 ) {
 	done = make(chan outcome, 1)
-	ctx := pool.WithTrace(context.Background(), id)
+	ctx := trace.With(context.Background(), id)
 	go func() {
 		results, err := r.pool.Call(ctx, lane, actionExport)
 		done <- outcome{results: results, err: err}
@@ -189,16 +192,16 @@ func (r *rig) finishedTrace(
 	t *testing.T,
 ) {
 	t.Helper()
-	done := r.callTraced(trace, pool.Slot)
+	done := r.callTraced(traceOne, pool.Slot)
 	finish(t, <-r.opener.started, done)
 }
 
 func TestFailCallEndsTheTracedCallWithTheReason(t *testing.T) {
 	r := newRig()
-	done := r.callTraced(trace, pool.Slot)
+	done := r.callTraced(traceOne, pool.Slot)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.FailCall(context.Background(), trace, "needs approval"))
+	require.NoError(t, r.pool.FailCall(context.Background(), traceOne, "needs approval"))
 
 	got := <-done
 	require.ErrorIs(t, got.err, model.ErrFailed)
@@ -209,10 +212,10 @@ func TestFailCallLeavesOtherTracesRunning(t *testing.T) {
 	r := newRig()
 	other := r.callTraced("trace-2", pool.User)
 	otherRec := <-r.opener.started
-	done := r.callTraced(trace, pool.Slot)
+	done := r.callTraced(traceOne, pool.Slot)
 	<-r.opener.started
 
-	require.NoError(t, r.pool.FailCall(context.Background(), trace, "denied"))
+	require.NoError(t, r.pool.FailCall(context.Background(), traceOne, "denied"))
 
 	require.ErrorIs(t, (<-done).err, model.ErrFailed)
 	finish(t, otherRec, other)
@@ -221,7 +224,7 @@ func TestFailCallLeavesOtherTracesRunning(t *testing.T) {
 func TestFailCallNeverCalledTrace(t *testing.T) {
 	r := newRig()
 
-	err := r.pool.FailCall(context.Background(), trace, "late")
+	err := r.pool.FailCall(context.Background(), traceOne, "late")
 
 	require.ErrorIs(t, err, model.ErrNotFound)
 }
@@ -230,14 +233,14 @@ func TestFailCallFinishedTrace(t *testing.T) {
 	r := newRig()
 	r.finishedTrace(t)
 
-	err := r.pool.FailCall(context.Background(), trace, "late")
+	err := r.pool.FailCall(context.Background(), traceOne, "late")
 
 	require.ErrorIs(t, err, model.ErrNotFound)
 }
 
 func TestWithTraceNamesTheCallItCarries(t *testing.T) {
 	r := newRig()
-	ctx := pool.WithTrace(context.Background(), "named")
+	ctx := trace.With(context.Background(), "named")
 	done := make(chan outcome, 1)
 	go func() {
 		results, err := r.pool.Call(ctx, pool.Slot, actionExport)

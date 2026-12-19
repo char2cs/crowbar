@@ -7,7 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/stretchr/testify/require"
 )
@@ -63,7 +64,7 @@ func TestDrainLetsProcessesFinish(t *testing.T) {
 
 	drained := make(chan struct{})
 	go func() {
-		fx.runner.Drain(context.Background(), brokermodel.StopScope{Owner: ownerA})
+		fx.runner.Drain(context.Background(), launch.StopScope{Owner: ownerA})
 		close(drained)
 	}()
 	openGate(t, gate)
@@ -79,7 +80,7 @@ func TestDrainStopsStragglers(t *testing.T) {
 	_, err := proc.Read(context.Background())
 	require.NoError(t, err)
 
-	fx.runner.Drain(context.Background(), brokermodel.StopScope{})
+	fx.runner.Drain(context.Background(), launch.StopScope{})
 	_, err = proc.Wait(context.Background())
 	require.ErrorIs(t, err, model.ErrCancelled)
 }
@@ -92,7 +93,7 @@ func TestDrainStopsWhenItsContextEnds(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	fx.runner.Drain(ctx, brokermodel.StopScope{})
+	fx.runner.Drain(ctx, launch.StopScope{})
 	_, err := proc.Wait(context.Background())
 	require.ErrorIs(t, err, model.ErrCancelled)
 }

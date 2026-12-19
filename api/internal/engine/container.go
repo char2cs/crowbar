@@ -9,7 +9,7 @@ import (
 
 type Container struct {
 	Agents     *agent.Agent
-	Extensions *extension.Extension
+	Extensions extension.Extension
 	Workbench  Workbench
 	MCP        *mcp.Engine
 	Bus        *bus.Bus

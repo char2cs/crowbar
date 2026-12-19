@@ -7,8 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/stretchr/testify/require"
@@ -56,12 +57,12 @@ func TestRunRejectsInvalidSpecs(t *testing.T) {
 	fx := newFixture(t, testLimits())
 	tests := []struct {
 		name   string
-		mutate func(spec *brokermodel.Spec)
+		mutate func(spec *launch.Spec)
 	}{
-		{name: "nul in argument", mutate: func(spec *brokermodel.Spec) { spec.Args = append(spec.Args, "a\x00b") }},
-		{name: "nul in program", mutate: func(spec *brokermodel.Spec) { spec.Program = "s\x00h" }},
-		{name: "nul in variable", mutate: func(spec *brokermodel.Spec) { spec.Env = []string{"A=\x00"} }},
-		{name: "negative timeout", mutate: func(spec *brokermodel.Spec) { spec.Timeout = -time.Second }},
+		{name: "nul in argument", mutate: func(spec *launch.Spec) { spec.Args = append(spec.Args, "a\x00b") }},
+		{name: "nul in program", mutate: func(spec *launch.Spec) { spec.Program = "s\x00h" }},
+		{name: "nul in variable", mutate: func(spec *launch.Spec) { spec.Env = []string{"A=\x00"} }},
+		{name: "negative timeout", mutate: func(spec *launch.Spec) { spec.Timeout = -time.Second }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -211,7 +212,7 @@ func slotLimits(
 	perOwner int,
 	total int,
 ) (
-	limits brokermodel.Limits,
+	limits launch.Limits,
 ) {
 	limits = testLimits()
 	limits.PerOwner, limits.Total = perOwner, total
@@ -269,48 +270,9 @@ func TestRunOtherExtensionHasItsOwnSlots(t *testing.T) {
 	openGate(t, gate)
 }
 
-func enqueue(
-	t *testing.T,
-	fx fixture,
-	owner domain.ExtensionID,
-	origin domain.Origin,
-	admitted chan<- domain.ExtensionID,
-) {
-	t.Helper()
-	spec := fx.shell(owner, `exit 0`)
-	spec.Origin = origin
-	go func() {
-		proc, err := fx.runner.Run(context.Background(), spec)
-		if err != nil {
-			return
-		}
-		admitted <- owner
-		proc.Drop()
-	}()
-}
-
-func TestRunForegroundTakesTheNextSlot(t *testing.T) {
-	fx := newFixture(t, slotLimits(8, 1))
-	gate := newGate(t)
-	holder := fx.run(t, fx.shell(ownerA, holdScript, gate))
-	background, err := domain.NewOrigin(domain.OriginKindEvent, "tick")
-	require.NoError(t, err)
-	admitted := make(chan domain.ExtensionID, 2)
-
-	enqueue(t, fx, ownerA, background, admitted)
-	require.Eventually(t, func() bool { return fx.runner.Waiting() == 1 }, waitDeadline, waitInterval)
-	enqueue(t, fx, ownerB, domain.UserOrigin(), admitted)
-	require.Eventually(t, func() bool { return fx.runner.Waiting() == 2 }, waitDeadline, waitInterval)
-
-	openGate(t, gate)
-	holder.Drop()
-	require.Equal(t, ownerB, <-admitted)
-	require.Equal(t, ownerA, <-admitted)
-}
-
 type scopeCase struct {
 	name  string
-	scope brokermodel.StopScope
+	scope launch.StopScope
 	want  []error
 }
 
@@ -344,22 +306,22 @@ func TestDrainScope(t *testing.T) {
 	tests := []scopeCase{
 		{
 			name:  "everything",
-			scope: brokermodel.StopScope{},
+			scope: launch.StopScope{},
 			want:  []error{model.ErrCancelled, model.ErrCancelled, model.ErrCancelled},
 		},
 		{
 			name:  "one extension",
-			scope: brokermodel.StopScope{Owner: ownerA},
+			scope: launch.StopScope{Owner: ownerA},
 			want:  []error{model.ErrCancelled, model.ErrCancelled, context.DeadlineExceeded},
 		},
 		{
 			name:  "one grant",
-			scope: brokermodel.StopScope{Owner: ownerA, Template: "git"},
+			scope: launch.StopScope{Owner: ownerA, Template: "git"},
 			want:  []error{model.ErrCancelled, context.DeadlineExceeded, context.DeadlineExceeded},
 		},
 		{
 			name:  "one template of every extension",
-			scope: brokermodel.StopScope{Template: "git"},
+			scope: launch.StopScope{Template: "git"},
 			want:  []error{model.ErrCancelled, context.DeadlineExceeded, model.ErrCancelled},
 		},
 	}

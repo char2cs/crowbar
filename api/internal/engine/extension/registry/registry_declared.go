@@ -5,8 +5,9 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
@@ -14,15 +15,15 @@ func (r *Registry) Template(
 	id domain.ExtensionID,
 	name string,
 ) (
-	command broker.Command,
+	command launch.Command,
 	declared bool,
 ) {
 	held, _ := r.lookup(id)
 	template, declared := held.offer.Templates[name]
 	if !declared {
-		return broker.Command{}, false
+		return launch.Command{}, false
 	}
-	return broker.Command{
+	return launch.Command{
 		Program:     template.Program,
 		DenyArgs:    slices.Clone(template.DenyArgs),
 		AllowConfig: slices.Clone(template.AllowConfig),

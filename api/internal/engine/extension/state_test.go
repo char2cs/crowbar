@@ -21,9 +21,9 @@ import (
 )
 
 var (
-	_ extensionlife.CommandPower   = (*extension.Extension)(nil)
-	_ extensionlife.ReconcilePower = (*extension.Extension)(nil)
-	_ extensionuse.Switcher        = (*extension.Extension)(nil)
+	_ extensionlife.CommandPower   = extension.Extension(nil)
+	_ extensionlife.ReconcilePower = extension.Extension(nil)
+	_ extensionuse.Switcher        = extension.Extension(nil)
 )
 
 func TestEnable(t *testing.T) {
@@ -230,7 +230,7 @@ func TestGrants(t *testing.T) {
 	}
 }
 
-var _ extui.Bundles = (*extension.Extension)(nil)
+var _ extui.Bundles = extension.Extension(nil)
 
 func TestBundlesOpen(t *testing.T) {
 	r := newRig(t)

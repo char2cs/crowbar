@@ -9,8 +9,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/cover"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
@@ -32,7 +33,7 @@ const (
 	notInstalled    = "extension %s"
 )
 
-func (e *Extension) Enable(
+func (e *extension) Enable(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
@@ -52,7 +53,7 @@ func (e *Extension) Enable(
 	return nil
 }
 
-func (e *Extension) Disable(
+func (e *extension) Disable(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
@@ -72,13 +73,13 @@ func (e *Extension) Disable(
 	)
 }
 
-func (e *Extension) Restart(
+func (e *extension) Restart(
 	id domain.ExtensionID,
 ) {
 	e.containment.Restart(id)
 }
 
-func (e *Extension) declare(
+func (e *extension) declare(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
@@ -89,7 +90,7 @@ func (e *Extension) declare(
 	if held == nil {
 		return model.NotFound{What: fmt.Sprintf(notInstalled, id)}
 	}
-	unpacked := bundle.Unpacked{ID: id, Version: held.Current.Version.String(), Digest: held.Current.Digest}
+	unpacked := unpack.Result{ID: id, Version: held.Current.Version.String(), Digest: held.Current.Digest}
 	offer, _, _, err := e.reader.Read(unpacked)
 	if err != nil {
 		return err
@@ -97,7 +98,7 @@ func (e *Extension) declare(
 	return e.registry.Declare(offer)
 }
 
-func (e *Extension) register(
+func (e *extension) register(
 	id domain.ExtensionID,
 ) error {
 	entry, found := e.entry(id)
@@ -115,7 +116,7 @@ func (e *Extension) register(
 	return e.timers.Register(id, entries)
 }
 
-func (e *Extension) activate(
+func (e *extension) activate(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) {
@@ -130,7 +131,7 @@ func (e *Extension) activate(
 	}
 }
 
-func (e *Extension) scope(
+func (e *extension) scope(
 	ctx context.Context,
 	spaceID string,
 ) (
@@ -144,7 +145,7 @@ func (e *Extension) scope(
 	return contract.ContextCall{ContextScope: contract.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
 }
 
-func (e *Extension) entry(
+func (e *extension) entry(
 	id domain.ExtensionID,
 ) (
 	found registry.Entry,
@@ -160,14 +161,14 @@ func (e *Extension) entry(
 	return entries[index], true
 }
 
-func (e *Extension) enabled(
+func (e *extension) enabled(
 	id domain.ExtensionID,
 ) bool {
 	_, enabled := e.entry(id)
 	return enabled
 }
 
-func (e *Extension) displayName(
+func (e *extension) displayName(
 	id domain.ExtensionID,
 ) string {
 	entry, enabled := e.entry(id)
@@ -177,7 +178,7 @@ func (e *Extension) displayName(
 	return entry.Name
 }
 
-func (e *Extension) Grants(
+func (e *extension) Grants(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) (
@@ -187,7 +188,7 @@ func (e *Extension) Grants(
 	return e.registry.Grants().List(ctx, id)
 }
 
-func (e *Extension) Approve(
+func (e *extension) Approve(
 	ctx context.Context,
 	grantID string,
 	decision registry.Decision,
@@ -195,7 +196,7 @@ func (e *Extension) Approve(
 	return e.registry.Grants().Approve(ctx, grantID, decision)
 }
 
-func (e *Extension) Revoke(
+func (e *extension) Revoke(
 	ctx context.Context,
 	grantID string,
 	decision registry.Decision,
@@ -210,7 +211,7 @@ func (e *Extension) Revoke(
 	return e.Drain(ctx, id)
 }
 
-func (e *Extension) Open(
+func (e *extension) Open(
 	id domain.ExtensionID,
 	rel string,
 ) (
@@ -220,7 +221,7 @@ func (e *Extension) Open(
 	return e.bundles.Open(id, rel)
 }
 
-func (e *Extension) UIDigest(
+func (e *extension) UIDigest(
 	id domain.ExtensionID,
 ) (
 	digest map[string]string,
@@ -229,17 +230,17 @@ func (e *Extension) UIDigest(
 	return e.bundles.UIDigest(id)
 }
 
-func (e *Extension) Installed() []domain.ExtensionID {
+func (e *extension) Installed() []domain.ExtensionID {
 	return e.registry.Installed()
 }
 
-func (e *Extension) Settings(
+func (e *extension) Settings(
 	id domain.ExtensionID,
 ) []registry.Setting {
 	return e.registry.Settings(id)
 }
 
-func (e *Extension) SafeMode() model.SafeMode {
+func (e *extension) SafeMode() model.SafeMode {
 	held := e.bootBlame.Load()
 	if held == nil {
 		return model.SafeMode{}
@@ -247,7 +248,7 @@ func (e *Extension) SafeMode() model.SafeMode {
 	return model.SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
 }
 
-func (e *Extension) keepBlame(
+func (e *extension) keepBlame(
 	blamed []domain.ExtensionID,
 ) {
 	e.bootBlame.Store(&model.SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
@@ -255,7 +256,7 @@ func (e *Extension) keepBlame(
 
 const cacheFailure = "extension: status of %s: compile cache: %w"
 
-func (e *Extension) Status(
+func (e *extension) Status(
 	id domain.ExtensionID,
 ) (
 	status model.Status,
@@ -278,7 +279,7 @@ func (e *Extension) Status(
 	return status, nil
 }
 
-func (e *Extension) importPorts(
+func (e *extension) importPorts(
 	ports wire.Ports,
 ) (
 	wired contract.ImportPorts,

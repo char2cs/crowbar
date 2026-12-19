@@ -9,7 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -24,7 +25,7 @@ func New(
 	home string,
 	logger *slog.Logger,
 ) *Incoming {
-	return &Incoming{dir: filepath.Join(home, bundle.IncomingDir), logger: logger}
+	return &Incoming{dir: filepath.Join(home, layout.IncomingDir), logger: logger}
 }
 
 func (i *Incoming) Files() (
@@ -39,7 +40,7 @@ func (i *Incoming) Files() (
 		return nil, err
 	}
 	for _, entry := range entries {
-		if entry.Type().IsRegular() && !strings.HasPrefix(entry.Name(), bundle.TempPrefix) {
+		if entry.Type().IsRegular() && !strings.HasPrefix(entry.Name(), layout.TempPrefix) {
 			paths = append(paths, filepath.Join(i.dir, entry.Name()))
 		}
 	}
@@ -53,10 +54,10 @@ func (i *Incoming) Request(
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(i.dir, bundle.DirMode); err != nil {
+	if err = os.MkdirAll(i.dir, layout.DirMode); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(i.dir, bundle.TempPattern)
+	tmp, err := os.CreateTemp(i.dir, layout.TempPattern)
 	if err != nil {
 		return err
 	}
@@ -67,7 +68,7 @@ func (i *Incoming) Request(
 	if err = os.Rename(tmp.Name(), target); err != nil {
 		return errors.Join(err, os.Remove(tmp.Name()))
 	}
-	return bundle.SyncDir(i.dir)
+	return layout.SyncDir(i.dir)
 }
 
 func writeSynced(
@@ -103,13 +104,13 @@ func (i *Incoming) Quarantine(
 		return err
 	}
 	failed := filepath.Join(i.dir, failedDir)
-	if err := os.MkdirAll(failed, bundle.DirMode); err != nil {
+	if err := os.MkdirAll(failed, layout.DirMode); err != nil {
 		return err
 	}
 	if err := os.Rename(path, filepath.Join(failed, filepath.Base(path))); err != nil {
 		return err
 	}
-	return errors.Join(bundle.SyncDir(failed), bundle.SyncDir(i.dir))
+	return errors.Join(layout.SyncDir(failed), layout.SyncDir(i.dir))
 }
 
 func (i *Incoming) require(

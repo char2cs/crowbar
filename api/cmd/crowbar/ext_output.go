@@ -28,7 +28,7 @@ func jsonEmitter() emitter {
 }
 
 func textEmitter(
-	local *local.Local,
+	local local.Local,
 ) emitter {
 	return emitter{
 		record: textRecord,
@@ -64,7 +64,7 @@ func textRecord(
 }
 
 func authorOf(
-	local *local.Local,
+	local local.Local,
 	id domain.ExtensionID,
 ) (
 	author string,
@@ -77,7 +77,7 @@ func authorOf(
 }
 
 func textTable(
-	local *local.Local,
+	local local.Local,
 	out io.Writer,
 	rows []map[string]string,
 ) error {

@@ -1,0 +1,67 @@
+package seat
+
+import (
+	"slices"
+)
+
+type State struct {
+	Members []*Member
+	Waiters []*Waiter
+}
+
+func (s *State) Idle() *Member {
+	for _, m := range s.Members {
+		if !m.Busy {
+			return m
+		}
+	}
+	return nil
+}
+
+func (s *State) PopWaiter() *Waiter {
+	if len(s.Waiters) == 0 {
+		return nil
+	}
+	w := s.Waiters[0]
+	s.Waiters = s.Waiters[1:]
+	return w
+}
+
+func (s *State) Dequeue(w *Waiter) bool {
+	i := slices.Index(s.Waiters, w)
+	if i < 0 {
+		return false
+	}
+	s.Waiters = slices.Delete(s.Waiters, i, i+1)
+	return true
+}
+
+func (s *State) Remove(m *Member) {
+	s.Members = slices.DeleteFunc(s.Members, func(other *Member) bool { return other == m })
+}
+
+func (s *State) Drain() (idle []*Member) {
+	for _, m := range s.Members {
+		if m.Busy {
+			continue
+		}
+		m.Claim()
+		idle = append(idle, m)
+	}
+	for w := s.PopWaiter(); w != nil; w = s.PopWaiter() {
+		w.Ready <- nil
+	}
+	s.Members = nil
+	return idle
+}
+
+func (s *State) AddTo(stats Stats) Stats {
+	for _, m := range s.Members {
+		if m.Instance == nil {
+			continue
+		}
+		stats.Instances++
+		stats.Memory += m.Instance.Usage().Memory
+	}
+	return stats
+}

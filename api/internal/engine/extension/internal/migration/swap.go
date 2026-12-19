@@ -9,7 +9,7 @@ import (
 )
 
 type Swap struct {
-	Unpacker *bundle.Unpacker
+	Unpacker bundle.Unpacker
 	Registry *registry.Registry
 }
 

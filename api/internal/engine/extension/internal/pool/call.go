@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -54,16 +55,16 @@ func (p *Pool) invoke(
 
 func (p *Pool) run(
 	ctx context.Context,
-	m *member,
+	m *seat.Member,
 	export string,
 	args []any,
 ) (
 	results []any,
 	err error,
 ) {
-	callCtx, done := p.cancels.scope(ctx)
+	callCtx, done := p.cancels.Scope(ctx)
 	defer done()
-	results, err = m.instance.Call(callCtx, export, args...)
+	results, err = m.Instance.Call(callCtx, export, args...)
 	err = failedByTrace(callCtx, err)
 	if crashed(err) {
 		p.discard(ctx, m)
@@ -103,11 +104,11 @@ func (p *Pool) acquireGated(
 	lane Lane,
 	overflow Overflow,
 ) (
-	m *member,
+	m *seat.Member,
 	leave func(),
 	err error,
 ) {
-	leave, err = p.gate.enter(ctx)
+	leave, err = p.gate.Enter(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -124,10 +125,10 @@ func (p *Pool) acquire(
 	lane Lane,
 	overflow Overflow,
 ) (
-	m *member,
+	m *seat.Member,
 	err error,
 ) {
-	if lane < Slot || int(lane) >= laneCount {
+	if lane < Slot || int(lane) >= seat.Count {
 		return nil, unknownLane()
 	}
 	for {
@@ -135,19 +136,19 @@ func (p *Pool) acquire(
 		if err != nil {
 			return nil, err
 		}
-		if a.waiter != nil {
+		if a.Waiter != nil {
 			a, err = p.await(ctx, lane, a)
 		}
 		if err != nil {
 			return nil, err
 		}
-		if a.member == nil {
+		if a.Member == nil {
 			continue
 		}
-		if !a.fresh {
-			return a.member, nil
+		if !a.Fresh {
+			return a.Member, nil
 		}
-		return p.instantiate(ctx, a.member)
+		return p.instantiate(ctx, a.Member)
 	}
 }
 
@@ -157,10 +158,10 @@ func (p *Pool) Exclusive(
 ) (
 	err error,
 ) {
-	if err = p.gate.seal(ctx); err != nil {
+	if err = p.gate.Seal(ctx); err != nil {
 		return err
 	}
-	defer p.gate.open()
+	defer p.gate.Open()
 	return run(ctx)
 }
 
@@ -171,40 +172,19 @@ func (p *Pool) FailCall(
 ) (
 	err error,
 ) {
-	if !p.cancels.fail(trace, model.Failed{Reason: reason}) {
+	if !p.cancels.Fail(trace, model.Failed{Reason: reason}) {
 		return model.NotFound{What: "call " + string(trace)}
 	}
 	return nil
-}
-
-type traceKey struct{}
-
-func WithTrace(
-	ctx context.Context,
-	trace domain.TraceID,
-) (
-	traced context.Context,
-) {
-	return context.WithValue(ctx, traceKey{}, trace)
-}
-
-func traceOf(
-	ctx context.Context,
-) (
-	trace domain.TraceID,
-	found bool,
-) {
-	trace, found = ctx.Value(traceKey{}).(domain.TraceID)
-	return trace, found
 }
 
 const openFailure = "pool: open instance: %w"
 
 func (p *Pool) instantiate(
 	ctx context.Context,
-	m *member,
+	m *seat.Member,
 ) (
-	opened *member,
+	opened *seat.Member,
 	err error,
 ) {
 	instance, err := p.opener.Open(ctx)
@@ -220,7 +200,7 @@ func (p *Pool) instantiate(
 		p.mu.Unlock()
 		return nil, errors.Join(closed(), instance.Close(ctx))
 	}
-	m.instance = instance
+	m.Instance = instance
 	p.mu.Unlock()
 	return m, nil
 }
@@ -312,7 +292,7 @@ const deactivateExport = "deactivate"
 
 func (p *Pool) watch(
 	ctx context.Context,
-	m *member,
+	m *seat.Member,
 	stop <-chan struct{},
 ) {
 	defer p.watchers.Done()
@@ -338,7 +318,7 @@ func (p *Pool) elapsed(
 
 func (p *Pool) unload(
 	ctx context.Context,
-	m *member,
+	m *seat.Member,
 	stop <-chan struct{},
 ) (
 	done bool,
@@ -350,25 +330,17 @@ func (p *Pool) unload(
 		return true
 	default:
 	}
-	if m.instance.Usage().Held {
+	if m.Instance.Usage().Held {
 		p.mu.Unlock()
 		return false
 	}
-	m.busy = true
-	p.lanes[m.lane].remove(m)
+	m.Busy = true
+	p.lanes[m.Lane].Remove(m)
 	p.wake()
 	p.mu.Unlock()
-	if _, err := m.instance.Call(ctx, deactivateExport); err != nil {
+	if _, err := m.Instance.Call(ctx, deactivateExport); err != nil {
 		p.reporter.Report(ctx, err)
 	}
 	p.dispose(ctx, m)
 	return true
-}
-
-type job struct {
-	export  string
-	args    []any
-	done    chan struct{}
-	results []any
-	err     error
 }

@@ -29,7 +29,7 @@ var errUsage = errors.New("usage")
 type ext struct {
 	socket  string
 	timeout time.Duration
-	local   *local.Local
+	local   local.Local
 	out     io.Writer
 	emit    emitter
 }

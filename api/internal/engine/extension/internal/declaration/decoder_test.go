@@ -4,9 +4,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 )
 
@@ -16,7 +17,7 @@ type decodeCase struct {
 	name     string
 	manifest string
 	decode   declaration.Decoder
-	want     bundle.UnpackSpec
+	want     unpack.Spec
 	wantErr  error
 }
 
@@ -26,21 +27,21 @@ func TestDecoder_Decode(t *testing.T) {
 			name:     "the decoded spec is returned",
 			manifest: "demo",
 			decode: func(manifest []byte) (
-				bundle.UnpackSpec,
+				unpack.Spec,
 				error,
 			) {
-				return bundle.UnpackSpec{ID: string(manifest)}, nil
+				return unpack.Spec{ID: string(manifest)}, nil
 			},
-			want: bundle.UnpackSpec{ID: "demo"},
+			want: unpack.Spec{ID: "demo"},
 		},
 		{
 			name:     "the decoder error is returned",
 			manifest: "bad",
 			decode: func([]byte) (
-				bundle.UnpackSpec,
+				unpack.Spec,
 				error,
 			) {
-				return bundle.UnpackSpec{}, errRefused
+				return unpack.Spec{}, errRefused
 			},
 			wantErr: errRefused,
 		},

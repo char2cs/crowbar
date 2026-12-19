@@ -1,8 +1,12 @@
 package local
 
-type Kind int
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local/internal/role"
+)
+
+type Kind = role.Kind
 
 const (
-	QueuedPackage Kind = iota
-	QueuedUninstall
+	QueuedPackage   = role.QueuedPackage
+	QueuedUninstall = role.QueuedUninstall
 )

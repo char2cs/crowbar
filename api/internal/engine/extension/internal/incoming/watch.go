@@ -6,7 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
+
 	"github.com/fsnotify/fsnotify"
 )
 
@@ -18,7 +19,7 @@ func (i *Incoming) Watch(
 	changes <-chan struct{},
 	err error,
 ) {
-	if err = os.MkdirAll(i.dir, bundle.DirMode); err != nil {
+	if err = os.MkdirAll(i.dir, layout.DirMode); err != nil {
 		return nil, err
 	}
 	watcher, err := fsnotify.NewWatcher()
@@ -78,7 +79,7 @@ func notify(
 	event fsnotify.Event,
 	relayed chan<- struct{},
 ) {
-	if strings.HasPrefix(filepath.Base(event.Name), bundle.TempPrefix) || !event.Has(fsnotify.Create) {
+	if strings.HasPrefix(filepath.Base(event.Name), layout.TempPrefix) || !event.Has(fsnotify.Create) {
 		return
 	}
 	select {

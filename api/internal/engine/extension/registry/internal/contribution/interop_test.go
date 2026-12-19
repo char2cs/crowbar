@@ -3,10 +3,11 @@ package contribution_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 )
@@ -30,7 +31,7 @@ func TestInterop(t *testing.T) {
 		files:    map[string][]byte{"interfaces/hosting.json": []byte(hostingDocument)},
 	})
 
-	got, ask, _, err := reader.Read(bundle.Unpacked{ID: gitID})
+	got, ask, _, err := reader.Read(unpack.Result{ID: gitID})
 
 	require.NoError(t, err)
 	assert.Equal(t, []contribution.Interface{{
@@ -53,7 +54,7 @@ func TestInterop_Refuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, _, _, err := contribution.NewReader(tt.pack).Read(bundle.Unpacked{ID: gitID})
+			_, _, _, err := contribution.NewReader(tt.pack).Read(unpack.Result{ID: gitID})
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tt.ref)

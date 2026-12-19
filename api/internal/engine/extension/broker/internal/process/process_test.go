@@ -12,10 +12,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
+
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/stretchr/testify/require"
@@ -73,13 +75,13 @@ func (h recordHandler) WithGroup(
 }
 
 type fixture struct {
-	runner  *process.Runner
+	runner  process.Runner
 	dir     string
 	runDir  string
 	records chan slog.Record
 }
 
-func testLimits() (limits brokermodel.Limits) {
+func testLimits() (limits launch.Limits) {
 	limits = process.DefaultLimits()
 	limits.Grace = shortGrace
 	limits.DrainWait = shortGrace
@@ -88,7 +90,7 @@ func testLimits() (limits brokermodel.Limits) {
 
 func newFixture(
 	t *testing.T,
-	limits brokermodel.Limits,
+	limits launch.Limits,
 	env ...string,
 ) (
 	fx fixture,
@@ -109,9 +111,9 @@ func (fx fixture) shell(
 	script string,
 	args ...string,
 ) (
-	spec brokermodel.Spec,
+	spec launch.Spec,
 ) {
-	return brokermodel.Spec{
+	return launch.Spec{
 		Owner:    owner,
 		Template: "sh",
 		Program:  "sh",
@@ -124,7 +126,7 @@ func (fx fixture) shell(
 
 func (fx fixture) run(
 	t *testing.T,
-	spec brokermodel.Spec,
+	spec launch.Spec,
 ) (
 	proc *process.Process,
 ) {
@@ -179,7 +181,7 @@ func collect(
 		}
 		require.NoError(t, err)
 		target := &stdout
-		if chunk.Stream == brokermodel.Stderr {
+		if chunk.Stream == stream.Stderr {
 			target = &stderr
 		}
 		target.Write(chunk.Data)
@@ -379,7 +381,7 @@ func TestOutputStreams(t *testing.T) {
 	proc := fx.run(t, fx.shell(ownerA, `echo e >&2`))
 	chunk, err := proc.Read(context.Background())
 	require.NoError(t, err)
-	require.Equal(t, brokermodel.Stderr, chunk.Stream)
+	require.Equal(t, stream.Stderr, chunk.Stream)
 	require.Equal(t, "e\n", string(chunk.Data))
 }
 

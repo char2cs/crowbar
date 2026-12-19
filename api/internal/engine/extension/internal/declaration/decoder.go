@@ -1,15 +1,15 @@
 package declaration
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 )
 
-type Decoder func(manifest []byte) (bundle.UnpackSpec, error)
+type Decoder func(manifest []byte) (unpack.Spec, error)
 
 func (d Decoder) Decode(
 	manifest []byte,
 ) (
-	spec bundle.UnpackSpec,
+	spec unpack.Spec,
 	err error,
 ) {
 	return d(manifest)

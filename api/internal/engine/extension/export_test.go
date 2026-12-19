@@ -12,37 +12,37 @@ import (
 )
 
 func UseContainmentClock(
-	extension *Extension,
+	ext Extension,
 	now func() time.Time,
 ) {
-	extension.containment = containment.New(now)
+	ext.(*extension).containment = containment.New(now)
 }
 
 func NewDispatcher(
-	extension *Extension,
+	ext Extension,
 ) schedule.Dispatcher {
-	return schedule.DispatchFunc(extension.dispatch)
+	return schedule.DispatchFunc(ext.(*extension).dispatch)
 }
 
 func NewProviders(
-	extension *Extension,
+	ext Extension,
 ) contract.InteropProviders {
-	return interop.Router(extension.serve)
+	return interop.Router(ext.(*extension).serve)
 }
 
 func LeasesOf(
-	extension *Extension,
+	ext Extension,
 ) contract.ProcessLeases {
-	return extension.hosts
+	return ext.(*extension).hosts
 }
 
 func StartOperation(
 	ctx context.Context,
-	extension *Extension,
+	ext Extension,
 	owner domain.ExtensionID,
 ) (
 	string,
 	error,
 ) {
-	return extension.operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", domain.UserOrigin())
+	return ext.(*extension).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", domain.UserOrigin())
 }

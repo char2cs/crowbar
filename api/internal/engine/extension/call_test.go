@@ -217,13 +217,13 @@ func TestRepeatedCrashesNeverLeaveTheExtensionCrashed(t *testing.T) {
 }
 
 var (
-	_ structure.RenameExtensions = (*extension.Extension)(nil)
-	_ structure.RetryExtensions  = (*extension.Extension)(nil)
-	_ structure.MoveExtensions   = (*extension.Extension)(nil)
-	_ structure.ReadExtensions   = (*extension.Extension)(nil)
-	_ structure.CreateExtensions = (*extension.Extension)(nil)
-	_ structure.DueExtensions    = (*extension.Extension)(nil)
-	_ folderuse.IconExtensions   = (*extension.Extension)(nil)
+	_ structure.RenameExtensions = extension.Extension(nil)
+	_ structure.RetryExtensions  = extension.Extension(nil)
+	_ structure.MoveExtensions   = extension.Extension(nil)
+	_ structure.ReadExtensions   = extension.Extension(nil)
+	_ structure.CreateExtensions = extension.Extension(nil)
+	_ structure.DueExtensions    = extension.Extension(nil)
+	_ folderuse.IconExtensions   = extension.Extension(nil)
 )
 
 const owningContributions = `  slots: [new-thread.footer]
@@ -328,7 +328,7 @@ func TestSpaces(t *testing.T) {
 	}
 }
 
-var _ reconcile.RemovedDecorations = (*extension.Extension)(nil)
+var _ reconcile.RemovedDecorations = extension.Extension(nil)
 
 type closeSpaceCase struct {
 	name    string
@@ -438,7 +438,7 @@ func TestReads(t *testing.T) {
 	}
 }
 
-var _ extensionuse.Source = (*extension.Extension)(nil)
+var _ extensionuse.Source = extension.Extension(nil)
 
 func TestContributionsListAnEnabledExtension(t *testing.T) {
 	r := newRig(t)

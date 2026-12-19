@@ -5,6 +5,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
@@ -50,7 +52,7 @@ type echoOpener struct {
 func (o echoOpener) Open(
 	_ context.Context,
 ) (
-	pool.Instance,
+	instance.Instance,
 	error,
 ) {
 	return o.instance, nil
@@ -131,7 +133,7 @@ type waitingOpener struct {
 func (o waitingOpener) Open(
 	_ context.Context,
 ) (
-	pool.Instance,
+	instance.Instance,
 	error,
 ) {
 	return o.instance, nil

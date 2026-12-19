@@ -36,7 +36,7 @@ func openExtension(
 
 func bindExtensionCrash(
 	bind func(run func(ctx context.Context, id string) error),
-	running *extension.Extension,
+	running extension.Extension,
 ) {
 	if bind == nil {
 		return

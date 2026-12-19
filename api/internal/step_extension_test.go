@@ -71,7 +71,7 @@ func checkBindExtensionCrash(
 }
 
 func boundCrash(
-	host *extension.Extension,
+	host extension.Extension,
 ) (
 	run func(ctx context.Context, id string) error,
 ) {

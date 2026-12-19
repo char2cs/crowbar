@@ -12,6 +12,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
@@ -100,18 +105,18 @@ func newFixture(
 }
 
 func (fx fixture) scope() (
-	scope broker.Scope,
+	scope tree.Scope,
 ) {
-	return broker.Scope{Space: fx.space}
+	return tree.Scope{Space: fx.space}
 }
 
 func (fx fixture) shell(
 	extension string,
 	script string,
 ) (
-	spec broker.Spec,
+	spec launch.Spec,
 ) {
-	return broker.Spec{
+	return launch.Spec{
 		Owner:    domain.ExtensionID(extension),
 		Template: "sh",
 		Program:  "sh",
@@ -136,7 +141,7 @@ func collect(
 			require.ErrorIs(t, err, io.EOF)
 			return string(data)
 		}
-		if chunk.Stream == broker.Stdout {
+		if chunk.Stream == stream.Stdout {
 			data = append(data, chunk.Data...)
 		}
 	}
@@ -179,13 +184,13 @@ func TestBrokerRunRefusesWorkingDirectoriesOutsideTheRoots(t *testing.T) {
 func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
 	tests := []struct {
 		name    string
-		scope   broker.StopScope
+		scope   launch.StopScope
 		require func(t *testing.T, proc *broker.Process)
 	}{
-		{name: "same owner", scope: broker.StopScope{Owner: owner}, require: requireCancelled},
-		{name: "same template", scope: broker.StopScope{Owner: owner, Template: "sh"}, require: requireCancelled},
-		{name: "other template", scope: broker.StopScope{Owner: owner, Template: "make"}, require: requireRunning},
-		{name: "other owner", scope: broker.StopScope{Owner: otherOwner}, require: requireRunning},
+		{name: "same owner", scope: launch.StopScope{Owner: owner}, require: requireCancelled},
+		{name: "same template", scope: launch.StopScope{Owner: owner, Template: "sh"}, require: requireCancelled},
+		{name: "other template", scope: launch.StopScope{Owner: owner, Template: "make"}, require: requireRunning},
+		{name: "other owner", scope: launch.StopScope{Owner: otherOwner}, require: requireRunning},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -243,7 +248,7 @@ func TestBrokerFiles(t *testing.T) {
 
 	entry, err := fx.broker.Stat(scope, file)
 	require.NoError(t, err)
-	require.Equal(t, broker.KindFile, entry.Kind)
+	require.Equal(t, tree.KindFile, entry.Kind)
 	require.EqualValues(t, len("hello world"), entry.Size)
 
 	require.NoError(t, fx.broker.Rename(scope, file, moved))
@@ -252,7 +257,7 @@ func TestBrokerFiles(t *testing.T) {
 	require.Len(t, entries, 1)
 	require.Equal(t, "b.txt", entries[0].Name)
 
-	require.NoError(t, fx.broker.Remove(scope, dir, broker.DepthTree))
+	require.NoError(t, fx.broker.Remove(scope, dir, tree.DepthTree))
 	_, err = os.Stat(dir)
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
@@ -288,7 +293,7 @@ func TestBrokerFetchesOverHTTPS(t *testing.T) {
 	host, err := url.Parse(server.URL)
 	require.NoError(t, err)
 
-	res, err := fx.broker.Fetch(context.Background(), broker.Request{
+	res, err := fx.broker.Fetch(context.Background(), fetch.Request{
 		Method: http.MethodGet,
 		URL:    server.URL,
 		Hosts:  []string{host.Hostname()},
@@ -302,7 +307,7 @@ func TestBrokerFetchesOverHTTPS(t *testing.T) {
 func TestBrokerFetchRefusesUngrantedHosts(t *testing.T) {
 	fx := newFixture(t, http.DefaultClient)
 
-	_, err := fx.broker.Fetch(context.Background(), broker.Request{
+	_, err := fx.broker.Fetch(context.Background(), fetch.Request{
 		Method: http.MethodGet,
 		URL:    "https://example.com/",
 		Hosts:  []string{"other.example"},

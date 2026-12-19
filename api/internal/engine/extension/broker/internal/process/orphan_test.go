@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/stretchr/testify/require"
 )
 
@@ -109,10 +109,10 @@ func newSweeper(
 	t *testing.T,
 	dir string,
 ) (
-	sweeper *process.Sweeper,
+	sweeper *orphan.Sweeper,
 ) {
 	t.Helper()
-	sweeper, err := process.NewSweeper(dir, sweepGrace, slog.New(slog.DiscardHandler))
+	sweeper, err := orphan.NewSweeper(dir, sweepGrace, slog.New(slog.DiscardHandler))
 	require.NoError(t, err)
 	return sweeper
 }

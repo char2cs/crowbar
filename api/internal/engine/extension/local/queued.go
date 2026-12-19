@@ -1,8 +1,7 @@
 package local
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local/internal/role"
+)
 
-type Queued struct {
-	ID      domain.ExtensionID
-	Version string
-}
+type Queued = role.Queued
