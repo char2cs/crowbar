@@ -1,9 +1,12 @@
 package ext
 
-import "github.com/gin-gonic/gin"
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext/internal/action"
+)
 
 const (
-	pathAction = "/ext/:id/action"
 	pathUI     = "/ext/:id/ui/*rel"
 	pathStatus = "/ext/:id/status"
 	idParam    = "id"
@@ -16,7 +19,7 @@ func Register(
 	actions Actions,
 	statuses Statuses,
 ) {
-	guarded.POST(pathAction, action(actions))
+	action.Register(guarded, actions)
 	guarded.GET(pathUI, serveUI(files))
 	guarded.GET(pathStatus, status(statuses))
 }

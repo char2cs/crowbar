@@ -3,14 +3,14 @@ package provider
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/provider/internal/descriptor"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/provider/internal/level"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/provider/internal/manifest"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
 )
 
 const (
-	pathProviders       = "/providers"
-	pathDescriptors     = "/providers/descriptors"
-	pathPermissionLevel = "/providers/permission-level"
-	pathManifestFetch   = "/providers/model-manifest-fetch"
+	pathProviders = "/providers"
 )
 
 func Register(
@@ -19,10 +19,7 @@ func Register(
 ) {
 	guarded.GET(pathProviders, list(providers.Catalog))
 	guarded.PUT(pathProviders, replace(providers.Selection))
-	guarded.GET(pathDescriptors, reports(providers.Descriptors))
-	guarded.POST(pathDescriptors, upload(providers.Descriptors))
-	guarded.GET(pathPermissionLevel, getLevel(providers.Selection))
-	guarded.PUT(pathPermissionLevel, putLevel(providers.Selection))
-	guarded.GET(pathManifestFetch, getManifest(providers.Manifest))
-	guarded.PUT(pathManifestFetch, putManifest(providers.Manifest))
+	descriptor.Register(guarded, providers.Descriptors)
+	level.Register(guarded, providers.Selection)
+	manifest.Register(guarded, providers.Manifest)
 }

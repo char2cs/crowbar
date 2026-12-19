@@ -1,17 +1,5 @@
 package ext
 
-import (
-	"context"
+import "github.com/char2cs/crowbar/api/internal/api/route/capability/ext/internal/action"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-)
-
-type Actions interface {
-	Action(
-		ctx context.Context,
-		req extui.ActionRequest,
-	) (
-		extui.ActionResult,
-		error,
-	)
-}
+type Actions = action.Actions

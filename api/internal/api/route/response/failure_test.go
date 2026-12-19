@@ -1,9 +1,11 @@
 package response_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -151,4 +153,32 @@ func TestNoteError(t *testing.T) {
 
 	require.Len(t, ctx.Errors, 2)
 	assert.Equal(t, "second", ctx.Errors[1].Error())
+}
+
+func TestFailLive(t *testing.T) {
+	tests := []struct {
+		name       string
+		gone       bool
+		wantStatus int
+		wantBody   bool
+	}{
+		{"live client gets the mapped failure", false, http.StatusNotFound, true},
+		{"gone client gets nothing", true, http.StatusOK, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, rec := newContext(t)
+			cancelled, cancel := context.WithCancel(t.Context())
+			if tt.gone {
+				cancel()
+			}
+			defer cancel()
+			ctx.Request = httptest.NewRequestWithContext(cancelled, http.MethodGet, "/", nil)
+
+			response.FailLive(ctx, problem.ErrNotFound)
+
+			assert.Equal(t, tt.wantStatus, rec.Code)
+			assert.Equal(t, tt.wantBody, rec.Body.Len() > 0)
+		})
+	}
 }

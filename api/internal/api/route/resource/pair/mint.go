@@ -5,9 +5,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
+
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/middleware/auth"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 )
@@ -47,7 +48,7 @@ func mint(
 func logMintOverTLS(
 	c *gin.Context,
 ) {
-	by, remote := auth.PairedClientFrom(c.Request.Context())
+	by, remote := paired.From(c.Request.Context())
 	if !remote {
 		return
 	}

@@ -10,8 +10,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var ErrClientRevoked = errors.New("auth: client was revoked during the upgrade")
-
 type revocableWriter struct {
 	gin.ResponseWriter
 	request   *http.Request
@@ -36,4 +34,12 @@ func (w *revocableWriter) Hijack() (
 		return tracked, rw, nil
 	}
 	return nil, nil, errors.Join(ErrClientRevoked, err, tracked.Close())
+}
+
+type failure string
+
+const ErrClientRevoked = failure("auth: client was revoked during the upgrade")
+
+func (f failure) Error() (message string) {
+	return string(f)
 }

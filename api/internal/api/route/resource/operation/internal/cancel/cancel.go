@@ -1,0 +1,35 @@
+package cancel
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
+	"github.com/char2cs/crowbar/api/internal/app/model"
+)
+
+const (
+	path    = "/operations/:id/cancel"
+	idParam = "id"
+)
+
+func Register(
+	guarded *gin.RouterGroup,
+	canceller Canceller,
+) {
+	guarded.POST(path, handler(canceller))
+}
+
+func handler(
+	canceller Canceller,
+) (
+	handler gin.HandlerFunc,
+) {
+	return func(c *gin.Context) {
+		op, err := canceller.Cancel(c.Request.Context(), c.Param(idParam))
+		if err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteQueryOK(c, model.OperationViewOf(op))
+	}
+}

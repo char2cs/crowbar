@@ -1,0 +1,36 @@
+package run_test
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
+)
+
+func TestSwitchProvider(t *testing.T) {
+	tests := []struct {
+		name       string
+		body       string
+		err        error
+		wantStatus int
+		wantCall   session.SwitchRequest
+		wantBody   string
+	}{
+		{"switches provider and surface", `{"provider":"codex","surface":"terminal"}`, nil, http.StatusOK, session.SwitchRequest{Thread: threadID, Provider: "codex", Surface: "terminal"}, `"id":"runner-3"`},
+		{"malformed body is refused", `{`, nil, http.StatusBadRequest, session.SwitchRequest{}, ""},
+		{"usecase refusal keeps its code", `{"surface":"x"}`, errBusy, http.StatusConflict, session.SwitchRequest{Thread: threadID, Surface: "x"}, `"code":"chat_busy"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			runs := &fakeRuns{err: tt.err}
+
+			rec := serve(t, newRunsEngine(t, newFake(), runs), "/"+threadID+"/switch", tt.body)
+
+			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
+			require.Equal(t, tt.wantCall, runs.switched)
+			require.Contains(t, rec.Body.String(), tt.wantBody)
+		})
+	}
+}

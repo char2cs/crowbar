@@ -64,14 +64,6 @@ func (f fakeAccess) Status() coreexposure.Status {
 	return f.st
 }
 
-type clock struct {
-	now time.Time
-}
-
-func (c *clock) Now() time.Time {
-	return c.now
-}
-
 func newEngine(
 	register func(rg *gin.RouterGroup),
 ) *gin.Engine {
@@ -101,30 +93,6 @@ func serve(
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
 	return rec
-}
-
-type step struct {
-	remote  string
-	advance time.Duration
-	want    int
-}
-
-func runRedeemSteps(
-	t *testing.T,
-	steps []step,
-) {
-	t.Helper()
-	clk := &clock{now: epochNow()}
-	engine := newEngine(func(rg *gin.RouterGroup) {
-		pair.RegisterOpen(rg, &fakeCodes{redeemErr: pairing.ErrBadCode}, clk.Now)
-	})
-	for i, s := range steps {
-		clk.now = clk.now.Add(s.advance)
-		req := newRequest(t, http.MethodPost, "/pair", `{"code":"123456"}`)
-		req.RemoteAddr = s.remote
-		rec := serve(engine, req)
-		require.Equal(t, s.want, rec.Code, "request %d", i)
-	}
 }
 
 func TestRegisterMountsEachRouteOnItsOwnGroup(t *testing.T) {

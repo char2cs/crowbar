@@ -6,7 +6,7 @@ import (
 )
 
 var (
-	_ stream.SourceLspDiagnostics = (*lsp.Root)(nil)
-	_ lsp.Observer                = (*lsp.Root)(nil)
-	_ lsp.Lifecycle               = (*lsp.Root)(nil)
+	_ stream.LspDiagnostics = (*lsp.Root)(nil)
+	_ lsp.Observer          = (*lsp.Root)(nil)
+	_ lsp.Lifecycle         = (*lsp.Root)(nil)
 )

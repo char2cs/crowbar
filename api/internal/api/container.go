@@ -6,6 +6,9 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
+	"github.com/char2cs/crowbar/api/internal/api/middleware/timing"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware"
@@ -99,7 +102,7 @@ func newEngine(
 	router.Use(
 		middleware.PreAuthReadDeadline(options.PreAuthReadTimeout),
 		middleware.Logger(),
-		middleware.Timing(options.Perf),
+		timing.Middleware(options.Perf),
 		middleware.Recovery(),
 		middleware.CORS(),
 		middleware.BodyLimit(maxRequestBodyBytes),
@@ -211,7 +214,7 @@ func mountSystem(
 	health.Register(v1, options.Version, options.DeadLetters)
 	console.Register(v1, options.Logs)
 	system.Register(v1, options.Perf)
-	v1.GET(streamPath, stream.NewHandler(hub, stream.DefaultKeepalive()).Stream)
+	v1.GET(streamPath, stream.NewHandler(hub).Stream)
 }
 
 func pairedClient(
@@ -220,7 +223,7 @@ func pairedClient(
 	client string,
 	ok bool,
 ) {
-	paired, ok := auth.PairedClientFrom(ctx)
+	paired, ok := paired.From(ctx)
 	return paired.ID, ok
 }
 

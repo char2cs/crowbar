@@ -2,340 +2,223 @@ package stream_test
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"os"
+	"net/http/httptest"
+	"strings"
 	"testing"
-	"testing/synctest"
 
+	"github.com/gin-gonic/gin"
+	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
-	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-var errPeerGone = errors.New("peer gone")
+type fakeBus struct{}
 
-type fakeSocket struct {
-	in       chan json.RawMessage
-	readErr  chan error
-	out      chan []byte
-	started  chan struct{}
-	writeErr error
-	closed   chan struct{}
-	code     chan int
-}
-
-func newFakeSocket() *fakeSocket {
-	return &fakeSocket{
-		in:      make(chan json.RawMessage),
-		readErr: make(chan error),
-		out:     make(chan []byte),
-		started: make(chan struct{}, 1),
-		closed:  make(chan struct{}),
-		code:    make(chan int, 1),
-	}
-}
-
-func (f *fakeSocket) ReadJSON(
-	v any,
+func (fakeBus) Append(
+	context.Context,
+	event.Fact,
 ) error {
-	select {
-	case raw := <-f.in:
-		return json.Unmarshal(raw, v)
-	case err := <-f.readErr:
-		return err
-	case <-f.closed:
-		return errPeerGone
-	}
-}
-
-func (f *fakeSocket) WriteJSON(
-	v any,
-) error {
-	if f.writeErr != nil {
-		return f.writeErr
-	}
-	raw, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	select {
-	case f.started <- struct{}{}:
-	default:
-	}
-	select {
-	case f.out <- raw:
-		return nil
-	case <-f.closed:
-		return errPeerGone
-	}
-}
-
-func (f *fakeSocket) CloseWith(
-	code int,
-	_ string,
-) error {
-	f.code <- code
-	close(f.closed)
 	return nil
 }
 
-func (f *fakeSocket) request(
-	t testing.TB,
-	req wire.Request,
-) {
-	t.Helper()
-	raw, err := json.Marshal(req)
-	require.NoError(t, err)
-	select {
-	case f.in <- raw:
-	case <-f.closed:
-		require.FailNow(t, "closed before the request")
-	}
+func (fakeBus) Subscribe(
+	context.Context,
+	string,
+	map[string]int64,
+	func(ctx context.Context, fact event.Fact) error,
+) error {
+	return nil
 }
 
-func (f *fakeSocket) frame(
-	t testing.TB,
+func (fakeBus) Head(
+	context.Context,
 ) (
-	frame wire.Frame,
+	cursor domain.ReadCursor,
+	err error,
 ) {
-	t.Helper()
-	require.NoError(t, json.Unmarshal(<-f.out, &frame))
-	return frame
+	return domain.ReadCursor{}, nil
 }
 
-type fakeSession struct {
-	conn  *stream.Connection
-	subs  chan wire.Request
-	unsub chan string
-	shut  chan struct{}
-}
+type fakeRuns struct{}
 
-func (s *fakeSession) Sub(
+func (fakeRuns) Viewed(string) {}
+
+func (fakeRuns) Unviewed(context.Context, string) {}
+
+type fakeTree struct{}
+
+func (fakeTree) Tree(
 	_ context.Context,
-	req wire.Request,
-) {
-	s.subs <- req
-	s.conn.Push(wire.Synced(req.Scope))
-}
-
-func (s *fakeSession) Unsub(
-	scope string,
-) {
-	s.unsub <- scope
-}
-
-func (s *fakeSession) Close() {
-	close(s.shut)
-}
-
-type fakeHub struct {
-	err     error
-	opening []wire.Frame
-	conn    chan *stream.Connection
-	session *fakeSession
-}
-
-func newFakeHub() *fakeHub {
-	return &fakeHub{
-		opening: []wire.Frame{wire.Ready("e1")},
-		conn:    make(chan *stream.Connection, 1),
-		session: &fakeSession{
-			subs:  make(chan wire.Request, 8),
-			unsub: make(chan string, 8),
-			shut:  make(chan struct{}),
-		},
-	}
-}
-
-func (h *fakeHub) Open(
-	c *stream.Connection,
+	spaceID string,
 ) (
-	stream.DispatchSession,
-	error,
+	snapshot folder.Snapshot,
+	err error,
 ) {
-	if h.err != nil {
-		return nil, h.err
-	}
-	h.session.conn = c
-	h.conn <- c
-	for _, f := range h.opening {
-		c.Push(f)
-	}
-	return h.session, nil
+	return folder.Snapshot{Tree: model.TreeView{Space: spaceID, Folders: []model.FolderView{{ID: "f1", Space: spaceID}}}}, nil
 }
 
-func served(
-	ctx context.Context,
-	socket *fakeSocket,
-	hub *fakeHub,
+type fakeThreads struct{}
+
+func (fakeThreads) Get(
+	context.Context,
+	domain.ThreadID,
 ) (
-	done <-chan error,
+	info domainfolder.ThreadInfo,
+	err error,
 ) {
-	result := make(chan error, 1)
-	go func() { result <- stream.Serve(ctx, socket, hub) }()
-	return result
+	return domainfolder.ThreadInfo{}, nil
 }
 
-func TestServe_ReadyThenSubscribedScopeThenUnsub(t *testing.T) {
-	socket, hub := newFakeSocket(), newFakeHub()
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	done := served(ctx, socket, hub)
+type fakeOperations struct{}
 
-	assert.Equal(t, wire.Ready("e1"), socket.frame(t))
-	socket.request(t, wire.Request{Op: wire.OpSub, Scope: "projects"})
-	assert.Equal(t, wire.Synced("projects"), socket.frame(t))
-	assert.Equal(t, "projects", (<-hub.session.subs).Scope)
-	socket.request(t, wire.Request{Op: wire.OpUnsub, Scope: "projects"})
-	assert.Equal(t, "projects", <-hub.session.unsub)
-
-	cancel()
-	require.Error(t, <-done)
-	<-hub.session.shut
-	assert.Equal(t, stream.CloseGoingAway, <-socket.code)
+func (fakeOperations) List(
+	context.Context,
+) (
+	listed []operation.Operation,
+	err error,
+) {
+	return nil, nil
 }
 
-func TestServe_AnUnknownOpAnswersWithAnErrorFrame(t *testing.T) {
-	socket, hub := newFakeSocket(), newFakeHub()
-	done := served(t.Context(), socket, hub)
-	socket.frame(t)
-
-	socket.request(t, wire.Request{Op: "gossip", Scope: "projects"})
-	frame := socket.frame(t)
-
-	assert.Equal(t, wire.FrameError, frame.T)
-	assert.Equal(t, problem.InvalidArgument, frame.Problem.Code)
-	socket.readErr <- errPeerGone
-	require.ErrorIs(t, <-done, errPeerGone)
+func (fakeOperations) Get(
+	context.Context,
+	string,
+) (
+	held *operation.Operation,
+	err error,
+) {
+	return &operation.Operation{}, nil
 }
 
-func TestServe_EndsTheConnectionWhenReadingFails(t *testing.T) {
+type fakeSpaces struct{}
+
+func (fakeSpaces) List(
+	context.Context,
+) (
+	listed []space.Space,
+	err error,
+) {
+	return []space.Space{{ID: "s1", Name: "Alpha"}}, nil
+}
+
+type fakeRoots struct{ refused string }
+
+func (f fakeRoots) Root(
+	_ context.Context,
+	key string,
+) (
+	root string,
+	err error,
+) {
+	if key == f.refused {
+		return "", problem.ErrNotFound
+	}
+	return "/" + key, nil
+}
+
+type fakeAdmitter struct{}
+
+func (fakeAdmitter) Admit(
+	_ context.Context,
+	path string,
+) error {
+	if path != "/h/notes.md" {
+		return problem.New(problem.Forbidden, "not a host document")
+	}
+	return nil
+}
+
+type fakeDiagnostics struct{}
+
+func (fakeDiagnostics) DiagnosticsSnapshot(
+	string,
+) []lsp.Diagnostic {
+	return nil
+}
+
+func serveHub(
+	t *testing.T,
+) (
+	conn *websocket.Conn,
+) {
+	t.Helper()
+	hub, err := stream.NewHub(t.Context(), stream.Config{
+		Bus:              fakeBus{},
+		Runs:             fakeRuns{},
+		Tree:             fakeTree{},
+		ExtensionThreads: fakeThreads{},
+		OperationLister:  fakeOperations{},
+		OperationReader:  fakeOperations{},
+		SpaceLister:      fakeSpaces{},
+		FileRoots:        fakeRoots{refused: "gone"},
+		DocumentAdmitter: fakeAdmitter{},
+		Diagnostics:      fakeDiagnostics{},
+	})
+	require.NoError(t, err)
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.GET("/v1/stream", stream.NewHandler(hub).Stream)
+	srv := httptest.NewServer(router)
+	t.Cleanup(srv.Close)
+	conn, resp, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/v1/stream", nil)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	t.Cleanup(func() { _ = conn.Close() })
+	return conn
+}
+
+func TestNewHub_RoutesEachScopeThroughTheWiredSources(t *testing.T) {
 	tests := []struct {
-		name string
-		err  error
-		code int
+		name    string
+		scope   string
+		kinds   []string
+		scopes  []string
+		refused problem.Code
 	}{
-		{"peer gone", errPeerGone, stream.CloseGoingAway},
-		{"not json", &json.SyntaxError{}, stream.CloseUnsupportedData},
-		{"wrong shape", &json.UnmarshalTypeError{}, stream.CloseUnsupportedData},
+		{"spaces lists the spaces", "spaces", []string{event.FrameEntity, event.FrameSynced}, []string{"spaces", "spaces"}, ""},
+		{"space reads the tree", "space:s1", []string{event.FrameEntity, event.FrameSynced}, []string{"space:s1", "space:s1"}, ""},
+		{"lsp has nothing held", "lsp:/w", []string{event.FrameSynced}, []string{"lsp:/w"}, ""},
+		{"files gate refuses a key with no root", "files:gone", []string{event.FrameClosed}, []string{"files:gone"}, problem.NotFound},
+		{"files gate admits a key with a root", "files:kept", []string{event.FrameClosed}, []string{"files:kept"}, problem.InvalidArgument},
+		{"doc gate refuses another document", "doc:/h/other.md", []string{event.FrameClosed}, []string{"doc:/h/other.md"}, problem.Forbidden},
+		{"a gated scope without a source is refused", "doc:/h/notes.md", []string{event.FrameClosed}, []string{"doc:/h/notes.md"}, problem.InvalidArgument},
+		{"an unknown scope is refused", "projects", []string{event.FrameClosed}, []string{"projects"}, problem.InvalidArgument},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			socket, hub := newFakeSocket(), newFakeHub()
-			done := served(t.Context(), socket, hub)
-			socket.frame(t)
+			conn := serveHub(t)
+			var ready event.Frame
+			require.NoError(t, conn.ReadJSON(&ready))
+			require.Equal(t, event.FrameReady, ready.T)
 
-			socket.readErr <- tt.err
+			require.NoError(t, conn.WriteJSON(event.Request{Op: event.OpSub, Scope: tt.scope}))
+			var kinds, scopes []string
+			var last event.Frame
+			for range tt.kinds {
+				require.NoError(t, conn.ReadJSON(&last))
+				kinds, scopes = append(kinds, last.T), append(scopes, last.Scope)
+			}
 
-			require.ErrorIs(t, <-done, tt.err)
-			assert.Equal(t, tt.code, <-socket.code)
+			assert.Equal(t, tt.kinds, kinds)
+			assert.Equal(t, tt.scopes, scopes)
+			if tt.refused == "" {
+				assert.Nil(t, last.Problem)
+				return
+			}
+			require.NotNil(t, last.Problem)
+			assert.Equal(t, event.ReasonRefused, last.Reason)
+			assert.Equal(t, tt.refused, last.Problem.Code)
 		})
 	}
-}
-
-func TestServe_AClosedHubRefusesTheConnection(t *testing.T) {
-	socket, hub := newFakeSocket(), newFakeHub()
-	hub.err = problem.ErrUnavailable
-
-	err := <-served(t.Context(), socket, hub)
-
-	require.ErrorIs(t, err, problem.ErrUnavailable)
-}
-
-func TestServe_AFailedWriteEndsTheConnection(t *testing.T) {
-	socket, hub := newFakeSocket(), newFakeHub()
-	socket.writeErr = errPeerGone
-
-	err := <-served(t.Context(), socket, hub)
-
-	require.ErrorIs(t, err, errPeerGone)
-	assert.Equal(t, stream.CloseGoingAway, <-socket.code)
-}
-
-func TestServe_WritesEveryFrameKindWithTheGoldenJSON(t *testing.T) {
-	golden, err := os.ReadFile("../../domain/event/testdata/frames.json")
-	require.NoError(t, err)
-	var frames []wire.Frame
-	require.NoError(t, json.Unmarshal(golden, &frames))
-	var want []json.RawMessage
-	require.NoError(t, json.Unmarshal(golden, &want))
-	socket, hub := newFakeSocket(), newFakeHub()
-	hub.opening = frames
-
-	done := served(t.Context(), socket, hub)
-
-	for _, w := range want {
-		assert.JSONEq(t, string(w), string(<-socket.out))
-	}
-	socket.readErr <- errPeerGone
-	require.Error(t, <-done)
-}
-
-func TestServe_LeavesNoGoroutineBehind(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		socket, hub := newFakeSocket(), newFakeHub()
-		ctx, cancel := context.WithCancel(t.Context())
-		done := served(ctx, socket, hub)
-		socket.frame(t)
-		socket.request(t, wire.Request{Op: wire.OpSub, Scope: "projects"})
-		socket.frame(t)
-
-		cancel()
-
-		require.Error(t, <-done)
-	})
-}
-
-func (f *fakeSocket) discard() {
-	for {
-		select {
-		case <-f.out:
-		case <-f.closed:
-			return
-		}
-	}
-}
-
-func fuzzRequest(
-	t *testing.T,
-	raw []byte,
-) {
-	t.Helper()
-	synctest.Test(t, func(t *testing.T) {
-		socket, hub := newFakeSocket(), newFakeHub()
-		done := served(t.Context(), socket, hub)
-		socket.frame(t)
-		drained := make(chan struct{})
-		go func() {
-			defer close(drained)
-			socket.discard()
-		}()
-
-		socket.in <- raw
-		select {
-		case socket.readErr <- errPeerGone:
-		case <-socket.closed:
-		}
-
-		require.Error(t, <-done)
-		<-drained
-	})
-}
-
-func FuzzServe_ArbitraryRequestBytes(f *testing.F) {
-	f.Add([]byte(`{"op":"sub","scope":"projects"}`))
-	f.Add([]byte(`{"op":"unsub","scope":"chat:c1","since":3}`))
-	f.Add([]byte(`{"op":"gossip"}`))
-	f.Add([]byte(`[1,2,3]`))
-	f.Add([]byte(`{"op":`))
-	f.Fuzz(func(
-		t *testing.T,
-		raw []byte,
-	) {
-		fuzzRequest(t, raw)
-	})
 }

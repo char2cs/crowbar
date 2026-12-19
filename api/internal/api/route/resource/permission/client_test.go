@@ -4,19 +4,19 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 
-	"github.com/char2cs/crowbar/api/internal/api/middleware/auth"
+	"github.com/stretchr/testify/require"
 )
 
 func TestDecisionsRecordTheApprovingClient(t *testing.T) {
 	tests := []struct {
 		name   string
-		paired *auth.PairedClient
+		paired *paired.Client
 		want   string
 	}{
 		{name: "local socket is the local client", want: "local"},
-		{name: "paired app is its client id", paired: &auth.PairedClient{ID: "c-1", Name: "phone"}, want: "c-1"},
+		{name: "paired app is its client id", paired: &paired.Client{ID: "c-1", Name: "phone"}, want: "c-1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

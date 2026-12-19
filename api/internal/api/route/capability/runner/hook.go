@@ -17,6 +17,12 @@ const (
 	eventKey    = "event"
 )
 
+const (
+	tokenRefusedMessage = "invalid runner token"
+	runnerParam         = "segid"
+	jsonContentType     = "application/json"
+)
+
 func serveHook(
 	hooks Hooks,
 	answers Answers,
@@ -40,7 +46,7 @@ func serveHook(
 			Body:     raw,
 		})
 		if err != nil {
-			fail(c, err)
+			response.FailLive(c, err)
 			return
 		}
 		answerHook(c, reply, answers)
@@ -70,7 +76,7 @@ func holdForAnswer(
 ) {
 	answer, err := answers.Await(c.Request.Context(), askID)
 	if err != nil {
-		fail(c, err)
+		response.FailLive(c, err)
 		return
 	}
 	if len(answer.Stdout) == 0 {

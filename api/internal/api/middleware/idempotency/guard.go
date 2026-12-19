@@ -6,6 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency/internal/capture"
+	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency/internal/flight"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 )
 
@@ -13,8 +15,6 @@ const (
 	Header = "Idempotency-Key"
 
 	LocalSocketScope = "local-socket"
-
-	contentTypeHeader = "Content-Type"
 
 	messageInProgress = "request with this idempotency key is still in progress"
 	messageStore      = "idempotency store failed"
@@ -24,14 +24,14 @@ const (
 type Guard struct {
 	store   Store
 	caller  Caller
-	flights *flights
+	flights *flight.Group
 }
 
 func New(
 	store Store,
 	caller Caller,
 ) *Guard {
-	return &Guard{store: store, caller: caller, flights: newFlights()}
+	return &Guard{store: store, caller: caller, flights: flight.New()}
 }
 
 func (g *Guard) Handler() gin.HandlerFunc {
@@ -48,7 +48,7 @@ func (g *Guard) handle(
 	}
 	ctx := c.Request.Context()
 	client := g.client(ctx)
-	release, err := g.flights.enter(ctx, flightKey{client: client, key: key})
+	release, err := g.flights.Enter(ctx, flight.Key{Client: client, Key: key})
 	if err != nil {
 		c.Abort()
 		return
@@ -85,10 +85,10 @@ func (g *Guard) run(
 	client string,
 	key string,
 ) {
-	recorder := &recordingWriter{ResponseWriter: c.Writer}
+	recorder := &capture.Writer{ResponseWriter: c.Writer}
 	c.Writer = recorder
 	c.Next()
-	raw, err := recorder.response().encode()
+	raw, err := recorder.Response().Encode()
 	if err != nil {
 		note(c, err)
 		return
@@ -111,14 +111,14 @@ func replay(
 	c *gin.Context,
 	raw []byte,
 ) {
-	stored, err := decodeResponse(raw)
+	stored, err := capture.Decode(raw)
 	if err != nil {
 		note(c, err)
 		reject(c, http.StatusInternalServerError, messageStored)
 		return
 	}
 	if stored.ContentType != "" {
-		c.Header(contentTypeHeader, stored.ContentType)
+		c.Header(capture.ContentTypeHeader, stored.ContentType)
 	}
 	c.Status(stored.Status)
 	_, err = c.Writer.Write(stored.Body)

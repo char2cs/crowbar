@@ -48,5 +48,5 @@ type Access struct {
 	ExtensionActions   ext.Actions
 	ExtensionStatuses  ext.Statuses
 	Decorations        decoration.Snapshotter
-	DocumentAdmitter   stream.SourceDocAdmitter
+	DocumentAdmitter   stream.DocAdmitter
 }

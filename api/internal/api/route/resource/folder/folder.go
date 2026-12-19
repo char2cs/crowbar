@@ -1,24 +1,21 @@
 package folder
 
 import (
-	"math"
-
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/create"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/patch"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/tree"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 )
 
 const (
-	appendIndex = math.MaxInt32
-
 	spaceParam  = "id"
 	folderParam = "fid"
 
-	pathTree    = "/spaces/:id/tree"
-	pathFolders = "/spaces/:id/folders"
-	pathFolder  = "/spaces/:id/folders/:fid"
-	pathRetry   = "/spaces/:id/folders/:fid/retry"
-	pathIcon    = "/spaces/:id/folders/:fid/icon"
+	pathFolder = "/spaces/:id/folders/:fid"
+	pathRetry  = "/spaces/:id/folders/:fid/retry"
+	pathIcon   = "/spaces/:id/folders/:fid/icon"
 )
 
 func Register(
@@ -26,9 +23,9 @@ func Register(
 	folders usecase.Usecase,
 	operations Retrier,
 ) {
-	guarded.GET(pathTree, tree(folders.Reader))
-	guarded.POST(pathFolders, create(folders.Writer))
-	guarded.PATCH(pathFolder, patch(folders.Reader, folders.Writer, folders.Arranger))
+	tree.Register(guarded, folders)
+	create.Register(guarded, folders)
+	patch.Register(guarded, folders)
 	guarded.DELETE(pathFolder, remove(folders.Arranger))
 	guarded.POST(pathRetry, retry(operations))
 	guarded.GET(pathIcon, serveIcon(folders.Reader))

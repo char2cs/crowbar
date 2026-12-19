@@ -1,0 +1,89 @@
+package scope_test
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
+	"github.com/char2cs/crowbar/api/internal/app/model"
+)
+
+const (
+	spaceID  = "space-1"
+	threadID = "4f1c2c0e-6b1f-4a8e-9d5f-0c1f7a1b2c3d"
+)
+
+var errBoom = errors.New("boom")
+
+type fakeReads struct {
+	record model.ThreadView
+	err    error
+}
+
+func (f fakeReads) Get(
+	_ context.Context,
+	_ string,
+) (
+	model.ThreadView,
+	error,
+) {
+	return f.record, f.err
+}
+
+func (f fakeReads) List(
+	_ context.Context,
+	_ string,
+) (
+	[]model.ThreadView,
+	error,
+) {
+	return nil, f.err
+}
+
+func (f fakeReads) Snapshot(
+	_ context.Context,
+	_ string,
+) (
+	model.ThreadView,
+	error,
+) {
+	return f.record, f.err
+}
+
+func TestInSpaceGuardsEveryThreadRoute(t *testing.T) {
+	tests := []struct {
+		name       string
+		reads      fakeReads
+		wantStatus int
+		wantPassed bool
+	}{
+		{"thread of the space passes", fakeReads{record: model.ThreadView{ID: threadID, Space: spaceID}}, http.StatusOK, true},
+		{"thread of another space is not found", fakeReads{record: model.ThreadView{ID: threadID, Space: "other"}}, http.StatusNotFound, false},
+		{"lookup failure is reported", fakeReads{err: errBoom}, http.StatusInternalServerError, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gin.SetMode(gin.TestMode)
+			engine := gin.New()
+			passed := false
+			engine.GET(scope.Thread, func(c *gin.Context) {
+				passed = scope.InSpace(c, tt.reads)
+				if passed {
+					c.Status(http.StatusOK)
+				}
+			})
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/spaces/"+spaceID+"/threads/"+threadID, nil)
+			rec := httptest.NewRecorder()
+			engine.ServeHTTP(rec, req)
+
+			require.Equal(t, tt.wantStatus, rec.Code)
+			require.Equal(t, tt.wantPassed, passed)
+		})
+	}
+}
