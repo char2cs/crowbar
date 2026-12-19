@@ -19,9 +19,9 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -158,14 +158,14 @@ func (operations) HiddenTargets(
 type actionCall struct {
 	owner  domain.ExtensionID
 	action string
-	call   extension.CallContext
+	call   shape.CallContext
 	values string
 	origin domain.Origin
 }
 
 type extensions struct {
 	catalogue    registry.Catalogue
-	rules        map[string][]extension.ConstraintRule
+	rules        map[string][]shape.ConstraintRule
 	renameAction string
 	iconAction   string
 	calls        []actionCall
@@ -189,7 +189,7 @@ func (e *extensions) Constraints(
 	_ domain.ExtensionID,
 	folderID string,
 ) (
-	[]extension.ConstraintRule,
+	[]shape.ConstraintRule,
 	error,
 ) {
 	return e.rules[folderID], nil
@@ -218,7 +218,7 @@ func (e *extensions) Action(
 	id domain.ExtensionID,
 	action string,
 	origin domain.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 	values string,
 ) (
 	runtime.ActionResult,
@@ -324,7 +324,7 @@ func newWorld(
 		threads: threads{records: records},
 		extensions: &extensions{
 			catalogue: catalogueOn(),
-			rules:     map[string][]extension.ConstraintRule{},
+			rules:     map[string][]shape.ConstraintRule{},
 		},
 		creates: &creates{},
 		moves:   &moves{},
@@ -701,7 +701,7 @@ func TestTree(t *testing.T) {
 		},
 		agent.Thread{ID: "t2"}, agent.Thread{ID: "t1"}, agent.Thread{ID: "t0"},
 	)
-	w.extensions.rules["repo"] = []extension.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}}
+	w.extensions.rules["repo"] = []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}}
 
 	got, err := w.usecase().Reader.Tree(context.Background(), spaceID)
 

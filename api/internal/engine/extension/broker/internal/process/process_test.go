@@ -12,14 +12,15 @@ import (
 	"testing"
 	"time"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -74,13 +75,13 @@ func (h recordHandler) WithGroup(
 }
 
 type fixture struct {
-	runner  *process.Runner
+	runner  process.Runner
 	dir     string
 	runDir  string
 	records chan slog.Record
 }
 
-func testLimits() (limits brokermodel.Limits) {
+func testLimits() (limits launch.Limits) {
 	limits = process.DefaultLimits()
 	limits.Grace = shortGrace
 	limits.DrainWait = shortGrace
@@ -89,7 +90,7 @@ func testLimits() (limits brokermodel.Limits) {
 
 func newFixture(
 	t *testing.T,
-	limits brokermodel.Limits,
+	limits launch.Limits,
 	env ...string,
 ) (
 	fx fixture,
@@ -98,7 +99,7 @@ func newFixture(
 	records := make(chan slog.Record, 64)
 	runDir := t.TempDir()
 	base := append([]string{"PATH=" + os.Getenv("PATH")}, env...)
-	runner, err := process.New(binpath.NewResolver(), base, limits, process.SystemClock(), runDir, slog.New(recordHandler{records: records}))
+	runner, err := process.New(binpath.NewResolver(), base, limits, clock.System(), runDir, slog.New(recordHandler{records: records}))
 	require.NoError(t, err)
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
@@ -110,9 +111,9 @@ func (fx fixture) shell(
 	script string,
 	args ...string,
 ) (
-	spec brokermodel.Spec,
+	spec launch.Spec,
 ) {
-	return brokermodel.Spec{
+	return launch.Spec{
 		Owner:    owner,
 		Template: "sh",
 		Program:  "sh",
@@ -125,7 +126,7 @@ func (fx fixture) shell(
 
 func (fx fixture) run(
 	t *testing.T,
-	spec brokermodel.Spec,
+	spec launch.Spec,
 ) (
 	proc *process.Process,
 ) {
@@ -180,7 +181,7 @@ func collect(
 		}
 		require.NoError(t, err)
 		target := &stdout
-		if chunk.Stream == brokermodel.Stderr {
+		if chunk.Stream == stream.Stderr {
 			target = &stderr
 		}
 		target.Write(chunk.Data)
@@ -251,4 +252,174 @@ func TestProcessCallsHonourTheirContext(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 	_, err = proc.Wait(ctx)
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+type stopCase struct {
+	name    string
+	script  string
+	timeout time.Duration
+	cancel  bool
+	ready   bool
+	want    error
+}
+
+func checkStop(
+	t *testing.T,
+	tt stopCase,
+) {
+	t.Helper()
+	fx := newFixture(t, testLimits())
+	spec := fx.shell(ownerA, tt.script, newGate(t))
+	spec.Timeout = tt.timeout
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	proc, err := fx.runner.Run(ctx, spec)
+	require.NoError(t, err)
+	if tt.ready {
+		chunk, readErr := proc.Read(context.Background())
+		require.NoError(t, readErr)
+		require.Equal(t, "ready\n", string(chunk.Data))
+	}
+	if tt.cancel {
+		cancel()
+	}
+
+	_, err = proc.Wait(context.Background())
+	require.ErrorIs(t, err, tt.want)
+	_, err = proc.Read(context.Background())
+	require.ErrorIs(t, err, tt.want)
+	proc.Drop()
+}
+
+func TestRunStops(t *testing.T) {
+	tests := []stopCase{
+		{name: "timeout", script: holdScript, timeout: queueDeadline, want: model.ErrTimeout},
+		{name: "call cancelled", script: holdScript, cancel: true, want: model.ErrCancelled},
+		{name: "terminate ignored then killed", script: readyHold, cancel: true, ready: true, want: model.ErrCancelled},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { checkStop(t, tt) })
+	}
+}
+
+func TestRunLogLine(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	spec := fx.shell(ownerA, `exit 2`, "ghp_abcdefghijklmnopqrstuvwxyz0123")
+	spec.TraceID = domain.TraceID("trace-1")
+	proc := fx.run(t, spec)
+	_, err := proc.Wait(context.Background())
+	require.NoError(t, err)
+	attrs := attributes(nextRecord(t, fx))
+	require.Equal(t, "sh", attrs["program"].String())
+	require.Equal(t, "sh", attrs["template"].String())
+	require.EqualValues(t, 4, attrs["args"].Int64())
+	require.Equal(t, fx.dir, attrs["cwd"].String())
+	require.EqualValues(t, 2, attrs["exit"].Int64())
+	require.Equal(t, "trace-1", attrs["trace"].String())
+	require.NotContains(t, attrs["arguments"].String(), "ghp_abcdefghijklmnopqrstuvwxyz0123")
+	require.NotContains(t, attrs, "env")
+}
+
+const (
+	megabyte   = 1 << 20
+	smallChunk = 4 * (32 << 10)
+)
+
+func TestOutputBackpressureLosesNothing(t *testing.T) {
+	limits := testLimits()
+	limits.ChildBuffer = smallChunk
+	fx := newFixture(t, limits)
+	proc := fx.run(t, fx.shell(ownerA, `head -c 1048576 /dev/zero`))
+
+	got := collect(t, proc)
+	require.Len(t, got.stdout, megabyte)
+	require.False(t, got.truncated)
+	code, err := proc.Wait(context.Background())
+	require.NoError(t, err)
+	require.Zero(t, code)
+}
+
+type truncationCase struct {
+	name      string
+	script    string
+	limit     int
+	want      int
+	truncated bool
+}
+
+func checkTruncation(
+	t *testing.T,
+	tt truncationCase,
+) {
+	t.Helper()
+	limits := testLimits()
+	limits.CallOutput = tt.limit
+	fx := newFixture(t, limits)
+	proc := fx.run(t, fx.shell(ownerA, tt.script))
+
+	got := collect(t, proc)
+	require.Len(t, got.stdout+got.stderr, tt.want)
+	require.Equal(t, tt.truncated, got.truncated)
+	code, err := proc.Wait(context.Background())
+	require.NoError(t, err)
+	require.Zero(t, code)
+}
+
+func TestOutputTruncation(t *testing.T) {
+	tests := []truncationCase{
+		{name: "past the call limit", script: `head -c 1000 /dev/zero`, limit: 100, want: 100, truncated: true},
+		{name: "exactly the call limit", script: `head -c 100 /dev/zero`, limit: 100, want: 100},
+		{name: "both streams share the limit", script: `head -c 80 /dev/zero; head -c 80 /dev/zero >&2`, limit: 100, want: 100, truncated: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { checkTruncation(t, tt) })
+	}
+}
+
+func TestOutputStreams(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	proc := fx.run(t, fx.shell(ownerA, `echo e >&2`))
+	chunk, err := proc.Read(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, stream.Stderr, chunk.Stream)
+	require.Equal(t, "e\n", string(chunk.Data))
+}
+
+type redactCase struct {
+	name   string
+	arg    string
+	want   string
+	secret string
+}
+
+func checkRedaction(
+	t *testing.T,
+	tt redactCase,
+) {
+	t.Helper()
+	fx := newFixture(t, testLimits())
+	proc := fx.run(t, fx.shell(ownerA, `exit 0`, tt.arg))
+	_, err := proc.Wait(context.Background())
+	require.NoError(t, err)
+
+	logged := attributes(nextRecord(t, fx))["arguments"].String()
+	require.Contains(t, logged, tt.want)
+	if tt.secret != "" {
+		require.NotContains(t, logged, tt.secret)
+	}
+}
+
+func TestLogRedactsSecrets(t *testing.T) {
+	tests := []redactCase{
+		{name: "github token", arg: "ghp_abcdefghijklmnopqrstuvwxyz0123", want: "***", secret: "abcdefghijklmnopqrstuvwxyz"},
+		{name: "gitlab token", arg: "glpat-abcdefghijklmnopqrstuvwxyz", want: "***", secret: "abcdefghijklmnopqrstuvwxyz"},
+		{name: "url credentials", arg: "https://user:hunter2@example.com/repo.git", want: "https://***@example.com/repo.git", secret: "hunter2"},
+		{name: "authorization header", arg: "Authorization: Bearer abc123", want: "Authorization: ***", secret: "abc123"},
+		{name: "token assignment", arg: "token=abc123", want: "token=***", secret: "abc123"},
+		{name: "plain", arg: "fetch", want: "fetch"},
+		{name: "url without credentials", arg: "https://example.com/a:b@c", want: "https://example.com/a:b@c"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { checkRedaction(t, tt) })
+	}
 }

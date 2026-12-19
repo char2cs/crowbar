@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -53,7 +53,7 @@ func TestReaderReadsTheOfferTheAskAndTheStorageVersion(t *testing.T) {
 	e := newEnrolment(t)
 	e.pack.version = "1.1.0"
 
-	offer, ask, storage, err := registry.NewReader(e.pack).Read(bundle.Unpacked{ID: gitID, Version: "1.1.0"})
+	offer, ask, storage, err := registry.NewReader(e.pack).Read(unpack.Result{ID: gitID, Version: "1.1.0"})
 
 	require.NoError(t, err)
 	assert.Equal(t, gitID, offer.ID)
@@ -69,7 +69,7 @@ func TestReaderRefusesAnUnreadablePackage(t *testing.T) {
 	e := newEnrolment(t)
 	e.pack.err = errRead
 
-	_, _, _, err := registry.NewReader(e.pack).Read(bundle.Unpacked{ID: gitID, Version: "1.0.0"})
+	_, _, _, err := registry.NewReader(e.pack).Read(unpack.Result{ID: gitID, Version: "1.0.0"})
 
 	require.ErrorIs(t, err, errRead)
 }

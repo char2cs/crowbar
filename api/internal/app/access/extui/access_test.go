@@ -17,8 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -63,7 +63,7 @@ type actionCall struct {
 	id     domain.ExtensionID
 	action string
 	origin domain.Origin
-	call   extension.CallContext
+	call   shape.CallContext
 	values string
 }
 
@@ -78,7 +78,7 @@ func (f *fakeActions) Action(
 	id domain.ExtensionID,
 	action string,
 	origin domain.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 	values string,
 ) (
 	runtime.ActionResult,

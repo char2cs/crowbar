@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func needsApprovalError() error {
@@ -153,7 +153,7 @@ func TestActionKeysTheCallByTheFolderTheExtensionOwns(t *testing.T) {
 	tests := []struct {
 		name   string
 		folder string
-		want   extension.FolderKey
+		want   shape.FolderKey
 	}{
 		{"an owned folder", "owned", "worktree-a"},
 		{"a folder of another extension", "foreign", ""},

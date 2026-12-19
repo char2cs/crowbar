@@ -6,12 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/stretchr/testify/require"
 )
 
 type crashing struct {
@@ -37,11 +38,11 @@ func deadline(
 }
 
 func retryIn(
-	status containment.CrashStatus,
+	status crash.Status,
 	now time.Time,
-	state containment.CrashState,
+	state crash.State,
 ) time.Duration {
-	if state == containment.CrashStateCrashed {
+	if state == crash.StateCrashed {
 		return 0
 	}
 	return status.RetryAt.Sub(now)
@@ -50,12 +51,12 @@ func retryIn(
 func TestBackoffGrowsThenCrashes(t *testing.T) {
 	c, clock := newFixture()
 	steps := []struct {
-		state containment.CrashState
+		state crash.State
 		delay time.Duration
 	}{
-		{state: containment.CrashStateBackoff, delay: model.CrashBackoffFirst},
-		{state: containment.CrashStateBackoff, delay: model.CrashBackoffSecond},
-		{state: containment.CrashStateCrashed},
+		{state: crash.StateBackoff, delay: model.CrashBackoffFirst},
+		{state: crash.StateBackoff, delay: model.CrashBackoffSecond},
+		{state: crash.StateCrashed},
 	}
 	for _, step := range steps {
 		require.Error(t, run(c, git, trap))
@@ -74,7 +75,7 @@ func TestCrashesOutsideWindowDoNotAccumulate(t *testing.T) {
 		clock.advance(model.CrashWindow)
 	}
 
-	require.Equal(t, containment.CrashStateHealthy, c.Status(git).State)
+	require.Equal(t, crash.StateHealthy, c.Status(git).State)
 	require.NoError(t, run(c, git, succeed))
 }
 
@@ -84,38 +85,38 @@ func TestTimeoutsAndLimits(t *testing.T) {
 		run       func(*containment.Containment, context.Context, domain.ExtensionID, func(context.Context) ([]any, error)) ([]any, error)
 		invoke    func(ctx context.Context) ([]any, error)
 		wantCrash uint64
-		wantLimit containment.CrashLimit
-		wantState containment.CrashState
+		wantLimit crash.Limit
+		wantState crash.State
 	}{
 		{
 			name:      "pulled wall clock is a timeout",
 			run:       (*containment.Containment).RunPulled,
 			invoke:    crashing{runtime.ErrWallClock}.call,
-			wantLimit: containment.CrashLimitWallClock,
-			wantState: containment.CrashStateHealthy,
+			wantLimit: crash.LimitWallClock,
+			wantState: crash.StateHealthy,
 		},
 		{
 			name:      "pulled deadline is a timeout",
 			run:       (*containment.Containment).RunPulled,
 			invoke:    deadline,
-			wantLimit: containment.CrashLimitWallClock,
-			wantState: containment.CrashStateHealthy,
+			wantLimit: crash.LimitWallClock,
+			wantState: crash.StateHealthy,
 		},
 		{
 			name:      "standard wall clock trap is a crash",
 			run:       (*containment.Containment).Run,
 			invoke:    crashing{runtime.ErrWallClock}.call,
 			wantCrash: 1,
-			wantLimit: containment.CrashLimitWallClock,
-			wantState: containment.CrashStateBackoff,
+			wantLimit: crash.LimitWallClock,
+			wantState: crash.StateBackoff,
 		},
 		{
 			name:      "cpu budget on a pulled call is a crash",
 			run:       (*containment.Containment).RunPulled,
 			invoke:    crashing{runtime.ErrCPUBudget}.call,
 			wantCrash: 1,
-			wantLimit: containment.CrashLimitCPU,
-			wantState: containment.CrashStateBackoff,
+			wantLimit: crash.LimitCPU,
+			wantState: crash.StateBackoff,
 		},
 	}
 	for _, tt := range tests {
@@ -144,4 +145,87 @@ func TestTimeoutCounterIncrements(t *testing.T) {
 	counters := c.Status(git).Counters
 	require.Equal(t, uint64(2), counters.Timeouts)
 	require.Equal(t, uint64(2), counters.Calls)
+}
+
+func TestBackoffGrowsPerCrash(t *testing.T) {
+	c, clock := newFixture()
+	for _, want := range []time.Duration{model.CrashBackoffFirst, model.CrashBackoffSecond} {
+		require.Error(t, run(c, git, trap))
+
+		status := c.Status(git)
+		require.Equal(t, crash.StateBackoff, status.State)
+		require.Equal(t, want, status.RetryAt.Sub(clock.Now()))
+		clock.advance(want)
+	}
+}
+
+func crashAt(
+	t *testing.T,
+	c *containment.Containment,
+	clock *fakeClock,
+	start time.Time,
+	offsets []time.Duration,
+) {
+	t.Helper()
+	for _, offset := range offsets {
+		clock.set(start.Add(offset))
+		require.Error(t, run(c, git, trap))
+	}
+}
+
+func TestCrashRecordStateTransitions(t *testing.T) {
+	tests := []struct {
+		name   string
+		crash  []time.Duration
+		at     time.Duration
+		expect crash.State
+	}{
+		{name: "fresh", at: 0, expect: crash.StateHealthy},
+		{
+			name:   "inside backoff",
+			crash:  []time.Duration{0},
+			at:     time.Second - 1,
+			expect: crash.StateBackoff,
+		},
+		{
+			name:   "after backoff",
+			crash:  []time.Duration{0},
+			at:     time.Second,
+			expect: crash.StateHealthy,
+		},
+		{
+			name:   "limit inside window",
+			crash:  []time.Duration{0, time.Minute, 2 * time.Minute},
+			at:     10 * time.Minute,
+			expect: crash.StateCrashed,
+		},
+		{
+			name:   "old crash expires",
+			crash:  []time.Duration{0, time.Minute, model.CrashWindow},
+			at:     model.CrashWindow + time.Hour,
+			expect: crash.StateHealthy,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, clock := newFixture()
+			start := clock.Now()
+			crashAt(t, c, clock, start, tt.crash)
+			clock.set(start.Add(tt.at))
+
+			require.Equal(t, tt.expect, c.Status(git).State)
+		})
+	}
+}
+
+func TestCrashRecordRestartClearsHistory(t *testing.T) {
+	c, _ := newFixture()
+	for range model.CrashLimit {
+		require.Error(t, run(c, git, trap))
+		c.Restart(git)
+	}
+
+	require.Equal(t, crash.StateHealthy, c.Status(git).State)
+	require.Error(t, run(c, git, trap))
+	require.Equal(t, crash.StateBackoff, c.Status(git).State)
 }

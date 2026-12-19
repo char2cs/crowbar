@@ -5,13 +5,6 @@ import (
 	"time"
 )
 
-const (
-	latencyWindow  = 256
-	latencyMedian  = 50
-	latencyTail    = 95
-	percentileBase = 100
-)
-
 type latencyRing struct {
 	durations [latencyWindow]time.Duration
 	next      int
@@ -36,14 +29,4 @@ func (r *latencyRing) percentiles() (
 	sorted := slices.Clone(r.durations[:r.size])
 	slices.Sort(sorted)
 	return rank(sorted, latencyMedian), rank(sorted, latencyTail)
-}
-
-func rank(
-	sorted []time.Duration,
-	percentile int,
-) (
-	value time.Duration,
-) {
-	position := (percentile*len(sorted) + percentileBase - 1) / percentileBase
-	return sorted[position-1]
 }

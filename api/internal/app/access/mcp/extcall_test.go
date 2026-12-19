@@ -10,8 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestRunner_ToolsCallOnExtension(t *testing.T) {
@@ -126,8 +126,8 @@ func TestRunner_ToolsCallContext(t *testing.T) {
 	require.Equal(t, spaceID, got.call.SpaceID)
 	require.Equal(t, "/spaces/one", got.call.SpaceRoot)
 	require.Equal(t, "wt", got.call.FolderID)
-	require.Equal(t, extension.FolderKey("wt-key"), got.call.FolderKey)
-	require.Equal(t, extension.FolderKey("wt-key"), got.call.OwnedFolder)
+	require.Equal(t, extshape.FolderKey("wt-key"), got.call.FolderKey)
+	require.Equal(t, extshape.FolderKey("wt-key"), got.call.OwnedFolder)
 	require.Equal(t, domain.ThreadID(threadID), got.call.ThreadID)
 	require.Equal(t, "/spaces/one/wt", got.call.Cwd)
 	require.Equal(t, domain.TraceID("id-1"), got.call.TraceID)

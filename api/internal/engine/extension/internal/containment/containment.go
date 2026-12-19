@@ -6,13 +6,14 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type Containment struct {
 	now       func() time.Time
 	mu        sync.Mutex
-	records   map[domain.ExtensionID]*crashRecord
+	records   map[domain.ExtensionID]*crash.Record
 	latencies map[domain.ExtensionID]*latencyRing
 }
 
@@ -21,7 +22,7 @@ func New(
 ) *Containment {
 	return &Containment{
 		now:       now,
-		records:   map[domain.ExtensionID]*crashRecord{},
+		records:   map[domain.ExtensionID]*crash.Record{},
 		latencies: map[domain.ExtensionID]*latencyRing{},
 	}
 }
@@ -53,20 +54,16 @@ func (c *Containment) Restart(
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.recordLocked(id).restart(c.now())
+	c.recordLocked(id).Restart(c.now())
 }
 
 func (c *Containment) Status(
 	id domain.ExtensionID,
-) CrashStatus {
+) crash.Status {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
-	return CrashStatus{
-		State:    rec.state(c.now()),
-		RetryAt:  rec.retryAt,
-		Counters: rec.counters,
-	}
+	return rec.Status(c.now())
 }
 
 func (c *Containment) run(
@@ -91,10 +88,10 @@ func (c *Containment) run(
 
 func (c *Containment) recordLocked(
 	id domain.ExtensionID,
-) *crashRecord {
+) *crash.Record {
 	rec, found := c.records[id]
 	if !found {
-		rec = &crashRecord{}
+		rec = &crash.Record{}
 		c.records[id] = rec
 	}
 	return rec
@@ -106,14 +103,14 @@ func (c *Containment) admit(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
-	state := rec.state(c.now())
-	if state == CrashStateCrashed {
+	state := rec.State(c.now())
+	if state == crash.StateCrashed {
 		return model.Unavailable{Reason: string(id) + " crashed"}
 	}
-	if state == CrashStateBackoff {
+	if state == crash.StateBackoff {
 		return model.Unavailable{Reason: string(id) + " is restarting"}
 	}
-	rec.counters.Calls++
+	rec.Called()
 	return nil
 }
 
@@ -131,15 +128,15 @@ func (c *Containment) settle(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
-	if limit := limitHit(result.err); limit != CrashLimitNone {
-		rec.counters.LastLimit = limit
+	if limit := limitHit(result.err); limit != crash.LimitNone {
+		rec.Limited(limit)
 	}
 	if isTimeout(result.err) {
-		rec.counters.Timeouts++
+		rec.TimedOut()
 	}
 	if !isCrash(result.err, call) {
 		return nil, result.err
 	}
-	rec.crash(c.now())
+	rec.Crash(c.now())
 	return nil, model.Failed{Reason: result.err.Error()}
 }

@@ -2,19 +2,21 @@ package process
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os/exec"
 	"time"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 )
 
 type Process struct {
-	runner  *Runner
-	spec    brokermodel.Spec
+	runner  *launcher
+	spec    launch.Spec
 	cmd     *exec.Cmd
 	out     *output
 	started time.Time
@@ -26,8 +28,8 @@ type Process struct {
 }
 
 func newProcess(
-	runner *Runner,
-	spec brokermodel.Spec,
+	runner *launcher,
+	spec launch.Spec,
 	cmd *exec.Cmd,
 	out *output,
 	cancel context.CancelCauseFunc,
@@ -49,12 +51,12 @@ func newProcess(
 func (p *Process) Read(
 	ctx context.Context,
 ) (
-	chunk brokermodel.OutputChunk,
+	chunk stream.Chunk,
 	err error,
 ) {
 	select {
 	case <-p.stopped:
-		return brokermodel.OutputChunk{}, p.cause
+		return stream.Chunk{}, p.cause
 	default:
 	}
 	select {
@@ -62,11 +64,11 @@ func (p *Process) Read(
 		if open {
 			return next, nil
 		}
-		return brokermodel.OutputChunk{}, p.finished()
+		return stream.Chunk{}, p.finished()
 	case <-p.stopped:
-		return brokermodel.OutputChunk{}, p.cause
+		return stream.Chunk{}, p.cause
 	case <-ctx.Done():
-		return brokermodel.OutputChunk{}, fmt.Errorf("process: read: %w", ctx.Err())
+		return stream.Chunk{}, fmt.Errorf("process: read: %w", ctx.Err())
 	}
 }
 
@@ -103,4 +105,49 @@ func (p *Process) finished() (err error) {
 	default:
 		return io.EOF
 	}
+}
+
+func (p *Process) reap() {
+	err := p.cmd.Wait()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		p.runner.log.Warn("process: wait", slog.Any("err", err))
+	}
+	p.code = p.cmd.ProcessState.ExitCode()
+	close(p.exited)
+	p.cancel(nil)
+	p.runner.forget(p)
+	p.runner.untrack(p)
+	p.runner.slots.Release(p.spec.Owner)
+	p.runner.record(p)
+}
+
+func (p *Process) watch(
+	runCtx context.Context,
+) {
+	select {
+	case <-p.exited:
+		return
+	case <-runCtx.Done():
+	}
+	select {
+	case <-p.exited:
+		return
+	default:
+	}
+	p.cause = interruption(context.Cause(runCtx))
+	close(p.stopped)
+	p.out.close()
+	p.runner.terminate(p.cmd.Process.Pid, p.exited)
+}
+
+func interruption(
+	cause error,
+) (
+	err error,
+) {
+	if errors.Is(cause, context.DeadlineExceeded) {
+		return model.ErrTimeout
+	}
+	return model.ErrCancelled
 }

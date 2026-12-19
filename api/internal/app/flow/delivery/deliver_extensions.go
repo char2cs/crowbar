@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type DeliverExtensions interface {
@@ -14,7 +14,7 @@ type DeliverExtensions interface {
 		eventID string,
 		name string,
 		payload string,
-		call extension.CallContext,
+		call shape.CallContext,
 	) error
 	Signal(
 		ctx context.Context,
@@ -22,6 +22,6 @@ type DeliverExtensions interface {
 		name string,
 		target string,
 		payload string,
-		call extension.CallContext,
+		call shape.CallContext,
 	) error
 }

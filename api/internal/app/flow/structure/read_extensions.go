@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type ReadExtensions interface {
@@ -14,7 +14,7 @@ type ReadExtensions interface {
 		owner domain.ExtensionID,
 		folder string,
 	) (
-		rules []extension.ConstraintRule,
+		rules []shape.ConstraintRule,
 		err error,
 	)
 }

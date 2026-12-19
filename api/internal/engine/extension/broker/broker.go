@@ -8,15 +8,20 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/orphan"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
 type Broker struct {
-	runner  *process.Runner
-	sweeper *process.Sweeper
+	runner  process.Runner
+	sweeper *orphan.Sweeper
 	files   *fs.Files
 	fetcher *brokernet.Fetcher
 	vault   *secret.Keychain
@@ -24,12 +29,12 @@ type Broker struct {
 
 func New(
 	env []string,
-	limits Limits,
-	clock Clock,
+	limits launch.Limits,
+	clock clock.Clock,
 	runDir string,
 	home string,
 	client *http.Client,
-	backend Backend,
+	backend secret.Backend,
 	log *slog.Logger,
 ) (
 	broker *Broker,
@@ -39,7 +44,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	sweeper, err := process.NewSweeper(runDir, limits.Grace, log)
+	sweeper, err := orphan.NewSweeper(runDir, limits.Grace, log)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +63,7 @@ func New(
 
 func (b *Broker) Run(
 	ctx context.Context,
-	spec Spec,
+	spec launch.Spec,
 ) (
 	proc *Process,
 	err error,
@@ -68,7 +73,7 @@ func (b *Broker) Run(
 
 func (b *Broker) Drain(
 	ctx context.Context,
-	scope StopScope,
+	scope launch.StopScope,
 ) {
 	b.runner.Drain(ctx, scope)
 }
@@ -82,7 +87,7 @@ func (b *Broker) Sweep(
 }
 
 func (b *Broker) Read(
-	scope Scope,
+	scope tree.Scope,
 	path string,
 	offset int64,
 	length int64,
@@ -94,7 +99,7 @@ func (b *Broker) Read(
 }
 
 func (b *Broker) Write(
-	scope Scope,
+	scope tree.Scope,
 	path string,
 	data []byte,
 ) (
@@ -104,29 +109,29 @@ func (b *Broker) Write(
 }
 
 func (b *Broker) List(
-	scope Scope,
+	scope tree.Scope,
 	path string,
 ) (
-	entries []Entry,
+	entries []tree.Entry,
 	err error,
 ) {
 	return b.files.List(scope, path)
 }
 
 func (b *Broker) Stat(
-	scope Scope,
+	scope tree.Scope,
 	path string,
 ) (
-	entry Entry,
+	entry tree.Entry,
 	err error,
 ) {
 	return b.files.Stat(scope, path)
 }
 
 func (b *Broker) Remove(
-	scope Scope,
+	scope tree.Scope,
 	path string,
-	depth Depth,
+	depth tree.Depth,
 ) (
 	err error,
 ) {
@@ -134,7 +139,7 @@ func (b *Broker) Remove(
 }
 
 func (b *Broker) Rename(
-	scope Scope,
+	scope tree.Scope,
 	from string,
 	to string,
 ) (
@@ -144,7 +149,7 @@ func (b *Broker) Rename(
 }
 
 func (b *Broker) Mkdir(
-	scope Scope,
+	scope tree.Scope,
 	path string,
 ) (
 	err error,
@@ -154,9 +159,9 @@ func (b *Broker) Mkdir(
 
 func (b *Broker) Fetch(
 	ctx context.Context,
-	req Request,
+	req fetch.Request,
 ) (
-	res Response,
+	res fetch.Response,
 	err error,
 ) {
 	return b.fetcher.Fetch(ctx, req)

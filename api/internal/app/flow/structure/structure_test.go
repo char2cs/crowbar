@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -60,7 +60,7 @@ func (f fakeThreads) Snapshot(
 
 type fakeExtensions struct {
 	on    []domain.ExtensionID
-	rules map[string][]extension.ConstraintRule
+	rules map[string][]shape.ConstraintRule
 	err   error
 }
 
@@ -75,7 +75,7 @@ func (f fakeExtensions) Constraints(
 	_ domain.ExtensionID,
 	folderID string,
 ) (
-	rules []extension.ConstraintRule,
+	rules []shape.ConstraintRule,
 	err error,
 ) {
 	return f.rules[folderID], f.err
@@ -156,7 +156,7 @@ func newWorld(
 		threads: fakeThreads{records: records, offset: threadSeq},
 		extensions: fakeExtensions{
 			on:    []domain.ExtensionID{gitOwner},
-			rules: map[string][]extension.ConstraintRule{},
+			rules: map[string][]shape.ConstraintRule{},
 		},
 	}
 }

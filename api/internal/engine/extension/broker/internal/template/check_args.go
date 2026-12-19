@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -12,7 +12,7 @@ import (
 const assignment = "="
 
 func CheckArgs(
-	c brokermodel.Command,
+	c launch.Command,
 	args []string,
 ) (err error) {
 	for i, arg := range args {
@@ -24,7 +24,7 @@ func CheckArgs(
 }
 
 func denies(
-	c brokermodel.Command,
+	c launch.Command,
 	arg string,
 ) (denied bool) {
 	return slices.ContainsFunc(c.DenyArgs, func(entry string) bool {
@@ -33,7 +33,7 @@ func denies(
 }
 
 func allowsConfigAfter(
-	c brokermodel.Command,
+	c launch.Command,
 	args []string,
 	index int,
 ) (allowed bool) {

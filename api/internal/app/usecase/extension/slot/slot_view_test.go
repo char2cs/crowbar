@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	extensionslot "github.com/char2cs/crowbar/api/internal/app/usecase/extension/slot"
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -22,25 +21,25 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 	on := true
 	tests := []struct {
 		name  string
-		field engine.Field
+		field runtime.Field
 		want  model.SlotFieldView
 	}{
 		{
 			name:  "toggle default",
-			field: engine.Field{Id: "f", Kind: engine.FieldKindToggle{Value: true}},
+			field: runtime.Field{Id: "f", Kind: runtime.FieldKindToggle{Value: true}},
 			want:  model.SlotFieldView{ID: "f", Kind: "toggle", Toggle: &on},
 		},
 		{
 			name: "select fixed",
-			field: engine.Field{Id: "f", Kind: engine.FieldKindSelect{
-				Value: engine.OptionsSourceFixed{Value: []engine.Choice{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
+			field: runtime.Field{Id: "f", Kind: runtime.FieldKindSelect{
+				Value: runtime.OptionsSourceFixed{Value: []runtime.Choice{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
 			}},
 			want: model.SlotFieldView{ID: "f", Kind: "select", Options: []model.SlotChoiceView{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
 		},
 		{
 			name: "multiselect from action",
-			field: engine.Field{Id: "f", Kind: engine.FieldKindMultiselect{
-				Value: engine.OptionsSourceFromAction{Value: action},
+			field: runtime.Field{Id: "f", Kind: runtime.FieldKindMultiselect{
+				Value: runtime.OptionsSourceFromAction{Value: action},
 			}},
 			want: model.SlotFieldView{ID: "f", Kind: "multiselect", OptionsAction: &action},
 		},
@@ -48,7 +47,7 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			footer := runtime.Footer{Fields: []engine.Field{tc.field}}
+			footer := runtime.Footer{Fields: []runtime.Field{tc.field}}
 			puller := &fakePuller{answers: []slot.Contribution{{Extension: "git", Status: slot.StatusReady, Footer: footer}}}
 
 			views, err := extensionslot.New(puller).Slots(context.Background(), "s1", "", "new-thread.footer", "new")

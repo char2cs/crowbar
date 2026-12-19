@@ -34,3 +34,20 @@ func (c *Containment) observe(
 	}
 	ring.record(elapsed)
 }
+
+const (
+	latencyWindow  = 256
+	latencyMedian  = 50
+	latencyTail    = 95
+	percentileBase = 100
+)
+
+func rank(
+	sorted []time.Duration,
+	percentile int,
+) (
+	value time.Duration,
+) {
+	position := (percentile*len(sorted) + percentileBase - 1) / percentileBase
+	return sorted[position-1]
+}

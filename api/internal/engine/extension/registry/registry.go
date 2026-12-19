@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
@@ -252,7 +252,7 @@ func (r *Registry) Template(
 	id domain.ExtensionID,
 	name string,
 ) (
-	command broker.Command,
+	command launch.Command,
 	declared bool,
 ) {
 	return r.declarations.Template(id, name)

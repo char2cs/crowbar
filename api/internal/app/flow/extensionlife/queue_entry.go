@@ -1,5 +1,5 @@
 package extensionlife
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/local"
 
-type QueueEntry = extension.QueueEntry
+type QueueEntry = local.Entry

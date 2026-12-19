@@ -6,6 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -59,7 +62,7 @@ func (p *ProcessImport) Drain(
 	if !isProcess {
 		return
 	}
-	p.broker.Drain(ctx, broker.StopScope{Owner: p.owner, Template: template})
+	p.broker.Drain(ctx, launch.StopScope{Owner: p.owner, Template: template})
 }
 
 func (p *ProcessImport) start(
@@ -89,13 +92,13 @@ func (p *ProcessImport) start(
 
 func (p *ProcessImport) spec(
 	call model.Context,
-	scope broker.Scope,
-	command broker.Command,
+	scope tree.Scope,
+	command launch.Command,
 	cmd runtime.ProcessCommand,
 ) (
-	spec broker.Spec,
+	spec launch.Spec,
 ) {
-	spec = broker.Spec{
+	spec = launch.Spec{
 		Owner:    p.owner,
 		Template: cmd.Template,
 		Program:  command.Program,
@@ -116,14 +119,14 @@ func (p *ProcessImport) spec(
 }
 
 func passedEnv(
-	command broker.Command,
+	command launch.Command,
 	passed []runtime.Tuple2[string, string],
 ) (
 	env []string,
 ) {
-	variables := make([]broker.Variable, 0, len(passed))
+	variables := make([]launch.Variable, 0, len(passed))
 	for _, pair := range passed {
-		variables = append(variables, broker.Variable{Name: pair.F0, Value: pair.F1})
+		variables = append(variables, launch.Variable{Name: pair.F0, Value: pair.F1})
 	}
 	for _, kept := range broker.FilterEnv(command, variables) {
 		env = append(env, kept.Name+pairSeparator+kept.Value)

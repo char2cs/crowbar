@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 )
 
 const (
@@ -29,7 +29,7 @@ var errUsage = errors.New("usage")
 type ext struct {
 	socket  string
 	timeout time.Duration
-	local   *extension.Local
+	local   local.Local
 	out     io.Writer
 	emit    emitter
 }
@@ -52,7 +52,7 @@ func newExtDeps(
 	if err != nil {
 		return ext{}, usage(err)
 	}
-	local := extension.NewLocal(resolved.Root(), filepath.Join(resolved.Store(), extensionDatabase), slog.Default())
+	local := local.New(resolved.Root(), filepath.Join(resolved.Store(), extensionDatabase), slog.Default())
 	deps = ext{
 		socket:  socket,
 		timeout: clientTimeout,

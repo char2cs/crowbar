@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -68,4 +68,26 @@ func startAwait(
 func TestNewStartsWithNoWaits(t *testing.T) {
 	table := continuation.New(newFakeClock())
 	require.Empty(t, table.List(git, topic))
+}
+
+func TestDisableAnswersOnlyThatExtensionsWaitsWithItsName(t *testing.T) {
+	clock := newFakeClock()
+	table := continuation.New(clock)
+	gitWait := table.Pending(git, timeout, nil, topic)
+	otherWait := table.Pending(other, timeout, nil, topic)
+	table.Disable(git, "Git")
+	_, err := table.Await(context.Background(), gitWait, timeout)
+	require.ErrorIs(t, err, continuation.ErrOff)
+	require.EqualError(t, err, "Git is off")
+	require.Equal(t, []string{otherWait}, table.List(other, topic))
+}
+
+func TestShutdownEndsEveryParkedCallWithARetryableError(t *testing.T) {
+	table := continuation.New(newFakeClock())
+	ids := []string{table.Pending(git, timeout, nil, topic), table.Pending(other, timeout, nil, topic)}
+	table.Shutdown()
+	for _, id := range ids {
+		_, err := table.Await(context.Background(), id, timeout)
+		require.ErrorIs(t, err, model.ErrUnavailable)
+	}
 }

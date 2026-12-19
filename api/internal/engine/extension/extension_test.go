@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"go/build"
@@ -15,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -22,21 +24,40 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
-
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/app/access/extui"
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
-	extensionstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	portfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
+	portoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
+	portsignal "github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
+	portstorage "github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
+	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	portthread "github.com/char2cs/crowbar/api/internal/engine/extension/port/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 const (
@@ -131,7 +152,7 @@ func (m *memory[T, K]) Delete(
 
 func (m *memory[T, K]) Atomically(
 	_ context.Context,
-	fn func(tx extensionstore.Tx[T, K]) error,
+	fn func(tx portstore.Tx[T, K]) error,
 ) error {
 	return fn(memoryTx[T, K]{m})
 }
@@ -150,10 +171,10 @@ func (t revisionTx) FindByKey(
 	ctx context.Context,
 	spaceID string,
 ) (
-	*extension.RevisionRecord,
+	*record.Revision,
 	error,
 ) {
-	var records []extension.RevisionRecord
+	var records []record.Revision
 	err := t.db.WithContext(ctx).Where("space = ?", spaceID).Limit(1).Find(&records).Error
 	if err != nil || len(records) == 0 {
 		return nil, err
@@ -164,7 +185,7 @@ func (t revisionTx) FindByKey(
 func (t revisionTx) FindAll(
 	ctx context.Context,
 ) (
-	records []extension.RevisionRecord,
+	records []record.Revision,
 	err error,
 ) {
 	err = t.db.WithContext(ctx).Find(&records).Error
@@ -173,7 +194,7 @@ func (t revisionTx) FindAll(
 
 func (t revisionTx) Save(
 	ctx context.Context,
-	record extension.RevisionRecord,
+	record record.Revision,
 ) error {
 	return t.db.WithContext(ctx).Save(&record).Error
 }
@@ -182,7 +203,7 @@ func (t revisionTx) Delete(
 	ctx context.Context,
 	spaceID string,
 ) error {
-	return t.db.WithContext(ctx).Delete(&extension.RevisionRecord{}, "space = ?", spaceID).Error
+	return t.db.WithContext(ctx).Delete(&record.Revision{}, "space = ?", spaceID).Error
 }
 
 func (t revisionTx) Native() any { return t.db }
@@ -193,7 +214,7 @@ type gormTransactions struct {
 
 func (g gormTransactions) Atomically(
 	ctx context.Context,
-	fn func(tx extensionstore.Tx[extension.RevisionRecord, string]) error,
+	fn func(tx portstore.Tx[record.Revision, string]) error,
 ) error {
 	return g.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(revisionTx{db: tx})
@@ -347,11 +368,11 @@ func (f fakeWasm) CacheEntries() (
 	return f.entries, nil
 }
 
-type openSpaces struct {
+type Set struct {
 	spaces []space.Space
 }
 
-func (o openSpaces) Get(
+func (o Set) Get(
 	_ context.Context,
 	id string,
 ) (
@@ -366,7 +387,7 @@ func (o openSpaces) Get(
 	return space.Space{}, nil
 }
 
-func (o openSpaces) List(
+func (o Set) List(
 	_ context.Context,
 ) (
 	[]space.Space,
@@ -377,7 +398,7 @@ func (o openSpaces) List(
 
 type ignoreCall struct {
 	space string
-	key   extension.FolderKey
+	key   shape.FolderKey
 }
 
 type recordingIgnore struct {
@@ -389,7 +410,7 @@ func (r *recordingIgnore) SetIgnorePatterns(
 	_ context.Context,
 	_ domain.ExtensionID,
 	spaceID string,
-	key extension.FolderKey,
+	key shape.FolderKey,
 	_ []string,
 ) error {
 	r.mu.Lock()
@@ -491,9 +512,9 @@ func (storageUsage) Used(
 }
 
 type rig struct {
-	ports   extension.Ports
+	ports   wire.Ports
 	clock   *fakeClock
-	ext     *extension.Extension
+	ext     extension.Extension
 	broker  *broker.Broker
 	reg     *registry.Registry
 	guest   *guest
@@ -502,7 +523,7 @@ type rig struct {
 	state   *os.Root
 	records *memory[registry.Record, domain.ExtensionID]
 	books   *memory[registry.Book, domain.ExtensionID]
-	rules   *memory[extension.ConstraintRecord, string]
+	rules   *memory[record.Constraint, string]
 	home    string
 	emits   *txEmitter
 }
@@ -526,21 +547,21 @@ func newRig(
 	engine, err := broker.New([]string{"PATH=" + os.Getenv("PATH")}, broker.DefaultLimits(), clock, t.TempDir(), t.TempDir(), http.DefaultClient, &memoryKeychain{values: map[string]string{}}, logger)
 	require.NoError(t, err)
 	records := newMemory(func(item registry.Record) domain.ExtensionID { return item.ID })
-	rules := newMemory(func(item extension.ConstraintRecord) string { return item.Extension })
+	rules := newMemory(func(item record.Constraint) string { return item.Extension })
 	books := newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension })
-	spaces := openSpaces{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
+	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignore := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
 	taken := &guest{outcome: runtime.ToolOutcomeDone{Value: runtime.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
-	ports := extension.Ports{
+	ports := wire.Ports{
 		Registry: reg,
 		Wasm:     fakeWasm{guest: taken, entries: 3},
 		Broker:   engine,
 		Logger:   logger,
 		Home:     home,
 		State:    state,
-		Folders: extension.FolderPorts{
+		Folders: wire.FolderPorts{
 			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
 			Writer:      folderWriter{},
 			Ignore:      ignore,
@@ -549,20 +570,20 @@ func newRig(
 			Allocations: unusedAllocations{},
 			Allocated:   unusedPaths{},
 		},
-		Threads: extension.ThreadPorts{
+		Threads: wire.ThreadPorts{
 			Reader:  threadReader{},
 			Creator: threadCreator{},
 			Poster:  threadPoster{},
 			Mover:   threadMover{},
 			Deleter: threadDeleter{},
 		},
-		Operations: extension.OperationPorts{
+		Operations: wire.OperationPorts{
 			Starter:  operationStarter{},
 			Lease:    operationLease{},
 			Cancel:   operationCancel{},
 			Finisher: finisher,
 		},
-		Storage: extension.StoragePorts{
+		Storage: wire.StoragePorts{
 			Entries: entryReader{},
 			Writes:  entryWriter{},
 			Batches: batchWriter{},
@@ -570,9 +591,9 @@ func newRig(
 			Puts:    blobWriter{},
 			Usage:   storageUsage{},
 		},
-		Stores: extension.Stores{
-			Idempotency: newMemory(func(item extension.IdempotencyRecord) string { return item.Key }),
-			Migration:   newMemory(func(item extension.MigrationRecord) string { return item.Extension }),
+		Stores: wire.Stores{
+			Idempotency: newMemory(func(item record.Idempotency) string { return item.Key }),
+			Migration:   newMemory(func(item record.Migration) string { return item.Extension }),
 			Constraints: rules,
 			Revisions:   gormTransactions{db: db},
 		},
@@ -761,7 +782,7 @@ func (r *rig) recordExits(
 	if exits == "" {
 		return
 	}
-	require.NoError(t, r.state.WriteFile(containment.ExitsFile, []byte(exits), 0o600))
+	require.NoError(t, r.state.WriteFile(safemode.ExitsFile, []byte(exits), 0o600))
 }
 
 func (r *rig) callTimes(
@@ -809,7 +830,7 @@ func (r *rig) hold(
 	require.NoError(t, err)
 	signalled = filepath.Join(dir, "signalled")
 	require.NoError(t, syscall.Mkfifo(signalled, 0o600))
-	proc, err = r.broker.Run(t.Context(), broker.Spec{
+	proc, err = r.broker.Run(t.Context(), launch.Spec{
 		Owner:    demoID,
 		Template: "sh",
 		Program:  "sh",
@@ -1048,6 +1069,8 @@ func TestRoot_ImportsOnlyItsStagesItsPortAndItsSubEngineRoots(t *testing.T) {
 		rootImport + "/registry",
 		rootImport + "/runtime",
 		rootImport + "/broker",
+		rootImport + "/local",
+		rootImport + "/wire",
 	}
 	pkg, err := build.ImportDir(".", 0)
 	require.NoError(t, err)
@@ -1067,7 +1090,7 @@ func TestRoot_ImportsOnlyItsStagesItsPortAndItsSubEngineRoots(t *testing.T) {
 
 func TestStages_NeverImportTheRoot(t *testing.T) {
 	var offenders []string
-	for _, tree := range []string{"internal", "port", "registry", "runtime", "broker"} {
+	for _, tree := range []string{"internal", "port", "registry", "runtime", "broker", "local", "wire", "submit", "view", "shape", "record"} {
 		offenders = append(offenders, rootImporters(t, tree)...)
 	}
 
@@ -1096,4 +1119,1261 @@ func rootImporters(
 	}
 	require.NoError(t, filepath.WalkDir(tree, walk))
 	return offenders
+}
+
+func TestEventAtomic_EmitReachesTheEmitterInsideAHostTransaction(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.within = func(ctx context.Context) {
+		if len(r.guest.hosts) == 0 {
+			return
+		}
+		r.guest.within = nil
+		_, err := r.guest.hosts[0].Events.Emit(ctx, "demo.changed", "{}")
+		require.NoError(t, err)
+	}
+
+	_, err := r.ext.Action(context.Background(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+
+	require.NoError(t, err)
+	txs := r.emits.transactions()
+	require.Len(t, txs, 1)
+	require.IsType(t, &gorm.DB{}, txs[0])
+}
+
+func TestProviderRouter(t *testing.T) {
+	tests := []struct {
+		name       string
+		lane       contract.InteropLane
+		prepare    func(t *testing.T, r *rig)
+		wantErr    error
+		wantResult string
+		wantServed int
+	}{
+		{"serves on the user lane", contract.InteropUserLane, func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, nil, "{}", 1},
+		{"serves on the background lane", contract.InteropBackgroundLane, func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, nil, "{}", 1},
+		{"refuses a provider that is off", contract.InteropUserLane, func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.install(t)
+		}, model.ErrUnavailable, "", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			tt.prepare(t, r)
+
+			result, err := extension.NewProviders(r.ext).Serve(
+				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: domain.UserOrigin()}, contract.ContextChain{},
+			)
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.wantResult, result)
+			require.Len(t, r.guest.called("serve"), tt.wantServed)
+		})
+	}
+}
+
+func TestSafemodeDisabler(t *testing.T) {
+	exits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3)
+	tests := []struct {
+		name        string
+		exits       string
+		wantBlamed  []domain.ExtensionID
+		wantCallErr error
+	}{
+		{"keeps extensions on after a clean history", "", nil, nil},
+		{"turns off every installed extension once three exits blame one", exits, []domain.ExtensionID{demoID}, model.ErrUnavailable},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.recordExits(t, tt.exits)
+
+			blamed, err := r.ext.Boot(t.Context())
+
+			require.NoError(t, err)
+			require.Equal(t, tt.wantBlamed, blamed)
+			_, callErr := r.ext.Action(t.Context(), demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			require.ErrorIs(t, callErr, tt.wantCallErr)
+		})
+	}
+}
+
+func TestScheduleDispatcher(t *testing.T) {
+	tests := []struct {
+		name    string
+		prepare func(t *testing.T, r *rig)
+		tick    schedule.Tick
+		want    []any
+	}{
+		{"delivers the timer to the extension", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, schedule.Tick{Extension: demoID, Event: "timer:poll", SpaceID: spaceOne}, []any{"timer:poll"}},
+		{"drops the tick of an extension that is off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.install(t)
+		}, schedule.Tick{Extension: demoID, Event: "timer:poll", SpaceID: spaceOne}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			tt.prepare(t, r)
+
+			extension.NewDispatcher(r.ext).Dispatch(context.Background(), tt.tick)
+
+			require.Equal(t, tt.want, eventNames(r.guest.called("on-event")))
+		})
+	}
+}
+
+func eventNames(
+	calls []guestCall,
+) (
+	names []any,
+) {
+	for _, call := range calls {
+		names = append(names, call.args[1])
+	}
+	return names
+}
+
+func TestStart(t *testing.T) {
+	compileFailure := errors.New("cannot compile")
+	tests := []struct {
+		name         string
+		compileErr   error
+		calls        int
+		wantCompiles int
+		wantOpened   int
+		wantErr      error
+	}{
+		{"compiles and opens once for a run of calls", nil, 3, 1, 1, nil},
+		{"reports a component that cannot compile", compileFailure, 1, 1, 0, compileFailure},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.compiles = 0
+			r.guest.compileErr = tt.compileErr
+
+			err := r.callTimes(t, tt.calls)
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.wantCompiles, r.guest.compiles)
+			require.Equal(t, tt.wantOpened, r.guest.instances())
+		})
+	}
+}
+
+func TestContaining(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		call func(r *rig) error
+	}{
+		{"an action marks the extension in flight", func(r *rig) error {
+			_, err := r.ext.Action(ctx, demoID, "demo.act", domain.UserOrigin(), inSpaceOne(), "{}")
+			return err
+		}},
+		{"a pulled slot marks the extension in flight", func(r *rig) error {
+			_, err := r.ext.Slot(ctx, demoID, "new-thread.footer", []shape.CallContext{inSpaceOne()})
+			return err
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			during := markerSeenDuringCalls(t, r)
+
+			require.NoError(t, tt.call(r))
+
+			require.Equal(t, []domain.ExtensionID{demoID}, during.IDs)
+			after, err := inflight.ReadMarker(r.state)
+			require.NoError(t, err)
+			require.Empty(t, after.IDs)
+		})
+	}
+}
+
+func markerSeenDuringCalls(
+	t *testing.T,
+	r *rig,
+) (
+	seen *inflight.Marker,
+) {
+	t.Helper()
+	seen = &inflight.Marker{}
+	r.guest.during = func() {
+		marker, err := inflight.ReadMarker(r.state)
+		require.NoError(t, err)
+		*seen = marker
+	}
+	return seen
+}
+
+func TestOn(t *testing.T) {
+	ctx := context.Background()
+	crash := func(
+		t *testing.T,
+		r *rig,
+	) {
+		t.Helper()
+		r.guest.failure = &runtime.CrashError{Action: "action", Cause: errors.New("trap")}
+		require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
+		r.guest.failure = nil
+		r.clock.advance(model.CrashBackoffThird)
+	}
+	tests := []struct {
+		name string
+		run  func(t *testing.T, r *rig)
+		want bool
+	}{
+		{"an extension that is not installed is off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+		}, false},
+		{"an enabled extension is on", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, true},
+		{"a disabled extension is off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			require.NoError(t, r.ext.Disable(ctx, demoID))
+		}, false},
+		{"one crash within backoff leaves it on", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			crash(t, r)
+		}, true},
+		{"crashes past the limit turn it off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			for range model.CrashLimit {
+				crash(t, r)
+			}
+		}, false},
+		{"a restart after the crashed state turns it on", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			for range model.CrashLimit {
+				crash(t, r)
+			}
+			r.ext.Restart(demoID)
+		}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			extension.UseContainmentClock(r.ext, r.clock.Now)
+			tt.run(t, r)
+
+			require.Equal(t, tt.want, r.ext.On(demoID))
+		})
+	}
+}
+
+var _ extui.Presence = extension.Extension(nil)
+
+type displayCase struct {
+	name    string
+	off     bool
+	id      domain.ExtensionID
+	display string
+	enabled bool
+}
+
+func TestDisplay(t *testing.T) {
+	tests := []displayCase{
+		{name: "an enabled extension", id: demoID, display: "Demo", enabled: true},
+		{name: "an installed extension that is off", off: true, id: demoID, display: "Demo"},
+		{name: "an unknown extension", id: "ghost"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c displayCase) check(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	if !c.off {
+		require.NoError(t, r.ext.Enable(t.Context(), demoID))
+	}
+
+	name, enabled := r.ext.Display(c.id)
+
+	assert.Equal(t, c.display, name)
+	assert.Equal(t, c.enabled, enabled)
+}
+
+func TestOperationLedger(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(t *testing.T, r *rig)
+	}{
+		{"a started operation is failed as off when its owner goes off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			id, err := extension.StartOperation(t.Context(), r.ext, demoID)
+			require.NoError(t, err)
+
+			require.NoError(t, r.ext.Disable(t.Context(), demoID))
+
+			require.Equal(t, "Demo is off", r.finish.reasonOf(id))
+		}},
+		{"an operation of another extension keeps running", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			id, err := extension.StartOperation(t.Context(), r.ext, "other")
+			require.NoError(t, err)
+
+			require.NoError(t, r.ext.Disable(t.Context(), demoID))
+
+			require.Empty(t, r.finish.reasonOf(id))
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.run(t, newRig(t))
+		})
+	}
+}
+
+type batchWriter struct{}
+
+func (batchWriter) Batch(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ []model.StorageOp,
+) error {
+	return nil
+}
+
+type blobReader struct{}
+
+func (blobReader) GetBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	data []byte,
+	found bool,
+	err error,
+) {
+	return nil, false, nil
+}
+
+func (blobReader) ListBlobs(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+type blobWriter struct{}
+
+func (blobWriter) PutBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ []byte,
+) error {
+	return nil
+}
+
+func (blobWriter) DeleteBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) error {
+	return nil
+}
+
+type emitter struct{}
+
+func (emitter) Emit(
+	_ context.Context,
+	_ any,
+	_ event.Fact,
+) error {
+	return nil
+}
+
+type txEmitter struct {
+	mu  sync.Mutex
+	txs []any
+}
+
+func (e *txEmitter) Emit(
+	_ context.Context,
+	tx any,
+	_ event.Fact,
+) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.txs = append(e.txs, tx)
+	return nil
+}
+
+func (e *txEmitter) transactions() []any {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return append([]any(nil), e.txs...)
+}
+
+type signaler struct{}
+
+func (signaler) Signal(
+	_ event.Signal,
+) {
+}
+
+type entryReader struct{}
+
+func (entryReader) Get(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	entry domain.StorageEntry,
+	found bool,
+	err error,
+) {
+	return domain.StorageEntry{}, false, nil
+}
+
+func (entryReader) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+type entryWriter struct{}
+
+func (entryWriter) Set(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ []byte,
+	_ *uint64,
+) (
+	uint64,
+	error,
+) {
+	return 0, nil
+}
+
+func (entryWriter) Delete(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ *uint64,
+) error {
+	return nil
+}
+
+type folderLister struct{}
+
+func (folderLister) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]folder.Folder,
+	error,
+) {
+	return nil, nil
+}
+
+type folderWriter struct{}
+
+func (folderWriter) Upsert(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ model.FolderSpec,
+	_ uint64,
+) (
+	folder.Folder,
+	error,
+) {
+	return folder.Folder{}, nil
+}
+
+func (folderWriter) Remove(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ model.FolderKey,
+) error {
+	return nil
+}
+
+type iconStore struct{}
+
+func (iconStore) PutIcon(
+	_ context.Context,
+	_ []byte,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+type ignoreSetter struct{}
+
+func (ignoreSetter) SetIgnorePatterns(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ model.FolderKey,
+	_ []string,
+) error {
+	return nil
+}
+
+type operationCancel struct{}
+
+func (operationCancel) Cancelled(
+	_ context.Context,
+	_ string,
+) (
+	bool,
+	error,
+) {
+	return false, nil
+}
+
+type operationFinisher struct {
+	mu     sync.Mutex
+	failed map[string]string
+}
+
+func (*operationFinisher) Succeed(
+	_ context.Context,
+	_ string,
+	_ string,
+) error {
+	return nil
+}
+
+func (f *operationFinisher) Fail(
+	_ context.Context,
+	id string,
+	reason string,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.failed[id] = reason
+	return nil
+}
+
+func (f *operationFinisher) reasonOf(
+	id string,
+) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.failed[id]
+}
+
+type operationLease struct{}
+
+func (operationLease) Renew(
+	_ context.Context,
+	_ string,
+) error {
+	return nil
+}
+
+func (operationLease) SaveState(
+	_ context.Context,
+	_ string,
+	_ json.RawMessage,
+) error {
+	return nil
+}
+
+type operationStarter struct{}
+
+func (operationStarter) Start(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ operation.Kind,
+	_ string,
+	_ model.FolderKey,
+	_ domain.ThreadID,
+	_ domain.Origin,
+) (
+	string,
+	error,
+) {
+	return "op-1", nil
+}
+
+type pathAllocator struct{}
+
+func (pathAllocator) AllocatePath(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ string,
+	_ model.FolderKey,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+type settingReader struct{}
+
+func (settingReader) Get(
+	_ context.Context,
+	_ setting.Key,
+	_ string,
+) (
+	value setting.Value,
+	found bool,
+	err error,
+) {
+	return setting.Value{}, false, nil
+}
+
+type spaceReader struct{}
+
+func (spaceReader) Get(
+	_ context.Context,
+	_ string,
+) (
+	space.Space,
+	error,
+) {
+	return space.Space{}, nil
+}
+
+func (spaceReader) List(
+	_ context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return nil, nil
+}
+
+type store struct{}
+
+func (store) FindByKey(
+	_ context.Context,
+	_ string,
+) (
+	*domain.StorageEntry,
+	error,
+) {
+	return nil, nil
+}
+
+func (store) Save(
+	_ context.Context,
+	_ domain.StorageEntry,
+) error {
+	return nil
+}
+
+func (store) Delete(
+	_ context.Context,
+	_ string,
+) error {
+	return nil
+}
+
+type storeTx struct{ store }
+
+func (storeTx) FindAll(
+	_ context.Context,
+) (
+	[]domain.StorageEntry,
+	error,
+) {
+	return nil, nil
+}
+
+func (storeTx) Native() any {
+	return nil
+}
+
+type storeAtomic struct{}
+
+func (storeAtomic) Atomically(
+	_ context.Context,
+	_ func(tx portstore.Tx[domain.StorageEntry, string]) error,
+) error {
+	return nil
+}
+
+type threadCreator struct{}
+
+func (threadCreator) Create(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ model.ThreadSpec,
+) (
+	domain.ThreadID,
+	error,
+) {
+	return "", nil
+}
+
+type threadDeleter struct{}
+
+func (threadDeleter) Delete(
+	_ context.Context,
+	_ domain.ThreadID,
+) error {
+	return nil
+}
+
+type threadMover struct{}
+
+func (threadMover) Move(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ domain.ThreadID,
+	_ model.FolderKey,
+	_ string,
+	_ json.RawMessage,
+) error {
+	return nil
+}
+
+type threadPoster struct{}
+
+func (threadPoster) Post(
+	_ context.Context,
+	_ domain.ThreadID,
+	_ string,
+) error {
+	return nil
+}
+
+type threadReader struct{}
+
+func (threadReader) Get(
+	_ context.Context,
+	_ domain.ThreadID,
+) (
+	model.ThreadInfo,
+	error,
+) {
+	return model.ThreadInfo{}, nil
+}
+
+func (threadReader) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ model.FolderKey,
+) (
+	[]model.ThreadInfo,
+	error,
+) {
+	return nil, nil
+}
+
+var (
+	_ portstorage.BatchWriter                       = batchWriter{}
+	_ portstorage.BlobReader                        = blobReader{}
+	_ portstorage.BlobWriter                        = blobWriter{}
+	_ portsignal.Emitter                            = emitter{}
+	_ portsignal.Sender                             = signaler{}
+	_ portstorage.EntryReader                       = entryReader{}
+	_ portstorage.EntryWriter                       = entryWriter{}
+	_ portfolder.Lister                             = folderLister{}
+	_ portfolder.Writer                             = folderWriter{}
+	_ portfolder.IconStore                          = iconStore{}
+	_ portfolder.IgnoreSetter                       = ignoreSetter{}
+	_ portoperation.Canceller                       = operationCancel{}
+	_ portoperation.Finisher                        = (*operationFinisher)(nil)
+	_ portoperation.Lease                           = operationLease{}
+	_ portoperation.Starter                         = operationStarter{}
+	_ portfolder.PathAllocator                      = pathAllocator{}
+	_ portspace.SettingReader                       = settingReader{}
+	_ portspace.Reader                              = spaceReader{}
+	_ portstore.Keyed[domain.StorageEntry, string]  = store{}
+	_ portstore.Tx[domain.StorageEntry, string]     = storeTx{}
+	_ portstore.Atomic[domain.StorageEntry, string] = storeAtomic{}
+	_ portthread.Creator                            = threadCreator{}
+	_ portthread.Deleter                            = threadDeleter{}
+	_ portthread.Mover                              = threadMover{}
+	_ portthread.Poster                             = threadPoster{}
+	_ portthread.Reader                             = threadReader{}
+)
+
+func TestFootersFooter(t *testing.T) {
+	branch := "main"
+	footer := runtime.SlotItemFooter{Value: runtime.Footer{
+		Submit: "demo.new-thread",
+		Fields: []runtime.Field{{Id: "branch", Default: &branch}, {Id: "name"}},
+	}}
+	tests := []struct {
+		name  string
+		items []runtime.SlotItem
+		want  domain.PullAnswer
+	}{
+		{
+			name:  "a footer carries its submit action and field defaults",
+			items: []runtime.SlotItem{footer},
+			want: domain.PullAnswer{
+				Submit: "demo.new-thread",
+				Fields: []domain.PullField{{ID: "branch", Default: &branch}, {ID: "name"}},
+			},
+		},
+		{name: "no footer item answers nothing", items: nil, want: domain.PullAnswer{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.items = tt.items
+
+			got, err := submit.NewFooters(r.ext).Footer(t.Context(), domain.PullInput{Ext: demoID, Space: spaceOne, Folder: "folder-1"})
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+			calls := r.guest.called("slot")
+			require.Len(t, calls, 1)
+			assert.Equal(t, "new-thread.footer", calls[0].args[0])
+			assert.Contains(t, fmt.Sprintf("%+v", calls[0].args[1]), "F0:mode F1:new")
+		})
+	}
+}
+
+type slotCallerCase struct {
+	name string
+	call domain.SlotCall
+	want []string
+}
+
+func TestSlotCallerSlot(t *testing.T) {
+	tests := []slotCallerCase{
+		{
+			name: "an import call in an owned folder",
+			call: domain.SlotCall{Space: spaceOne, Folder: "folder-1", OwnerKey: "worktree-a", Mode: domain.SlotModeImport},
+			want: []string{"SpaceId:space-1", "SpaceRoot:/spaces/one", "F0:mode F1:import", "Origin:{Value:slot}"},
+		},
+		{
+			name: "a new call at space level",
+			call: domain.SlotCall{Space: spaceTwo, Mode: domain.SlotModeNew},
+			want: []string{"SpaceId:space-2", "SpaceRoot:/spaces/two", "F0:mode F1:new", "FolderKey:<nil>"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c slotCallerCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+
+	items, err := submit.NewSlotCaller(r.ext).Slot(t.Context(), demoID, "new-thread.footer", c.call)
+
+	require.NoError(t, err)
+	assert.Empty(t, items)
+	calls := r.guest.called("slot")
+	require.Len(t, calls, 1)
+	assert.Equal(t, "new-thread.footer", calls[0].args[0])
+	for _, fragment := range c.want {
+		assert.Contains(t, fmt.Sprintf("%+v", calls[0].args[1]), fragment)
+	}
+}
+
+func TestSubmitsSubmit(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  domain.SubmitResult
+	}{
+		{name: "a returned folder is the result", value: `{"folder":"worktree-a"}`, want: domain.SubmitResult{Folder: "worktree-a"}},
+		{name: "an empty answer returns no folder", value: " ", want: domain.SubmitResult{}},
+		{name: "an answer without a folder returns none", value: `{}`, want: domain.SubmitResult{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.value = tt.value
+
+			got, err := submit.NewSubmits(r.ext).Submit(t.Context(), domain.SubmitCall{
+				Ext:       demoID,
+				Submit:    "demo.new-thread",
+				Values:    []byte(`{"branch":"x"}`),
+				Space:     spaceOne,
+				Folder:    "folder-1",
+				OwnerKey:  "repo:/work",
+				Thread:    "thread-1",
+				Key:       "key-1",
+				Operation: "op-1",
+			})
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+			calls := r.guest.called("action")
+			require.Len(t, calls, 1)
+			assert.Equal(t, "demo.new-thread", calls[0].args[0])
+			assert.JSONEq(t, `{"branch":"x"}`, fmt.Sprint(calls[0].args[2]))
+			built, isContext := calls[0].args[1].(runtime.Context)
+			require.True(t, isContext)
+			assert.Equal(t, runtime.OriginUser{}, built.Origin)
+			assert.Equal(t, "folder-1", *built.FolderId)
+			assert.Equal(t, "repo:/work", *built.FolderKey)
+			assert.Equal(t, "thread-1", *built.ThreadId)
+			assert.Equal(t, "thread-1", *built.PendingThreadId)
+			assert.Equal(t, "key-1", *built.IdempotencyKey)
+		})
+	}
+}
+
+func TestSubmitsSubmit_Refuses(t *testing.T) {
+	tests := []struct {
+		name    string
+		value   string
+		failure error
+	}{
+		{name: "a guest failure", value: "{}", failure: errors.New("guest failed")},
+		{name: "an answer that is not json", value: "done"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.value = tt.value
+			r.guest.failure = tt.failure
+
+			_, err := submit.NewSubmits(r.ext).Submit(t.Context(), domain.SubmitCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne})
+
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestRetriesSubmit(t *testing.T) {
+	tests := []struct {
+		name    string
+		consent operation.DeleteConsent
+		want    runtime.DeleteConsent
+	}{
+		{name: "keeping work at risk", consent: operation.KeepWorkAtRisk, want: runtime.DeleteConsentKeepWorkAtRisk},
+		{name: "discarding work at risk", consent: operation.DiscardWorkAtRisk, want: runtime.DeleteConsentDiscardWorkAtRisk},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.value = `{"folder":"worktree-a"}`
+
+			got, err := submit.NewRetries(r.ext).Submit(t.Context(), operation.RetryCall{
+				Ext:        demoID,
+				Submit:     "demo.new-thread",
+				Values:     []byte(`{}`),
+				Space:      spaceOne,
+				Folder:     "folder-1",
+				Thread:     "thread-1",
+				RetryOf:    "worktree-a",
+				RetryState: []byte(`{"sha":"abc"}`),
+				Key:        "attempt-2",
+				Operation:  "op-1",
+				Origin:     domain.UserOrigin(),
+				Consent:    tt.consent,
+			})
+
+			require.NoError(t, err)
+			assert.Equal(t, domain.SubmitResult{Folder: "worktree-a"}, got)
+			calls := r.guest.called("action")
+			require.Len(t, calls, 1)
+			built, isContext := calls[0].args[1].(runtime.Context)
+			require.True(t, isContext)
+			assert.Equal(t, "worktree-a", *built.RetryOf)
+			assert.JSONEq(t, `{"sha":"abc"}`, *built.RetryState)
+			assert.Equal(t, "attempt-2", *built.IdempotencyKey)
+			assert.Equal(t, tt.want, *built.Consent)
+			assert.Equal(t, "thread-1", *built.ThreadId)
+			assert.Nil(t, built.PendingThreadId)
+		})
+	}
+}
+
+func TestRetriesSubmit_RefusesAGuestFailure(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.failure = errors.New("guest failed")
+
+	_, err := submit.NewRetries(r.ext).Submit(t.Context(), operation.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: domain.UserOrigin()})
+
+	require.Error(t, err)
+}
+
+type spaceOwnersCase struct {
+	name string
+	edit func(manifest string) string
+	want []folder.SpaceOwner
+}
+
+func TestSpaceOwnersOwners(t *testing.T) {
+	tests := []spaceOwnersCase{
+		{name: "an owner that declares a remove", edit: owning, want: []folder.SpaceOwner{{ID: demoID, Name: "Demo", Enabled: true, Removes: true}}},
+		{name: "an extension that owns no folder", edit: identity},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c spaceOwnersCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOnEdited(t, c.edit)
+
+	assert.Equal(t, c.want, submit.NewSpaceOwners(r.ext, r.reg).Owners())
+}
+
+type removeCase struct {
+	name    string
+	edit    func(manifest string) string
+	missing bool
+}
+
+func TestSpaceOwnersRemove(t *testing.T) {
+	tests := []removeCase{
+		{name: "an owner that declares a remove", edit: owning},
+		{name: "an extension that declares none", edit: identity, missing: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c removeCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOnEdited(t, c.edit)
+	removal := folder.SpaceRemoval{
+		Owner:   demoID,
+		Folder:  folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
+		Origin:  domain.UserOrigin(),
+		Key:     "key/folder-1",
+		Consent: operation.DiscardWorkAtRisk,
+	}
+
+	err := submit.NewSpaceOwners(r.ext, r.reg).Remove(t.Context(), removal)
+
+	calls := r.guest.called("action")
+	if c.missing {
+		require.ErrorIs(t, err, model.ErrNotFound)
+		assert.Empty(t, calls)
+		return
+	}
+	require.NoError(t, err)
+	require.Len(t, calls, 1)
+	assert.Equal(t, "demo.remove", calls[0].args[0])
+	scope := fmt.Sprintf("%+v", calls[0].args[1])
+	for _, fragment := range []string{"SpaceId:space-1", "SpaceRoot:/spaces/one", "FolderKey:", "IdempotencyKey:"} {
+		assert.Contains(t, scope, fragment)
+	}
+}
+
+func TestSpaceOwnersActRunsTheDeclaredActionWithTheStoredCall(t *testing.T) {
+	r := newRig(t)
+	r.turnOnEdited(t, owning)
+
+	err := submit.NewSpaceOwners(r.ext, r.reg).Act(t.Context(), folder.SpaceAction{
+		Owner:     demoID,
+		Folder:    folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
+		Action:    "demo.discard",
+		Values:    `{"a":1}`,
+		Origin:    domain.UserOrigin(),
+		Key:       "key/folder-1",
+		Consent:   operation.DiscardWorkAtRisk,
+		Operation: "op-1",
+		State:     []byte(`{"checked":true}`),
+	})
+
+	require.NoError(t, err)
+	calls := r.guest.called("action")
+	require.Len(t, calls, 1)
+	assert.Equal(t, "demo.discard", calls[0].args[0])
+	scope := reflect.ValueOf(calls[0].args[1])
+	for field, want := range map[string]string{"FolderKey": "repo", "IdempotencyKey": "key/folder-1", "RetryState": `{"checked":true}`} {
+		assert.Equal(t, want, reflect.Indirect(scope.FieldByName(field)).String(), field)
+	}
+}
+
+func TestRevisionsAdvance(t *testing.T) {
+	r := newRig(t)
+	revisions := r.ext
+
+	first := revisions.Advance(spaceOne)
+	second := revisions.Advance(spaceOne)
+	other := revisions.Advance(spaceTwo)
+
+	assert.Equal(t, uint64(1), first)
+	assert.Equal(t, uint64(2), second)
+	assert.Equal(t, uint64(1), other)
+}
+
+func TestFolderConstraintsConstraints(t *testing.T) {
+	stored := record.Constraint{
+		Extension: demoID.String(),
+		Folders:   []byte(`{"folder-1":[{"on":"file-write","effect":"deny","reason":"locked"}]}`),
+	}
+	tests := []struct {
+		name   string
+		folder string
+		want   []domain.ConstraintRule
+	}{
+		{"a folder with a stored rule", "folder-1", []domain.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}}},
+		{"a folder without rules", "folder-2", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			require.NoError(t, r.rules.Save(t.Context(), stored))
+
+			got, err := view.NewFolderConstraints(r.ext.Constraints).Constraints(t.Context(), demoID.String(), tt.folder)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestCatalogueSourceCatalogue(t *testing.T) {
+	provided := registry.Offer{ID: "forge", Provides: []registry.Interface{{
+		Ref:       "forge:review@1.0.0",
+		Functions: []registry.Function{{Name: "open"}, {Name: "close"}},
+		Events:    []registry.Event{{Name: "opened", Schema: []byte(`{"type":"object"}`)}},
+	}}}
+	tests := []catalogueCase{
+		{name: "nothing declared lists no interface", want: []domain.CatalogueInterfaceView{}},
+		{
+			name:  "a declared provider lists its functions and events",
+			offer: &provided,
+			want: []domain.CatalogueInterfaceView{{
+				Interface: "forge:review",
+				Version:   "1.0.0",
+				Provider:  "forge",
+				Functions: []string{"open", "close"},
+				Events:    []domain.CatalogueEventView{{Name: "opened", Schema: []byte(`{"type":"object"}`)}},
+			}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+type catalogueCase struct {
+	name  string
+	offer *registry.Offer
+	want  []domain.CatalogueInterfaceView
+}
+
+func (c catalogueCase) check(t *testing.T) {
+	r := newRig(t)
+	if c.offer != nil {
+		require.NoError(t, r.reg.Install(t.Context(), registry.Candidate{ID: c.offer.ID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
+		require.NoError(t, r.reg.Declare(*c.offer))
+	}
+
+	got := view.NewCatalogueSource(r.reg).Catalogue()
+
+	assert.Equal(t, c.want, got.Interfaces)
+	assert.Equal(t, r.ext.Catalogue().Revision, got.Revision)
+}
+
+func TestStatusesMapTheEngineStatus(t *testing.T) {
+	tests := []struct {
+		name  string
+		calls int
+		want  domain.ExtensionStatus
+	}{
+		{"an extension that never ran", 0, domain.ExtensionStatus{CacheEntries: 3}},
+		{"an extension that served calls", 2, domain.ExtensionStatus{Instances: 1, MemoryBytes: 4096, Calls: 2, CacheEntries: 3}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			require.NoError(t, r.callTimes(t, tt.calls))
+
+			status, err := view.NewStatuses(r.ext.Status).Status(demoID)
+
+			require.NoError(t, err)
+			status.P50Millis, status.P95Millis = 0, 0
+			require.Equal(t, tt.want, status)
+		})
+	}
+}
+
+func TestBootPassRun(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+
+	require.NoError(t, view.Boot(r.ext.Boot)(t.Context()))
 }

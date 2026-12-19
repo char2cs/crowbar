@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type MoveExtensions interface {
@@ -15,7 +15,7 @@ type MoveExtensions interface {
 		owner domain.ExtensionID,
 		folder string,
 	) (
-		rules []extension.ConstraintRule,
+		rules []shape.ConstraintRule,
 		err error,
 	)
 	Action(
@@ -23,7 +23,7 @@ type MoveExtensions interface {
 		id domain.ExtensionID,
 		action string,
 		origin domain.Origin,
-		call extension.CallContext,
+		call shape.CallContext,
 		values string,
 	) (
 		result runtime.ActionResult,

@@ -11,7 +11,7 @@ import (
 	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
 type Access struct {
@@ -46,7 +46,14 @@ type Access struct {
 	Relay              *mcpaccess.Dispatch
 	ExtensionFiles     *extuiaccess.Access
 	ExtensionActions   *extuiaccess.Access
-	ExtensionStatuses  *extension.Statuses
-	Decorations        *decorationaccess.Access
-	DocumentAdmitter   *documentaccess.Service
+	ExtensionStatuses  interface {
+		Status(
+			id domain.ExtensionID,
+		) (
+			domain.ExtensionStatus,
+			error,
+		)
+	}
+	Decorations      *decorationaccess.Access
+	DocumentAdmitter *documentaccess.Service
 }

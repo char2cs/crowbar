@@ -1,12 +1,12 @@
 package spy
 
 import (
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type FakeReads struct {
-	Safe engine.SafeMode
+	Safe shape.SafeMode
 }
 
 func (FakeReads) Contributions() registry.Snapshot {
@@ -17,6 +17,6 @@ func (FakeReads) Catalogue() registry.Catalogue {
 	return registry.Catalogue{Revision: 9}
 }
 
-func (f FakeReads) SafeMode() engine.SafeMode {
+func (f FakeReads) SafeMode() shape.SafeMode {
 	return f.Safe
 }

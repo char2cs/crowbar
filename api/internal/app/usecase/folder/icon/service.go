@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type iconService struct {
@@ -62,10 +62,10 @@ func (s *iconService) handOverIcon(
 	if err != nil {
 		return fmt.Errorf("values: %w", err)
 	}
-	var call extension.CallContext
+	var call shape.CallContext
 	call.SpaceID = space
 	call.FolderID = stored.ID
-	call.FolderKey = extension.FolderKey(stored.OwnerKey)
+	call.FolderKey = shape.FolderKey(stored.OwnerKey)
 	call.TraceID, _ = domain.TraceIDFrom(ctx)
 	if _, err = s.extensions.Action(ctx, owner, action, domain.UserOrigin(), call, string(values)); err != nil {
 		return fmt.Errorf("%s %s: %w", owner, action, err)

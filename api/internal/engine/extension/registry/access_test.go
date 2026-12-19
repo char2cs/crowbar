@@ -17,8 +17,8 @@ import (
 )
 
 var (
-	_ install.Records = (*registry.Registry)(nil)
-	_ permission.Records   = (*registry.Registry)(nil)
+	_ install.Records    = (*registry.Registry)(nil)
+	_ permission.Records = (*registry.Registry)(nil)
 )
 
 type listCase struct {

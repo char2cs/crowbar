@@ -15,8 +15,8 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -122,7 +122,7 @@ type dueExtensions struct {
 	owners []domain.ExtensionID
 	action []string
 	origin []domain.Origin
-	calls  []extension.CallContext
+	calls  []shape.CallContext
 	values []string
 }
 
@@ -131,7 +131,7 @@ func (e *dueExtensions) Prepare(
 	id domain.ExtensionID,
 	action string,
 	origin domain.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 	values string,
 ) (
 	result runtime.ActionResult,
@@ -373,8 +373,8 @@ func TestDueMoveDueCallPlacesTheThread(t *testing.T) {
 	call := rig.extensions.calls[0]
 	assert.Equal(t, "repo", call.FolderID)
 	assert.Equal(t, "/src", call.Cwd)
-	assert.Equal(t, extension.FolderKey("repo:/src"), call.FolderKey)
-	assert.Equal(t, extension.FolderKey("repo:/src"), call.OwnedFolder)
+	assert.Equal(t, shape.FolderKey("repo:/src"), call.FolderKey)
+	assert.Equal(t, shape.FolderKey("repo:/src"), call.OwnedFolder)
 }
 
 func TestDueMoveDueErrors(t *testing.T) {

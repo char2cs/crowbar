@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/domain"
-	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestReaderServesTheRootSnapshots(t *testing.T) {
@@ -66,11 +66,11 @@ func TestSafeModeView(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name string
-		safe engine.SafeMode
+		safe shape.SafeMode
 		want model.SafeModeView
 	}{
 		{name: "normal boot", want: model.SafeModeView{Blamed: []string{}}},
-		{name: "blamed ids", safe: engine.SafeMode{Active: true, Blamed: []domain.ExtensionID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
+		{name: "blamed ids", safe: shape.SafeMode{Active: true, Blamed: []domain.ExtensionID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

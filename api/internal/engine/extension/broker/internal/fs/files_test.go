@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 
 	"github.com/stretchr/testify/require"
 
@@ -16,7 +16,7 @@ type fixture struct {
 	files *fs.Files
 	home  string
 	space string
-	scope brokermodel.Scope
+	scope tree.Scope
 }
 
 func newFixture(t *testing.T) fixture {
@@ -29,7 +29,7 @@ func newFixture(t *testing.T) fixture {
 	require.NoError(t, os.MkdirAll(space, 0o755))
 	files, err := fs.New(home)
 	require.NoError(t, err)
-	return fixture{files: files, home: home, space: space, scope: brokermodel.Scope{Space: space}}
+	return fixture{files: files, home: home, space: space, scope: tree.Scope{Space: space}}
 }
 
 func TestNew(t *testing.T) {

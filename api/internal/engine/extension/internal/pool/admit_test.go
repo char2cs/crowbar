@@ -1,13 +1,14 @@
 package pool_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/stretchr/testify/require"
 )
 
 func TestServeFailsAtOnceWhenItsLaneCannotOpen(t *testing.T) {
@@ -56,4 +57,85 @@ func TestUserAndAgentCallsNeverQueueBehindBackground(t *testing.T) {
 	require.NotEqual(t, background.instance, user.instance)
 	finish(t, user, userDone)
 	finish(t, background, backgroundDone)
+}
+
+func TestEachWaitingCallIsTimedSeparately(t *testing.T) {
+	r := newRig()
+	first, firstDone := r.hold(pool.User)
+
+	secondDone := r.call(pool.User)
+	secondTimer := r.clock.next(t, model.UserLaneWait)
+	thirdDone := r.call(pool.User)
+	thirdTimer := r.clock.next(t, model.UserLaneWait)
+
+	secondTimer.fire <- time.Time{}
+	second := <-r.opener.started
+	thirdTimer.fire <- time.Time{}
+	third := <-r.opener.started
+
+	require.Equal(t, 3, r.opener.opened())
+	finish(t, first, firstDone)
+	finish(t, second, secondDone)
+	finish(t, third, thirdDone)
+}
+
+func TestWaiterReceivesFreedInstanceBeforeDelayEnds(t *testing.T) {
+	r := newRig()
+	first, firstDone := r.hold(pool.User)
+	waiting := r.call(pool.User)
+	r.clock.next(t, model.UserLaneWait)
+
+	finish(t, first, firstDone)
+
+	second := <-r.opener.started
+	require.Equal(t, first.instance, second.instance)
+	finish(t, second, waiting)
+	require.Equal(t, 1, r.opener.opened())
+}
+
+func TestCrashedInstanceIsDiscarded(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+	}{
+		{name: "trap", err: &runtime.CrashError{Action: actionExport, Cause: errors.New("unreachable")}},
+		{name: "cpu budget", err: runtime.ErrCPUBudget},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig()
+			rec, done := r.hold(pool.User)
+			rec.finish <- tt.err
+
+			require.ErrorIs(t, (<-done).err, tt.err)
+			require.Equal(t, rec.instance, <-r.opener.closed)
+			next, nextDone := r.hold(pool.User)
+			require.NotEqual(t, rec.instance, next.instance)
+			finish(t, next, nextDone)
+		})
+	}
+}
+
+func TestOrdinaryFailureKeepsTheInstance(t *testing.T) {
+	r := newRig()
+	rec, done := r.hold(pool.User)
+	rec.finish <- errors.New("failed")
+	require.Error(t, (<-done).err)
+
+	next, nextDone := r.hold(pool.User)
+
+	require.Equal(t, rec.instance, next.instance)
+	finish(t, next, nextDone)
+}
+
+func TestQueuedCallsRunWhenTheLaneInstanceFrees(t *testing.T) {
+	r := newRig()
+	first, firstDone := r.hold(pool.Slot)
+	waiting := r.call(pool.Slot)
+
+	finish(t, first, firstDone)
+
+	second := <-r.opener.started
+	require.Equal(t, first.instance, second.instance)
+	finish(t, second, waiting)
 }

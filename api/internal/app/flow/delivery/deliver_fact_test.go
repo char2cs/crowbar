@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestDeliverRelayDeliversFacts(t *testing.T) {
@@ -31,7 +31,7 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 		{
 			name: "a fact without a space carries no space",
 			fact: event.Fact{ID: "f3", Name: event.SettingChanged, Target: "git.key"},
-			want: []sentCall{{id: gitID, eventID: "f3", name: "setting.changed", payload: "{}", call: extension.CallContext{IdempotencyKey: "f3"}}},
+			want: []sentCall{{id: gitID, eventID: "f3", name: "setting.changed", payload: "{}", call: shape.CallContext{IdempotencyKey: "f3"}}},
 		},
 		{
 			name: "a signal is coalesced per target and has no event id",
@@ -116,7 +116,7 @@ func scoped(
 	folder string,
 	thread string,
 ) (
-	call extension.CallContext,
+	call shape.CallContext,
 ) {
 	call.SpaceID = testSpace
 	call.SpaceRoot = spaceRoot
@@ -128,16 +128,16 @@ func scoped(
 }
 
 func placedAt(
-	call extension.CallContext,
+	call shape.CallContext,
 	cwd string,
-) extension.CallContext {
+) shape.CallContext {
 	call.Cwd = cwd
 	return call
 }
 
 func keyed(
-	call extension.CallContext,
-) extension.CallContext {
+	call shape.CallContext,
+) shape.CallContext {
 	call = placedAt(call, "/work/repo")
 	call.FolderKey = "repo-key"
 	return call
@@ -146,7 +146,7 @@ func keyed(
 func unplaced(
 	folder string,
 ) (
-	call extension.CallContext,
+	call shape.CallContext,
 ) {
 	call.FolderID = folder
 	call.TraceID = "tr1"
