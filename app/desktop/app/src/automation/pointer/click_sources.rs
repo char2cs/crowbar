@@ -525,15 +525,15 @@ mod tests {
         ),
         (
             "crates/themepicker/src/swatches/swatch_row.rs",
-            include_str!("../../../../crates/themepicker/src/swatches/swatch_row.rs"),
+            include_str!("../../../../crates/themepicker/src/palette/swatches/swatch_row.rs"),
         ),
         (
             "crates/themepicker/src/texture_knob/knob_handle.rs",
-            include_str!("../../../../crates/themepicker/src/texture_knob/knob_handle.rs"),
+            include_str!("../../../../crates/themepicker/src/knob/texture_knob/knob_handle.rs"),
         ),
         (
             "crates/themepicker/src/texture_knob/knob_view.rs",
-            include_str!("../../../../crates/themepicker/src/texture_knob/knob_view.rs"),
+            include_str!("../../../../crates/themepicker/src/knob/texture_knob/knob_view.rs"),
         ),
         (
             "crates/ui/src/control/button.rs",
@@ -613,7 +613,7 @@ mod tests {
         ),
         (
             "crates/viewtabs/src/tab/member_strip.rs",
-            include_str!("../../../../crates/viewtabs/src/tab/member_strip.rs"),
+            include_str!("../../../../crates/viewtabs/src/tab/member/member_strip.rs"),
         ),
         (
             "crates/viewtabs/src/tab_bar.rs",
@@ -625,7 +625,7 @@ mod tests {
         ),
         (
             "crates/viewtabs/src/tab_bar/slot.rs",
-            include_str!("../../../../crates/viewtabs/src/tab_bar/slot.rs"),
+            include_str!("../../../../crates/viewtabs/src/tab_bar/slots/slot.rs"),
         ),
     ];
 
