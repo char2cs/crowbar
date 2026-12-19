@@ -6,6 +6,12 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/vt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/emulator"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/escape"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 )
 
 const bytesPerCell = 16
@@ -17,22 +23,16 @@ const foregroundResetTeardown = "\x1b[?1049l\x1b[?47l\x1b[?1047l" +
 	"\x1b(B\x1b)B\x0f"
 
 type vtModel struct {
-	emu             emulator
-	newEmulator     emulatorFactory
-	shadow          shadowState
+	emu             emulator.Emulator
+	newEmulator     emulator.Factory
+	shadow          shadow.State
 	scrollbackLines int
 	degraded        bool
 	parsePanics     int
 	altDesyncWarned bool
 
-	escanState   int
-	escanParams  []byte
-	escanPrivate bool
-	escanOSC     []byte
-
-	stripState    int
-	stripWithheld []byte
-	stripCode     []byte
+	scanner  *escape.Scanner
+	stripper escape.Stripper
 
 	responseSink func(p []byte)
 
@@ -42,54 +42,56 @@ type vtModel struct {
 }
 
 var (
-	_ Input             = (*vtModel)(nil)
-	_ Geometry          = (*vtModel)(nil)
-	_ Resources         = (*vtModel)(nil)
-	_ Titled            = (*vtModel)(nil)
-	_ Health            = (*vtModel)(nil)
-	_ ThemeAware        = (*vtModel)(nil)
-	_ ScreenReader      = (*vtModel)(nil)
-	_ ScreenStateReader = (*vtModel)(nil)
+	_ screen.Input            = (*vtModel)(nil)
+	_ screen.Geometry         = (*vtModel)(nil)
+	_ screen.Resources        = (*vtModel)(nil)
+	_ screen.Titled           = (*vtModel)(nil)
+	_ trait.Health            = (*vtModel)(nil)
+	_ trait.ThemeAware        = (*vtModel)(nil)
+	_ trait.ScreenReader      = (*vtModel)(nil)
+	_ trait.ScreenStateReader = (*vtModel)(nil)
+	_ trait.Observed          = (*vtModel)(nil)
 )
 
 func newVTModel(
 	cols int,
 	rows int,
 	scrollbackLines int,
-	newEmulator emulatorFactory,
+	newEmulator emulator.Factory,
 ) (m *vtModel) {
 	m = &vtModel{
-		shadow:          newShadowState(),
+		shadow:          shadow.New(),
 		scrollbackLines: scrollbackLines,
 		newEmulator:     newEmulator,
 	}
 	m.emu = m.buildEmu(cols, rows)
+	m.scanner = escape.NewScanner(&m.shadow, m.emu.Height)
 	return m
 }
 
 func (m *vtModel) buildEmu(
 	cols int,
 	rows int,
-) emulator {
+) emulator.Emulator {
 	return m.newEmulator(cols, rows, m.callbacks(), m.scrollbackLines)
 }
 
 func (m *vtModel) callbacks() vt.Callbacks {
 	return vt.Callbacks{
-		AltScreen:        func(on callbackToggle) { m.shadow.altScreen = on },
-		CursorVisibility: func(visible callbackToggle) { m.shadow.cursorVisible = visible },
+		AltScreen:        func(on bool) { m.shadow.AltScreen = on },
+		CursorVisibility: func(visible bool) { m.shadow.CursorVisible = visible },
 		CursorStyle: func(
 			style vt.CursorStyle,
-			blink callbackToggle,
+			blink bool,
 		) {
-			m.shadow.cursorShape, m.shadow.cursorBlink = style, blink
-			m.shadow.cursorShapeSet = true
+			m.shadow.CursorShape, m.shadow.CursorBlink = style, blink
+			m.shadow.CursorShapeSet = true
 		},
 		EnableMode:      m.observeEnable,
 		DisableMode:     m.observeDisable,
-		ForegroundColor: func(c color.Color) { m.observeDefaultColor(colorSlotForeground, c) },
-		BackgroundColor: func(c color.Color) { m.observeDefaultColor(colorSlotBackground, c) },
-		CursorColor:     func(c color.Color) { m.observeDefaultColor(colorSlotCursor, c) },
+		ForegroundColor: func(c color.Color) { m.observeDefaultColor(shadow.ColorSlotForeground, c) },
+		BackgroundColor: func(c color.Color) { m.observeDefaultColor(shadow.ColorSlotBackground, c) },
+		CursorColor:     func(c color.Color) { m.observeDefaultColor(shadow.ColorSlotCursor, c) },
 	}
 }
 
@@ -101,12 +103,12 @@ func (m *vtModel) observeEnable(
 		return
 	}
 	switch dm.Mode() {
-	case decModeNumericKeypad:
-		m.shadow.keypadApplication = true
-	case decModeThemeNotify:
+	case shadow.DecModeNumericKeypad:
+		m.shadow.KeypadApplication = true
+	case shadow.DecModeThemeNotify:
 		m.themeNotify = true
 	default:
-		m.shadow.enableMode(dm.Mode())
+		m.shadow.EnableMode(dm.Mode())
 	}
 }
 
@@ -118,12 +120,12 @@ func (m *vtModel) observeDisable(
 		return
 	}
 	switch dm.Mode() {
-	case decModeNumericKeypad:
-		m.shadow.keypadApplication = false
-	case decModeThemeNotify:
+	case shadow.DecModeNumericKeypad:
+		m.shadow.KeypadApplication = false
+	case shadow.DecModeThemeNotify:
 		m.themeNotify = false
 	default:
-		m.shadow.disableMode(dm.Mode())
+		m.shadow.DisableMode(dm.Mode())
 	}
 }
 
@@ -132,18 +134,18 @@ func (m *vtModel) observeDefaultColor(
 	c color.Color,
 ) {
 	if c == nil {
-		m.shadow.clearDefaultColor(slot)
+		m.shadow.ClearDefaultColor(slot)
 		return
 	}
-	m.shadow.setDefaultColor(slot, c)
+	m.shadow.SetDefaultColor(slot, c)
 }
 
 func (m *vtModel) Write(
 	p []byte,
 ) {
 	defer m.recoverParsePanic()
-	m.emu.Write(m.stripOSCTitles(p))
-	m.scanCharsetAndRegion(p)
+	m.emu.Write(m.stripper.Strip(p))
+	m.scanner.Scan(p)
 }
 
 func (m *vtModel) recoverParsePanic() {
@@ -165,9 +167,9 @@ func (m *vtModel) recreateEmu(
 		m.emu.SetResponseSink(m.responseSink)
 	}
 	m.applyThemeColors()
-	m.shadow.resetTransientModes()
-	m.resetEscan()
-	m.resetStrip()
+	m.shadow.ResetTransientModes()
+	m.scanner.Reset()
+	m.stripper.Reset()
 }
 
 func (m *vtModel) SetResponseSink(f func(p []byte)) {
@@ -180,17 +182,17 @@ func (m *vtModel) Resize(
 	rows int,
 ) {
 	m.emu.Resize(cols, rows)
-	m.shadow.clearScrollRegion()
+	m.shadow.ClearScrollRegion()
 }
 
 func (m *vtModel) OnForegroundReset() {
 	m.emu.Write([]byte(foregroundResetTeardown))
-	m.shadow.resetTransientModes()
+	m.shadow.ResetTransientModes()
 	m.themeNotify = false
 }
 
 func (m *vtModel) Title() string {
-	return m.shadow.title
+	return m.shadow.Title
 }
 
 func (m *vtModel) Cols() int {
@@ -216,12 +218,12 @@ func (m *vtModel) ModelBytes() int64 {
 	return int64((cols*rows + sb*cols) * bytesPerCell)
 }
 
-func (m *vtModel) reconcileAltScreen() {
+func (m *vtModel) ReconcileAltScreen() {
 	alt := m.emu.IsAltScreen()
-	if m.shadow.altScreen == alt {
+	if m.shadow.AltScreen == alt {
 		return
 	}
-	m.shadow.altScreen = alt
+	m.shadow.AltScreen = alt
 	m.degraded = true
 	if m.altDesyncWarned {
 		return
@@ -232,7 +234,7 @@ func (m *vtModel) reconcileAltScreen() {
 
 func (m *vtModel) Close() {
 	m.emu.Close()
-	m.shadow = newShadowState()
+	m.shadow = shadow.New()
 }
 
 func (m *vtModel) Degraded() bool {
@@ -241,4 +243,12 @@ func (m *vtModel) Degraded() bool {
 
 func (m *vtModel) ParsePanics() int {
 	return m.parsePanics
+}
+
+func (m *vtModel) Emulator() emulator.Emulator {
+	return m.emu
+}
+
+func (m *vtModel) Shadow() *shadow.State {
+	return &m.shadow
 }

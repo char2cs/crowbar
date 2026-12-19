@@ -1,0 +1,29 @@
+package renderer
+
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
+)
+
+type Renderer interface {
+	NewScreen(
+		cols int,
+		rows int,
+		scrollbackLines int,
+	) (
+		screen.Screen,
+		serialize.Serializer,
+	)
+
+	NewEmitter() diff.Emitter
+
+	GridBytes(
+		cols int,
+		rows int,
+	) int64
+}
+
+func New() Renderer {
+	return vt{}
+}

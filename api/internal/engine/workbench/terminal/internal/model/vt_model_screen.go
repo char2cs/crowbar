@@ -3,6 +3,9 @@ package model
 import (
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
+
 	uv "github.com/charmbracelet/ultraviolet"
 )
 
@@ -42,14 +45,14 @@ func (m *vtModel) cellText(
 	return cell.String()
 }
 
-func (m *vtModel) ScreenState() ScreenState {
+func (m *vtModel) ScreenState() domain.TerminalScreenState {
 	pos := m.emu.CursorPosition()
-	return ScreenState{
+	return domain.TerminalScreenState{
 		Text:           m.ScreenText(),
 		CursorRow:      pos.Y,
 		CursorCol:      pos.X,
 		Faint:          m.faintCells(),
-		BracketedPaste: m.shadow.modes[decModeBracketedPaste],
+		BracketedPaste: m.shadow.Modes[shadow.DecModeBracketedPaste],
 	}
 }
 

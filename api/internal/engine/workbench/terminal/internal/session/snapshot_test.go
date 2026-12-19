@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -92,7 +95,7 @@ type interleaveSerializer struct {
 	m *interleaveModel
 }
 
-func (s interleaveSerializer) Serialize(Screen) []byte {
+func (s interleaveSerializer) Serialize(screen.Screen) []byte {
 	entered, release := s.m.takeGate()
 	if entered != nil {
 		close(entered)
@@ -194,7 +197,7 @@ func TestInjectLocal(t *testing.T) {
 	})
 
 	t.Run("an empty screen is left alone", func(t *testing.T) {
-		s := newBareSession(realRenderer{}, "sid-inject-none", "/bin/sh", t.TempDir(), "")
+		s := newBareSession(newRealRenderer(), "sid-inject-none", "/bin/sh", t.TempDir(), "")
 
 		assert.NotPanics(t, func() { s.InjectLocal([]byte("note")) })
 	})
@@ -269,7 +272,7 @@ func parkFrameClock(
 
 func TestScreenText(t *testing.T) {
 	t.Run("a session without a model is unchanged", func(t *testing.T) {
-		s := newBareSession(realRenderer{}, "sid-screen-placeholder", "/bin/sh", t.TempDir(), "")
+		s := newBareSession(newRealRenderer(), "sid-screen-placeholder", "/bin/sh", t.TempDir(), "")
 
 		text, gen, changed := s.ScreenText(42)
 
@@ -323,7 +326,7 @@ func TestScreenText(t *testing.T) {
 
 func TestScreenState(t *testing.T) {
 	t.Run("a session without a model is unavailable", func(t *testing.T) {
-		s := newBareSession(realRenderer{}, "sid-state-placeholder", "/bin/sh", t.TempDir(), "")
+		s := newBareSession(newRealRenderer(), "sid-state-placeholder", "/bin/sh", t.TempDir(), "")
 
 		_, ok := s.ScreenState()
 
@@ -351,7 +354,7 @@ func TestScreenState(t *testing.T) {
 		st, ok := s.ScreenState()
 
 		assert.False(t, ok)
-		assert.Equal(t, ScreenState{}, st)
+		assert.Equal(t, domain.TerminalScreenState{}, st)
 	})
 }
 
@@ -359,7 +362,7 @@ func TestHealth(t *testing.T) {
 	healthy := &fakeHealthyModel{fakeModel: fakeModel{cols: 80, rows: 24, degraded: true, parsePanic: 3}}
 	tests := []struct {
 		name         string
-		screen       Screen
+		screen       screen.Screen
 		wantDegraded bool
 		wantPanics   int
 	}{

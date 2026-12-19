@@ -1,6 +1,11 @@
 package session
 
-import "fmt"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
+)
 
 const exitAlternateScreen = "\x1b[?1049l\x1b[?47l\x1b[?1047l"
 
@@ -31,13 +36,13 @@ func (s *Session) ScreenText(since uint64) (
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.model.live() {
+	if !s.model.Live() {
 		return "", 0, false
 	}
 	if s.screenGen == since {
 		return "", s.screenGen, false
 	}
-	reader, ok := s.model.Input.(ScreenReader)
+	reader, ok := s.model.Input.(trait.ScreenReader)
 	if !ok {
 		return "", s.screenGen, false
 	}
@@ -45,25 +50,21 @@ func (s *Session) ScreenText(since uint64) (
 }
 
 func (s *Session) ScreenState() (
-	st ScreenState,
+	st domain.TerminalScreenState,
 	ok bool,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	reader, ok := s.model.Input.(ScreenStateReader)
+	reader, ok := s.model.Input.(trait.ScreenStateReader)
 	if !ok {
-		return ScreenState{}, false
+		return domain.TerminalScreenState{}, false
 	}
 	return reader.ScreenState(), true
 }
 
 func (s *Session) header() string {
 	cols, rows, alt, sb := s.model.HeaderState()
-	var altBit int
-	if alt {
-		altBit = 1
-	}
-	return fmt.Sprintf(blobHeaderLine, cols, rows, altBit, sb)
+	return spec.Header(cols, rows, alt, sb)
 }
 
 func (s *Session) InjectLocal(
@@ -77,7 +78,7 @@ func (s *Session) InjectLocal(
 func (s *Session) injectLocalLocked(
 	b []byte,
 ) {
-	if !s.model.live() {
+	if !s.model.Live() {
 		return
 	}
 	if _, _, alt, _ := s.model.HeaderState(); alt {
@@ -108,7 +109,7 @@ func (s *Session) Health() (
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	parsePanics = s.modelPanics
-	if h, ok := s.model.Input.(Health); ok {
+	if h, ok := s.model.Input.(trait.Health); ok {
 		degraded = h.Degraded()
 		parsePanics += h.ParsePanics()
 	}

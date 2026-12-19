@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -102,7 +104,7 @@ func TestDetach(t *testing.T) {
 	t.Run("an unknown channel is ignored", func(t *testing.T) {
 		s := newLiveBareSession(t, "sid-detach-unknown", 200)
 
-		assert.NotPanics(t, func() { s.Detach(make(chan OutputFrame)) })
+		assert.NotPanics(t, func() { s.Detach(make(chan frame.Output)) })
 	})
 }
 
@@ -263,17 +265,17 @@ func TestSetTheme(t *testing.T) {
 		s, d := newThemeTestSession(t, "sid-theme-notify")
 		s.pumpStep([]byte("\x1b[?2031h"))
 
-		require.NoError(t, s.SetTheme(color.White, color.Black, ThemeDark))
+		require.NoError(t, s.SetTheme(color.White, color.Black, palette.Dark))
 
 		waitContains(t, d, "\x1b[?997;1n")
 	})
 
 	t.Run("does not notify before mode 2031 is enabled", func(t *testing.T) {
 		s, d := newThemeTestSession(t, "sid-theme-nonotify")
-		require.NoError(t, s.SetTheme(color.White, color.Black, ThemeDark))
+		require.NoError(t, s.SetTheme(color.White, color.Black, palette.Dark))
 		s.pumpStep([]byte("\x1b[?2031h"))
 
-		require.NoError(t, s.SetTheme(color.White, color.Black, ThemeDark))
+		require.NoError(t, s.SetTheme(color.White, color.Black, palette.Dark))
 		waitContains(t, d, "\x1b[?997;1n")
 
 		assert.Equal(t, 1, reportCount(d), "got %q", d.snapshot())
@@ -282,11 +284,11 @@ func TestSetTheme(t *testing.T) {
 	t.Run("dedupes the same polarity and notifies on a flip", func(t *testing.T) {
 		s, d := newThemeTestSession(t, "sid-theme-dedupe")
 		s.pumpStep([]byte("\x1b[?2031h"))
-		require.NoError(t, s.SetTheme(color.White, color.Black, ThemeDark))
+		require.NoError(t, s.SetTheme(color.White, color.Black, palette.Dark))
 		waitContains(t, d, "\x1b[?997;1n")
 
-		require.NoError(t, s.SetTheme(color.White, color.Black, ThemeDark))
-		require.NoError(t, s.SetTheme(color.Black, color.White, ThemeLight))
+		require.NoError(t, s.SetTheme(color.White, color.Black, palette.Dark))
+		require.NoError(t, s.SetTheme(color.Black, color.White, palette.Light))
 		waitContains(t, d, "\x1b[?997;2n")
 
 		assert.Equal(t, 2, reportCount(d), "got %q", d.snapshot())
@@ -297,28 +299,12 @@ func TestSetTheme(t *testing.T) {
 		s.pumpStep([]byte("\x1b[?2031h"))
 		s.Kill()
 
-		require.ErrorContains(t, s.SetTheme(color.White, color.Black, ThemeDark), "session not live")
+		require.ErrorContains(t, s.SetTheme(color.White, color.Black, palette.Dark), "session not live")
 	})
 
 	t.Run("a model that is not theme-aware is a no-op", func(t *testing.T) {
 		s := newFakeBareSession(t, "sid-theme-plain", screenOf(&fakeModel{cols: 80, rows: 24}))
 
-		assert.NoError(t, s.SetTheme(color.White, color.Black, ThemeDark))
+		assert.NoError(t, s.SetTheme(color.White, color.Black, palette.Dark))
 	})
-}
-
-func TestThemeNotifySeq(t *testing.T) {
-	tests := []struct {
-		name string
-		mode ThemeMode
-		want string
-	}{
-		{name: "dark", mode: ThemeDark, want: "\x1b[?997;1n"},
-		{name: "light", mode: ThemeLight, want: "\x1b[?997;2n"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, string(themeNotifySeq(tt.mode)))
-		})
-	}
 }

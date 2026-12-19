@@ -3,16 +3,15 @@ package session
 import (
 	"fmt"
 	"image/color"
-)
 
-const (
-	clientSendBuf    = 256
-	themeNotifyDark  = "\x1b[?997;1n"
-	themeNotifyLight = "\x1b[?997;2n"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/internal/tty"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 )
 
 func (s *Session) Attach() (
-	<-chan OutputFrame,
+	<-chan frame.Output,
 	error,
 ) {
 	s.mu.Lock()
@@ -24,37 +23,31 @@ func (s *Session) Attach() (
 	default:
 	}
 
-	cl := &client{send: make(chan OutputFrame, clientSendBuf)}
-	if s.model.live() {
+	cl := frame.NewClient()
+	if s.model.Live() {
 		s.queueSnapshotLocked(cl)
 	}
-	s.clients[cl] = struct{}{}
-	return cl.send, nil
+	s.hub.Add(cl)
+	return cl.Frames(), nil
 }
 
 func (s *Session) queueSnapshotLocked(
-	cl *client,
+	cl *frame.Client,
 ) {
 	s.checkForegroundResetLocked()
 	s.flushPendingEmitLocked()
 	if redraw := s.serializeLocked(); len(redraw) > 0 {
-		cl.send <- OutputFrame{SessionID: s.id, Data: redraw, Snapshot: true}
+		cl.Queue(frame.Output{SessionID: s.id, Data: redraw, Snapshot: true})
 	}
 	s.primeLocked()
 }
 
 func (s *Session) Detach(
-	ch <-chan OutputFrame,
+	ch <-chan frame.Output,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for cl := range s.clients {
-		if ch == (<-chan OutputFrame)(cl.send) {
-			delete(s.clients, cl)
-			close(cl.send)
-			return
-		}
-	}
+	s.hub.Detach(ch)
 }
 
 func (s *Session) Write(
@@ -75,22 +68,22 @@ func (s *Session) Write(
 func (s *Session) SetTheme(
 	bg color.Color,
 	fg color.Color,
-	mode ThemeMode,
+	mode palette.Mode,
 ) error {
 	if !s.applyTheme(bg, fg, mode) {
 		return nil
 	}
-	return s.Write(themeNotifySeq(mode))
+	return s.Write(palette.NotifySequence(mode))
 }
 
 func (s *Session) applyTheme(
 	bg color.Color,
 	fg color.Color,
-	mode ThemeMode,
+	mode palette.Mode,
 ) (notify bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	themed, ok := s.model.Input.(ThemeAware)
+	themed, ok := s.model.Input.(trait.ThemeAware)
 	if !ok {
 		return false
 	}
@@ -107,15 +100,6 @@ func (s *Session) applyTheme(
 	return notify
 }
 
-func themeNotifySeq(
-	mode ThemeMode,
-) []byte {
-	if mode == ThemeDark {
-		return []byte(themeNotifyDark)
-	}
-	return []byte(themeNotifyLight)
-}
-
 func (s *Session) Resize(
 	cols uint16,
 	rows uint16,
@@ -125,7 +109,7 @@ func (s *Session) Resize(
 	if s.ptmx == nil {
 		return fmt.Errorf("session: resize: session not live")
 	}
-	if err := setWinsize(s.ptmx, cols, rows); err != nil {
+	if err := tty.Resize(s.ptmx, cols, rows); err != nil {
 		return fmt.Errorf("session: resize: %w", err)
 	}
 	if int(cols) == s.cols && int(rows) == s.rows {
@@ -136,7 +120,7 @@ func (s *Session) Resize(
 	s.emitter.Invalidate()
 	s.dirty = true
 	s.lastBlob = nil
-	if len(s.clients) > 0 {
+	if s.hub.Len() > 0 {
 		s.settleEmitLocked()
 	}
 	return nil
