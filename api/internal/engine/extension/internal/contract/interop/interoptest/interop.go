@@ -75,7 +75,7 @@ func (g fakeGrants) Check(
 
 type Providers interface {
 	interopport.Providers
-	Served() []ServedCall
+	Served() []servedCall
 }
 
 func NewProviders(
@@ -88,10 +88,10 @@ func NewProviders(
 type fakeProviders struct {
 	result string
 	err    error
-	served []ServedCall
+	served []servedCall
 }
 
-func (p *fakeProviders) Served() []ServedCall {
+func (p *fakeProviders) Served() []servedCall {
 	return p.served
 }
 
@@ -108,7 +108,7 @@ func (p *fakeProviders) Serve(
 	result string,
 	err error,
 ) {
-	p.served = append(p.served, ServedCall{provider, lane, iface, function, args, built, chain})
+	p.served = append(p.served, servedCall{provider, lane, iface, function, args, built, chain})
 	return p.result, p.err
 }
 
@@ -152,7 +152,7 @@ func OffDirectory() interopport.Directory {
 	)
 }
 
-type ServedCall struct {
+type servedCall struct {
 	Provider domain.ExtensionID
 	Lane     interopport.Lane
 	Iface    string

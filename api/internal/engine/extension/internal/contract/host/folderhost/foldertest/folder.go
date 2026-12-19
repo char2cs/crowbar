@@ -55,7 +55,7 @@ func EventOrigin(
 
 const GitOwner domain.ExtensionID = "git"
 
-type IgnoreCall struct {
+type ignoreCall struct {
 	Key      model.FolderKey
 	Patterns []string
 }
@@ -208,7 +208,7 @@ type World struct {
 	UpsertErr      error
 	Removes        []model.FolderKey
 	RemoveErr      error
-	Ignores        []IgnoreCall
+	Ignores        []ignoreCall
 	IgnoreErr      error
 	Icons          [][]byte
 	IconErr        error
@@ -281,7 +281,7 @@ func (w *World) SetIgnorePatterns(
 	key model.FolderKey,
 	patterns []string,
 ) error {
-	w.Ignores = append(w.Ignores, IgnoreCall{Key: key, Patterns: patterns})
+	w.Ignores = append(w.Ignores, ignoreCall{Key: key, Patterns: patterns})
 	return w.IgnoreErr
 }
 

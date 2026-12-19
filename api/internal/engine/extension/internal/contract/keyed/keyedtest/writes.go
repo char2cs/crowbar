@@ -9,7 +9,7 @@ import (
 )
 
 type memoryLedger struct {
-	Entries map[keyed.Key]Remembered
+	Entries map[keyed.Key]remembered
 }
 
 func (l *memoryLedger) Replay(
@@ -37,15 +37,15 @@ func (l *memoryLedger) Remember(
 	args []byte,
 	result []byte,
 ) error {
-	l.Entries[key] = Remembered{Args: args, Result: result}
+	l.Entries[key] = remembered{Args: args, Result: result}
 	return nil
 }
 
 func NewMemoryLedger() *memoryLedger {
-	return &memoryLedger{Entries: map[keyed.Key]Remembered{}}
+	return &memoryLedger{Entries: map[keyed.Key]remembered{}}
 }
 
-type Remembered struct {
+type remembered struct {
 	Args   []byte
 	Result []byte
 }

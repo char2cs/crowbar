@@ -16,7 +16,7 @@ import (
 )
 
 type FakeInstance struct {
-	Calls   []RecordedCall
+	Calls   []recordedCall
 	Results []any
 	Err     error
 	Inspect func(Ctx context.Context)
@@ -30,7 +30,7 @@ func (f *FakeInstance) Call(
 	results []any,
 	err error,
 ) {
-	call := RecordedCall{Export: export, Args: args}
+	call := recordedCall{Export: export, Args: args}
 	call.Bound, call.WasBound = bound.Bound(ctx)
 	call.Deadline, call.HasLimit = ctx.Deadline()
 	f.Calls = append(f.Calls, call)
@@ -50,7 +50,7 @@ func NewExports(
 	return scopetest.NewContract().Exports(instance)
 }
 
-type RecordedCall struct {
+type recordedCall struct {
 	Export   string
 	Args     []any
 	Bound    model.Context
@@ -68,7 +68,7 @@ func UserContext(
 
 func WiredArg(
 	t *testing.T,
-	call RecordedCall,
+	call recordedCall,
 	index int,
 ) runtime.Context {
 	t.Helper()
