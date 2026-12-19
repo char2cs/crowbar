@@ -55,7 +55,6 @@ type ports struct {
 	threadRelocator threadRelocator
 	threadWriter    thread.Writer
 	threadReader    thread.Reader
-	threadMover     thread.Mover
 	operations      *operation.Port
 	decorations     decoration.Decorate
 	badges          decoration.Badges
@@ -97,7 +96,6 @@ func newPorts(host Imports) ports {
 		spaces:          space.New(host.Space),
 		threadWriter:    threadWriter,
 		threadReader:    threadReader,
-		threadMover:     threadMover,
 		operations:      operation.New(host.Operation),
 		decorations:     decoration.NewDecorate(host.Decoration),
 		badges:          decoration.NewBadges(host.Decoration),
