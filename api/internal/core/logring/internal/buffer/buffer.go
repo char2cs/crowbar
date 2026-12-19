@@ -16,6 +16,14 @@ type Buffer struct {
 	redact      *regexp.Regexp
 }
 
+func New() *Buffer {
+	return &Buffer{
+		records:     make([]stream.Record, capacity),
+		subscribers: make(map[*subscriber]struct{}),
+		redact:      regexp.MustCompile(sensitiveKey),
+	}
+}
+
 func (r *Buffer) Wrap(
 	next slog.Handler,
 ) slog.Handler {
@@ -109,12 +117,4 @@ func (r *Buffer) remove(
 	}
 	delete(r.subscribers, sub)
 	close(sub.records)
-}
-
-func New() *Buffer {
-	return &Buffer{
-		records:     make([]stream.Record, capacity),
-		subscribers: make(map[*subscriber]struct{}),
-		redact:      regexp.MustCompile(sensitiveKey),
-	}
 }

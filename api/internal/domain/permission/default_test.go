@@ -11,3 +11,7 @@ import (
 func TestPermissionLevels(t *testing.T) {
 	assert.Equal(t, []string{"guarded", "trusted", "full-auto"}, permission.Levels())
 }
+
+func TestDefault_TableName(t *testing.T) {
+	assert.Equal(t, "agent_permission_defaults", permission.Default{}.TableName())
+}

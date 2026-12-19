@@ -233,6 +233,30 @@ func TestGate_BrowserPageFollowsTheSystemColorScheme(
 	assert.Contains(t, rec.Body.String(), `<meta name="color-scheme" content="light dark">`)
 }
 
+func TestGate_BrowserPageExplainsEachState(
+	t *testing.T,
+) {
+	cases := []struct {
+		name   string
+		report func() bootgate.Report
+		want   string
+	}{
+		{"migrating", migrating, "Crowbar is updating your data"},
+		{"halted", halted, "Crowbar could not start."},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := newRequest(http.MethodGet, "/")
+			req.Header.Set("Accept", "text/html")
+
+			rec := serve(newGate(t, tc.report), req)
+
+			assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
+			assert.Contains(t, rec.Body.String(), tc.want)
+		})
+	}
+}
+
 func TestGate_ReporterIsCalledPerRequest(
 	t *testing.T,
 ) {
