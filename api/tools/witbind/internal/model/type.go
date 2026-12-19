@@ -13,3 +13,13 @@ type Type struct {
 	Labels    []string
 	Methods   []*Func
 }
+
+type Field struct {
+	Name string
+	Type *Type
+}
+
+type Case struct {
+	Name    string
+	Payload *Type
+}
