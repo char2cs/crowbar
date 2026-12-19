@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
@@ -68,7 +68,7 @@ func paintedState(
 	t *testing.T,
 	s *Session,
 	marker string,
-) domain.TerminalScreenState {
+) domainterminal.ScreenState {
 	t.Helper()
 	for {
 		st, ok := s.ScreenState()

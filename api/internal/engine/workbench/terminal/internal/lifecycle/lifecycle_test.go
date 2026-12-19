@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/env"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
@@ -145,7 +145,7 @@ func TestLifecycle_Kill(t *testing.T) {
 			assert.Equal(t, tt.wantState, stateOf(ent))
 			_, found := r.reg.Lookup("e")
 			assert.False(t, found)
-			require.ErrorIs(t, r.life.Kill(context.Background(), "e"), domain.ErrTerminalSessionNotFound)
+			require.ErrorIs(t, r.life.Kill(context.Background(), "e"), terminal.ErrSessionNotFound)
 		})
 	}
 }
@@ -183,7 +183,7 @@ func TestLifecycle_TerminateGraceful(t *testing.T) {
 		wantErr error
 	}{
 		{name: "ends a live shell", id: "e"},
-		{name: "reports an unknown session", id: "missing", wantErr: domain.ErrTerminalSessionNotFound},
+		{name: "reports an unknown session", id: "missing", wantErr: terminal.ErrSessionNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

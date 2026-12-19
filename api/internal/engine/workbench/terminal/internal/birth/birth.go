@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/env"
@@ -164,7 +164,7 @@ func commandFailure(
 	err error,
 ) error {
 	if errors.Is(err, exec.ErrNotFound) {
-		return fmt.Errorf("%w: %s", domain.ErrTerminalCommandNotFound, argv[0])
+		return fmt.Errorf("%w: %s", domainterminal.ErrCommandNotFound, argv[0])
 	}
 	return fmt.Errorf("terminal: create command: %w", err)
 }

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
@@ -110,7 +110,7 @@ func (l *Lifecycle) Kill(
 ) error {
 	ent, ok := l.reg.Lookup(sessionID)
 	if !ok {
-		return fmt.Errorf("terminal: kill: %w: %s", domain.ErrTerminalSessionNotFound, sessionID)
+		return fmt.Errorf("terminal: kill: %w: %s", domainterminal.ErrSessionNotFound, sessionID)
 	}
 	l.kill(ctx, ent)
 	return nil
@@ -122,7 +122,7 @@ func (l *Lifecycle) TerminateGraceful(
 ) error {
 	ent, ok := l.reg.Lookup(sessionID)
 	if !ok {
-		return fmt.Errorf("terminal: terminate: %w: %s", domain.ErrTerminalSessionNotFound, sessionID)
+		return fmt.Errorf("terminal: terminate: %w: %s", domainterminal.ErrSessionNotFound, sessionID)
 	}
 	if s := ent.Live(); s != nil {
 		s.Terminate(terminateGrace)

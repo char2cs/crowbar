@@ -1,6 +1,8 @@
 package diff
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
+)
 
 type Emitter interface {
 	Invalidate()

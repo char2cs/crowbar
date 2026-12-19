@@ -1,6 +1,8 @@
 package emulator
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/grid"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/grid"
+)
 
 type Emulator struct {
 	grid.Cells

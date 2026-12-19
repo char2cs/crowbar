@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
@@ -222,7 +222,7 @@ func TestBirth_CreateCommand(t *testing.T) {
 	}{
 		{name: "a command session is born", argv: []string{"/bin/cat"}},
 		{name: "an empty argv is refused", argv: nil, wantErr: session.ErrEmptyCommand},
-		{name: "a missing binary is reported", argv: []string{"crowbar-no-such-binary"}, wantErr: domain.ErrTerminalCommandNotFound},
+		{name: "a missing binary is reported", argv: []string{"crowbar-no-such-binary"}, wantErr: terminal.ErrCommandNotFound},
 		{name: "births are refused once draining", argv: []string{"/bin/cat"}, drained: true, wantErr: reap.ErrShuttingDown},
 	}
 	for _, tt := range tests {

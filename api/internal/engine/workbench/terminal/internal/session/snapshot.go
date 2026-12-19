@@ -1,9 +1,9 @@
 package session
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
 
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 )
 
@@ -50,14 +50,14 @@ func (s *Session) ScreenText(since uint64) (
 }
 
 func (s *Session) ScreenState() (
-	st domain.TerminalScreenState,
+	st terminal.ScreenState,
 	ok bool,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	reader, ok := s.model.Input.(trait.ScreenStateReader)
 	if !ok {
-		return domain.TerminalScreenState{}, false
+		return terminal.ScreenState{}, false
 	}
 	return reader.ScreenState(), true
 }

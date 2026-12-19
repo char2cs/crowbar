@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/env"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
@@ -213,8 +213,8 @@ func TestStream_AttachRefusals(t *testing.T) {
 		restore error
 		wantErr error
 	}{
-		{name: "an unknown session", state: entry.Live, id: "missing", wantErr: domain.ErrTerminalSessionNotFound},
-		{name: "an exited session", state: entry.Exited, id: "e", wantErr: domain.ErrTerminalSessionNotFound},
+		{name: "an unknown session", state: entry.Live, id: "missing", wantErr: terminal.ErrSessionNotFound},
+		{name: "an exited session", state: entry.Exited, id: "e", wantErr: terminal.ErrSessionNotFound},
 		{name: "a suspended session that cannot be restored", state: entry.Suspended, id: "e", restore: errRestore, wantErr: errRestore},
 	}
 	for _, tt := range tests {

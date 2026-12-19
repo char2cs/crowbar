@@ -1,7 +1,9 @@
 package trait
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+)
 
 type ScreenStateReader interface {
-	ScreenState() domain.TerminalScreenState
+	ScreenState() terminal.ScreenState
 }

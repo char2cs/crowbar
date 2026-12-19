@@ -1,6 +1,8 @@
 package sequence
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
+)
 
 func SerializedModeOrder() []int {
 	return []int{

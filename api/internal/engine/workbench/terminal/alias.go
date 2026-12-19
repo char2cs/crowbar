@@ -3,7 +3,7 @@ package terminal
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
@@ -31,7 +31,7 @@ type (
 	ProfileWriter = catalog.Writer
 	Theme         = palette.Theme
 	ThemeStore    = palette.Source
-	ScreenState   = domain.TerminalScreenState
+	ScreenState   = domainterminal.ScreenState
 	SessionStore  = persist.Store
 	InputReader   = wire.Reader
 	OutputWriter  = wire.Writer

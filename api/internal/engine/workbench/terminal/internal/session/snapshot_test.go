@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
 
 	"github.com/stretchr/testify/assert"
@@ -354,7 +354,7 @@ func TestScreenState(t *testing.T) {
 		st, ok := s.ScreenState()
 
 		assert.False(t, ok)
-		assert.Equal(t, domain.TerminalScreenState{}, st)
+		assert.Equal(t, terminal.ScreenState{}, st)
 	})
 }
 

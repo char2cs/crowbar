@@ -3,7 +3,7 @@ package model
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 
 	uv "github.com/charmbracelet/ultraviolet"
@@ -45,9 +45,9 @@ func (m *vtModel) cellText(
 	return cell.String()
 }
 
-func (m *vtModel) ScreenState() domain.TerminalScreenState {
+func (m *vtModel) ScreenState() terminal.ScreenState {
 	pos := m.emu.CursorPosition()
-	return domain.TerminalScreenState{
+	return terminal.ScreenState{
 		Text:           m.ScreenText(),
 		CursorRow:      pos.Y,
 		CursorCol:      pos.X,

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
@@ -46,7 +46,7 @@ func (st *Stream) Attach(
 ) error {
 	ent, ok := st.reg.Lookup(sessionID)
 	if !ok {
-		return fmt.Errorf("terminal: attach: %w: %s", domain.ErrTerminalSessionNotFound, sessionID)
+		return fmt.Errorf("terminal: attach: %w: %s", domainterminal.ErrSessionNotFound, sessionID)
 	}
 	s, frames, err := st.join(ctx, ent, sessionID)
 	if err != nil {
@@ -80,7 +80,7 @@ func (st *Stream) join(
 		}
 	}
 	if ent.State != entry.Live {
-		return nil, nil, fmt.Errorf("terminal: attach: %w: %s", domain.ErrTerminalSessionNotFound, sessionID)
+		return nil, nil, fmt.Errorf("terminal: attach: %w: %s", domainterminal.ErrSessionNotFound, sessionID)
 	}
 	s = ent.Live()
 	frames, err = s.Attach()

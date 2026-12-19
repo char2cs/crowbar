@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/ceiling"
@@ -73,11 +73,11 @@ func maintenanceTicks(
 	return ticker.C, ticker.Stop
 }
 
-var ErrSessionNotFound = domain.ErrTerminalSessionNotFound
+var ErrSessionNotFound = domainterminal.ErrSessionNotFound
 
 var ErrShuttingDown = reap.ErrShuttingDown
 
-var ErrCommandNotFound = domain.ErrTerminalCommandNotFound
+var ErrCommandNotFound = domainterminal.ErrCommandNotFound
 
 var ErrScreenStateUnavailable = errors.New("terminal: screen state unavailable")
 
