@@ -3,45 +3,15 @@ package launch_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
-
-type sessionArgs struct{}
-
-func (sessionArgs) ResumeArg(
-	d *descriptor.Descriptor,
-) (
-	string,
-	bool,
-) {
-	return spawn.ResumeArg(d)
-}
-
-func (sessionArgs) SessionAssignArg(
-	d *descriptor.Descriptor,
-) (
-	string,
-	bool,
-) {
-	return spawn.SessionAssignArg(d)
-}
-
-func descriptorOf(
-	t *testing.T,
-	id string,
-) *descriptor.Descriptor {
-	t.Helper()
-	d, err := descriptor.New("").Get(t.Context(), id, nil)
-	require.NoError(t, err)
-	return d
-}
 
 func TestSessionLaunchStepsPassTheSessionAsTheProviderDeclares(t *testing.T) {
 	assign, err := ledger.NewRow(ledger.KindSessionBound, "", "", ledger.SessionBound{
@@ -78,4 +48,34 @@ func TestSessionLaunchStepsOfAProviderThatDeclaresNoResumeArePassNothing(t *test
 
 	require.NoError(t, err)
 	assert.Empty(t, got)
+}
+
+type sessionArgs struct{}
+
+func (sessionArgs) ResumeArg(
+	d *descriptor.Descriptor,
+) (
+	string,
+	bool,
+) {
+	return spawn.ResumeArg(d)
+}
+
+func (sessionArgs) SessionAssignArg(
+	d *descriptor.Descriptor,
+) (
+	string,
+	bool,
+) {
+	return spawn.SessionAssignArg(d)
+}
+
+func descriptorOf(
+	t *testing.T,
+	id string,
+) *descriptor.Descriptor {
+	t.Helper()
+	d, err := descriptor.New("").Get(t.Context(), id, nil)
+	require.NoError(t, err)
+	return d
 }

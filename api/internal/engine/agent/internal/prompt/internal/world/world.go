@@ -19,7 +19,7 @@ import (
 const (
 	ThreadID  = "t1"
 	RequestA  = "11111111-1111-4111-8111-111111111111"
-	RequestB  = "22222222-2222-4222-8222-222222222222"
+	requestB  = "22222222-2222-4222-8222-222222222222"
 	RunnerOne = "r1"
 	Session   = "pty-1"
 )
@@ -173,7 +173,7 @@ func (w *World) PendingReceipt(
 ) {
 	t.Helper()
 	w.Append(t, ledger.KindUserMessage, "U-1", ledger.UserMessage{
-		RequestID: RequestB, Text: "earlier", Origin: ledger.OriginCrowbar,
+		RequestID: requestB, Text: "earlier", Origin: ledger.OriginCrowbar,
 		Delivery: ledger.DeliveryRestart, RunnerID: RunnerOne,
 	})
 }

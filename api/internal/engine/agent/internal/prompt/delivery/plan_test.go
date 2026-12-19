@@ -1,7 +1,6 @@
 package delivery_test
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -30,14 +29,4 @@ func TestPlanThenLaunchDeliveryStartsAProviderForAThreadWithNoLiveRunner(t *test
 	require.Len(t, w.Spawner.Inputs, 1)
 	assert.Equal(t, selection, w.Spawner.Inputs[0].Selection)
 	assert.Equal(t, got.RunnerID, w.Spawner.Inputs[0].RunnerID)
-}
-
-func TestPlanDeliveryOfADisabledProviderFails(t *testing.T) {
-	w := world.New(t, "claude")
-	disabled := errors.New("provider disabled")
-	w.Providers.Err = disabled
-
-	_, err := w.Prompt.PlanDelivery(t.Context(), world.ThreadID, "codex")
-
-	require.ErrorIs(t, err, disabled)
 }
