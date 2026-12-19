@@ -53,7 +53,7 @@ mod tests {
             "scrim that dismisses on press; Escape closes the same surface",
         ),
         (
-            "crates/editorview/src/chrome/goto_line.rs",
+            "crates/editorview/src/look/chrome/goto_line.rs",
             "swallows the press; the element's own render registers the target",
         ),
         (
@@ -220,17 +220,17 @@ mod tests {
             include_str!("../../../../crates/browserbar/src/browser_bar.rs"),
         ),
         (
-            "crates/editorview/src/chrome/goto_line.rs",
-            include_str!("../../../../crates/editorview/src/chrome/goto_line.rs"),
+            "crates/editorview/src/look/chrome/goto_line.rs",
+            include_str!("../../../../crates/editorview/src/look/chrome/goto_line.rs"),
         ),
         (
-            "crates/editorview/src/editor_view/view_buttons.rs",
-            include_str!("../../../../crates/editorview/src/editor_view/view_buttons.rs"),
+            "crates/editorview/src/view/editor_view/widget/view_buttons.rs",
+            include_str!("../../../../crates/editorview/src/view/editor_view/widget/view_buttons.rs"),
         ),
         (
-            "crates/editorview/src/editor_view/view_buttons/view_button.rs",
+            "crates/editorview/src/view/editor_view/widget/view_buttons/view_button.rs",
             include_str!(
-                "../../../../crates/editorview/src/editor_view/view_buttons/view_button.rs"
+                "../../../../crates/editorview/src/view/editor_view/widget/view_buttons/view_button.rs"
             ),
         ),
         (
@@ -250,8 +250,8 @@ mod tests {
             include_str!("../../../../crates/ideshell/src/tabbar/drag/carried_tab.rs"),
         ),
         (
-            "crates/ideshell/src/tabbar/tab/close_button.rs",
-            include_str!("../../../../crates/ideshell/src/tabbar/tab/close_button.rs"),
+            "crates/ideshell/src/tabbar/tab/end/close_button.rs",
+            include_str!("../../../../crates/ideshell/src/tabbar/tab/end/close_button.rs"),
         ),
         (
             "crates/ideshell/src/tabbar/tab/strip_tab.rs",
@@ -512,16 +512,16 @@ mod tests {
             include_str!("../../../../crates/terminalview/src/terminal_view.rs"),
         ),
         (
-            "crates/themepicker/src/controls/picker_button.rs",
-            include_str!("../../../../crates/themepicker/src/controls/picker_button.rs"),
+            "crates/themepicker/src/knob/knob_button/picker_button.rs",
+            include_str!("../../../../crates/themepicker/src/knob/knob_button/picker_button.rs"),
         ),
         (
-            "crates/themepicker/src/dot_field/field_view.rs",
-            include_str!("../../../../crates/themepicker/src/dot_field/field_view.rs"),
+            "crates/themepicker/src/palette/dot_field/field/field_view.rs",
+            include_str!("../../../../crates/themepicker/src/palette/dot_field/field/field_view.rs"),
         ),
         (
-            "crates/themepicker/src/opacity_wave/wave_view.rs",
-            include_str!("../../../../crates/themepicker/src/opacity_wave/wave_view.rs"),
+            "crates/themepicker/src/knob/opacity_wave/wave_view.rs",
+            include_str!("../../../../crates/themepicker/src/knob/opacity_wave/wave_view.rs"),
         ),
         (
             "crates/themepicker/src/swatches/swatch_row.rs",
