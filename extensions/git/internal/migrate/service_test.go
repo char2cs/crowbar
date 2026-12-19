@@ -14,7 +14,7 @@ import (
 	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/fixture/rootfix"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate/internal/assert"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/thread"
@@ -157,7 +157,7 @@ type rig struct {
 	t       *testing.T
 	host    *fake.Host
 	threads hostThreads
-	service *migrate.Service
+	service migrate.Migrator
 }
 
 func newRig(t *testing.T) *rig {
@@ -222,10 +222,10 @@ func TestRunIsIdempotent(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 	}
-	rootfix.RequireEqual(t, len(r.host.Threads.Moves()), 1)
-	rootfix.RequireEqual(t, len(r.host.Folders.Allocations()), 1)
+	assert.RequireEqual(t, len(r.host.Threads.Moves()), 1)
+	assert.RequireEqual(t, len(r.host.Folders.Allocations()), 1)
 	got, _ := r.stored("locks/" + worktreeKey)
-	rootfix.RequireEqual(t, got, `{"lockOverride":true}`)
+	assert.RequireEqual(t, got, `{"lockOverride":true}`)
 }
 
 func TestRunRejectsMalformedRecords(t *testing.T) {
@@ -256,8 +256,8 @@ func requireRecordError(
 	r.provide(handed)
 	var recordErr record.Error
 	err := r.service.Run()
-	rootfix.RequireEqual(t, errors.As(err, &recordErr), true)
-	rootfix.RequireEqual(t, recordErr.Key, handed.Name)
+	assert.RequireEqual(t, errors.As(err, &recordErr), true)
+	assert.RequireEqual(t, recordErr.Key, handed.Name)
 }
 
 func TestRunReportsHostFailuresAndLeavesTheRecords(t *testing.T) {
@@ -291,6 +291,6 @@ func requireRetryable(
 	)
 	failure := fault.NewError(fault.KindUnavailable, "down")
 	r.host.Faults.Inject(call, failure, 1)
-	rootfix.RequireEqual(t, errors.Is(r.service.Run(), failure), true)
-	rootfix.RequireEqual(t, r.service.Run(), nil)
+	assert.RequireEqual(t, errors.Is(r.service.Run(), failure), true)
+	assert.RequireEqual(t, r.service.Run(), nil)
 }

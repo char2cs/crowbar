@@ -25,7 +25,7 @@ func (r lockRecord) empty() bool {
 	return r.LockOverride == nil && r.MergeStrategy == ""
 }
 
-func (s *Service) carryLock(
+func (s *service) carryLock(
 	owner string,
 	entry record.Entry,
 ) error {

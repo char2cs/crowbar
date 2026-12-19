@@ -1,0 +1,49 @@
+package value_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+)
+
+func TestDecodeValues(t *testing.T) {
+	cases := []struct {
+		name   string
+		raw    string
+		want   value.StrategyValues
+		failed bool
+	}{
+		{name: "empty input", raw: ""},
+		{name: "bad json", raw: "{", failed: true},
+		{name: "valid json", raw: `{"strategy":"rebase"}`, want: value.StrategyValues{Strategy: scope.StrategyRebase}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := value.DecodeValues[value.StrategyValues](tc.raw)
+			if (err != nil) != tc.failed || got != tc.want {
+				t.Fatalf("DecodeValues(%q) = %+v, %v", tc.raw, got, err)
+			}
+		})
+	}
+}
+
+func TestEncodeValue(t *testing.T) {
+	cases := []struct {
+		name   string
+		value  any
+		want   string
+		failed bool
+	}{
+		{name: "a struct", value: value.StrategyValues{Strategy: scope.StrategySquash}, want: `{"strategy":"squash"}`},
+		{name: "a value json cannot hold", value: make(chan int), failed: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := value.EncodeValue(tc.value)
+			if (err != nil) != tc.failed || got != tc.want {
+				t.Fatalf("EncodeValue = %q, %v, want %q", got, err, tc.want)
+			}
+		})
+	}
+}

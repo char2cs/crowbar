@@ -1,9 +1,0 @@
-package strategy
-
-import (
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
-)
-
-type Strategist struct {
-	*lifecycle.Session
-}

@@ -9,7 +9,7 @@ import (
 
 const viewedSegment = "/viewed"
 
-func (s *Service) carryViewed(
+func (s *service) carryViewed(
 	owner string,
 	entry record.Entry,
 ) error {
