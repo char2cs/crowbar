@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/sequence"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/shadow"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/vt"
 )
 
 func captureChrome(
@@ -200,4 +201,22 @@ func (e *differ) writeCursorColorDelta(
 	case !sh.CursorColorSet && c.cursorColorSet:
 		b.WriteString(ansi.ResetCursorColor)
 	}
+}
+
+type chromeBase struct {
+	modes           shadow.ModeSet
+	title           string
+	iconName        string
+	cursorVisible   bool
+	cursorShapeSet  bool
+	cursorShape     vt.CursorStyle
+	cursorBlink     bool
+	fg, bg          color.Color
+	cursorColor     color.Color
+	fgSet, bgSet    bool
+	cursorColorSet  bool
+	scrollRegionSet bool
+	scrollTop       int
+	scrollBottom    int
+	origin          bool
 }
