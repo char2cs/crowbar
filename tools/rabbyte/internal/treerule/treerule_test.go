@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/findingtest"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/treerule"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/treespec"
 )
 
 const existingSpecDirs = 10
@@ -86,7 +85,7 @@ func TestRunCompleteReportsMissingDirectories(t *testing.T) {
 	missing := slices.DeleteFunc(slices.Clone(lines), func(line string) bool {
 		return !strings.Contains(line, "does not exist")
 	})
-	wantMissing := len(treespec.Directories()) - existingSpecDirs
+	wantMissing := len(treerule.Directories()) - existingSpecDirs
 	if len(missing) != wantMissing {
 		t.Errorf("missing = %d want %d", len(missing), wantMissing)
 	}

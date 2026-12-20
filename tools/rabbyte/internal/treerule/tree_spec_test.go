@@ -1,4 +1,4 @@
-package treespec_test
+package treerule_test
 
 import (
 	"path"
@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/treespec"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/treerule"
 )
 
 func assertListed(
@@ -14,7 +14,7 @@ func assertListed(
 	dir string,
 ) {
 	t.Helper()
-	if !slices.Contains(treespec.Directories(), dir) {
+	if !slices.Contains(treerule.Directories(), dir) {
 		t.Errorf("%q is not listed", dir)
 	}
 }
@@ -24,14 +24,14 @@ func assertUnlisted(
 	dir string,
 ) {
 	t.Helper()
-	if slices.Contains(treespec.Directories(), dir) {
+	if slices.Contains(treerule.Directories(), dir) {
 		t.Errorf("%q is listed", dir)
 	}
 }
 
 func TestDirectoriesAreCleanAndUnique(t *testing.T) {
 	seen := make(map[string]bool)
-	for _, dir := range treespec.Directories() {
+	for _, dir := range treerule.Directories() {
 		if dir != path.Clean(dir) || strings.HasPrefix(dir, "/") {
 			t.Errorf("%q is not a clean relative path", dir)
 		}
@@ -111,13 +111,13 @@ func TestDirectoriesOmitWhatTheRFCDoesNotName(t *testing.T) {
 }
 
 func TestExcludedHoldsTheFlowsSuiteAndRetiredDirectories(t *testing.T) {
-	if got := treespec.Excluded(); !slices.Equal(got, []string{"tests/flows", "internal/core/gateway/transport", "internal/testutil", "internal/testutil/migratetest", "third_party/x-vt"}) {
+	if got := treerule.Excluded(); !slices.Equal(got, []string{"tests/flows", "internal/core/gateway/transport", "internal/testutil", "internal/testutil/migratetest", "third_party/x-vt"}) {
 		t.Errorf("excluded = %v", got)
 	}
 }
 
 func TestVendoredHoldsTheThirdPartyTerminal(t *testing.T) {
-	if got := treespec.Vendored(); !slices.Equal(got, []string{"third_party/x-vt"}) {
+	if got := treerule.Vendored(); !slices.Equal(got, []string{"third_party/x-vt"}) {
 		t.Errorf("vendored = %v", got)
 	}
 }
@@ -127,7 +127,7 @@ func assertAllowed(
 	dir string,
 ) {
 	t.Helper()
-	if !slices.Contains(treespec.Allowed(), dir) {
+	if !slices.Contains(treerule.Allowed(), dir) {
 		t.Errorf("%q is not allowed", dir)
 	}
 }

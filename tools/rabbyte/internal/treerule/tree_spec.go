@@ -1,4 +1,4 @@
-package treespec
+package treerule
 
 import "slices"
 

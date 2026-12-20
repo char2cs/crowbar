@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/treespec"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/treerule"
 )
 
 func sourceIn(root string) func(path string) bool {
@@ -24,7 +24,7 @@ func isSource(path string) bool {
 }
 
 func isVendored(path string) bool {
-	return slices.ContainsFunc(treespec.Vendored(), func(vendored string) bool {
+	return slices.ContainsFunc(treerule.Vendored(), func(vendored string) bool {
 		return strings.Contains("/"+path, "/"+vendored+"/")
 	})
 }

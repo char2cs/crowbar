@@ -11,7 +11,6 @@ import (
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gomod"
-	"github.com/char2cs/crowbar/tools/rabbyte/internal/treespec"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/walk"
 )
 
@@ -86,7 +85,7 @@ func unexpected(root string) (
 	if err != nil {
 		return nil, err
 	}
-	allowed := treespec.Allowed()
+	allowed := Allowed()
 	for _, dir := range dirs {
 		if !slices.Contains(allowed, dir) && !isExcluded(dir) {
 			message := fmt.Sprintf(unexpectedMessage, dir)
@@ -100,7 +99,7 @@ func missing(root string) (
 	findings []finding.Finding,
 	err error,
 ) {
-	for _, dir := range treespec.Directories() {
+	for _, dir := range Directories() {
 		_, err := os.Stat(filepath.Join(root, filepath.FromSlash(dir)))
 		if errors.Is(err, fs.ErrNotExist) {
 			findings = append(findings, located(root, dir, fmt.Sprintf(missingMessage, dir)))
@@ -135,7 +134,7 @@ func isExcluded(dir string) bool {
 	if slices.Contains(strings.Split(dir, "/"), testdataDir) {
 		return true
 	}
-	return slices.ContainsFunc(treespec.Excluded(), func(excluded string) bool {
+	return slices.ContainsFunc(Excluded(), func(excluded string) bool {
 		return dir == excluded || strings.HasPrefix(dir, excluded+"/")
 	})
 }
