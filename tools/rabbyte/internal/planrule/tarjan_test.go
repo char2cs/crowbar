@@ -59,13 +59,22 @@ func TestStronglyConnectedComponents(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			lines := runPlan(t, tt.body)
-			if len(lines) != tt.count {
-				t.Fatalf("got %d findings, want %d", len(lines), tt.count)
-			}
-			if tt.want != "" {
-				assertContains(t, lines, tt.want)
-			}
+			assertCycles(t, runPlan(t, tt.body), tt.count, tt.want)
 		})
+	}
+}
+
+func assertCycles(
+	t *testing.T,
+	lines []string,
+	count int,
+	want string,
+) {
+	t.Helper()
+	if len(lines) != count {
+		t.Fatalf("got %d findings, want %d", len(lines), count)
+	}
+	if want != "" {
+		assertContains(t, lines, want)
 	}
 }

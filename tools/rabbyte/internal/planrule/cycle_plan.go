@@ -45,19 +45,29 @@ func goGraph(loaded plan) (graph map[string][]string) {
 	scripts := scriptDirs(loaded.Folders)
 	graph = map[string][]string{}
 	for from, targets := range loaded.Imports {
-		if !scripts[from] {
-			graph[from] = slices.DeleteFunc(slices.Clone(targets), func(to string) bool {
-				return scripts[to]
-			})
+		if _, script := scripts[from]; !script {
+			graph[from] = withoutScripts(targets, scripts)
 		}
 	}
 	return graph
 }
 
-func scriptDirs(folders map[string][]string) (scripts map[string]bool) {
-	scripts = map[string]bool{}
+func withoutScripts(
+	targets []string,
+	scripts map[string]struct{},
+) []string {
+	return slices.DeleteFunc(slices.Clone(targets), func(to string) bool {
+		_, script := scripts[to]
+		return script
+	})
+}
+
+func scriptDirs(folders map[string][]string) (scripts map[string]struct{}) {
+	scripts = map[string]struct{}{}
 	for dir, files := range folders {
-		scripts[dir] = slices.ContainsFunc(files, isScriptFile)
+		if slices.ContainsFunc(files, isScriptFile) {
+			scripts[dir] = struct{}{}
+		}
 	}
 	return scripts
 }
@@ -72,9 +82,9 @@ func shortestCycle(
 	component []string,
 	start string,
 ) []string {
-	members := map[string]bool{}
+	members := map[string]struct{}{}
 	for _, member := range component {
-		members[member] = true
+		members[member] = struct{}{}
 	}
 	parent := map[string]string{start: start}
 	queue := []string{start}
@@ -93,11 +103,13 @@ func shortestCycle(
 
 func discover(
 	parent map[string]string,
-	members map[string]bool,
+	members map[string]struct{},
 	node string,
 	next string,
 ) []string {
-	if _, seen := parent[next]; seen || !members[next] {
+	_, seen := parent[next]
+	_, member := members[next]
+	if seen || !member {
 		return nil
 	}
 	parent[next] = node
@@ -108,8 +120,8 @@ func trail(
 	parent map[string]string,
 	node string,
 	start string,
-) []string {
-	steps := []string{node}
+) (steps []string) {
+	steps = []string{node}
 	for node != start {
 		node = parent[node]
 		steps = append(steps, node)

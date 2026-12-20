@@ -14,8 +14,6 @@ const (
 	gammaExponent   = 2.4
 )
 
-type matrix [3][3]float64
-
 func oklchColor(
 	lightness float64,
 	chroma float64,
@@ -30,7 +28,7 @@ func oklchColor(
 }
 
 func apply(
-	rows matrix,
+	rows [3][3]float64,
 	vector [3]float64,
 ) (product [3]float64) {
 	for index, row := range rows {
@@ -47,16 +45,16 @@ func encode(linear float64) int {
 	return int(math.Max(0, math.Min(byteMax, math.Round(encoded*byteMax))))
 }
 
-func lmsFromLab() matrix {
-	return matrix{
+func lmsFromLab() [3][3]float64 {
+	return [3][3]float64{
 		{1, 0.3963377774, 0.2158037573},
 		{1, -0.1055613458, -0.0638541728},
 		{1, -0.0894841775, -1.291485548},
 	}
 }
 
-func linearFromLms() matrix {
-	return matrix{
+func linearFromLms() [3][3]float64 {
+	return [3][3]float64{
 		{4.0767416621, -3.3077115913, 0.2309699292},
 		{-1.2684380046, 2.6097574011, -0.3413193965},
 		{-0.0041960863, -0.7034186147, 1.707614701},

@@ -51,12 +51,12 @@ func advance(
 	light *scope,
 	dark *scope,
 ) *scope {
-	switch {
-	case line == lightOpen:
+	switch line {
+	case lightOpen:
 		return light
-	case line == darkOpen:
+	case darkOpen:
 		return dark
-	case line == blockClose:
+	case blockClose:
 		return nil
 	}
 	return open
@@ -68,15 +68,16 @@ func (target *scope) declare(
 ) {
 	text := strings.TrimSpace(line)
 	name, value, found := strings.Cut(text, tokenColon)
-	if !found || !strings.HasPrefix(name, tokenPrefix) || !strings.HasSuffix(value, declEnd) {
+	isDeclaration := found && strings.HasPrefix(name, tokenPrefix) && strings.HasSuffix(value, declEnd)
+	if !isDeclaration {
 		return
 	}
 	target.values[name] = strings.TrimSpace(strings.TrimSuffix(value, declEnd))
 	target.lines[name] = number
 }
 
-func (target *scope) names() map[string]bool {
-	names := map[string]bool{}
+func (target *scope) names() (names map[string]bool) {
+	names = map[string]bool{}
 	for scoped := target; scoped != nil; scoped = scoped.base {
 		for name := range scoped.values {
 			names[name] = true

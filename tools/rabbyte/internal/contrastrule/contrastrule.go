@@ -74,22 +74,15 @@ func verdict(
 ) string {
 	foreground, foregroundOK := themeScope.color(candidate.foreground)
 	background, backgroundOK := themeScope.color(candidate.background)
-	if !foregroundOK || !backgroundOK {
-		return fmt.Sprintf(unparsedFormat, theme, candidate.label, unreadable(candidate, foregroundOK))
+	if !foregroundOK {
+		return fmt.Sprintf(unparsedFormat, theme, candidate.label, candidate.foreground)
+	}
+	if !backgroundOK {
+		return fmt.Sprintf(unparsedFormat, theme, candidate.label, candidate.background)
 	}
 	ratio := foreground.contrast(background)
 	if ratio >= minimumRatio {
 		return ""
 	}
 	return fmt.Sprintf(lowFormat, theme, candidate.label, ratio, candidate.background, minimumRatio)
-}
-
-func unreadable(
-	candidate pair,
-	foregroundOK bool,
-) string {
-	if foregroundOK {
-		return candidate.background
-	}
-	return candidate.foreground
 }

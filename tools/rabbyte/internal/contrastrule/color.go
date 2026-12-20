@@ -18,6 +18,8 @@ const (
 	alphaHexLength  = 8
 	hexBase         = 16
 	channelBits     = 8
+	redShift        = 16
+	greenShift      = 8
 	byteMax         = 255
 	oklchFields     = 3
 	darkCutoff      = 0.03928
@@ -66,8 +68,8 @@ func parseHex(digits string) (
 		return color{}, false
 	}
 	return color{
-		red:   int(value >> (2 * channelBits) & byteMax),
-		green: int(value >> channelBits & byteMax),
+		red:   int(value >> redShift & byteMax),
+		green: int(value >> greenShift & byteMax),
 		blue:  int(value & byteMax),
 	}, true
 }
@@ -97,7 +99,8 @@ func parseOklch(body string) (
 	lightness, lightnessOK := parseLightness(fields[0])
 	chroma, chromaOK := parseNumber(fields[1])
 	hue, hueOK := parseNumber(fields[2])
-	if !lightnessOK || !chromaOK || !hueOK {
+	readable := lightnessOK && chromaOK && hueOK
+	if !readable {
 		return color{}, false
 	}
 	return oklchColor(lightness, chroma, hue), true
