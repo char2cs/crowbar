@@ -15,7 +15,7 @@ func bootID() (
 ) {
 	stamp, err := unix.SysctlTimeval(bootTimeName)
 	if err != nil {
-		return "", fmt.Errorf("process: read boot time: %w", err)
+		return "", fmt.Errorf("orphan: read boot time: %w", err)
 	}
 	return fmt.Sprintf(stampLabel, stamp.Sec, stamp.Usec), nil
 }
@@ -34,7 +34,7 @@ func startTime(
 		return "", false, nil
 	}
 	if err != nil {
-		return "", false, fmt.Errorf("process: read process %d: %w", pid, err)
+		return "", false, fmt.Errorf("orphan: read process %d: %w", pid, err)
 	}
 	stamp := info.Proc.P_starttime
 	return fmt.Sprintf(stampLabel, stamp.Sec, stamp.Usec), true, nil

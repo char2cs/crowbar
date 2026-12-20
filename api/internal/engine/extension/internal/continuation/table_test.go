@@ -91,3 +91,21 @@ func TestShutdownEndsEveryParkedCallWithARetryableError(t *testing.T) {
 		require.ErrorIs(t, err, model.ErrUnavailable)
 	}
 }
+
+func TestOffNamesTheExtensionAndMatchesTheSentinel(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "git", in: "Git", want: "Git is off"},
+		{name: "other", in: "Notes", want: "Notes is off"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := error(continuation.Off{Extension: tc.in})
+			require.Equal(t, tc.want, err.Error())
+			require.ErrorIs(t, err, continuation.ErrOff)
+		})
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
 )
@@ -27,3 +28,28 @@ func New(
 ) Pool {
 	return &instances{opener: opener, clock: clock, reporter: reporter, jobs: map[string]*job{}, cancels: trace.NewCancels()}
 }
+
+type job struct {
+	export  string
+	args    []any
+	done    chan struct{}
+	results []any
+	err     error
+}
+
+type Lane = seat.Lane
+
+const (
+	Slot       = seat.Slot
+	User       = seat.User
+	Background = seat.Background
+)
+
+type Overflow int
+
+const (
+	Queue Overflow = iota
+	Refuse
+)
+
+type Stats = seat.Stats

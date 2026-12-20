@@ -49,3 +49,22 @@ func New(
 		live:     make(map[*child]struct{}),
 	}, nil
 }
+
+type resolver interface {
+	Program(name string) (path string)
+	Recover(name string) (changed bool)
+}
+
+type Runner interface {
+	Run(
+		ctx context.Context,
+		spec launch.Spec,
+	) (
+		proc Process,
+		err error,
+	)
+	Drain(
+		ctx context.Context,
+		scope launch.StopScope,
+	)
+}

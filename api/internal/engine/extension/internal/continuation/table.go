@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 )
 
@@ -23,3 +24,13 @@ func New(
 ) Table {
 	return &ledger{clock: clock, waits: map[string]*wait{}}
 }
+
+var ErrOff = problem.New(problem.Unavailable, "extension is off")
+
+type Off struct {
+	Extension string
+}
+
+func (e Off) Error() string { return e.Extension + " is off" }
+
+func (e Off) Unwrap() error { return ErrOff }

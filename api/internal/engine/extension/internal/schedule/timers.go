@@ -29,3 +29,14 @@ func New(
 		due:        map[dueKey]time.Time{},
 	}
 }
+
+type Entry struct {
+	ID    string
+	Every time.Duration
+}
+
+type Tick struct {
+	Extension domain.ExtensionID
+	Event     string
+	SpaceID   string
+}

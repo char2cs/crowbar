@@ -28,18 +28,18 @@ func (s *records) Add(
 ) {
 	rec, alive, err := capture(pid)
 	if err != nil {
-		return fmt.Errorf("process: capture group %d: %w", pid, err)
+		return fmt.Errorf("orphan: capture group %d: %w", pid, err)
 	}
 	if !alive {
 		return nil
 	}
 	data, err := json.Marshal(rec)
 	if err != nil {
-		return fmt.Errorf("process: encode record for %s: %w", rec, err)
+		return fmt.Errorf("orphan: encode record for %s: %w", rec, err)
 	}
 	err = os.WriteFile(s.path(rec.Group), data, recordFileMode)
 	if err != nil {
-		return fmt.Errorf("process: write record for %s: %w", rec, err)
+		return fmt.Errorf("orphan: write record for %s: %w", rec, err)
 	}
 	return nil
 }
@@ -51,7 +51,7 @@ func (s *records) Remove(
 ) {
 	err = os.Remove(s.path(group))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("process: remove record for group %d: %w", group, err)
+		return fmt.Errorf("orphan: remove record for group %d: %w", group, err)
 	}
 	return nil
 }
@@ -62,12 +62,12 @@ func (s *records) load() (
 ) {
 	root, err := os.OpenRoot(s.dir)
 	if err != nil {
-		return nil, fmt.Errorf("process: open records in %q: %w", s.dir, err)
+		return nil, fmt.Errorf("orphan: open records in %q: %w", s.dir, err)
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
 	entries, err := fs.ReadDir(root.FS(), ".")
 	if err != nil {
-		return nil, fmt.Errorf("process: list records in %q: %w", s.dir, err)
+		return nil, fmt.Errorf("orphan: list records in %q: %w", s.dir, err)
 	}
 	var failures []error
 	for _, entry := range entries {
@@ -113,7 +113,25 @@ func openRecords(
 ) {
 	err = os.MkdirAll(dir, recordDirMode)
 	if err != nil {
-		return nil, fmt.Errorf("process: create record directory %q: %w", dir, err)
+		return nil, fmt.Errorf("orphan: create record directory %q: %w", dir, err)
 	}
 	return &records{dir: dir}, nil
+}
+
+type Store interface {
+	Add(pid int) (err error)
+	Remove(group int) (err error)
+}
+
+func NewStore(
+	dir string,
+) (
+	store Store,
+	err error,
+) {
+	opened, err := openRecords(dir)
+	if err != nil {
+		return nil, err
+	}
+	return opened, nil
 }

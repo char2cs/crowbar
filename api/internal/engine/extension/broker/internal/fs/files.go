@@ -48,3 +48,8 @@ func New(
 	}
 	return &jail{home: canonical, denied: denied}, nil
 }
+
+type jail struct {
+	home   string
+	denied []string
+}

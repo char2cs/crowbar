@@ -2,10 +2,10 @@ package continuation
 
 import (
 	"sync"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -72,4 +72,29 @@ func (t *ledger) Shutdown() {
 	for _, w := range t.waits {
 		t.settleLocked(w, outcome{err: model.Unavailable{Reason: "engine restarted, retry the call"}})
 	}
+}
+
+type outcome struct {
+	value []byte
+	err   error
+}
+
+type wait struct {
+	owner     domain.ExtensionID
+	topic     string
+	onTimeout []byte
+	deadline  time.Time
+	done      chan struct{}
+	settled   bool
+	result    outcome
+}
+
+func (w *wait) openOn(
+	owner domain.ExtensionID,
+	topic string,
+	now time.Time,
+) bool {
+	open := !w.settled && !now.After(w.deadline)
+	mine := w.owner == owner && w.topic == topic
+	return open && mine
 }

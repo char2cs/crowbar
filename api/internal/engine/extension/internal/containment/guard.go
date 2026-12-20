@@ -59,3 +59,15 @@ func limitHit(
 		return crash.LimitNone
 	}
 }
+
+type crashCall int
+
+const (
+	callStandard crashCall = iota
+	callPulled
+)
+
+type crashOutcome struct {
+	results []any
+	err     error
+}

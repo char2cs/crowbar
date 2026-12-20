@@ -2,8 +2,10 @@ package process_test
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -385,4 +387,57 @@ func TestLogRedactsSecrets(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { checkRedaction(t, tt) })
 	}
+}
+
+type storedRecord struct {
+	Group int    `json:"group"`
+	Start string `json:"start"`
+	Boot  string `json:"boot"`
+}
+
+func recordPaths(
+	t *testing.T,
+	dir string,
+) (
+	paths []string,
+) {
+	t.Helper()
+	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	require.NoError(t, err)
+	return paths
+}
+
+func soleRecord(
+	t *testing.T,
+	dir string,
+) (
+	path string,
+	rec storedRecord,
+) {
+	t.Helper()
+	paths := recordPaths(t, dir)
+	require.Len(t, paths, 1)
+	data, err := os.ReadFile(paths[0])
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &rec))
+	return paths[0], rec
+}
+
+func TestRunRecordsGroupAndRemovesItAtEnd(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	gate := newGate(t)
+	proc := fx.run(t, fx.shell(ownerA, holdScript, gate))
+
+	path, rec := soleRecord(t, fx.runDir)
+	require.Equal(t, strconv.Itoa(rec.Group)+".json", filepath.Base(path))
+	require.NotEmpty(t, rec.Start)
+	require.NotEmpty(t, rec.Boot)
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+
+	openGate(t, gate)
+	_, err = proc.Wait(context.Background())
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return len(recordPaths(t, fx.runDir)) == 0 }, waitDeadline, waitInterval)
 }

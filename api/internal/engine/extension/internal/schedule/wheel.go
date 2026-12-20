@@ -188,3 +188,9 @@ func (t *wheel) every(
 	}
 	return 0
 }
+
+type dueKey struct {
+	extension domain.ExtensionID
+	entry     string
+	space     string
+}

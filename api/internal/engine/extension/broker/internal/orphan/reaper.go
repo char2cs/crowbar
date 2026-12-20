@@ -63,7 +63,7 @@ func (s *reaper) wait(
 	case <-timer.C:
 		return nil
 	case <-ctx.Done():
-		return fmt.Errorf("process: sweep: %w", ctx.Err())
+		return fmt.Errorf("orphan: sweep: %w", ctx.Err())
 	}
 }
 
@@ -83,7 +83,7 @@ func (s *reaper) forget(
 ) {
 	err := s.store.Remove(rec.Group)
 	if err != nil {
-		s.log.Warn("process: sweep record", slog.Any("err", err))
+		s.log.Warn("orphan: sweep record", slog.Any("err", err))
 	}
 }
 
@@ -93,7 +93,7 @@ func (s *reaper) signal(
 ) {
 	err := signalGroup(rec.Group, signal)
 	if err != nil {
-		s.log.Warn("process: sweep signal", slog.Int("group", rec.Group), slog.String("signal", signal.String()), slog.Any("err", err))
+		s.log.Warn("orphan: sweep signal", slog.Int("group", rec.Group), slog.String("signal", signal.String()), slog.Any("err", err))
 	}
 }
 
@@ -105,7 +105,26 @@ func signalGroup(
 ) {
 	err = syscall.Kill(-group, signal)
 	if err != nil && !errors.Is(err, syscall.ESRCH) {
-		return fmt.Errorf("process: signal group %d: %w", group, err)
+		return fmt.Errorf("orphan: signal group %d: %w", group, err)
 	}
 	return nil
+}
+
+type Sweeper interface {
+	Sweep(ctx context.Context) (err error)
+}
+
+func NewSweeper(
+	dir string,
+	grace time.Duration,
+	log *slog.Logger,
+) (
+	sweeper Sweeper,
+	err error,
+) {
+	store, err := openRecords(dir)
+	if err != nil {
+		return nil, err
+	}
+	return &reaper{store: store, grace: grace, log: log}, nil
 }

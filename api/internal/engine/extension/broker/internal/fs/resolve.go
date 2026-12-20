@@ -144,3 +144,14 @@ func (files *jail) with(
 		return operate(root, found.rel)
 	})
 }
+
+type candidate struct {
+	path      string
+	allocated bool
+}
+
+type target struct {
+	root      string
+	rel       string
+	allocated bool
+}

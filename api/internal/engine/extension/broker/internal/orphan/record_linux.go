@@ -17,7 +17,7 @@ func bootID() (
 ) {
 	data, err := os.ReadFile(bootIDPath)
 	if err != nil {
-		return "", fmt.Errorf("process: read boot id: %w", err)
+		return "", fmt.Errorf("orphan: read boot id: %w", err)
 	}
 	return strings.TrimSpace(string(data)), nil
 }
@@ -39,16 +39,16 @@ func startTime(
 		return "", false, nil
 	}
 	if err != nil {
-		return "", false, fmt.Errorf("process: read stat of %d: %w", pid, err)
+		return "", false, fmt.Errorf("orphan: read stat of %d: %w", pid, err)
 	}
 	text := string(data)
 	end := strings.LastIndex(text, statCommEnd)
 	if end < 0 {
-		return "", false, fmt.Errorf("process: parse stat of %d: unexpected stat format", pid)
+		return "", false, fmt.Errorf("orphan: parse stat of %d: unexpected stat format", pid)
 	}
 	fields := strings.Fields(text[end+len(statCommEnd):])
 	if len(fields) <= startTimeField {
-		return "", false, fmt.Errorf("process: parse stat of %d: unexpected stat format", pid)
+		return "", false, fmt.Errorf("orphan: parse stat of %d: unexpected stat format", pid)
 	}
 	return fields[startTimeField], true, nil
 }
