@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 const deadline = 5 * time.Second
@@ -20,10 +20,10 @@ func newStreaming(
 	mutate func(*httpwire.Config),
 ) (
 	*httpclient.Client,
-	*testutil.FakeHTTP,
+	*peer.FakeHTTP,
 ) {
 	t.Helper()
-	srv := testutil.NewFakeHTTP(t)
+	srv := peer.NewFakeHTTP(t)
 	srv.StreamAt("/events")
 	srv.Route("POST", "/start", 200, `{}`)
 	cfg := httpwire.Config{

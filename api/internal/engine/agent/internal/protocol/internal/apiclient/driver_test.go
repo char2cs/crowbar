@@ -9,8 +9,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpclient"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpwire"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 type apidriverSendFailureCase struct {
@@ -65,7 +66,7 @@ func TestApidriverSend_Failures(t *testing.T) {
 }
 
 func TestApidriverAskID_AnAskNamesItsReplyRequestAndIdentifier(t *testing.T) {
-	srv := testutil.NewFakeHTTP(t)
+	srv := peer.NewFakeHTTP(t)
 	drv := startHTTPApidriver(t, srv)
 	_, err := drv.Dispatch(t.Context(), "prompt", map[string]string{"text": "hi"})
 	require.NoError(t, err)
@@ -80,7 +81,7 @@ func TestApidriverAskID_AnAskNamesItsReplyRequestAndIdentifier(t *testing.T) {
 
 func startHTTPApidriver(
 	t *testing.T,
-	srv *testutil.FakeHTTP,
+	srv *peer.FakeHTTP,
 ) *apiclient.Driver {
 	t.Helper()
 	srv.Route("POST", "/runs", 200, `{"id":"r1"}`)

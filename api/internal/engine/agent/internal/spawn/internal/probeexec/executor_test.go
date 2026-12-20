@@ -17,7 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
+	"github.com/char2cs/crowbar/api/internal/testutil/process"
 )
 
 type binPathStub map[string]string
@@ -72,12 +73,12 @@ func TestProbeExecutor_Command(t *testing.T) {
 		want string
 	}{
 		{name: "runs in the working directory", mode: "pwd", d: helperDescriptor(), want: resolved},
-		{name: "clears the declared variables", mode: "env", d: helperDescriptor(testutil.HelperPayload), want: ""},
+		{name: "clears the declared variables", mode: "env", d: helperDescriptor(process.HelperPayload), want: ""},
 		{name: "keeps the others", mode: "env", d: helperDescriptor(), want: "kept"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			opts := model.ProbeOptions{Env: append(testutil.HelperEnv(tc.mode, "kept"), "PWD=/stale")}
+			opts := model.ProbeOptions{Env: append(process.HelperEnv(tc.mode, "kept"), "PWD=/stale")}
 
 			out, err := probeexec.NewExecutor(nil, nil, nil).Command(tc.d, dir, opts, budgetLimit).Run(context.Background(), nil)
 
@@ -88,7 +89,7 @@ func TestProbeExecutor_Command(t *testing.T) {
 }
 
 func TestProbeExecutor_Command_LimitsStdout(t *testing.T) {
-	opts := model.ProbeOptions{Env: testutil.HelperEnv("stdout", "0123456789")}
+	opts := model.ProbeOptions{Env: process.HelperEnv("stdout", "0123456789")}
 
 	_, err := probeexec.NewExecutor(nil, nil, nil).Command(helperDescriptor(), t.TempDir(), opts, 4).Run(context.Background(), nil)
 
@@ -96,7 +97,7 @@ func TestProbeExecutor_Command_LimitsStdout(t *testing.T) {
 }
 
 func TestProbeExecutor_Call(t *testing.T) {
-	ws := testutil.NewFakeWS(t)
+	ws := peer.NewFakeWS(t)
 	d := &descriptor.Descriptor{ID: "p"}
 	d.Runtime.API.Delivery = descriptor.APIDeliveryWebsocket
 	d.Runtime.API.StaticURL = ws.URL(ws.NewTicket())
@@ -118,7 +119,7 @@ func TestProbeExecutor_Call_RefusesANonWebsocketDelivery(t *testing.T) {
 }
 
 func TestProbeExecutor_Call_HandsTheConnectCommandAProbeEnvironment(t *testing.T) {
-	d := helperDescriptor(testutil.HelperPayload)
+	d := helperDescriptor(process.HelperPayload)
 	d.Runtime.API.Connect = []string{os.Args[0]}
 	var got probeexec.Endpoint
 	call := func(
@@ -132,9 +133,9 @@ func TestProbeExecutor_Call_HandsTheConnectCommandAProbeEnvironment(t *testing.T
 		error,
 	) {
 		got = endpoint
-		return endpoint.Run(ctx, endpoint.Argv, testutil.HelperEnv("stdout", "connected"))
+		return endpoint.Run(ctx, endpoint.Argv, process.HelperEnv("stdout", "connected"))
 	}
-	opts := model.ProbeOptions{Env: []string{"KEPT=1", testutil.HelperPayload + "=x"}}
+	opts := model.ProbeOptions{Env: []string{"KEPT=1", process.HelperPayload + "=x"}}
 
 	raw, err := probeexec.NewExecutor(nil, nil, call).Call(t.Context(), d, t.TempDir(), opts, "list", nil)
 
@@ -142,10 +143,10 @@ func TestProbeExecutor_Call_HandsTheConnectCommandAProbeEnvironment(t *testing.T
 	assert.Equal(t, "connected", string(raw))
 	assert.Equal(t, d.Runtime.API.Connect, got.Argv)
 	assert.Contains(t, got.Env, "KEPT=1")
-	assert.NotContains(t, got.Env, testutil.HelperPayload+"=x")
+	assert.NotContains(t, got.Env, process.HelperPayload+"=x")
 }
 
-func answerCalls(ws *testutil.FakeWS) {
+func answerCalls(ws *peer.FakeWS) {
 	for frame := range ws.Frames {
 		var req struct {
 			ID json.RawMessage `json:"id"`
@@ -162,5 +163,5 @@ func answerCalls(ws *testutil.FakeWS) {
 const budgetLimit = 1 << 20
 
 func TestMain(m *testing.M) {
-	os.Exit(testutil.HelperMain(m))
+	os.Exit(process.HelperMain(m))
 }

@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 const (
@@ -84,29 +84,29 @@ func parseApidriverDescriptor(
 }
 
 func serveApidriverHandshake(
-	peer *testutil.LinePeer,
-	afterInit func(peer *testutil.LinePeer),
+	linePeer *peer.LinePeer,
+	afterInit func(linePeer *peer.LinePeer),
 ) {
 	var hello apidriverRequest
-	if peer.ReadJSON(&hello) != nil {
+	if linePeer.ReadJSON(&hello) != nil {
 		return
 	}
-	if peer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
+	if linePeer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
 		return
 	}
-	if _, err := peer.Read(); err != nil {
+	if _, err := linePeer.Read(); err != nil {
 		return
 	}
-	afterInit(peer)
+	afterInit(linePeer)
 }
 
 func fakeApidriverServer(
 	t *testing.T,
-	afterInit func(peer *testutil.LinePeer),
+	afterInit func(linePeer *peer.LinePeer),
 ) jsonrpcconn.Stdio {
 	t.Helper()
-	in, out, peer := testutil.StdioPipe(t)
-	go serveApidriverHandshake(peer, afterInit)
+	in, out, linePeer := peer.StdioPipe(t)
+	go serveApidriverHandshake(linePeer, afterInit)
 	return jsonrpcconn.Stdio{In: in, Out: out}
 }
 
@@ -122,23 +122,23 @@ func scriptedApidriverReply(
 
 func serveApidriverScript(
 	t *testing.T,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	script []apidriverScriptedCall,
 	seen *[]string,
 ) {
 	t.Helper()
 	for _, step := range script {
 		var req apidriverRequest
-		if peer.ReadJSON(&req) != nil {
+		if linePeer.ReadJSON(&req) != nil {
 			return
 		}
 		assert.Equal(t, step.method, req.Method, "unexpected call")
 		*seen = append(*seen, string(req.Params))
-		if peer.WriteJSON(scriptedApidriverReply(req.ID, step)) != nil {
+		if linePeer.WriteJSON(scriptedApidriverReply(req.ID, step)) != nil {
 			return
 		}
 	}
-	_, _ = peer.Read()
+	_, _ = linePeer.Read()
 }
 
 func scriptedApidriverServer(
@@ -150,8 +150,8 @@ func scriptedApidriverServer(
 ) {
 	t.Helper()
 	seen = &[]string{}
-	stdio = fakeApidriverServer(t, func(peer *testutil.LinePeer) {
-		serveApidriverScript(t, peer, script, seen)
+	stdio = fakeApidriverServer(t, func(linePeer *peer.LinePeer) {
+		serveApidriverScript(t, linePeer, script, seen)
 	})
 	return stdio, seen
 }
@@ -198,26 +198,26 @@ func requireApidriverEventsClosed(
 }
 
 func serveApidriverHello(
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	seen chan<- apidriverRequest,
 ) {
 	var call, note apidriverRequest
-	if peer.ReadJSON(&call) != nil {
+	if linePeer.ReadJSON(&call) != nil {
 		return
 	}
-	if peer.WriteJSON(map[string]any{"id": call.ID, "result": map[string]string{}}) != nil {
+	if linePeer.WriteJSON(map[string]any{"id": call.ID, "result": map[string]string{}}) != nil {
 		return
 	}
 	seen <- call
-	if peer.ReadJSON(&note) == nil {
+	if linePeer.ReadJSON(&note) == nil {
 		seen <- note
 	}
 }
 
 func TestStartApidriver_SpeaksTheHandshakeItsDescriptorDeclares(t *testing.T) {
-	in, out, peer := testutil.StdioPipe(t)
+	in, out, linePeer := peer.StdioPipe(t)
 	seen := make(chan apidriverRequest, 2)
-	go serveApidriverHello(peer, seen)
+	go serveApidriverHello(linePeer, seen)
 
 	startApidriver(t, parseApidriverDescriptor(t, declaredHandshakeYAML), jsonrpcconn.Stdio{In: in, Out: out}, nil)
 
@@ -230,7 +230,7 @@ func TestStartApidriver_SpeaksTheHandshakeItsDescriptorDeclares(t *testing.T) {
 
 func TestStartApidriver_MissingHandshakeCallIsAnErrorThatClosesTheStdio(t *testing.T) {
 	d := &descriptor.Descriptor{ID: "no-handshake"}
-	in, out, _ := testutil.StdioPipe(t)
+	in, out, _ := peer.StdioPipe(t)
 
 	_, err := apiclient.Start(t.Context(), d, jsonrpcconn.Stdio{In: in, Out: out}, nil)
 
@@ -240,7 +240,7 @@ func TestStartApidriver_MissingHandshakeCallIsAnErrorThatClosesTheStdio(t *testi
 }
 
 func TestStartApidriver_StdioDropClosesEvents(t *testing.T) {
-	stdio := fakeApidriverServer(t, func(peer *testutil.LinePeer) { _ = peer.Close() })
+	stdio := fakeApidriverServer(t, func(linePeer *peer.LinePeer) { _ = linePeer.Close() })
 	drv := startApidriver(t, loadApidriverCodex(t), stdio, nil)
 
 	requireApidriverEventsClosed(t, drv)

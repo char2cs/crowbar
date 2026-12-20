@@ -1,4 +1,4 @@
-package testutil
+package peer
 
 import (
 	"crypto/rand"
@@ -102,7 +102,7 @@ func (f *FakeWS) Drop() {
 	defer f.mu.Unlock()
 	if f.conn != nil {
 		if err := f.conn.UnderlyingConn().Close(); err != nil && !errors.Is(err, net.ErrClosed) {
-			f.t.Logf("testutil: drop websocket: %v", err)
+			f.t.Logf("peer: drop websocket: %v", err)
 		}
 	}
 }

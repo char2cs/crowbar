@@ -7,9 +7,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 type apidriverFramesCase struct {
@@ -23,15 +24,15 @@ type apidriverAskCase struct {
 }
 
 func writeApidriverFrames(
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	frames []string,
 ) {
 	for _, frame := range frames {
-		if peer.Write([]byte(frame)) != nil {
+		if linePeer.Write([]byte(frame)) != nil {
 			return
 		}
 	}
-	_, _ = peer.Read()
+	_, _ = linePeer.Read()
 }
 
 func assertApidriverDelivers(
@@ -39,7 +40,7 @@ func assertApidriverDelivers(
 	tc apidriverFramesCase,
 ) {
 	t.Helper()
-	stdio := fakeApidriverServer(t, func(peer *testutil.LinePeer) { writeApidriverFrames(peer, tc.frames) })
+	stdio := fakeApidriverServer(t, func(linePeer *peer.LinePeer) { writeApidriverFrames(linePeer, tc.frames) })
 	drv := startApidriver(t, loadApidriverCodex(t), stdio, nil)
 
 	ev := nextApidriverEvent(t, drv)
@@ -63,15 +64,15 @@ func TestApidriverTranslate_DeliversCanonicalEventsAndSkipsMalformedFrames(t *te
 }
 
 func serveApidriverAsk(
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	wire string,
 	replies chan<- []byte,
 ) {
 	ask := map[string]any{"id": 7, "method": wire, "params": map[string]string{"reason": "why"}}
-	if peer.WriteJSON(ask) != nil {
+	if linePeer.WriteJSON(ask) != nil {
 		return
 	}
-	msg, _ := peer.Read()
+	msg, _ := linePeer.Read()
 	replies <- msg
 }
 
@@ -81,7 +82,7 @@ func assertApidriverAsk(
 ) {
 	t.Helper()
 	replies := make(chan []byte, 1)
-	stdio := fakeApidriverServer(t, func(peer *testutil.LinePeer) { serveApidriverAsk(peer, tc.wire, replies) })
+	stdio := fakeApidriverServer(t, func(linePeer *peer.LinePeer) { serveApidriverAsk(linePeer, tc.wire, replies) })
 	drv := startApidriver(t, loadApidriverCodex(t), stdio, nil)
 
 	ev := nextApidriverEvent(t, drv)
@@ -157,49 +158,49 @@ func TestApidriverDispatch_AnEstablishedConnectionKeepsTheThreadItOpened(t *test
 
 func readApidriverRequest(
 	t *testing.T,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 ) (req apidriverRequest) {
 	t.Helper()
-	assert.NoError(t, peer.ReadJSON(&req))
+	assert.NoError(t, linePeer.ReadJSON(&req))
 	return req
 }
 
 func respondApidriver(
 	t *testing.T,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	id json.RawMessage,
 	result string,
 ) {
 	t.Helper()
-	assert.NoError(t, peer.WriteJSON(map[string]any{"id": id, "result": json.RawMessage(result)}))
+	assert.NoError(t, linePeer.WriteJSON(map[string]any{"id": id, "result": json.RawMessage(result)}))
 }
 
 func serveApidriverRace(
 	t *testing.T,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	secondStarted chan<- struct{},
 	interruptParams chan<- string,
 ) {
 	t.Helper()
-	start := readApidriverRequest(t, peer)
-	respondApidriver(t, peer, start.ID, `{"thread":{"id":"t-9"}}`)
-	first := readApidriverRequest(t, peer)
-	respondApidriver(t, peer, first.ID, `{"turn":{"id":"turn-1"}}`)
-	second := readApidriverRequest(t, peer)
+	start := readApidriverRequest(t, linePeer)
+	respondApidriver(t, linePeer, start.ID, `{"thread":{"id":"t-9"}}`)
+	first := readApidriverRequest(t, linePeer)
+	respondApidriver(t, linePeer, first.ID, `{"turn":{"id":"turn-1"}}`)
+	second := readApidriverRequest(t, linePeer)
 	close(secondStarted)
-	interrupt := readApidriverRequest(t, peer)
+	interrupt := readApidriverRequest(t, linePeer)
 	assert.Equal(t, "turn/interrupt", interrupt.Method)
 	interruptParams <- string(interrupt.Params)
-	respondApidriver(t, peer, interrupt.ID, `{}`)
-	respondApidriver(t, peer, second.ID, `{"turn":{"id":"turn-2"}}`)
-	_, _ = peer.Read()
+	respondApidriver(t, linePeer, interrupt.ID, `{}`)
+	respondApidriver(t, linePeer, second.ID, `{"turn":{"id":"turn-2"}}`)
+	_, _ = linePeer.Read()
 }
 
 func TestApidriverDispatch_AnInterruptRacingANewTurnStartNeverNamesThePreviousTurn(t *testing.T) {
 	secondStarted := make(chan struct{})
 	interruptParams := make(chan string, 1)
-	stdio := fakeApidriverServer(t, func(peer *testutil.LinePeer) {
-		serveApidriverRace(t, peer, secondStarted, interruptParams)
+	stdio := fakeApidriverServer(t, func(linePeer *peer.LinePeer) {
+		serveApidriverRace(t, linePeer, secondStarted, interruptParams)
 	})
 	drv := startApidriver(t, loadApidriverCodex(t), stdio, nil)
 	_, err := drv.Dispatch(t.Context(), apidriverPrompt, map[string]string{"session_id": "", "cwd": apidriverCwd, "text": "first"})

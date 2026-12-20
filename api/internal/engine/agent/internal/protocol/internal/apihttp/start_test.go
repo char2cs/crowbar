@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func httpApidriverDescriptor() *descriptor.Descriptor {
@@ -37,7 +37,7 @@ func httpApidriverDescriptor() *descriptor.Descriptor {
 
 func startHTTPApidriver(
 	t *testing.T,
-	srv *testutil.FakeHTTP,
+	srv *peer.FakeHTTP,
 ) *apiclient.Driver {
 	t.Helper()
 	srv.Route("POST", "/runs", 200, `{"id":"r1"}`)
@@ -60,7 +60,7 @@ func startHTTPApidriver(
 	return drv
 }
 
-func postedApidriverBodies(srv *testutil.FakeHTTP) (bodies []string) {
+func postedApidriverBodies(srv *peer.FakeHTTP) (bodies []string) {
 	for _, request := range srv.Requests() {
 		if request.Method == "POST" {
 			bodies = append(bodies, request.Path+" "+request.Body)
@@ -70,7 +70,7 @@ func postedApidriverBodies(srv *testutil.FakeHTTP) (bodies []string) {
 }
 
 func TestStartApidriverHTTP_RunsTheDeclaredStepsAndDeliversStreamEvents(t *testing.T) {
-	srv := testutil.NewFakeHTTP(t)
+	srv := peer.NewFakeHTTP(t)
 	drv := startHTTPApidriver(t, srv)
 
 	out, err := drv.Dispatch(t.Context(), "prompt", map[string]string{"text": "hi"})

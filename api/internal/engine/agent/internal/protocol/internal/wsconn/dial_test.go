@@ -10,15 +10,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func staleTicketFake(t *testing.T) (
-	fake *testutil.FakeWS,
+	fake *peer.FakeWS,
 	stale string,
 ) {
 	t.Helper()
-	fake = testutil.NewFakeWS(t)
+	fake = peer.NewFakeWS(t)
 	stale = fake.NewTicket()
 	first, err := wsconn.Dial(t.Context(), func(context.Context) (
 		connectref.Target,

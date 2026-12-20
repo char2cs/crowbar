@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func TestApidriverWire_AHealthyConnectionDoesNotOverflow(t *testing.T) {
@@ -25,8 +25,8 @@ func TestApidriverWire_AHealthyConnectionDoesNotOverflow(t *testing.T) {
 }
 
 func TestApidriverWire_CloseClosesTheUnderlyingConnectionAndTheEvents(t *testing.T) {
-	in, out, peer := testutil.StdioPipe(t)
-	go serveApidriverHandshake(peer, func(*testutil.LinePeer) {})
+	in, out, linePeer := peer.StdioPipe(t)
+	go serveApidriverHandshake(linePeer, func(*peer.LinePeer) {})
 	drv := startApidriver(t, loadApidriverCodex(t), jsonrpcconn.Stdio{In: in, Out: out}, nil)
 
 	require.NoError(t, drv.Close())
@@ -45,8 +45,8 @@ func scriptedApidriverServer(
 ) {
 	t.Helper()
 	seen = &[]string{}
-	stdio = fakeApidriverServer(t, func(peer *testutil.LinePeer) {
-		serveApidriverScript(t, peer, script, seen)
+	stdio = fakeApidriverServer(t, func(linePeer *peer.LinePeer) {
+		serveApidriverScript(t, linePeer, script, seen)
 	})
 	return stdio, seen
 }
@@ -72,20 +72,20 @@ func loadApidriverCodex(t *testing.T) *descriptor.Descriptor {
 }
 
 func serveApidriverHandshake(
-	peer *testutil.LinePeer,
-	afterInit func(peer *testutil.LinePeer),
+	linePeer *peer.LinePeer,
+	afterInit func(linePeer *peer.LinePeer),
 ) {
 	var hello apidriverRequest
-	if peer.ReadJSON(&hello) != nil {
+	if linePeer.ReadJSON(&hello) != nil {
 		return
 	}
-	if peer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
+	if linePeer.WriteJSON(map[string]any{"id": hello.ID, "result": map[string]string{}}) != nil {
 		return
 	}
-	if _, err := peer.Read(); err != nil {
+	if _, err := linePeer.Read(); err != nil {
 		return
 	}
-	afterInit(peer)
+	afterInit(linePeer)
 }
 
 func requireApidriverEventsClosed(
@@ -110,33 +110,33 @@ type apidriverScriptedCall struct {
 
 func fakeApidriverServer(
 	t *testing.T,
-	afterInit func(peer *testutil.LinePeer),
+	afterInit func(linePeer *peer.LinePeer),
 ) jsonrpcconn.Stdio {
 	t.Helper()
-	in, out, peer := testutil.StdioPipe(t)
-	go serveApidriverHandshake(peer, afterInit)
+	in, out, linePeer := peer.StdioPipe(t)
+	go serveApidriverHandshake(linePeer, afterInit)
 	return jsonrpcconn.Stdio{In: in, Out: out}
 }
 
 func serveApidriverScript(
 	t *testing.T,
-	peer *testutil.LinePeer,
+	linePeer *peer.LinePeer,
 	script []apidriverScriptedCall,
 	seen *[]string,
 ) {
 	t.Helper()
 	for _, step := range script {
 		var req apidriverRequest
-		if peer.ReadJSON(&req) != nil {
+		if linePeer.ReadJSON(&req) != nil {
 			return
 		}
 		assert.Equal(t, step.method, req.Method, "unexpected call")
 		*seen = append(*seen, string(req.Params))
-		if peer.WriteJSON(scriptedApidriverReply(req.ID, step)) != nil {
+		if linePeer.WriteJSON(scriptedApidriverReply(req.ID, step)) != nil {
 			return
 		}
 	}
-	_, _ = peer.Read()
+	_, _ = linePeer.Read()
 }
 
 type apidriverRequest struct {

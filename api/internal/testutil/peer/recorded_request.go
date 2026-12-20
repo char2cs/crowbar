@@ -1,4 +1,4 @@
-package testutil
+package peer
 
 type RecordedRequest struct {
 	Method      string

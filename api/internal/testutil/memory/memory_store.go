@@ -1,20 +1,20 @@
-package testutil
+package memory
 
 import "context"
 
-type MemoryStore[T any] struct {
+type Store[T any] struct {
 	Rows    map[string]T
 	KeyOf   func(T) string
 	Failing error
 }
 
-func NewMemoryStore[T any](
+func NewStore[T any](
 	keyOf func(T) string,
-) *MemoryStore[T] {
-	return &MemoryStore[T]{Rows: map[string]T{}, KeyOf: keyOf}
+) *Store[T] {
+	return &Store[T]{Rows: map[string]T{}, KeyOf: keyOf}
 }
 
-func (m *MemoryStore[T]) FindByKey(
+func (m *Store[T]) FindByKey(
 	_ context.Context,
 	id string,
 ) (
@@ -28,7 +28,7 @@ func (m *MemoryStore[T]) FindByKey(
 	return found, m.Failing
 }
 
-func (m *MemoryStore[T]) Save(
+func (m *Store[T]) Save(
 	_ context.Context,
 	item T,
 ) error {
@@ -36,7 +36,7 @@ func (m *MemoryStore[T]) Save(
 	return m.Failing
 }
 
-func (m *MemoryStore[T]) Delete(
+func (m *Store[T]) Delete(
 	_ context.Context,
 	id string,
 ) error {
@@ -44,7 +44,7 @@ func (m *MemoryStore[T]) Delete(
 	return m.Failing
 }
 
-func (m *MemoryStore[T]) FindAll(
+func (m *Store[T]) FindAll(
 	_ context.Context,
 ) (
 	all []T,

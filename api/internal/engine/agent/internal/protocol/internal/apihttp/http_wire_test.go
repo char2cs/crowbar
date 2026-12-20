@@ -9,11 +9,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func TestApidriverHTTPWire_ReplyAnswersAnAskThroughItsReplyRequest(t *testing.T) {
-	srv := testutil.NewFakeHTTP(t)
+	srv := peer.NewFakeHTTP(t)
 	drv := startHTTPApidriver(t, srv)
 	_, err := drv.Dispatch(t.Context(), "prompt", map[string]string{"text": "hi"})
 	require.NoError(t, err)
@@ -27,7 +27,7 @@ func TestApidriverHTTPWire_ReplyAnswersAnAskThroughItsReplyRequest(t *testing.T)
 }
 
 func TestApidriverHTTPWire_ReplyRefusesAMalformedAskID(t *testing.T) {
-	srv := testutil.NewFakeHTTP(t)
+	srv := peer.NewFakeHTTP(t)
 	drv := startHTTPApidriver(t, srv)
 
 	err := drv.Reply([]byte(`not json`), []byte(`{}`))

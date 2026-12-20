@@ -5,21 +5,21 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 func TestJSONRPCStdioTransport_SendsOneLinePerMessage(t *testing.T) {
-	conn, peer := openStdioConn(t)
+	conn, linePeer := openStdioConn(t)
 
 	require.NoError(t, conn.Notify("first", nil))
 	require.NoError(t, conn.Notify("second", nil))
 
-	require.Equal(t, "first", mustReadJSONRPCRequest(t, peer).Method)
-	require.Equal(t, "second", mustReadJSONRPCRequest(t, peer).Method)
+	require.Equal(t, "first", mustReadJSONRPCRequest(t, linePeer).Method)
+	require.Equal(t, "second", mustReadJSONRPCRequest(t, linePeer).Method)
 }
 
 func TestJSONRPCStdioTransport_SendAfterTheChildClosedItsEndFails(t *testing.T) {
-	conn := serveStdio(t, func(peer *testutil.LinePeer) { _ = peer.Close() })
+	conn := serveStdio(t, func(linePeer *peer.LinePeer) { _ = linePeer.Close() })
 
 	_, err := conn.Call(t.Context(), "initialize", nil)
 
@@ -27,10 +27,10 @@ func TestJSONRPCStdioTransport_SendAfterTheChildClosedItsEndFails(t *testing.T) 
 }
 
 func TestJSONRPCStdioTransport_BlankLinesBetweenMessagesAreSkipped(t *testing.T) {
-	conn, peer := openStdioConn(t)
-	require.NoError(t, peer.Write([]byte("")))
-	require.NoError(t, peer.Write([]byte("   ")))
-	require.NoError(t, peer.WriteJSON(map[string]any{"method": "after-blank"}))
+	conn, linePeer := openStdioConn(t)
+	require.NoError(t, linePeer.Write([]byte("")))
+	require.NoError(t, linePeer.Write([]byte("   ")))
+	require.NoError(t, linePeer.WriteJSON(map[string]any{"method": "after-blank"}))
 
 	require.Equal(t, "after-blank", (<-conn.Frames()).Method)
 }

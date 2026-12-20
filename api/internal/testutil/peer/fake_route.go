@@ -1,4 +1,4 @@
-package testutil
+package peer
 
 type fakeRoute struct {
 	status int

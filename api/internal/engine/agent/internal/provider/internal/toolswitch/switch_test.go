@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/toolswitch"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/memory"
 
 	"github.com/stretchr/testify/require"
 )
@@ -28,7 +28,7 @@ func TestToolSwitchMCPEnabled(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			prefs := testutil.NewProviderPreferences(tt.stored...)
+			prefs := memory.NewProviderPreferences(tt.stored...)
 			prefs.Failing = tt.failing
 
 			got, err := toolswitch.NewSwitch(prefs).MCPEnabled(t.Context(), "alpha")

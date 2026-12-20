@@ -11,14 +11,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/probeexec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnlaunch"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/process"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestLauncher_Launch_PutsTheChildAndItsDescendantsInOneProcessGroup(t *testing.T) {
-	process, err := spawnlaunch.NewLauncher().Launch(context.Background(), []string{os.Args[0]}, testutil.HelperEnv("fork", ""), t.TempDir())
+	process, err := spawnlaunch.NewLauncher().Launch(context.Background(), []string{os.Args[0]}, process.HelperEnv("fork", ""), t.TempDir())
 	require.NoError(t, err)
 	reader := bufio.NewReader(process.Stdout())
 
@@ -40,5 +40,5 @@ var (
 const budgetLimit = 1 << 20
 
 func TestMain(m *testing.M) {
-	os.Exit(testutil.HelperMain(m))
+	os.Exit(process.HelperMain(m))
 }

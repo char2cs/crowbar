@@ -29,7 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 const (
@@ -219,7 +219,7 @@ func fakeServe(played transcript) int {
 	if played.Serve == "exit" {
 		return 1
 	}
-	serve := testutil.NewLinePeer(os.Stdin, os.Stdout)
+	serve := peer.NewLinePeer(os.Stdin, os.Stdout)
 	for {
 		raw, err := serve.Read()
 		if err != nil {

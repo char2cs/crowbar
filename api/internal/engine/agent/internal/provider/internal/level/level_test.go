@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/level"
 	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/memory"
 
 	"github.com/stretchr/testify/require"
 
@@ -13,8 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func newLevelStore() *testutil.MemoryStore[permission.Default] {
-	return testutil.NewMemoryStore(func(p permission.Default) string { return p.ID })
+func newLevelStore() *memory.Store[permission.Default] {
+	return memory.NewStore(func(p permission.Default) string { return p.ID })
 }
 
 func TestLevelGet_DefaultsToFullAuto(t *testing.T) {

@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/internal/fixture/spawnrunfix"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
-	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 )
 
 const (
@@ -123,11 +123,11 @@ func assertRefusalReply(
 ) {
 	t.Helper()
 	replies := make(chan []byte, 1)
-	connValue := connfix.NewConnServing(t, func(peer *testutil.LinePeer) {
-		if peer.WriteJSON(map[string]any{"id": 7, "method": wire, "params": map[string]string{"reason": "why"}}) != nil {
+	connValue := connfix.NewConnServing(t, func(linePeer *peer.LinePeer) {
+		if linePeer.WriteJSON(map[string]any{"id": 7, "method": wire, "params": map[string]string{"reason": "why"}}) != nil {
 			return
 		}
-		msg, _ := peer.Read()
+		msg, _ := linePeer.Read()
 		replies <- msg
 	})
 	answers := keyRecorder{keys: make(chan string, 1)}
