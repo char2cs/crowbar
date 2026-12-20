@@ -1,6 +1,4 @@
-package double
-
-const ValidScenario = `id: UF-THR-03
+id: UF-THR-03
 surfaces: [api, cli, shell, pane]
 variants: [steady, engine-kill9-step-3, provider-hang, shell-restart]
 given:
@@ -24,4 +22,3 @@ then:
   - get: {action: thread.get, expect: {state: idle}}
   - cli: {args: [pair], exit: 0}
   - pane.query: {label: Chat, expect: done}
-`
