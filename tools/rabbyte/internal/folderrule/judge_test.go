@@ -24,11 +24,14 @@ func TestJudge(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			isModule := func(dir string) bool {
-				return dir == tt.module
-			}
-			assertJudged(t, folderrule.Judge(".", tt.counts, isModule), tt.want)
+			assertJudged(t, folderrule.Judge(".", tt.counts, moduleAt(tt.module)), tt.want)
 		})
+	}
+}
+
+func moduleAt(module string) func(dir string) bool {
+	return func(dir string) bool {
+		return dir == module
 	}
 }
 
