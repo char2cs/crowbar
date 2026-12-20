@@ -21,7 +21,7 @@ import (
 func TestServe_AFailedStartPrintsTheErrorWithoutUsage(t *testing.T) {
 	t.Setenv("PATH", os.Getenv("PATH"))
 	root := &cobra.Command{Use: "crowbar"}
-	root.AddCommand(Command(func() (fs.FS, error) { return nil, nil }))
+	root.AddCommand(Command(noAssets))
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&out)
@@ -106,4 +106,11 @@ func TestServe_AHaltedDaemonLogsWhyAndServesUntilStopped(t *testing.T) {
 	assert.Equal(t, slog.LevelError, record.Level)
 	assert.Equal(t, "layout_newer", attrs["reason"].String())
 	assert.Contains(t, attrs["message"].String(), "this home is at layout 9")
+}
+
+func noAssets() (
+	fs.FS,
+	error,
+) {
+	return nil, nil
 }

@@ -1,9 +1,9 @@
 package lex
 
-type witTokenKind int
+type TokenKind int
 
 const (
-	TokenEnd witTokenKind = iota
+	TokenEnd TokenKind = iota
 	TokenIdent
 	TokenWord
 	TokenPunct

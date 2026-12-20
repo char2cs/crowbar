@@ -59,7 +59,7 @@ func Bind%[1]s(caller *host.ComponentInstance, callee *wacogo.ComponentInstance)
 )
 
 func EmitExported(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	iface *model.Interface,
 ) {

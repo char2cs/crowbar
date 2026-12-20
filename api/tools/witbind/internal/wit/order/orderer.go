@@ -1,6 +1,6 @@
 package order
 
-type witOrderer[T comparable] struct {
+type orderer[T comparable] struct {
 	deps     func(T) []T
 	members  map[T]bool
 	visiting map[T]bool
@@ -15,7 +15,7 @@ func witOrder[T comparable](
 	ordered []T,
 	cyclic bool,
 ) {
-	orderer := &witOrderer[T]{
+	orderer := &orderer[T]{
 		deps:     deps,
 		members:  make(map[T]bool, len(items)),
 		visiting: make(map[T]bool),
@@ -32,7 +32,7 @@ func witOrder[T comparable](
 	return orderer.ordered, false
 }
 
-func (o *witOrderer[T]) visit(item T) (cyclic bool) {
+func (o *orderer[T]) visit(item T) (cyclic bool) {
 	if o.done[item] || !o.members[item] {
 		return false
 	}

@@ -10,12 +10,12 @@ import (
 
 const witUnknownType = "unknown type %q"
 
-type witScope struct {
+type scope struct {
 	interfaceID string
 	names       map[string]*model.Type
 }
 
-func (s *witScope) lookup(name string) (
+func (s *scope) lookup(name string) (
 	*model.Type,
 	error,
 ) {
@@ -26,7 +26,7 @@ func (s *witScope) lookup(name string) (
 	return target, nil
 }
 
-func (s *witScope) resolveInterface(iface *model.Interface) error {
+func (s *scope) resolveInterface(iface *model.Interface) error {
 	for _, definition := range iface.Types {
 		if err := s.definition(definition); err != nil {
 			return err
@@ -40,7 +40,7 @@ func (s *witScope) resolveInterface(iface *model.Interface) error {
 	return nil
 }
 
-func (s *witScope) definition(definition *model.Type) (err error) {
+func (s *scope) definition(definition *model.Type) (err error) {
 	switch definition.Kind {
 	case kind.Alias:
 		definition.Elem, err = s.alias(definition.Elem)
@@ -56,7 +56,7 @@ func (s *witScope) definition(definition *model.Type) (err error) {
 	return err
 }
 
-func (s *witScope) fields(fields []model.Named) (err error) {
+func (s *scope) fields(fields []model.Named) (err error) {
 	for i := range fields {
 		if fields[i].Type, err = s.value(fields[i].Type); err != nil {
 			return err
@@ -65,7 +65,7 @@ func (s *witScope) fields(fields []model.Named) (err error) {
 	return nil
 }
 
-func (s *witScope) cases(cases []model.Case) (err error) {
+func (s *scope) cases(cases []model.Case) (err error) {
 	for i := range cases {
 		if cases[i].Payload, err = s.value(cases[i].Payload); err != nil {
 			return err
@@ -74,7 +74,7 @@ func (s *witScope) cases(cases []model.Case) (err error) {
 	return nil
 }
 
-func (s *witScope) methods(methods []*model.Func) error {
+func (s *scope) methods(methods []*model.Func) error {
 	for _, method := range methods {
 		if err := s.function(method); err != nil {
 			return err
@@ -83,7 +83,7 @@ func (s *witScope) methods(methods []*model.Func) error {
 	return nil
 }
 
-func (s *witScope) function(function *model.Func) (err error) {
+func (s *scope) function(function *model.Func) (err error) {
 	for i := range function.Params {
 		if function.Params[i].Type, err = s.value(function.Params[i].Type); err != nil {
 			return err
@@ -93,7 +93,7 @@ func (s *witScope) function(function *model.Func) (err error) {
 	return err
 }
 
-func (s *witScope) alias(t *model.Type) (
+func (s *scope) alias(t *model.Type) (
 	*model.Type,
 	error,
 ) {
@@ -103,7 +103,7 @@ func (s *witScope) alias(t *model.Type) (
 	return s.value(t)
 }
 
-func (s *witScope) value(t *model.Type) (
+func (s *scope) value(t *model.Type) (
 	*model.Type,
 	error,
 ) {
@@ -119,7 +119,7 @@ func (s *witScope) value(t *model.Type) (
 	return s.compound(t)
 }
 
-func (s *witScope) named(t *model.Type) (
+func (s *scope) named(t *model.Type) (
 	*model.Type,
 	error,
 ) {
@@ -130,7 +130,7 @@ func (s *witScope) named(t *model.Type) (
 	return &model.Type{Kind: kind.Own, Elem: target}, nil
 }
 
-func (s *witScope) handle(t *model.Type) (
+func (s *scope) handle(t *model.Type) (
 	resolved *model.Type,
 	err error,
 ) {
@@ -138,7 +138,7 @@ func (s *witScope) handle(t *model.Type) (
 	return t, err
 }
 
-func (s *witScope) compound(t *model.Type) (
+func (s *scope) compound(t *model.Type) (
 	resolved *model.Type,
 	err error,
 ) {
@@ -155,7 +155,7 @@ func (s *witScope) compound(t *model.Type) (
 	return t, err
 }
 
-func (s *witScope) result(t *model.Type) (err error) {
+func (s *scope) result(t *model.Type) (err error) {
 	if t.Ok, err = s.value(t.Ok); err != nil {
 		return err
 	}
@@ -163,7 +163,7 @@ func (s *witScope) result(t *model.Type) (err error) {
 	return err
 }
 
-func (s *witScope) tuple(t *model.Type) (err error) {
+func (s *scope) tuple(t *model.Type) (err error) {
 	for i := range t.Elems {
 		if t.Elems[i], err = s.value(t.Elems[i]); err != nil {
 			return err

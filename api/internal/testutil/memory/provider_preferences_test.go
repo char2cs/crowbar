@@ -24,11 +24,18 @@ func TestNewProviderPreferences(t *testing.T) {
 			all, err := store.FindAll(t.Context())
 
 			require.NoError(t, err)
-			ids := make([]string, 0, len(all))
-			for _, pref := range all {
-				ids = append(ids, pref.ProviderID)
-			}
-			require.ElementsMatch(t, tt.keys, ids)
+			require.ElementsMatch(t, tt.keys, providerIDs(all))
 		})
 	}
+}
+
+func providerIDs(
+	all []agent.ProviderPreference,
+) (
+	ids []string,
+) {
+	for _, pref := range all {
+		ids = append(ids, pref.ProviderID)
+	}
+	return ids
 }

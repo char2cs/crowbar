@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
-func (p *witParser) parseFile() {
+func (p *parser) parseFile() {
 	p.skipAnnotations()
 	p.expectKeyword(ident.KeywordPackage)
 	p.pkg.ID = p.parsePackageID()
@@ -20,7 +20,7 @@ func (p *witParser) parseFile() {
 	}
 }
 
-func (p *witParser) parsePackageID() (id ident.PackageID) {
+func (p *parser) parsePackageID() (id ident.PackageID) {
 	id.Namespace = p.expectName()
 	p.expectPunct(ident.PunctColon)
 	id.Name = p.expectName()
@@ -30,7 +30,7 @@ func (p *witParser) parsePackageID() (id ident.PackageID) {
 	return id
 }
 
-func (p *witParser) parseDeclaration() {
+func (p *parser) parseDeclaration() {
 	p.skipAnnotations()
 	if p.acceptKeyword(ident.KeywordInterface) {
 		p.parseInterface()
@@ -43,7 +43,7 @@ func (p *witParser) parseDeclaration() {
 	p.failExpected(witWhatDeclaration)
 }
 
-func (p *witParser) parseInterface() {
+func (p *parser) parseInterface() {
 	name := p.expectName()
 	iface := &model.Interface{ID: p.pkg.ID.Qualify(name), Name: name, Package: p.pkg.ID}
 	p.expectPunct(ident.PunctOpenBrace)
@@ -54,7 +54,7 @@ func (p *witParser) parseInterface() {
 	p.pkg.Interfaces = append(p.pkg.Interfaces, iface)
 }
 
-func (p *witParser) parseInterfaceItem(iface *model.Interface) {
+func (p *parser) parseInterfaceItem(iface *model.Interface) {
 	p.skipAnnotations()
 	if p.punctAt(1, ident.PunctColon) {
 		iface.Funcs = append(iface.Funcs, p.parseNamedFunc(kind.Free))
@@ -70,7 +70,7 @@ func (p *witParser) parseInterfaceItem(iface *model.Interface) {
 	}
 }
 
-func (p *witParser) parseDefinition(iface *model.Interface) (definition *model.Type) {
+func (p *parser) parseDefinition(iface *model.Interface) (definition *model.Type) {
 	token := p.next()
 	form, known := witDefinitionKind(token.Text)
 	isKeyword := token.Kind == lex.TokenIdent && !token.Escaped
@@ -83,7 +83,7 @@ func (p *witParser) parseDefinition(iface *model.Interface) (definition *model.T
 	return definition
 }
 
-func (p *witParser) parseDefinitionBody(definition *model.Type) {
+func (p *parser) parseDefinitionBody(definition *model.Type) {
 	switch definition.Kind {
 	case kind.Alias:
 		p.expectPunct(ident.PunctEquals)
@@ -102,7 +102,7 @@ func (p *witParser) parseDefinitionBody(definition *model.Type) {
 	}
 }
 
-func (p *witParser) parseFields() (fields []model.Named) {
+func (p *parser) parseFields() (fields []model.Named) {
 	p.expectPunct(ident.PunctOpenBrace)
 	for !p.atPunct(ident.PunctCloseBrace) && !p.failed() {
 		name := p.expectName()
@@ -114,7 +114,7 @@ func (p *witParser) parseFields() (fields []model.Named) {
 	return fields
 }
 
-func (p *witParser) parseCases() (cases []model.Case) {
+func (p *parser) parseCases() (cases []model.Case) {
 	p.expectPunct(ident.PunctOpenBrace)
 	for !p.atPunct(ident.PunctCloseBrace) && !p.failed() {
 		current := model.Case{Name: p.expectName()}
@@ -129,7 +129,7 @@ func (p *witParser) parseCases() (cases []model.Case) {
 	return cases
 }
 
-func (p *witParser) parseLabels() (labels []string) {
+func (p *parser) parseLabels() (labels []string) {
 	p.expectPunct(ident.PunctOpenBrace)
 	for !p.atPunct(ident.PunctCloseBrace) && !p.failed() {
 		labels = append(labels, p.expectName())
@@ -139,7 +139,7 @@ func (p *witParser) parseLabels() (labels []string) {
 	return labels
 }
 
-func (p *witParser) parseResourceBody(resource *model.Type) {
+func (p *parser) parseResourceBody(resource *model.Type) {
 	if p.acceptPunct(ident.PunctSemicolon) {
 		return
 	}
@@ -154,7 +154,7 @@ func (p *witParser) parseResourceBody(resource *model.Type) {
 	p.expectPunct(ident.PunctCloseBrace)
 }
 
-func (p *witParser) parseResourceMember() *model.Func {
+func (p *parser) parseResourceMember() *model.Func {
 	if !p.atKeyword(ident.KeywordConstructor) || !p.punctAt(1, ident.PunctOpenParen) {
 		return p.parseNamedFunc(kind.Method)
 	}
@@ -162,7 +162,7 @@ func (p *witParser) parseResourceMember() *model.Func {
 	return p.parseSignature(ident.KeywordConstructor, kind.Constructor)
 }
 
-func (p *witParser) parseNamedFunc(form kind.Func) *model.Func {
+func (p *parser) parseNamedFunc(form kind.Func) *model.Func {
 	name := p.expectName()
 	p.expectPunct(ident.PunctColon)
 	if form == kind.Method && p.acceptKeyword(ident.KeywordStatic) {
@@ -172,7 +172,7 @@ func (p *witParser) parseNamedFunc(form kind.Func) *model.Func {
 	return p.parseSignature(name, form)
 }
 
-func (p *witParser) parseSignature(
+func (p *parser) parseSignature(
 	name string,
 	form kind.Func,
 ) (function *model.Func) {
@@ -193,7 +193,7 @@ func (p *witParser) parseSignature(
 	return function
 }
 
-func (p *witParser) parseResultType() *model.Type {
+func (p *parser) parseResultType() *model.Type {
 	if p.atPunct(ident.PunctOpenParen) {
 		p.fail(witNamedResults)
 		return nil
@@ -201,7 +201,7 @@ func (p *witParser) parseResultType() *model.Type {
 	return p.parseType()
 }
 
-func (p *witParser) parseUse() (uses []model.Use) {
+func (p *parser) parseUse() (uses []model.Use) {
 	ref := p.parseInterfaceRef()
 	p.expectPunct(ident.PunctDot)
 	p.expectPunct(ident.PunctOpenBrace)
@@ -218,7 +218,7 @@ func (p *witParser) parseUse() (uses []model.Use) {
 	return uses
 }
 
-func (p *witParser) parseInterfaceRef() (ref ident.InterfaceRef) {
+func (p *parser) parseInterfaceRef() (ref ident.InterfaceRef) {
 	first := p.expectName()
 	ref.Name = first
 	if p.acceptPunct(ident.PunctColon) {
@@ -233,7 +233,7 @@ func (p *witParser) parseInterfaceRef() (ref ident.InterfaceRef) {
 	return ref
 }
 
-func (p *witParser) parseWorld() {
+func (p *parser) parseWorld() {
 	name := p.expectName()
 	world := &contract.World{ID: p.pkg.ID.Qualify(name), Name: name, Package: p.pkg.ID}
 	p.expectPunct(ident.PunctOpenBrace)
@@ -244,7 +244,7 @@ func (p *witParser) parseWorld() {
 	p.pkg.Worlds = append(p.pkg.Worlds, world)
 }
 
-func (p *witParser) parseWorldItem(world *contract.World) {
+func (p *parser) parseWorldItem(world *contract.World) {
 	p.skipAnnotations()
 	token := p.next()
 	isImport := token.Kind == lex.TokenIdent && token.Text == ident.KeywordImport
@@ -283,7 +283,7 @@ func witDefinitionKind(keyword string) (
 	return kind.Primitive, false
 }
 
-func (p *witParser) completeConstructor(method *model.Func) {
+func (p *parser) completeConstructor(method *model.Func) {
 	if method.Kind == kind.Constructor && method.Result == nil {
 		method.Result = &model.Type{Kind: kind.Named, Name: method.Resource.Name}
 	}

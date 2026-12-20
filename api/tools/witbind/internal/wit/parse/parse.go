@@ -16,7 +16,7 @@ func Parse(
 	if err != nil {
 		return nil, err
 	}
-	p := &witParser{file: file, tokens: tokens, pkg: &contract.Package{}}
+	p := &parser{file: file, tokens: tokens, pkg: &contract.Package{}}
 	p.parseFile()
 	if p.err != nil {
 		return nil, p.err

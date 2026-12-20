@@ -12,7 +12,7 @@ import (
 )
 
 func genEmitVariant(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	e *entry.Entry,
 ) {

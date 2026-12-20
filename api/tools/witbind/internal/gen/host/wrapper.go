@@ -47,7 +47,7 @@ func genWrapperName(
 }
 
 func genEmitWrapper(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	iface *model.Interface,
 	member callable.Func,

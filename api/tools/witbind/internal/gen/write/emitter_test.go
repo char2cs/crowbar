@@ -7,7 +7,7 @@ import (
 )
 
 func TestGenWriter(t *testing.T) {
-	var w Writer
+	var w Emitter
 	w.Emitf("a%d", 1)
 	w.Raw("b")
 	w.Function("func f%s(v %s) {\n", &entry.Entry{Key: "K", Go: "T"}, "body\n")

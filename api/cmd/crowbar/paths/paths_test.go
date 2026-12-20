@@ -72,8 +72,10 @@ func failsOnRelativeHome(t *testing.T) {
 	assert.Empty(t, out)
 }
 
-func newRootCmd() *cobra.Command {
-	root := &cobra.Command{Use: "crowbar"}
+func newRootCmd() (
+	root *cobra.Command,
+) {
+	root = &cobra.Command{Use: "crowbar"}
 	root.AddCommand(Command())
 	return root
 }

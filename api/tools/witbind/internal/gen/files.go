@@ -75,7 +75,7 @@ func genInterfaceSource(
 	geometry *layout.Layout,
 	iface *model.Interface,
 ) string {
-	var w write.Writer
+	var w write.Emitter
 	if slices.Contains(scope.Exports, iface) {
 		host.EmitExported(&w, geometry, iface)
 		return w.String()

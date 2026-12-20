@@ -37,11 +37,11 @@ const (
 )
 
 type HostDecl struct {
-	w        *write.Writer
+	w        *write.Emitter
 	declared map[*model.Type]bool
 }
 
-func NewHostDecl(w *write.Writer) *HostDecl {
+func NewHostDecl(w *write.Emitter) *HostDecl {
 	return &HostDecl{w: w, declared: make(map[*model.Type]bool)}
 }
 

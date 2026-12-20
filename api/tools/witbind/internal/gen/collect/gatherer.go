@@ -21,16 +21,16 @@ const (
 	genMaxFlagsLabels = 32
 )
 
-type Collector struct {
+type Gatherer struct {
 	entries map[string]*entry.Entry
 	owner   *model.Interface
 }
 
-func New() *Collector {
-	return &Collector{entries: make(map[string]*entry.Entry)}
+func New() *Gatherer {
+	return &Gatherer{entries: make(map[string]*entry.Entry)}
 }
 
-func (c *Collector) CollectInterface(
+func (c *Gatherer) CollectInterface(
 	iface *model.Interface,
 	params entry.Direction,
 	result entry.Direction,
@@ -44,7 +44,7 @@ func (c *Collector) CollectInterface(
 	return nil
 }
 
-func (c *Collector) collectFunc(
+func (c *Gatherer) collectFunc(
 	member callable.Func,
 	params entry.Direction,
 	result entry.Direction,
@@ -60,7 +60,7 @@ func (c *Collector) collectFunc(
 	return c.add(member.Func.Result, result)
 }
 
-func (c *Collector) add(
+func (c *Gatherer) add(
 	t *model.Type,
 	dir entry.Direction,
 ) error {
@@ -81,7 +81,7 @@ func (c *Collector) add(
 	return nil
 }
 
-func (c *Collector) entry(t *model.Type) (item *entry.Entry) {
+func (c *Gatherer) entry(t *model.Type) (item *entry.Entry) {
 	key := gotype.Key(t)
 	if existing, found := c.entries[key]; found {
 		return existing
@@ -91,7 +91,7 @@ func (c *Collector) entry(t *model.Type) (item *entry.Entry) {
 	return item
 }
 
-func (c *Collector) check(
+func (c *Gatherer) check(
 	t *model.Type,
 	dir entry.Direction,
 ) error {
@@ -113,7 +113,7 @@ func genIsHandle(t *model.Type) bool {
 	return t.Kind == kind.Own || t.Kind == kind.Borrow
 }
 
-func (c *Collector) Sorted() (entries []*entry.Entry) {
+func (c *Gatherer) Sorted() (entries []*entry.Entry) {
 	for _, item := range c.entries {
 		entries = append(entries, item)
 	}

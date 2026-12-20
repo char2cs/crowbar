@@ -12,35 +12,47 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
+type callCase struct {
+	name    string
+	reply   string
+	want    string
+	wantErr string
+}
+
+func (tc callCase) check(t *testing.T) {
+	socket := replyingSocket(t, tc.reply)
+
+	got, err := Call[string](t.Context(), New(socket, time.Minute), http.MethodGet, "/x", nil)
+
+	if tc.wantErr != "" {
+		require.ErrorContains(t, err, tc.wantErr)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, tc.want, got)
+}
+
+func replyingSocket(
+	t *testing.T,
+	reply string,
+) string {
+	t.Helper()
+	return testutil.ServeUnix(t, http.HandlerFunc(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		_, _ = w.Write([]byte(reply))
+	}))
+}
+
 func TestCall(t *testing.T) {
-	tests := []struct {
-		name    string
-		reply   string
-		want    string
-		wantErr string
-	}{
+	tests := []callCase{
 		{name: "an envelope carries its data", reply: `{"success":true,"data":"ok"}`, want: "ok"},
 		{name: "a refused envelope returns the daemon's message", reply: `{"success":false,"error":"nope"}`, wantErr: "nope"},
 		{name: "a body that is not an envelope is unreadable", reply: `<html>`, wantErr: "unreadable response"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			socket := testutil.ServeUnix(t, http.HandlerFunc(func(
-				w http.ResponseWriter,
-				_ *http.Request,
-			) {
-				_, _ = w.Write([]byte(tt.reply))
-			}))
-
-			got, err := Call[string](t.Context(), New(socket, time.Minute), http.MethodGet, "/x", nil)
-
-			if tt.wantErr != "" {
-				require.ErrorContains(t, err, tt.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
+		t.Run(tt.name, tt.check)
 	}
 }
 

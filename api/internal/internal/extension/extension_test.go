@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	engineextension "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/internal/agent"
 	"github.com/char2cs/crowbar/api/internal/internal/data"
 	"github.com/char2cs/crowbar/api/internal/internal/engine"
@@ -85,26 +86,39 @@ func TestOpen_CreatesTheDecorationTables(t *testing.T) {
 	assert.Empty(t, snapshot)
 }
 
+type crashCase struct {
+	name    string
+	id      string
+	wantErr bool
+	running *engineextension.Extension
+}
+
+func (tc crashCase) check(t *testing.T) {
+	run := boundCrash(tc.running)
+	require.NotNil(t, run)
+
+	err := run(t.Context(), tc.id)
+
+	assert.Equal(t, tc.wantErr, err != nil)
+}
+
+func boundCrash(
+	running *engineextension.Extension,
+) (
+	run func(ctx context.Context, id string) error,
+) {
+	bindExtensionCrash(func(bound func(ctx context.Context, id string) error) { run = bound }, running)
+	return run
+}
+
 func TestBindExtensionCrash(t *testing.T) {
 	built := openExtension(t, testEnv(t)).Layers
-	tests := []struct {
-		name    string
-		id      string
-		wantErr bool
-	}{
-		{"a well-formed id crashes without an error", "git", false},
-		{"a malformed id is refused", "Not An Id", true},
+	tests := []crashCase{
+		{name: "a well-formed id crashes without an error", id: "git", running: built.Extension},
+		{name: "a malformed id is refused", id: "Not An Id", wantErr: true, running: built.Extension},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var run func(ctx context.Context, id string) error
-			bindExtensionCrash(func(bound func(ctx context.Context, id string) error) { run = bound }, built.Extension)
-			require.NotNil(t, run)
-
-			err := run(t.Context(), tt.id)
-
-			assert.Equal(t, tt.wantErr, err != nil)
-		})
+		t.Run(tt.name, tt.check)
 	}
 	bindExtensionCrash(nil, built.Extension)
 }

@@ -1,4 +1,6 @@
-package stats
+//go:build testhooks
+
+package probe
 
 import (
 	"encoding/json"

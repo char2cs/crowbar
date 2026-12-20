@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/wit/model"
 )
 
-func (p *witParser) parseType() *model.Type {
+func (p *parser) parseType() *model.Type {
 	token := p.next()
 	if token.Kind != lex.TokenIdent {
 		p.fail(fmt.Sprintf(witExpectedKind, witWhatType, token.Text))
@@ -24,7 +24,7 @@ func (p *witParser) parseType() *model.Type {
 	return p.parseTypeKeyword(token.Text)
 }
 
-func (p *witParser) parseTypeKeyword(source string) *model.Type {
+func (p *parser) parseTypeKeyword(source string) *model.Type {
 	switch source {
 	case ident.KeywordList:
 		return p.parseWrapper(kind.List)
@@ -42,14 +42,14 @@ func (p *witParser) parseTypeKeyword(source string) *model.Type {
 	return &model.Type{Kind: kind.Named, Name: source}
 }
 
-func (p *witParser) parseWrapper(form kind.Kind) *model.Type {
+func (p *parser) parseWrapper(form kind.Kind) *model.Type {
 	p.expectPunct(ident.PunctOpenAngle)
 	elem := p.parseType()
 	p.expectPunct(ident.PunctCloseAngle)
 	return &model.Type{Kind: form, Elem: elem}
 }
 
-func (p *witParser) parseResult() (result *model.Type) {
+func (p *parser) parseResult() (result *model.Type) {
 	result = &model.Type{Kind: kind.Result}
 	if !p.acceptPunct(ident.PunctOpenAngle) {
 		return result
@@ -62,7 +62,7 @@ func (p *witParser) parseResult() (result *model.Type) {
 	return result
 }
 
-func (p *witParser) parseResultSide() *model.Type {
+func (p *parser) parseResultSide() *model.Type {
 	token := p.peek()
 	if token.Kind == lex.TokenIdent && token.Text == ident.Placeholder {
 		p.next()
@@ -71,7 +71,7 @@ func (p *witParser) parseResultSide() *model.Type {
 	return p.parseType()
 }
 
-func (p *witParser) parseTuple() (tuple *model.Type) {
+func (p *parser) parseTuple() (tuple *model.Type) {
 	tuple = &model.Type{Kind: kind.Tuple}
 	p.expectPunct(ident.PunctOpenAngle)
 	for !p.atPunct(ident.PunctCloseAngle) && !p.failed() {

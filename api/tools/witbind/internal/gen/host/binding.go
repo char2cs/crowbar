@@ -28,7 +28,7 @@ func HasImpl(iface *model.Interface) bool {
 }
 
 func EmitImported(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	iface *model.Interface,
 ) {
@@ -45,7 +45,7 @@ func EmitImported(
 }
 
 func genEmitImplDecl(
-	w *write.Writer,
+	w *write.Emitter,
 	iface *model.Interface,
 ) {
 	if !HasImpl(iface) {
@@ -100,7 +100,7 @@ func genResourceAssigns(iface *model.Interface) string {
 }
 
 func genBuilderBody(iface *model.Interface) string {
-	var w write.Writer
+	var w write.Emitter
 	decl := declare.NewHostDecl(&w)
 	decl.DeclareInterface(iface)
 	for _, member := range callable.FuncsOf(iface) {

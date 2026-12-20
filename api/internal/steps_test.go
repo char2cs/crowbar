@@ -266,8 +266,10 @@ func closing(
 
 func (j *journal) steps(
 	names ...string,
-) []stack.Step {
-	steps := make([]stack.Step, len(names))
+) (
+	steps []stack.Step,
+) {
+	steps = make([]stack.Step, len(names))
 	for i, name := range names {
 		steps[i] = stack.Step{Name: name, Open: closing(func(context.Context) error {
 			j.events = append(j.events, "close "+name)
@@ -304,12 +306,19 @@ func (j *journal) record(
 		if err != nil {
 			return out, nil, err
 		}
-		return out, func(ctx context.Context) error {
-			j.events = append(j.events, "close "+name)
-			if shut == nil {
-				return nil
-			}
-			return shut(ctx)
-		}, nil
+		return out, j.closer(name, shut), nil
 	}}
+}
+
+func (j *journal) closer(
+	name string,
+	shut stack.Closer,
+) stack.Closer {
+	return func(ctx context.Context) error {
+		j.events = append(j.events, "close "+name)
+		if shut == nil {
+			return nil
+		}
+		return shut(ctx)
+	}
 }

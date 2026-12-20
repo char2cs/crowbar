@@ -20,7 +20,7 @@ func ResourceField(resource *model.Type) string {
 }
 
 func genEmitHandle(
-	w *write.Writer,
+	w *write.Emitter,
 	e *entry.Entry,
 ) {
 	resource := e.Type.Elem

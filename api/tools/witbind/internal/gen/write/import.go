@@ -10,13 +10,8 @@ const (
 	genHostPath   = "github.com/partite-ai/wacogo/host"
 )
 
-type genImport struct {
-	Marker string
-	Path   string
-}
-
-func genStandardImports() []genImport {
-	return []genImport{
+func genStandardImports() []candidate {
+	return []candidate{
 		{Marker: "context.", Path: "context"},
 		{Marker: "errors.", Path: "errors"},
 		{Marker: "fmt.", Path: "fmt"},
@@ -24,8 +19,8 @@ func genStandardImports() []genImport {
 	}
 }
 
-func genModuleImports() []genImport {
-	return []genImport{
+func genModuleImports() []candidate {
+	return []candidate{
 		{Marker: "wacogo.", Path: genWacogoPath},
 		{Marker: "host.", Path: genHostPath},
 	}
@@ -34,7 +29,7 @@ func genModuleImports() []genImport {
 func ImportBlock(body string) string {
 	var builder strings.Builder
 	builder.WriteString("import (\n")
-	for _, group := range [][]genImport{genStandardImports(), genModuleImports()} {
+	for _, group := range [][]candidate{genStandardImports(), genModuleImports()} {
 		builder.WriteString(genImportGroup(group, body))
 		builder.WriteString("\n")
 	}
@@ -43,7 +38,7 @@ func ImportBlock(body string) string {
 }
 
 func genImportGroup(
-	group []genImport,
+	group []candidate,
 	body string,
 ) string {
 	var builder strings.Builder

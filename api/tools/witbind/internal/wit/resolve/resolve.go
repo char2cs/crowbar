@@ -6,7 +6,7 @@ import (
 )
 
 func Resolve(loaded *contract.Contract) error {
-	resolver := &witResolver{
+	resolver := &resolver{
 		contract: loaded,
 		scopes:   make(map[*model.Interface]map[string]*model.Type),
 		active:   make(map[*model.Interface]bool),

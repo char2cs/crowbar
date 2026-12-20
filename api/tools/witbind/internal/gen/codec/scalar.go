@@ -13,7 +13,7 @@ import (
 const genBitsPerByte = 8
 
 func genEmitPrimitive(
-	w *write.Writer,
+	w *write.Emitter,
 	e *entry.Entry,
 	prim gotype.Prim,
 ) {
@@ -29,7 +29,7 @@ func genEmitPrimitive(
 }
 
 func genEmitEnum(
-	w *write.Writer,
+	w *write.Emitter,
 	e *entry.Entry,
 ) {
 	cases := len(e.Type.Labels)
@@ -42,7 +42,7 @@ func genEmitEnum(
 }
 
 func genEmitFlags(
-	w *write.Writer,
+	w *write.Emitter,
 	e *entry.Entry,
 ) {
 	bits := layout.FlagsWidth(len(e.Type.Labels)) * genBitsPerByte
@@ -54,7 +54,7 @@ func genEmitFlags(
 }
 
 func genEmitScalarLower(
-	w *write.Writer,
+	w *write.Emitter,
 	e *entry.Entry,
 	bits int,
 ) {

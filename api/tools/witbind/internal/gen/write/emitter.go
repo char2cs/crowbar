@@ -8,22 +8,22 @@ import (
 	"github.com/char2cs/crowbar/api/tools/witbind/internal/gen/text"
 )
 
-type Writer struct {
+type Emitter struct {
 	buf strings.Builder
 }
 
-func (w *Writer) Emitf(
+func (w *Emitter) Emitf(
 	format string,
 	args ...any,
 ) {
 	fmt.Fprintf(&w.buf, format, args...)
 }
 
-func (w *Writer) Raw(source string) {
+func (w *Emitter) Raw(source string) {
 	w.buf.WriteString(source)
 }
 
-func (w *Writer) Function(
+func (w *Emitter) Function(
 	signature string,
 	e *entry.Entry,
 	body string,
@@ -33,6 +33,6 @@ func (w *Writer) Function(
 	w.Raw(text.FuncEnd)
 }
 
-func (w *Writer) String() string {
+func (w *Emitter) String() string {
 	return w.buf.String()
 }

@@ -22,7 +22,7 @@ const (
 )
 
 func genEmitSequence(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	e *entry.Entry,
 ) {
@@ -57,7 +57,7 @@ func genIsGenericList(e *entry.Entry) bool {
 }
 
 func genEmitListRead(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	e *entry.Entry,
 ) {
@@ -69,7 +69,7 @@ func genEmitListRead(
 }
 
 func genEmitListWrite(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	e *entry.Entry,
 ) {

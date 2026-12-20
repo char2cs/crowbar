@@ -12,7 +12,7 @@ func EmitCodecs(
 	geometry *layout.Layout,
 	entries []*entry.Entry,
 ) string {
-	var w write.Writer
+	var w write.Emitter
 	for _, e := range entries {
 		genEmitCodec(&w, geometry, e)
 	}
@@ -20,7 +20,7 @@ func EmitCodecs(
 }
 
 func genEmitCodec(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	e *entry.Entry,
 ) {
@@ -45,7 +45,7 @@ func genEmitCodec(
 }
 
 func genEmitPrimitiveKind(
-	w *write.Writer,
+	w *write.Emitter,
 	geometry *layout.Layout,
 	e *entry.Entry,
 ) {

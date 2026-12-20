@@ -20,7 +20,7 @@ const (
 	witWhatDeclaration  = "interface or world"
 )
 
-type witParser struct {
+type parser struct {
 	file   string
 	tokens []lex.Token
 	pos    int
@@ -28,15 +28,15 @@ type witParser struct {
 	pkg    *contract.Package
 }
 
-func (p *witParser) peek() lex.Token {
+func (p *parser) peek() lex.Token {
 	return p.tokens[p.pos]
 }
 
-func (p *witParser) peekAt(offset int) lex.Token {
+func (p *parser) peekAt(offset int) lex.Token {
 	return p.tokens[min(p.pos+offset, len(p.tokens)-1)]
 }
 
-func (p *witParser) next() lex.Token {
+func (p *parser) next() lex.Token {
 	token := p.tokens[p.pos]
 	if token.Kind != lex.TokenEnd {
 		p.pos++
@@ -44,26 +44,26 @@ func (p *witParser) next() lex.Token {
 	return token
 }
 
-func (p *witParser) failed() bool {
+func (p *parser) failed() bool {
 	return p.err != nil
 }
 
-func (p *witParser) fail(message string) {
+func (p *parser) fail(message string) {
 	if p.err == nil {
 		p.err = &fault.SyntaxError{File: p.file, Line: p.peek().Line, Message: message}
 	}
 }
 
-func (p *witParser) failExpected(what string) {
+func (p *parser) failExpected(what string) {
 	p.fail(fmt.Sprintf(witExpectedKind, what, p.peek().Text))
 }
 
-func (p *witParser) atPunct(source string) bool {
+func (p *parser) atPunct(source string) bool {
 	token := p.peek()
 	return token.Kind == lex.TokenPunct && token.Text == source
 }
 
-func (p *witParser) punctAt(
+func (p *parser) punctAt(
 	offset int,
 	source string,
 ) bool {
@@ -71,7 +71,7 @@ func (p *witParser) punctAt(
 	return token.Kind == lex.TokenPunct && token.Text == source
 }
 
-func (p *witParser) acceptPunct(source string) bool {
+func (p *parser) acceptPunct(source string) bool {
 	if !p.atPunct(source) {
 		return false
 	}
@@ -79,18 +79,18 @@ func (p *witParser) acceptPunct(source string) bool {
 	return true
 }
 
-func (p *witParser) expectPunct(source string) {
+func (p *parser) expectPunct(source string) {
 	if !p.acceptPunct(source) {
 		p.failExpected(source)
 	}
 }
 
-func (p *witParser) atKeyword(source string) bool {
+func (p *parser) atKeyword(source string) bool {
 	token := p.peek()
 	return token.Kind == lex.TokenIdent && !token.Escaped && token.Text == source
 }
 
-func (p *witParser) acceptKeyword(source string) bool {
+func (p *parser) acceptKeyword(source string) bool {
 	if !p.atKeyword(source) {
 		return false
 	}
@@ -98,13 +98,13 @@ func (p *witParser) acceptKeyword(source string) bool {
 	return true
 }
 
-func (p *witParser) expectKeyword(source string) {
+func (p *parser) expectKeyword(source string) {
 	if !p.acceptKeyword(source) {
 		p.failExpected(source)
 	}
 }
 
-func (p *witParser) expectName() string {
+func (p *parser) expectName() string {
 	token := p.peek()
 	if token.Kind != lex.TokenIdent {
 		p.failExpected(witWhatName)
@@ -114,7 +114,7 @@ func (p *witParser) expectName() string {
 	return token.Text
 }
 
-func (p *witParser) expectWord() string {
+func (p *parser) expectWord() string {
 	token := p.peek()
 	if token.Kind != lex.TokenWord {
 		p.failExpected(witWhatWord)
@@ -124,7 +124,7 @@ func (p *witParser) expectWord() string {
 	return token.Text
 }
 
-func (p *witParser) skipAnnotations() {
+func (p *parser) skipAnnotations() {
 	for p.acceptPunct(ident.PunctAt) {
 		p.expectName()
 		if p.acceptPunct(ident.PunctOpenParen) {
@@ -133,7 +133,7 @@ func (p *witParser) skipAnnotations() {
 	}
 }
 
-func (p *witParser) skipParenthesised() {
+func (p *parser) skipParenthesised() {
 	depth := 1
 	for depth > 0 && !p.failed() {
 		token := p.next()

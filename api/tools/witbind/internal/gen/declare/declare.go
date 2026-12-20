@@ -28,7 +28,7 @@ const (
 )
 
 func EmitTypes(
-	w *write.Writer,
+	w *write.Emitter,
 	iface *model.Interface,
 ) {
 	for _, definition := range iface.Types {

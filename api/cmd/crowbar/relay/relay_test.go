@@ -106,8 +106,10 @@ func TestReadRunnerToken_RereadsTheFileEachCall(
 	require.Equal(t, "TWO", second)
 }
 
-func newRootCmd() *cobra.Command {
-	root := &cobra.Command{Use: "crowbar"}
+func newRootCmd() (
+	root *cobra.Command,
+) {
+	root = &cobra.Command{Use: "crowbar"}
 	root.AddCommand(Command())
 	return root
 }

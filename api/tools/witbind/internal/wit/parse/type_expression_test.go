@@ -20,14 +20,17 @@ interface i {
 	list := function.Params[0].Type
 	option := list.Elem
 	tuple := option.Elem
-	if list.Kind != kind.List || option.Kind != kind.Option || tuple.Kind != kind.Tuple || len(tuple.Elems) != 2 {
+	nested := list.Kind == kind.List && option.Kind == kind.Option && tuple.Kind == kind.Tuple
+	if !nested || len(tuple.Elems) != 2 {
 		t.Fatalf("a = %+v", list)
 	}
-	if function.Params[1].Type.Kind != kind.Borrow || function.Params[1].Type.Elem.Name != "h" {
+	borrowed := function.Params[1].Type
+	if borrowed.Kind != kind.Borrow || borrowed.Elem.Name != "h" {
 		t.Fatalf("b = %+v", function.Params[1].Type)
 	}
 	result := function.Result
-	if result.Kind != kind.Result || result.Ok.Kind != kind.Own || result.Err.Name != "string" {
+	wellFormed := result.Kind == kind.Result && result.Ok.Kind == kind.Own
+	if !wellFormed || result.Err.Name != "string" {
 		t.Fatalf("result = %+v", result)
 	}
 }

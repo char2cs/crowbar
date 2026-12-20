@@ -15,13 +15,13 @@ const (
 	witUnknownUse       = "interface %s has no type %q"
 )
 
-type witResolver struct {
+type resolver struct {
 	contract *contract.Contract
 	scopes   map[*model.Interface]map[string]*model.Type
 	active   map[*model.Interface]bool
 }
 
-func (r *witResolver) scope(iface *model.Interface) (
+func (r *resolver) scope(iface *model.Interface) (
 	names map[string]*model.Type,
 	err error,
 ) {
@@ -40,7 +40,7 @@ func (r *witResolver) scope(iface *model.Interface) (
 	if err = r.bindUses(iface, names); err != nil {
 		return nil, err
 	}
-	scope := &witScope{interfaceID: iface.ID, names: names}
+	scope := &scope{interfaceID: iface.ID, names: names}
 	if err = scope.resolveInterface(iface); err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func (r *witResolver) scope(iface *model.Interface) (
 	return names, nil
 }
 
-func (r *witResolver) bindUses(
+func (r *resolver) bindUses(
 	iface *model.Interface,
 	names map[string]*model.Type,
 ) error {
@@ -72,7 +72,7 @@ func (r *witResolver) bindUses(
 	return nil
 }
 
-func (r *witResolver) target(
+func (r *resolver) target(
 	from ident.PackageID,
 	ref ident.InterfaceRef,
 ) (
@@ -87,7 +87,7 @@ func (r *witResolver) target(
 	return iface, nil
 }
 
-func (r *witResolver) resolveWorlds(pkg *contract.Package) (err error) {
+func (r *resolver) resolveWorlds(pkg *contract.Package) (err error) {
 	for _, world := range pkg.Worlds {
 		if world.Imports, err = r.targets(pkg.ID, world.ImportRefs); err != nil {
 			return err
@@ -99,7 +99,7 @@ func (r *witResolver) resolveWorlds(pkg *contract.Package) (err error) {
 	return nil
 }
 
-func (r *witResolver) targets(
+func (r *resolver) targets(
 	from ident.PackageID,
 	refs []ident.InterfaceRef,
 ) (

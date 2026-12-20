@@ -18,7 +18,7 @@ const (
 	witUnexpected   = "unexpected character %q"
 )
 
-type witLexer struct {
+type lexer struct {
 	file string
 	src  string
 	pos  int
@@ -32,11 +32,11 @@ func Tokenize(
 	tokens []Token,
 	err error,
 ) {
-	l := &witLexer{file: file, src: src, line: 1}
+	l := &lexer{file: file, src: src, line: 1}
 	return l.tokens()
 }
 
-func (l *witLexer) tokens() (
+func (l *lexer) tokens() (
 	tokens []Token,
 	err error,
 ) {
@@ -55,15 +55,15 @@ func (l *witLexer) tokens() (
 	}
 }
 
-func (l *witLexer) finished() bool {
+func (l *lexer) finished() bool {
 	return l.pos >= len(l.src)
 }
 
-func (l *witLexer) fail(message string) error {
+func (l *lexer) fail(message string) error {
 	return &fault.SyntaxError{File: l.file, Line: l.line, Message: message}
 }
 
-func (l *witLexer) skipTrivia() error {
+func (l *lexer) skipTrivia() error {
 	for !l.finished() {
 		skipped, err := l.skipOne()
 		if err != nil || !skipped {
@@ -73,7 +73,7 @@ func (l *witLexer) skipTrivia() error {
 	return nil
 }
 
-func (l *witLexer) skipOne() (
+func (l *lexer) skipOne() (
 	skipped bool,
 	err error,
 ) {
@@ -93,19 +93,19 @@ func (l *witLexer) skipOne() (
 	return isSpace || isLine || isBlock, err
 }
 
-func (l *witLexer) skipSpace() {
+func (l *lexer) skipSpace() {
 	for !l.finished() && isWitSpace(l.src[l.pos]) {
 		l.advance()
 	}
 }
 
-func (l *witLexer) skipLine() {
+func (l *lexer) skipLine() {
 	for !l.finished() && l.src[l.pos] != '\n' {
 		l.pos++
 	}
 }
 
-func (l *witLexer) skipBlock() error {
+func (l *lexer) skipBlock() error {
 	depth := 0
 	for !l.finished() {
 		depth += l.blockStep()
@@ -116,7 +116,7 @@ func (l *witLexer) skipBlock() error {
 	return l.fail(witUnterminated)
 }
 
-func (l *witLexer) blockStep() (delta int) {
+func (l *lexer) blockStep() (delta int) {
 	rest := l.src[l.pos:]
 	if strings.HasPrefix(rest, witBlockOpen) {
 		l.pos += len(witBlockOpen)
@@ -130,14 +130,14 @@ func (l *witLexer) blockStep() (delta int) {
 	return 0
 }
 
-func (l *witLexer) advance() {
+func (l *lexer) advance() {
 	if l.src[l.pos] == '\n' {
 		l.line++
 	}
 	l.pos++
 }
 
-func (l *witLexer) scan() (
+func (l *lexer) scan() (
 	token Token,
 	err error,
 ) {
@@ -159,7 +159,7 @@ func (l *witLexer) scan() (
 	return Token{}, l.fail(fmt.Sprintf(witUnexpected, c))
 }
 
-func (l *witLexer) scanIdent() Token {
+func (l *lexer) scanIdent() Token {
 	escaped := l.src[l.pos] == ident.EscapeMark
 	if escaped {
 		l.pos++
@@ -171,7 +171,7 @@ func (l *witLexer) scanIdent() Token {
 	return Token{Kind: TokenIdent, Text: l.src[start:l.pos], Escaped: escaped, Line: l.line}
 }
 
-func (l *witLexer) scanWord() Token {
+func (l *lexer) scanWord() Token {
 	start := l.pos
 	for !l.finished() && isWitWordPart(l.src[l.pos]) {
 		l.pos++
