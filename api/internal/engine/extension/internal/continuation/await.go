@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-func (t *Table) Await(
+func (t *ledger) Await(
 	ctx context.Context,
 	id string,
 	limit time.Duration,
@@ -35,7 +35,7 @@ func (t *Table) Await(
 	}
 }
 
-func (t *Table) claim(
+func (t *ledger) claim(
 	id string,
 ) (
 	*wait,
@@ -50,7 +50,7 @@ func (t *Table) claim(
 	return w, nil
 }
 
-func (t *Table) forget(
+func (t *ledger) forget(
 	id string,
 ) {
 	t.mu.Lock()
@@ -58,7 +58,7 @@ func (t *Table) forget(
 	delete(t.waits, id)
 }
 
-func (t *Table) Complete(
+func (t *ledger) Complete(
 	owner domain.ExtensionID,
 	id string,
 	value []byte,
@@ -66,7 +66,7 @@ func (t *Table) Complete(
 	return t.finish(owner, id, outcome{value: value})
 }
 
-func (t *Table) Fail(
+func (t *ledger) Fail(
 	owner domain.ExtensionID,
 	id string,
 	reason string,
@@ -74,7 +74,7 @@ func (t *Table) Fail(
 	return t.finish(owner, id, outcome{err: model.Failed{Reason: reason}})
 }
 
-func (t *Table) finish(
+func (t *ledger) finish(
 	owner domain.ExtensionID,
 	id string,
 	result outcome,

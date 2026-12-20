@@ -34,8 +34,8 @@ const (
 )
 
 var (
-	_ extensionlife.ReconcileSweep = (*broker.Broker)(nil)
-	_ extensionlife.CommandSecrets = (*broker.Broker)(nil)
+	_ extensionlife.ReconcileSweep = (broker.Broker)(nil)
+	_ extensionlife.CommandSecrets = (broker.Broker)(nil)
 )
 
 type memoryBackend struct {
@@ -71,7 +71,7 @@ func (m memoryBackend) Delete(
 }
 
 type fixture struct {
-	broker *broker.Broker
+	broker broker.Broker
 	home   string
 	space  string
 }
@@ -129,7 +129,7 @@ func (fx fixture) shell(
 
 func collect(
 	t *testing.T,
-	proc *broker.Process,
+	proc broker.Process,
 ) (
 	stdout string,
 ) {
@@ -185,7 +185,7 @@ func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
 	tests := []struct {
 		name    string
 		scope   launch.StopScope
-		require func(t *testing.T, proc *broker.Process)
+		require func(t *testing.T, proc broker.Process)
 	}{
 		{name: "same owner", scope: launch.StopScope{Owner: owner}, require: requireCancelled},
 		{name: "same template", scope: launch.StopScope{Owner: owner, Template: "sh"}, require: requireCancelled},
@@ -207,7 +207,7 @@ func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
 
 func requireCancelled(
 	t *testing.T,
-	proc *broker.Process,
+	proc broker.Process,
 ) {
 	t.Helper()
 	_, err := proc.Wait(context.Background())
@@ -216,7 +216,7 @@ func requireCancelled(
 
 func requireRunning(
 	t *testing.T,
-	proc *broker.Process,
+	proc broker.Process,
 ) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), shortDrain)

@@ -33,7 +33,7 @@ func (s Stores) Handoff(
 	return migration.NewHandoff(s.Migration, owner)
 }
 
-func (Stores) Migrate(
+func Migrate(
 	db *gorm.DB,
 ) error {
 	return decoration.Migrate(db)

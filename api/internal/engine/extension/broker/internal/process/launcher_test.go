@@ -286,7 +286,7 @@ func checkScope(
 		owner    domain.ExtensionID
 		template string
 	}{{ownerA, "git"}, {ownerA, "gh"}, {ownerB, "git"}}
-	procs := make([]*process.Process, len(specs))
+	procs := make([]process.Process, len(specs))
 	for index, entry := range specs {
 		spec := fx.shell(entry.owner, holdScript, newGate(t))
 		spec.Template = entry.template
@@ -327,5 +327,62 @@ func TestDrainScope(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { checkScope(t, tt) })
+	}
+}
+
+func TestRunLogLine(t *testing.T) {
+	fx := newFixture(t, testLimits())
+	spec := fx.shell(ownerA, `exit 2`, "ghp_abcdefghijklmnopqrstuvwxyz0123")
+	spec.TraceID = domain.TraceID("trace-1")
+	proc := fx.run(t, spec)
+	_, err := proc.Wait(context.Background())
+	require.NoError(t, err)
+	attrs := attributes(nextRecord(t, fx))
+	require.Equal(t, "sh", attrs["program"].String())
+	require.Equal(t, "sh", attrs["template"].String())
+	require.EqualValues(t, 4, attrs["args"].Int64())
+	require.Equal(t, fx.dir, attrs["cwd"].String())
+	require.EqualValues(t, 2, attrs["exit"].Int64())
+	require.Equal(t, "trace-1", attrs["trace"].String())
+	require.NotContains(t, attrs["arguments"].String(), "ghp_abcdefghijklmnopqrstuvwxyz0123")
+	require.NotContains(t, attrs, "env")
+}
+
+type redactCase struct {
+	name   string
+	arg    string
+	want   string
+	secret string
+}
+
+func checkRedaction(
+	t *testing.T,
+	tt redactCase,
+) {
+	t.Helper()
+	fx := newFixture(t, testLimits())
+	proc := fx.run(t, fx.shell(ownerA, `exit 0`, tt.arg))
+	_, err := proc.Wait(context.Background())
+	require.NoError(t, err)
+
+	logged := attributes(nextRecord(t, fx))["arguments"].String()
+	require.Contains(t, logged, tt.want)
+	if tt.secret != "" {
+		require.NotContains(t, logged, tt.secret)
+	}
+}
+
+func TestLogRedactsSecrets(t *testing.T) {
+	tests := []redactCase{
+		{name: "github token", arg: "ghp_abcdefghijklmnopqrstuvwxyz0123", want: "***", secret: "abcdefghijklmnopqrstuvwxyz"},
+		{name: "gitlab token", arg: "glpat-abcdefghijklmnopqrstuvwxyz", want: "***", secret: "abcdefghijklmnopqrstuvwxyz"},
+		{name: "url credentials", arg: "https://user:hunter2@example.com/repo.git", want: "https://***@example.com/repo.git", secret: "hunter2"},
+		{name: "authorization header", arg: "Authorization: Bearer abc123", want: "Authorization: ***", secret: "abc123"},
+		{name: "token assignment", arg: "token=abc123", want: "token=***", secret: "abc123"},
+		{name: "plain", arg: "fetch", want: "fetch"},
+		{name: "url without credentials", arg: "https://example.com/a:b@c", want: "https://example.com/a:b@c"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { checkRedaction(t, tt) })
 	}
 }

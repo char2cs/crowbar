@@ -20,13 +20,13 @@ const (
 type Fsimport struct {
 	gate   *ProcessGate
 	roots  *ProcessRoots
-	broker *broker.Broker
+	broker broker.Broker
 }
 
 func NewFsimport(
 	gate *ProcessGate,
 	roots *ProcessRoots,
-	host *broker.Broker,
+	host broker.Broker,
 ) *Fsimport {
 	return &Fsimport{gate: gate, roots: roots, broker: host}
 }

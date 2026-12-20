@@ -8,7 +8,7 @@ import (
 )
 
 type Pool struct {
-	Instances *pool.Pool
+	Instances pool.Pool
 }
 
 func (m Pool) Exclusive(

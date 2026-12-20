@@ -10,7 +10,7 @@ import (
 
 const idInfix = "/w-"
 
-func (t *Table) Pending(
+func (t *ledger) Pending(
 	owner domain.ExtensionID,
 	timeout time.Duration,
 	onTimeout []byte,
@@ -32,7 +32,7 @@ func (t *Table) Pending(
 	return id
 }
 
-func (t *Table) prune(
+func (t *ledger) prune(
 	now time.Time,
 ) {
 	for id, w := range t.waits {
@@ -43,7 +43,7 @@ func (t *Table) prune(
 	}
 }
 
-func (t *Table) List(
+func (t *ledger) List(
 	owner domain.ExtensionID,
 	topic string,
 ) (

@@ -11,7 +11,7 @@ type Runner interface {
 		ctx context.Context,
 		spec launch.Spec,
 	) (
-		proc *Process,
+		proc Process,
 		err error,
 	)
 	Drain(

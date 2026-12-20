@@ -11,7 +11,7 @@ import (
 
 type Route func(
 	ctx context.Context,
-	instances *pool.Pool,
+	instances pool.Pool,
 	export string,
 	args []any,
 ) (
@@ -24,7 +24,7 @@ func CallRoute(
 ) Route {
 	return func(
 		ctx context.Context,
-		instances *pool.Pool,
+		instances pool.Pool,
 		export string,
 		args []any,
 	) (
@@ -40,7 +40,7 @@ func ServeRoute(
 ) Route {
 	return func(
 		ctx context.Context,
-		instances *pool.Pool,
+		instances pool.Pool,
 		export string,
 		args []any,
 	) (
@@ -56,7 +56,7 @@ func CoalesceRoute(
 ) Route {
 	return func(
 		ctx context.Context,
-		instances *pool.Pool,
+		instances pool.Pool,
 		export string,
 		args []any,
 	) (

@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-func (files *Files) Read(
+func (files *jail) Read(
 	scope tree.Scope,
 	path string,
 	offset int64,
@@ -61,7 +61,7 @@ func readAt(
 	return buffer[:count], nil
 }
 
-func (files *Files) List(
+func (files *jail) List(
 	scope tree.Scope,
 	path string,
 ) (
@@ -110,7 +110,7 @@ func readDir(
 	return entries, nil
 }
 
-func (files *Files) Stat(
+func (files *jail) Stat(
 	scope tree.Scope,
 	path string,
 ) (

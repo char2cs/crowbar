@@ -34,7 +34,7 @@ type layers struct {
 	hooks     *hooklistener.Listener
 	agent     *agent.Agent
 	state     *os.Root
-	broker    *broker.Broker
+	broker    broker.Broker
 	wasm      *runtime.Wacogo
 	storage   *adapterextension.Storage
 	extension extension.Extension

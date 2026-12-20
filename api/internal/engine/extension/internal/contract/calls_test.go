@@ -18,12 +18,12 @@ import (
 
 func newCalls(
 	extension domain.ExtensionID,
-	table *continuation.Table,
+	table continuation.Table,
 ) *contract.Calls {
 	return contract.NewCalls(extension, table, table)
 }
 
-func newTable() *continuation.Table {
+func newTable() continuation.Table {
 	return continuation.New(&steppingContinuationClock{now: epoch()})
 }
 

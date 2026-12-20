@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-func (p *Pool) Call(
+func (p *instances) Call(
 	ctx context.Context,
 	lane Lane,
 	export string,
@@ -23,7 +23,7 @@ func (p *Pool) Call(
 	return p.invoke(ctx, lane, Queue, export, args)
 }
 
-func (p *Pool) Serve(
+func (p *instances) Serve(
 	ctx context.Context,
 	lane Lane,
 	export string,
@@ -35,7 +35,7 @@ func (p *Pool) Serve(
 	return p.invoke(ctx, lane, Refuse, export, args)
 }
 
-func (p *Pool) invoke(
+func (p *instances) invoke(
 	ctx context.Context,
 	lane Lane,
 	overflow Overflow,
@@ -53,7 +53,7 @@ func (p *Pool) invoke(
 	return p.run(ctx, m, export, args)
 }
 
-func (p *Pool) run(
+func (p *instances) run(
 	ctx context.Context,
 	m *seat.Member,
 	export string,
@@ -99,7 +99,7 @@ func crashed(
 	return errors.As(err, &crash) || errors.Is(err, runtime.ErrCPUBudget)
 }
 
-func (p *Pool) acquireGated(
+func (p *instances) acquireGated(
 	ctx context.Context,
 	lane Lane,
 	overflow Overflow,
@@ -120,7 +120,7 @@ func (p *Pool) acquireGated(
 	return m, leave, nil
 }
 
-func (p *Pool) acquire(
+func (p *instances) acquire(
 	ctx context.Context,
 	lane Lane,
 	overflow Overflow,
@@ -152,7 +152,7 @@ func (p *Pool) acquire(
 	}
 }
 
-func (p *Pool) Exclusive(
+func (p *instances) Exclusive(
 	ctx context.Context,
 	run func(ctx context.Context) error,
 ) (
@@ -165,7 +165,7 @@ func (p *Pool) Exclusive(
 	return run(ctx)
 }
 
-func (p *Pool) FailCall(
+func (p *instances) FailCall(
 	_ context.Context,
 	trace domain.TraceID,
 	reason string,
@@ -180,7 +180,7 @@ func (p *Pool) FailCall(
 
 const openFailure = "pool: open instance: %w"
 
-func (p *Pool) instantiate(
+func (p *instances) instantiate(
 	ctx context.Context,
 	m *seat.Member,
 ) (
@@ -207,7 +207,7 @@ func (p *Pool) instantiate(
 
 const joinFailure = "pool: background call: %w"
 
-func (p *Pool) Background(
+func (p *instances) Background(
 	ctx context.Context,
 	target string,
 	export string,
@@ -232,7 +232,7 @@ func (p *Pool) Background(
 	return results, err
 }
 
-func (p *Pool) enqueue(
+func (p *instances) enqueue(
 	target string,
 	export string,
 	args []any,
@@ -251,7 +251,7 @@ func (p *Pool) enqueue(
 	return j, false
 }
 
-func (p *Pool) start(
+func (p *instances) start(
 	target string,
 	j *job,
 ) (
@@ -264,7 +264,7 @@ func (p *Pool) start(
 	return j.export, j.args
 }
 
-func (p *Pool) finish(
+func (p *instances) finish(
 	j *job,
 	results []any,
 	err error,
@@ -273,7 +273,7 @@ func (p *Pool) finish(
 	close(j.done)
 }
 
-func (p *Pool) join(
+func (p *instances) join(
 	ctx context.Context,
 	j *job,
 ) (
@@ -290,7 +290,7 @@ func (p *Pool) join(
 
 const deactivateExport = "deactivate"
 
-func (p *Pool) watch(
+func (p *instances) watch(
 	ctx context.Context,
 	m *seat.Member,
 	stop <-chan struct{},
@@ -303,7 +303,7 @@ func (p *Pool) watch(
 	}
 }
 
-func (p *Pool) elapsed(
+func (p *instances) elapsed(
 	stop <-chan struct{},
 ) (
 	ok bool,
@@ -316,7 +316,7 @@ func (p *Pool) elapsed(
 	}
 }
 
-func (p *Pool) unload(
+func (p *instances) unload(
 	ctx context.Context,
 	m *seat.Member,
 	stop <-chan struct{},

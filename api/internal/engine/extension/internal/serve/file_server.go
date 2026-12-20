@@ -22,7 +22,7 @@ const (
 )
 
 type fileServer struct {
-	versions *version.Versions
+	versions version.Versions
 	specs    unpack.SpecReader
 }
 

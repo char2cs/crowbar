@@ -74,8 +74,8 @@ func TestStoresMigrate(t *testing.T) {
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
 
-	require.NoError(t, wire.Stores{}.Migrate(db))
-	require.NoError(t, wire.Stores{}.Migrate(db))
+	require.NoError(t, wire.Migrate(db))
+	require.NoError(t, wire.Migrate(db))
 
 	require.True(t, db.Migrator().HasTable(&record.Revision{}))
 	require.True(t, db.Migrator().HasTable("extension_decorations"))

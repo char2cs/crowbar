@@ -19,17 +19,18 @@ const (
 )
 
 func waiting(
-	table *Table,
+	table Table,
 ) (
 	count int,
 ) {
-	table.mu.Lock()
-	defer table.mu.Unlock()
-	return len(table.queue)
+	queue, _ := table.(*quota)
+	queue.mu.Lock()
+	defer queue.mu.Unlock()
+	return len(queue.queue)
 }
 
 func enqueue(
-	table *Table,
+	table Table,
 	owner domain.ExtensionID,
 	lane Lane,
 	admitted chan<- domain.ExtensionID,

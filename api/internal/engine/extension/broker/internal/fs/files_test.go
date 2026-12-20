@@ -13,7 +13,7 @@ import (
 )
 
 type fixture struct {
-	files *fs.Files
+	files fs.Files
 	home  string
 	space string
 	scope tree.Scope

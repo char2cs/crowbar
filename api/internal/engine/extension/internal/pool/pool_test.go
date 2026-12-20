@@ -161,7 +161,7 @@ type outcome struct {
 }
 
 type rig struct {
-	pool   *pool.Pool
+	pool   pool.Pool
 	clock  *fakeClock
 	opener *fakeOpener
 }

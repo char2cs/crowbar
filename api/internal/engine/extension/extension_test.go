@@ -515,7 +515,7 @@ type rig struct {
 	ports   wire.Ports
 	clock   *fakeClock
 	ext     extension.Extension
-	broker  *broker.Broker
+	broker  broker.Broker
 	reg     *registry.Registry
 	guest   *guest
 	ignore  *recordingIgnore
@@ -822,7 +822,7 @@ const (
 func (r *rig) hold(
 	t *testing.T,
 ) (
-	proc *broker.Process,
+	proc broker.Process,
 	signalled string,
 ) {
 	t.Helper()

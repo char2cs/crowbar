@@ -13,7 +13,7 @@ import (
 var errFailed = errors.New("failed by trace")
 
 func TestCancels_FailCancelsEveryScopeOfOneTrace(t *testing.T) {
-	var cancels trace.Cancels
+	cancels := trace.NewCancels()
 	traced := trace.With(context.Background(), "t1")
 	first, doneFirst := cancels.Scope(traced)
 	second, doneSecond := cancels.Scope(traced)
@@ -31,7 +31,7 @@ func TestCancels_FailCancelsEveryScopeOfOneTrace(t *testing.T) {
 }
 
 func TestCancels_FailIgnoresFinishedAndUntracedCalls(t *testing.T) {
-	var cancels trace.Cancels
+	cancels := trace.NewCancels()
 	_, done := cancels.Scope(trace.With(context.Background(), "t1"))
 	done()
 	untraced, doneUntraced := cancels.Scope(context.Background())

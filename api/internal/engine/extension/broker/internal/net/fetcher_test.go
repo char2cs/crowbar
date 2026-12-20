@@ -99,7 +99,7 @@ func quiet() (
 func newFetcher(
 	srv *httptest.Server,
 ) (
-	fetcher *brokernet.Fetcher,
+	fetcher brokernet.Fetcher,
 	logs *bytes.Buffer,
 ) {
 	logs = &bytes.Buffer{}
@@ -134,7 +134,7 @@ func newAliasFetcher(
 	front *httptest.Server,
 	landing *httptest.Server,
 ) (
-	fetcher *brokernet.Fetcher,
+	fetcher brokernet.Fetcher,
 ) {
 	pool := x509.NewCertPool()
 	pool.AddCert(front.Certificate())

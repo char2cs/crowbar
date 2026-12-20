@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
-func (c *Containment) Latency(
+func (c *monitor) Latency(
 	id domain.ExtensionID,
 ) (
 	p50 time.Duration,
@@ -21,7 +21,7 @@ func (c *Containment) Latency(
 	return ring.percentiles()
 }
 
-func (c *Containment) observe(
+func (c *monitor) observe(
 	id domain.ExtensionID,
 	elapsed time.Duration,
 ) {

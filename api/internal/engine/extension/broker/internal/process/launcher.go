@@ -27,50 +27,18 @@ type launcher struct {
 	limits   launch.Limits
 	clock    clock.Clock
 	log      *slog.Logger
-	slots    *slot.Table
+	slots    slot.Table
 	redactor redact.Redactor
-	records  *orphan.Store
+	records  orphan.Store
 	liveMu   sync.Mutex
-	live     map[*Process]struct{}
-}
-
-func New(
-	programs resolver,
-	env []string,
-	limits launch.Limits,
-	clock clock.Clock,
-	runDir string,
-	log *slog.Logger,
-) (
-	runner Runner,
-	err error,
-) {
-	masker, err := redact.New()
-	if err != nil {
-		return nil, err
-	}
-	records, err := orphan.NewStore(runDir)
-	if err != nil {
-		return nil, err
-	}
-	return &launcher{
-		programs: programs,
-		env:      env,
-		limits:   limits,
-		clock:    clock,
-		log:      log,
-		slots:    slot.NewTable(limits.PerOwner, limits.Total),
-		redactor: masker,
-		records:  records,
-		live:     make(map[*Process]struct{}),
-	}, nil
+	live     map[*child]struct{}
 }
 
 func (r *launcher) Run(
 	ctx context.Context,
 	spec launch.Spec,
 ) (
-	proc *Process,
+	proc Process,
 	err error,
 ) {
 	timeout, dir, err := r.prepare(spec)
@@ -259,7 +227,7 @@ func covers(
 }
 
 func (r *launcher) record(
-	proc *Process,
+	proc *child,
 ) {
 	spec := proc.spec
 	r.log.Info("process.run",
@@ -275,7 +243,7 @@ func (r *launcher) record(
 }
 
 func (r *launcher) forget(
-	proc *Process,
+	proc *child,
 ) {
 	err := r.records.Remove(proc.cmd.Process.Pid)
 	if err != nil {

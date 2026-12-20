@@ -49,7 +49,7 @@ type awaited struct {
 
 func startAwait(
 	ctx context.Context,
-	table *continuation.Table,
+	table continuation.Table,
 	id string,
 	limit time.Duration,
 	clock *fakeClock,

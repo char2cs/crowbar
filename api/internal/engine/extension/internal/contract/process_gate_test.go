@@ -161,7 +161,7 @@ func (m memoryVault) Delete(
 type harness struct {
 	space  string
 	home   string
-	broker *broker.Broker
+	broker broker.Broker
 	leases *failedCalls
 	built  model.Context
 }

@@ -26,7 +26,7 @@ func (r *launcher) launch(
 	dir string,
 	timeout time.Duration,
 ) (
-	proc *Process,
+	proc *child,
 	err error,
 ) {
 	out, err := newOutput(r.log, r.limits.ChildBuffer, r.limits.CallOutput)
@@ -47,7 +47,7 @@ func (r *launcher) launch(
 	out.handOver()
 	base, cancel := context.WithCancelCause(ctx)
 	runCtx, cancelTimeout := context.WithTimeoutCause(base, timeout, context.DeadlineExceeded)
-	proc = newProcess(r, spec, cmd, out, func(cause error) {
+	proc = newChild(r, spec, cmd, out, func(cause error) {
 		cancel(cause)
 		cancelTimeout()
 	})
@@ -174,7 +174,7 @@ func (r *launcher) Drain(
 }
 
 func (r *launcher) track(
-	proc *Process,
+	proc *child,
 ) {
 	r.liveMu.Lock()
 	defer r.liveMu.Unlock()
@@ -182,7 +182,7 @@ func (r *launcher) track(
 }
 
 func (r *launcher) untrack(
-	proc *Process,
+	proc *child,
 ) {
 	r.liveMu.Lock()
 	defer r.liveMu.Unlock()
@@ -192,10 +192,10 @@ func (r *launcher) untrack(
 func (r *launcher) covered(
 	scope launch.StopScope,
 ) (
-	procs []*Process,
+	procs []*child,
 ) {
 	r.liveMu.Lock()
 	defer r.liveMu.Unlock()
 	procs = slices.Collect(maps.Keys(r.live))
-	return slices.DeleteFunc(procs, func(proc *Process) bool { return !covers(scope, proc.spec) })
+	return slices.DeleteFunc(procs, func(proc *child) bool { return !covers(scope, proc.spec) })
 }

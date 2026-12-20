@@ -27,7 +27,7 @@ type ProcessImport struct {
 	gate      *ProcessGate
 	roots     *ProcessRoots
 	templates ProcessTemplates
-	broker    *broker.Broker
+	broker    broker.Broker
 }
 
 func NewProcessImport(
@@ -35,7 +35,7 @@ func NewProcessImport(
 	gate *ProcessGate,
 	roots *ProcessRoots,
 	templates ProcessTemplates,
-	host *broker.Broker,
+	host broker.Broker,
 ) *ProcessImport {
 	return &ProcessImport{owner: owner, gate: gate, roots: roots, templates: templates, broker: host}
 }
@@ -69,7 +69,7 @@ func (p *ProcessImport) start(
 	ctx context.Context,
 	cmd runtime.ProcessCommand,
 ) (
-	proc *broker.Process,
+	proc broker.Process,
 	err error,
 ) {
 	command, declared := p.templates.Template(p.owner, cmd.Template)

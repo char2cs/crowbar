@@ -10,7 +10,7 @@ import (
 
 type Instance struct {
 	Id        domain.ExtensionID
-	Instances *pool.Pool
+	Instances pool.Pool
 	Route     Route
 	Run       Runner
 }

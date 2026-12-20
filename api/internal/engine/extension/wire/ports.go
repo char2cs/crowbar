@@ -20,7 +20,7 @@ type Ports struct {
 			err error,
 		)
 	}
-	Broker     *broker.Broker
+	Broker     broker.Broker
 	Logger     *slog.Logger
 	Home       string
 	Bundled    []byte

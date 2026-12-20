@@ -50,7 +50,7 @@ func (c *fakeClock) set(
 }
 
 func newFixture() (
-	c *containment.Containment,
+	c containment.Containment,
 	clock *fakeClock,
 ) {
 	clock = &fakeClock{now: time.Unix(1_000, 0)}
@@ -106,7 +106,7 @@ func divisionPanic(
 }
 
 func run(
-	c *containment.Containment,
+	c containment.Containment,
 	id domain.ExtensionID,
 	invoke func(ctx context.Context) ([]any, error),
 ) error {

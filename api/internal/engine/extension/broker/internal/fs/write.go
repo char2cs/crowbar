@@ -18,7 +18,7 @@ const (
 	tempFlags       = os.O_WRONLY | os.O_CREATE | os.O_EXCL
 )
 
-func (files *Files) Write(
+func (files *jail) Write(
 	scope tree.Scope,
 	path string,
 	data []byte,
@@ -103,7 +103,7 @@ func writeTemp(
 	return nil
 }
 
-func (files *Files) Mkdir(
+func (files *jail) Mkdir(
 	scope tree.Scope,
 	path string,
 ) (
@@ -120,7 +120,7 @@ func (files *Files) Mkdir(
 	})
 }
 
-func (files *Files) Remove(
+func (files *jail) Remove(
 	scope tree.Scope,
 	path string,
 	depth tree.Depth,
@@ -159,7 +159,7 @@ func removeAt(
 	return nil
 }
 
-func (files *Files) Rename(
+func (files *jail) Rename(
 	scope tree.Scope,
 	from string,
 	to string,

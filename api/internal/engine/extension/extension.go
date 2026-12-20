@@ -50,14 +50,14 @@ type extension struct {
 	local         local.Local
 	wasm          runtime.Runtime
 	cache         interface{ CacheEntries() (count int, err error) }
-	broker        *broker.Broker
+	broker        broker.Broker
 	contract      *contract.Contract
-	containment   *containment.Containment
+	containment   containment.Containment
 	inflight      *inflight.Inflight
 	safemode      *safemode.Boot
 	bootBlame     atomic.Pointer[model.SafeMode]
-	continuations *continuation.Table
-	timers        *schedule.Timers
+	continuations continuation.Table
+	timers        schedule.Timers
 	decorations   *decoration.Store
 	constraints   *constraint.Store
 	hosts         *host.Table

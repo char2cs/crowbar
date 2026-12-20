@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 )
 
-func (files *Files) resolve(
+func (files *jail) resolve(
 	scope tree.Scope,
 	path string,
 ) (
@@ -43,7 +43,7 @@ func (files *Files) resolve(
 	return files.checked(found, miss, clean)
 }
 
-func (files *Files) checked(
+func (files *jail) checked(
 	found target,
 	miss error,
 	clean string,
@@ -60,12 +60,12 @@ func (files *Files) checked(
 	return found, nil
 }
 
-func (files *Files) refuses(root string) (refused bool) {
+func (files *jail) refuses(root string) (refused bool) {
 	_, refused = within(root, files.home)
 	return refused
 }
 
-func (files *Files) denies(full string) (denied bool) {
+func (files *jail) denies(full string) (denied bool) {
 	return slices.ContainsFunc(files.denied, func(dir string) bool {
 		_, inside := within(dir, full)
 		return inside
@@ -115,7 +115,7 @@ func within(
 	return rel, filepath.IsLocal(rel)
 }
 
-func (files *Files) open(
+func (files *jail) open(
 	found target,
 	operate func(root *os.Root) error,
 ) (
@@ -129,7 +129,7 @@ func (files *Files) open(
 	return operate(root)
 }
 
-func (files *Files) with(
+func (files *jail) with(
 	scope tree.Scope,
 	path string,
 	operate func(root *os.Root, rel string) error,

@@ -63,7 +63,7 @@ func (d *fakeDispatcher) Dispatch(
 }
 
 type rig struct {
-	timers     *schedule.Timers
+	timers     schedule.Timers
 	clock      *fakeClock
 	dispatcher *fakeDispatcher
 	stop       context.CancelFunc

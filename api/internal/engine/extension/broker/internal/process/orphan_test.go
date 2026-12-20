@@ -109,7 +109,7 @@ func newSweeper(
 	t *testing.T,
 	dir string,
 ) (
-	sweeper *orphan.Sweeper,
+	sweeper orphan.Sweeper,
 ) {
 	t.Helper()
 	sweeper, err := orphan.NewSweeper(dir, sweepGrace, slog.New(slog.DiscardHandler))

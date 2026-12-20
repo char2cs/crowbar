@@ -27,14 +27,14 @@ type Netimport struct {
 	owner  domain.ExtensionID
 	gate   *ProcessGate
 	hosts  NetimportHosts
-	broker *broker.Broker
+	broker broker.Broker
 }
 
 func NewNetimport(
 	owner domain.ExtensionID,
 	gate *ProcessGate,
 	hosts NetimportHosts,
-	host *broker.Broker,
+	host broker.Broker,
 ) *Netimport {
 	return &Netimport{owner: owner, gate: gate, hosts: hosts, broker: host}
 }

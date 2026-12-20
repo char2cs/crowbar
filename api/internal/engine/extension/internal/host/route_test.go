@@ -67,7 +67,7 @@ func (silentReporter) Report(
 }
 
 func newEchoPool() (
-	instances *pool.Pool,
+	instances pool.Pool,
 	calls *[]string,
 ) {
 	calls = &[]string{}
@@ -178,7 +178,7 @@ func requireFailCallEndsRoute(
 
 func closeAfter(
 	t *testing.T,
-	instances *pool.Pool,
+	instances pool.Pool,
 ) {
 	t.Helper()
 	t.Cleanup(func() { require.NoError(t, instances.Close(context.Background())) })

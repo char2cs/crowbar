@@ -20,7 +20,7 @@ const (
 )
 
 type packages struct {
-	*version.Versions
+	version.Versions
 
 	home     string
 	specs    unpack.SpecReader

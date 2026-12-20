@@ -16,7 +16,7 @@ import (
 const exitReason = "exit code is out of range"
 
 type processChild struct {
-	proc *broker.Process
+	proc broker.Process
 }
 
 func (c processChild) Read(

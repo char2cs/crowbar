@@ -158,5 +158,5 @@ func extensionStores(
 	if stores.Revisions, err = openRows[record.Revision](db); err != nil {
 		return stores, err
 	}
-	return stores, stores.Migrate(db)
+	return stores, wire.Migrate(db)
 }

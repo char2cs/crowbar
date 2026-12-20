@@ -6,7 +6,7 @@ import (
 )
 
 type Pinned struct {
-	versions *Versions
+	versions *directory
 	version  string
 }
 

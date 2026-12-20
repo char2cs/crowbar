@@ -82,7 +82,7 @@ func TestCrashesOutsideWindowDoNotAccumulate(t *testing.T) {
 func TestTimeoutsAndLimits(t *testing.T) {
 	tests := []struct {
 		name      string
-		run       func(*containment.Containment, context.Context, domain.ExtensionID, func(context.Context) ([]any, error)) ([]any, error)
+		run       func(containment.Containment, context.Context, domain.ExtensionID, func(context.Context) ([]any, error)) ([]any, error)
 		invoke    func(ctx context.Context) ([]any, error)
 		wantCrash uint64
 		wantLimit crash.Limit
@@ -90,21 +90,21 @@ func TestTimeoutsAndLimits(t *testing.T) {
 	}{
 		{
 			name:      "pulled wall clock is a timeout",
-			run:       (*containment.Containment).RunPulled,
+			run:       containment.Containment.RunPulled,
 			invoke:    crashing{runtime.ErrWallClock}.call,
 			wantLimit: crash.LimitWallClock,
 			wantState: crash.StateHealthy,
 		},
 		{
 			name:      "pulled deadline is a timeout",
-			run:       (*containment.Containment).RunPulled,
+			run:       containment.Containment.RunPulled,
 			invoke:    deadline,
 			wantLimit: crash.LimitWallClock,
 			wantState: crash.StateHealthy,
 		},
 		{
 			name:      "standard wall clock trap is a crash",
-			run:       (*containment.Containment).Run,
+			run:       containment.Containment.Run,
 			invoke:    crashing{runtime.ErrWallClock}.call,
 			wantCrash: 1,
 			wantLimit: crash.LimitWallClock,
@@ -112,7 +112,7 @@ func TestTimeoutsAndLimits(t *testing.T) {
 		},
 		{
 			name:      "cpu budget on a pulled call is a crash",
-			run:       (*containment.Containment).RunPulled,
+			run:       containment.Containment.RunPulled,
 			invoke:    crashing{runtime.ErrCPUBudget}.call,
 			wantCrash: 1,
 			wantLimit: crash.LimitCPU,
@@ -161,7 +161,7 @@ func TestBackoffGrowsPerCrash(t *testing.T) {
 
 func crashAt(
 	t *testing.T,
-	c *containment.Containment,
+	c containment.Containment,
 	clock *fakeClock,
 	start time.Time,
 	offsets []time.Duration,
