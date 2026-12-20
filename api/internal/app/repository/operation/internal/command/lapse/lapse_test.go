@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	factpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lapse"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
@@ -16,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	factpkg "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 

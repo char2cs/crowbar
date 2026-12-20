@@ -10,10 +10,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	operationintent "github.com/char2cs/crowbar/api/internal/app/repository/operation/intent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/probe"
 	operationlease "github.com/char2cs/crowbar/api/internal/app/repository/operation/lease"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"

@@ -7,10 +7,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/intent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/query"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
 func TestHiddenTargets(t *testing.T) {

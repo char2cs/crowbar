@@ -5,14 +5,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	operationfact "github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	operationlease "github.com/char2cs/crowbar/api/internal/app/repository/operation/lease"
-	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	operationlease "github.com/char2cs/crowbar/api/internal/app/repository/operation/lease"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	operationfact "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
 type Repository struct {

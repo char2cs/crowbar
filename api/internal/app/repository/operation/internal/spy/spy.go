@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	factpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lapse"
 	startpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
@@ -18,10 +19,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	factpkg "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
 )
 
 const (

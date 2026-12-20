@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/dismiss"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/intent"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lease"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"

@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	finishpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
 	lapsepkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lapse"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/retry"
@@ -15,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 

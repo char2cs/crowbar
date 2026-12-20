@@ -3,8 +3,8 @@ package dismissal
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
 type Dismisser interface {

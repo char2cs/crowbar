@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/intent"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 )

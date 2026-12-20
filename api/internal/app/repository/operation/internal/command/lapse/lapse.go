@@ -8,11 +8,11 @@ import (
 
 	"github.com/google/uuid"
 
-	factpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	txpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	factpkg "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
 func Lapse(
