@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	domainstage "github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
 	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
@@ -98,7 +98,7 @@ func (l Live) assemble(
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if job.Case.Variant == condition.VariantProviderHang {
-		placement.Provider = bundled.ProviderScript(l.config.Fixtures, string(stepkind.KindHang))
+		placement.Provider = bundled.ProviderScript(l.config.Fixtures, string(contract.KindHang))
 	}
 	if placement.Provider != "" {
 		isolated, isolateErr := sandbox.IsolateProvider(workdir, placement.Provider)

@@ -26,7 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fault/mount"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
-	"github.com/char2cs/crowbar/api/tests/flows/registry/hold"
+	"github.com/char2cs/crowbar/api/tests/flows/registry/entry"
 	"github.com/char2cs/crowbar/api/tests/flows/registry/junit"
 	"github.com/char2cs/crowbar/api/tests/flows/registry/result"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
@@ -252,7 +252,7 @@ func TestPlanGate(t *testing.T) {
 			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],
 			"THR/UF-THR-99.yaml": scenarioFile("UF-THR-99", "[api]", "[]"),
 		}), wantErr: registry.ErrRetiredScenario},
-		{name: "an expired quarantine", files: suite(expired, twoFlowFiles()), wantErr: hold.ErrQuarantineExpired},
+		{name: "an expired quarantine", files: suite(expired, twoFlowFiles()), wantErr: entry.ErrQuarantineExpired},
 		{name: "a variant that does not apply", files: suite("holds: []\n", map[string]string{
 			"SPC/UF-SPC-01.yaml": reader,
 			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],

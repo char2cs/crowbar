@@ -7,9 +7,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/payload"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/wire"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 )
 
@@ -62,7 +62,7 @@ func (t *turn) echo(
 		Stream:   action.Stream,
 		Complete: action.Complete,
 	}
-	return t.text(ctx, sequence.Step{Kind: stepkind.KindText, Action: &spoken}, scope)
+	return t.text(ctx, sequence.Step{Kind: contract.KindText, Action: &spoken}, scope)
 }
 
 func (t *turn) reason(

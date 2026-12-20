@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/address"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
@@ -25,8 +25,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
 const (
@@ -445,7 +443,7 @@ func TestDevelopAddress(t *testing.T) {
 		{name: "paths reports the socket", mode: developMode},
 		{name: "paths exits non-zero", mode: "paths-fail", wantErr: "develop address"},
 		{name: "paths prints invalid json", mode: "paths-garbage", wantErr: "develop address: decode"},
-		{name: "paths reports an empty socket", mode: "paths-empty", wantErr: address.ErrNoSocket.Error()},
+		{name: "paths reports an empty socket", mode: "paths-empty", wantErr: engine.ErrNoSocket.Error()},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/inquiry"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/toolcall"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/utter"
 
@@ -26,7 +25,7 @@ const (
 var ErrNotMapping = errors.New("script: step is not a mapping")
 
 type Step struct {
-	Kind   stepkind.Kind
+	Kind   contract.Kind
 	Action contract.Action
 	On     string
 }
@@ -60,7 +59,7 @@ func (s Step) Validate() error {
 }
 
 func splitKind(node *yaml.Node) (
-	kind stepkind.Kind,
+	kind contract.Kind,
 	on string,
 	rest *yaml.Node,
 	err error,
@@ -72,7 +71,7 @@ func splitKind(node *yaml.Node) (
 	for index := 0; index+1 < len(node.Content); index += pairWidth {
 		key, value := node.Content[index], node.Content[index+1]
 		if key.Value == keyDo {
-			kind = stepkind.Kind(value.Value)
+			kind = contract.Kind(value.Value)
 			continue
 		}
 		if key.Value == keyOn {
@@ -104,52 +103,52 @@ func decodeStrict(
 }
 
 func payload(
-	k stepkind.Kind,
+	k contract.Kind,
 ) (
 	action contract.Action,
 	err error,
 ) {
 	build, known := payloads()[k]
 	if !known {
-		return nil, fmt.Errorf("resolve kind %q: %w", string(k), stepkind.ErrUnknownKind)
+		return nil, fmt.Errorf("resolve kind %q: %w", string(k), contract.ErrUnknownKind)
 	}
 	return build(), nil
 }
 
-func payloads() map[stepkind.Kind]func() contract.Action {
-	return map[stepkind.Kind]func() contract.Action{
-		stepkind.KindText:        func() contract.Action { return &utter.Text{} },
-		stepkind.KindEcho:        func() contract.Action { return &utter.Echo{} },
-		stepkind.KindReason:      func() contract.Action { return &utter.Text{} },
-		stepkind.KindSleep:       func() contract.Action { return &disrupt.Sleep{} },
-		stepkind.KindHang:        func() contract.Action { return nil },
-		stepkind.KindGarbage:     func() contract.Action { return &disrupt.Garbage{} },
-		stepkind.KindPost:        func() contract.Action { return &utter.Post{} },
-		stepkind.KindTool:        func() contract.Action { return &toolcall.Tool{} },
-		stepkind.KindAsk:         func() contract.Action { return &inquiry.Ask{} },
-		stepkind.KindElicit:      func() contract.Action { return &inquiry.Elicit{} },
-		stepkind.KindSubagent:    func() contract.Action { return &Subagent{} },
-		stepkind.KindPlan:        func() contract.Action { return &progress.Plan{} },
-		stepkind.KindPlanStep:    func() contract.Action { return &progress.PlanStep{} },
-		stepkind.KindTelemetry:   func() contract.Action { return &progress.Telemetry{} },
-		stepkind.KindDiff:        func() contract.Action { return &utter.Diff{} },
-		stepkind.KindCompact:     func() contract.Action { return &disrupt.Compact{} },
-		stepkind.KindRepeat:      func() contract.Action { return &Repeat{} },
-		stepkind.KindSlowExit:    func() contract.Action { return &disrupt.Sleep{} },
-		stepkind.KindLoseSession: func() contract.Action { return nil },
-		stepkind.KindStop:        func() contract.Action { return &Stop{} },
-		stepkind.KindFail:        func() contract.Action { return &disrupt.Fail{} },
-		stepkind.KindScreen:      func() contract.Action { return &utter.Screen{} },
-		stepkind.KindExit:        func() contract.Action { return &disrupt.Exit{} },
-		stepkind.KindMCP:         func() contract.Action { return &toolcall.MCP{} },
-		stepkind.KindReceipt:     func() contract.Action { return &progress.Receipt{} },
-		stepkind.KindRefuse:      func() contract.Action { return nil },
-		stepkind.KindDraft:       func() contract.Action { return &utter.Draft{} },
-		stepkind.KindJoin:        func() contract.Action { return nil },
-		stepkind.KindIgnore:      func() contract.Action { return nil },
-		stepkind.KindQuitStop:    func() contract.Action { return &inquiry.QuitStop{} },
-		stepkind.KindRetry:       func() contract.Action { return &Retry{} },
-		stepkind.KindRelease:     func() contract.Action { return &disrupt.Release{} },
+func payloads() map[contract.Kind]func() contract.Action {
+	return map[contract.Kind]func() contract.Action{
+		contract.KindText:        func() contract.Action { return &utter.Text{} },
+		contract.KindEcho:        func() contract.Action { return &utter.Echo{} },
+		contract.KindReason:      func() contract.Action { return &utter.Text{} },
+		contract.KindSleep:       func() contract.Action { return &disrupt.Sleep{} },
+		contract.KindHang:        func() contract.Action { return nil },
+		contract.KindGarbage:     func() contract.Action { return &disrupt.Garbage{} },
+		contract.KindPost:        func() contract.Action { return &utter.Post{} },
+		contract.KindTool:        func() contract.Action { return &toolcall.Tool{} },
+		contract.KindAsk:         func() contract.Action { return &inquiry.Ask{} },
+		contract.KindElicit:      func() contract.Action { return &inquiry.Elicit{} },
+		contract.KindSubagent:    func() contract.Action { return &Subagent{} },
+		contract.KindPlan:        func() contract.Action { return &progress.Plan{} },
+		contract.KindPlanStep:    func() contract.Action { return &progress.PlanStep{} },
+		contract.KindTelemetry:   func() contract.Action { return &progress.Telemetry{} },
+		contract.KindDiff:        func() contract.Action { return &utter.Diff{} },
+		contract.KindCompact:     func() contract.Action { return &disrupt.Compact{} },
+		contract.KindRepeat:      func() contract.Action { return &Repeat{} },
+		contract.KindSlowExit:    func() contract.Action { return &disrupt.Sleep{} },
+		contract.KindLoseSession: func() contract.Action { return nil },
+		contract.KindStop:        func() contract.Action { return &Stop{} },
+		contract.KindFail:        func() contract.Action { return &disrupt.Fail{} },
+		contract.KindScreen:      func() contract.Action { return &utter.Screen{} },
+		contract.KindExit:        func() contract.Action { return &disrupt.Exit{} },
+		contract.KindMCP:         func() contract.Action { return &toolcall.MCP{} },
+		contract.KindReceipt:     func() contract.Action { return &progress.Receipt{} },
+		contract.KindRefuse:      func() contract.Action { return nil },
+		contract.KindDraft:       func() contract.Action { return &utter.Draft{} },
+		contract.KindJoin:        func() contract.Action { return nil },
+		contract.KindIgnore:      func() contract.Action { return nil },
+		contract.KindQuitStop:    func() contract.Action { return &inquiry.QuitStop{} },
+		contract.KindRetry:       func() contract.Action { return &Retry{} },
+		contract.KindRelease:     func() contract.Action { return &disrupt.Release{} },
 	}
 }
 

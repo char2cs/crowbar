@@ -6,13 +6,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/turn"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/disrupt"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 )
 
 func CompactionSteps() []sequence.Step {
-	return []sequence.Step{{Kind: stepkind.KindCompact, Action: &disrupt.Compact{}}}
+	return []sequence.Step{{Kind: contract.KindCompact, Action: &disrupt.Compact{}}}
 }
 
 func RunTurn(

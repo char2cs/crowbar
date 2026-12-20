@@ -1,4 +1,4 @@
-package address_test
+package engine_test
 
 import (
 	"os"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/engine/internal/address"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 )
 
@@ -33,14 +33,14 @@ func TestDevelop(t *testing.T) {
 		{name: "reports the socket", body: `echo '{"socket":"/run/engine.sock"}'`, want: "unix:///run/engine.sock"},
 		{name: "exits non-zero", body: "exit 3", wantErr: "develop address"},
 		{name: "prints invalid json", body: "echo nope", wantErr: "develop address: decode"},
-		{name: "reports an empty socket", body: `echo '{"socket":""}'`, wantErr: address.ErrNoSocket.Error()},
+		{name: "reports an empty socket", body: `echo '{"socket":""}'`, wantErr: engine.ErrNoSocket.Error()},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			home, err := sandbox.NewHome(t.TempDir())
 			require.NoError(t, err)
 
-			got, err := address.Develop(t.Context(), pathsBinary(t, tc.body), home, nil)
+			got, err := engine.Develop(t.Context(), pathsBinary(t, tc.body), home, nil)
 
 			requireDevelop(t, got, err, tc.want, tc.wantErr)
 		})

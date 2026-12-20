@@ -6,7 +6,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -16,41 +15,41 @@ func TestStepUnmarshal(t *testing.T) {
 	tests := []struct {
 		name     string
 		source   string
-		wantKind stepkind.Kind
+		wantKind contract.Kind
 		wantNil  bool
 		wantErr  error
 	}{
-		{name: "text", source: "{do: text, text: hello}", wantKind: stepkind.KindText},
-		{name: "echo", source: "{do: echo, prefix: 'you said: '}", wantKind: stepkind.KindEcho},
-		{name: "reason", source: "{do: reason, text: thinking}", wantKind: stepkind.KindReason},
-		{name: "sleep", source: "{do: sleep, ms: 10}", wantKind: stepkind.KindSleep},
-		{name: "hang", source: "{do: hang}", wantKind: stepkind.KindHang, wantNil: true},
-		{name: "garbage", source: "{do: garbage, event: tool_post, raw: '{not json'}", wantKind: stepkind.KindGarbage},
-		{name: "post", source: "{do: post, event: telemetry, body: {a: 1}}", wantKind: stepkind.KindPost},
-		{name: "tool", source: "{do: tool, name: Edit, ask: {message: Edit}}", wantKind: stepkind.KindTool},
-		{name: "ask", source: "{do: ask, message: Run it, parallel: 2}", wantKind: stepkind.KindAsk},
-		{name: "elicit", source: "{do: elicit, message: Pick}", wantKind: stepkind.KindElicit},
-		{name: "subagent", source: "{do: subagent, id: s, steps: [{do: text, text: hi}]}", wantKind: stepkind.KindSubagent},
-		{name: "plan", source: "{do: plan, steps: [{text: one, status: pending}]}", wantKind: stepkind.KindPlan},
-		{name: "plan step", source: "{do: plan-step, id: a}", wantKind: stepkind.KindPlanStep},
-		{name: "telemetry", source: "{do: telemetry, input_tokens: 4}", wantKind: stepkind.KindTelemetry},
-		{name: "diff", source: "{do: diff, text: '+a'}", wantKind: stepkind.KindDiff},
-		{name: "compact", source: "{do: compact, ms: 5}", wantKind: stepkind.KindCompact},
-		{name: "repeat", source: "{do: repeat, times: 2, steps: [{do: sleep}]}", wantKind: stepkind.KindRepeat},
-		{name: "slow exit", source: "{do: slow-exit, ms: 5}", wantKind: stepkind.KindSlowExit},
-		{name: "lose session", source: "{do: lose-session}", wantKind: stepkind.KindLoseSession, wantNil: true},
-		{name: "stop", source: "{do: stop, status: interrupted}", wantKind: stepkind.KindStop},
-		{name: "fail", source: "{do: fail, reason: nope}", wantKind: stepkind.KindFail},
-		{name: "screen", source: "{do: screen, text: banner}", wantKind: stepkind.KindScreen},
-		{name: "exit", source: "{do: exit, code: 2}", wantKind: stepkind.KindExit},
-		{name: "mcp", source: "{do: mcp, tool: browser_open}", wantKind: stepkind.KindMCP},
-		{name: "receipt", source: "{do: receipt, prefix: half}", wantKind: stepkind.KindReceipt},
-		{name: "refuse launch", source: "{do: refuse-launch, on: nope}", wantKind: stepkind.KindRefuse, wantNil: true},
-		{name: "draft", source: "{do: draft, text: half, caret_home: true}", wantKind: stepkind.KindDraft},
-		{name: "join", source: "{do: join}", wantKind: stepkind.KindJoin, wantNil: true},
-		{name: "ignore", source: "{do: ignore, on: nobody}", wantKind: stepkind.KindIgnore, wantNil: true},
-		{name: "quit stop", source: "{do: quit-stop, message: LATE}", wantKind: stepkind.KindQuitStop},
-		{name: "unknown kind", source: "{do: dance}", wantErr: stepkind.ErrUnknownKind},
+		{name: "text", source: "{do: text, text: hello}", wantKind: contract.KindText},
+		{name: "echo", source: "{do: echo, prefix: 'you said: '}", wantKind: contract.KindEcho},
+		{name: "reason", source: "{do: reason, text: thinking}", wantKind: contract.KindReason},
+		{name: "sleep", source: "{do: sleep, ms: 10}", wantKind: contract.KindSleep},
+		{name: "hang", source: "{do: hang}", wantKind: contract.KindHang, wantNil: true},
+		{name: "garbage", source: "{do: garbage, event: tool_post, raw: '{not json'}", wantKind: contract.KindGarbage},
+		{name: "post", source: "{do: post, event: telemetry, body: {a: 1}}", wantKind: contract.KindPost},
+		{name: "tool", source: "{do: tool, name: Edit, ask: {message: Edit}}", wantKind: contract.KindTool},
+		{name: "ask", source: "{do: ask, message: Run it, parallel: 2}", wantKind: contract.KindAsk},
+		{name: "elicit", source: "{do: elicit, message: Pick}", wantKind: contract.KindElicit},
+		{name: "subagent", source: "{do: subagent, id: s, steps: [{do: text, text: hi}]}", wantKind: contract.KindSubagent},
+		{name: "plan", source: "{do: plan, steps: [{text: one, status: pending}]}", wantKind: contract.KindPlan},
+		{name: "plan step", source: "{do: plan-step, id: a}", wantKind: contract.KindPlanStep},
+		{name: "telemetry", source: "{do: telemetry, input_tokens: 4}", wantKind: contract.KindTelemetry},
+		{name: "diff", source: "{do: diff, text: '+a'}", wantKind: contract.KindDiff},
+		{name: "compact", source: "{do: compact, ms: 5}", wantKind: contract.KindCompact},
+		{name: "repeat", source: "{do: repeat, times: 2, steps: [{do: sleep}]}", wantKind: contract.KindRepeat},
+		{name: "slow exit", source: "{do: slow-exit, ms: 5}", wantKind: contract.KindSlowExit},
+		{name: "lose session", source: "{do: lose-session}", wantKind: contract.KindLoseSession, wantNil: true},
+		{name: "stop", source: "{do: stop, status: interrupted}", wantKind: contract.KindStop},
+		{name: "fail", source: "{do: fail, reason: nope}", wantKind: contract.KindFail},
+		{name: "screen", source: "{do: screen, text: banner}", wantKind: contract.KindScreen},
+		{name: "exit", source: "{do: exit, code: 2}", wantKind: contract.KindExit},
+		{name: "mcp", source: "{do: mcp, tool: browser_open}", wantKind: contract.KindMCP},
+		{name: "receipt", source: "{do: receipt, prefix: half}", wantKind: contract.KindReceipt},
+		{name: "refuse launch", source: "{do: refuse-launch, on: nope}", wantKind: contract.KindRefuse, wantNil: true},
+		{name: "draft", source: "{do: draft, text: half, caret_home: true}", wantKind: contract.KindDraft},
+		{name: "join", source: "{do: join}", wantKind: contract.KindJoin, wantNil: true},
+		{name: "ignore", source: "{do: ignore, on: nobody}", wantKind: contract.KindIgnore, wantNil: true},
+		{name: "quit stop", source: "{do: quit-stop, message: LATE}", wantKind: contract.KindQuitStop},
+		{name: "unknown kind", source: "{do: dance}", wantErr: contract.ErrUnknownKind},
 		{name: "missing do", source: "{text: hi}", wantErr: contract.ErrMissingField},
 		{name: "not a mapping", source: "[a]", wantErr: sequence.ErrNotMapping},
 	}

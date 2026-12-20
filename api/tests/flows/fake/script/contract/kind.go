@@ -1,4 +1,4 @@
-package stepkind
+package contract
 
 import "errors"
 

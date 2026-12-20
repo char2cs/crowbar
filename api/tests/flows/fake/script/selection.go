@@ -6,9 +6,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script/contract"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/progress"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script/sequence"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/script/stepkind"
 )
 
 const EnvScript = "CROWBAR_FAKE_SCRIPT"
@@ -38,7 +38,7 @@ func (s Script) ReceiptFor(
 	receipt progress.Receipt,
 	found bool,
 ) {
-	step, found := s.find(stepkind.KindReceipt, prompt)
+	step, found := s.find(contract.KindReceipt, prompt)
 	if !found {
 		return progress.Receipt{}, false
 	}
@@ -49,12 +49,12 @@ func (s Script) ReceiptFor(
 func (s Script) Refuses(
 	prompt string,
 ) bool {
-	_, found := s.find(stepkind.KindRefuse, prompt)
+	_, found := s.find(contract.KindRefuse, prompt)
 	return found
 }
 
 func (s Script) find(
-	kind stepkind.Kind,
+	kind contract.Kind,
 	prompt string,
 ) (
 	step sequence.Step,
