@@ -13,7 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -165,7 +164,7 @@ func WithThread(
 	at folder.Placement,
 ) domaintree.Tree {
 	t.Helper()
-	next, err := tree.InsertThread(thread.ID(id), at, EndOfLevel)
+	next, err := tree.InsertThread(domainthread.ID(id), at, EndOfLevel)
 	require.NoError(t, err)
 	return next
 }

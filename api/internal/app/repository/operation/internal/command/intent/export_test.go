@@ -16,7 +16,6 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	factpkg "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -59,12 +58,12 @@ func NewOps(
 
 func SpecOf(
 	id string,
-) factpkg.Spec {
-	return factpkg.Spec{
+) fact.Spec {
+	return fact.Spec{
 		ID:      id,
 		Kind:    TestKind,
 		Label:   "Adding worktree",
-		Subject: factpkg.Subject{Space: TestSpace, Folder: TestFolder},
+		Subject: fact.Subject{Space: TestSpace, Folder: TestFolder},
 		Items: []domainoperation.Item{
 			{ID: "a", Label: "A", State: domainoperation.Running},
 			{ID: "b", Label: "B", State: domainoperation.Running},
@@ -75,8 +74,8 @@ func SpecOf(
 func MustStart(
 	t *testing.T,
 	ops store.Operations,
-	clock factpkg.Clock,
-	spec factpkg.Spec,
+	clock fact.Clock,
+	spec fact.Spec,
 ) domainoperation.Operation {
 	t.Helper()
 	op, err := startpkg.Start(context.Background(), ops, clock, spec)
