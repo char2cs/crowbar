@@ -111,6 +111,9 @@ func (target *scope) color(name string) (
 	resolved color,
 	found bool,
 ) {
+	if !strings.HasPrefix(name, tokenPrefix) {
+		return parseColor(name)
+	}
 	for range maxAliasHops {
 		value, exists := target.raw(name)
 		if !exists {

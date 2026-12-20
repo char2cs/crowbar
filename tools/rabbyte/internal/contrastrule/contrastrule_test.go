@@ -61,7 +61,7 @@ func TestRun(t *testing.T) {
 		want string
 	}{
 		{name: "clean theme", css: theme("  --syntax-keyword: #000000;\n", "  --syntax-keyword: #ffffff;\n")},
-		{name: "light syntax token too pale", css: theme("  --syntax-keyword: #eeeeee;\n", "  --syntax-keyword: #ffffff;\n"), want: "light --syntax-keyword: contrast 1.16 against --background is below 4.5"},
+		{name: "light syntax token too pale", css: theme("  --syntax-keyword: #eeeeee;\n", "  --syntax-keyword: #ffffff;\n"), want: "light --syntax-keyword: contrast 1.16 against #ffffff is below 4.5"},
 		{name: "dark syntax token too dim", css: theme("  --syntax-keyword: #000000;\n", "  --syntax-keyword: #111111;\n"), want: "dark --syntax-keyword: contrast 1.11"},
 		{name: "dark inherits a light only token", css: theme("  --syntax-keyword: #000000;\n", ""), want: "dark --syntax-keyword"},
 		{name: "bound syntax tokens are not judged", css: theme("  --syntax-comment: #eeeeee;\n", "  --syntax-comment: #111111;\n")},
@@ -69,6 +69,7 @@ func TestRun(t *testing.T) {
 		{name: "destructive fill with weak dark text", css: strings.Replace(theme("", ""), "#3b211c", "#f1a493", 1), want: "dark destructive fill"},
 		{name: "unreadable color", css: theme("  --syntax-keyword: color-mix(in oklch, red, blue);\n", ""), want: "is not a color the check can read"},
 		{name: "stylesheet without both themes is skipped", css: ":root {\n  --background: #ffffff;\n  --syntax-keyword: #eeeeee;\n}\n"},
+		{name: "light is judged against white and not the page tint", css: strings.Replace(theme("  --syntax-keyword: #767676;\n", "  --syntax-keyword: #ffffff;\n"), "--background: #ffffff", "--background: #808080", 1)},
 		{name: "line of the foreground is reported", css: theme("  --syntax-keyword: #eeeeee;\n", ""), want: "theme.css:4  rule 0"},
 	}
 	for _, tt := range tests {

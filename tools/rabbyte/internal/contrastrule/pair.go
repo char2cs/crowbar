@@ -12,6 +12,7 @@ const (
 	destructiveToken    = "--destructive"
 	destructiveTextName = "--destructive-foreground"
 	destructiveLabel    = "destructive fill"
+	lightCanvas         = "#ffffff"
 )
 
 type pair struct {
@@ -21,19 +22,22 @@ type pair struct {
 }
 
 func lightPairs(light *scope) []pair {
-	pairs := syntaxPairs(light)
-	return append(pairs, pair{label: destructiveLabel, foreground: backgroundToken, background: destructiveToken})
+	pairs := syntaxPairs(light, lightCanvas)
+	return append(pairs, pair{label: destructiveLabel, foreground: destructiveToken, background: lightCanvas})
 }
 
 func darkPairs(dark *scope) []pair {
-	pairs := syntaxPairs(dark)
+	pairs := syntaxPairs(dark, backgroundToken)
 	return append(pairs, pair{label: destructiveLabel, foreground: destructiveTextName, background: destructiveToken})
 }
 
-func syntaxPairs(themeScope *scope) (pairs []pair) {
+func syntaxPairs(
+	themeScope *scope,
+	background string,
+) (pairs []pair) {
 	for _, token := range slices.Sorted(maps.Keys(themeScope.names())) {
 		if isDedicatedSyntax(token) {
-			pairs = append(pairs, pair{label: token, foreground: token, background: backgroundToken})
+			pairs = append(pairs, pair{label: token, foreground: token, background: background})
 		}
 	}
 	return pairs
