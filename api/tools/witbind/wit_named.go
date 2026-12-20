@@ -1,6 +1,6 @@
 package main
 
-type WitField struct {
+type WitNamed struct {
 	Name string
 	Type *WitType
 }

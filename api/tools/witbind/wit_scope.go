@@ -50,7 +50,7 @@ func (s *witScope) definition(definition *WitType) (err error) {
 	return err
 }
 
-func (s *witScope) fields(fields []WitField) (err error) {
+func (s *witScope) fields(fields []WitNamed) (err error) {
 	for i := range fields {
 		if fields[i].Type, err = s.value(fields[i].Type); err != nil {
 			return err

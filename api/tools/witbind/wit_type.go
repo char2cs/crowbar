@@ -8,7 +8,7 @@ type WitType struct {
 	Ok        *WitType
 	Err       *WitType
 	Elems     []*WitType
-	Fields    []WitField
+	Fields    []WitNamed
 	Cases     []WitCase
 	Labels    []string
 	Methods   []*WitFunc

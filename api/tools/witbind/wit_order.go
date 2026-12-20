@@ -8,7 +8,13 @@ func orderWit(contract *WitContract) error {
 			return err
 		}
 	}
-	packages, cyclic := witOrder(contract.Packages, witPackageDeps)
+	byID := make(map[WitPackageID]*WitPackage, len(contract.Packages))
+	for _, pkg := range contract.Packages {
+		byID[pkg.ID] = pkg
+	}
+	packages, cyclic := witOrder(contract.Packages, func(pkg *WitPackage) []*WitPackage {
+		return witPackageDeps(pkg, byID)
+	})
 	if cyclic {
 		return &WitResolveError{Subject: contract.Root.ID.String(), Reason: witCycle}
 	}
@@ -45,7 +51,10 @@ func witInterfaceDeps(iface *WitInterface) (deps []*WitInterface) {
 	return deps
 }
 
-func witPackageDeps(pkg *WitPackage) (deps []*WitPackage) {
+func witPackageDeps(
+	pkg *WitPackage,
+	byID map[WitPackageID]*WitPackage,
+) (deps []*WitPackage) {
 	var used []*WitInterface
 	for _, iface := range pkg.Interfaces {
 		for _, use := range iface.Uses {
@@ -57,8 +66,8 @@ func witPackageDeps(pkg *WitPackage) (deps []*WitPackage) {
 		used = append(used, world.Exports...)
 	}
 	for _, iface := range used {
-		if iface.Package != pkg {
-			deps = append(deps, iface.Package)
+		if iface.Package != pkg.ID {
+			deps = append(deps, byID[iface.Package])
 		}
 	}
 	return deps

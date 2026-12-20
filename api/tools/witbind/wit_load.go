@@ -126,12 +126,6 @@ func mergeWitPackage(
 	target *WitPackage,
 	source *WitPackage,
 ) {
-	for _, iface := range source.Interfaces {
-		iface.Package = target
-	}
-	for _, world := range source.Worlds {
-		world.Package = target
-	}
 	target.Interfaces = append(target.Interfaces, source.Interfaces...)
 	target.Worlds = append(target.Worlds, source.Worlds...)
 }

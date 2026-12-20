@@ -91,13 +91,13 @@ func useName(use WitUse) string {
 }
 
 func (r *witResolver) target(
-	from *WitPackage,
+	from WitPackageID,
 	ref WitInterfaceRef,
 ) (
 	*WitInterface,
 	error,
 ) {
-	id := witRefID(from.ID, ref)
+	id := witRefID(from, ref)
 	iface, found := r.contract.Interface(id)
 	if !found {
 		return nil, &WitResolveError{Subject: id, Reason: witUnknownInterface}
@@ -107,10 +107,10 @@ func (r *witResolver) target(
 
 func (r *witResolver) resolveWorlds(pkg *WitPackage) (err error) {
 	for _, world := range pkg.Worlds {
-		if world.Imports, err = r.targets(pkg, world.importRefs); err != nil {
+		if world.Imports, err = r.targets(pkg.ID, world.ImportRefs); err != nil {
 			return err
 		}
-		if world.Exports, err = r.targets(pkg, world.exportRefs); err != nil {
+		if world.Exports, err = r.targets(pkg.ID, world.ExportRefs); err != nil {
 			return err
 		}
 	}
@@ -118,7 +118,7 @@ func (r *witResolver) resolveWorlds(pkg *WitPackage) (err error) {
 }
 
 func (r *witResolver) targets(
-	from *WitPackage,
+	from WitPackageID,
 	refs []WitInterfaceRef,
 ) (
 	interfaces []*WitInterface,

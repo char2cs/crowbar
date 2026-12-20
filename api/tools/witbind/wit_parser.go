@@ -196,7 +196,7 @@ func (p *witParser) parseDeclaration() {
 
 func (p *witParser) parseInterface() {
 	name := p.expectName()
-	iface := &WitInterface{ID: p.pkg.ID.Qualify(name), Name: name, Package: p.pkg}
+	iface := &WitInterface{ID: p.pkg.ID.Qualify(name), Name: name, Package: p.pkg.ID}
 	p.expectPunct(witPunctOpenBrace)
 	for !p.atPunct(witPunctCloseBrace) && !p.failed() {
 		p.parseInterfaceItem(iface)
@@ -253,12 +253,12 @@ func (p *witParser) parseDefinitionBody(definition *WitType) {
 	}
 }
 
-func (p *witParser) parseFields() (fields []WitField) {
+func (p *witParser) parseFields() (fields []WitNamed) {
 	p.expectPunct(witPunctOpenBrace)
 	for !p.atPunct(witPunctCloseBrace) && !p.failed() {
 		name := p.expectName()
 		p.expectPunct(witPunctColon)
-		fields = append(fields, WitField{Name: name, Type: p.parseType()})
+		fields = append(fields, WitNamed{Name: name, Type: p.parseType()})
 		p.acceptPunct(witPunctComma)
 	}
 	p.expectPunct(witPunctCloseBrace)
@@ -332,7 +332,7 @@ func (p *witParser) parseSignature(
 	for !p.atPunct(witPunctCloseParen) && !p.failed() {
 		paramName := p.expectName()
 		p.expectPunct(witPunctColon)
-		function.Params = append(function.Params, WitParam{Name: paramName, Type: p.parseType()})
+		function.Params = append(function.Params, WitNamed{Name: paramName, Type: p.parseType()})
 		p.acceptPunct(witPunctComma)
 	}
 	p.expectPunct(witPunctCloseParen)
@@ -386,7 +386,7 @@ func (p *witParser) parseInterfaceRef() (ref WitInterfaceRef) {
 
 func (p *witParser) parseWorld() {
 	name := p.expectName()
-	world := &WitWorld{ID: p.pkg.ID.Qualify(name), Name: name, Package: p.pkg}
+	world := &WitWorld{ID: p.pkg.ID.Qualify(name), Name: name, Package: p.pkg.ID}
 	p.expectPunct(witPunctOpenBrace)
 	for !p.atPunct(witPunctCloseBrace) && !p.failed() {
 		p.parseWorldItem(world)
@@ -407,10 +407,10 @@ func (p *witParser) parseWorldItem(world *WitWorld) {
 	ref := p.parseInterfaceRef()
 	p.expectPunct(witPunctSemicolon)
 	if isImport {
-		world.importRefs = append(world.importRefs, ref)
+		world.ImportRefs = append(world.ImportRefs, ref)
 		return
 	}
-	world.exportRefs = append(world.exportRefs, ref)
+	world.ExportRefs = append(world.ExportRefs, ref)
 }
 
 func (p *witParser) parseType() *WitType {

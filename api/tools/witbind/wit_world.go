@@ -3,9 +3,9 @@ package main
 type WitWorld struct {
 	ID         string
 	Name       string
-	Package    *WitPackage
+	Package    WitPackageID
 	Imports    []*WitInterface
 	Exports    []*WitInterface
-	importRefs []WitInterfaceRef
-	exportRefs []WitInterfaceRef
+	ImportRefs []WitInterfaceRef
+	ExportRefs []WitInterfaceRef
 }

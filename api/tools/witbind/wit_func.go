@@ -3,7 +3,7 @@ package main
 type WitFunc struct {
 	Name     string
 	Kind     WitFuncKind
-	Params   []WitParam
+	Params   []WitNamed
 	Result   *WitType
 	Resource *WitType
 }

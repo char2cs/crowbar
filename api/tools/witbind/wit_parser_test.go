@@ -64,8 +64,8 @@ world main {
 		t.Fatalf("escaped func = %+v", iface.Funcs[0])
 	}
 	world := pkg.Worlds[0]
-	if len(world.importRefs) != 2 || len(world.exportRefs) != 1 {
-		t.Fatalf("world refs = %d/%d", len(world.importRefs), len(world.exportRefs))
+	if len(world.ImportRefs) != 2 || len(world.ExportRefs) != 1 {
+		t.Fatalf("world refs = %d/%d", len(world.ImportRefs), len(world.ExportRefs))
 	}
 }
 
