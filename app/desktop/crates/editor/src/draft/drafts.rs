@@ -2,11 +2,13 @@ use std::collections::BTreeMap;
 
 use crate::Draft;
 
-mod disk_draft_file;
+mod adapters {
+    pub(crate) mod disk_draft_file;
+}
 pub(crate) mod draft;
 mod draft_file;
 
-pub use disk_draft_file::DiskDraftFile;
+pub use adapters::disk_draft_file::DiskDraftFile;
 pub use draft_file::DraftFile;
 
 pub struct Drafts {
