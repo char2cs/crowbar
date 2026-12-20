@@ -66,7 +66,7 @@ func pathIs(
 	path string,
 	exempt string,
 ) bool {
-	return path == exempt || strings.HasSuffix(path, "/"+exempt)
+	return path == exempt
 }
 
 func pathUnder(

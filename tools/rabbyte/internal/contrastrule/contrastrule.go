@@ -12,6 +12,8 @@ import (
 const (
 	contrastRule   = 0
 	cssSuffix      = ".css"
+	lightTheme     = "light"
+	darkTheme      = "dark"
 	minimumRatio   = 4.5
 	unparsedFormat = "%s %s: %s is not a color the check can read"
 	lowFormat      = "%s %s: contrast %.2f against %s is below %.1f"
@@ -47,8 +49,8 @@ func judgeFile(path string) (
 	if !found {
 		return nil, nil
 	}
-	findings = append(findings, judgeTheme(path, "light", light, lightPairs(light))...)
-	return append(findings, judgeTheme(path, "dark", dark, darkPairs(dark))...), nil
+	findings = append(findings, judgeTheme(path, lightTheme, light, lightPairs(light))...)
+	return append(findings, judgeTheme(path, darkTheme, dark, darkPairs(dark))...), nil
 }
 
 func judgeTheme(

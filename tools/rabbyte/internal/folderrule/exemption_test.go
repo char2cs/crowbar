@@ -39,6 +39,8 @@ func TestJudgeGroupingExemptions(t *testing.T) {
 		{name: "other group", dir: "api/internal/other", want: flaggedVerdict},
 		{name: "unlisted route group", dir: "api/internal/api/stream", want: flaggedVerdict},
 		{name: "layer folder below a feature root", dir: "app/panes/src/features/chat/lib", want: flaggedVerdict},
+		{name: "extensions look-alike", dir: "api/internal/core/extensions", want: flaggedVerdict},
+		{name: "api tests look-alike", dir: "x/api/tests", want: flaggedVerdict},
 		{name: "sources look-alike", dir: "api/internal/Sourcesx", want: flaggedVerdict},
 	}
 	for _, tt := range tests {
