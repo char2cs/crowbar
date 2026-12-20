@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingdeclaration"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
@@ -12,8 +12,8 @@ import (
 type readService struct {
 	store        Store
 	declarations Declarations
-	core         []declaration.Declaration
-	resolver     declaration.Resolver
+	core         []settingdeclaration.Declaration
+	resolver     settingdeclaration.Resolver
 }
 
 func (s *readService) Get(
@@ -67,11 +67,11 @@ func (s *readService) installedEntries(
 	err error,
 ) {
 	for _, registered := range s.declarations.Settings(id) {
-		decl, declErr := declaration.FromRegistry(id, registered)
+		decl, declErr := settingdeclaration.FromRegistry(id, registered)
 		if declErr != nil {
 			return nil, declErr
 		}
-		value, readErr := s.read(ctx, decl, declaration.ScopedSpace(decl, space))
+		value, readErr := s.read(ctx, decl, settingdeclaration.ScopedSpace(decl, space))
 		if readErr != nil {
 			return nil, readErr
 		}
@@ -82,7 +82,7 @@ func (s *readService) installedEntries(
 
 func (s *readService) list(
 	ctx context.Context,
-	decls []declaration.Declaration,
+	decls []settingdeclaration.Declaration,
 	space string,
 ) (
 	values []domainsetting.Value,
@@ -90,7 +90,7 @@ func (s *readService) list(
 ) {
 	values = make([]domainsetting.Value, 0, len(decls))
 	for _, decl := range decls {
-		value, readErr := s.read(ctx, decl, declaration.ScopedSpace(decl, space))
+		value, readErr := s.read(ctx, decl, settingdeclaration.ScopedSpace(decl, space))
 		if readErr != nil {
 			return nil, readErr
 		}
@@ -101,13 +101,13 @@ func (s *readService) list(
 
 func (s *readService) read(
 	ctx context.Context,
-	decl declaration.Declaration,
+	decl settingdeclaration.Declaration,
 	space string,
 ) (
 	value domainsetting.Value,
 	err error,
 ) {
-	if err := declaration.CheckSpace(decl, space); err != nil {
+	if err := settingdeclaration.CheckSpace(decl, space); err != nil {
 		return domainsetting.Value{}, err
 	}
 	stored, err := s.store.Get(ctx, decl.Key, space)

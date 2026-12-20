@@ -1,14 +1,13 @@
-package view_test
+package threadmapper_test
 
 import (
 	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -65,12 +64,7 @@ func TestSnapshotViewMapsTheFacts(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			usecase := spy.NewUsecase(&spy.Agent{Held: tc.snapshot}, &spy.Files{})
-
-			got, err := usecase.Reads.Snapshot(t.Context(), "t1")
-
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
+			assert.Equal(t, tc.want, threadmapper.SnapshotView(tc.snapshot))
 		})
 	}
 }

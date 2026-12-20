@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderargument"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -25,7 +25,7 @@ func (s *readService) Tree(
 	err error,
 ) {
 	if space == "" {
-		return Snapshot{}, argument.ErrSpaceRequired
+		return Snapshot{}, folderargument.ErrSpaceRequired
 	}
 	read, err := s.reads.Tree(ctx, space)
 	if err != nil {
@@ -42,7 +42,7 @@ func (s *readService) Icon(
 	image []byte,
 	err error,
 ) {
-	if err = argument.RequireSpaceAndID(space, id); err != nil {
+	if err = folderargument.RequireSpaceAndID(space, id); err != nil {
 		return nil, err
 	}
 	image, err = s.icons.Icon(ctx, space, id)

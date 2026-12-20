@@ -3,8 +3,8 @@ package feed_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 )
 
@@ -31,10 +31,10 @@ func TestFeeds(t *testing.T) {
 	}
 	spy.RunErrCases(t, []spy.ErrCase{
 		{Name: "subscribe", Run: subscribe("t1"), Calls: []string{"subscribe t1 -50 4096"}},
-		{Name: "subscribe without thread", Run: subscribe(""), Fail: argument.ErrThreadRequired},
+		{Name: "subscribe without thread", Run: subscribe(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "rows", Run: rows("t1"), Calls: []string{"rows t1 30 2048"}},
-		{Name: "rows without thread", Run: rows(""), Fail: argument.ErrThreadRequired},
+		{Name: "rows without thread", Run: rows(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "row", Run: row("t1"), Calls: []string{"row t1 7"}},
-		{Name: "row without thread", Run: row(""), Fail: argument.ErrThreadRequired},
+		{Name: "row without thread", Run: row(""), Fail: threadargument.ErrThreadRequired},
 	})
 }

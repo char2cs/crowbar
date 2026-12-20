@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingdeclaration"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
 type writeService struct {
 	store    Store
-	resolver declaration.Resolver
+	resolver settingdeclaration.Resolver
 }
 
 func (s *writeService) Set(
@@ -35,7 +35,7 @@ func (s *writeService) Reset(
 	if err != nil {
 		return err
 	}
-	if err := declaration.CheckSpace(decl, space); err != nil {
+	if err := settingdeclaration.CheckSpace(decl, space); err != nil {
 		return err
 	}
 	if decl.Scope == domainsetting.ScopeSpace {
@@ -49,11 +49,11 @@ func (s *writeService) Reset(
 
 func (s *writeService) write(
 	ctx context.Context,
-	decl declaration.Declaration,
+	decl settingdeclaration.Declaration,
 	space string,
 	raw string,
 ) error {
-	if err := declaration.CheckSpace(decl, space); err != nil {
+	if err := settingdeclaration.CheckSpace(decl, space); err != nil {
 		return err
 	}
 	value := domainsetting.Value{Key: decl.Key, Space: space, Raw: raw}

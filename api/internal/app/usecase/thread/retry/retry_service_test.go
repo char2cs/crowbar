@@ -3,8 +3,8 @@ package retry_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 )
 
@@ -18,6 +18,6 @@ func TestRetries(t *testing.T) {
 	}
 	spy.RunErrCases(t, []spy.ErrCase{
 		{Name: "retry", Run: retry("t1"), Calls: []string{"retry t1"}},
-		{Name: "retry without thread", Run: retry(""), Fail: argument.ErrThreadRequired},
+		{Name: "retry without thread", Run: retry(""), Fail: threadargument.ErrThreadRequired},
 	})
 }

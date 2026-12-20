@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
 )
@@ -34,7 +34,7 @@ func TestSessions(t *testing.T) {
 	}
 	spy.RunErrCases(t, []spy.ErrCase{
 		{Name: "resume", Run: resume("t1"), Calls: []string{"resume t1"}},
-		{Name: "resume without thread", Run: resume(""), Fail: argument.ErrThreadRequired},
+		{Name: "resume without thread", Run: resume(""), Fail: threadargument.ErrThreadRequired},
 		{
 			Name:  "switch",
 			Run:   switching(session.SwitchRequest{Thread: "t1", Provider: "codex", Surface: "terminal"}),
@@ -45,9 +45,9 @@ func TestSessions(t *testing.T) {
 			Run:   switching(session.SwitchRequest{Thread: "t1", Provider: "codex"}),
 			Calls: []string{"switch t1 codex "},
 		},
-		{Name: "switch without thread", Run: switching(session.SwitchRequest{Provider: "codex"}), Fail: argument.ErrThreadRequired},
+		{Name: "switch without thread", Run: switching(session.SwitchRequest{Provider: "codex"}), Fail: threadargument.ErrThreadRequired},
 		{Name: "compact", Run: compact("t1"), Calls: []string{"compact t1"}},
-		{Name: "compact without thread", Run: compact(""), Fail: argument.ErrThreadRequired},
+		{Name: "compact without thread", Run: compact(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
 

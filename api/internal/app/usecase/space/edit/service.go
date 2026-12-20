@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceargument"
 	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -21,10 +21,10 @@ func (s *editService) Rename(
 	space.Space,
 	error,
 ) {
-	if err := argument.RequireID(id); err != nil {
+	if err := spaceargument.RequireID(id); err != nil {
 		return space.Space{}, err
 	}
-	trimmed, err := argument.RequireName(name)
+	trimmed, err := spaceargument.RequireName(name)
 	if err != nil {
 		return space.Space{}, err
 	}
@@ -43,7 +43,7 @@ func (s *editService) Reorder(
 	space.Space,
 	error,
 ) {
-	if err := argument.RequireID(id); err != nil {
+	if err := spaceargument.RequireID(id); err != nil {
 		return space.Space{}, err
 	}
 	moved, err := s.editor.Reorder(ctx, id, order)

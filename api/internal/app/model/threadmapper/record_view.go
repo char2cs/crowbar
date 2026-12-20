@@ -1,4 +1,4 @@
-package view
+package threadmapper
 
 import (
 	"github.com/char2cs/crowbar/api/internal/app/model"

@@ -4,12 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
-	viewpkg "github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/view"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-	"github.com/google/uuid"
 )
 
 type creationService struct {
@@ -37,7 +38,7 @@ func (s *creationService) Create(
 			return model.ThreadView{}, fmt.Errorf("thread: create %s: submit: %w", req.ID, err)
 		}
 	}
-	return viewpkg.RecordView(record), nil
+	return threadmapper.RecordView(record), nil
 }
 
 func createInput(
@@ -63,10 +64,10 @@ func checkCreate(
 	req CreateRequest,
 ) error {
 	if req.Space == "" {
-		return argument.ErrSpaceRequired
+		return threadargument.ErrSpaceRequired
 	}
 	if _, err := uuid.Parse(req.ID); err != nil {
-		return argument.ErrIDInvalid
+		return threadargument.ErrIDInvalid
 	}
-	return argument.CheckSurface(req.Surface)
+	return threadargument.CheckSurface(req.Surface)
 }

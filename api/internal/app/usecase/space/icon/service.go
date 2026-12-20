@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceargument"
 	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -20,7 +20,7 @@ func (s *iconService) SetImage(
 	space.Space,
 	error,
 ) {
-	if err := argument.RequireID(id); err != nil {
+	if err := spaceargument.RequireID(id); err != nil {
 		return space.Space{}, err
 	}
 	changed, err := s.icons.SetImage(ctx, id)
@@ -38,7 +38,7 @@ func (s *iconService) SetEmoji(
 	space.Space,
 	error,
 ) {
-	if err := argument.RequireID(id); err != nil {
+	if err := spaceargument.RequireID(id); err != nil {
 		return space.Space{}, err
 	}
 	changed, err := s.icons.SetEmoji(ctx, id, emoji)
@@ -55,7 +55,7 @@ func (s *iconService) ClearIcon(
 	space.Space,
 	error,
 ) {
-	if err := argument.RequireID(id); err != nil {
+	if err := spaceargument.RequireID(id); err != nil {
 		return space.Space{}, err
 	}
 	changed, err := s.icons.ClearIcon(ctx, id)

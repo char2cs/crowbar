@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
-	viewpkg "github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/view"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 )
 
 type readService struct {
@@ -21,14 +21,14 @@ func (s *readService) Get(
 	view model.ThreadView,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return model.ThreadView{}, fmt.Errorf("thread: get: %w", err)
 	}
 	record, err := s.registry.Get(ctx, id)
 	if err != nil {
 		return model.ThreadView{}, fmt.Errorf("thread: get %s: %w", id, err)
 	}
-	return viewpkg.RecordView(record), nil
+	return threadmapper.RecordView(record), nil
 }
 
 func (s *readService) List(
@@ -39,7 +39,7 @@ func (s *readService) List(
 	err error,
 ) {
 	if spaceID == "" {
-		return nil, fmt.Errorf("thread: list: %w", argument.ErrSpaceRequired)
+		return nil, fmt.Errorf("thread: list: %w", threadargument.ErrSpaceRequired)
 	}
 	records, err := s.registry.List(ctx, spaceID)
 	if err != nil {
@@ -47,7 +47,7 @@ func (s *readService) List(
 	}
 	views = make([]model.ThreadView, 0, len(records))
 	for _, record := range records {
-		views = append(views, viewpkg.RecordView(record))
+		views = append(views, threadmapper.RecordView(record))
 	}
 	return views, nil
 }
@@ -59,12 +59,12 @@ func (s *readService) Snapshot(
 	view model.ThreadView,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return model.ThreadView{}, fmt.Errorf("thread: snapshot: %w", err)
 	}
 	snapshot, err := s.snapshots.Snapshot(ctx, id)
 	if err != nil {
 		return model.ThreadView{}, fmt.Errorf("thread: snapshot %s: %w", id, err)
 	}
-	return viewpkg.SnapshotView(snapshot), nil
+	return threadmapper.SnapshotView(snapshot), nil
 }

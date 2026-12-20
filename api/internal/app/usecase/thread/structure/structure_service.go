@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 )
 
 type structureService struct {
@@ -19,9 +19,9 @@ func (s *structureService) Move(
 	req MoveRequest,
 ) error {
 	if req.Space == "" {
-		return fmt.Errorf("thread: move: %w", argument.ErrSpaceRequired)
+		return fmt.Errorf("thread: move: %w", threadargument.ErrSpaceRequired)
 	}
-	if err := argument.RequireThread(req.ID); err != nil {
+	if err := threadargument.RequireThread(req.ID); err != nil {
 		return fmt.Errorf("thread: move: %w", err)
 	}
 	if err := s.mover.MoveThread(ctx, structure.MoveThreadRequest(req)); err != nil {
@@ -35,7 +35,7 @@ func (s *structureService) CancelMove(
 	id string,
 	reason string,
 ) error {
-	if err := argument.RequireThread(id); err != nil {
+	if err := threadargument.RequireThread(id); err != nil {
 		return fmt.Errorf("thread: cancel move: %w", err)
 	}
 	if err := s.canceller.CancelMove(ctx, id, reason); err != nil {
@@ -51,7 +51,7 @@ func (s *structureService) Delete(
 	taken []string,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return nil, fmt.Errorf("thread: delete: %w", err)
 	}
 	taken, err = s.deleter.Thread(ctx, id)

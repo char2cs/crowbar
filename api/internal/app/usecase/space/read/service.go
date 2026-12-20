@@ -6,8 +6,8 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceargument"
 	repospace "github.com/char2cs/crowbar/api/internal/app/repository/space"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/internal/argument"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
@@ -24,7 +24,7 @@ func (s *readService) Get(
 	space.Space,
 	error,
 ) {
-	if err := argument.RequireID(id); err != nil {
+	if err := spaceargument.RequireID(id); err != nil {
 		return space.Space{}, err
 	}
 	found, err := s.reader.Get(ctx, id)

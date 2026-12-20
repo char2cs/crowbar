@@ -1,12 +1,12 @@
 package write
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingdeclaration"
 )
 
 func New(
 	store Store,
-	resolver declaration.Resolver,
+	resolver settingdeclaration.Resolver,
 ) Writer {
 	return &writeService{store: store, resolver: resolver}
 }

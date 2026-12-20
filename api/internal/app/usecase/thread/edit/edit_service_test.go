@@ -3,8 +3,8 @@ package edit_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 )
 
@@ -28,10 +28,10 @@ func TestEdits(t *testing.T) {
 	}
 	spy.RunErrCases(t, []spy.ErrCase{
 		{Name: "rename", Run: rename("t1"), Calls: []string{"rename t1 title user"}},
-		{Name: "rename without id", Run: rename(""), Fail: argument.ErrThreadRequired},
+		{Name: "rename without id", Run: rename(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "permission level", Run: level("t1"), Calls: []string{"level t1 trusted"}},
-		{Name: "permission level without id", Run: level(""), Fail: argument.ErrThreadRequired},
+		{Name: "permission level without id", Run: level(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "selection", Run: selection("t1"), Calls: []string{"selection t1 opus high"}},
-		{Name: "selection without id", Run: selection(""), Fail: argument.ErrThreadRequired},
+		{Name: "selection without id", Run: selection(""), Fail: threadargument.ErrThreadRequired},
 	})
 }

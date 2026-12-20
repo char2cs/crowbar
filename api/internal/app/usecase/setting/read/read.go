@@ -1,18 +1,18 @@
 package read
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingdeclaration"
 )
 
 func New(
 	store Store,
 	declarations Declarations,
-	core []declaration.Declaration,
+	core []settingdeclaration.Declaration,
 ) Reader {
 	return &readService{
 		store:        store,
 		declarations: declarations,
 		core:         core,
-		resolver:     declaration.Resolver{Core: core, Source: declarations},
+		resolver:     settingdeclaration.Resolver{Core: core, Source: declarations},
 	}
 }

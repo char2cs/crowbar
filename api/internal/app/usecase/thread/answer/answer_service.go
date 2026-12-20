@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 )
 
 type answerService struct {
@@ -30,7 +30,7 @@ func (s *answerService) AnswerTerminalWait(
 	id string,
 	answerID string,
 ) error {
-	if err := argument.RequireThread(id); err != nil {
+	if err := threadargument.RequireThread(id); err != nil {
 		return fmt.Errorf("thread: answer terminal wait: %w", err)
 	}
 	if answerID == "" {
@@ -50,7 +50,7 @@ const (
 func checkAnswer(
 	req AnswerRequest,
 ) error {
-	if err := argument.RequireThread(req.Thread); err != nil {
+	if err := threadargument.RequireThread(req.Thread); err != nil {
 		return err
 	}
 	if req.Choice == "" {

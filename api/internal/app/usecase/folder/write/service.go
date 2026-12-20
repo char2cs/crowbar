@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/internal/argument"
 )
 
 type writeService struct {
@@ -25,11 +25,11 @@ func (s *writeService) Create(
 	created model.FolderView,
 	err error,
 ) {
-	label, err := argument.CleanLabel(in.Label)
+	label, err := folderargument.CleanLabel(in.Label)
 	if err != nil {
 		return model.FolderView{}, err
 	}
-	if err = argument.RequireSpaceAndIndex(in.Space, in.Index); err != nil {
+	if err = folderargument.RequireSpaceAndIndex(in.Space, in.Index); err != nil {
 		return model.FolderView{}, err
 	}
 	id := in.ID
@@ -59,11 +59,11 @@ func (s *writeService) Rename(
 	id string,
 	label string,
 ) error {
-	clean, err := argument.CleanLabel(label)
+	clean, err := folderargument.CleanLabel(label)
 	if err != nil {
 		return err
 	}
-	if err = argument.RequireSpaceAndID(space, id); err != nil {
+	if err = folderargument.RequireSpaceAndID(space, id); err != nil {
 		return err
 	}
 	if err = s.renames.Rename(ctx, space, id, clean); err != nil {

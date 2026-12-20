@@ -3,9 +3,9 @@ package halt_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/halt"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 )
 
@@ -21,7 +21,7 @@ func TestHalts(t *testing.T) {
 		{
 			Name: "stop without thread",
 			Run:  func(u thread.Usecase) error { return u.Halts.Stop(t.Context(), "") },
-			Fail: argument.ErrThreadRequired,
+			Fail: threadargument.ErrThreadRequired,
 		},
 		{
 			Name:  "kill",
@@ -31,7 +31,7 @@ func TestHalts(t *testing.T) {
 		{
 			Name: "kill without thread",
 			Run:  func(u thread.Usecase) error { return u.Halts.Kill(t.Context(), "") },
-			Fail: argument.ErrThreadRequired,
+			Fail: threadargument.ErrThreadRequired,
 		},
 		{
 			Name:  "stop shell",
@@ -41,7 +41,7 @@ func TestHalts(t *testing.T) {
 		{
 			Name: "stop shell without thread",
 			Run:  func(u thread.Usecase) error { return u.Halts.StopShell(t.Context(), "", "sh1") },
-			Fail: argument.ErrThreadRequired,
+			Fail: threadargument.ErrThreadRequired,
 		},
 		{
 			Name: "stop shell without shell",

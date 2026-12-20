@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderargument"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
@@ -26,7 +26,7 @@ func (s *iconService) ChangeIcon(
 	id string,
 	choice IconChoice,
 ) error {
-	if err := argument.RequireSpaceAndID(space, id); err != nil {
+	if err := folderargument.RequireSpaceAndID(space, id); err != nil {
 		return err
 	}
 	if !singleChoice(choice) {

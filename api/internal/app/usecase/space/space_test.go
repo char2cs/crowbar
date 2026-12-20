@@ -6,20 +6,21 @@ import (
 	"io/fs"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
 	spacecreate "github.com/char2cs/crowbar/api/internal/app/usecase/space/create"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/edit"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/icon"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/read"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/remove"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainspace "github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestEveryMethodRefusesAnEmptyIDBeforeCallingAnyone(t *testing.T) {
@@ -47,7 +48,7 @@ func TestEveryMethodRefusesAnEmptyIDBeforeCallingAnyone(t *testing.T) {
 
 			err := tc.call(newRig(t, w))
 
-			require.ErrorIs(t, err, argument.ErrIDEmpty)
+			require.ErrorIs(t, err, spaceargument.ErrIDEmpty)
 			assert.Empty(t, w.deleted)
 			assert.Zero(t, w.creates)
 		})
@@ -211,7 +212,7 @@ func TestRenameRefusesABlankName(t *testing.T) {
 
 	_, err := newRig(t, seeded("a")).Rename(context.Background(), "a", "  ")
 
-	require.ErrorIs(t, err, argument.ErrNameEmpty)
+	require.ErrorIs(t, err, spaceargument.ErrNameEmpty)
 }
 
 func TestRenameRefusesAnUnknownSpace(t *testing.T) {
@@ -275,7 +276,7 @@ func TestCreateRefusals(t *testing.T) {
 		statErr error
 		want    error
 	}{
-		{"blank name", [2]string{"  ", "/work"}, nil, argument.ErrNameEmpty},
+		{"blank name", [2]string{"  ", "/work"}, nil, spaceargument.ErrNameEmpty},
 		{"relative root", [2]string{"Work", "work"}, nil, create.ErrRootNotAbsolute},
 		{"missing root", [2]string{"Work", "/work"}, fs.ErrNotExist, create.ErrFolderNotFound},
 		{"unreadable root", [2]string{"Work", "/work"}, unreadable, unreadable},

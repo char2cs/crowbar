@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -35,9 +35,9 @@ func TestPrompts(t *testing.T) {
 			Run:   send(prompt.SendRequest{Thread: "t1", Text: "hi", RequestID: "r1", Provider: "claude"}),
 			Calls: []string{"send t1 hi r1 claude"},
 		},
-		{Name: "send without thread", Run: send(prompt.SendRequest{Text: "hi"}), Fail: argument.ErrThreadRequired},
+		{Name: "send without thread", Run: send(prompt.SendRequest{Text: "hi"}), Fail: threadargument.ErrThreadRequired},
 		{Name: "retract", Run: retract("t1"), Calls: []string{"retract t1 r1"}},
-		{Name: "retract without thread", Run: retract(""), Fail: argument.ErrThreadRequired},
+		{Name: "retract without thread", Run: retract(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
 

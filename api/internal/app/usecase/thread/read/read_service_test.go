@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -36,11 +36,11 @@ func TestReads(t *testing.T) {
 	}
 	spy.RunErrCases(t, []spy.ErrCase{
 		{Name: "get", Run: get("t1"), Calls: []string{"get t1"}},
-		{Name: "get without id", Run: get(""), Fail: argument.ErrThreadRequired},
+		{Name: "get without id", Run: get(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "list", Run: list("s1"), Calls: []string{"list s1"}},
-		{Name: "list without space", Run: list(""), Fail: argument.ErrSpaceRequired},
+		{Name: "list without space", Run: list(""), Fail: threadargument.ErrSpaceRequired},
 		{Name: "snapshot", Run: snapshot("t1"), Calls: []string{"snapshot t1"}},
-		{Name: "snapshot without id", Run: snapshot(""), Fail: argument.ErrThreadRequired},
+		{Name: "snapshot without id", Run: snapshot(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
 

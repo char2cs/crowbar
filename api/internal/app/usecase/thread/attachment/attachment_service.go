@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/view"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 )
 
 type attachmentService struct {
@@ -18,8 +18,8 @@ func (s *attachmentService) Upload(
 	stored model.ThreadAttachmentView,
 	err error,
 ) {
-	if err = argument.RequireThread(req.Thread); err == nil && req.ID == "" {
-		err = argument.ErrUploadRequired
+	if err = threadargument.RequireThread(req.Thread); err == nil && req.ID == "" {
+		err = threadargument.ErrUploadRequired
 	}
 	if err != nil {
 		return model.ThreadAttachmentView{}, fmt.Errorf("thread: upload attachment: %w", err)
@@ -28,7 +28,7 @@ func (s *attachmentService) Upload(
 	if err != nil {
 		return model.ThreadAttachmentView{}, fmt.Errorf("thread: upload attachment %s: %w", req.Thread, err)
 	}
-	return view.AttachmentView(kept), nil
+	return threadmapper.AttachmentView(kept), nil
 }
 
 func (s *attachmentService) Get(
@@ -39,7 +39,7 @@ func (s *attachmentService) Get(
 	contentType string,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return nil, "", fmt.Errorf("thread: read attachment: %w", err)
 	}
 	if fileName == "" {
@@ -56,11 +56,11 @@ func (s *attachmentService) Abort(
 	id string,
 	uploadID string,
 ) error {
-	if err := argument.RequireThread(id); err != nil {
+	if err := threadargument.RequireThread(id); err != nil {
 		return fmt.Errorf("thread: abort upload: %w", err)
 	}
 	if uploadID == "" {
-		return fmt.Errorf("thread: abort upload: %w", argument.ErrUploadRequired)
+		return fmt.Errorf("thread: abort upload: %w", threadargument.ErrUploadRequired)
 	}
 	if err := s.storage.Abort(id, uploadID); err != nil {
 		return fmt.Errorf("thread: abort upload %s of %s: %w", uploadID, id, err)

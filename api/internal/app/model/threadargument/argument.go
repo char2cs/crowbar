@@ -1,4 +1,4 @@
-package argument
+package threadargument
 
 func RequireThread(
 	id string,

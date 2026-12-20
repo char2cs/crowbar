@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/space/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceargument"
 )
 
 type removeService struct {
@@ -15,7 +15,7 @@ func (s *removeService) Delete(
 	ctx context.Context,
 	id string,
 ) error {
-	if err := argument.RequireID(id); err != nil {
+	if err := spaceargument.RequireID(id); err != nil {
 		return err
 	}
 	if err := s.deleter.Delete(ctx, id); err != nil {

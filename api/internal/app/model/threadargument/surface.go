@@ -1,4 +1,4 @@
-package argument
+package threadargument
 
 import (
 	"fmt"

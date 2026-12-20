@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderargument"
 )
 
 type arrangeService struct {
@@ -17,11 +17,11 @@ func (s *arrangeService) Move(
 	ctx context.Context,
 	in MoveInput,
 ) error {
-	if err := argument.RequireSpaceAndID(in.Space, in.ID); err != nil {
+	if err := folderargument.RequireSpaceAndID(in.Space, in.ID); err != nil {
 		return err
 	}
 	if in.Index < 0 {
-		return argument.ErrIndexInvalid
+		return folderargument.ErrIndexInvalid
 	}
 	_, err := s.moves.MoveFolder(ctx, structure.MoveFolderRequest{
 		Space:  in.Space,
@@ -40,7 +40,7 @@ func (s *arrangeService) Delete(
 	space string,
 	id string,
 ) error {
-	if err := argument.RequireSpaceAndID(space, id); err != nil {
+	if err := folderargument.RequireSpaceAndID(space, id); err != nil {
 		return err
 	}
 	if err := s.deletes.Folder(ctx, space, id); err != nil {

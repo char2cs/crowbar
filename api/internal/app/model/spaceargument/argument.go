@@ -1,4 +1,4 @@
-package argument
+package spaceargument
 
 import (
 	"strings"

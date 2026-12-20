@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	answerpkg "github.com/char2cs/crowbar/api/internal/app/usecase/thread/answer"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 )
 
@@ -29,9 +29,9 @@ func TestAnswers(t *testing.T) {
 	valid := answerpkg.AnswerRequest{Thread: "t1", Choice: "c1", Options: []string{"yes"}, Reason: "ok", Content: []byte("x")}
 	spy.RunErrCases(t, []spy.ErrCase{
 		{Name: "answer", Run: answer(valid), Calls: []string{"answer t1 c1 [yes] ok 1"}},
-		{Name: "no thread", Run: answer(answerpkg.AnswerRequest{Choice: "c1", Options: []string{"yes"}}), Fail: argument.ErrThreadRequired},
+		{Name: "no thread", Run: answer(answerpkg.AnswerRequest{Choice: "c1", Options: []string{"yes"}}), Fail: threadargument.ErrThreadRequired},
 		{Name: "terminal wait", Run: wait("t1", "a1"), Calls: []string{"terminal-wait t1 a1"}},
-		{Name: "terminal wait without thread", Run: wait("", "a1"), Fail: argument.ErrThreadRequired},
+		{Name: "terminal wait without thread", Run: wait("", "a1"), Fail: threadargument.ErrThreadRequired},
 		{Name: "terminal wait without answer", Run: wait("t1", ""), Fail: answerpkg.ErrAnswerRequired},
 	})
 }

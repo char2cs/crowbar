@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 )
@@ -37,12 +37,12 @@ func TestStructure(t *testing.T) {
 			Run:   move(structure.MoveRequest{Space: "s1", ID: "t1", Parent: "f1", Index: 2}),
 			Calls: []string{"move t1 f1 2"},
 		},
-		{Name: "move without space", Run: move(structure.MoveRequest{ID: "t1"}), Fail: argument.ErrSpaceRequired},
-		{Name: "move without id", Run: move(structure.MoveRequest{Space: "s1"}), Fail: argument.ErrThreadRequired},
+		{Name: "move without space", Run: move(structure.MoveRequest{ID: "t1"}), Fail: threadargument.ErrSpaceRequired},
+		{Name: "move without id", Run: move(structure.MoveRequest{Space: "s1"}), Fail: threadargument.ErrThreadRequired},
 		{Name: "cancel move", Run: cancel("t1"), Calls: []string{"cancel-move t1 changed my mind"}},
-		{Name: "cancel move without id", Run: cancel(""), Fail: argument.ErrThreadRequired},
+		{Name: "cancel move without id", Run: cancel(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "delete", Run: remove("t1"), Calls: []string{"delete t1"}},
-		{Name: "delete without id", Run: remove(""), Fail: argument.ErrThreadRequired},
+		{Name: "delete without id", Run: remove(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
 

@@ -4,15 +4,16 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/creation"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/creation"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func TestCreate(t *testing.T) {
@@ -102,13 +103,13 @@ func TestCreateRejectsInvalidRequests(t *testing.T) {
 		}
 	}
 	spy.RunErrCases(t, []spy.ErrCase{
-		{Name: "no space", Run: create(creation.CreateRequest{ID: spy.ValidID}), Fail: argument.ErrSpaceRequired},
-		{Name: "id not a uuid", Run: create(creation.CreateRequest{ID: "x", Space: "s"}), Fail: argument.ErrIDInvalid},
-		{Name: "empty id", Run: create(creation.CreateRequest{Space: "s"}), Fail: argument.ErrIDInvalid},
+		{Name: "no space", Run: create(creation.CreateRequest{ID: spy.ValidID}), Fail: threadargument.ErrSpaceRequired},
+		{Name: "id not a uuid", Run: create(creation.CreateRequest{ID: "x", Space: "s"}), Fail: threadargument.ErrIDInvalid},
+		{Name: "empty id", Run: create(creation.CreateRequest{Space: "s"}), Fail: threadargument.ErrIDInvalid},
 		{
 			Name: "unknown surface",
 			Run:  create(creation.CreateRequest{ID: spy.ValidID, Space: "s", Surface: "tty"}),
-			Fail: argument.ErrUnknownSurface,
+			Fail: threadargument.ErrUnknownSurface,
 		},
 	})
 }

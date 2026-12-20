@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	domainprompt "github.com/char2cs/crowbar/api/internal/domain/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -21,7 +21,7 @@ func (s *promptService) Send(
 	submission model.ThreadPromptSubmissionView,
 	err error,
 ) {
-	if err = argument.RequireThread(req.Thread); err != nil {
+	if err = threadargument.RequireThread(req.Thread); err != nil {
 		return model.ThreadPromptSubmissionView{}, fmt.Errorf("thread: send: %w", err)
 	}
 	retryCtx := domainprompt.WithRetryOf(ctx, req.RetryOf)
@@ -40,7 +40,7 @@ func (s *promptService) Retract(
 	result model.ThreadRetractView,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return model.ThreadRetractView{}, fmt.Errorf("thread: retract: %w", err)
 	}
 	retracted, err := s.prompter.Retract(ctx, id, requestID)

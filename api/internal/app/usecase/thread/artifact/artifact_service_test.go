@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -29,9 +29,9 @@ func TestArtifacts(t *testing.T) {
 	}
 	spy.RunErrCases(t, []spy.ErrCase{
 		{Name: "handoff", Run: handoff("t1"), Calls: []string{"handoff t1"}},
-		{Name: "handoff without thread", Run: handoff(""), Fail: argument.ErrThreadRequired},
+		{Name: "handoff without thread", Run: handoff(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "blob", Run: blob("t1"), Calls: []string{"blob t1 ref"}},
-		{Name: "blob without thread", Run: blob(""), Fail: argument.ErrThreadRequired},
+		{Name: "blob without thread", Run: blob(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
 

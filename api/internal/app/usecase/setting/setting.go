@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingdeclaration"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/read"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/write"
 )
@@ -23,19 +23,19 @@ func New(
 	if err != nil {
 		return nil, nil, err
 	}
-	resolver := declaration.Resolver{Core: coreDeclared, Source: declarations}
+	resolver := settingdeclaration.Resolver{Core: coreDeclared, Source: declarations}
 	return read.New(store, declarations, coreDeclared), write.New(store, resolver), nil
 }
 
 func coreDeclarations(
 	definitions []Definition,
 ) (
-	declared []declaration.Declaration,
+	declared []settingdeclaration.Declaration,
 	err error,
 ) {
-	declared = make([]declaration.Declaration, 0, len(definitions))
+	declared = make([]settingdeclaration.Declaration, 0, len(definitions))
 	for _, definition := range definitions {
-		decl, declareErr := declaration.New(definition.Key, string(definition.Type), string(definition.Scope), definition.Default)
+		decl, declareErr := settingdeclaration.New(definition.Key, string(definition.Type), string(definition.Scope), definition.Default)
 		if declareErr != nil {
 			return nil, declareErr
 		}
@@ -49,14 +49,14 @@ func coreDeclarations(
 }
 
 func sameKey(
-	decl declaration.Declaration,
-) func(declaration.Declaration) bool {
-	return func(other declaration.Declaration) bool { return other.Key == decl.Key }
+	decl settingdeclaration.Declaration,
+) func(settingdeclaration.Declaration) bool {
+	return func(other settingdeclaration.Declaration) bool { return other.Key == decl.Key }
 }
 
 func compareDeclarations(
-	a declaration.Declaration,
-	b declaration.Declaration,
+	a settingdeclaration.Declaration,
+	b settingdeclaration.Declaration,
 ) int {
 	return cmp.Compare(a.Key, b.Key)
 }

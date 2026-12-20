@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -38,7 +38,7 @@ func (s *surfaceService) set(
 	terminalSessionID string,
 	err error,
 ) {
-	if err = argument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(id); err != nil {
 		return "", fmt.Errorf("thread: switch surface: %w", err)
 	}
 	terminalSessionID, err = s.surfaces.SetSurface(ctx, id, surface)

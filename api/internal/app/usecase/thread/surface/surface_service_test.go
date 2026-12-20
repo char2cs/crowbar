@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/internal/spy"
 )
 
@@ -34,12 +34,12 @@ func TestSurface(t *testing.T) {
 				_, err := u.Surface.SwitchToTerminal(t.Context(), "")
 				return err
 			},
-			Fail: argument.ErrThreadRequired,
+			Fail: threadargument.ErrThreadRequired,
 		},
 		{
 			Name: "native without id",
 			Run:  func(u thread.Usecase) error { return u.Surface.SwitchToNative(t.Context(), "") },
-			Fail: argument.ErrThreadRequired,
+			Fail: threadargument.ErrThreadRequired,
 		},
 	})
 }

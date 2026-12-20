@@ -6,14 +6,17 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderargument"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
 	foldericon "github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -27,8 +30,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestNew_EveryRoleReachesItsPort(t *testing.T) {
@@ -395,9 +396,9 @@ func TestCreate(t *testing.T) {
 	tests := []createCase{
 		{name: "label is trimmed", in: in, wantLabel: "Notes"},
 		{name: "id is minted when absent", in: minted, wantLabel: "Notes", wantMinted: true},
-		{name: "space required", in: write.CreateInput{Label: "a"}, want: argument.ErrSpaceRequired},
-		{name: "label required", in: write.CreateInput{Space: spaceID, Label: "   "}, want: argument.ErrLabelRequired},
-		{name: "index negative", in: write.CreateInput{Space: spaceID, Label: "a", Index: -1}, want: argument.ErrIndexInvalid},
+		{name: "space required", in: write.CreateInput{Label: "a"}, want: folderargument.ErrSpaceRequired},
+		{name: "label required", in: write.CreateInput{Space: spaceID, Label: "   "}, want: folderargument.ErrLabelRequired},
+		{name: "index negative", in: write.CreateInput{Space: spaceID, Label: "a", Index: -1}, want: folderargument.ErrIndexInvalid},
 		{name: "flow refuses", in: in, fail: errBoom, want: errBoom, wantLabel: "Notes"},
 	}
 	for _, tc := range tests {
@@ -456,8 +457,8 @@ func TestRename(t *testing.T) {
 			wantValues: []string{`git.rename {"name":"Docs"}`},
 		},
 		{name: "owned folder with no declared rename is not offered", id: "repo", label: "Docs", wantErr: structure.ErrRenameNotOffered},
-		{name: "blank label", id: "group", label: "  ", wantErr: argument.ErrLabelRequired},
-		{name: "id required", label: "Docs", wantErr: argument.ErrIDRequired},
+		{name: "blank label", id: "group", label: "  ", wantErr: folderargument.ErrLabelRequired},
+		{name: "id required", label: "Docs", wantErr: folderargument.ErrIDRequired},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
@@ -469,7 +470,7 @@ func TestRename_SpaceRequired(t *testing.T) {
 
 	err := w.usecase().Writer.Rename(context.Background(), "", "group", "Docs")
 
-	require.ErrorIs(t, err, argument.ErrSpaceRequired)
+	require.ErrorIs(t, err, folderargument.ErrSpaceRequired)
 }
 
 type moveCase struct {
@@ -496,9 +497,9 @@ func TestMove(t *testing.T) {
 	asked := structure.MoveFolderRequest{Space: spaceID, ID: "a", Parent: "b", Index: 3}
 	tests := []moveCase{
 		{name: "moves", in: arrange.MoveInput{Space: spaceID, ID: "a", Parent: "b", Index: 3}, sent: []structure.MoveFolderRequest{asked}},
-		{name: "space required", in: arrange.MoveInput{ID: "a"}, want: argument.ErrSpaceRequired},
-		{name: "id required", in: arrange.MoveInput{Space: spaceID}, want: argument.ErrIDRequired},
-		{name: "index negative", in: arrange.MoveInput{Space: spaceID, ID: "a", Index: -2}, want: argument.ErrIndexInvalid},
+		{name: "space required", in: arrange.MoveInput{ID: "a"}, want: folderargument.ErrSpaceRequired},
+		{name: "id required", in: arrange.MoveInput{Space: spaceID}, want: folderargument.ErrIDRequired},
+		{name: "index negative", in: arrange.MoveInput{Space: spaceID, ID: "a", Index: -2}, want: folderargument.ErrIndexInvalid},
 		{
 			name: "flow refuses", in: arrange.MoveInput{Space: spaceID, ID: "a"}, fail: errBoom, want: errBoom,
 			sent: []structure.MoveFolderRequest{{Space: spaceID, ID: "a"}},
@@ -532,8 +533,8 @@ func TestDelete(t *testing.T) {
 	tests := []deleteCase{
 		{name: "user folder is deleted", space: spaceID, id: "group", wantDeleted: []string{"group"}},
 		{name: "owned folder is never deleted", space: spaceID, id: "repo", wantErr: structure.ErrOwnedFolder},
-		{name: "space required", id: "group", wantErr: argument.ErrSpaceRequired},
-		{name: "id required", space: spaceID, wantErr: argument.ErrIDRequired},
+		{name: "space required", id: "group", wantErr: folderargument.ErrSpaceRequired},
+		{name: "id required", space: spaceID, wantErr: folderargument.ErrIDRequired},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
@@ -555,8 +556,8 @@ func TestIcon(t *testing.T) {
 	}{
 		{name: "image of the folder", space: spaceID, id: "repo", images: map[string][]byte{"repo": []byte("png")}, wantImage: []byte("png")},
 		{name: "folder without an image", space: spaceID, id: "repo", wantErr: problem.ErrNotFound},
-		{name: "space required", id: "repo", wantErr: argument.ErrSpaceRequired},
-		{name: "id required", space: spaceID, wantErr: argument.ErrIDRequired},
+		{name: "space required", id: "repo", wantErr: folderargument.ErrSpaceRequired},
+		{name: "id required", space: spaceID, wantErr: folderargument.ErrIDRequired},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -653,8 +654,8 @@ func TestChangeIcon_Refusals(t *testing.T) {
 		{"user folder has no owner to ask", spaceID, "group", icon, declaredIcon, on, nil, foldericon.ErrIconNotOffered},
 		{"owner off", spaceID, "repo", icon, declaredIcon, registry.Catalogue{}, nil, structure.ErrOwnerOff},
 		{"unknown folder", spaceID, "ghost", icon, declaredIcon, on, nil, problem.ErrNotFound},
-		{"space required", "", "repo", icon, declaredIcon, on, nil, argument.ErrSpaceRequired},
-		{"id required", spaceID, "", icon, declaredIcon, on, nil, argument.ErrIDRequired},
+		{"space required", "", "repo", icon, declaredIcon, on, nil, folderargument.ErrSpaceRequired},
+		{"id required", spaceID, "", icon, declaredIcon, on, nil, folderargument.ErrIDRequired},
 		{"no choice", spaceID, "repo", foldericon.IconChoice{}, declaredIcon, on, nil, foldericon.ErrIconChoice},
 		{"two choices", spaceID, "repo", foldericon.IconChoice{Icon: "x", Source: "forge"}, declaredIcon, on, nil, foldericon.ErrIconChoice},
 		{"action fails", spaceID, "repo", icon, declaredIcon, on, errBoom, errBoom},
@@ -741,7 +742,7 @@ func TestTree_Refusals(t *testing.T) {
 		space string
 		want  error
 	}{
-		{"space required", "", argument.ErrSpaceRequired},
+		{"space required", "", folderargument.ErrSpaceRequired},
 		{"read fails", spaceID, errBoom},
 	}
 	for _, tc := range tests {

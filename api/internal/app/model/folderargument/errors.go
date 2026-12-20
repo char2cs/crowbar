@@ -1,4 +1,4 @@
-package argument
+package folderargument
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
