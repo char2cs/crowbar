@@ -63,9 +63,10 @@ func newUsecases(
 	host := in.Engines.Extensions
 	cases.SpaceDeletions = repos.OperationReader
 	cases.SpaceReader, cases.SpaceCreator, cases.SpaceEditor, cases.SpaceIcons, cases.SpaceRemover = spaceusecase.New(
-		repos.SpaceReader, repos.SpaceCreator, repos.SpaceEditor, repos.SpaceIcons, flows.Structure.space, repos.OperationReader, in.Files)
+		repos.SpaceReader, repos.SpaceCreator, repos.SpaceEditor, repos.SpaceIcons, flows.Structure.space, repos.OperationReader, in.Files,
+	)
 	cases.Folders = folderusecase.New(flows.Structure.read, flows.Structure.creator, flows.Structure.renamer, flows.Structure.mover,
-		flows.Structure.deleter, repos.Folder, host)
+		flows.Structure.deleter, repos.Folder)
 	cases.Threads = threadusecase.New(threadPorts(in, flows))
 	cases.Providers = providerusecase.New(in.Engines.Agents.Providers(), in.Engines.Agents.Providers(), in.Engines.Agents.Providers(),
 		in.Engines.Agents.Providers(), in.Engines.Agents.Providers(), in.Engines.Agents.Providers())
@@ -77,7 +78,8 @@ func newUsecases(
 		return cases, fmt.Errorf("app: setting usecase: %w", err)
 	}
 	cases.OperationReader, cases.OperationController, cases.OperationDismisser = operationusecase.New(
-		repos.OperationReader, repos.OperationSettle, repos.OperationHide, flows.Reconcile.retry)
+		repos.OperationReader, repos.OperationSettle, repos.OperationHide, flows.Reconcile.retry,
+	)
 	return cases, nil
 }
 

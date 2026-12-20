@@ -9,13 +9,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/folderargument"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
 )
 
 type writeService struct {
 	creates Creates
 	renames Renames
-	icons   icon.IconChanger
 }
 
 func (s *writeService) Create(
@@ -70,13 +68,4 @@ func (s *writeService) Rename(
 		return fmt.Errorf("folder: rename %s: %w", id, err)
 	}
 	return nil
-}
-
-func (s *writeService) ChangeIcon(
-	ctx context.Context,
-	space string,
-	id string,
-	choice icon.IconChoice,
-) error {
-	return s.icons.ChangeIcon(ctx, space, id, choice)
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
 )
 
 type Writer interface {
@@ -20,11 +19,5 @@ type Writer interface {
 		space string,
 		id string,
 		label string,
-	) error
-	ChangeIcon(
-		ctx context.Context,
-		space string,
-		id string,
-		choice icon.IconChoice,
 	) error
 }

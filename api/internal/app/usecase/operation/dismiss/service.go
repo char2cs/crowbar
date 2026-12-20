@@ -21,7 +21,7 @@ func (s *dismissService) Dismiss(
 	domainoperation.Operation,
 	error,
 ) {
-	if err := RequireID(id); err != nil {
+	if err := requireID(id); err != nil {
 		return domainoperation.Operation{}, err
 	}
 	op, err := s.dismisser.Dismiss(ctx, id)
@@ -45,7 +45,7 @@ func (s *dismissService) DismissFailed(
 	return nil
 }
 
-func RequireID(
+func requireID(
 	id string,
 ) error {
 	if id == "" {

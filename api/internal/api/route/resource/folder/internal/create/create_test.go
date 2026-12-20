@@ -17,7 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrange"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
 	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/read"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
@@ -97,15 +96,6 @@ func (f *fakeEngine) Rename(
 ) error {
 	f.renamed = append(f.renamed, space+"/"+id+"/"+label)
 	return f.renameErr
-}
-
-func (f *fakeEngine) ChangeIcon(
-	_ context.Context,
-	_ string,
-	_ string,
-	_ icon.IconChoice,
-) error {
-	return nil
 }
 
 func (f *fakeEngine) Move(
