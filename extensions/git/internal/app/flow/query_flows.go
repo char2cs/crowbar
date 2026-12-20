@@ -14,7 +14,7 @@ import (
 type QueryFlows struct {
 	Refs       space.BaseRefs
 	Change     *change.Service
-	Tool       *tool.Service
+	Tool       tool.Tool
 	Identities *identity.Identities
 }
 

@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 )
 
-type Service struct {
+type service struct {
 	deps     port.Deps
 	poster   *post.Post
 	replier  *reply.Replier
@@ -22,19 +22,7 @@ type Service struct {
 	scoper   *scope.Scope
 }
 
-func New(deps port.Deps) *Service {
-	return &Service{
-		deps:     deps,
-		poster:   post.New(deps),
-		replier:  reply.New(deps),
-		resolver: resolve.New(deps),
-		lister:   list.New(deps),
-		waiter:   wait.New(deps),
-		scoper:   scope.New(deps),
-	}
-}
-
-func (s *Service) Tools() map[string]route.ToolFunc {
+func (s *service) Tools() map[string]route.ToolFunc {
 	return map[string]route.ToolFunc{
 		invoke.NameBranchOut:    s.deps.BranchOut.BranchOut,
 		invoke.NameSetBranch:    s.deps.Rename.SetBranchName,
@@ -47,6 +35,6 @@ func (s *Service) Tools() map[string]route.ToolFunc {
 	}
 }
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *service) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{invoke.ActionScope: s.scoper.Action}
 }
