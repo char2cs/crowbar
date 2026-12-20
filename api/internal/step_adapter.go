@@ -16,7 +16,7 @@ func openAdapter(
 ) {
 	in.adapters, err = adapter.New(append(
 		[]adapter.Option{adapter.WithHomeDir(e.home.Root()), adapter.WithClock(e.clock.Now)},
-		commitHookOptions(e.cfg.commitHook)...,
+		commitHookOptions(e.cfg.CommitHook)...,
 	)...)
 	if err != nil {
 		return layers{}, nil, err

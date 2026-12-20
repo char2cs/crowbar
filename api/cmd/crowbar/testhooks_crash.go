@@ -3,7 +3,7 @@
 package main
 
 import (
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func newHookCrash() hookCrash {
@@ -12,6 +12,6 @@ func newHookCrash() hookCrash {
 
 func crashOptions(
 	crash hookCrash,
-) []internal.Option {
-	return []internal.Option{internal.WithExtensionCrash(crash.bind)}
+) []option.Option {
+	return []option.Option{option.WithExtensionCrash(crash.bind)}
 }

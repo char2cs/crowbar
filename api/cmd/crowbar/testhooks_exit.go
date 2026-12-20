@@ -7,7 +7,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 const (
@@ -40,6 +40,6 @@ func armedFromEnv(
 
 func commitOptions(
 	exit hookExit,
-) []internal.Option {
-	return []internal.Option{internal.WithCommitHook(exit.observe)}
+) []option.Option {
+	return []option.Option{option.WithCommitHook(exit.observe)}
 }

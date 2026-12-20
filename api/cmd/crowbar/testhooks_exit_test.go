@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -45,7 +45,7 @@ func TestHelperServe(
 	}
 	ctx, stop := signal.NotifyContext(t.Context(), syscall.SIGTERM)
 	defer stop()
-	require.NoError(t, serve(ctx, "unix://"+os.Getenv(helperSockEnv), nil, internal.WithHomeDir(home)))
+	require.NoError(t, serve(ctx, "unix://"+os.Getenv(helperSockEnv), nil, option.WithHomeDir(home)))
 }
 
 type daemon struct {

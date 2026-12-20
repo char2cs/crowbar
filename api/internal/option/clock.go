@@ -1,4 +1,4 @@
-package internal
+package option
 
 import (
 	"time"

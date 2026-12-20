@@ -10,16 +10,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 type env struct {
-	cfg        rootOpts
+	cfg        option.Config
 	home       home.Home
 	address    string
 	version    string
 	exposure   *exposure.Exposure
 	crowbarBin string
-	clock      Clock
+	clock      option.Clock
 	budget     runtime.Clock
 	logger     *slog.Logger
 	perf       *perf.Ring

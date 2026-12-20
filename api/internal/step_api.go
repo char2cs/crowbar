@@ -26,7 +26,7 @@ func openAPI(
 		Catalogue:          extension.NewCatalogueSource(in.extension),
 		DeadLetters:        in.agent.Runners(),
 		Idempotency:        idempotency,
-		Logs:               e.cfg.logs,
+		Logs:               e.cfg.Logs,
 		Perf:               e.perf,
 		StaticFS:           e.staticFS,
 		PreAuthReadTimeout: preAuthReadTimeout,

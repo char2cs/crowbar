@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -28,7 +29,7 @@ func TestReport_IsStartingUntilTheSessionIsPublished(t *testing.T) {
 	}))
 
 	c, err := internal.New(t.Context(), "unix://"+sock, nil,
-		internal.WithHomeDir(h.Root()), internal.WithMigrateLog(askBeforePublish))
+		option.WithHomeDir(h.Root()), withMigrateLog(askBeforePublish))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 
@@ -58,7 +59,7 @@ func TestReport_NamesTheStepThatIsRunning(t *testing.T) {
 	}))
 
 	c, err := internal.New(t.Context(), "unix://"+sock, nil,
-		internal.WithHomeDir(h.Root()), internal.WithMigrateLog(askAtEachStep))
+		option.WithHomeDir(h.Root()), withMigrateLog(askAtEachStep))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 

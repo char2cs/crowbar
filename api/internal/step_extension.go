@@ -28,7 +28,7 @@ func openExtension(
 	in.stores = ports.Stores
 	in.extension = extension.New(ctx, ports)
 	running := in.extension
-	bindExtensionCrash(e.cfg.crashBind, running)
+	bindExtensionCrash(e.cfg.CrashBind, running)
 	return in, running.Shutdown, nil
 }
 

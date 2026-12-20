@@ -7,14 +7,14 @@ import (
 	"errors"
 	"sync/atomic"
 
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 var errStatsUnbound = errors.New("testhooks: the engine has not opened its operations and bus yet")
 
 type statsProbe struct {
-	count atomic.Pointer[internal.ExpiredLeases]
-	wait  atomic.Pointer[internal.BusIdle]
+	count atomic.Pointer[option.ExpiredLeases]
+	wait  atomic.Pointer[option.BusIdle]
 }
 
 func newHookStats() hookStats {
@@ -22,13 +22,13 @@ func newHookStats() hookStats {
 }
 
 func (p *statsProbe) bind(
-	count internal.ExpiredLeases,
+	count option.ExpiredLeases,
 ) {
 	p.count.Store(&count)
 }
 
 func (p *statsProbe) bindIdle(
-	idle internal.BusIdle,
+	idle option.BusIdle,
 ) {
 	p.wait.Store(&idle)
 }
@@ -70,6 +70,6 @@ func (p *statsProbe) settled(
 
 func statsOptions(
 	stats hookStats,
-) []internal.Option {
-	return []internal.Option{internal.WithExpiredLeases(stats.bind), internal.WithBusIdle(stats.bindIdle)}
+) []option.Option {
+	return []option.Option{option.WithExpiredLeases(stats.bind), option.WithBusIdle(stats.bindIdle)}
 }

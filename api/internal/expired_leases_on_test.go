@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 type countingReader struct {
@@ -30,7 +31,7 @@ func (r *countingReader) CountExpired(
 }
 
 type fixedClock struct {
-	Clock
+	option.Clock
 	at time.Time
 }
 
@@ -41,10 +42,10 @@ func (c fixedClock) Now() time.Time {
 func TestBindExpiredLeases(t *testing.T) {
 	at := time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC)
 	reader := &countingReader{}
-	var bound ExpiredLeases
+	var bound option.ExpiredLeases
 
 	bindExpiredLeases(nil, reader, fixedClock{at: at})
-	bindExpiredLeases(func(count ExpiredLeases) { bound = count }, reader, fixedClock{at: at})
+	bindExpiredLeases(func(count option.ExpiredLeases) { bound = count }, reader, fixedClock{at: at})
 
 	require.NotNil(t, bound)
 	count, err := bound(t.Context())

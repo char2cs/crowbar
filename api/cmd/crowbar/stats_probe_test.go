@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func TestStatsProbe(
@@ -17,7 +17,7 @@ func TestStatsProbe(
 ) {
 	probe := newHookStats()
 	idle := func(context.Context) error { return nil }
-	count := internal.ExpiredLeases(func(context.Context) (
+	count := option.ExpiredLeases(func(context.Context) (
 		int,
 		error,
 	) {

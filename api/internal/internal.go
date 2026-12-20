@@ -17,43 +17,27 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/logring"
 	"github.com/char2cs/crowbar/api/internal/core/metadata"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
-
-func WithHomeDir(
-	dir string,
-) Option {
-	return func(o *rootOpts) {
-		o.homeDir = dir
-	}
-}
-
-func WithLogRing(
-	ring logring.Ring,
-) Option {
-	return func(o *rootOpts) {
-		o.logs = ring
-	}
-}
 
 func New(
 	ctx context.Context,
 	host string,
 	staticFS fs.FS,
-	options ...Option,
+	options ...option.Option,
 ) (
 	c *Container,
 	err error,
 ) {
-	cfg := rootOpts{clock: newWallClock(), budget: newWallClock()}
+	cfg := option.Config{Clock: newWallClock(), Budget: newWallClock()}
 	for _, o := range options {
 		o(&cfg)
 	}
-	h, err := home.ResolveDir(cfg.homeDir)
+	h, err := home.ResolveDir(cfg.HomeDir)
 	if err != nil {
 		return nil, fmt.Errorf("internal: home: %w", err)
 	}
@@ -90,7 +74,7 @@ func New(
 		return nil, errors.Join(fmt.Errorf("internal: device listener: %w", err), c.release())
 	}
 
-	c.session, err = migration.Begin(ctx, h, migrate.Options{Version: version, Log: cfg.migrateLog})
+	c.session, err = migration.Begin(ctx, h, migrate.Options{Version: version, Log: cfg.MigrateLog})
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: migrate: %w", err), c.release())
 	}
@@ -140,13 +124,13 @@ func besidesHalt(
 
 func (c *Container) boot(
 	ctx context.Context,
-	cfg rootOpts,
+	cfg option.Config,
 	staticFS fs.FS,
 ) error {
 	if halt := c.session.Halt(); halt != nil {
 		return halt
 	}
-	if err := c.session.RunPreOpen(ctx, observeSteps(cfg.commitHook, migration.PreOpenImpls())); err != nil {
+	if err := c.session.RunPreOpen(ctx, observeSteps(cfg.CommitHook, migration.PreOpenImpls())); err != nil {
 		return fmt.Errorf("internal: migrate: %w", err)
 	}
 	crowbarBin, err := paths.SelfExecutable()
@@ -155,7 +139,7 @@ func (c *Container) boot(
 	}
 	s, err := openStack(ctx, env{
 		cfg: cfg, home: c.home, address: c.Address(), version: c.version, exposure: c.exposure, crowbarBin: crowbarBin,
-		clock: cfg.clock, budget: cfg.budget, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS, migration: c.session,
+		clock: cfg.Clock, budget: cfg.Budget, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS, migration: c.session,
 	}, buildSteps())
 	if err != nil {
 		return err

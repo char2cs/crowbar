@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 const searchResultLimit = 1000
@@ -37,7 +38,7 @@ func openWorkbench(
 func buildWorkbench(
 	adapters *adapter.Container,
 	events *bus.Bus,
-	clock Clock,
+	clock option.Clock,
 ) (
 	bench engine.Workbench,
 	sessions terminal.StoreWriter[terminal.StoreSession],

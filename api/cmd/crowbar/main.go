@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal"
 	"github.com/char2cs/crowbar/api/internal/core/metadata"
 	"github.com/char2cs/crowbar/api/internal/core/shellenv"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func newRootCmd() (
@@ -80,14 +81,14 @@ func runServe(
 	if err != nil {
 		return err
 	}
-	return serve(ctx, host, staticFS, internal.WithLogRing(installLogRing()))
+	return serve(ctx, host, staticFS, option.WithLogRing(installLogRing()))
 }
 
 func serve(
 	ctx context.Context,
 	host string,
 	staticFS fs.FS,
-	options ...internal.Option,
+	options ...option.Option,
 ) error {
 	clock := newHookClock()
 	exit := newHookExit()

@@ -6,20 +6,13 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
-func WithExpiredLeases(
-	bind func(count ExpiredLeases),
-) Option {
-	return func(o *rootOpts) {
-		o.bindLeases = bind
-	}
-}
-
 func bindExpiredLeases(
-	bind func(count ExpiredLeases),
+	bind func(count option.ExpiredLeases),
 	reader operation.Reader,
-	clock Clock,
+	clock option.Clock,
 ) {
 	if bind == nil {
 		return

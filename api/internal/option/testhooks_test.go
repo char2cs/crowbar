@@ -1,6 +1,6 @@
 //go:build testhooks
 
-package internal_test
+package option_test
 
 import (
 	"sync/atomic"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -48,7 +49,7 @@ func TestNew_ReadsTimeFromTheInjectedClock(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	clock := &tickingClock{}
 	c, err := internal.New(t.Context(), "unix://"+testutil.ShortSocket(t), nil,
-		internal.WithHomeDir(h.Root()), internal.WithClock(clock, clock))
+		option.WithHomeDir(h.Root()), option.WithClock(clock, clock))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 

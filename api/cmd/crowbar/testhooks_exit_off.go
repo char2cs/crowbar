@@ -3,7 +3,7 @@
 package main
 
 import (
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func newHookExit() hookExit {
@@ -12,6 +12,6 @@ func newHookExit() hookExit {
 
 func commitOptions(
 	_ hookExit,
-) []internal.Option {
+) []option.Option {
 	return nil
 }

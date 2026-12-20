@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -71,7 +71,7 @@ func TestServe_ACancelledBootExitsCleanly(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	err := serve(ctx, "unix://"+testutil.ShortSocket(t), nil, internal.WithHomeDir(h.Root()))
+	err := serve(ctx, "unix://"+testutil.ShortSocket(t), nil, option.WithHomeDir(h.Root()))
 
 	require.NoError(t, err)
 	var record slog.Record
@@ -95,7 +95,7 @@ func TestServe_AHaltedDaemonLogsWhyAndServesUntilStopped(t *testing.T) {
 	sock := testutil.ShortSocket(t)
 	done := make(chan error, 1)
 
-	go func() { done <- serve(ctx, "unix://"+sock, nil, internal.WithHomeDir(h.Root())) }()
+	go func() { done <- serve(ctx, "unix://"+sock, nil, option.WithHomeDir(h.Root())) }()
 	var record slog.Record
 	select {
 	case record = <-errorLines:

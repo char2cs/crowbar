@@ -1,0 +1,51 @@
+//go:build testhooks
+
+package option
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+func WithClock(
+	clock Clock,
+	budget runtime.Clock,
+) Option {
+	return func(o *Config) {
+		o.Clock = clock
+		o.Budget = budget
+	}
+}
+
+func WithCommitHook(
+	hook func(fact string),
+) Option {
+	return func(o *Config) {
+		o.CommitHook = hook
+	}
+}
+
+func WithExtensionCrash(
+	bind func(run func(ctx context.Context, id string) error),
+) Option {
+	return func(o *Config) {
+		o.CrashBind = bind
+	}
+}
+
+func WithBusIdle(
+	bind func(idle BusIdle),
+) Option {
+	return func(o *Config) {
+		o.BindIdle = bind
+	}
+}
+
+func WithExpiredLeases(
+	bind func(count ExpiredLeases),
+) Option {
+	return func(o *Config) {
+		o.BindLeases = bind
+	}
+}

@@ -23,6 +23,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
+	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -31,7 +32,7 @@ func TestRun_CancelledContext_Returns(t *testing.T) {
 		context.Background(),
 		"tcp://127.0.0.1:0",
 		nil,
-		internal.WithHomeDir(t.TempDir()),
+		option.WithHomeDir(t.TempDir()),
 	)
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
@@ -45,7 +46,7 @@ func TestRun_CancelledContext_Returns(t *testing.T) {
 
 func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
 	home := t.TempDir()
-	c, err := internal.New(context.Background(), "tcp://127.0.0.1:0", nil, internal.WithHomeDir(home))
+	c, err := internal.New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(home))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 	url, err := hookurl.Read(home)
@@ -83,7 +84,7 @@ func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
 func TestRegression_DeviceAccess_OpenPairRevokeCloseReopen(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	sock := testutil.ShortSocket(t)
-	c, err := internal.New(context.Background(), "unix://"+sock, nil, internal.WithHomeDir(h.Root()))
+	c, err := internal.New(context.Background(), "unix://"+sock, nil, option.WithHomeDir(h.Root()))
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 	d := &device{t: t, local: testutil.UnixClient(t, sock), port: freePort(t)}
@@ -151,7 +152,7 @@ func TestRegression_DeviceAccess_SurvivesARestart(t *testing.T) {
 		func(),
 	) {
 		sock := testutil.ShortSocket(t)
-		c, err := internal.New(context.Background(), "unix://"+sock, nil, internal.WithHomeDir(h.Root()))
+		c, err := internal.New(context.Background(), "unix://"+sock, nil, option.WithHomeDir(h.Root()))
 		require.NoError(t, err)
 		return &device{t: t, local: testutil.UnixClient(t, sock), port: port}, c.Close
 	}

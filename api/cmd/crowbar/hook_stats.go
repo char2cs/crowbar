@@ -3,15 +3,15 @@ package main
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 type hookStats interface {
 	bind(
-		count internal.ExpiredLeases,
+		count option.ExpiredLeases,
 	)
 	bindIdle(
-		idle internal.BusIdle,
+		idle option.BusIdle,
 	)
 	settled(
 		ctx context.Context,

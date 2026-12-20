@@ -3,7 +3,7 @@
 package main
 
 import (
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func newHookClock() hookClock {
@@ -12,6 +12,6 @@ func newHookClock() hookClock {
 
 func clockOptions(
 	_ hookClock,
-) []internal.Option {
+) []option.Option {
 	return nil
 }

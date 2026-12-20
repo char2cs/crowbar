@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
+	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -34,19 +35,19 @@ func closeAndReopen(
 	if layout != "" {
 		testutil.WriteFile(t, h, "LAYOUT", layout)
 	}
-	c, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, WithHomeDir(h.Root()))
+	c, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, option.WithHomeDir(h.Root()))
 	require.NoError(t, err)
 
 	c.Close()
 
-	again, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, WithHomeDir(h.Root()))
+	again, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, option.WithHomeDir(h.Root()))
 	require.NoError(t, err)
 	again.Close()
 }
 
 func TestClose_SecondCloseIsANoOp(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	c, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, WithHomeDir(h.Root()))
+	c, err := New(t.Context(), "unix://"+testutil.ShortSocket(t), nil, option.WithHomeDir(h.Root()))
 	require.NoError(t, err)
 	warnings := testutil.CaptureLog(t, func(r slog.Record) bool { return r.Message == "internal: close" })
 

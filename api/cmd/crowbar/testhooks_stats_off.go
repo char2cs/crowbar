@@ -3,7 +3,7 @@
 package main
 
 import (
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func newHookStats() hookStats {
@@ -12,6 +12,6 @@ func newHookStats() hookStats {
 
 func statsOptions(
 	_ hookStats,
-) []internal.Option {
+) []option.Option {
 	return nil
 }

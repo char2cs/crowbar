@@ -11,13 +11,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal"
+	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func leases(
 	n int,
 	err error,
-) internal.ExpiredLeases {
+) option.ExpiredLeases {
 	return func(context.Context) (
 		int,
 		error,
@@ -28,15 +28,15 @@ func leases(
 
 func busy(
 	err error,
-) internal.BusIdle {
+) option.BusIdle {
 	return func(context.Context) error {
 		return err
 	}
 }
 
 func boundStats(
-	count internal.ExpiredLeases,
-	idle internal.BusIdle,
+	count option.ExpiredLeases,
+	idle option.BusIdle,
 ) hookStats {
 	stats := newHookStats()
 	if count != nil {
@@ -75,8 +75,8 @@ func TestReadsStats(
 		name   string
 		method string
 		target string
-		count  internal.ExpiredLeases
-		idle   internal.BusIdle
+		count  option.ExpiredLeases
+		idle   option.BusIdle
 		status int
 		body   string
 	}{
@@ -110,14 +110,14 @@ func TestReadsStats_WaitsForTheBusBeforeReadingGoroutines(
 	t *testing.T,
 ) {
 	var order []string
-	count := internal.ExpiredLeases(func(context.Context) (
+	count := option.ExpiredLeases(func(context.Context) (
 		int,
 		error,
 	) {
 		order = append(order, "expired")
 		return 0, nil
 	})
-	idle := internal.BusIdle(func(context.Context) error {
+	idle := option.BusIdle(func(context.Context) error {
 		order = append(order, "idle")
 		return nil
 	})
