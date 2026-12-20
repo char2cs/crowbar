@@ -26,7 +26,7 @@ func (runtime *Engine) Instantiate(
 		return nil, fmt.Errorf(admitFailure, err)
 	}
 	metered := budget.New(runtime.config.Clock)
-	inner, err := instance.New(ctx, runtime.loader, module, metered.Wrap(imports), account)
+	inner, err := instance.New(ctx, runtime.linker, module, metered.Wrap(imports), account)
 	if err != nil {
 		account.Close()
 		return nil, err

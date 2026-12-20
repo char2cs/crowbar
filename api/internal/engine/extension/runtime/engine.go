@@ -15,16 +15,17 @@ import (
 )
 
 type Engine struct {
-	config Config
-	engine *partite.Engine
-	loader *loader.Loader
-	cache  compilecache.Cache
-	memory memory.Budget
-	native wazero.CompilationCache
+	config   Config
+	engine   *partite.Engine
+	linker   loader.Linker
+	compiler loader.Compiler
+	cache    compilecache.Cache
+	memory   memory.Budget
+	native   wazero.CompilationCache
 }
 
 func (runtime *Engine) Close(ctx context.Context) (err error) {
-	return errors.Join(runtime.loader.Close(ctx), runtime.engine.Close(ctx), runtime.native.Close(ctx))
+	return errors.Join(runtime.compiler.Close(ctx), runtime.engine.Close(ctx), runtime.native.Close(ctx))
 }
 
 const (
@@ -46,17 +47,18 @@ func open(
 	}
 	runtimeConfig := wazero.NewRuntimeConfig().WithCompilationCache(native).WithCloseOnContextDone(true)
 	engine := partite.NewEngine(ctx, partite.WithRuntimeConfig(runtimeConfig))
-	linker, err := loader.New(ctx, engine, config.Log)
+	linker, compiler, err := loader.New(ctx, engine, config.Log)
 	if err != nil {
 		err = errors.Join(err, engine.Close(ctx), native.Close(ctx))
 		return nil, fmt.Errorf(loaderFailure, err)
 	}
 	return &Engine{
-		config: config,
-		engine: engine,
-		loader: linker,
-		cache:  compilecache.New(config.CacheDir),
-		memory: memory.NewBudget(config.MemoryBudget),
-		native: native,
+		config:   config,
+		engine:   engine,
+		linker:   linker,
+		compiler: compiler,
+		cache:    compilecache.New(config.CacheDir),
+		memory:   memory.NewBudget(config.MemoryBudget),
+		native:   native,
 	}, nil
 }

@@ -138,7 +138,7 @@ func parseWASIImport(
 func closeInstantiated(
 	ctx context.Context,
 	t *testing.T,
-	loader *Loader,
+	loader *testLoader,
 	module Module,
 ) {
 	t.Helper()
@@ -176,17 +176,23 @@ func fixtureBytes(
 	return wasm
 }
 
+type testLoader struct {
+	Linker
+	Compiler
+}
+
 func newTestLoader(
 	ctx context.Context,
 	tb testing.TB,
 ) (
-	loader *Loader,
+	loader *testLoader,
 ) {
 	tb.Helper()
 	engine := wacogo.NewEngine(ctx)
 	tb.Cleanup(func() { require.NoError(tb, engine.Close(ctx)) })
-	loader, err := New(ctx, engine, io.Discard)
+	linker, compiler, err := New(ctx, engine, io.Discard)
 	require.NoError(tb, err)
+	loader = &testLoader{Linker: linker, Compiler: compiler}
 	tb.Cleanup(func() { require.NoError(tb, loader.Close(ctx)) })
 	return loader
 }
@@ -194,7 +200,7 @@ func newTestLoader(
 func compileFixture(
 	ctx context.Context,
 	tb testing.TB,
-	loader *Loader,
+	loader *testLoader,
 	name string,
 ) (
 	module Module,

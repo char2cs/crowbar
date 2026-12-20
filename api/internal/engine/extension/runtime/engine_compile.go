@@ -29,9 +29,9 @@ func (runtime *Engine) Compile(
 		return nil, fmt.Errorf(cacheFailure, err)
 	}
 	if hit {
-		return runtime.loader.Compile(ctx, code)
+		return runtime.compiler.Compile(ctx, code)
 	}
-	module, err = runtime.loader.Compile(ctx, wasm)
+	module, err = runtime.compiler.Compile(ctx, wasm)
 	if err != nil {
 		return nil, err
 	}

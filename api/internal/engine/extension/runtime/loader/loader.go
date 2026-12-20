@@ -23,7 +23,7 @@ const (
 	compileAction     = "compile"
 )
 
-type Loader struct {
+type bound struct {
 	engine   *wacogo.Engine
 	bindings *wit.Bindings
 	log      io.Writer
@@ -35,21 +35,23 @@ func New(
 	engine *wacogo.Engine,
 	log io.Writer,
 ) (
-	loader *Loader,
+	linker Linker,
+	compiler Compiler,
 	err error,
 ) {
 	bindings, err := wit.NewBindings(ctx, engine)
 	if err != nil {
-		return nil, fmt.Errorf(loaderBindFailure, err)
+		return nil, nil, fmt.Errorf(loaderBindFailure, err)
 	}
-	return &Loader{engine: engine, bindings: bindings, log: log, building: make(chan struct{}, 1)}, nil
+	built := &bound{engine: engine, bindings: bindings, log: log, building: make(chan struct{}, 1)}
+	return built, built, nil
 }
 
-func (loader *Loader) Close(ctx context.Context) (err error) {
+func (loader *bound) Close(ctx context.Context) (err error) {
 	return loader.bindings.Close(ctx)
 }
 
-func (loader *Loader) Compile(
+func (loader *bound) Compile(
 	ctx context.Context,
 	wasm []byte,
 ) (
@@ -70,14 +72,14 @@ func (loader *Loader) Compile(
 	return &compiled{component: component}, nil
 }
 
-func (loader *Loader) Caller(ctx context.Context) (
+func (loader *bound) Caller(ctx context.Context) (
 	caller *host.ComponentInstance,
 	err error,
 ) {
 	return loader.bindings.Caller(ctx, dispatch.WallClock())
 }
 
-func (loader *Loader) Open(
+func (loader *bound) Open(
 	ctx context.Context,
 ) (
 	hosts Hosts,

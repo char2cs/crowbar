@@ -1,11 +1,9 @@
-package instance
+package loader
 
 import (
 	"context"
 
 	"github.com/partite-ai/wacogo/host"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 )
 
 type Linker interface {
@@ -14,7 +12,7 @@ type Linker interface {
 		err error,
 	)
 	Open(ctx context.Context) (
-		hosts loader.Hosts,
+		hosts Hosts,
 		err error,
 	)
 }

@@ -29,7 +29,7 @@ type running struct {
 
 func (instance *running) assemble(
 	ctx context.Context,
-	linker Linker,
+	linker loader.Linker,
 	module loader.Module,
 	account memory.Account,
 ) (
