@@ -6,7 +6,7 @@ use crate::frame::Frame;
 use crate::frame::element_id;
 use crate::frame::spacing;
 use crate::interaction::Intent;
-use crate::screen::pages::rows::controls::choice_labels::ChoiceLabels;
+use crate::screen::pages::rows::controls::choice::choice_labels::ChoiceLabels;
 
 const INFO_ICON: f32 = 16.0;
 

@@ -1,18 +1,16 @@
-mod segment;
-
 use gpui::{IntoElement, ParentElement as _, Pixels, Styled as _, div, px};
 use settings::Row;
 use ui::{Pose, Surface, Theme};
 
 use crate::frame::Frame;
 use crate::interaction::Intent;
-use crate::screen::pages::rows::controls::segmented::segment::Segment;
+use crate::screen::pages::rows::controls::choice::segment::Segment;
 
 const INSET: Pixels = px(2.0);
 const CORNER: Pixels = px(9.0);
 const GAP: Pixels = px(1.0);
 
-pub(super) fn segmented_control(
+pub(crate) fn segmented_control(
     frame: &Frame<'_>,
     row: &Row,
     theme: &Theme,
