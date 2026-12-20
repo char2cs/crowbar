@@ -1,10 +1,24 @@
 package schedule
 
-import "context"
+import (
+	"context"
+)
 
 type Dispatcher interface {
 	Dispatch(
 		ctx context.Context,
 		tick Tick,
 	)
+}
+
+type DispatchFunc func(
+	ctx context.Context,
+	tick Tick,
+)
+
+func (f DispatchFunc) Dispatch(
+	ctx context.Context,
+	tick Tick,
+) {
+	f(ctx, tick)
 }

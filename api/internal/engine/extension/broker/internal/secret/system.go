@@ -5,8 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-
 	"github.com/zalando/go-keyring"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -20,7 +18,7 @@ type system struct {
 	delete func(service string, user string) error
 }
 
-func System() brokermodel.Backend {
+func System() Backend {
 	return system{get: keyring.Get, set: keyring.Set, delete: keyring.Delete}
 }
 

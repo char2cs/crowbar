@@ -3,6 +3,7 @@ package registry_test
 import (
 	"context"
 	"errors"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"maps"
 	"os"
 	"slices"
@@ -13,8 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -167,7 +167,7 @@ func (e *enrolment) enroll(
 ) error {
 	e.pack.version = version
 	enroller := registry.NewEnroll(e.registry, registry.NewReader(e.pack), stamp)
-	return enroller.Enroll(context.Background(), bundle.Unpacked{ID: gitID, Version: version, Digest: "d-" + version})
+	return enroller.Enroll(context.Background(), unpack.Result{ID: gitID, Version: version, Digest: "d-" + version})
 }
 
 func (e *enrolment) state(

@@ -1,29 +1,26 @@
 package schedule
 
 import (
-	"sync"
+	"context"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 )
 
-const eventPrefix = "timer:"
-
-type Timers struct {
-	clock      Clock
-	dispatcher Dispatcher
-	changed    chan struct{}
-	mu         sync.Mutex
-	entries    map[extension.ID][]Entry
-	open       map[string]struct{}
-	due        map[dueKey]time.Time
+type Timers interface {
+	Register(extension extension.ID, entries []Entry) error
+	Unregister(extension extension.ID)
+	Open(space string)
+	Close(space string)
+	Run(ctx context.Context)
 }
 
 func New(
-	clock Clock,
+	clock clock.Clock,
 	dispatcher Dispatcher,
-) *Timers {
-	return &Timers{
+) Timers {
+	return &wheel{
 		clock:      clock,
 		dispatcher: dispatcher,
 		changed:    make(chan struct{}, 1),
@@ -33,29 +30,13 @@ func New(
 	}
 }
 
-func (t *Timers) wake() {
-	select {
-	case t.changed <- struct{}{}:
-	default:
-	}
+type Entry struct {
+	ID    string
+	Every time.Duration
 }
 
-func (t *Timers) arm(
-	extension extension.ID,
-	entry Entry,
-	space string,
-	now time.Time,
-) {
-	key := dueKey{extension: extension, entry: entry.ID, space: space}
-	t.due[key] = now.Add(entry.Every)
-}
-
-func (t *Timers) disarmExtension(
-	extension extension.ID,
-) {
-	for key := range t.due {
-		if key.extension == extension {
-			delete(t.due, key)
-		}
-	}
+type Tick struct {
+	Extension extension.ID
+	Event     string
+	SpaceID   string
 }

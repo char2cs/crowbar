@@ -1,6 +1,8 @@
 package structure_test
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,10 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestTree_OneOffsetPerSourceDatabase(t *testing.T) {
@@ -29,7 +29,7 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 	placement := domainfolder.Placement{Folder: "u", Order: 2}
 	w := newWorld(
 		[]domainfolder.Folder{user("u", "")},
-		map[domainthread.ID]domainfolder.Placement{"t1": placement},
+		map[thread.ID]domainfolder.Placement{"t1": placement},
 		record("t1"),
 		record("unplaced"),
 	)
@@ -45,12 +45,12 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 func TestTree_OwnerEnabledComesFromTheExtensionHost(t *testing.T) {
 	tests := []struct {
 		name string
-		on   []domainextension.ID
+		on   []extension.ID
 		want bool
 	}{
-		{"owner on", []domainextension.ID{gitOwner}, true},
+		{"owner on", []extension.ID{gitOwner}, true},
 		{"owner off keeps its folders listed", nil, false},
-		{"only another owner on keeps its folders listed", []domainextension.ID{otherOwner}, false},
+		{"only another owner on keeps its folders listed", []extension.ID{otherOwner}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -81,16 +81,16 @@ func TestTree_DetachedFoldersAreFlaggedNotDropped(t *testing.T) {
 func TestTree_FileWriteDenyWithReason(t *testing.T) {
 	tests := []struct {
 		name   string
-		rules  []extension.ConstraintRule
+		rules  []shape.ConstraintRule
 		denied bool
 		reason string
 	}{
 		{"no rules", nil, false, ""},
-		{"move rule is not a write deny", []extension.ConstraintRule{{On: "move", Effect: "run"}}, false, ""},
-		{"file-write deny", []extension.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}, true, lockReason},
+		{"move rule is not a write deny", []shape.ConstraintRule{{On: "move", Effect: "run"}}, false, ""},
+		{"file-write deny", []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}, true, lockReason},
 		{
 			"deny found beside other rules",
-			[]extension.ConstraintRule{{On: "move", Effect: "run"}, {On: "file-write", Effect: "deny", Reason: lockReason}},
+			[]shape.ConstraintRule{{On: "move", Effect: "run"}, {On: "file-write", Effect: "deny", Reason: lockReason}},
 			true,
 			lockReason,
 		},
@@ -114,7 +114,7 @@ func TestTree_UserFolderInsideLockedFolderInheritsTheDeny(t *testing.T) {
 		user("inside", "wt"),
 		user("outside", ""),
 	}, nil)
-	w.extensions.rules["wt"] = []extension.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}
+	w.extensions.rules["wt"] = []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: lockReason}}
 
 	got, err := w.tree(t)
 
@@ -166,7 +166,7 @@ func TestTree_UnfinishedDeleteHidesTheSubtree(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(
 				[]domainfolder.Folder{ownedFixture("repo", ""), user("u", ""), ownedFixture("wt", "repo")},
-				map[domainthread.ID]domainfolder.Placement{
+				map[thread.ID]domainfolder.Placement{
 					"t-root": {Folder: ""},
 					"t-wt":   {Folder: "wt"},
 					"t-sub":  {ParentThread: "t-wt"},

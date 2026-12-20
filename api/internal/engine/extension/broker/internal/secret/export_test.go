@@ -2,8 +2,6 @@ package secret
 
 import (
 	"github.com/zalando/go-keyring"
-
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 )
 
 type memoryKeyring struct {
@@ -14,7 +12,7 @@ type memoryKeyring struct {
 func NewSystem(
 	items map[string]string,
 	failure error,
-) brokermodel.Backend {
+) Backend {
 	store := memoryKeyring{items: items, failure: failure}
 	return system{get: store.get, set: store.set, delete: store.remove}
 }

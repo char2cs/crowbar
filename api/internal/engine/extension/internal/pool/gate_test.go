@@ -1,113 +1,61 @@
-package pool_test
+package pool
 
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
-type exclusiveRun struct {
-	inside chan struct{}
-	leave  chan struct{}
-	result chan error
-}
+const deadline = 5 * time.Second
 
-func (e exclusiveRun) hold(
-	context.Context,
-) error {
-	close(e.inside)
-	<-e.leave
-	return nil
-}
+func TestGate_SealWaitsForRunningCalls(t *testing.T) {
+	var g gate
+	leave, err := g.Enter(context.Background())
+	require.NoError(t, err)
+	sealed := make(chan error, 1)
 
-func startExclusive(
-	r *rig,
-) (
-	run exclusiveRun,
-) {
-	run = exclusiveRun{
-		inside: make(chan struct{}),
-		leave:  make(chan struct{}),
-		result: make(chan error, 1),
-	}
-	go func() { run.result <- r.pool.Exclusive(context.Background(), run.hold) }()
-	<-run.inside
-	return run
-}
+	go func() { sealed <- g.Seal(context.Background()) }()
+	leave()
 
-func admitAsync(
-	ctx context.Context,
-	r *rig,
-	path string,
-) (
-	blocked chan error,
-) {
-	blocked = make(chan error, 1)
-	go func() { blocked <- admitVia(ctx, r, path) }()
-	return blocked
-}
-
-func admitVia(
-	ctx context.Context,
-	r *rig,
-	path string,
-) (
-	err error,
-) {
-	switch path {
-	case "serve":
-		_, err = r.pool.Serve(ctx, pool.Slot, actionExport)
-	case "background":
-		_, err = r.pool.Background(ctx, "target", actionExport)
-	default:
-		_, err = r.pool.Call(ctx, pool.Slot, actionExport)
-	}
-	return err
-}
-
-func TestGateBlocksAdmissionDuringExclusive(t *testing.T) {
-	for _, path := range []string{"call", "serve", "background"} {
-		t.Run(path, func(t *testing.T) {
-			r := newRig()
-			run := startExclusive(r)
-			ctx, cancel := context.WithCancel(context.Background())
-			blocked := admitAsync(ctx, r, path)
-
-			cancel()
-
-			require.ErrorIs(t, <-blocked, context.Canceled)
-			require.Equal(t, 0, r.opener.opened())
-			close(run.leave)
-			require.NoError(t, <-run.result)
-		})
+	select {
+	case err := <-sealed:
+		require.NoError(t, err)
+	case <-time.After(deadline):
+		require.Fail(t, "seal did not return after the call left")
 	}
 }
 
-func TestGateAdmitsCallsAfterExclusiveEnds(t *testing.T) {
-	r := newRig()
-	run := startExclusive(r)
-	done := r.call(pool.Slot)
+func TestGate_EnterWaitsForTheExclusiveRunToOpen(t *testing.T) {
+	var g gate
+	require.NoError(t, g.Seal(context.Background()))
+	entered := make(chan error, 1)
 
-	close(run.leave)
+	go func() {
+		leave, err := g.Enter(context.Background())
+		if err == nil {
+			leave()
+		}
+		entered <- err
+	}()
+	g.Open()
 
-	require.NoError(t, <-run.result)
-	finish(t, <-r.opener.started, done)
+	select {
+	case err := <-entered:
+		require.NoError(t, err)
+	case <-time.After(deadline):
+		require.Fail(t, "enter did not return after the gate opened")
+	}
 }
 
-func TestGateSerialisesExclusiveRuns(t *testing.T) {
-	r := newRig()
-	run := startExclusive(r)
-	second := newRunSpy(nil)
-	secondResult := make(chan error, 1)
-	go func() { secondResult <- r.pool.Exclusive(context.Background(), second.run) }()
+func TestGate_EnterGivesUpWithItsContext(t *testing.T) {
+	var g gate
+	require.NoError(t, g.Seal(context.Background()))
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
 
-	require.False(t, second.started())
-	close(run.leave)
+	_, err := g.Enter(ctx)
 
-	require.NoError(t, <-run.result)
-	require.NoError(t, <-secondResult)
-	require.True(t, second.started())
+	require.ErrorIs(t, err, context.Canceled)
 }

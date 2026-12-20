@@ -3,12 +3,12 @@ package structure_test
 import (
 	"context"
 	"errors"
-	"testing"
-
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,11 +17,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -124,19 +123,19 @@ func (t *dueThreads) FailMove(
 type dueExtensions struct {
 	result runtime.ActionResult
 	err    error
-	owners []domainextension.ID
+	owners []extension.ID
 	action []string
 	origin []origin.Origin
-	calls  []extension.CallContext
+	calls  []shape.CallContext
 	values []string
 }
 
 func (e *dueExtensions) Prepare(
 	_ context.Context,
-	id domainextension.ID,
+	id extension.ID,
 	action string,
 	origin origin.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 	values string,
 ) (
 	result runtime.ActionResult,
@@ -346,7 +345,7 @@ func TestDueMoveDueCall(t *testing.T) {
 	require.NoError(t, rig.start(t)(context.Background(), moveDue(duePayload)))
 	require.Len(t, rig.extensions.calls, 1)
 	call := rig.extensions.calls[0]
-	assert.Equal(t, []domainextension.ID{gitOwner}, rig.extensions.owners)
+	assert.Equal(t, []extension.ID{gitOwner}, rig.extensions.owners)
 	assert.Equal(t, []string{dueAction}, rig.extensions.action)
 	assert.Equal(t, []origin.Origin{origin.User()}, rig.extensions.origin)
 	assert.Equal(t, []string{dueValues}, rig.extensions.values)
@@ -378,8 +377,8 @@ func TestDueMoveDueCallPlacesTheThread(t *testing.T) {
 	call := rig.extensions.calls[0]
 	assert.Equal(t, "repo", call.FolderID)
 	assert.Equal(t, "/src", call.Cwd)
-	assert.Equal(t, extension.FolderKey("repo:/src"), call.FolderKey)
-	assert.Equal(t, extension.FolderKey("repo:/src"), call.OwnedFolder)
+	assert.Equal(t, shape.FolderKey("repo:/src"), call.FolderKey)
+	assert.Equal(t, shape.FolderKey("repo:/src"), call.OwnedFolder)
 }
 
 func TestDueMoveDueErrors(t *testing.T) {

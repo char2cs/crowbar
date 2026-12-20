@@ -3,12 +3,13 @@ package structure_test
 import (
 	"context"
 	"encoding/json"
-	"slices"
-	"testing"
-
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"slices"
+	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,18 +17,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
-	otherOwner = domainextension.ID("other")
+	otherOwner = extension.ID("other")
 	spaceRoot  = "/space"
 )
 
@@ -170,16 +169,16 @@ func (r *treeRepo) NearestOwned(
 }
 
 type actionCall struct {
-	owner  domainextension.ID
+	owner  extension.ID
 	action string
 	origin origin.Origin
-	call   extension.CallContext
+	call   shape.CallContext
 	values string
 }
 
 type extensionsFake struct {
-	on            []domainextension.ID
-	rules         map[string][]extension.ConstraintRule
+	on            []extension.ID
+	rules         map[string][]shape.ConstraintRule
 	renameAction  string
 	retryAction   string
 	actionErr     error
@@ -189,24 +188,24 @@ type extensionsFake struct {
 }
 
 func (f *extensionsFake) On(
-	id domainextension.ID,
+	id extension.ID,
 ) bool {
 	return slices.Contains(f.on, id)
 }
 
 func (f *extensionsFake) Constraints(
 	_ context.Context,
-	_ domainextension.ID,
+	_ extension.ID,
 	folderID string,
 ) (
-	rules []extension.ConstraintRule,
+	rules []shape.ConstraintRule,
 	err error,
 ) {
 	return f.rules[folderID], f.constraintErr
 }
 
 func (f *extensionsFake) RenameAction(
-	domainextension.ID,
+	extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -215,7 +214,7 @@ func (f *extensionsFake) RenameAction(
 }
 
 func (f *extensionsFake) RetryAction(
-	domainextension.ID,
+	extension.ID,
 ) (
 	action string,
 	declared bool,
@@ -225,10 +224,10 @@ func (f *extensionsFake) RetryAction(
 
 func (f *extensionsFake) Action(
 	_ context.Context,
-	id domainextension.ID,
+	id extension.ID,
 	action string,
 	origin origin.Origin,
-	call extension.CallContext,
+	call shape.CallContext,
 	values string,
 ) (
 	result runtime.ActionResult,
@@ -242,15 +241,15 @@ func (f *extensionsFake) Action(
 }
 
 func ownersOn(
-	owners ...domainextension.ID,
-) []domainextension.ID {
+	owners ...extension.ID,
+) []extension.ID {
 	return owners
 }
 
 func newExtensions() *extensionsFake {
 	return &extensionsFake{
 		on:    ownersOn(gitOwner, otherOwner),
-		rules: map[string][]extension.ConstraintRule{},
+		rules: map[string][]shape.ConstraintRule{},
 	}
 }
 
@@ -349,7 +348,7 @@ func (w *moveWorld) mover() *structure.Mover {
 func ownedBy(
 	id string,
 	parent string,
-	owner domainextension.ID,
+	owner extension.ID,
 	key string,
 ) domainfolder.Folder {
 	return domainfolder.Restore(

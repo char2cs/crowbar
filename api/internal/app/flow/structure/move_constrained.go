@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func (m *Mover) moveOwned(
@@ -43,7 +43,7 @@ func (m *Mover) runThen(
 	ctx context.Context,
 	layout tree.Tree,
 	stored domainfolder.Folder,
-	then extension.ConstraintRule,
+	then shape.ConstraintRule,
 	req MoveFolderRequest,
 ) error {
 	owner := ownerOf(stored)

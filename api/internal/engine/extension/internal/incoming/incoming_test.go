@@ -1,0 +1,146 @@
+package incoming_test
+
+import (
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/stretchr/testify/require"
+)
+
+func quiet() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
+func queued(
+	t *testing.T,
+	home string,
+	names ...string,
+) {
+	t.Helper()
+	dir := filepath.Join(home, "incoming")
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "failed"), 0o700))
+	for _, name := range names {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600))
+	}
+}
+
+type filesCase struct {
+	name   string
+	queued []string
+	want   []string
+}
+
+func TestIncomingFiles(t *testing.T) {
+	tests := []filesCase{
+		{name: "no directory yet"},
+		{name: "packages and requests, not temporaries", queued: []string{"a.crowbar-ext", ".tmp-1", "uninstall-a.json"}, want: []string{"a.crowbar-ext", "uninstall-a.json"}},
+		{name: "the failed directory is not a file", queued: []string{"a.crowbar-ext"}, want: []string{"a.crowbar-ext"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c filesCase) check(t *testing.T) {
+	home := t.TempDir()
+	if c.queued != nil {
+		queued(t, home, c.queued...)
+	}
+
+	paths, err := incoming.New(home, quiet()).Files()
+
+	require.NoError(t, err)
+	require.Equal(t, c.want, baseNames(paths))
+}
+
+func baseNames(
+	paths []string,
+) (
+	names []string,
+) {
+	for _, path := range paths {
+		names = append(names, filepath.Base(path))
+	}
+	return names
+}
+
+type requestCase struct {
+	name    string
+	request incoming.UninstallRequest
+	prior   bool
+}
+
+func TestIncomingRequest(t *testing.T) {
+	tests := []requestCase{
+		{name: "writes the request under its id", request: incoming.UninstallRequest{ID: "quill", Version: "1.0.0", Digest: "abc"}},
+		{name: "replaces an earlier request for the id", request: incoming.UninstallRequest{ID: "quill", Version: "2.0.0", Digest: "def"}, prior: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c requestCase) check(t *testing.T) {
+	home := t.TempDir()
+	inbox := incoming.New(home, quiet())
+	if c.prior {
+		require.NoError(t, inbox.Request(incoming.UninstallRequest{ID: "quill", Version: "1.0.0", Digest: "abc"}))
+	}
+
+	require.NoError(t, inbox.Request(c.request))
+
+	got, err := incoming.ReadUninstallRequest(filepath.Join(home, "incoming", "uninstall-quill.json"))
+	require.NoError(t, err)
+	require.Equal(t, c.request, got)
+	entries, err := os.ReadDir(filepath.Join(home, "incoming"))
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+}
+
+func TestIncomingRequestFailsWhenTheDirectoryCannotBeMade(t *testing.T) {
+	home := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(home, []byte("x"), 0o600))
+
+	err := incoming.New(home, quiet()).Request(incoming.UninstallRequest{ID: "quill"})
+
+	require.Error(t, err)
+}
+
+func TestIncomingDiscard(t *testing.T) {
+	home := t.TempDir()
+	queued(t, home, "a.crowbar-ext")
+	inbox := incoming.New(home, quiet())
+	path := filepath.Join(home, "incoming", "a.crowbar-ext")
+
+	require.NoError(t, inbox.Discard(path))
+	require.NoFileExists(t, path)
+	require.NoError(t, inbox.Discard(path))
+}
+
+func TestIncomingQuarantineMovesTheFileToFailed(t *testing.T) {
+	home := t.TempDir()
+	queued(t, home, "a.crowbar-ext")
+	path := filepath.Join(home, "incoming", "a.crowbar-ext")
+
+	require.NoError(t, incoming.New(home, quiet()).Quarantine(path))
+
+	require.NoFileExists(t, path)
+	require.FileExists(t, filepath.Join(home, "incoming", "failed", "a.crowbar-ext"))
+}
+
+func TestIncomingRefusesPathsOutsideTheQueue(t *testing.T) {
+	home := t.TempDir()
+	queued(t, home)
+	outside := filepath.Join(t.TempDir(), "keep.txt")
+	require.NoError(t, os.WriteFile(outside, []byte("x"), 0o600))
+	inbox := incoming.New(home, quiet())
+
+	require.ErrorIs(t, inbox.Discard(outside), model.ErrInvalid)
+	require.ErrorIs(t, inbox.Quarantine(outside), model.ErrInvalid)
+	require.FileExists(t, outside)
+}

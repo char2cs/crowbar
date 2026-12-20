@@ -1,69 +1,36 @@
 package continuation
 
 import (
-	"sync"
+	"context"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 )
 
-type Table struct {
-	clock    Clock
-	mu       sync.Mutex
-	waits    map[string]*wait
-	sequence uint64
+type Table interface {
+	Await(ctx context.Context, id string, limit time.Duration) ([]byte, error)
+	Pending(owner extension.ID, timeout time.Duration, onTimeout []byte, topic string) string
+	List(owner extension.ID, topic string) (ids []string)
+	Complete(owner extension.ID, id string, value []byte) error
+	Fail(owner extension.ID, id string, reason string) error
+	Disable(owner extension.ID, name string)
+	Shutdown()
 }
 
 func New(
-	clock Clock,
-) *Table {
-	return &Table{clock: clock, waits: map[string]*wait{}}
+	clock clock.Clock,
+) Table {
+	return &ledger{clock: clock, waits: map[string]*wait{}}
 }
 
-func (t *Table) settle(
-	w *wait,
-	result outcome,
-) outcome {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.settleLocked(w, result)
+var ErrOff = problem.New(problem.Unavailable, "extension is off")
+
+type Off struct {
+	Extension string
 }
 
-func (t *Table) settleLocked(
-	w *wait,
-	result outcome,
-) outcome {
-	if w.settled {
-		return w.result
-	}
-	w.settled = true
-	w.result = result
-	close(w.done)
-	return result
-}
+func (e Off) Error() string { return e.Extension + " is off" }
 
-func (t *Table) owned(
-	owner extension.ID,
-	id string,
-) (
-	*wait,
-	error,
-) {
-	w, found := t.waits[id]
-	usable := found && w.owner == owner && !w.settled
-	if !usable {
-		return nil, model.Invalid{Reason: "unknown wait " + id}
-	}
-	return w, nil
-}
-
-func (w *wait) openOn(
-	owner extension.ID,
-	topic string,
-	now time.Time,
-) bool {
-	open := !w.settled && !now.After(w.deadline)
-	mine := w.owner == owner && w.topic == topic
-	return open && mine
-}
+func (e Off) Unwrap() error { return ErrOff }

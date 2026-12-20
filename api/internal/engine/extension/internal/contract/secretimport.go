@@ -12,13 +12,13 @@ import (
 type Secretimport struct {
 	owner  extension.ID
 	gate   *ProcessGate
-	broker *broker.Broker
+	broker broker.Broker
 }
 
 func NewSecretimport(
 	owner extension.ID,
 	gate *ProcessGate,
-	host *broker.Broker,
+	host broker.Broker,
 ) *Secretimport {
 	return &Secretimport{owner: owner, gate: gate, broker: host}
 }

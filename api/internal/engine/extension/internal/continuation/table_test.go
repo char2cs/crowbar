@@ -2,14 +2,13 @@ package continuation_test
 
 import (
 	"context"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
-	"github.com/stretchr/testify/require"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -50,7 +49,7 @@ type awaited struct {
 
 func startAwait(
 	ctx context.Context,
-	table *continuation.Table,
+	table continuation.Table,
 	id string,
 	limit time.Duration,
 	clock *fakeClock,
@@ -69,4 +68,44 @@ func startAwait(
 func TestNewStartsWithNoWaits(t *testing.T) {
 	table := continuation.New(newFakeClock())
 	require.Empty(t, table.List(git, topic))
+}
+
+func TestDisableAnswersOnlyThatExtensionsWaitsWithItsName(t *testing.T) {
+	clock := newFakeClock()
+	table := continuation.New(clock)
+	gitWait := table.Pending(git, timeout, nil, topic)
+	otherWait := table.Pending(other, timeout, nil, topic)
+	table.Disable(git, "Git")
+	_, err := table.Await(context.Background(), gitWait, timeout)
+	require.ErrorIs(t, err, continuation.ErrOff)
+	require.EqualError(t, err, "Git is off")
+	require.Equal(t, []string{otherWait}, table.List(other, topic))
+}
+
+func TestShutdownEndsEveryParkedCallWithARetryableError(t *testing.T) {
+	table := continuation.New(newFakeClock())
+	ids := []string{table.Pending(git, timeout, nil, topic), table.Pending(other, timeout, nil, topic)}
+	table.Shutdown()
+	for _, id := range ids {
+		_, err := table.Await(context.Background(), id, timeout)
+		require.ErrorIs(t, err, model.ErrUnavailable)
+	}
+}
+
+func TestOffNamesTheExtensionAndMatchesTheSentinel(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "git", in: "Git", want: "Git is off"},
+		{name: "other", in: "Notes", want: "Notes is off"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := error(continuation.Off{Extension: tc.in})
+			require.Equal(t, tc.want, err.Error())
+			require.ErrorIs(t, err, continuation.ErrOff)
+		})
+	}
 }

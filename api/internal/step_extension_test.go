@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 )
 
 func checkOpenExtension_BuildsTheExtensionHost(
@@ -35,8 +36,8 @@ func checkExtensionStores_SaveAConstraintBesideIdempotencyRows(
 	require.NoError(t, err)
 	ctx := context.Background()
 
-	require.NoError(t, stores.Idempotency.Save(ctx, extension.IdempotencyRecord{Key: "k"}))
-	require.NoError(t, stores.Constraints.Save(ctx, extension.ConstraintRecord{Extension: "git", Folders: []byte("{}")}))
+	require.NoError(t, stores.Idempotency.Save(ctx, record.Idempotency{Key: "k"}))
+	require.NoError(t, stores.Constraints.Save(ctx, record.Constraint{Extension: "git", Folders: []byte("{}")}))
 	found, err := stores.Constraints.FindByKey(ctx, "git")
 
 	require.NoError(t, err)
@@ -70,7 +71,7 @@ func checkBindExtensionCrash(
 }
 
 func boundCrash(
-	host *extension.Extension,
+	host extension.Extension,
 ) (
 	run func(ctx context.Context, id string) error,
 ) {

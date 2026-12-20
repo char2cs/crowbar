@@ -5,9 +5,10 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 )
 
@@ -28,7 +29,7 @@ func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
 			scope, err := h.roots(tt.allocated...).Scope(h.ctx(), call)
 
 			require.NoError(t, err)
-			require.Equal(t, broker.Scope{Space: h.space, Allocated: tt.allocated}, scope)
+			require.Equal(t, tree.Scope{Space: h.space, Allocated: tt.allocated}, scope)
 		})
 	}
 }

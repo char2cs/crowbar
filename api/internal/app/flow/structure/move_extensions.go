@@ -2,29 +2,29 @@ package structure
 
 import (
 	"context"
-
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type MoveExtensions interface {
 	ruleOwners
 	Constraints(
 		ctx context.Context,
-		owner domainextension.ID,
+		owner extension.ID,
 		folder string,
 	) (
-		rules []extension.ConstraintRule,
+		rules []shape.ConstraintRule,
 		err error,
 	)
 	Action(
 		ctx context.Context,
-		id domainextension.ID,
+		id extension.ID,
 		action string,
 		origin origin.Origin,
-		call extension.CallContext,
+		call shape.CallContext,
 		values string,
 	) (
 		result runtime.ActionResult,

@@ -3,8 +3,7 @@ package internal
 import (
 	"context"
 	"fmt"
-
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
@@ -12,10 +11,9 @@ import (
 	operationimporter "github.com/char2cs/crowbar/api/internal/app/repository/operation/importer"
 	"github.com/char2cs/crowbar/api/internal/app/repository/space/importer"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
-const handoffOwner = domainextension.ID("git")
+const handoffOwner = extension.ID("git")
 
 func openMigrate(
 	ctx context.Context,
@@ -74,7 +72,7 @@ func importArgs(
 		Threads:   migrateThreads{threads: in.agent.Importer()},
 		Pending:   migratePending{migrateFolders: folders, operations: operations},
 		Drop:      migrateDrop{operations: operations},
-		Handoff:   extension.NewHandoff(in.stores, handoffOwner),
+		Handoff:   in.stores.Handoff(handoffOwner),
 		Terminals: migrateTerminals{sessions: in.sessions},
 		Moves:     migrateMoves{threads: in.agent.Threads()},
 		Clock:     e.clock,

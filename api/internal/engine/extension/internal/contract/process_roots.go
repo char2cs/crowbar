@@ -3,9 +3,10 @@ package contract
 import (
 	"context"
 	"fmt"
-
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -25,12 +26,12 @@ func (r *ProcessRoots) Scope(
 	ctx context.Context,
 	call model.Context,
 ) (
-	scope broker.Scope,
+	scope tree.Scope,
 	err error,
 ) {
 	allocated, err := r.allocations.Allocated(ctx, r.owner, call.SpaceID)
 	if err != nil {
-		return broker.Scope{}, fmt.Errorf("contract: allocated paths of %s in %s: %w", r.owner, call.SpaceID, err)
+		return tree.Scope{}, fmt.Errorf("contract: allocated paths of %s in %s: %w", r.owner, call.SpaceID, err)
 	}
-	return broker.Scope{Space: call.SpaceRoot, Allocated: allocated}, nil
+	return tree.Scope{Space: call.SpaceRoot, Allocated: allocated}, nil
 }

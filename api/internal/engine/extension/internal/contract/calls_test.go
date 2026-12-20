@@ -3,11 +3,10 @@ package contract_test
 import (
 	"context"
 	"encoding/json"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"math"
 	"testing"
 	"time"
-
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/stretchr/testify/require"
 
@@ -19,12 +18,12 @@ import (
 
 func newCalls(
 	extension extension.ID,
-	table *continuation.Table,
+	table continuation.Table,
 ) *contract.Calls {
 	return contract.NewCalls(extension, table, table)
 }
 
-func newTable() *continuation.Table {
+func newTable() continuation.Table {
 	return continuation.New(&steppingContinuationClock{now: epoch()})
 }
 

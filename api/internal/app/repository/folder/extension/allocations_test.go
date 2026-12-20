@@ -2,6 +2,7 @@ package extension_test
 
 import (
 	"context"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,11 +10,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/extension"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
-var _ = extensionengine.FolderPorts{Allocated: (*extension.Allocations)(nil)}
+var _ = wire.FolderPorts{Allocated: (*extension.Allocations)(nil)}
 
 func TestAllocationLister_ListsOnlyThePairsOwnPaths(t *testing.T) {
 	ctx := context.Background()

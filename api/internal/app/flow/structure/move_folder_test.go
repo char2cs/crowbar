@@ -13,7 +13,7 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
@@ -23,8 +23,8 @@ const (
 	reparentRule  = "git.reparent"
 )
 
-func reparentOnMove() []extension.ConstraintRule {
-	return []extension.ConstraintRule{{On: "move", Effect: "run", Then: reparentRule}}
+func reparentOnMove() []shape.ConstraintRule {
+	return []shape.ConstraintRule{{On: "move", Effect: "run", Then: reparentRule}}
 }
 
 func dragWorld() *moveWorld {
@@ -97,10 +97,10 @@ func TestMoveFolder_RefusalTextNamesNeitherGitNorFolder(t *testing.T) {
 func TestMoveFolder_ReorderInTheSameParentIsNeverConstrained(t *testing.T) {
 	tests := []struct {
 		name  string
-		rules []extension.ConstraintRule
+		rules []shape.ConstraintRule
 	}{
 		{"a run rule", reparentOnMove()},
-		{"a deny rule", []extension.ConstraintRule{{On: "move", Effect: "deny", Reason: lockReason}}},
+		{"a deny rule", []shape.ConstraintRule{{On: "move", Effect: "deny", Reason: lockReason}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

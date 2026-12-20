@@ -18,8 +18,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
@@ -120,7 +120,7 @@ type toolCall struct {
 	name     string
 	args     string
 	provider string
-	call     extension.CallContext
+	call     extshape.CallContext
 }
 
 type fakeExtensions struct {
@@ -135,7 +135,7 @@ func (f *fakeExtensions) Tool(
 	name string,
 	args string,
 	provider string,
-	call extension.CallContext,
+	call extshape.CallContext,
 ) (
 	runtime.ToolResult,
 	error,
