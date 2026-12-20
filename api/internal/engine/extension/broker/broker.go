@@ -2,9 +2,10 @@ package broker
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"log/slog"
 	"net/http"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
@@ -22,17 +23,17 @@ type Broker interface {
 	Run(ctx context.Context, spec launch.Spec) (proc Process, err error)
 	Drain(ctx context.Context, scope launch.StopScope)
 	Sweep(ctx context.Context) (err error)
-	Read(scope tree.Scope, path string, offset int64, length int64) (data []byte, err error)
+	Read(scope tree.Scope, path string, offset, length int64) (data []byte, err error)
 	Write(scope tree.Scope, path string, data []byte) (err error)
 	List(scope tree.Scope, path string) (entries []tree.Entry, err error)
 	Stat(scope tree.Scope, path string) (entry tree.Entry, err error)
 	Remove(scope tree.Scope, path string, depth tree.Depth) (err error)
-	Rename(scope tree.Scope, from string, to string) (err error)
+	Rename(scope tree.Scope, from, to string) (err error)
 	Mkdir(scope tree.Scope, path string) (err error)
 	Fetch(ctx context.Context, req fetch.Request) (res fetch.Response, err error)
-	SecretGet(extension string, name string) (value string, found bool, err error)
-	SecretSet(extension string, name string, value string) (err error)
-	SecretDelete(extension string, name string) (err error)
+	SecretGet(extension, name string) (value string, found bool, err error)
+	SecretSet(extension, name, value string) (err error)
+	SecretDelete(extension, name string) (err error)
 	Purge(ctx context.Context, id extension.ID) error
 }
 

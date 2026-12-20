@@ -1,9 +1,10 @@
 package continuation
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"sync"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"

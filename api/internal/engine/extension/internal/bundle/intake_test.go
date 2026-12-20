@@ -5,9 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/stretchr/testify/require"
 )
 
 func TestUnpacker_Wasm(t *testing.T) {

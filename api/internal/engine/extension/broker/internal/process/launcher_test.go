@@ -3,19 +3,21 @@ package process_test
 import (
 	"context"
 	"encoding/json"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/stretchr/testify/require"
 )
 
 type outputCase struct {

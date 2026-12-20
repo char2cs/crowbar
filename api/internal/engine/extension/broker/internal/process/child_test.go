@@ -5,8 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func TestProcessDropKillsTheProcess(t *testing.T) {

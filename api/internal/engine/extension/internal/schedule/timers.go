@@ -2,8 +2,9 @@ package schedule
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
 )

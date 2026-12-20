@@ -1,8 +1,9 @@
 package slot
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/require"
 )

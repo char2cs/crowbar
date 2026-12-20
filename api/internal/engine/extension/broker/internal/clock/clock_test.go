@@ -4,8 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 )
 
 func TestClockFunc_After(t *testing.T) {

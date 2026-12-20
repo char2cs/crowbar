@@ -3,9 +3,10 @@ package bundle
 import (
 	"context"
 	"errors"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"os"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"

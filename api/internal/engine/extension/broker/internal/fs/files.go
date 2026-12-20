@@ -20,13 +20,13 @@ const (
 )
 
 type Files interface {
-	Read(scope tree.Scope, path string, offset int64, length int64) (data []byte, err error)
+	Read(scope tree.Scope, path string, offset, length int64) (data []byte, err error)
 	List(scope tree.Scope, path string) (entries []tree.Entry, err error)
 	Stat(scope tree.Scope, path string) (entry tree.Entry, err error)
 	Write(scope tree.Scope, path string, data []byte) (err error)
 	Mkdir(scope tree.Scope, path string) (err error)
 	Remove(scope tree.Scope, path string, depth tree.Depth) (err error)
-	Rename(scope tree.Scope, from string, to string) (err error)
+	Rename(scope tree.Scope, from, to string) (err error)
 }
 
 func New(

@@ -7,8 +7,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func writeSpaceFile(

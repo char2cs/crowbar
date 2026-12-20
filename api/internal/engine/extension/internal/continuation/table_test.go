@@ -2,13 +2,15 @@ package continuation_test
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/stretchr/testify/require"
 )
 
 const (

@@ -8,9 +8,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/stretchr/testify/require"
 )
 
 func seedHome(

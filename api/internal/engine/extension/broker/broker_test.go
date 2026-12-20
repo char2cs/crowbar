@@ -2,7 +2,6 @@ package broker_test
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"io"
 	"log/slog"
 	"net/http"
@@ -12,6 +11,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
@@ -34,8 +35,8 @@ const (
 )
 
 var (
-	_ extensionlife.ReconcileSweep = (broker.Broker)(nil)
-	_ extensionlife.CommandSecrets = (broker.Broker)(nil)
+	_ extensionlife.ReconcileSweep = broker.Broker(nil)
+	_ extensionlife.CommandSecrets = broker.Broker(nil)
 )
 
 type memoryBackend struct {

@@ -9,8 +9,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func TestRunProgramNotFound(t *testing.T) {

@@ -3,9 +3,10 @@ package broker_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/stretchr/testify/require"
 )
 
 func TestSystemBackend(t *testing.T) {

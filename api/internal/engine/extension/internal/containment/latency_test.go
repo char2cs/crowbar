@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 )
 
 var errSlow = errors.New("slow failure")

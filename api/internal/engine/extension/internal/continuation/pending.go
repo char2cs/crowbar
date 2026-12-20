@@ -1,10 +1,11 @@
 package continuation
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"slices"
 	"strconv"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const idInfix = "/w-"

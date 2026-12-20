@@ -1,12 +1,14 @@
 package continuation_test
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 )
 
 func TestPendingMintsIDsNamespacedToTheExtension(t *testing.T) {

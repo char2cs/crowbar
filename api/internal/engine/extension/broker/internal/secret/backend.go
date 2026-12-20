@@ -2,6 +2,6 @@ package secret
 
 type Backend interface {
 	Get(key string) (value string, err error)
-	Set(key string, value string) error
+	Set(key, value string) error
 	Delete(key string) error
 }

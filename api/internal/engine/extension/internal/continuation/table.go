@@ -2,8 +2,9 @@ package continuation
 
 import (
 	"context"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
@@ -14,7 +15,7 @@ type Table interface {
 	Pending(owner extension.ID, timeout time.Duration, onTimeout []byte, topic string) string
 	List(owner extension.ID, topic string) (ids []string)
 	Complete(owner extension.ID, id string, value []byte) error
-	Fail(owner extension.ID, id string, reason string) error
+	Fail(owner extension.ID, id, reason string) error
 	Disable(owner extension.ID, name string)
 	Shutdown()
 }
