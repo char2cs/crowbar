@@ -17,6 +17,9 @@ func named() []string {
 		storageDirs(),
 		apiDirs(),
 		toolDirs(),
+		commandDirs(),
+		stackDirs(),
+		witbindDirs(),
 	)
 }
 
@@ -247,6 +250,70 @@ func toolDirs() []string {
 		"tests/migration",
 		"tools/witbind",
 		"wit/crowbar-extension@1",
+	}
+}
+
+func commandDirs() []string {
+	return []string{
+		"cmd/crowbar/client",
+		"cmd/crowbar/descriptor",
+		"cmd/crowbar/ext",
+		"cmd/crowbar/ext/internal/output",
+		"cmd/crowbar/ext/internal/transport",
+		"cmd/crowbar/pair",
+		"cmd/crowbar/paths",
+		"cmd/crowbar/relay",
+		"cmd/crowbar/serve",
+		"cmd/crowbar/serve/internal/hook",
+		"cmd/crowbar/serve/internal/hook/internal/clock",
+		"cmd/crowbar/serve/internal/hook/internal/crash",
+		"cmd/crowbar/serve/internal/hook/internal/exit",
+		"cmd/crowbar/serve/internal/hook/internal/probe",
+		"cmd/crowbar/serve/internal/hook/internal/proxy",
+	}
+}
+
+func stackDirs() []string {
+	return []string{
+		"internal/internal/agent",
+		"internal/internal/boot",
+		"internal/internal/data",
+		"internal/internal/engine",
+		"internal/internal/event",
+		"internal/internal/extension",
+		"internal/internal/migrate",
+		"internal/internal/migrate/internal/legacy",
+		"internal/internal/migrate/internal/writer",
+		"internal/internal/stack",
+		"internal/internal/system",
+		"internal/option",
+	}
+}
+
+func witbindDirs() []string {
+	return []string{
+		"tools/witbind/internal/gen",
+		"tools/witbind/internal/gen/callable",
+		"tools/witbind/internal/gen/codec",
+		"tools/witbind/internal/gen/collect",
+		"tools/witbind/internal/gen/declare",
+		"tools/witbind/internal/gen/entry",
+		"tools/witbind/internal/gen/gotype",
+		"tools/witbind/internal/gen/host",
+		"tools/witbind/internal/gen/layout",
+		"tools/witbind/internal/gen/spec",
+		"tools/witbind/internal/gen/text",
+		"tools/witbind/internal/gen/write",
+		"tools/witbind/internal/wit",
+		"tools/witbind/internal/wit/contract",
+		"tools/witbind/internal/wit/fault",
+		"tools/witbind/internal/wit/ident",
+		"tools/witbind/internal/wit/kind",
+		"tools/witbind/internal/wit/lex",
+		"tools/witbind/internal/wit/model",
+		"tools/witbind/internal/wit/order",
+		"tools/witbind/internal/wit/parse",
+		"tools/witbind/internal/wit/resolve",
 	}
 }
 
