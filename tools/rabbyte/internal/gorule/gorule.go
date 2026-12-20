@@ -46,6 +46,7 @@ func fileRules() (rules []rule.FileRule) {
 	rules = append(rules, signature.FileRules()...)
 	rules = append(rules, flow.FileRules()...)
 	rules = append(rules, state.FileRules()...)
+	rules = append(rules, naming.FileRules()...)
 	rules = append(rules, layout.FileRules()...)
 	return append(rules, Comment)
 }

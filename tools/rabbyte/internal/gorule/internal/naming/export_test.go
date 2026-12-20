@@ -16,3 +16,7 @@ func PackageName(pkg *source.Package) []finding.Finding {
 func Stutter(pkg *source.Package) []finding.Finding {
 	return stutterCheck(pkg)
 }
+
+func ImportShadow(file *source.File) []finding.Finding {
+	return importShadowCheck(file)
+}

@@ -1,13 +1,7 @@
 package api
 
-import (
-	"fmt"
-
-	"example.com/api/inner"
-	"example.com/gitext/guest"
-	"../app/pkg"
+const (
+	fixture        = "../app/panes/fixture.json"
+	traversal      = "../../../tmp/elsewhere"
+	innerReference = "./inner/fixture.json"
 )
-
-const fixture = "../app/panes/fixture.json"
-const traversal = "../../../tmp/elsewhere"
-const inner = "./inner/fixture.json"

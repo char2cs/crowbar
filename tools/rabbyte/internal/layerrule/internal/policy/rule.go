@@ -8,7 +8,7 @@ import (
 
 const deniedMessage = "imports %s: %s"
 
-type rule func(from place.Place, to place.Place) string
+type rule func(from, to place.Place) string
 
 func Violation(
 	from place.Place,

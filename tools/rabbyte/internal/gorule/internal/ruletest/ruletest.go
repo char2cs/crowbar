@@ -77,20 +77,20 @@ func assertLines(
 
 func assertFileCase(
 	t *testing.T,
-	rule rule.FileRule,
+	check rule.FileRule,
 	test Case,
 ) {
 	t.Helper()
 	var got []string
 	for _, file := range ParseFiles(t, test.Files) {
-		got = append(got, describe(rule(file))...)
+		got = append(got, describe(check(file))...)
 	}
 	assertLines(t, got, test.Want)
 }
 
 func assertPackageCase(
 	t *testing.T,
-	rule rule.PackageRule,
+	check rule.PackageRule,
 	test Case,
 ) {
 	t.Helper()
@@ -99,31 +99,31 @@ func assertPackageCase(
 		dir = "dir"
 	}
 	pkg := source.NewPackage(dir, ParseFiles(t, test.Files))
-	assertLines(t, describe(rule(pkg)), test.Want)
+	assertLines(t, describe(check(pkg)), test.Want)
 }
 
 func RunFileCases(
 	t *testing.T,
-	rule rule.FileRule,
+	check rule.FileRule,
 	cases []Case,
 ) {
 	t.Helper()
 	for _, test := range cases {
 		t.Run(test.Name, func(t *testing.T) {
-			assertFileCase(t, rule, test)
+			assertFileCase(t, check, test)
 		})
 	}
 }
 
 func RunPackageCases(
 	t *testing.T,
-	rule rule.PackageRule,
+	check rule.PackageRule,
 	cases []Case,
 ) {
 	t.Helper()
 	for _, test := range cases {
 		t.Run(test.Name, func(t *testing.T) {
-			assertPackageCase(t, rule, test)
+			assertPackageCase(t, check, test)
 		})
 	}
 }

@@ -9,3 +9,9 @@ func PackageRules() []rule.PackageRule {
 		stutterCheck,
 	}
 }
+
+func FileRules() []rule.FileRule {
+	return []rule.FileRule{
+		importShadowCheck,
+	}
+}

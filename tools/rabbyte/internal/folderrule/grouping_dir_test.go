@@ -27,24 +27,34 @@ func TestRunReportsGroupingFolders(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir()
-			crowd(t, root, tt.dir, numbered(2, ".go"))
-			if tt.marker != "" {
-				mark(t, filepath.Join(root, filepath.FromSlash(tt.marker)))
-			}
-			findings, err := folderrule.Run([]string{root})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(findings) != tt.want {
-				t.Fatalf("got %d findings %v want %d", len(findings), findings, tt.want)
-			}
-			for _, found := range findings {
-				if !strings.Contains(found.Message, "groups sub-folders") {
-					t.Errorf("message = %q", found.Message)
-				}
-			}
+			assertGrouping(t, tt.dir, tt.marker, tt.want)
 		})
+	}
+}
+
+func assertGrouping(
+	t *testing.T,
+	dir string,
+	marker string,
+	want int,
+) {
+	t.Helper()
+	root := t.TempDir()
+	crowd(t, root, dir, numbered(2, ".go"))
+	if marker != "" {
+		mark(t, filepath.Join(root, filepath.FromSlash(marker)))
+	}
+	findings, err := folderrule.Run([]string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings) != want {
+		t.Fatalf("got %d findings %v want %d", len(findings), findings, want)
+	}
+	for _, found := range findings {
+		if !strings.Contains(found.Message, "groups sub-folders") {
+			t.Errorf("message = %q", found.Message)
+		}
 	}
 }
 
