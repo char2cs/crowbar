@@ -2,144 +2,26 @@ package containment
 
 import (
 	"context"
-	"sync"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 )
 
-type Containment struct {
-	now       func() time.Time
-	mu        sync.Mutex
-	records   map[extension.ID]*crashRecord
-	latencies map[extension.ID]*latencyRing
+type Containment interface {
+	Run(ctx context.Context, id extension.ID, invoke func(ctx context.Context) ([]any, error)) (results []any, err error)
+	RunPulled(ctx context.Context, id extension.ID, invoke func(ctx context.Context) ([]any, error)) (results []any, err error)
+	Restart(id extension.ID)
+	Status(id extension.ID) crash.Status
+	Latency(id extension.ID) (p50 time.Duration, p95 time.Duration)
 }
 
 func New(
 	now func() time.Time,
-) *Containment {
-	return &Containment{
+) Containment {
+	return &monitor{
 		now:       now,
-		records:   map[extension.ID]*crashRecord{},
+		records:   map[extension.ID]*crash.Record{},
 		latencies: map[extension.ID]*latencyRing{},
 	}
-}
-
-func (c *Containment) Run(
-	ctx context.Context,
-	id extension.ID,
-	invoke func(ctx context.Context) ([]any, error),
-) (
-	results []any,
-	err error,
-) {
-	return c.run(ctx, id, callStandard, invoke)
-}
-
-func (c *Containment) RunPulled(
-	ctx context.Context,
-	id extension.ID,
-	invoke func(ctx context.Context) ([]any, error),
-) (
-	results []any,
-	err error,
-) {
-	return c.run(ctx, id, callPulled, invoke)
-}
-
-func (c *Containment) Restart(
-	id extension.ID,
-) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.recordLocked(id).restart(c.now())
-}
-
-func (c *Containment) Status(
-	id extension.ID,
-) CrashStatus {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	rec := c.recordLocked(id)
-	return CrashStatus{
-		State:    rec.state(c.now()),
-		RetryAt:  rec.retryAt,
-		Counters: rec.counters,
-	}
-}
-
-func (c *Containment) run(
-	ctx context.Context,
-	id extension.ID,
-	call crashCall,
-	invoke func(ctx context.Context) ([]any, error),
-) (
-	results []any,
-	err error,
-) {
-	if err := c.admit(id); err != nil {
-		return nil, err
-	}
-	started := c.now()
-	done := make(chan crashOutcome, 1)
-	go guarded(ctx, invoke, done)
-	outcome := <-done
-	c.observe(id, c.now().Sub(started))
-	return c.settle(id, call, outcome)
-}
-
-func (c *Containment) recordLocked(
-	id extension.ID,
-) *crashRecord {
-	rec, found := c.records[id]
-	if !found {
-		rec = &crashRecord{}
-		c.records[id] = rec
-	}
-	return rec
-}
-
-func (c *Containment) admit(
-	id extension.ID,
-) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	rec := c.recordLocked(id)
-	state := rec.state(c.now())
-	if state == CrashStateCrashed {
-		return model.Unavailable{Reason: string(id) + " crashed"}
-	}
-	if state == CrashStateBackoff {
-		return model.Unavailable{Reason: string(id) + " is restarting"}
-	}
-	rec.counters.Calls++
-	return nil
-}
-
-func (c *Containment) settle(
-	id extension.ID,
-	call crashCall,
-	result crashOutcome,
-) (
-	results []any,
-	err error,
-) {
-	if result.err == nil {
-		return result.results, nil
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	rec := c.recordLocked(id)
-	if limit := limitHit(result.err); limit != CrashLimitNone {
-		rec.counters.LastLimit = limit
-	}
-	if isTimeout(result.err) {
-		rec.counters.Timeouts++
-	}
-	if !isCrash(result.err, call) {
-		return nil, result.err
-	}
-	rec.crash(c.now())
-	return nil, model.Failed{Reason: result.err.Error()}
 }

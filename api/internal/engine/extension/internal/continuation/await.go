@@ -3,12 +3,13 @@ package continuation
 import (
 	"context"
 	"fmt"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-func (t *Table) Await(
+func (t *ledger) Await(
 	ctx context.Context,
 	id string,
 	limit time.Duration,
@@ -34,7 +35,7 @@ func (t *Table) Await(
 	}
 }
 
-func (t *Table) claim(
+func (t *ledger) claim(
 	id string,
 ) (
 	*wait,
@@ -49,10 +50,41 @@ func (t *Table) claim(
 	return w, nil
 }
 
-func (t *Table) forget(
+func (t *ledger) forget(
 	id string,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	delete(t.waits, id)
+}
+
+func (t *ledger) Complete(
+	owner extension.ID,
+	id string,
+	value []byte,
+) error {
+	return t.finish(owner, id, outcome{value: value})
+}
+
+func (t *ledger) Fail(
+	owner extension.ID,
+	id string,
+	reason string,
+) error {
+	return t.finish(owner, id, outcome{err: model.Failed{Reason: reason}})
+}
+
+func (t *ledger) finish(
+	owner extension.ID,
+	id string,
+	result outcome,
+) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	w, err := t.owned(owner, id)
+	if err != nil {
+		return err
+	}
+	t.settleLocked(w, result)
+	return nil
 }

@@ -12,13 +12,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/fixture"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	extensionengine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
 var (
 	_ extensionfolder.PathAllocator = (*extension.Paths)(nil)
-	_                               = extensionengine.FolderPorts{Allocations: (*extension.Paths)(nil)}
+	_                               = wire.FolderPorts{Allocations: (*extension.Paths)(nil)}
 )
 
 func TestExtensionPaths_AllocatePathIsIdempotentPerRetryKey(t *testing.T) {

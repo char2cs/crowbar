@@ -2,59 +2,54 @@ package pool
 
 import (
 	"context"
-	"errors"
-	"sync"
+	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/trace"
 )
 
-type Pool struct {
-	opener   Opener
-	clock    Clock
-	reporter Reporter
-	mu       sync.Mutex
-	lanes    [laneCount]laneState
-	jobs     map[string]*job
-	closed   bool
-	watchers sync.WaitGroup
-	gate     gate
-	cancels  cancels
+type Pool interface {
+	Call(ctx context.Context, lane Lane, export string, args ...any) (results []any, err error)
+	Serve(ctx context.Context, lane Lane, export string, args ...any) (results []any, err error)
+	Exclusive(ctx context.Context, run func(ctx context.Context) error) (err error)
+	FailCall(ctx context.Context, id domaintrace.ID, reason string) (err error)
+	Background(ctx context.Context, target string, export string, args ...any) (results []any, err error)
+	Close(ctx context.Context) (err error)
+	Stats() (stats Stats)
 }
 
 func New(
-	opener Opener,
-	clock Clock,
-	reporter Reporter,
-) *Pool {
-	return &Pool{opener: opener, clock: clock, reporter: reporter, jobs: map[string]*job{}}
+	opener instance.Opener,
+	clock clock.Sleeper,
+	reporter report.Reporter,
+) Pool {
+	return &instances{opener: opener, clock: clock, reporter: reporter, jobs: map[string]*job{}, cancels: trace.NewCancels()}
 }
 
-func (p *Pool) Close(
-	ctx context.Context,
-) (
-	err error,
-) {
-	idle := p.shutdown()
-	p.watchers.Wait()
-	for _, m := range idle {
-		err = errors.Join(err, m.instance.Close(ctx))
-	}
-	return err
+type job struct {
+	export  string
+	args    []any
+	done    chan struct{}
+	results []any
+	err     error
 }
 
-func (p *Pool) shutdown() (idle []*member) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.closed = true
-	for i := range p.lanes {
-		idle = append(idle, p.lanes[i].drain()...)
-	}
-	return idle
-}
+type Lane = seat.Lane
 
-func (p *Pool) Stats() (stats Stats) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for i := range p.lanes {
-		stats = p.lanes[i].addTo(stats)
-	}
-	return stats
-}
+const (
+	Slot       = seat.Slot
+	User       = seat.User
+	Background = seat.Background
+)
+
+type Overflow int
+
+const (
+	Queue Overflow = iota
+	Refuse
+)
+
+type Stats = seat.Stats

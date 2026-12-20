@@ -4,6 +4,8 @@ import (
 	"context"
 	"math"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/tree"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -12,19 +14,19 @@ import (
 
 const (
 	offsetReason = "offset is out of range"
-	unknownDepth = broker.Depth(-1)
+	unknownDepth = tree.Depth(-1)
 )
 
 type Fsimport struct {
 	gate   *ProcessGate
 	roots  *ProcessRoots
-	broker *broker.Broker
+	broker broker.Broker
 }
 
 func NewFsimport(
 	gate *ProcessGate,
 	roots *ProcessRoots,
-	host *broker.Broker,
+	host broker.Broker,
 ) *Fsimport {
 	return &Fsimport{gate: gate, roots: roots, broker: host}
 }
@@ -154,7 +156,7 @@ func (f *Fsimport) Mkdir(
 func (f *Fsimport) reading(
 	ctx context.Context,
 ) (
-	scope broker.Scope,
+	scope tree.Scope,
 	err error,
 ) {
 	return f.scope(ctx, registry.FSReadCapability, registry.FSReadWriteCapability)
@@ -163,7 +165,7 @@ func (f *Fsimport) reading(
 func (f *Fsimport) writing(
 	ctx context.Context,
 ) (
-	scope broker.Scope,
+	scope tree.Scope,
 	err error,
 ) {
 	return f.scope(ctx, registry.FSReadWriteCapability)
@@ -173,12 +175,12 @@ func (f *Fsimport) scope(
 	ctx context.Context,
 	capabilities ...registry.Capability,
 ) (
-	scope broker.Scope,
+	scope tree.Scope,
 	err error,
 ) {
 	call, err := f.gate.Require(ctx, capabilities...)
 	if err != nil {
-		return broker.Scope{}, err
+		return tree.Scope{}, err
 	}
 	return f.roots.Scope(ctx, call)
 }
@@ -186,13 +188,13 @@ func (f *Fsimport) scope(
 func brokerDepth(
 	depth runtime.FsDepth,
 ) (
-	wired broker.Depth,
+	wired tree.Depth,
 ) {
 	if depth == runtime.FsDepthSingle {
-		return broker.DepthSingle
+		return tree.DepthSingle
 	}
 	if depth == runtime.FsDepthTree {
-		return broker.DepthTree
+		return tree.DepthTree
 	}
 	return unknownDepth
 }

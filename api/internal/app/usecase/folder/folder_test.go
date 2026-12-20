@@ -3,6 +3,12 @@ package folder_test
 import (
 	"context"
 	"errors"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"slices"
 	"testing"
 
@@ -15,18 +21,12 @@ import (
 	foldericon "github.com/char2cs/crowbar/api/internal/app/usecase/folder/icon"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/internal/argument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/write"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -48,7 +48,7 @@ func TestNew_EveryRoleReachesItsPort(t *testing.T) {
 
 const (
 	spaceID  = "space-1"
-	gitOwner = domainextension.ID("git")
+	gitOwner = extension.ID("git")
 	repoKey  = "repo:/src/app"
 )
 
@@ -161,16 +161,16 @@ func (operations) HiddenTargets(
 }
 
 type actionCall struct {
-	owner  domainextension.ID
+	owner  extension.ID
 	action string
-	call   extension.CallContext
+	call   shape.CallContext
 	values string
-	origin domainorigin.Origin
+	origin origin.Origin
 }
 
 type extensions struct {
 	catalogue    registry.Catalogue
-	rules        map[string][]extension.ConstraintRule
+	rules        map[string][]shape.ConstraintRule
 	renameAction string
 	iconAction   string
 	calls        []actionCall
@@ -182,7 +182,7 @@ func (e *extensions) Catalogue() registry.Catalogue {
 }
 
 func (e *extensions) On(
-	id domainextension.ID,
+	id extension.ID,
 ) bool {
 	return slices.ContainsFunc(e.catalogue.Interfaces, func(provision registry.Provision) bool {
 		return provision.Provider == id && provision.Available
@@ -191,17 +191,17 @@ func (e *extensions) On(
 
 func (e *extensions) Constraints(
 	_ context.Context,
-	_ domainextension.ID,
+	_ extension.ID,
 	folderID string,
 ) (
-	[]extension.ConstraintRule,
+	[]shape.ConstraintRule,
 	error,
 ) {
 	return e.rules[folderID], nil
 }
 
 func (e *extensions) RenameAction(
-	domainextension.ID,
+	extension.ID,
 ) (
 	string,
 	bool,
@@ -210,7 +210,7 @@ func (e *extensions) RenameAction(
 }
 
 func (e *extensions) IconAction(
-	domainextension.ID,
+	extension.ID,
 ) (
 	string,
 	bool,
@@ -220,10 +220,10 @@ func (e *extensions) IconAction(
 
 func (e *extensions) Action(
 	_ context.Context,
-	id domainextension.ID,
+	id extension.ID,
 	action string,
-	origin domainorigin.Origin,
-	call extension.CallContext,
+	origin origin.Origin,
+	call shape.CallContext,
 	values string,
 ) (
 	runtime.ActionResult,
@@ -329,7 +329,7 @@ func newWorld(
 		threads: threads{records: records},
 		extensions: &extensions{
 			catalogue: catalogueOn(),
-			rules:     map[string][]extension.ConstraintRule{},
+			rules:     map[string][]shape.ConstraintRule{},
 		},
 		creates: &creates{},
 		moves:   &moves{},
@@ -593,7 +593,7 @@ func (c handOverCase) run(
 	assert.Equal(t, gitOwner, got.owner)
 	assert.Equal(t, declaredIcon, got.action)
 	assert.Equal(t, c.values, got.values)
-	assert.Equal(t, domainorigin.User(), got.origin)
+	assert.Equal(t, origin.User(), got.origin)
 	assert.Equal(t, spaceID, got.call.SpaceID)
 	assert.Equal(t, "repo", got.call.FolderID)
 	assert.Equal(t, repoKey, string(got.call.FolderKey))
@@ -637,12 +637,12 @@ func (c refusalCase) run(
 func TestChangeIcon_CarriesTheRequestTrace(t *testing.T) {
 	w := newWorld([]domainfolder.Folder{ownedFolder()}, nil)
 	w.extensions.iconAction = declaredIcon
-	ctx := domaintrace.WithID(context.Background(), "trace-9")
+	ctx := trace.WithID(context.Background(), "trace-9")
 
 	err := w.usecase().Writer.ChangeIcon(ctx, spaceID, "repo", foldericon.IconChoice{Icon: "github"})
 
 	require.NoError(t, err)
-	assert.Equal(t, domaintrace.ID("trace-9"), w.extensions.calls[0].call.TraceID)
+	assert.Equal(t, trace.ID("trace-9"), w.extensions.calls[0].call.TraceID)
 }
 
 func TestChangeIcon_Refusals(t *testing.T) {
@@ -706,7 +706,7 @@ func TestTree(t *testing.T) {
 		},
 		agent.Thread{ID: "t2"}, agent.Thread{ID: "t1"}, agent.Thread{ID: "t0"},
 	)
-	w.extensions.rules["repo"] = []extension.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}}
+	w.extensions.rules["repo"] = []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}}
 
 	got, err := w.usecase().Reader.Tree(context.Background(), spaceID)
 

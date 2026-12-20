@@ -3,12 +3,15 @@ package pool
 import (
 	"context"
 	"errors"
+	"fmt"
+	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-func (p *Pool) Call(
+func (p *instances) Call(
 	ctx context.Context,
 	lane Lane,
 	export string,
@@ -20,7 +23,7 @@ func (p *Pool) Call(
 	return p.invoke(ctx, lane, Queue, export, args)
 }
 
-func (p *Pool) Serve(
+func (p *instances) Serve(
 	ctx context.Context,
 	lane Lane,
 	export string,
@@ -32,7 +35,7 @@ func (p *Pool) Serve(
 	return p.invoke(ctx, lane, Refuse, export, args)
 }
 
-func (p *Pool) invoke(
+func (p *instances) invoke(
 	ctx context.Context,
 	lane Lane,
 	overflow Overflow,
@@ -50,18 +53,18 @@ func (p *Pool) invoke(
 	return p.run(ctx, m, export, args)
 }
 
-func (p *Pool) run(
+func (p *instances) run(
 	ctx context.Context,
-	m *member,
+	m *seat.Member,
 	export string,
 	args []any,
 ) (
 	results []any,
 	err error,
 ) {
-	callCtx, done := p.cancels.scope(ctx)
+	callCtx, done := p.cancels.Scope(ctx)
 	defer done()
-	results, err = m.instance.Call(callCtx, export, args...)
+	results, err = m.Instance.Call(callCtx, export, args...)
 	err = failedByTrace(callCtx, err)
 	if crashed(err) {
 		p.discard(ctx, m)
@@ -96,16 +99,16 @@ func crashed(
 	return errors.As(err, &crash) || errors.Is(err, runtime.ErrCPUBudget)
 }
 
-func (p *Pool) acquireGated(
+func (p *instances) acquireGated(
 	ctx context.Context,
 	lane Lane,
 	overflow Overflow,
 ) (
-	m *member,
+	m *seat.Member,
 	leave func(),
 	err error,
 ) {
-	leave, err = p.gate.enter(ctx)
+	leave, err = p.gate.Enter(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -117,15 +120,15 @@ func (p *Pool) acquireGated(
 	return m, leave, nil
 }
 
-func (p *Pool) acquire(
+func (p *instances) acquire(
 	ctx context.Context,
 	lane Lane,
 	overflow Overflow,
 ) (
-	m *member,
+	m *seat.Member,
 	err error,
 ) {
-	if lane < Slot || int(lane) >= laneCount {
+	if lane < Slot || int(lane) >= seat.Count {
 		return nil, unknownLane()
 	}
 	for {
@@ -133,18 +136,211 @@ func (p *Pool) acquire(
 		if err != nil {
 			return nil, err
 		}
-		if a.waiter != nil {
+		if a.Waiter != nil {
 			a, err = p.await(ctx, lane, a)
 		}
 		if err != nil {
 			return nil, err
 		}
-		if a.member == nil {
+		if a.Member == nil {
 			continue
 		}
-		if !a.fresh {
-			return a.member, nil
+		if !a.Fresh {
+			return a.Member, nil
 		}
-		return p.instantiate(ctx, a.member)
+		return p.instantiate(ctx, a.Member)
 	}
+}
+
+func (p *instances) Exclusive(
+	ctx context.Context,
+	run func(ctx context.Context) error,
+) (
+	err error,
+) {
+	if err = p.gate.Seal(ctx); err != nil {
+		return err
+	}
+	defer p.gate.Open()
+	return run(ctx)
+}
+
+func (p *instances) FailCall(
+	_ context.Context,
+	id domaintrace.ID,
+	reason string,
+) (
+	err error,
+) {
+	if !p.cancels.Fail(id, model.Failed{Reason: reason}) {
+		return model.NotFound{What: "call " + string(id)}
+	}
+	return nil
+}
+
+const openFailure = "pool: open instance: %w"
+
+func (p *instances) instantiate(
+	ctx context.Context,
+	m *seat.Member,
+) (
+	opened *seat.Member,
+	err error,
+) {
+	instance, err := p.opener.Open(ctx)
+	if err != nil {
+		p.forget(m)
+		if errors.Is(err, runtime.ErrMemoryUnavailable) {
+			return nil, memory()
+		}
+		return nil, fmt.Errorf(openFailure, err)
+	}
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		return nil, errors.Join(closed(), instance.Close(ctx))
+	}
+	m.Instance = instance
+	p.mu.Unlock()
+	return m, nil
+}
+
+const joinFailure = "pool: background call: %w"
+
+func (p *instances) Background(
+	ctx context.Context,
+	target string,
+	export string,
+	args ...any,
+) (
+	results []any,
+	err error,
+) {
+	j, queued := p.enqueue(target, export, args)
+	if queued {
+		return p.join(ctx, j)
+	}
+	m, leave, err := p.acquireGated(ctx, Background, Queue)
+	export, args = p.start(target, j)
+	if err != nil {
+		p.finish(j, nil, err)
+		return nil, err
+	}
+	defer leave()
+	results, err = p.run(ctx, m, export, args)
+	p.finish(j, results, err)
+	return results, err
+}
+
+func (p *instances) enqueue(
+	target string,
+	export string,
+	args []any,
+) (
+	j *job,
+	queued bool,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if j, queued = p.jobs[target]; queued {
+		j.export, j.args = export, args
+		return j, true
+	}
+	j = &job{export: export, args: args, done: make(chan struct{})}
+	p.jobs[target] = j
+	return j, false
+}
+
+func (p *instances) start(
+	target string,
+	j *job,
+) (
+	export string,
+	args []any,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.jobs, target)
+	return j.export, j.args
+}
+
+func (p *instances) finish(
+	j *job,
+	results []any,
+	err error,
+) {
+	j.results, j.err = results, err
+	close(j.done)
+}
+
+func (p *instances) join(
+	ctx context.Context,
+	j *job,
+) (
+	results []any,
+	err error,
+) {
+	select {
+	case <-j.done:
+		return j.results, j.err
+	case <-ctx.Done():
+		return nil, fmt.Errorf(joinFailure, ctx.Err())
+	}
+}
+
+const deactivateExport = "deactivate"
+
+func (p *instances) watch(
+	ctx context.Context,
+	m *seat.Member,
+	stop <-chan struct{},
+) {
+	defer p.watchers.Done()
+	for p.elapsed(stop) {
+		if p.unload(ctx, m, stop) {
+			return
+		}
+	}
+}
+
+func (p *instances) elapsed(
+	stop <-chan struct{},
+) (
+	ok bool,
+) {
+	select {
+	case <-stop:
+		return false
+	case <-p.clock.After(model.IdleUnload):
+		return true
+	}
+}
+
+func (p *instances) unload(
+	ctx context.Context,
+	m *seat.Member,
+	stop <-chan struct{},
+) (
+	done bool,
+) {
+	p.mu.Lock()
+	select {
+	case <-stop:
+		p.mu.Unlock()
+		return true
+	default:
+	}
+	if m.Instance.Usage().Held {
+		p.mu.Unlock()
+		return false
+	}
+	m.Busy = true
+	p.lanes[m.Lane].Remove(m)
+	p.wake()
+	p.mu.Unlock()
+	if _, err := m.Instance.Call(ctx, deactivateExport); err != nil {
+		p.reporter.Report(ctx, err)
+	}
+	p.dispose(ctx, m)
+	return true
 }

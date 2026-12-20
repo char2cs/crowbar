@@ -1,7 +1,7 @@
 package registry
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/exit"
@@ -93,7 +93,7 @@ func NewReader(
 func Decode(
 	data []byte,
 ) (
-	bundle.UnpackSpec,
+	unpack.Spec,
 	error,
 ) {
 	return contribution.Decode(data)

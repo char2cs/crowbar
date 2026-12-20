@@ -4,15 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/internal/argument"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/domain/trace"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type iconService struct {
@@ -52,7 +52,7 @@ func (s *iconService) handOverIcon(
 	stored domainfolder.Folder,
 	choice IconChoice,
 ) error {
-	owner := domainextension.ID(stored.Owner().String())
+	owner := extension.ID(stored.Owner().String())
 	action, declared := s.extensions.IconAction(owner)
 	if stored.Owner().IsUser() || !declared {
 		return ErrIconNotOffered
@@ -64,10 +64,10 @@ func (s *iconService) handOverIcon(
 	if err != nil {
 		return fmt.Errorf("values: %w", err)
 	}
-	var call extension.CallContext
+	var call shape.CallContext
 	call.SpaceID = space
 	call.FolderID = stored.ID
-	call.FolderKey = extension.FolderKey(stored.OwnerKey)
+	call.FolderKey = shape.FolderKey(stored.OwnerKey)
 	call.TraceID, _ = trace.IDFrom(ctx)
 	if _, err = s.extensions.Action(ctx, owner, action, origin.User(), call, string(values)); err != nil {
 		return fmt.Errorf("%s %s: %w", owner, action, err)
@@ -76,7 +76,7 @@ func (s *iconService) handOverIcon(
 }
 
 func (s *iconService) ownerOn(
-	owner domainextension.ID,
+	owner extension.ID,
 ) bool {
 	for _, provision := range s.extensions.Catalogue().Interfaces {
 		if provision.Provider == owner && provision.Available {

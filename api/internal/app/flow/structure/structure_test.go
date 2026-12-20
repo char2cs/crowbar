@@ -3,23 +3,23 @@ package structure_test
 import (
 	"context"
 	"errors"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/fact"
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const (
 	spaceID    = "s1"
-	gitOwner   = domainextension.ID("git")
+	gitOwner   = extension.ID("git")
 	lockReason = "Read-only: this branch is locked"
 	folderRev  = 7
 	folderSeq  = 11
@@ -61,23 +61,23 @@ func (f fakeThreads) Snapshot(
 }
 
 type fakeExtensions struct {
-	on    []domainextension.ID
-	rules map[string][]extension.ConstraintRule
+	on    []extension.ID
+	rules map[string][]shape.ConstraintRule
 	err   error
 }
 
 func (f fakeExtensions) On(
-	id domainextension.ID,
+	id extension.ID,
 ) bool {
 	return slices.Contains(f.on, id)
 }
 
 func (f fakeExtensions) Constraints(
 	_ context.Context,
-	_ domainextension.ID,
+	_ extension.ID,
 	folderID string,
 ) (
-	rules []extension.ConstraintRule,
+	rules []shape.ConstraintRule,
 	err error,
 ) {
 	return f.rules[folderID], f.err
@@ -151,14 +151,14 @@ func newWorld(
 ) world {
 	return world{
 		folders: fakeFolders{snapshot: folder.Snapshot{
-			Tree:   domaintree.Load(spaceID, folders, placements),
+			Tree:   tree.Load(spaceID, folders, placements),
 			Rev:    folderRev,
 			Offset: folderSeq,
 		}},
 		threads: fakeThreads{records: records, offset: threadSeq},
 		extensions: fakeExtensions{
-			on:    []domainextension.ID{gitOwner},
-			rules: map[string][]extension.ConstraintRule{},
+			on:    []extension.ID{gitOwner},
+			rules: map[string][]shape.ConstraintRule{},
 		},
 	}
 }

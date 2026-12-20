@@ -3,6 +3,8 @@ package process_test
 import (
 	"context"
 	"errors"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"io"
 	"log/slog"
 	"os"
@@ -12,16 +14,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
-
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/clock"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -76,13 +75,13 @@ func (h recordHandler) WithGroup(
 }
 
 type fixture struct {
-	runner  *process.Runner
+	runner  process.Runner
 	dir     string
 	runDir  string
 	records chan slog.Record
 }
 
-func testLimits() (limits brokermodel.Limits) {
+func testLimits() (limits launch.Limits) {
 	limits = process.DefaultLimits()
 	limits.Grace = shortGrace
 	limits.DrainWait = shortGrace
@@ -91,7 +90,7 @@ func testLimits() (limits brokermodel.Limits) {
 
 func newFixture(
 	t *testing.T,
-	limits brokermodel.Limits,
+	limits launch.Limits,
 	env ...string,
 ) (
 	fx fixture,
@@ -100,7 +99,7 @@ func newFixture(
 	records := make(chan slog.Record, 64)
 	runDir := t.TempDir()
 	base := append([]string{"PATH=" + os.Getenv("PATH")}, env...)
-	runner, err := process.New(binpath.NewResolver(), base, limits, process.SystemClock(), runDir, slog.New(recordHandler{records: records}))
+	runner, err := process.New(binpath.NewResolver(), base, limits, clock.System(), runDir, slog.New(recordHandler{records: records}))
 	require.NoError(t, err)
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
@@ -112,9 +111,9 @@ func (fx fixture) shell(
 	script string,
 	args ...string,
 ) (
-	spec brokermodel.Spec,
+	spec launch.Spec,
 ) {
-	return brokermodel.Spec{
+	return launch.Spec{
 		Owner:    owner,
 		Template: "sh",
 		Program:  "sh",
@@ -127,9 +126,9 @@ func (fx fixture) shell(
 
 func (fx fixture) run(
 	t *testing.T,
-	spec brokermodel.Spec,
+	spec launch.Spec,
 ) (
-	proc *process.Process,
+	proc process.Process,
 ) {
 	t.Helper()
 	proc, err := fx.runner.Run(context.Background(), spec)
@@ -169,7 +168,7 @@ type collected struct {
 
 func collect(
 	t *testing.T,
-	proc *process.Process,
+	proc process.Process,
 ) (
 	got collected,
 ) {
@@ -182,7 +181,7 @@ func collect(
 		}
 		require.NoError(t, err)
 		target := &stdout
-		if chunk.Stream == brokermodel.Stderr {
+		if chunk.Stream == stream.Stderr {
 			target = &stderr
 		}
 		target.Write(chunk.Data)
@@ -219,38 +218,4 @@ func attributes(
 		return true
 	})
 	return found
-}
-
-func TestProcessDropKillsTheProcess(t *testing.T) {
-	fx := newFixture(t, testLimits())
-	proc := fx.run(t, fx.shell(ownerA, holdScript, newGate(t)))
-
-	proc.Drop()
-	_, err := proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
-}
-
-func TestProcessDropFreesTheSlot(t *testing.T) {
-	limits := testLimits()
-	limits.PerOwner = 1
-	fx := newFixture(t, limits)
-	proc := fx.run(t, fx.shell(ownerA, holdScript, newGate(t)))
-	proc.Drop()
-
-	next := fx.run(t, fx.shell(ownerA, `exit 0`))
-	code, err := next.Wait(context.Background())
-	require.NoError(t, err)
-	require.Zero(t, code)
-}
-
-func TestProcessCallsHonourTheirContext(t *testing.T) {
-	fx := newFixture(t, testLimits())
-	proc := fx.run(t, fx.shell(ownerA, holdScript, newGate(t)))
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-
-	_, err := proc.Read(ctx)
-	require.ErrorIs(t, err, context.Canceled)
-	_, err = proc.Wait(ctx)
-	require.ErrorIs(t, err, context.Canceled)
 }

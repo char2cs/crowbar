@@ -1,15 +1,15 @@
 package continuation
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"slices"
 	"strconv"
 	"time"
-
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 const idInfix = "/w-"
 
-func (t *Table) Pending(
+func (t *ledger) Pending(
 	owner extension.ID,
 	timeout time.Duration,
 	onTimeout []byte,
@@ -31,7 +31,7 @@ func (t *Table) Pending(
 	return id
 }
 
-func (t *Table) prune(
+func (t *ledger) prune(
 	now time.Time,
 ) {
 	for id, w := range t.waits {
@@ -40,4 +40,23 @@ func (t *Table) prune(
 			delete(t.waits, id)
 		}
 	}
+}
+
+func (t *ledger) List(
+	owner extension.ID,
+	topic string,
+) (
+	ids []string,
+) {
+	now := t.clock.Now()
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	ids = []string{}
+	for id, w := range t.waits {
+		if w.openOn(owner, topic, now) {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return ids
 }

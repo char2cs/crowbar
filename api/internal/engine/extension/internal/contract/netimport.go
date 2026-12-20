@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"maps"
 	"math"
 	"net/http"
@@ -9,7 +10,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -25,14 +27,14 @@ type Netimport struct {
 	owner  extension.ID
 	gate   *ProcessGate
 	hosts  NetimportHosts
-	broker *broker.Broker
+	broker broker.Broker
 }
 
 func NewNetimport(
 	owner extension.ID,
 	gate *ProcessGate,
 	hosts NetimportHosts,
-	host *broker.Broker,
+	host broker.Broker,
 ) *Netimport {
 	return &Netimport{owner: owner, gate: gate, hosts: hosts, broker: host}
 }
@@ -55,22 +57,22 @@ func (n *Netimport) fetch(
 	ctx context.Context,
 	req runtime.NetRequest,
 ) (
-	res broker.Response,
+	res fetch.Response,
 	err error,
 ) {
 	target, err := url.Parse(req.Url)
 	if err != nil {
-		return broker.Response{}, model.Invalid{Reason: malformedURL}
+		return fetch.Response{}, model.Invalid{Reason: malformedURL}
 	}
 	if target.Hostname() == "" {
-		return broker.Response{}, model.Invalid{Reason: missingHost}
+		return fetch.Response{}, model.Invalid{Reason: missingHost}
 	}
 	if _, err = n.gate.Require(ctx, registry.NetCapability(target.Hostname())); err != nil {
-		return broker.Response{}, err
+		return fetch.Response{}, err
 	}
 	granted, err := n.hosts.Hosts(ctx, n.owner)
 	if err != nil {
-		return broker.Response{}, err
+		return fetch.Response{}, err
 	}
 	return n.broker.Fetch(ctx, brokerRequest(req, granted))
 }
@@ -79,9 +81,9 @@ func brokerRequest(
 	req runtime.NetRequest,
 	granted []string,
 ) (
-	wired broker.Request,
+	wired fetch.Request,
 ) {
-	wired = broker.Request{Method: req.Method, URL: req.Url, Header: http.Header{}, Hosts: granted}
+	wired = fetch.Request{Method: req.Method, URL: req.Url, Header: http.Header{}, Hosts: granted}
 	for _, pair := range req.Headers {
 		wired.Header.Add(pair.F0, pair.F1)
 	}
@@ -95,7 +97,7 @@ func brokerRequest(
 }
 
 func wireResponse(
-	res broker.Response,
+	res fetch.Response,
 ) (
 	wired runtime.NetResponse,
 ) {

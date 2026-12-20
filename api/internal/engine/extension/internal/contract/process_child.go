@@ -6,6 +6,8 @@ import (
 	"io"
 	"math"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
@@ -14,7 +16,7 @@ import (
 const exitReason = "exit code is out of range"
 
 type processChild struct {
-	proc *broker.Process
+	proc broker.Process
 }
 
 func (c processChild) Read(
@@ -69,11 +71,11 @@ func (c processChild) Drop(
 }
 
 func wireChunk(
-	chunk broker.OutputChunk,
+	chunk stream.Chunk,
 ) (
 	wired runtime.ProcessChunk,
 ) {
-	if chunk.Stream == broker.Stderr {
+	if chunk.Stream == stream.Stderr {
 		return runtime.ProcessChunkStderr{Value: chunk.Data}
 	}
 	return runtime.ProcessChunkStdout{Value: chunk.Data}

@@ -2,115 +2,48 @@ package extension
 
 import (
 	"context"
-	"encoding/json"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-type PathCover interface {
-	CoversPath(
-		ctx context.Context,
-		owner extension.ID,
-		path string,
-	) bool
-}
-
-func NewPathCover(
-	grants *registry.Grants,
-	spaces space.Reader,
-) PathCover {
-	return fsCover{grants: grants, spaces: spaces}
-}
-
-type Declared interface {
-	Schema(
-		owner extension.ID,
-		name string,
-	) (
-		schema json.RawMessage,
-		declared bool,
-	)
-	Owns(
-		owner extension.ID,
-		panel string,
-	) bool
-}
-
-func NewDeclarations(
-	declared *registry.Registry,
-) Declared {
-	return declarations{registry: declared}
-}
-
-type SpecReader interface {
-	Decode(
-		manifest []byte,
-	) (
-		bundle.UnpackSpec,
-		error,
-	)
-}
-
-func NewSpecDecoder() SpecReader {
-	return specDecoder(registry.Decode)
-}
-
-type IgnoreClearer interface {
-	Clear(
-		ctx context.Context,
-		owner extension.ID,
-	) error
-}
-
-func NewIgnoreClearer(
-	spaces space.Reader,
-	lister folder.Lister,
-	ignore folder.IgnoreSetter,
-) IgnoreClearer {
-	return ignoreClearer{spaces: spaces, lister: lister, ignore: ignore}
-}
-
 func UseContainmentClock(
-	extension *Extension,
+	ext Extension,
 	now func() time.Time,
 ) {
-	extension.containment = containment.New(now)
+	ext.(*extension).containment = containment.New(now)
 }
 
 func NewDispatcher(
-	extension *Extension,
+	ext Extension,
 ) schedule.Dispatcher {
-	return scheduleDispatcher{extension: extension}
+	return schedule.DispatchFunc(ext.(*extension).dispatch)
 }
 
 func NewProviders(
-	extension *Extension,
+	ext Extension,
 ) contract.InteropProviders {
-	return providerRouter{extension: extension}
+	return interop.Router(ext.(*extension).serve)
 }
 
 func LeasesOf(
-	extension *Extension,
+	ext Extension,
 ) contract.ProcessLeases {
-	return extension.hosts
+	return ext.(*extension).hosts
 }
 
 func StartOperation(
 	ctx context.Context,
-	extension *Extension,
-	owner extension.ID,
+	ext Extension,
+	owner domainextension.ID,
 ) (
 	string,
 	error,
 ) {
-	return extension.operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", origin.User())
+	return ext.(*extension).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", origin.User())
 }

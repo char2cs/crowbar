@@ -3,19 +3,18 @@ package mcp_test
 import (
 	"context"
 	"errors"
-	"strings"
-	"testing"
-
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
+	"strings"
+	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
-	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 func TestRunner_ToolsCallOnExtension(t *testing.T) {
@@ -122,7 +121,7 @@ func TestRunner_ToolsCallContext(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, r.extensions.calls, 1)
 	got := r.extensions.calls[0]
-	require.Equal(t, domainextension.ID("git"), got.id)
+	require.Equal(t, extension.ID("git"), got.id)
 	require.Equal(t, "branch_out", got.name)
 	require.JSONEq(t, `{"a":1}`, got.args)
 	require.Equal(t, "claude", got.provider)
@@ -130,8 +129,8 @@ func TestRunner_ToolsCallContext(t *testing.T) {
 	require.Equal(t, spaceID, got.call.SpaceID)
 	require.Equal(t, "/spaces/one", got.call.SpaceRoot)
 	require.Equal(t, "wt", got.call.FolderID)
-	require.Equal(t, extension.FolderKey("wt-key"), got.call.FolderKey)
-	require.Equal(t, extension.FolderKey("wt-key"), got.call.OwnedFolder)
+	require.Equal(t, extshape.FolderKey("wt-key"), got.call.FolderKey)
+	require.Equal(t, extshape.FolderKey("wt-key"), got.call.OwnedFolder)
 	require.Equal(t, thread.ID(threadID), got.call.ThreadID)
 	require.Equal(t, "/spaces/one/wt", got.call.Cwd)
 	require.Equal(t, trace.ID("id-1"), got.call.TraceID)

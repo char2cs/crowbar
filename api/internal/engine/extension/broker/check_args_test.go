@@ -3,13 +3,15 @@ package broker_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 )
 
 func TestCheckArgs(t *testing.T) {
-	command := broker.Command{
+	command := launch.Command{
 		Program:     "git",
 		DenyArgs:    []string{"-c"},
 		AllowConfig: []string{"core.quotePath=false"},

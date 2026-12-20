@@ -16,7 +16,7 @@ type gate struct {
 	reopened  chan struct{}
 }
 
-func (g *gate) enter(
+func (g *gate) Enter(
 	ctx context.Context,
 ) (
 	leave func(),
@@ -55,7 +55,7 @@ func (g *gate) leave() {
 	}
 }
 
-func (g *gate) seal(
+func (g *gate) Seal(
 	ctx context.Context,
 ) (
 	err error,
@@ -86,7 +86,7 @@ func (g *gate) await(
 	case <-drained:
 		return nil
 	case <-ctx.Done():
-		g.open()
+		g.Open()
 		return fmt.Errorf(gateFailure, ctx.Err())
 	}
 }
@@ -109,7 +109,7 @@ func (g *gate) trySeal() (
 	return nil, g.drained
 }
 
-func (g *gate) open() {
+func (g *gate) Open() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.exclusive = false

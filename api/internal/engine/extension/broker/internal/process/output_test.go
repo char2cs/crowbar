@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 
 	"github.com/stretchr/testify/require"
 )
@@ -70,6 +70,6 @@ func TestOutputStreams(t *testing.T) {
 	proc := fx.run(t, fx.shell(ownerA, `echo e >&2`))
 	chunk, err := proc.Read(context.Background())
 	require.NoError(t, err)
-	require.Equal(t, brokermodel.Stderr, chunk.Stream)
+	require.Equal(t, stream.Stderr, chunk.Stream)
 	require.Equal(t, "e\n", string(chunk.Data))
 }
