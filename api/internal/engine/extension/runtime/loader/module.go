@@ -16,14 +16,3 @@ type Module interface {
 	)
 	Close(ctx context.Context) (err error)
 }
-
-type Compiler interface {
-	Compile(
-		ctx context.Context,
-		wasm []byte,
-	) (
-		module Module,
-		err error,
-	)
-	Close(ctx context.Context) (err error)
-}

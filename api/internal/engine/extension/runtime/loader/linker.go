@@ -15,4 +15,5 @@ type Linker interface {
 		hosts Hosts,
 		err error,
 	)
+	Close(ctx context.Context) (err error)
 }

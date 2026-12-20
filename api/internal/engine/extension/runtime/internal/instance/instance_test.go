@@ -321,7 +321,17 @@ func fixtureBytes(
 
 type testLoader struct {
 	loader.Linker
-	loader.Compiler
+	compile func(ctx context.Context, wasm []byte) (loader.Module, error)
+}
+
+func (linker *testLoader) Compile(
+	ctx context.Context,
+	wasm []byte,
+) (
+	module loader.Module,
+	err error,
+) {
+	return linker.compile(ctx, wasm)
 }
 
 func newTestLoader(
@@ -333,9 +343,9 @@ func newTestLoader(
 	tb.Helper()
 	engine := wacogo.NewEngine(ctx)
 	tb.Cleanup(func() { require.NoError(tb, engine.Close(ctx)) })
-	bound, compiler, err := loader.New(ctx, engine, io.Discard)
+	bound, compile, err := loader.New(ctx, engine, io.Discard)
 	require.NoError(tb, err)
-	linker = &testLoader{Linker: bound, Compiler: compiler}
+	linker = &testLoader{Linker: bound, compile: compile}
 	tb.Cleanup(func() { require.NoError(tb, linker.Close(ctx)) })
 	return linker
 }

@@ -17,7 +17,11 @@ func New() (
 	cpu Thread,
 	err error,
 ) {
-	probe := posixThread{clockID: threadClockID()}
+	clockID, err := threadClockID()
+	if err != nil {
+		return nil, err
+	}
+	probe := posixThread{clockID: clockID}
 	if _, err = probe.Used(); err != nil {
 		return nil, err
 	}

@@ -36,7 +36,7 @@ func New(
 	log io.Writer,
 ) (
 	linker Linker,
-	compiler Compiler,
+	compile func(ctx context.Context, wasm []byte) (Module, error),
 	err error,
 ) {
 	bindings, err := wit.NewBindings(ctx, engine)
@@ -44,7 +44,7 @@ func New(
 		return nil, nil, fmt.Errorf(loaderBindFailure, err)
 	}
 	built := &bound{engine: engine, bindings: bindings, log: log, building: make(chan struct{}, 1)}
-	return built, built, nil
+	return built, built.Compile, nil
 }
 
 func (loader *bound) Close(ctx context.Context) (err error) {

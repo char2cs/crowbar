@@ -14,6 +14,8 @@ func TestThreadClockID_NamesAReadableClock(t *testing.T) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
+	clockID, err := threadClockID()
+	require.NoError(t, err)
 	var spec unix.Timespec
-	require.NoError(t, unix.ClockGettime(threadClockID(), &spec))
+	require.NoError(t, unix.ClockGettime(clockID, &spec))
 }
