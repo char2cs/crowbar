@@ -1,4 +1,4 @@
-package panel
+package driver
 
 import (
 	"context"
@@ -6,12 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
 )
 
 type Controls struct {
-	*journal.Log
+	*Log
 	PaneText   string
 	PaneValue  string
 	Elements   []observe.Element

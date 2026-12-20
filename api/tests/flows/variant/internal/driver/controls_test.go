@@ -1,4 +1,4 @@
-package panel_test
+package driver_test
 
 import (
 	"context"
@@ -8,30 +8,29 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/panel"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/driver"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
 )
 
-func newControls() *panel.Controls {
-	return &panel.Controls{Log: &journal.Log{FailOn: map[string]error{}}}
+func newControls() *driver.Controls {
+	return &driver.Controls{Log: &driver.Log{FailOn: map[string]error{}}}
 }
 
 func TestControlsRecordEachInteraction(t *testing.T) {
 	ctx := context.Background()
 	tests := []struct {
 		op   string
-		call func(*panel.Controls) error
+		call func(*driver.Controls) error
 	}{
-		{"key:ctrl+k", func(c *panel.Controls) error { return c.Key(ctx, "ctrl+k") }},
-		{"click:Send:left:2", func(c *panel.Controls) error { return c.Click(ctx, "Send", "left", 2) }},
-		{"drag:a:b", func(c *panel.Controls) error { return c.Drag(ctx, "a", "b") }},
-		{"clipboard-text:hi", func(c *panel.Controls) error { return c.SetText(ctx, "hi") }},
-		{"clipboard-image:p.png", func(c *panel.Controls) error { return c.SetImage(ctx, "p.png") }},
-		{"menu:File>Open", func(c *panel.Controls) error { return c.Activate(ctx, []string{"File", "Open"}) }},
-		{"type:abc", func(c *panel.Controls) error { return c.Type(ctx, "abc") }},
-		{"advance:1s", func(c *panel.Controls) error { return c.Advance(ctx, time.Second) }},
-		{"settled", func(c *panel.Controls) error { return c.Settled(ctx) }},
+		{"key:ctrl+k", func(c *driver.Controls) error { return c.Key(ctx, "ctrl+k") }},
+		{"click:Send:left:2", func(c *driver.Controls) error { return c.Click(ctx, "Send", "left", 2) }},
+		{"drag:a:b", func(c *driver.Controls) error { return c.Drag(ctx, "a", "b") }},
+		{"clipboard-text:hi", func(c *driver.Controls) error { return c.SetText(ctx, "hi") }},
+		{"clipboard-image:p.png", func(c *driver.Controls) error { return c.SetImage(ctx, "p.png") }},
+		{"menu:File>Open", func(c *driver.Controls) error { return c.Activate(ctx, []string{"File", "Open"}) }},
+		{"type:abc", func(c *driver.Controls) error { return c.Type(ctx, "abc") }},
+		{"advance:1s", func(c *driver.Controls) error { return c.Advance(ctx, time.Second) }},
+		{"settled", func(c *driver.Controls) error { return c.Settled(ctx) }},
 	}
 	errFail := errors.New("fail")
 	for _, tc := range tests {

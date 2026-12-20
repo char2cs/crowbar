@@ -9,7 +9,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/starter"
 )
 
@@ -38,7 +37,7 @@ func TestStarterFailures(t *testing.T) {
 		wantErr error
 	}{
 		{"configured start error", &starter.Starter{StartErr: errStart}, 0, errStart},
-		{"fails after the allowed starts", &starter.Starter{FailAfter: 1}, 1, boom.Err},
+		{"fails after the allowed starts", &starter.Starter{FailAfter: 1}, 1, starter.ErrStartFailed},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

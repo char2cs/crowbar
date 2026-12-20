@@ -1,13 +1,11 @@
-package extension
+package driver
 
 import (
 	"context"
-
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
 )
 
 type Admin struct {
-	*journal.Log
+	*Log
 }
 
 func (a *Admin) Disable(

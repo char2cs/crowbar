@@ -1,4 +1,4 @@
-package journal_test
+package driver_test
 
 import (
 	"errors"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/driver"
 )
 
 func TestLogRecordsOperationsInOrderAndReturnsConfiguredFailure(t *testing.T) {
@@ -22,7 +22,7 @@ func TestLogRecordsOperationsInOrderAndReturnsConfiguredFailure(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			log := journal.Log{FailOn: tc.failOn}
+			log := driver.Log{FailOn: tc.failOn}
 			for index, op := range tc.ops {
 				require.ErrorIs(t, log.Record(op), tc.wantErr[index])
 			}
@@ -32,7 +32,7 @@ func TestLogRecordsOperationsInOrderAndReturnsConfiguredFailure(t *testing.T) {
 }
 
 func TestLogOpsReturnsACopy(t *testing.T) {
-	log := journal.Log{}
+	log := driver.Log{}
 	require.NoError(t, log.Record("a"))
 	ops := log.Ops()
 	ops[0] = "changed"

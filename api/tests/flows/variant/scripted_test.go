@@ -1,4 +1,4 @@
-package executor_test
+package variant_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/executor"
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
@@ -23,7 +23,7 @@ func TestScriptedReturnsTheResultOfTheCaseAndCountsCalls(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			scripted := &executor.Scripted{Results: tc.results}
+			scripted := &variant.Scripted{Results: tc.results}
 			job := verdict.Job{Case: verdict.Case{ID: "UF-THR-03"}}
 			require.ErrorIs(t, scripted.Execute(context.Background(), job), tc.wantErr)
 			require.EqualValues(t, 1, scripted.Calls.Load())

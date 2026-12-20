@@ -2,16 +2,18 @@ package starter
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
 )
 
 const engineLog = "engine log"
+
+var ErrStartFailed = errors.New("variant: stub engine start failed")
 
 type Starter struct {
 	guard     sync.Mutex
@@ -38,7 +40,7 @@ func (s *Starter) Start(
 		return nil, s.StartErr
 	}
 	if s.FailAfter > 0 && len(s.Specs) > s.FailAfter {
-		return nil, boom.Err
+		return nil, ErrStartFailed
 	}
 	if err = os.WriteFile(spec.Home.LogPath(), []byte(engineLog), 0o600); err != nil {
 		return nil, fmt.Errorf("start: write engine log: %w", err)

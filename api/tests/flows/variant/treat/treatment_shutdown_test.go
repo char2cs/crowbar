@@ -2,6 +2,7 @@ package treat_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
@@ -11,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
@@ -41,6 +42,7 @@ func TestShutdownRestartsGracefullyAfterTheNamedStepWithoutAKill(t *testing.T) {
 }
 
 func TestShutdownReportsARestartThatDidNotLand(t *testing.T) {
+	errBoom := errors.New("boom")
 	tests := []struct {
 		name   string
 		failOn string
@@ -51,8 +53,8 @@ func TestShutdownReportsARestartThatDidNotLand(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
-			r.FailOn[tc.failOn] = boom.Err
-			require.ErrorIs(t, runShutdown(r), boom.Err)
+			r.FailOn[tc.failOn] = errBoom
+			require.ErrorIs(t, runShutdown(r), errBoom)
 			require.NotContains(t, r.Ops(), "do:/after")
 		})
 	}

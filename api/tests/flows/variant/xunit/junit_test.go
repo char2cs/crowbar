@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/registry/result"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/boom"
+
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/xunit"
 )
@@ -52,17 +52,18 @@ func TestWriteJUnitCountsAndMessages(t *testing.T) {
 	require.Contains(t, report.String(), `<failure message="kaput">`)
 }
 
-type brokenWriter struct{}
+type brokenWriter struct{ err error }
 
-func (brokenWriter) Write(
+func (w brokenWriter) Write(
 	[]byte,
 ) (
 	int,
 	error,
 ) {
-	return 0, boom.Err
+	return 0, w.err
 }
 
 func TestWriteJUnitReportsWriterFailure(t *testing.T) {
-	require.ErrorIs(t, xunit.WriteJUnit(brokenWriter{}, result.PlatformLinux, nil), boom.Err)
+	errBoom := errors.New("boom")
+	require.ErrorIs(t, xunit.WriteJUnit(brokenWriter{err: errBoom}, result.PlatformLinux, nil), errBoom)
 }

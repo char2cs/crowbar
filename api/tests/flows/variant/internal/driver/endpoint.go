@@ -1,4 +1,4 @@
-package traffic
+package driver
 
 import (
 	"context"
@@ -10,11 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	domaincli "github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
 )
 
 type Endpoint struct {
-	*journal.Log
+	*Log
 	Status   int
 	Body     string
 	Result   domaincli.CLIResult

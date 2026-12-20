@@ -1,4 +1,4 @@
-package traffic_test
+package driver_test
 
 import (
 	"context"
@@ -11,13 +11,12 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	domaincli "github.com/char2cs/crowbar/api/tests/flows/client/cli"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/journal"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/traffic"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/driver"
 )
 
-func newEndpoint() *traffic.Endpoint {
-	log := &journal.Log{FailOn: map[string]error{}}
-	return &traffic.Endpoint{
+func newEndpoint() *driver.Endpoint {
+	log := &driver.Log{FailOn: map[string]error{}}
+	return &driver.Endpoint{
 		Log:     log,
 		Status:  200,
 		Body:    `{"data":{}}`,
