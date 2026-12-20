@@ -3,7 +3,7 @@ package worktree
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree/internal/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 const forceFlag = "--force"

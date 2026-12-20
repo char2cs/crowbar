@@ -10,7 +10,7 @@ import (
 
 type getCase struct {
 	name string
-	info domainthread.ThreadInfo
+	info domainthread.Info
 	want [3]string
 }
 
@@ -28,11 +28,11 @@ func (tc getCase) run() func(t *testing.T) {
 
 func TestThreadViewGetFlattensTheHostThread(t *testing.T) {
 	pending, failed := "repo:/r/wt:/w", "boom"
-	turn := domainturn.TurnInfo{ID: rig.TurnID}
+	turn := domainturn.Info{ID: rig.TurnID}
 	cases := []getCase{
-		{"bare", domainthread.ThreadInfo{ID: "a", SpaceID: rig.SpaceID}, [3]string{}},
-		{"turn", domainthread.ThreadInfo{ID: "b", SpaceID: rig.SpaceID, LastTurn: &turn}, [3]string{rig.TurnID, "", ""}},
-		{"move and failure", domainthread.ThreadInfo{ID: "c", SpaceID: rig.SpaceID, PendingMove: &pending, MoveFailed: &failed}, [3]string{"", pending, failed}},
+		{"bare", domainthread.Info{ID: "a", SpaceID: rig.SpaceID}, [3]string{}},
+		{"turn", domainthread.Info{ID: "b", SpaceID: rig.SpaceID, LastTurn: &turn}, [3]string{rig.TurnID, "", ""}},
+		{"move and failure", domainthread.Info{ID: "c", SpaceID: rig.SpaceID, PendingMove: &pending, MoveFailed: &failed}, [3]string{"", pending, failed}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run())

@@ -5,6 +5,11 @@ import (
 	"slices"
 	"testing"
 
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
+
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
@@ -24,9 +29,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -60,12 +62,12 @@ type hostFolders struct {
 }
 
 func (f hostFolders) List(space string) (
-	stored []store.Stored,
+	stored []store.Entry,
 	err error,
 ) {
 	listed, err := f.host.Folders.List(space)
 	for _, entry := range listed {
-		stored = append(stored, store.Stored{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
+		stored = append(stored, store.Entry{ID: entry.ID, Rev: entry.Rev, Spec: folderSpec(entry.Spec)})
 	}
 	return stored, err
 }
@@ -75,14 +77,14 @@ func (f hostFolders) Upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	upserted, err := f.host.Folders.Upsert(fakeSpec(space, spec), &rev)
 	if err != nil {
-		return store.Stored{}, err
+		return store.Entry{}, err
 	}
-	return store.Stored{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
+	return store.Entry{ID: upserted.ID, Rev: upserted.Rev, Spec: spec}, nil
 }
 
 func (f hostFolders) AllocatePath(
@@ -95,7 +97,7 @@ func (f hostFolders) AllocatePath(
 	return f.host.Folders.AllocatePath(space, hint)
 }
 
-func folderSpec(spec folder.FolderSpec) record.Spec {
+func folderSpec(spec folder.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
 		Parent: spec.Parent,
@@ -116,8 +118,8 @@ func folderSpec(spec folder.FolderSpec) record.Spec {
 func fakeSpec(
 	space string,
 	spec record.Spec,
-) folder.FolderSpec {
-	return folder.FolderSpec{
+) folder.Spec {
+	return folder.Spec{
 		SpaceID: space,
 		Key:     spec.Key,
 		Parent:  spec.Parent,
@@ -130,7 +132,7 @@ func fakeSpec(
 			TitleFrom: string(spec.Style.TitleFrom),
 			View:      spec.Style.View,
 		},
-		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
+		State:     folder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
 		ForThread: spec.ForThread,
 	}
 }
@@ -188,11 +190,11 @@ type hostThreads struct {
 	host *fake.Host
 }
 
-func (h hostThreads) Create(spec domainthread.Spec) (
+func (h hostThreads) Create(spec state.Spec) (
 	id string,
 	err error,
 ) {
-	return h.host.Threads.Create(thread.ThreadSpec{SpaceID: spec.SpaceID, Folder: spec.Folder})
+	return h.host.Threads.Create(thread.Spec{SpaceID: spec.SpaceID, Folder: spec.Folder})
 }
 
 type stubForge struct {
@@ -209,25 +211,25 @@ func (f stubForge) OpenPullRequests(string) []pull.PRLink {
 }
 
 type recordingLocks struct {
-	locked []lock.Folder
+	locked []site.Folder
 }
 
-func (l *recordingLocks) Lock(folder lock.Folder) error {
+func (l *recordingLocks) Lock(folder site.Folder) error {
 	l.locked = append(l.locked, folder)
 	return nil
 }
 
 type memoryActions struct {
-	states map[string][]lock.State
+	states map[string][]action.State
 }
 
-func (a memoryActions) Get(folder string) []lock.State {
+func (a memoryActions) Get(folder string) []action.State {
 	return a.states[folder]
 }
 
 func (a memoryActions) Set(
 	folder string,
-	items []lock.State,
+	items []action.State,
 ) error {
 	a.states[folder] = items
 	return nil
@@ -279,7 +281,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]lock.State{}},
+		Actions:    memoryActions{states: map[string][]action.State{}},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})
@@ -296,7 +298,7 @@ func (r *rig) call() invocation.Call {
 
 func TestImportCreatesAReadyWorktreeForARemoteBranch(t *testing.T) {
 	r := newRig(t)
-	key, err := r.service.Import(r.call(), provision.ImportRequest{Branch: remoteTip, Lock: true})
+	key, err := r.service.Import(r.call(), intake.ImportRequest{Branch: remoteTip, Lock: true})
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
@@ -321,7 +323,7 @@ func TestImportCreatesAReadyWorktreeForARemoteBranch(t *testing.T) {
 
 func TestImportRefusesTheDefaultBranch(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.Import(r.call(), provision.ImportRequest{Branch: "main"})
+	_, err := r.service.Import(r.call(), intake.ImportRequest{Branch: "main"})
 	var failure problem.Error
 	if !errors.As(err, &failure) || failure.Kind != problem.KindInvalid {
 		t.Fatalf("err = %v", err)

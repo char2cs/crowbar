@@ -2,8 +2,11 @@ package branchimport
 
 import (
 	"fmt"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"strings"
+
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
@@ -11,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 )
 
 const (
@@ -23,7 +25,7 @@ const (
 
 func (s *Service) Import(
 	call invocation.Call,
-	request provision.ImportRequest,
+	request intake.ImportRequest,
 ) (
 	key string,
 	err error,
@@ -86,7 +88,7 @@ func (s *Service) targetOf(
 }
 
 func (s *Service) settle(t plan.Target) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	prior := t.Roster.ByKey[t.Key]
@@ -99,13 +101,13 @@ func (s *Service) settle(t plan.Target) (
 }
 
 func (s *Service) lockRequested(
-	request provision.ImportRequest,
-	stored store.Stored,
+	request intake.ImportRequest,
+	stored store.Entry,
 ) error {
 	if !request.Lock || stored.ID == "" {
 		return nil
 	}
-	err := s.deps.Locks.Lock(lock.Folder{ID: stored.ID, Owner: stored.Spec.Key, Kind: lock.KindWorktree})
+	err := s.deps.Locks.Lock(site.Folder{ID: stored.ID, Owner: stored.Spec.Key, Kind: scope.KindWorktree})
 	if err != nil {
 		return fmt.Errorf("branchimport: lock %s: %w", stored.Spec.Key, err)
 	}
@@ -148,7 +150,7 @@ func (s *Service) rosterOf(
 	if err != nil {
 		return plan.Roster{}, fmt.Errorf("branchimport: list %s: %w", space, err)
 	}
-	found = plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Stored{}}
+	found = plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Entry{}}
 	for _, stored := range listed {
 		owner, owned := folderowner.ParseKey(stored.Spec.Key)
 		if owned && owner.Root == repo {

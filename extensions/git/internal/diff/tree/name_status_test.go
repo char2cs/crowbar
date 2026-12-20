@@ -8,12 +8,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/tree"
 )
 
+type parseNameStatusCase struct {
+	name string
+	text string
+	want []summary.Summary
+}
+
+func (tc parseNameStatusCase) run(t *testing.T) {
+	if got := tree.ParseNameStatus(tc.text); !slices.Equal(got, tc.want) {
+		t.Fatalf("ParseNameStatus = %+v, want %+v", got, tc.want)
+	}
+}
+
 func TestParseNameStatus(t *testing.T) {
-	tests := []struct {
-		name string
-		text string
-		want []summary.Summary
-	}{
+	tests := []parseNameStatusCase{
 		{name: "empty", text: "", want: []summary.Summary{}},
 		{name: "plain codes", text: "A\x00a\x00M\x00b\x00D\x00c\x00", want: []summary.Summary{
 			{Path: "a", Status: summary.StatusAdded},
@@ -28,10 +36,6 @@ func TestParseNameStatus(t *testing.T) {
 		{name: "unknown code reads as modified", text: "T\x00t\x00", want: []summary.Summary{{Path: "t", Status: summary.StatusModified}}},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := tree.ParseNameStatus(tc.text); !slices.Equal(got, tc.want) {
-				t.Fatalf("ParseNameStatus = %+v, want %+v", got, tc.want)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }

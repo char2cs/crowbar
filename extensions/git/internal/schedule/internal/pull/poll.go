@@ -4,11 +4,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
-func (s *Puller) Poll(
+func (s *Pull) Poll(
 	space string,
 	all []row.Folder,
 	target row.Folder,
@@ -23,7 +23,7 @@ func (s *Puller) Poll(
 	)
 }
 
-func (s *Puller) pushPull(
+func (s *Pull) pushPull(
 	space string,
 	key string,
 	pull pr.Pull,

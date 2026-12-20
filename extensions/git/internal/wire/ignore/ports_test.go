@@ -4,13 +4,16 @@ import (
 	"reflect"
 	"testing"
 
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	domainfile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/ignore/internal/badge"
@@ -30,13 +33,13 @@ type patternPush struct {
 }
 
 type folders struct {
-	listed  []hostfolder.Folder
+	listed  []spec.Folder
 	pushed  []patternPush
 	failure error
 }
 
 func (f *folders) List(space string) (
-	listed []hostfolder.Folder,
+	listed []spec.Folder,
 	err error,
 ) {
 	return f.listed, f.failure
@@ -60,7 +63,7 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 		Git:         &git{},
 		Decorations: (&screen{}).imports(),
 	})
-	checkout := ignore.Checkout{Key: "repo:/r", Root: "/r", Kind: ignore.KindRepo, BadgeKey: "repo:/r"}
+	checkout := listing.Checkout{Key: "repo:/r", Root: "/r", Kind: listing.KindRepo, BadgeKey: "repo:/r"}
 	if err := ignore.New(deps).Sync("space", checkout); err == nil {
 		t.Fatal("sync of a checkout whose directory is missing succeeded")
 	}
@@ -75,12 +78,12 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 }
 
 func repoFolders() *folders {
-	return &folders{listed: []hostfolder.Folder{{ID: "f1", Spec: hostfolder.Spec{Key: "repo:/r"}}}}
+	return &folders{listed: []spec.Folder{{ID: "f1", Spec: spec.Spec{Key: "repo:/r"}}}}
 }
 
 type disk struct {
 	content []byte
-	entries []fs.Entry
+	entries []entry.Entry
 	failure error
 }
 
@@ -103,7 +106,7 @@ func (d disk) ReadFile(path string) (
 }
 
 func (d disk) ReadDir(path string) (
-	entries []fs.Entry,
+	entries []entry.Entry,
 	err error,
 ) {
 	return d.entries, d.failure
@@ -126,8 +129,8 @@ type screen struct {
 	failure *types.Error
 }
 
-func (s *screen) imports() decoration.Imports {
-	return decoration.Imports{
+func (s *screen) imports() surface.Imports {
+	return surface.Imports{
 		Set: func(
 			target witdecorations.Target,
 			surface string,

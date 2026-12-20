@@ -2,28 +2,30 @@ package repoimport
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
-	domainrepoimport "github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	emblem "github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
+	port "github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
+	repoimportstore "github.com/char2cs/crowbar/extensions/git/internal/repoimport/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport/internal/thread"
 )
 
 type Ports struct {
-	Spaces     space.Spaces
+	Spaces     space.Source
 	Listing    store.Listing
 	Upserts    store.Upserts
-	Allocator  domainrepoimport.Allocator
-	Icons      domainrepoimport.Icons
-	Threads    thread.Threads
+	Allocator  port.Allocator
+	Icons      emblem.Icons
+	Threads    thread.Source
 	Git        repo.Runner
 	Worktrees  repo.Lister
-	Branches   domainrepoimport.Branches
-	Checkouts  domainrepoimport.Checkouts
-	Forge      domainrepoimport.Forge
-	Avatars    domainrepoimport.Avatars
-	Files      fs.Files
-	Locks      domainrepoimport.Locks
-	Reconciler domainrepoimport.Reconciler
-	Logger     domainrepoimport.Logger
+	Branches   port.Branches
+	Checkouts  port.Checkouts
+	Forge      port.Forge
+	Avatars    port.Avatars
+	Files      entry.Files
+	Locks      repoimportstore.Locks
+	Reconciler repoimportstore.Reconciler
+	Logger     repoimportstore.Logger
 }

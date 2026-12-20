@@ -6,9 +6,11 @@ import (
 	"slices"
 	"strings"
 
+	push "github.com/char2cs/crowbar/extensions/git/internal/ignore/push"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/badge"
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/listing"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
+	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
 
 const (
@@ -41,7 +43,7 @@ func New() *World {
 }
 
 func (w *World) Syncer() ignore.Syncer {
-	return ignore.New(ignore.Deps{Files: w, Runner: w, Patterns: w, Badges: w})
+	return ignore.New(push.Deps{Files: w, Runner: w, Patterns: w, Badges: w})
 }
 
 func (w *World) ReadFile(target string) (
@@ -132,14 +134,6 @@ func Repo() listing.Checkout {
 
 func Tree() listing.Checkout {
 	return listing.Checkout{Key: TreeKey, Root: TreeRoot, Kind: listing.KindWorktree, BadgeKey: RepoKey}
-}
-
-type Reporter interface {
-	Helper()
-	Fatalf(
-		format string,
-		args ...any,
-	)
 }
 
 func RequireNoError(

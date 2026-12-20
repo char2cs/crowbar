@@ -3,7 +3,8 @@ package host
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 )
 
 type Folders struct {
@@ -11,7 +12,7 @@ type Folders struct {
 }
 
 func (h Folders) List(space string) (
-	folders []domainfolder.Folder,
+	folders []spec.Folder,
 	err error,
 ) {
 	listed, err := h.Host.Folders.List(space)
@@ -22,13 +23,13 @@ func (h Folders) List(space string) (
 }
 
 func (h Folders) Upsert(
-	spec domainfolder.Spec,
+	item spec.Spec,
 	expectedRev *uint64,
 ) (
-	stored domainfolder.Folder,
+	stored spec.Folder,
 	err error,
 ) {
-	upserted, err := h.Host.Folders.Upsert(fakeSpecOf(spec), expectedRev)
+	upserted, err := h.Host.Folders.Upsert(fakeSpecOf(item), expectedRev)
 	return hostFolderOf(upserted), err
 }
 
@@ -49,45 +50,45 @@ func (h Folders) AllocatePath(
 	return h.Host.Folders.AllocatePath(space, hint)
 }
 
-func hostFolderOf(entry folder.Folder) domainfolder.Folder {
-	spec := entry.Spec
-	return domainfolder.Folder{
+func hostFolderOf(entry folder.Folder) spec.Folder {
+	item := entry.Spec
+	return spec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: domainfolder.Spec{
-			SpaceID: spec.SpaceID,
-			Key:     spec.Key,
-			Parent:  spec.Parent,
-			Path:    spec.Path,
-			Style: domainfolder.Style{
-				Icon:      spec.Style.Icon,
-				Font:      domainfolder.Font(spec.Style.Font),
-				Label:     spec.Style.Label,
-				Subtext:   spec.Style.Subtext,
-				TitleFrom: domainfolder.TitleFrom(spec.Style.TitleFrom),
-				View:      spec.Style.View,
+		Spec: spec.Spec{
+			SpaceID: item.SpaceID,
+			Key:     item.Key,
+			Parent:  item.Parent,
+			Path:    item.Path,
+			Style: style.Style{
+				Icon:      item.Style.Icon,
+				Font:      style.Font(item.Style.Font),
+				Label:     item.Style.Label,
+				Subtext:   item.Style.Subtext,
+				TitleFrom: style.TitleFrom(item.Style.TitleFrom),
+				View:      item.Style.View,
 			},
-			State:     domainfolder.State{Phase: domainfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
-			ForThread: spec.ForThread,
+			State:     spec.State{Phase: spec.Phase(item.State.Phase), Detail: item.State.Detail},
+			ForThread: item.ForThread,
 		},
 	}
 }
 
-func fakeSpecOf(spec domainfolder.Spec) folder.FolderSpec {
-	return folder.FolderSpec{
-		SpaceID: spec.SpaceID,
-		Key:     spec.Key,
-		Parent:  spec.Parent,
-		Path:    spec.Path,
+func fakeSpecOf(item spec.Spec) folder.Spec {
+	return folder.Spec{
+		SpaceID: item.SpaceID,
+		Key:     item.Key,
+		Parent:  item.Parent,
+		Path:    item.Path,
 		Style: folder.Style{
-			Icon:      spec.Style.Icon,
-			Font:      string(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: string(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      item.Style.Icon,
+			Font:      string(item.Style.Font),
+			Label:     item.Style.Label,
+			Subtext:   item.Style.Subtext,
+			TitleFrom: string(item.Style.TitleFrom),
+			View:      item.Style.View,
 		},
-		State:     folder.FolderState{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     folder.State{Phase: string(item.State.Phase), Detail: item.State.Detail},
+		ForThread: item.ForThread,
 	}
 }

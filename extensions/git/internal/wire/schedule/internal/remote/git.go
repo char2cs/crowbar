@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"strings"
 
+	remote "github.com/char2cs/crowbar/extensions/git/internal/schedule/remote"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 )
 
@@ -33,7 +34,7 @@ func (g Git) FastForward(
 	err := g.require("merge --ff-only", cli.Request{Cwd: cwd, Args: []string{"merge", "--ff-only", ref}})
 	var failed *cli.GitError
 	if errors.As(err, &failed) && isDirty(failed.Message) {
-		return schedule.DirtyTreeError{Cwd: cwd}
+		return remote.DirtyTreeError{Cwd: cwd}
 	}
 	return err
 }

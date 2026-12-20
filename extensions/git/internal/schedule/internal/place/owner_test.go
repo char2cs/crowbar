@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/chat"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
 type ownerCase struct {

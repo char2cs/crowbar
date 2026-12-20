@@ -7,7 +7,7 @@ import (
 type Marker interface {
 	Mark(
 		space string,
-		stored store.Stored,
+		stored store.Entry,
 		top string,
 	) error
 }

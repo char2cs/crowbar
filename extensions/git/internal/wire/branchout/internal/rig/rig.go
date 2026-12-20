@@ -42,8 +42,8 @@ func New(t *testing.T) (r *Rig) {
 	repo := fake.NewRepo(t)
 	h := fake.NewHost(t.TempDir())
 	git := exec.Git{Exec: repo.Process()}
-	turn := domainturn.TurnInfo{ID: TurnID}
-	h.Threads.Seed(domainthread.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn}, "")
+	turn := domainturn.Info{ID: TurnID}
+	h.Threads.Seed(domainthread.Info{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn}, "")
 	r = &Rig{
 		T:         t,
 		Repo:      repo,
@@ -91,8 +91,8 @@ func (r *Rig) Queue() (
 	r.T.Helper()
 	path = filepath.Join(r.T.TempDir(), "feat")
 	key = owner.WorktreeKey(r.Repo.Dir(), path)
-	turn := domainturn.TurnInfo{ID: TurnID}
-	r.Host.Threads.Seed(domainthread.ThreadInfo{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn, PendingMove: &key}, "")
+	turn := domainturn.Info{ID: TurnID}
+	r.Host.Threads.Seed(domainthread.Info{ID: ThreadID, SpaceID: SpaceID, State: "idle", LastTurn: &turn, PendingMove: &key}, "")
 	return key, path
 }
 

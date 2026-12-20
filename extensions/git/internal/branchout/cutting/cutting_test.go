@@ -9,7 +9,8 @@ import (
 
 func TestSpecDescribesAReadyFolderForTheThread(t *testing.T) {
 	spec := cutting.Cutting{Thread: "t1", Branch: "feat", Key: "k", Path: "/wt", Parent: "p"}.Spec()
-	if spec.Key != "k" || *spec.Parent != "p" || *spec.Path != "/wt" || *spec.ForThread != "t1" {
+	failed := spec.Key != "k" || *spec.Parent != "p" || *spec.Path != "/wt" || *spec.ForThread != "t1"
+	if failed {
 		t.Fatalf("spec = %+v", spec)
 	}
 	if spec.Style.Label != "feat" || spec.State.Phase != record.PhaseReady {

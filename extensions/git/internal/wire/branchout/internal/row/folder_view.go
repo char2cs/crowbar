@@ -1,15 +1,17 @@
 package row
 
 import (
+	port "github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 )
 
-type FolderView struct {
+type folderView struct {
 	Folders Folders
 }
 
-func (v FolderView) List(space string) (
+func (v folderView) List(space string) (
 	specs []record.Spec,
 	err error,
 ) {
@@ -24,57 +26,65 @@ func (v FolderView) List(space string) (
 	return specs, nil
 }
 
-func (v FolderView) Upsert(
+func (v folderView) Upsert(
 	space string,
-	spec record.Spec,
+	item record.Spec,
 ) error {
-	_, err := v.Folders.Upsert(hostSpecOf(space, spec), nil)
+	_, err := v.Folders.Upsert(hostSpecOf(space, item), nil)
 	return err
 }
 
-func (v FolderView) Remove(
+func (v folderView) Remove(
 	space string,
 	key string,
 ) error {
 	return v.Folders.Remove(space, key)
 }
 
-func specOf(spec folder.Spec) record.Spec {
+func specOf(item spec.Spec) record.Spec {
 	return record.Spec{
-		Key:    spec.Key,
-		Parent: spec.Parent,
-		Path:   spec.Path,
+		Key:    item.Key,
+		Parent: item.Parent,
+		Path:   item.Path,
 		Style: record.Style{
-			Icon:      spec.Style.Icon,
-			Font:      record.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: record.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      item.Style.Icon,
+			Font:      record.Font(item.Style.Font),
+			Label:     item.Style.Label,
+			Subtext:   item.Style.Subtext,
+			TitleFrom: record.TitleFrom(item.Style.TitleFrom),
+			View:      item.Style.View,
 		},
-		State:     record.State{Phase: record.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     record.State{Phase: record.Phase(item.State.Phase), Detail: item.State.Detail},
+		ForThread: item.ForThread,
 	}
 }
 
 func hostSpecOf(
 	space string,
-	spec record.Spec,
-) folder.Spec {
-	return folder.Spec{
+	item record.Spec,
+) spec.Spec {
+	return spec.Spec{
 		SpaceID: space,
-		Key:     spec.Key,
-		Parent:  spec.Parent,
-		Path:    spec.Path,
-		Style: folder.Style{
-			Icon:      spec.Style.Icon,
-			Font:      folder.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: folder.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+		Key:     item.Key,
+		Parent:  item.Parent,
+		Path:    item.Path,
+		Style: style.Style{
+			Icon:      item.Style.Icon,
+			Font:      style.Font(item.Style.Font),
+			Label:     item.Style.Label,
+			Subtext:   item.Style.Subtext,
+			TitleFrom: style.TitleFrom(item.Style.TitleFrom),
+			View:      item.Style.View,
 		},
-		State:     folder.State{Phase: folder.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     spec.State{Phase: spec.Phase(item.State.Phase), Detail: item.State.Detail},
+		ForThread: item.ForThread,
+	}
+}
+
+func New(
+	folders Folders,
+) port.Folders {
+	return folderView{
+		Folders: folders,
 	}
 }

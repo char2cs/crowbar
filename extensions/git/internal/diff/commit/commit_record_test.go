@@ -7,14 +7,23 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/commit"
 )
 
+type parseCommitsCase struct {
+	name    string
+	output  string
+	want    int
+	wantErr bool
+}
+
+func (tc parseCommitsCase) run(t *testing.T) {
+	got, err := commit.ParseCommits(tc.output)
+	if (err != nil) != tc.wantErr || len(got) != tc.want {
+		t.Fatalf("ParseCommits = %+v, %v", got, err)
+	}
+}
+
 func TestParseCommits(t *testing.T) {
 	record := commit.RecordSeparatorByte + "abc\nab\nsubject\n\nbody line" + commit.FieldSeparatorByte + "\nAda\nada@x.io\n2026-01-02T03:04:05Z\n"
-	tests := []struct {
-		name    string
-		output  string
-		want    int
-		wantErr bool
-	}{
+	tests := []parseCommitsCase{
 		{name: "empty", output: "", want: 0},
 		{name: "one", output: record, want: 1},
 		{name: "two", output: record + record, want: 2},
@@ -23,12 +32,7 @@ func TestParseCommits(t *testing.T) {
 		{name: "bad date", output: commit.RecordSeparatorByte + "a\nb\nc" + commit.FieldSeparatorByte + "\nn\ne\nnot-a-date", wantErr: true},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := commit.ParseCommits(tc.output)
-			if (err != nil) != tc.wantErr || len(got) != tc.want {
-				t.Fatalf("ParseCommits = %+v, %v", got, err)
-			}
-		})
+		t.Run(tc.name, tc.run)
 	}
 }
 

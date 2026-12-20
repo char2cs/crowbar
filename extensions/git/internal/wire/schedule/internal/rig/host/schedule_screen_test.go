@@ -3,10 +3,11 @@ package host
 import (
 	"testing"
 
+	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
+
 	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	domainview "github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 )
 
 func TestScheduleScreenReadsAndClearsTheChipsOnATarget(t *testing.T) {
@@ -15,7 +16,7 @@ func TestScheduleScreenReadsAndClearsTheChipsOnATarget(t *testing.T) {
 	if err := (Screen{Host: host}).Set(domaintarget.Target{Kind: "thread", ID: "t1"}, "s", []domainview.Decoration{{Chip: &domainview.Chip{Icon: &icon}}}); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
-	target := schedule.Target{Kind: "thread", ID: "t1"}
+	target := row.Target{Kind: "thread", ID: "t1"}
 	view := ScheduleScreen{Host: host}
 	items := view.Get(target, "s")
 	if len(items) != 1 || *items[0].Chip.Icon != "i" {

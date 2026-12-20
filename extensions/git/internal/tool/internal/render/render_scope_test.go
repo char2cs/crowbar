@@ -3,8 +3,8 @@ package render_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
 )
 
 func TestScopeShowsLeftAndRightGroupsPerFile(t *testing.T) {

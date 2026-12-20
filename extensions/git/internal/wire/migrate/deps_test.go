@@ -4,13 +4,15 @@ import (
 	"errors"
 	"testing"
 
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	hostthreadturn "github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
 	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
@@ -86,20 +88,20 @@ type hostThreads struct {
 }
 
 func (h hostThreads) Get(id string) (
-	found domainthread.Thread,
+	found state.Thread,
 	err error,
 ) {
 	info, err := h.host.Threads.Get(id)
 	var failure fault.Error
 	if errors.As(err, &failure) && failure.Kind == fault.KindNotFound {
-		return domainthread.Thread{}, problem.Error{Kind: problem.KindNotFound, Message: failure.Message}
+		return state.Thread{}, problem.Error{Kind: problem.KindNotFound, Message: failure.Message}
 	}
 	if err != nil {
-		return domainthread.Thread{}, err
+		return state.Thread{}, err
 	}
-	found = domainthread.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove}
+	found = state.Thread{ID: info.ID, SpaceID: info.SpaceID, PendingMove: info.PendingMove}
 	if info.LastTurn != nil {
-		found.LastTurn = &domainthread.Turn{ID: info.LastTurn.ID}
+		found.LastTurn = &hostthreadturn.Turn{ID: info.LastTurn.ID}
 	}
 	return found, nil
 }
@@ -122,8 +124,8 @@ func runMigration(
 ) {
 	t.Helper()
 	host = fake.NewHost(t.TempDir())
-	turn := turn.TurnInfo{ID: turnID}
-	host.Threads.Seed(fakethread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	turn := turn.Info{ID: turnID}
+	host.Threads.Seed(fakethread.Info{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	host.Migration.Provide(entries...)
 	notices = map[string]report.Notice{}
 	deps := wire.NewDeps(wire.Ports{

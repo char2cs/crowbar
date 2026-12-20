@@ -1,9 +1,10 @@
 package forge_test
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/double"
 )

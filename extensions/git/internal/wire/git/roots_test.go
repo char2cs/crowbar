@@ -5,9 +5,10 @@ import (
 	"slices"
 	"testing"
 
+	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type spaces struct {
@@ -30,7 +31,7 @@ type rootsCase struct {
 
 func (tc rootsCase) run(
 	call *invocation.Call,
-	roots worktree.Roots,
+	roots port.Roots,
 ) func(t *testing.T) {
 	return func(t *testing.T) {
 		call.SpaceID = tc.space

@@ -2,17 +2,18 @@ package git
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/git/port"
 )
 
-type Git struct {
+type git struct {
 	runner Runner
 }
 
-func NewGit(runner Runner) *Git {
-	return &Git{runner: runner}
+func NewGit(runner Runner) gitport.Shell {
+	return &git{runner: runner}
 }
 
-func (g *Git) Run(
+func (g *git) Run(
 	dir string,
 	args ...string,
 ) (

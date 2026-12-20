@@ -9,7 +9,7 @@ import (
 
 const missingExitCode = 1
 
-func (s *builder) BranchAt(dir string) (
+func (s *crafter) BranchAt(dir string) (
 	branch string,
 	err error,
 ) {
@@ -26,7 +26,7 @@ func (s *builder) BranchAt(dir string) (
 	return strings.TrimSpace(result.Stdout), nil
 }
 
-func (s *builder) revision(
+func (s *crafter) revision(
 	repo string,
 	rev string,
 ) (
@@ -46,7 +46,7 @@ func (s *builder) revision(
 	return strings.TrimSpace(result.Stdout), nil
 }
 
-func (s *builder) tip(
+func (s *crafter) tip(
 	repo string,
 	branch string,
 ) (
@@ -56,7 +56,7 @@ func (s *builder) tip(
 	return s.revision(repo, "refs/heads/"+branch)
 }
 
-func (s *builder) adopted(
+func (s *crafter) adopted(
 	repo string,
 	path string,
 	branch string,

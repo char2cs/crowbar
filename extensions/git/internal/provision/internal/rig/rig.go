@@ -3,24 +3,25 @@ package rig
 import (
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/host"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/rig/vcs"
+
+	panel "github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/setup"
-	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/spec"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 )
 
 const (
-	spaceID      = "space-1"
-	ThreadID     = "thread-1"
-	gitTemplate  = "git"
-	MainBranch   = "main"
-	RepoPrefix   = "repo:"
-	WorktreeMark = "/wt:"
-	BranchMark   = "/branch:"
+	spaceID    = "space-1"
+	ThreadID   = "thread-1"
+	MainBranch = "main"
 )
 
 type Rig struct {
@@ -28,12 +29,12 @@ type Rig struct {
 	root      string
 	Repo      *fake.Repo
 	Host      *fake.Host
-	Git       *ExecGit
-	Worktrees *gitWorktrees
-	Folders   *hostFolders
-	Importer  *recordingImporter
-	Names     *sequenceNames
-	Log       *recorder
+	Git       *vcs.Exec
+	Worktrees *vcs.Worktrees
+	Folders   *host.Folders
+	Importer  *host.Importer
+	Names     *host.Names
+	Log       *host.Recorder
 	Service   provision.Service
 }
 
@@ -43,29 +44,29 @@ func NewRig(
 	root string,
 ) (r *Rig) {
 	t.Helper()
-	host := fake.NewHost(root)
-	git := &ExecGit{Exec: repo.Process()}
+	world := fake.NewHost(root)
+	git := &vcs.Exec{Exec: repo.Process()}
 	r = &Rig{
 		t:         t,
 		root:      root,
 		Repo:      repo,
-		Host:      host,
+		Host:      world,
 		Git:       git,
-		Worktrees: &gitWorktrees{Git: git},
-		Folders:   &hostFolders{Host: host, Pinned: map[string]string{}},
-		Importer:  &recordingImporter{Key: "imported"},
-		Names:     &sequenceNames{Queue: []string{"aaaa1111", "bbbb2222"}},
-		Log:       &recorder{},
+		Worktrees: &vcs.Worktrees{Git: git},
+		Folders:   &host.Folders{Host: world, Pinned: map[string]string{}},
+		Importer:  &host.Importer{Key: "imported"},
+		Names:     &host.Names{Queue: []string{"aaaa1111", "bbbb2222"}},
+		Log:       &host.Recorder{},
 	}
 	r.Service = provision.New(setup.Deps{
 		Git:          git,
 		Worktrees:    r.Worktrees,
-		ParentStarts: headStarts{},
-		Keys:         TestKeys{},
+		ParentStarts: vcs.NewHeadStarts(),
+		Keys:         vcs.NewKeys(),
 		Listing:      r.Folders,
 		Upserts:      r.Folders,
 		Allocator:    r.Folders,
-		Operations:   hostOperations{Host: host},
+		Operations:   host.Operations{Host: world},
 		Importer:     r.Importer,
 		Names:        r.Names,
 		Logger:       r.Log,
@@ -74,7 +75,7 @@ func NewRig(
 }
 
 func (r *Rig) RepoKey() string {
-	return RepoPrefix + r.Repo.Dir()
+	return vcs.RepoPrefix + r.Repo.Dir()
 }
 
 func (r *Rig) Call() invocation.Call {
@@ -121,7 +122,7 @@ func (r *Rig) NewThread(
 	result answer.ActionResult,
 	err error,
 ) {
-	return r.Service.Actions()[provision.ActionNewThread](call, raw)
+	return r.Service.Actions()[panel.SubmitAction](call, raw)
 }
 
 func (r *Rig) Slot(call invocation.Call) (

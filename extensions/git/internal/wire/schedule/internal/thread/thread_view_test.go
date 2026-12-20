@@ -35,7 +35,7 @@ type ownedCase struct {
 
 func (tc ownedCase) run(r *rig.Rig) func(t *testing.T) {
 	return func(t *testing.T) {
-		r.Host.Threads.Seed(domainthread.ThreadInfo{ID: rig.ThreadID, SpaceID: rig.SpaceID}, tc.folder)
+		r.Host.Threads.Seed(domainthread.Info{ID: rig.ThreadID, SpaceID: rig.SpaceID}, tc.folder)
 		got, err := r.Deps().Threads.Get(rig.ThreadID)
 		if err != nil {
 			t.Fatalf("Get: %v", err)

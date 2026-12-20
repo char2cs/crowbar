@@ -6,8 +6,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/anchor"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (
@@ -16,7 +16,7 @@ const (
 	postedText    = "Posted review comment %s on %s:%d-%d (%s side)."
 )
 
-func (s *Poster) Handle(
+func (s *Post) Handle(
 	call invocation.Call,
 	raw string,
 ) (

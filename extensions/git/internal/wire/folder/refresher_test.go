@@ -5,20 +5,23 @@ import (
 	"reflect"
 	"testing"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+	worktreecheckout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	domainignore "github.com/char2cs/crowbar/extensions/git/internal/ignore"
-	domainlock "github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/refresh"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 )
 
 const (
@@ -31,13 +34,13 @@ const (
 
 type recorder struct {
 	calls    []string
-	snapshot status.Snapshot
-	threads  map[string][]thread.Thread
+	snapshot porcelain.Snapshot
+	threads  map[string][]state.Thread
 	pull     *pull.PRInfo
 	checkout checkout.Checkout
 	listed   []string
-	ignored  domainignore.Checkout
-	locked   domainlock.Folder
+	ignored  listing.Checkout
+	locked   site.Folder
 	bases    []string
 	failures map[string]error
 }
@@ -46,7 +49,7 @@ func (r *recorder) Read(
 	dir string,
 	base string,
 ) (
-	snap status.Snapshot,
+	snap porcelain.Snapshot,
 	err error,
 ) {
 	r.calls = append(r.calls, "status")
@@ -65,21 +68,21 @@ func (r *recorder) Refresh(
 
 func (r *recorder) Sync(
 	space string,
-	checkout domainignore.Checkout,
+	checkout listing.Checkout,
 ) error {
 	r.calls = append(r.calls, "ignore")
 	r.ignored = checkout
 	return r.failures["ignore"]
 }
 
-func (r *recorder) SyncUnprotected(folder domainlock.Folder) error {
+func (r *recorder) SyncUnprotected(folder site.Folder) error {
 	r.calls = append(r.calls, "lock")
 	r.locked = folder
 	return r.failures["lock"]
 }
 
 func (r *recorder) List(folder string) (
-	listed []thread.Thread,
+	listed []state.Thread,
 	err error,
 ) {
 	return r.threads[folder], r.failures["threads"]
@@ -97,9 +100,9 @@ func (r *recorder) PollOnView(
 
 func (r *recorder) refresher(
 	source *folders,
-	entries []worktree.Entry,
+	entries []worktreecheckout.Entry,
 ) wire.Refresher {
-	return wire.NewRefresher(refresh.Refreshing{
+	return wire.NewRefresher(refresh.Refresh{
 		Index:       source,
 		Lister:      lister{entries: entries},
 		Statuses:    r,
@@ -116,34 +119,34 @@ func hostFolder(
 	key string,
 	path string,
 	label string,
-) domainfolder.Folder {
-	spec := domainfolder.Spec{SpaceID: spaceID, Key: key, Style: domainfolder.Style{Icon: "icon-" + label, Label: label}}
+) spec.Folder {
+	item := spec.Spec{SpaceID: spaceID, Key: key, Style: style.Style{Icon: "icon-" + label, Label: label}}
 	if path != "" {
-		spec.Path = pointerTo(path)
+		item.Path = pointerTo(path)
 	}
-	return domainfolder.Folder{ID: id, Spec: spec}
+	return spec.Folder{ID: id, Spec: item}
 }
 
-func storedTree() store.Stored {
-	return store.Stored{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: pointerTo(repoKey), Path: pointerTo(treePath)}}
+func storedTree() store.Entry {
+	return store.Entry{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: pointerTo(repoKey), Path: pointerTo(treePath)}}
 }
 
 func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
-	source := &folders{listed: []domainfolder.Folder{
+	source := &folders{listed: []spec.Folder{
 		hostFolder("f1", repoKey, repoRoot, "crowbar"),
 		hostFolder("f2", treeKey, treePath, "feat"),
 	}}
 	run := &recorder{
-		snapshot: status.Snapshot{
+		snapshot: porcelain.Snapshot{
 			Branch:    "feat",
 			Added:     3,
 			Deleted:   1,
-			Entries:   []status.Entry{{Path: "a.go", Kind: status.KindModified}, {Path: "b.go", Kind: status.KindModified}},
+			Entries:   []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}, {Path: "b.go", Kind: porcelain.KindModified}},
 			Conflicts: []string{"b.go"},
 		},
-		threads: map[string][]thread.Thread{treeKey: {{ID: "t1"}, {ID: "t2"}}},
+		threads: map[string][]state.Thread{treeKey: {{ID: "t1"}, {ID: "t2"}}},
 	}
-	entries := []worktree.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}
+	entries := []worktreecheckout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}
 	if err := run.refresher(source, entries).Refresh(spaceID, storedTree()); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
@@ -164,8 +167,8 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	if !sameCheckout || run.bases[0] != "main" {
 		t.Fatalf("checkout = %+v threads = %v bases = %v", run.checkout, run.listed, run.bases)
 	}
-	wantIgnore := domainignore.Checkout{Key: treeKey, Root: treePath, Kind: domainignore.KindWorktree, BadgeKey: repoKey}
-	wantLock := domainlock.Folder{ID: "f2", Owner: treeKey, Kind: domainlock.KindWorktree}
+	wantIgnore := listing.Checkout{Key: treeKey, Root: treePath, Kind: listing.KindWorktree, BadgeKey: repoKey}
+	wantLock := site.Folder{ID: "f2", Owner: treeKey, Kind: scope.KindWorktree}
 	if run.ignored != wantIgnore || run.locked != wantLock {
 		t.Fatalf("ignored = %+v locked = %+v", run.ignored, run.locked)
 	}
@@ -173,10 +176,10 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 
 type parentCase struct {
 	name     string
-	stored   store.Stored
-	listed   []domainfolder.Folder
+	stored   store.Entry
+	listed   []spec.Folder
 	wantBase string
-	wantKind domainignore.Kind
+	wantKind listing.Kind
 	ignores  bool
 }
 
@@ -185,7 +188,7 @@ func (tc parentCase) run(t *testing.T) {
 	if err := run.refresher(&folders{listed: tc.listed}, nil).Refresh(spaceID, tc.stored); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
-	synced := run.ignored != domainignore.Checkout{}
+	synced := run.ignored != listing.Checkout{}
 	kindMatches := !synced || run.ignored.Kind == tc.wantKind
 	placed := run.bases[0] == tc.wantBase && synced == tc.ignores
 	if !placed || !kindMatches {
@@ -198,23 +201,23 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 	cases := []parentCase{
 		{
 			name:     "repo without parent",
-			stored:   store.Stored{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}},
-			listed:   []domainfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")},
-			wantKind: domainignore.KindRepo,
+			stored:   store.Entry{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}},
+			listed:   []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")},
+			wantKind: listing.KindRepo,
 			ignores:  true,
 		},
 		{
 			name:     "placeholder parent",
-			stored:   store.Stored{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: &placeholderKey, Path: pointerTo(treePath)}},
-			listed:   []domainfolder.Folder{hostFolder("f3", placeholderKey, "", "dev")},
+			stored:   store.Entry{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: &placeholderKey, Path: pointerTo(treePath)}},
+			listed:   []spec.Folder{hostFolder("f3", placeholderKey, "", "dev")},
 			wantBase: "dev",
-			wantKind: domainignore.KindWorktree,
+			wantKind: listing.KindWorktree,
 			ignores:  true,
 		},
 		{
 			name:   "placeholder is not synced for ignores",
-			stored: store.Stored{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
-			listed: []domainfolder.Folder{hostFolder("f3", placeholderKey, repoRoot, "dev")},
+			stored: store.Entry{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
+			listed: []spec.Folder{hostFolder("f3", placeholderKey, repoRoot, "dev")},
 		},
 	}
 	for _, tc := range cases {
@@ -224,7 +227,7 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 
 type skipCase struct {
 	name   string
-	stored store.Stored
+	stored store.Entry
 }
 
 func (tc skipCase) run(t *testing.T) {
@@ -236,9 +239,9 @@ func (tc skipCase) run(t *testing.T) {
 
 func TestRefresherSkipsFoldersItDoesNotOwnOrWithoutPath(t *testing.T) {
 	cases := []skipCase{
-		{"user folder", store.Stored{Spec: record.Spec{Key: "notes", Path: pointerTo("/n")}}},
-		{"no path", store.Stored{Spec: record.Spec{Key: treeKey}}},
-		{"empty path", store.Stored{Spec: record.Spec{Key: treeKey, Path: pointerTo("")}}},
+		{"user folder", store.Entry{Spec: record.Spec{Key: "notes", Path: pointerTo("/n")}}},
+		{"no path", store.Entry{Spec: record.Spec{Key: treeKey}}},
+		{"empty path", store.Entry{Spec: record.Spec{Key: treeKey, Path: pointerTo("")}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -248,7 +251,7 @@ func TestRefresherSkipsFoldersItDoesNotOwnOrWithoutPath(t *testing.T) {
 func TestRefresherKeepsGoingAndJoinsEveryFailure(t *testing.T) {
 	statusFail, ignoreFail, lockFail := errors.New("status"), errors.New("ignore"), errors.New("lock")
 	run := &recorder{failures: map[string]error{"status": statusFail, "ignore": ignoreFail, "lock": lockFail}}
-	source := &folders{listed: []domainfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
 	err := run.refresher(source, nil).Refresh(spaceID, storedTree())
 	for _, want := range []error{statusFail, ignoreFail, lockFail} {
 		if !errors.Is(err, want) {
@@ -299,11 +302,11 @@ type pullCase struct {
 
 func (tc pullCase) run(t *testing.T) {
 	run := &recorder{
-		snapshot: status.Snapshot{Branch: tc.branch},
+		snapshot: porcelain.Snapshot{Branch: tc.branch},
 		pull:     tc.pull,
 		failures: map[string]error{"pull": tc.failure},
 	}
-	source := &folders{listed: []domainfolder.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
 	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
@@ -336,7 +339,7 @@ func TestRefresherDecoratesThreadsOfUserFoldersNestedUnderTheOwnedFolder(t *test
 	other.Spec.Parent = pointerTo(treeKey)
 	nestedUnderOther := hostFolder("f6", "elsewhere", "", "elsewhere")
 	nestedUnderOther.Spec.Parent = pointerTo(other.Spec.Key)
-	source := &folders{listed: []domainfolder.Folder{
+	source := &folders{listed: []spec.Folder{
 		hostFolder("f1", repoKey, repoRoot, "crowbar"),
 		hostFolder("f2", treeKey, treePath, "feat"),
 		notes,
@@ -344,7 +347,7 @@ func TestRefresherDecoratesThreadsOfUserFoldersNestedUnderTheOwnedFolder(t *test
 		other,
 		nestedUnderOther,
 	}}
-	run := &recorder{threads: map[string][]thread.Thread{
+	run := &recorder{threads: map[string][]state.Thread{
 		treeKey:          {{ID: "t1"}},
 		"notes":          {{ID: "t2"}},
 		"deeper":         {{ID: "t3"}},
@@ -368,14 +371,14 @@ func TestRefresherStopsAtParentCyclesAmongUserFolders(t *testing.T) {
 	notes.Spec.Parent = pointerTo("loop")
 	again := hostFolder("f5", "notes", "", "notes")
 	again.Spec.Parent = pointerTo(treeKey)
-	source := &folders{listed: []domainfolder.Folder{
+	source := &folders{listed: []spec.Folder{
 		hostFolder("f1", repoKey, repoRoot, "crowbar"),
 		hostFolder("f2", treeKey, treePath, "feat"),
 		again,
 		loop,
 		notes,
 	}}
-	run := &recorder{threads: map[string][]thread.Thread{
+	run := &recorder{threads: map[string][]state.Thread{
 		treeKey: {{ID: "t1"}},
 		"notes": {{ID: "t2"}},
 		"loop":  {{ID: "t3"}},

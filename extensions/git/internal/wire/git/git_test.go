@@ -9,6 +9,15 @@ import (
 	"slices"
 	"testing"
 
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/git/port"
+
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
+	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
+	hunk "github.com/char2cs/crowbar/extensions/git/internal/search/hunk"
+	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
+	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+
 	"go.bytecodealliance.org/cm"
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
@@ -95,7 +104,7 @@ func processOver(exec *fakeprocess.Exec) process.Imports {
 	}
 }
 
-func witEntry(entry fakefs.FsEntry) witfs.Entry {
+func witEntry(entry fakefs.Entry) witfs.Entry {
 	return witfs.Entry{Name: entry.Name, Dir: entry.Dir, Size: entry.Size, ModifiedMs: entry.ModifiedMs}
 }
 
@@ -145,7 +154,7 @@ func filesOver(source *fakefs.Fs) fs.Imports {
 type world struct {
 	host   *fake.Host
 	runner *cli.Runner
-	files  fs.Files
+	files  entry.Files
 }
 
 func newWorld(repo *fake.Repo) world {
@@ -196,7 +205,7 @@ func TestRunReturnsRunnerFailure(t *testing.T) {
 }
 
 func gitOver(repo *fake.Repo) (
-	git *wire.Git,
+	git gitport.Shell,
 	w world,
 ) {
 	w = newWorld(repo)
@@ -216,11 +225,11 @@ func TestStatusAndSideRunOverRealRepository(t *testing.T) {
 	if err != nil {
 		t.Fatalf("status: %v", err)
 	}
-	kinds := map[string]status.Kind{}
+	kinds := map[string]porcelain.Kind{}
 	for _, entry := range snap.Entries {
 		kinds[entry.Path] = entry.Kind
 	}
-	want := map[string]status.Kind{"a.txt": status.KindModified, "b.txt": status.KindUntracked}
+	want := map[string]porcelain.Kind{"a.txt": porcelain.KindModified, "b.txt": porcelain.KindUntracked}
 	if !maps.Equal(kinds, want) || snap.Branch != "main" {
 		t.Fatalf("kinds = %v branch = %q, want %v on main", kinds, snap.Branch, want)
 	}
@@ -236,7 +245,7 @@ func TestStatusAndSideRunOverRealRepository(t *testing.T) {
 
 type workingCase struct {
 	name    string
-	working side.Working
+	working source.Working
 }
 
 func (tc workingCase) run(dir string) func(t *testing.T) {
@@ -278,11 +287,11 @@ func TestSearchRunsOverRealRepository(t *testing.T) {
 	repo := fake.NewRepo(t)
 	repo.Write("a.txt", "a\nAlpha beta\ngamma\n")
 	git, _ := gitOver(repo)
-	got, truncated, err := search.New(git).Search(repo.Dir(), "HEAD", "alpha", search.Options{})
+	got, truncated, err := search.New(git).Search(repo.Dir(), "HEAD", "alpha", hunk.Options{})
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
-	want := []search.Hit{{Path: "a.txt", Side: search.SideNew, LineNumber: 2, Preview: "Alpha beta"}}
+	want := []hunk.Hit{{Path: "a.txt", Side: hunk.SideNew, LineNumber: 2, Preview: "Alpha beta"}}
 	if !slices.Equal(got, want) || truncated {
 		t.Fatalf("hits = %+v truncated=%v, want %+v", got, truncated, want)
 	}
@@ -311,8 +320,8 @@ func TestMergeRunsOverRealRepository(t *testing.T) {
 	}
 
 	log := &warnings{}
-	outcome, err := merge.New(git, wire.NewFiles(w.files), log).Merge(merge.Request{
-		Strategy:    merge.StrategyMerge,
+	outcome, err := merge.New(git, wire.NewFiles(w.files), log).Merge(plan.Request{
+		Strategy:    plan.StrategyMerge,
 		ParentPath:  repo.Dir(),
 		ChildPath:   child,
 		ChildBranch: "feat",
@@ -333,8 +342,8 @@ func TestOneRunnerSatisfiesEveryGitDependency(t *testing.T) {
 	var (
 		_ status.Git = git
 		_ port.Git   = git
-		_ side.Git   = git
+		_ source.Git = git
 		_ search.Git = git
-		_ merge.Git  = git
+		_ dep.Git    = git
 	)
 }

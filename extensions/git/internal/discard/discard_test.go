@@ -27,7 +27,7 @@ type discardCase struct {
 	request   discardrequest.Request
 	wantCalls []string
 	wantErr   func(*testing.T, error)
-	wantRisks []risk.RiskQuery
+	wantRisks []risk.Query
 	wantWarn  bool
 }
 
@@ -115,12 +115,12 @@ func requireOutcome(
 	}
 }
 
-func bQuery() risk.RiskQuery {
-	return risk.RiskQuery{Repo: "/r", Worktree: "/crowbar/b", Forced: true}
+func bQuery() risk.Query {
+	return risk.Query{Repo: "/r", Worktree: "/crowbar/b", Forced: true}
 }
 
-func subtreeQueries() []risk.RiskQuery {
-	return []risk.RiskQuery{
+func subtreeQueries() []risk.Query {
+	return []risk.Query{
 		bQuery(),
 		{Repo: "/r", Worktree: "/crowbar/c", Forced: true},
 		{Repo: "/r", Worktree: "/crowbar/a", Forced: true},
@@ -143,7 +143,7 @@ func TestDiscardChecksOnceThenRemovesUnderAnOperation(t *testing.T) {
 			setup:     nothing,
 			request:   request(bKey),
 			wantCalls: checkedB(),
-			wantRisks: []risk.RiskQuery{bQuery()},
+			wantRisks: []risk.Query{bQuery()},
 		},
 		{
 			name:      "consent to lose work skips the check and the operation",
@@ -168,7 +168,7 @@ func TestDiscardChecksOnceThenRemovesUnderAnOperation(t *testing.T) {
 			},
 			request:   request(bKey),
 			wantCalls: checkedB(),
-			wantRisks: []risk.RiskQuery{bQuery()},
+			wantRisks: []risk.Query{bQuery()},
 			wantWarn:  true,
 		},
 		{
@@ -431,7 +431,7 @@ func TestDiscardResumesWithTheCheckedStateOnly(t *testing.T) {
 				Space: space, Key: bKey, Consent: discardrequest.ConsentKeep, RetryState: "{",
 			},
 			wantErr:   requireWorkAtRisk("2 uncommitted files"),
-			wantRisks: []risk.RiskQuery{bQuery()},
+			wantRisks: []risk.Query{bQuery()},
 		},
 		{
 			name:  "state that is not checked checks again",
@@ -440,7 +440,7 @@ func TestDiscardResumesWithTheCheckedStateOnly(t *testing.T) {
 				Space: space, Key: bKey, RetryState: `{"checked":false}`,
 			},
 			wantErr:   requireWorkAtRisk("2 uncommitted files"),
-			wantRisks: []risk.RiskQuery{bQuery()},
+			wantRisks: []risk.Query{bQuery()},
 		},
 		{
 			name:  "state of another kind checks again",
@@ -449,7 +449,7 @@ func TestDiscardResumesWithTheCheckedStateOnly(t *testing.T) {
 				Space: space, Key: bKey, RetryState: `{"kind":"integrate","checked":true}`,
 			},
 			wantErr:   requireWorkAtRisk("2 uncommitted files"),
-			wantRisks: []risk.RiskQuery{bQuery()},
+			wantRisks: []risk.Query{bQuery()},
 		},
 	}
 	for _, tc := range cases {
@@ -475,14 +475,14 @@ func TestRequestConsentDecidesWhetherTheCheckRuns(t *testing.T) {
 			setup:     atRisk,
 			request:   request(bKey),
 			wantErr:   requireWorkAtRisk("2 uncommitted files"),
-			wantRisks: []risk.RiskQuery{bQuery()},
+			wantRisks: []risk.Query{bQuery()},
 		},
 		{
 			name:      "keep checks",
 			setup:     atRisk,
 			request:   withConsent(request(bKey), discardrequest.ConsentKeep),
 			wantErr:   requireWorkAtRisk("2 uncommitted files"),
-			wantRisks: []risk.RiskQuery{bQuery()},
+			wantRisks: []risk.Query{bQuery()},
 		},
 	}
 	for _, tc := range cases {

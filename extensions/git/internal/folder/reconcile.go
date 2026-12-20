@@ -158,7 +158,7 @@ func (s *Service) markRepo(
 	case next.State == record.State{Phase: record.PhaseFailed, Detail: notRepositoryReason}:
 		next.State = record.State{Phase: record.PhaseReady}
 	}
-	return s.apply(space, repo.Stored, next)
+	return s.apply(space, repo.Entry, next)
 }
 
 func (s *Service) Refresh(
@@ -200,7 +200,7 @@ func (s *Service) refreshOne(
 	if m.Owner.Kind != owner.KindRepo {
 		failures = append(failures, s.restyle(space, m, worktrees))
 	}
-	failures = append(failures, s.deps.Refresher.Refresh(space, m.Stored))
+	failures = append(failures, s.deps.Refresher.Refresh(space, m.Entry))
 	return errors.Join(failures...)
 }
 

@@ -3,8 +3,10 @@ package host
 import (
 	"testing"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 )
 
 const testSpace = "space-1"
@@ -15,7 +17,7 @@ func TestHostFoldersUpsertsListsAndRemoves(t *testing.T) {
 	if err != nil || path == "" {
 		t.Fatalf("AllocatePath = %q, %v", path, err)
 	}
-	spec := folder.Spec{SpaceID: testSpace, Key: "k", Path: &path, Style: folder.Style{Label: "l"}}
+	spec := spec.Spec{SpaceID: testSpace, Key: "k", Path: &path, Style: style.Style{Label: "l"}}
 	if _, err = folders.Upsert(spec, nil); err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}

@@ -19,7 +19,7 @@ type QueryFlows struct {
 }
 
 func NewQueryFlows(
-	p port.Ports,
+	p port.Set,
 	c Core,
 	s State,
 	calls *appsession.Session,

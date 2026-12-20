@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/filescope"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/thread"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/filescope"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/thread"
 )
 
 const (
@@ -25,7 +25,7 @@ const (
 		"ranges past the last one are unknown)"
 )
 
-func RenderScope(
+func Scope(
 	base string,
 	files []filescope.ScopeFile,
 	outline []filescope.FileOutline,

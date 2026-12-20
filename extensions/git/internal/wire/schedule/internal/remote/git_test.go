@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
+	remote "github.com/char2cs/crowbar/extensions/git/internal/schedule/remote"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule"
 )
 
@@ -77,7 +78,7 @@ type dirtyCase struct {
 func (tc dirtyCase) run() func(t *testing.T) {
 	return func(t *testing.T) {
 		err := wire.NewDeps(wire.Ports{Runner: &scriptedRunner{result: tc.result}}).Git.FastForward("/wt", "origin/main")
-		var dirty schedule.DirtyTreeError
+		var dirty remote.DirtyTreeError
 		rig.RequireEqual(t, errors.As(err, &dirty), tc.wantDirty)
 		rig.RequireEqual(t, err != nil, true)
 	}

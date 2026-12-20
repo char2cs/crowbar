@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	keeper "github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 )
 
 type Ports struct {
@@ -14,8 +14,8 @@ type Ports struct {
 	Constraints constraint.Rules
 }
 
-func NewDeps(ports Ports) lock.Deps {
-	return lock.Deps{
+func NewDeps(ports Ports) keeper.Deps {
+	return keeper.Deps{
 		Store:       ports.Store,
 		Badges:      ports.Badges,
 		Actions:     ports.Actions,

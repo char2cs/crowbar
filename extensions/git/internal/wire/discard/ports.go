@@ -7,20 +7,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/discard/internal/risk"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/discard/internal/row"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/discard/internal/thread"
-	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	repo "github.com/char2cs/crowbar/extensions/git/internal/wire/folder/repo"
+	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
 type Ports struct {
 	Folders    row.Folders
-	Locks      wirefolder.Checker
+	Locks      repo.Checker
 	Worktrees  row.Lister
-	Threads    thread.Threads
+	Threads    thread.Source
 	Checkouts  tree.Worktrees
-	Roots      worktree.Roots
+	Roots      worktreeport.Roots
 	Merge      risk.Merge
 	Defaults   risk.Defaults
-	Operations operation.Operations
+	Operations operation.Source
 	Git        port.Git
 	Logger     port.Logger
 }

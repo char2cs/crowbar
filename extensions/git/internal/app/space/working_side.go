@@ -3,13 +3,14 @@ package space
 import (
 	"errors"
 
+	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/side"
 )
 
 type WorkingSide struct {
-	Files side.Working
-	Git   side.Working
+	Files source.Working
+	Git   source.Working
 }
 
 func (w WorkingSide) Read(

@@ -13,13 +13,13 @@ import (
 )
 
 type Exec struct {
-	faults   *fault.Faults
+	faults   *fault.Fake
 	home     string
 	commands []Command
 }
 
 func NewExec(
-	faults *fault.Faults,
+	faults *fault.Fake,
 	home string,
 ) *Exec {
 	return &Exec{faults: faults, home: home}

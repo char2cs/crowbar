@@ -4,8 +4,8 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/turn"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 

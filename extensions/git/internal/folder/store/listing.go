@@ -2,7 +2,7 @@ package store
 
 type Listing interface {
 	List(space string) (
-		folders []Stored,
+		folders []Entry,
 		err error,
 	)
 }

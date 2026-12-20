@@ -5,6 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	lifecycle "github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -16,10 +22,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
@@ -108,7 +111,7 @@ type rig struct {
 	ports     wire.Ports
 }
 
-func (r *rig) deps() integrate.Deps {
+func (r *rig) deps() lifecycle.Deps {
 	r.ports.Locks = r.locks
 	r.ports.Threads = r.threads
 	r.ports.Listing = r.listing
@@ -125,11 +128,11 @@ func (r *rig) seed(
 	path string,
 ) {
 	r.t.Helper()
-	spec := domainfolder.FolderSpec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.FolderState{Phase: domainfolder.PhaseReady}}
+	item := domainfolder.Spec{SpaceID: spaceID, Key: key, Path: &path, State: domainfolder.State{Phase: domainfolder.PhaseReady}}
 	if parent != "" {
-		spec.Parent = &parent
+		item.Parent = &parent
 	}
-	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
+	if _, err := r.host.Folders.Upsert(item, nil); err != nil {
 		r.t.Fatalf("seed %s: %v", key, err)
 	}
 }
@@ -190,13 +193,13 @@ type lockChecker struct {
 
 func (c lockChecker) Check(
 	owner string,
-	operation lock.Operation,
+	operation scope.Operation,
 ) error {
 	if c.failure != nil {
 		return c.failure
 	}
 	if c.refused[owner] {
-		return lock.RefusedError{Operation: operation, Reason: "locked"}
+		return veto.RefusedError{Operation: operation, Reason: "locked"}
 	}
 	return nil
 }
@@ -219,7 +222,7 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored store.Stored,
+	stored store.Entry,
 ) error {
 	r.keys = append(r.keys, stored.Spec.Key)
 	return r.failure
@@ -230,7 +233,7 @@ type hostFolders struct {
 }
 
 func (h hostFolders) List(space string) (
-	folders []folder.Folder,
+	folders []spec.Folder,
 	err error,
 ) {
 	listed, err := h.host.Folders.List(space)
@@ -243,13 +246,13 @@ func (h hostFolders) List(space string) (
 func (h hostFolders) SetState(
 	space string,
 	key string,
-	state folder.State,
+	state spec.State,
 ) error {
 	found, ok := h.host.Folders.Find(space, key)
 	if !ok {
 		return fault.NewError(fault.KindNotFound, key)
 	}
-	found.Spec.State = domainfolder.FolderState{Phase: string(state.Phase), Detail: state.Detail}
+	found.Spec.State = domainfolder.State{Phase: string(state.Phase), Detail: state.Detail}
 	_, err := h.host.Folders.Upsert(found.Spec, &found.Rev)
 	return err
 }
@@ -272,12 +275,12 @@ type worktreeRunner struct {
 	git execGit
 }
 
-func (r worktreeRunner) Run(req worktree.Request) (
-	result worktree.Result,
+func (r worktreeRunner) Run(req port.Request) (
+	result port.Result,
 	err error,
 ) {
 	out, err := r.git.Run(req.Cwd, req.Args...)
-	return worktree.Result{Stdout: out.Stdout, Stderr: out.Stderr, ExitCode: out.ExitCode}, err
+	return port.Result{Stdout: out.Stdout, Stderr: out.Stderr, ExitCode: out.ExitCode}, err
 }
 
 type hostOperations struct {
@@ -353,26 +356,26 @@ func (diskFiles) Stat(path string) (
 type fixedStrategy struct{}
 
 func (fixedStrategy) Strategy(string) (
-	strategy lock.Strategy,
+	strategy scope.Strategy,
 	err error,
 ) {
-	return lock.StrategyMerge, nil
+	return scope.StrategyMerge, nil
 }
 
 func (fixedStrategy) SetStrategy(
 	string,
-	lock.Strategy,
+	scope.Strategy,
 ) error {
 	return nil
 }
 
 type storedFolders struct {
-	stored  []store.Stored
+	stored  []store.Entry
 	failure error
 }
 
 func (s storedFolders) List(string) (
-	folders []store.Stored,
+	folders []store.Entry,
 	err error,
 ) {
 	return s.stored, s.failure
@@ -382,17 +385,17 @@ const spaceID = "space-1"
 
 const gitTemplate = "git"
 
-func hostFolderOf(entry domainfolder.Folder) folder.Folder {
-	spec := entry.Spec
-	return folder.Folder{
+func hostFolderOf(entry domainfolder.Folder) spec.Folder {
+	item := entry.Spec
+	return spec.Folder{
 		ID:  entry.ID,
 		Rev: entry.Rev,
-		Spec: folder.Spec{
-			SpaceID: spec.SpaceID,
-			Key:     spec.Key,
-			Parent:  spec.Parent,
-			Path:    spec.Path,
-			State:   folder.State{Phase: folder.Phase(spec.State.Phase), Detail: spec.State.Detail},
+		Spec: spec.Spec{
+			SpaceID: item.SpaceID,
+			Key:     item.Key,
+			Parent:  item.Parent,
+			Path:    item.Path,
+			State:   spec.State{Phase: spec.Phase(item.State.Phase), Detail: item.State.Detail},
 		},
 	}
 }

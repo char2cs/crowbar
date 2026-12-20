@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/repo"
 )
 
 type Paths struct {

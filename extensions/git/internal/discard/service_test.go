@@ -92,8 +92,8 @@ func requireError[E error](
 
 func requireQueries(
 	t *testing.T,
-	got []risk.RiskQuery,
-	want []risk.RiskQuery,
+	got []risk.Query,
+	want []risk.Query,
 ) {
 	t.Helper()
 	if !slices.Equal(got, want) {
@@ -125,7 +125,7 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 				"git /r branch -D feat/b",
 				"operation.finish ok",
 			},
-			wantRisks: []risk.RiskQuery{{Repo: "/r", Worktree: "/crowbar/b", Forced: true, DropBranch: "feat/b"}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", Forced: true, DropBranch: "feat/b"}},
 		},
 		{
 			name:    "a default-branch worktree re-attaches the main checkout and never drops",
@@ -139,7 +139,7 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 				"reattach /r main",
 				"operation.finish ok",
 			},
-			wantRisks: []risk.RiskQuery{{Repo: "/r", Worktree: "/crowbar/d", Forced: true}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/d", Forced: true}},
 		},
 		{
 			name:    "a placeholder with no path is records only",
@@ -173,7 +173,7 @@ func TestDiscardTearsDownEachRowByItsKind(t *testing.T) {
 				"git /r branch -D feat/b",
 				"operation.finish ok",
 			},
-			wantRisks: []risk.RiskQuery{{Repo: "/r", Worktree: "/crowbar/b", Forced: true, DropBranch: "feat/b"}},
+			wantRisks: []risk.Query{{Repo: "/r", Worktree: "/crowbar/b", Forced: true, DropBranch: "feat/b"}},
 			wantWarn:  true,
 		},
 		{

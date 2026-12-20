@@ -4,11 +4,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retrystate"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
 )
 
-func (s *retrier) Retry(req Request) error {
+func (s *repeater) Retry(req Request) error {
 	keys, err := retrystate.Decode(req.RetryState)
 	if err != nil {
 		return err
@@ -29,7 +30,7 @@ func (s *retrier) Retry(req Request) error {
 	return s.session.Ready(req.Space, keys)
 }
 
-func (s *retrier) restore(
+func (s *repeater) restore(
 	all tree.Tree,
 	keys []string,
 ) error {
@@ -46,11 +47,15 @@ func (s *retrier) restore(
 	return errors.Join(failures...)
 }
 
-func (s *retrier) refresh(
+func (s *repeater) refresh(
 	space string,
 	key string,
 ) {
 	if err := s.session.Deps().Refresher.Refresh(space, key); err != nil {
 		s.session.Deps().Logger.Warn("integrate: refresh " + key + " (continuing): " + err.Error())
 	}
+}
+
+func New(session *lifecycle.Session) Retrier {
+	return &repeater{session: session}
 }

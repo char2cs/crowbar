@@ -2,12 +2,12 @@ package blocker
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
-	"github.com/char2cs/crowbar/extensions/git/internal/review"
-	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
+	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 )
 
 type Facts struct {
-	Snap      status.Snapshot
+	Snap      porcelain.Snapshot
 	Summaries []summary.Summary
-	Threads   []review.Thread
+	Threads   []discussion.Thread
 }

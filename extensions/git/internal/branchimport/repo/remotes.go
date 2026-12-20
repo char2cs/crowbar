@@ -1,7 +1,7 @@
 package repo
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type Remotes interface {
@@ -10,7 +10,7 @@ type Remotes interface {
 		protected []string,
 		imported []string,
 	) (
-		branches []worktree.RemoteBranch,
+		branches []checkout.RemoteBranch,
 		err error,
 	)
 }

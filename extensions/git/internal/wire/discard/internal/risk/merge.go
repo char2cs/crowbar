@@ -1,12 +1,12 @@
 package risk
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/merge"
+	audit "github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
 )
 
 type Merge interface {
-	WorkAtRisk(req merge.RiskRequest) (
-		risk merge.Risk,
+	WorkAtRisk(req audit.RiskRequest) (
+		risk audit.Risk,
 		err error,
 	)
 }

@@ -5,6 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
+	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
@@ -14,7 +17,7 @@ func TestForgePollTimerPutsTheOpenPullOnTheThreadsChips(t *testing.T) {
 	r := rig.New(t)
 	key, _ := r.Branch(rig.FeatBranch, r.RepoKey())
 	r.Thread(key)
-	r.Forge.Pulls[rig.FeatBranch] = &schedule.PullRequest{Status: "open", Base: rig.MainBranch}
+	r.Forge.Pulls[rig.FeatBranch] = &pr.PullRequest{Status: "open", Base: rig.MainBranch}
 	if err := r.Service().Timer(rig.SpaceID, schedule.TimerForgePoll); err != nil {
 		t.Fatalf("Timer: %v", err)
 	}
@@ -26,7 +29,7 @@ func TestForgePollTimerAdoptsTheBaseBranchAsParent(t *testing.T) {
 	r := rig.New(t)
 	baseKey, _ := r.Branch(rig.FeatBranch, r.RepoKey())
 	childKey, _ := r.Branch("child", r.RepoKey())
-	r.Forge.Pulls["child"] = &schedule.PullRequest{Status: "open", Base: rig.FeatBranch}
+	r.Forge.Pulls["child"] = &pr.PullRequest{Status: "open", Base: rig.FeatBranch}
 	if err := r.Service().Timer(rig.SpaceID, schedule.TimerForgePoll); err != nil {
 		t.Fatalf("Timer: %v", err)
 	}
@@ -38,12 +41,12 @@ func TestPRSweepTimerRepollsFoldersWhoseChipShowsAnOpenPull(t *testing.T) {
 	r := rig.New(t)
 	key, _ := r.Branch(rig.FeatBranch, r.RepoKey())
 	r.Thread(key)
-	r.Forge.Pulls[rig.FeatBranch] = &schedule.PullRequest{Status: "open", Base: rig.MainBranch}
+	r.Forge.Pulls[rig.FeatBranch] = &pr.PullRequest{Status: "open", Base: rig.MainBranch}
 	service := r.Service()
 	if err := service.Timer(rig.SpaceID, schedule.TimerForgePoll); err != nil {
 		t.Fatalf("poll: %v", err)
 	}
-	r.Forge.Pulls[rig.FeatBranch] = &schedule.PullRequest{Status: "merged", Base: rig.MainBranch}
+	r.Forge.Pulls[rig.FeatBranch] = &pr.PullRequest{Status: "merged", Base: rig.MainBranch}
 	if err := service.Timer(rig.SpaceID, schedule.TimerPRSweep); err != nil {
 		t.Fatalf("sweep: %v", err)
 	}
@@ -86,7 +89,7 @@ func TestUnknownTimerIsRefused(t *testing.T) {
 }
 
 func branchOf(
-	listed []schedule.Folder,
+	listed []row.Folder,
 	key string,
 ) string {
 	for _, entry := range listed {

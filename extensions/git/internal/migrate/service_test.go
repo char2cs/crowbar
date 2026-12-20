@@ -163,8 +163,8 @@ type rig struct {
 func newRig(t *testing.T) *rig {
 	t.Helper()
 	host := fake.NewHost(t.TempDir())
-	turn := domainturn.TurnInfo{ID: turnID}
-	host.Threads.Seed(domainthread.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	turn := domainturn.Info{ID: turnID}
+	host.Threads.Seed(domainthread.Info{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
 	threads := hostThreads{host: host, pending: map[string]string{}}
 	return &rig{
 		t:       t,

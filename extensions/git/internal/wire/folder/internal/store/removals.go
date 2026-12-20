@@ -1,14 +1,14 @@
 package store
 
-type Removals struct {
+type removals struct {
 	remover Remover
 }
 
-func NewRemovals(remover Remover) Removals {
-	return Removals{remover: remover}
+func NewRemovals(remover Remover) removals {
+	return removals{remover: remover}
 }
 
-func (r Removals) Remove(
+func (r removals) Remove(
 	space string,
 	key string,
 ) error {

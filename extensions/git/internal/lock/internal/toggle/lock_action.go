@@ -3,11 +3,11 @@ package toggle
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/site"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
-func (s locker) LockAction(
+func (s toggler) LockAction(
 	call invocation.Call,
 	_ string,
 ) (

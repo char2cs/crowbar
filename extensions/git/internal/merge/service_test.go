@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/logger"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/script"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/save"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 func TestServiceSurfacesGitFailures(t *testing.T) {

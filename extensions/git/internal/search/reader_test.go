@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
-	"github.com/char2cs/crowbar/extensions/git/internal/search/internal/hunk"
+	"github.com/char2cs/crowbar/extensions/git/internal/search/hunk"
 )
 
 type searchCase struct {

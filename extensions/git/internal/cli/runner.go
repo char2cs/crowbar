@@ -22,13 +22,13 @@ const (
 type Runner struct {
 	process spawn.Process
 	clock   clock.Clock
-	files   file.Files
+	files   file.Disk
 }
 
 func New(
 	process spawn.Process,
 	clock clock.Clock,
-	files file.Files,
+	files file.Disk,
 ) *Runner {
 	return &Runner{process: process, clock: clock, files: files}
 }

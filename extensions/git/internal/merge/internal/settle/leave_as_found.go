@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 )
 
-func (m leaver) Stoppable(
+func (m settler) Stoppable(
 	dir string,
 	op string,
 	args ...string,
@@ -21,7 +21,7 @@ func (m leaver) Stoppable(
 	return m.settle(dir, before, op, result)
 }
 
-func (m leaver) settle(
+func (m settler) settle(
 	dir string,
 	before worktreeState,
 	op string,
@@ -35,7 +35,7 @@ func (m leaver) settle(
 	return m.leaveAsFound(dir, before, base, sentinel)
 }
 
-func (m leaver) leaveAsFound(
+func (m settler) leaveAsFound(
 	dir string,
 	before worktreeState,
 	base error,
@@ -59,4 +59,8 @@ func (m leaver) leaveAsFound(
 		return fmt.Errorf("%w; restoring the worktree: %w", failed, err)
 	}
 	return failed
+}
+
+func New(session Session) Leaver {
+	return settler{session: session}
 }

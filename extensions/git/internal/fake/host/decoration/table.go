@@ -1,6 +1,7 @@
 package decorationfake
 
 import (
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"go.bytecodealliance.org/cm"
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
@@ -9,16 +10,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	domainpair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 )
 
-type outcome = cm.Result[witdecorations.Error, struct{}, witdecorations.Error]
-
-func settled(err error) outcome {
+func settled(err error) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 	if err == nil {
-		return cm.OK[outcome](struct{}{})
+		return cm.OK[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](struct{}{})
 	}
-	return cm.Err[outcome](fault.Wire(err))
+	return cm.Err[cm.Result[witdecorations.Error, struct{}, witdecorations.Error]](fault.Wire(err))
 }
 
 func targetOf(target witdecorations.Target) view.Target {
@@ -120,8 +118,8 @@ func wireOf(item domaindecoration.Decoration) types.Decoration {
 	return types.DecorationActions(cm.ToList(states))
 }
 
-func TableOf(source *domaindecoration.Decorations) decoration.Imports {
-	return decoration.Imports{
+func TableOf(source *domaindecoration.Fake) surface.Imports {
+	return surface.Imports{
 		Get: func(
 			target witdecorations.Target,
 			surface string,
@@ -136,7 +134,7 @@ func TableOf(source *domaindecoration.Decorations) decoration.Imports {
 			target witdecorations.Target,
 			surface string,
 			items cm.List[witdecorations.Decoration],
-		) outcome {
+		) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 			var mapped []domaindecoration.Decoration
 			for _, item := range items.Slice() {
 				mapped = append(mapped, fakeOf(item))
@@ -146,7 +144,7 @@ func TableOf(source *domaindecoration.Decorations) decoration.Imports {
 		Clear: func(
 			target witdecorations.Target,
 			surface string,
-		) outcome {
+		) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 			return settled(source.Clear(targetOf(target), surface))
 		},
 	}

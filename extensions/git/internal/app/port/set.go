@@ -1,0 +1,107 @@
+package port
+
+import (
+	cliclock "github.com/char2cs/crowbar/extensions/git/internal/cli/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/call"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/clock"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	alert "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
+	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/log"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/net"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/operation"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/random"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
+)
+
+type Set struct {
+	Process         spawn.Process
+	Clock           cliclock.Clock
+	Files           entry.Files
+	FolderEditor    FolderEditor
+	FolderMover     FolderMover
+	FolderReader    folder.Reader
+	FolderWriter    folder.Writer
+	FolderReviser   folder.Reviser
+	Spaces          *space.Port
+	ThreadEditor    ThreadEditor
+	ThreadRelocator ThreadRelocator
+	ThreadWriter    thread.Writer
+	ThreadReader    thread.Reader
+	Operations      *operation.Port
+	Decorations     decoration.Decorate
+	Badges          decoration.Badges
+	Actions         decoration.Actions
+	ScheduleDecor   decoration.Schedule
+	BranchNotices   alert.BranchOutNotices
+	MigrateNotices  alert.MigrateNotices
+	DecorationTable surface.Imports
+	LockStore       storage.LockStore
+	Marked          storage.Marked
+	MigrateStore    storage.MigrateStore
+	ReviewReader    reviewstore.ReviewReader
+	ReviewWriter    reviewstore.ReviewWriter
+	ScheduleStore   storage.ScheduleStorage
+	Settings        setting.Reader
+	Logger          log.Writer
+	Events          event.Emitter
+	Waits           call.Waits
+	Constraints     constraint.Rules
+	Fetcher         net.Fetcher
+	Names           *random.Names
+	Handoff         *migration.Source
+}
+
+func New(host Imports) Set {
+	folderReader, folderWriter, folderReviser := folder.New(host.Folder)
+	threadWriter, threadReader, threadMover := thread.New(host.Thread)
+	return Set{
+		Process:         process.New(host.Process),
+		Clock:           clock.New(host.Clock),
+		Files:           fs.New(host.Fs),
+		FolderEditor:    FolderEditor{Reader: folderReader, Writer: folderWriter},
+		FolderMover:     FolderMover{Reader: folderReader, Reviser: folderReviser},
+		FolderReader:    folderReader,
+		FolderWriter:    folderWriter,
+		FolderReviser:   folderReviser,
+		Spaces:          space.New(host.Space),
+		ThreadEditor:    ThreadEditor{Reader: threadReader, Writer: threadWriter},
+		ThreadRelocator: ThreadRelocator{Reader: threadReader, Mover: threadMover},
+		ThreadWriter:    threadWriter,
+		ThreadReader:    threadReader,
+		Operations:      operation.New(host.Operation),
+		Decorations:     decoration.NewDecorate(host.Decoration),
+		Badges:          decoration.NewBadges(host.Decoration),
+		Actions:         decoration.NewActions(host.Decoration),
+		ScheduleDecor:   decoration.NewSchedule(host.Decoration),
+		BranchNotices:   decoration.NewBranchOutNotices(host.Decoration),
+		MigrateNotices:  decoration.NewMigrateNotices(host.Decoration),
+		DecorationTable: host.Decoration,
+		LockStore:       storage.NewLockStore(host.Storage),
+		Marked:          storage.NewMarked(host.Storage),
+		MigrateStore:    storage.NewMigrateStore(host.Storage),
+		ReviewReader:    storage.NewReviewReader(host.Storage),
+		ReviewWriter:    storage.NewReviewWriter(host.Storage),
+		ScheduleStore:   storage.NewScheduleStorage(host.Storage),
+		Settings:        setting.New(host.Setting),
+		Logger:          log.NewWriter(host.Log),
+		Events:          event.New(host.Event),
+		Waits:           call.New(host.Call),
+		Constraints:     constraint.New(host.Constraint),
+		Fetcher:         net.New(host.Net),
+		Names:           random.New(host.Random),
+		Handoff:         migration.New(host.Migration),
+	}
+}

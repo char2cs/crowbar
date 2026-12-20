@@ -6,8 +6,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/scope"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type storage struct {

@@ -1,7 +1,7 @@
 package chip
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
 )
 
 type Statuses interface {
@@ -9,7 +9,7 @@ type Statuses interface {
 		dir string,
 		base string,
 	) (
-		snap status.Snapshot,
+		snap porcelain.Snapshot,
 		err error,
 	)
 }

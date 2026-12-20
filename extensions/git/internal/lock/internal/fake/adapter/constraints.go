@@ -5,15 +5,15 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/rule"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock/internal/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 type constraints struct {
-	constraints *constraint.Constraints
+	constraints *constraint.Fake
 }
 
-func NewConstraints(host *constraint.Constraints) rule.Constraints {
+func NewConstraints(host *constraint.Fake) rule.Constraints {
 	return constraints{constraints: host}
 }
 

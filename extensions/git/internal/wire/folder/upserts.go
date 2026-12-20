@@ -3,7 +3,8 @@ package folder
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 )
 
@@ -17,15 +18,15 @@ func NewUpserts(upserter store.Upserter) Upserts {
 
 func (u Upserts) Upsert(
 	space string,
-	spec record.Spec,
+	item record.Spec,
 	rev uint64,
 ) (
-	stored folderstore.Stored,
+	stored folderstore.Entry,
 	err error,
 ) {
-	upserted, err := u.upserter.Upsert(hostSpecOf(space, spec), expectedRev(rev))
+	upserted, err := u.upserter.Upsert(hostSpecOf(space, item), expectedRev(rev))
 	if err != nil {
-		return folderstore.Stored{}, err
+		return folderstore.Entry{}, err
 	}
 	return storedOf(upserted), nil
 }
@@ -39,22 +40,22 @@ func expectedRev(rev uint64) *uint64 {
 
 func hostSpecOf(
 	space string,
-	spec record.Spec,
-) domainfolder.Spec {
-	return domainfolder.Spec{
+	item record.Spec,
+) spec.Spec {
+	return spec.Spec{
 		SpaceID: space,
-		Key:     spec.Key,
-		Parent:  spec.Parent,
-		Path:    spec.Path,
-		Style: domainfolder.Style{
-			Icon:      spec.Style.Icon,
-			Font:      domainfolder.Font(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: domainfolder.TitleFrom(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+		Key:     item.Key,
+		Parent:  item.Parent,
+		Path:    item.Path,
+		Style: style.Style{
+			Icon:      item.Style.Icon,
+			Font:      style.Font(item.Style.Font),
+			Label:     item.Style.Label,
+			Subtext:   item.Style.Subtext,
+			TitleFrom: style.TitleFrom(item.Style.TitleFrom),
+			View:      item.Style.View,
 		},
-		State:     domainfolder.State{Phase: domainfolder.Phase(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     spec.State{Phase: spec.Phase(item.State.Phase), Detail: item.State.Detail},
+		ForThread: item.ForThread,
 	}
 }

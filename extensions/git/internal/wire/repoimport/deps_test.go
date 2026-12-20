@@ -6,27 +6,28 @@ import (
 	"reflect"
 	"testing"
 
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
+	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type store struct {
-	folders map[string]domainfolder.Folder
+	folders map[string]spec.Folder
 }
 
 func (s *store) List(space string) (
-	folders []domainfolder.Folder,
+	folders []spec.Folder,
 	err error,
 ) {
 	for _, stored := range s.folders {
@@ -36,10 +37,10 @@ func (s *store) List(space string) (
 }
 
 func (s *store) Upsert(
-	spec domainfolder.Spec,
+	spec spec.Spec,
 	expectedRev *uint64,
 ) (
-	folder domainfolder.Folder,
+	folder spec.Folder,
 	err error,
 ) {
 	stored := s.folders[spec.Key]
@@ -90,7 +91,7 @@ func (noFiles) ReadFile(path string) (
 }
 
 func (noFiles) ReadDir(path string) (
-	entries []fs.Entry,
+	entries []entry.Entry,
 	err error,
 ) {
 	return nil, nil
@@ -139,10 +140,10 @@ func (idle) ResolveHolder(
 	repo string,
 	branch string,
 ) (
-	holder worktree.Holder,
+	holder checkout.Holder,
 	err error,
 ) {
-	return worktree.Holder{Kind: worktree.Free}, nil
+	return checkout.Holder{Kind: checkout.Free}, nil
 }
 
 func (idle) AddExisting(
@@ -150,10 +151,10 @@ func (idle) AddExisting(
 	path string,
 	branch string,
 ) (
-	added worktree.Added,
+	added checkout.Added,
 	err error,
 ) {
-	return worktree.Added{}, nil
+	return checkout.Added{}, nil
 }
 
 func (idle) ProtectedBranches(cwd string) []string {
@@ -167,7 +168,7 @@ func (idle) OwnerImage(repo string) (
 	return nil, nil
 }
 
-func (idle) SyncProtected(folder lock.Folder) error {
+func (idle) SyncProtected(folder site.Folder) error {
 	return nil
 }
 
@@ -183,7 +184,7 @@ func (idle) Warn(message string) {}
 func newWorld() *world {
 	return &world{
 		spaces:  spaceSource{spaces: []hostspace.Space{{ID: "space-1", Name: "Main", Root: "/work"}}},
-		store:   &store{folders: map[string]domainfolder.Folder{}},
+		store:   &store{folders: map[string]spec.Folder{}},
 		threads: &threadSource{},
 		git:     &runner{result: cli.Result{Stdout: "/work/app\n"}},
 	}
@@ -198,7 +199,7 @@ func (w *world) service() repoimport.Service {
 		Icons:      idle{},
 		Threads:    w.threads,
 		Git:        w.git,
-		Worktrees:  lister{entries: []worktree.Entry{{Path: "/work/app", Branch: "main"}}},
+		Worktrees:  lister{entries: []checkout.Entry{{Path: "/work/app", Branch: "main"}}},
 		Branches:   idle{},
 		Checkouts:  idle{},
 		Forge:      idle{},
@@ -243,7 +244,7 @@ func checkImport(
 	if stored.ForThread == nil || *stored.ForThread != "thread-1" {
 		t.Fatalf("for-thread = %v, want thread-1", stored.ForThread)
 	}
-	want := []domainthread.Spec{{SpaceID: "space-1", Folder: key}}
+	want := []state.Spec{{SpaceID: "space-1", Folder: key}}
 	if !reflect.DeepEqual(w.threads.specs, want) {
 		t.Fatalf("threads = %+v, want %+v", w.threads.specs, want)
 	}
@@ -280,12 +281,12 @@ func (s spaceSource) List() []hostspace.Space {
 }
 
 type threadSource struct {
-	specs  []domainthread.Spec
+	specs  []state.Spec
 	err    error
-	listed []domainthread.Thread
+	listed []state.Thread
 }
 
-func (s *threadSource) Create(spec domainthread.Spec) (
+func (s *threadSource) Create(spec state.Spec) (
 	id string,
 	err error,
 ) {
@@ -294,7 +295,7 @@ func (s *threadSource) Create(spec domainthread.Spec) (
 }
 
 func (s *threadSource) List(folder string) (
-	listed []domainthread.Thread,
+	listed []state.Thread,
 	err error,
 ) {
 	return s.listed, s.err
@@ -318,12 +319,12 @@ func (r *runner) Run(
 }
 
 type lister struct {
-	entries []worktree.Entry
+	entries []checkout.Entry
 	err     error
 }
 
 func (l lister) List(repo string) (
-	entries []worktree.Entry,
+	entries []checkout.Entry,
 	err error,
 ) {
 	return l.entries, l.err

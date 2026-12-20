@@ -12,7 +12,7 @@ import (
 func TestRefreshedFoldersRecordsKeysAndReturnsTheFailure(t *testing.T) {
 	failure := errors.New("boom")
 	refresher := &Refresh{Failure: failure}
-	err := refresher.Refresh("space", store.Stored{Spec: record.Spec{Key: "k"}})
+	err := refresher.Refresh("space", store.Entry{Spec: record.Spec{Key: "k"}})
 	if !errors.Is(err, failure) || !slices.Equal(refresher.Keys, []string{"k"}) {
 		t.Fatalf("Refresh = %v, keys = %v", err, refresher.Keys)
 	}

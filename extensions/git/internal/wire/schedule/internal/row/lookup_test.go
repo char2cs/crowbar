@@ -3,8 +3,9 @@ package row_test
 import (
 	"testing"
 
+	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/rig"
 )
 
@@ -50,7 +51,7 @@ func TestLookupFailsWhenTheWorktreesCannotBeListed(t *testing.T) {
 }
 
 func branchOf(
-	listed []schedule.Folder,
+	listed []row.Folder,
 	key string,
 ) string {
 	for _, entry := range listed {

@@ -10,21 +10,21 @@ import (
 
 type client struct {
 	repo  port.RepoReader
-	pulls forgepull.PullReader
+	pulls forgepull.Reader
 }
 
 func newClient(
-	cli *run.CliRunner,
+	cli run.Caller,
 	found kind.Detection,
 ) (
 	c client,
 	ok bool,
 ) {
 	switch found.Kind {
-	case kind.KindGitHub:
+	case kind.GitHub:
 		reader := provider.NewGitHub(cli, found.Remote)
 		return client{repo: reader, pulls: reader}, true
-	case kind.KindGitLab:
+	case kind.GitLab:
 		reader := provider.NewGitLab(cli)
 		return client{repo: reader, pulls: reader}, true
 	default:

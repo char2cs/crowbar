@@ -2,24 +2,24 @@ package tool
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/invoke"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/list"
-	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/post"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/reply"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/resolve"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool/internal/wait"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/invoke"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool/port"
 )
 
 type Service struct {
 	deps     port.Deps
-	poster   *post.Poster
+	poster   *post.Post
 	replier  *reply.Replier
-	resolver *resolve.Resolver
-	lister   *list.Lister
-	waiter   *wait.Waiter
-	scoper   *scope.Scoper
+	resolver *resolve.Resolve
+	lister   *list.List
+	waiter   *wait.Wait
+	scoper   *scope.Scope
 }
 
 func New(deps port.Deps) *Service {

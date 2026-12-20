@@ -3,11 +3,11 @@ package pull
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pr"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/row"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
+	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
-func (s *Puller) adopt(
+func (s *Pull) adopt(
 	space string,
 	all []row.Folder,
 	target row.Folder,

@@ -1,7 +1,9 @@
 package schedule
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
+	badge "github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
+	port "github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
+	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/chip"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
@@ -13,13 +15,13 @@ type Ports struct {
 	Folders     row.Folders
 	Lister      row.Lister
 	Locks       remote.Checker
-	Threads     thread.Threads
-	Forge       schedule.Forge
+	Threads     thread.Source
+	Forge       pr.Forge
 	Runner      wiregit.Runner
 	Statuses    chip.Statuses
 	Decorating  chip.Decorating
-	Decorations schedule.Decorations
-	Marked      schedule.Marked
-	Storage     schedule.Storage
-	Logger      schedule.Logger
+	Decorations badge.Decorations
+	Marked      badge.Marked
+	Storage     badge.Storage
+	Logger      port.Logger
 }

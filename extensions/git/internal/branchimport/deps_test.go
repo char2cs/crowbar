@@ -5,13 +5,15 @@ import (
 	"path/filepath"
 	"slices"
 
+	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/lock"
-	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
 type started struct {
@@ -28,7 +30,7 @@ type created struct {
 }
 
 type world struct {
-	folders         map[string]store.Stored
+	folders         map[string]store.Entry
 	issued          int
 	order           []string
 	threads         []string
@@ -40,7 +42,7 @@ type world struct {
 	existing        []created
 	createErr       map[string]error
 	existingErr     error
-	holders         map[string]worktree.Holder
+	holders         map[string]checkout.Holder
 	tips            map[string]string
 	tipErr          error
 	detached        []string
@@ -50,9 +52,9 @@ type world struct {
 	protected       []string
 	links           []pull.PRLink
 	defaultName     string
-	locks           []lock.Folder
+	locks           []site.Folder
 	lockErr         error
-	actions         map[string][]lock.State
+	actions         map[string][]action.State
 	warnings        []string
 	allocated       []string
 	threadErr       error
@@ -65,11 +67,11 @@ type world struct {
 
 func newWorld() *world {
 	return &world{
-		folders:     map[string]store.Stored{repoKey: {ID: "id-repo", Rev: 1, Spec: record.Spec{Key: repoKey}}},
+		folders:     map[string]store.Entry{repoKey: {ID: "id-repo", Rev: 1, Spec: record.Spec{Key: repoKey}}},
 		createErr:   map[string]error{},
-		holders:     map[string]worktree.Holder{},
+		holders:     map[string]checkout.Holder{},
 		tips:        map[string]string{},
-		actions:     map[string][]lock.State{},
+		actions:     map[string][]action.State{},
 		defaultName: main,
 	}
 }
@@ -95,7 +97,7 @@ func (w *world) service() *branchimport.Service {
 }
 
 func (w *world) List(_ string) (
-	listed []store.Stored,
+	listed []store.Entry,
 	err error,
 ) {
 	if w.listErr != nil {
@@ -112,15 +114,15 @@ func (w *world) Upsert(
 	spec record.Spec,
 	rev uint64,
 ) (
-	stored store.Stored,
+	stored store.Entry,
 	err error,
 ) {
 	current, found := w.folders[spec.Key]
 	if rev != 0 && rev != current.Rev {
-		return store.Stored{}, fmt.Errorf("stale revision %d for %s", rev, spec.Key)
+		return store.Entry{}, fmt.Errorf("stale revision %d for %s", rev, spec.Key)
 	}
 	if w.upsertFailAt[string(spec.State.Phase)] {
-		return store.Stored{}, errBoom
+		return store.Entry{}, errBoom
 	}
 	if !found {
 		w.issued++
@@ -196,7 +198,7 @@ func (o operationView) Fail(reason string) error {
 	return nil
 }
 
-func (w *world) Lock(locked lock.Folder) error {
+func (w *world) Lock(locked site.Folder) error {
 	if w.lockErr != nil {
 		return w.lockErr
 	}
@@ -204,13 +206,13 @@ func (w *world) Lock(locked lock.Folder) error {
 	return nil
 }
 
-func (w *world) Get(folderID string) []lock.State {
+func (w *world) Get(folderID string) []action.State {
 	return w.actions[folderID]
 }
 
 func (w *world) Set(
 	folderID string,
-	items []lock.State,
+	items []action.State,
 ) error {
 	w.actions[folderID] = items
 	return nil
@@ -231,16 +233,16 @@ func (c checkouts) Create(
 	repo string,
 	path string,
 	branch string,
-	_ worktree.Parent,
+	_ checkout.Parent,
 ) (
-	added worktree.Added,
+	added checkout.Added,
 	err error,
 ) {
 	if err = c.world.createErr[branch]; err != nil {
-		return worktree.Added{}, err
+		return checkout.Added{}, err
 	}
 	c.world.created = append(c.world.created, created{repo: repo, path: path, branch: branch})
-	return worktree.Added{}, nil
+	return checkout.Added{}, nil
 }
 
 func (c checkouts) AddExisting(
@@ -248,21 +250,21 @@ func (c checkouts) AddExisting(
 	path string,
 	branch string,
 ) (
-	added worktree.Added,
+	added checkout.Added,
 	err error,
 ) {
 	if c.world.existingErr != nil {
-		return worktree.Added{}, c.world.existingErr
+		return checkout.Added{}, c.world.existingErr
 	}
 	c.world.existing = append(c.world.existing, created{repo: repo, path: path, branch: branch})
-	return worktree.Added{}, nil
+	return checkout.Added{}, nil
 }
 
 func (w *world) ResolveHolder(
 	_ string,
 	branch string,
 ) (
-	holder worktree.Holder,
+	holder checkout.Holder,
 	err error,
 ) {
 	return w.holders[branch], nil
@@ -291,14 +293,14 @@ func (w *world) RemoteBranches(
 	protected []string,
 	imported []string,
 ) (
-	branches []worktree.RemoteBranch,
+	branches []checkout.RemoteBranch,
 	err error,
 ) {
 	if w.remoteErr != nil {
 		return nil, w.remoteErr
 	}
 	for _, name := range w.remote {
-		branches = append(branches, worktree.RemoteBranch{
+		branches = append(branches, checkout.RemoteBranch{
 			Name:      name,
 			Protected: slices.Contains(protected, name),
 			Imported:  slices.Contains(imported, name),
@@ -328,13 +330,13 @@ func (w *world) place(
 	key string,
 ) {
 	w.issued++
-	w.folders[key] = store.Stored{
+	w.folders[key] = store.Entry{
 		ID:   fmt.Sprintf("id-seed-%d", w.issued),
 		Rev:  1,
 		Spec: record.Spec{Key: key, Style: record.Style{Label: branch}},
 	}
 }
 
-func (w *world) get(key string) store.Stored {
+func (w *world) get(key string) store.Entry {
 	return w.folders[key]
 }
