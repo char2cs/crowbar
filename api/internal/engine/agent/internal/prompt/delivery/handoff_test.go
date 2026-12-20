@@ -1,26 +1,136 @@
 package delivery_test
 
 import (
+	"context"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-
 	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
-
-	"github.com/char2cs/crowbar/api/internal/domain/chat"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
 )
 
-func TestHandoffAttachAssemblesTheConversationForTheNewCarrier(t *testing.T) {
+const (
+	threadID = "t1"
+	runnerID = "r1"
+)
+
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]ledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]ledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(ledger.State) ([]ledger.Row, error),
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, ledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []ledger.Row,
+) ledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
+
+type handoffs struct {
+	past      []ledger.Turn
+	assembled int
+	resuming  bool
+	leftAt    time.Time
+}
+
+func (h *handoffs) AssembleFresh(
+	context.Context,
+	string,
+) (
+	string,
+	error,
+) {
+	h.assembled++
+	return "earlier talk", nil
+}
+
+func (h *handoffs) AssembleResumed(
+	_ context.Context,
+	_ string,
+	leftAt time.Time,
+) (
+	string,
+	error,
+) {
+	h.assembled++
+	h.resuming, h.leftAt = true, leftAt
+	return "earlier talk", nil
+}
+
+func (h *handoffs) Turns(
+	context.Context,
+	string,
+) (
+	[]ledger.Turn,
+	error,
+) {
+	return h.past, nil
+}
+
+func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 	older, newer := time.Unix(100, 0), time.Unix(200, 0)
 	tests := []struct {
 		name         string
@@ -49,7 +159,7 @@ func TestHandoffAttachAssemblesTheConversationForTheNewCarrier(t *testing.T) {
 			name: "an outgoing runner that already turned needs no handoff",
 			planned: delivery.Plan{
 				Provider: "claude",
-				Outgoing: model.Runner{ID: world.RunnerOne, ProviderID: "claude"},
+				Outgoing: model.Runner{ID: runnerID, ProviderID: "claude"},
 			},
 			turned: true,
 		},
@@ -57,7 +167,7 @@ func TestHandoffAttachAssemblesTheConversationForTheNewCarrier(t *testing.T) {
 			name: "an outgoing runner of another provider is replaced with a handoff",
 			planned: delivery.Plan{
 				Provider: "claude",
-				Outgoing: model.Runner{ID: world.RunnerOne, ProviderID: "codex"},
+				Outgoing: model.Runner{ID: runnerID, ProviderID: "codex"},
 			},
 			turned:       true,
 			wantAssembly: 1,
@@ -66,23 +176,26 @@ func TestHandoffAttachAssemblesTheConversationForTheNewCarrier(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Handoffs.Past = []chat.LedgerTurn{
+			l := newLedger()
+			past := &handoffs{past: []ledger.Turn{
 				{Provider: "claude", SessionID: "s-1", At: older},
 				{Provider: "claude", SessionID: "s-1", At: newer},
 				{Provider: "claude", SessionID: "other", At: time.Unix(300, 0)},
-			}
+			}}
 			if tc.turned {
-				w.Append(t, ledger.KindTurnStarted, "T-1", session.TurnStarted{RunnerID: world.RunnerOne, Provider: "claude"})
+				row, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", session.TurnStarted{RunnerID: runnerID, Provider: "claude"})
+				require.NoError(t, err)
+				_, _, err = l.Append(t.Context(), threadID, row)
+				require.NoError(t, err)
 			}
 
-			got, err := delivery.NewHandoff(w.Ledger, w.Handoffs).Attach(t.Context(), world.ThreadID, tc.planned)
+			got, err := delivery.NewHandoff(l, past).Attach(t.Context(), threadID, tc.planned)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.wantTalk, got.Conversation)
-			assert.Equal(t, tc.wantAssembly, w.Handoffs.Assembled)
-			assert.Equal(t, tc.wantResuming, w.Handoffs.Resuming)
-			assert.Equal(t, tc.wantLeftAt, w.Handoffs.LeftAt)
+			assert.Equal(t, tc.wantAssembly, past.assembled)
+			assert.Equal(t, tc.wantResuming, past.resuming)
+			assert.Equal(t, tc.wantLeftAt, past.leftAt)
 		})
 	}
 }

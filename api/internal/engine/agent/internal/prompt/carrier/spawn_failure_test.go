@@ -4,38 +4,31 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-func TestSendRestartFailureSettlesThePrompt(t *testing.T) {
+func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *testing.T) {
 	cases := []struct {
-		name   string
-		err    error
-		want   error
-		reason string
+		name string
+		err  error
+		want error
 	}{
-		{"the provider refuses the world.Session", submission.ErrSpawnRefused, submission.ErrSessionLost, prompt.ReasonSessionLost},
-		{"the command is missing", port.ErrTerminalCommandNotFound, port.ErrTerminalCommandNotFound, prompt.ReasonDeliveryFailed},
-		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown, prompt.ReasonDeliveryFailed},
+		{"the provider refuses the session", submission.ErrSpawnRefused, submission.ErrSessionLost},
+		{"the command is missing", port.ErrTerminalCommandNotFound, port.ErrTerminalCommandNotFound},
+		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Spawner.Err = tc.err
+			c := &calls{spawnErr: tc.err}
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
+			_, err := launch(t, c)
 
 			require.ErrorIs(t, err, tc.want)
-			settled := w.Pending(t)
-			assert.Equal(t, prompt.PromptStatusSettled, settled.Status)
-			assert.Equal(t, tc.reason, settled.Reason)
+			require.Len(t, c.failed, 1)
+			assert.ErrorIs(t, c.failed[0], tc.want)
 		})
 	}
 }

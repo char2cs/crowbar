@@ -1,35 +1,70 @@
 package delivery_test
 
 import (
+	"context"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func TestResolverPlansTheProvidersPromptDelivery(t *testing.T) {
+func newResolver(
+	t *testing.T,
+	resumable bool,
+	fresh bool,
+) *delivery.Resolver {
+	t.Helper()
+	steps := func(*mapping.AliasDescriptor) ([]spawn.Step, bool) { return []spawn.Step{{}}, fresh }
+	return delivery.NewResolver(delivery.Deps{
+		Plan: func(context.Context, string, *mapping.AliasDescriptor) (modeldelivery.SessionLaunch, error) {
+			return modeldelivery.SessionLaunch{}, nil
+		},
+		Require:     func(context.Context, string, model.Runner, *mapping.AliasDescriptor) error { return nil },
+		FreshSteps:  steps,
+		ResumeSteps: steps,
+		ResumeArg:   func(*mapping.AliasDescriptor) (string, bool) { return "--resume", resumable },
+		Handoff:     delivery.NewHandoff(newLedger(), &handoffs{}),
+	})
+}
+
+func TestResolverResolve_PlansTheProvidersPromptDelivery(t *testing.T) {
 	tests := []struct {
-		name         string
-		provider     string
-		wantSteps    bool
-		wantProvider string
+		name      string
+		provider  string
+		wantSteps bool
 	}{
-		{"a terminal provider gets prompt steps", "claude", true, "claude"},
-		{"an api provider gets none", "hermes", false, "hermes"},
+		{"a terminal provider gets prompt steps", "claude", true},
+		{"an api provider gets none", "hermes", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, tc.provider)
-			w.Live.Remove(world.RunnerOne)
+			d, err := descriptor.New("").Get(t.Context(), tc.provider, nil)
+			require.NoError(t, err)
 
-			planned, err := w.Prompt.PlanDelivery(t.Context(), world.ThreadID, tc.provider)
+			planned, err := newResolver(t, true, true).Resolve(t.Context(), threadID, tc.provider, model.Runner{}, d)
 
 			require.NoError(t, err)
-			assert.Equal(t, tc.wantProvider, planned.Provider)
+			assert.Equal(t, tc.provider, planned.Provider)
 			assert.Equal(t, tc.wantSteps, len(planned.Steps) > 0)
 			assert.False(t, planned.Resuming)
 		})
 	}
+}
+
+func TestResolverResolve_ATerminalProviderWithoutStepsIsUnsupported(t *testing.T) {
+	d, err := descriptor.New("").Get(t.Context(), "claude", nil)
+	require.NoError(t, err)
+
+	_, err = newResolver(t, true, false).Resolve(t.Context(), threadID, "claude", model.Runner{}, d)
+
+	require.ErrorIs(t, err, submission.ErrUnsupported)
 }
