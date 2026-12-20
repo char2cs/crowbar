@@ -36,7 +36,7 @@ func Serve(
 func readRequests(
 	ctx context.Context,
 	socket conn.Socket,
-	c conn.Connection,
+	c *conn.Link,
 	session Session,
 ) (
 	err error,
@@ -51,7 +51,7 @@ func readRequests(
 }
 
 func endRead(
-	c conn.Connection,
+	c *conn.Link,
 	err error,
 ) (
 	ended error,

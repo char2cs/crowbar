@@ -9,7 +9,7 @@ import (
 
 const threadFactPrefix = "thread."
 
-func (f *scopes) Matching(
+func (f *Filter) Matching(
 	fact event.Fact,
 ) (
 	names []string,

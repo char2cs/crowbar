@@ -15,13 +15,7 @@ const (
 	pingTask     = "stream.keepalive"
 )
 
-type Keepalive interface {
-	Arm(conn *websocket.Conn) (err error)
-	Pings(conn Pinger, done <-chan struct{}) (stopped <-chan struct{})
-	WriteTimeout() (window time.Duration)
-}
-
-type timing struct {
+type Keepalive struct {
 	every time.Duration
 	pong  time.Duration
 	write time.Duration
@@ -32,14 +26,14 @@ func New(
 	pong time.Duration,
 	write time.Duration,
 ) Keepalive {
-	return timing{every: ping, pong: pong, write: write}
+	return Keepalive{every: ping, pong: pong, write: write}
 }
 
 func Default() Keepalive {
 	return New(defaultPing, defaultPong, defaultWrite)
 }
 
-func (k timing) Arm(
+func (k Keepalive) Arm(
 	conn *websocket.Conn,
 ) (
 	err error,
@@ -50,11 +44,11 @@ func (k timing) Arm(
 	return conn.SetReadDeadline(time.Now().Add(k.pong))
 }
 
-func (k timing) WriteTimeout() (window time.Duration) {
+func (k Keepalive) WriteTimeout() (window time.Duration) {
 	return k.write
 }
 
-func (k timing) Pings(
+func (k Keepalive) Pings(
 	conn Pinger,
 	done <-chan struct{},
 ) (
@@ -68,7 +62,7 @@ func (k timing) Pings(
 	return finished
 }
 
-func (k timing) pingUntil(
+func (k Keepalive) pingUntil(
 	conn Pinger,
 	done <-chan struct{},
 ) {
@@ -92,7 +86,7 @@ func tick(
 	}
 }
 
-func (k timing) ping(
+func (k Keepalive) ping(
 	conn Pinger,
 ) (
 	sent bool,

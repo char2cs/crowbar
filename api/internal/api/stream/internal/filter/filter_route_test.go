@@ -13,7 +13,7 @@ import (
 func clientHolding(
 	scopes ...scope.Scope,
 ) (
-	f filter.Filter,
+	f *filter.Filter,
 ) {
 	f = filter.New()
 	for _, s := range scopes {

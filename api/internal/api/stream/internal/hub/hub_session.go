@@ -2,38 +2,44 @@ package hub
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/filter"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
+	"github.com/char2cs/crowbar/api/internal/core/safego"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type hubSession struct {
 	hub    *streamHub
-	conn   conn.Connection
-	filter filter.Filter
-	member presence.Member
+	conn   *conn.Link
+	filter *filter.Filter
+	member *presence.Member
 	tasks  sync.WaitGroup
 
 	mu      sync.Mutex
-	joins   map[string]join.Join
+	joins   map[string]*join.Join
 	follows map[string]context.CancelFunc
 }
 
 func newHubSession(
 	hub *streamHub,
-	conn conn.Connection,
+	conn *conn.Link,
 ) *hubSession {
 	return &hubSession{
 		hub:     hub,
 		conn:    conn,
 		filter:  filter.New(),
 		member:  presence.NewMember(hub.presence),
-		joins:   map[string]join.Join{},
+		joins:   map[string]*join.Join{},
 		follows: map[string]context.CancelFunc{},
 	}
 }
@@ -110,9 +116,148 @@ func (s *hubSession) release(
 func (s *hubSession) joinOf(
 	name string,
 ) (
-	join join.Join,
+	join *join.Join,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.joins[name]
+}
+
+func (s *hubSession) deliver(
+	ctx context.Context,
+	fact event.Fact,
+) {
+	for _, closed := range s.filter.Resync(fact) {
+		s.resync(closed)
+	}
+	for _, name := range s.filter.Matching(fact) {
+		s.offerFact(ctx, name, fact)
+	}
+}
+
+func (s *hubSession) publish(
+	f wire.Frame,
+) {
+	if !s.filter.Wants(f) {
+		return
+	}
+	join := s.joinOf(f.Scope)
+	if join == nil {
+		return
+	}
+	s.offer(join, read.Delta{Frame: f})
+}
+
+func (s *hubSession) resync(
+	closed wire.Frame,
+) {
+	s.mu.Lock()
+	delete(s.joins, closed.Scope)
+	s.mu.Unlock()
+	s.conn.Purge(closed.Scope)
+	s.conn.Push(closed)
+}
+
+func (s *hubSession) offerFact(
+	ctx context.Context,
+	name string,
+	fact event.Fact,
+) {
+	join := s.joinOf(name)
+	scope, err := scope.Parse(name)
+	deltas, listed := s.hub.deltas[scope.Kind]
+	unroutable := join == nil || err != nil
+	if unroutable || !listed {
+		return
+	}
+	held, err := deltas.Deltas(ctx, scope, fact)
+	if err != nil {
+		slog.WarnContext(ctx, "stream: fact to deltas", "scope", name, "fact", fact.Name, "err", err)
+		s.conn.Close(wire.CloseResync, closeReasonResync)
+		return
+	}
+	for _, d := range held {
+		s.offer(join, d)
+	}
+}
+
+func (s *hubSession) offer(
+	join *join.Join,
+	d read.Delta,
+) {
+	if !join.Offer(d) {
+		s.conn.Close(wire.CloseResync, closeReasonResync)
+	}
+}
+
+func (s *hubSession) follow(
+	ctx context.Context,
+	scope scope.Scope,
+	since int64,
+) {
+	name := scope.String()
+	if s.filter.Holds(name) {
+		s.conn.EndSnapshot(name)
+		return
+	}
+	followCtx, cancel := context.WithCancel(ctx)
+	s.trackFollow(name, cancel)
+	s.filter.Hold(scope)
+	s.tasks.Go(func() {
+		defer safego.Recover(follow.Task)
+		s.runFollow(followCtx, scope, since)
+	})
+}
+
+func (s *hubSession) runFollow(
+	ctx context.Context,
+	scope scope.Scope,
+	since int64,
+) {
+	err := follow.New(scope, s.conn).Run(ctx, s.hub.chat, since)
+	if ctx.Err() != nil {
+		return
+	}
+	s.release(ctx, scope)
+	if err != nil {
+		s.conn.Close(wire.CloseResync, closeReasonResync)
+	}
+}
+
+func (s *hubSession) trackFollow(
+	name string,
+	cancel context.CancelFunc,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.follows[name] = cancel
+}
+
+const closeReasonResync = "resync"
+
+func (s *hubSession) read(
+	ctx context.Context,
+	at scope.Scope,
+) {
+	join := join.NewJoin(at, s.conn)
+	s.mu.Lock()
+	s.joins[at.String()] = join
+	s.mu.Unlock()
+	s.filter.Hold(at)
+	if err := s.hub.read.Start(ctx, at, s.hub.reads[at.Kind], join); err != nil {
+		s.failRead(ctx, at, err)
+	}
+}
+
+func (s *hubSession) failRead(
+	ctx context.Context,
+	at scope.Scope,
+	err error,
+) {
+	if problem.CodeOf(err) != problem.NotFound {
+		s.conn.Close(wire.CloseResync, closeReasonResync)
+		return
+	}
+	s.release(ctx, at)
+	s.conn.Push(scope.Refusal(at.String(), err))
 }

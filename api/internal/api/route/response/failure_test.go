@@ -158,22 +158,17 @@ func TestNoteError(t *testing.T) {
 func TestFailLive(t *testing.T) {
 	tests := []struct {
 		name       string
-		gone       bool
+		client     func(*testing.T) context.Context
 		wantStatus int
 		wantBody   bool
 	}{
-		{"live client gets the mapped failure", false, http.StatusNotFound, true},
-		{"gone client gets nothing", true, http.StatusOK, false},
+		{"live client gets the mapped failure", liveContext, http.StatusNotFound, true},
+		{"gone client gets nothing", goneContext, http.StatusOK, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx, rec := newContext(t)
-			cancelled, cancel := context.WithCancel(t.Context())
-			if tt.gone {
-				cancel()
-			}
-			defer cancel()
-			ctx.Request = httptest.NewRequestWithContext(cancelled, http.MethodGet, "/", nil)
+			ctx.Request = httptest.NewRequestWithContext(tt.client(t), http.MethodGet, "/", nil)
 
 			response.FailLive(ctx, problem.ErrNotFound)
 
@@ -181,4 +176,22 @@ func TestFailLive(t *testing.T) {
 			assert.Equal(t, tt.wantBody, rec.Body.Len() > 0)
 		})
 	}
+}
+
+func liveContext(
+	t *testing.T,
+) context.Context {
+	t.Helper()
+	live, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+	return live
+}
+
+func goneContext(
+	t *testing.T,
+) context.Context {
+	t.Helper()
+	gone, cancel := context.WithCancel(t.Context())
+	cancel()
+	return gone
 }

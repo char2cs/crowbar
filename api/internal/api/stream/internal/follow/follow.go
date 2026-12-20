@@ -14,11 +14,7 @@ import (
 
 const Task = "stream.follow"
 
-type Follow interface {
-	Run(ctx context.Context, src Attacher, since int64) (err error)
-}
-
-type follower struct {
+type Follow struct {
 	scope scope.Scope
 	name  string
 	out   Sink
@@ -32,11 +28,11 @@ type follower struct {
 func New(
 	scope scope.Scope,
 	out Sink,
-) Follow {
-	return &follower{scope: scope, name: scope.String(), out: out}
+) *Follow {
+	return &Follow{scope: scope, name: scope.String(), out: out}
 }
 
-func (f *follower) Run(
+func (f *Follow) Run(
 	ctx context.Context,
 	src Attacher,
 	since int64,
@@ -67,7 +63,7 @@ func attachSafely(
 	return src.Attach(ctx, key, since, emit)
 }
 
-func (f *follower) emit(
+func (f *Follow) emit(
 	ctx context.Context,
 	fr wire.Frame,
 ) {
@@ -88,13 +84,13 @@ func (f *follower) emit(
 	f.synced = f.synced || fr.T == wire.FrameSynced
 }
 
-func (f *follower) isSynced() (synced bool) {
+func (f *Follow) isSynced() (synced bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.synced
 }
 
-func (f *follower) push(
+func (f *Follow) push(
 	fr wire.Frame,
 ) (
 	accepted bool,
@@ -105,7 +101,7 @@ func (f *follower) push(
 	return f.out.Push(fr)
 }
 
-func (f *follower) finish(
+func (f *Follow) finish(
 	ctx context.Context,
 	attachErr error,
 ) (

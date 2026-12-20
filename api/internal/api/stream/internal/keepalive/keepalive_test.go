@@ -71,16 +71,28 @@ func (d *deadlineConn) armedDeadline() (at time.Time) {
 	return d.deadline
 }
 
+func closingUpgrade(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+	if err == nil {
+		_ = conn.Close()
+	}
+}
+
 func TestDefaultKeepAlive_ArmsAMinuteToReadAPong(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
-		if err == nil {
-			_ = conn.Close()
-		}
-	}))
+	srv := httptest.NewServer(http.HandlerFunc(closingUpgrade))
 	t.Cleanup(srv.Close)
 	var tracked *deadlineConn
-	dialer := websocket.Dialer{NetDialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+	dialer := websocket.Dialer{NetDialContext: func(
+		ctx context.Context,
+		network string,
+		addr string,
+	) (
+		net.Conn,
+		error,
+	) {
 		raw, err := (&net.Dialer{}).DialContext(ctx, network, addr)
 		tracked = &deadlineConn{Conn: raw}
 		return tracked, err

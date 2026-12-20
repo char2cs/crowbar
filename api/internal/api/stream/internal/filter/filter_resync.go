@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
 
-func (f *scopes) Resync(
+func (f *Filter) Resync(
 	fact event.Fact,
 ) (
 	frames []wire.Frame,

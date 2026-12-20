@@ -74,14 +74,14 @@ const (
 type fakeHub struct {
 	err     error
 	opening []wire.Frame
-	conn    chan conn.Connection
+	conn    chan *conn.Link
 	session *fakeSession
 }
 
 func newFakeHub() *fakeHub {
 	return &fakeHub{
 		opening: []wire.Frame{wire.Ready("e1")},
-		conn:    make(chan conn.Connection, 1),
+		conn:    make(chan *conn.Link, 1),
 		session: &fakeSession{
 			subs:  make(chan wire.Request, 8),
 			unsub: make(chan string, 8),
@@ -91,7 +91,7 @@ func newFakeHub() *fakeHub {
 }
 
 func (h *fakeHub) Open(
-	c conn.Connection,
+	c *conn.Link,
 ) (
 	dispatch.Session,
 	error,
@@ -108,7 +108,7 @@ func (h *fakeHub) Open(
 }
 
 type fakeSession struct {
-	conn  conn.Connection
+	conn  *conn.Link
 	subs  chan wire.Request
 	unsub chan string
 	shut  chan struct{}

@@ -14,13 +14,13 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	dismisser Dismisser,
+	dismisser Operations,
 ) {
 	guarded.DELETE(path, handler(dismisser))
 }
 
 func handler(
-	dismisser Dismisser,
+	dismisser Operations,
 ) (
 	handler gin.HandlerFunc,
 ) {

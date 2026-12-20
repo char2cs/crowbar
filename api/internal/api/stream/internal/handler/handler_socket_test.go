@@ -20,7 +20,7 @@ type closingHub struct {
 }
 
 func (h closingHub) Open(
-	c conn.Connection,
+	c *conn.Link,
 ) (
 	dispatch.Session,
 	error,

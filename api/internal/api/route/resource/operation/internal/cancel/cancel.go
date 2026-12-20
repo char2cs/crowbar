@@ -14,13 +14,13 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	canceller Canceller,
+	canceller Operations,
 ) {
 	guarded.POST(path, handler(canceller))
 }
 
 func handler(
-	canceller Canceller,
+	canceller Operations,
 ) (
 	handler gin.HandlerFunc,
 ) {

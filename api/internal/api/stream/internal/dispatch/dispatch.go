@@ -11,7 +11,7 @@ import (
 func dispatch(
 	ctx context.Context,
 	session Session,
-	c conn.Connection,
+	c *conn.Link,
 	req wire.Request,
 ) {
 	switch req.Op {
