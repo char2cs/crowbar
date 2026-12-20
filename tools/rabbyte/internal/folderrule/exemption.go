@@ -10,6 +10,7 @@ const (
 	routesDir    = "app/panes/src/routes"
 	featuresDir  = "app/panes/src/features"
 	swiftSources = "Sources"
+	adaptersDir  = "adapters"
 )
 
 func exemptGrouping(dir string) bool {
@@ -28,6 +29,7 @@ func exemptSingleFile(
 ) bool {
 	slashed := filepath.ToSlash(dir)
 	return slices.Contains(entryFiles(), file) ||
+		filepath.Base(slashed) == adaptersDir ||
 		pathIs(slashed, xcodeStubDir()) ||
 		pathUnder(slashed, routesDir)
 }
