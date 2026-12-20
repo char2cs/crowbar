@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/inboundcore"

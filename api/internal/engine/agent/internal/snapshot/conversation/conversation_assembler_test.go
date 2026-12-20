@@ -16,7 +16,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/swapdep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/conversation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
@@ -25,7 +25,7 @@ import (
 )
 
 var (
-	_ prompt.Handoffs             = conversation.Briefing(nil)
+	_ delivery.Handoffs           = conversation.Briefing(nil)
 	_ handoff.Conversations       = conversation.Briefing(nil)
 	_ swapdep.SwitchConversations = conversation.Windowing(nil)
 )
