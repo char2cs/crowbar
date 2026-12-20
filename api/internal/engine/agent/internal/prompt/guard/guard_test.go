@@ -1,39 +1,163 @@
 package guard_test
 
 import (
+	"context"
+	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/guard"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/guard"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/settle"
+	"github.com/stretchr/testify/require"
 )
 
+const (
+	threadID  = "t1"
+	requestID = "11111111-1111-4111-8111-111111111111"
+	runnerID  = "r1"
+	terminal  = "pty-1"
+)
+
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]ledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]ledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(ledger.State) ([]ledger.Row, error),
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, ledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []ledger.Row,
+) ledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
+
 func newGuard(
-	w *world.World,
+	l *memoryLedger,
 ) *guard.Guard {
-	settler := settle.New(settle.Deps{Ledger: w.Ledger, Runners: w.Live, Launches: w.Live})
-	return guard.New(guard.Deps{Ledger: w.Ledger, Runners: w.Live, Settler: settler})
+	runner := model.Runner{ID: runnerID, TerminalSession: terminal}
+	return guard.New(guard.Deps{
+		Ledger: l,
+		ByThread: func(id string) (model.Runner, bool) {
+			return runner, id == threadID
+		},
+		ByRunner: func(id string) (model.Runner, bool) {
+			return runner, id == runnerID
+		},
+		Orphaned: l.State,
+		Prior: func(st ledger.State, request, text string) (prompt.Prompt, bool, error) {
+			found, ok := st.Receipt(request)
+			if !ok {
+				return prompt.Prompt{}, false, nil
+			}
+			if found.Text != text {
+				return prompt.Prompt{}, false, submission.ErrRequestIDConflict
+			}
+			return found, true, nil
+		},
+	})
+}
+
+func runningTurn(
+	t *testing.T,
+	l *memoryLedger,
+) {
+	t.Helper()
+	row, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", session.TurnStarted{RunnerID: runnerID, Provider: "claude"})
+	require.NoError(t, err)
+	_, _, err = l.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
+}
+
+func pendingReceipt(
+	t *testing.T,
+	l *memoryLedger,
+	runner string,
+) {
+	t.Helper()
+	row, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", prompt.UserMessage{
+		RequestID: requestID, Text: "hello", Origin: prompt.OriginCrowbar,
+		Delivery: prompt.DeliveryRestart, RunnerID: runner,
+	})
+	require.NoError(t, err)
+	_, _, err = l.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
 }
 
 func TestGuardRequireNotBusy(t *testing.T) {
 	tests := []struct {
 		name    string
-		prepare func(*testing.T, *world.World)
+		prepare func(*testing.T, *memoryLedger)
 		wantErr error
 	}{
-		{"idle thread", func(*testing.T, *world.World) {}, nil},
-		{"running turn", func(t *testing.T, w *world.World) { w.RunningTurn(t) }, submission.ErrBusy},
+		{"idle thread", func(*testing.T, *memoryLedger) {}, nil},
+		{"running turn", runningTurn, submission.ErrBusy},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			tc.prepare(t, w)
+			l := newLedger()
+			tc.prepare(t, l)
 
-			err := newGuard(w).RequireNotBusy(t.Context(), world.ThreadID)
+			err := newGuard(l).RequireNotBusy(t.Context(), threadID)
 
 			assert.ErrorIs(t, err, tc.wantErr)
 		})
@@ -43,18 +167,18 @@ func TestGuardRequireNotBusy(t *testing.T) {
 func TestGuardRequireNoPending(t *testing.T) {
 	tests := []struct {
 		name    string
-		prepare func(*testing.T, *world.World)
+		prepare func(*testing.T, *memoryLedger)
 		wantErr error
 	}{
-		{"nothing pending", func(*testing.T, *world.World) {}, nil},
-		{"a live runner's prompt pending", func(t *testing.T, w *world.World) { w.PendingReceipt(t) }, submission.ErrBusy},
+		{"nothing pending", func(*testing.T, *memoryLedger) {}, nil},
+		{"a live runner's prompt pending", func(t *testing.T, l *memoryLedger) { pendingReceipt(t, l, runnerID) }, submission.ErrBusy},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			tc.prepare(t, w)
+			l := newLedger()
+			tc.prepare(t, l)
 
-			err := newGuard(w).RequireNoPending(t.Context(), world.ThreadID)
+			err := newGuard(l).RequireNoPending(t.Context(), threadID)
 
 			assert.ErrorIs(t, err, tc.wantErr)
 		})
@@ -64,19 +188,19 @@ func TestGuardRequireNoPending(t *testing.T) {
 func TestGuardRequireAcceptingNeedsAnIdleThreadWithNothingPending(t *testing.T) {
 	tests := []struct {
 		name    string
-		prepare func(*testing.T, *world.World)
+		prepare func(*testing.T, *memoryLedger)
 		wantErr error
 	}{
-		{"idle", func(*testing.T, *world.World) {}, nil},
-		{"busy", func(t *testing.T, w *world.World) { w.RunningTurn(t) }, submission.ErrBusy},
-		{"pending", func(t *testing.T, w *world.World) { w.PendingReceipt(t) }, submission.ErrBusy},
+		{"idle", func(*testing.T, *memoryLedger) {}, nil},
+		{"busy", runningTurn, submission.ErrBusy},
+		{"pending", func(t *testing.T, l *memoryLedger) { pendingReceipt(t, l, runnerID) }, submission.ErrBusy},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			tc.prepare(t, w)
+			l := newLedger()
+			tc.prepare(t, l)
 
-			err := newGuard(w).RequireAccepting(t.Context(), world.ThreadID)
+			err := newGuard(l).RequireAccepting(t.Context(), threadID)
 
 			assert.ErrorIs(t, err, tc.wantErr)
 		})
@@ -85,25 +209,25 @@ func TestGuardRequireAcceptingNeedsAnIdleThreadWithNothingPending(t *testing.T) 
 
 func TestGuardRequireIdle(t *testing.T) {
 	tests := []struct {
-		name     string
-		thread   string
-		runnerID string
-		busy     bool
-		wantErr  error
+		name    string
+		thread  string
+		runner  string
+		busy    bool
+		wantErr error
 	}{
-		{"unknown thread", "nope", world.RunnerOne, false, submission.ErrSessionUnavailable},
-		{"another runner holds it", world.ThreadID, "other", false, submission.ErrBusy},
-		{"the runner is mid turn", world.ThreadID, world.RunnerOne, true, submission.ErrBusy},
-		{"the runner is idle", world.ThreadID, world.RunnerOne, false, nil},
+		{"unknown thread", "nope", runnerID, false, submission.ErrSessionUnavailable},
+		{"another runner holds it", threadID, "other", false, submission.ErrBusy},
+		{"the runner is mid turn", threadID, runnerID, true, submission.ErrBusy},
+		{"the runner is idle", threadID, runnerID, false, nil},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
+			l := newLedger()
 			if tc.busy {
-				w.RunningTurn(t)
+				runningTurn(t, l)
 			}
 
-			err := newGuard(w).RequireIdle(t.Context(), tc.thread, tc.runnerID)
+			err := newGuard(l).RequireIdle(t.Context(), tc.thread, tc.runner)
 
 			assert.ErrorIs(t, err, tc.wantErr)
 		})

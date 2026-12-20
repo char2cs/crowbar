@@ -3,32 +3,33 @@ package staged_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
 )
 
-func TestSetSelectionDividesTheChatOnlyAfterItsFirstTurn(t *testing.T) {
+func TestSelectorSet_DividesTheChatOnlyAfterItsFirstTurn(t *testing.T) {
 	cases := []struct {
 		name  string
-		seed  func(*world.World, *testing.T)
+		seed  func(*testing.T, *memoryLedger)
 		kinds int
 	}{
-		{"before any turn", (*world.World).Untouched, 0},
-		{"after a turn", (*world.World).Turned, 2},
+		{"before any turn", func(*testing.T, *memoryLedger) {}, 0},
+		{"after a turn", turned, 2},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Offers.ModelList = []string{"m1"}
-			w.Offers.EffortList = []string{"low"}
-			tc.seed(w, t)
-			before := w.State(t).Head()
+			l := newLedger()
+			tc.seed(t, l)
+			before, err := l.State(t.Context(), threadID)
+			require.NoError(t, err)
 
-			require.NoError(t, w.Prompt.SetSelection(t.Context(), world.ThreadID, "m1", "low"))
+			require.NoError(t, newSelections().selector(&mapping.AliasDescriptor{ID: "claude"}, l).Set(t.Context(), threadID, "m1", "low"))
 
-			assert.Equal(t, before+int64(tc.kinds), w.State(t).Head())
+			after, err := l.State(t.Context(), threadID)
+			require.NoError(t, err)
+			assert.Equal(t, before.Head()+int64(tc.kinds), after.Head())
 		})
 	}
 }

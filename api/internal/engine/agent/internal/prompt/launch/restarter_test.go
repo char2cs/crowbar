@@ -1,6 +1,7 @@
 package launch_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -14,20 +15,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/restart"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
 )
 
 type restartPlans struct {
 	required bool
 	launched selection.Selection
 	desired  selection.Selection
-}
-
-func (p *restartPlans) SessionPinsRelay(
-	*descriptor.Descriptor,
-) bool {
-	return false
 }
 
 func (p *restartPlans) RestartRequired(
@@ -39,8 +33,6 @@ func (p *restartPlans) RestartRequired(
 	return p.required
 }
 
-const threadID = "t1"
-
 func descriptorWith(
 	strategy string,
 ) *descriptor.Descriptor {
@@ -49,13 +41,28 @@ func descriptorWith(
 	return d
 }
 
+type records map[string]record.Record
+
+func (r records) Get(
+	_ context.Context,
+	id string,
+) (
+	record.Record,
+	error,
+) {
+	row, ok := r[id]
+	if !ok {
+		return record.Record{}, record.ErrNotFound
+	}
+	return row, nil
+}
+
 func newRestarter(
 	plans *restartPlans,
-) *restart.Restarter {
-	records := fixture.NewRecords(map[string]record.Record{
+) *launch.Restarter {
+	return launch.New(records{
 		threadID: {ID: threadID, Model: "opus", Effort: "high", PermissionLevel: "ask"},
-	})
-	return restart.New(records, plans)
+	}, plans.RestartRequired)
 }
 
 func TestRestarterRequire(t *testing.T) {

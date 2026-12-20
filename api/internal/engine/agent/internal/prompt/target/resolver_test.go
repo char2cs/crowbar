@@ -11,11 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/target"
 )
-
-var _ capability.Agents = (*target.Resolver)(nil)
 
 type recordsStub struct {
 	record modelrecord.Record
@@ -55,14 +53,14 @@ func TestResolver_Resolve(t *testing.T) {
 		name     string
 		records  recordsStub
 		provider string
-		want     target.Target
+		want     submission.Target[*descriptor.Descriptor]
 		wantErr  error
 	}{
 		{
 			name:     "the thread's directory and the provider's descriptor",
 			records:  recordsStub{record: modelrecord.Record{Cwd: "/work/a"}},
 			provider: "claude",
-			want:     target.Target{Descriptor: claude, Cwd: "/work/a"},
+			want:     submission.Target[*descriptor.Descriptor]{Descriptor: claude, Cwd: "/work/a"},
 		},
 		{name: "unknown thread", records: recordsStub{err: missing}, provider: "claude", wantErr: missing},
 		{name: "unknown provider", records: recordsStub{}, provider: "nope", wantErr: descriptor.ErrUnknown},

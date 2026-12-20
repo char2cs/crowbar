@@ -8,15 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/surface"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termwait/source"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
-)
-
-var (
-	_ surface.Screens = (*screen.Reader)(nil)
-	_ source.Screens  = port.TerminalScreen(nil)
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed/internal/composer"
 )
 
 type screenSource struct {
@@ -65,7 +57,7 @@ func TestTerminalScreensScreen(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := screen.NewReader(tc.source).Screen("term-1")
+			got, err := composer.NewReader(tc.source).Screen("term-1")
 
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, got)

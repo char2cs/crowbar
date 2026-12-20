@@ -5,20 +5,15 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/settle"
 )
 
-func TestSettleFailRecordsTheReasonTheCauseImplies(t *testing.T) {
+func TestSettlerFail_RecordsTheReasonTheCauseImplies(t *testing.T) {
 	tests := []struct {
 		name  string
 		cause error
@@ -30,17 +25,17 @@ func TestSettleFailRecordsTheReasonTheCauseImplies(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Append(t, ledger.KindUserMessage, "U-1", prompt.UserMessage{
-				RequestID: world.RequestA, Text: "hello", Origin: prompt.OriginCrowbar,
-				Delivery: prompt.DeliveryRestart, RunnerID: world.RunnerOne,
-			})
-			settler := settle.New(settle.Deps{Ledger: w.Ledger, Runners: w.Live, Launches: w.Live})
+			l := newLedger()
+			pendingOn(t, l, runnerID)
 
-			got := settler.Fail(t.Context(), world.ThreadID, world.RequestA, tc.cause)
+			got := newSettler(l, "").Fail(t.Context(), threadID, requestID, tc.cause)
 
 			require.Equal(t, tc.cause, got)
-			assert.Equal(t, tc.want, w.Pending(t).Reason)
+			st, err := l.State(t.Context(), threadID)
+			require.NoError(t, err)
+			receipt, ok := st.Receipt(requestID)
+			require.True(t, ok)
+			assert.Equal(t, tc.want, receipt.Reason)
 		})
 	}
 }

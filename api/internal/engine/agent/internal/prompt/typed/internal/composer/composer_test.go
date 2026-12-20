@@ -1,20 +1,72 @@
 package composer_test
 
 import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed/internal/composer"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
 )
 
-func TestComposerReadsEachRecordedClaudeScreen(t *testing.T) {
+func claude(
+	t *testing.T,
+) *descriptor.Descriptor {
+	t.Helper()
+	d, err := descriptor.New("").Get(t.Context(), "claude", nil)
+	require.NoError(t, err)
+	return d
+}
+
+func faintRow(
+	mask string,
+) (
+	row []bool,
+) {
+	row = make([]bool, len(mask))
+	for i := range mask {
+		row[i] = mask[i] == 'f'
+	}
+	return row
+}
+
+func recording(
+	t *testing.T,
+	state string,
+) (
+	screen terminal.ScreenState,
+) {
+	t.Helper()
+	base := filepath.Join("..", "..", "..", "testdata", "claude-composer-") + state + "-2.1.325"
+	text, err := os.ReadFile(base + ".screen")
+	require.NoError(t, err)
+	cursor, err := os.ReadFile(base + ".cursor")
+	require.NoError(t, err)
+	screen = terminal.ScreenState{Text: string(text)}
+	_, err = fmt.Sscanf(string(cursor), "%d %d %t", &screen.CursorRow, &screen.CursorCol, &screen.BracketedPaste)
+	require.NoError(t, err)
+	mask, err := os.ReadFile(base + ".faint")
+	if errors.Is(err, os.ErrNotExist) {
+		return screen
+	}
+	require.NoError(t, err)
+	for _, row := range strings.Split(string(mask), "\n") {
+		screen.Faint = append(screen.Faint, faintRow(row))
+	}
+	return screen
+}
+
+func TestEmpty_ReadsEachRecordedClaudeScreen(t *testing.T) {
 	cases := []struct {
 		state string
-		typed bool
+		empty bool
 	}{
 		{"idle-fresh-80x24", true},
 		{"idle-fresh-120x40", true},
@@ -34,46 +86,30 @@ func TestComposerReadsEachRecordedClaudeScreen(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.state, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Screens.State = world.Recording(t, tc.state)
-
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
-
-			require.NoError(t, err)
-			assert.Equal(t, tc.typed, len(w.Term.Writes) == 1)
-			assert.Equal(t, !tc.typed, len(w.Spawner.Inputs) == 1)
+			assert.Equal(t, tc.empty, composer.Empty(claude(t), recording(t, tc.state)))
 		})
 	}
 }
 
-func TestComposerNeverMatchesAPlainSpacePrefixAgainstTheNoBreakSpaceRecording(t *testing.T) {
-	w := world.New(t, "claude")
-	w.Agents.ByProvider["claude"].Presentation.PromptSubmit.Type.Composer.RowPrefix = "❯ "
-	w.Screens.State = world.Recording(t, "idle-fresh-80x24")
+func TestEmpty_NeverMatchesAPlainSpacePrefixAgainstTheNoBreakSpaceRecording(t *testing.T) {
+	d := claude(t)
+	d.Presentation.PromptSubmit.Type.Composer.RowPrefix = "❯ "
 
-	_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
-
-	require.NoError(t, err)
-	assert.Empty(t, w.Term.Writes)
-	assert.Len(t, w.Spawner.Inputs, 1)
+	assert.False(t, composer.Empty(d, recording(t, "idle-fresh-80x24")))
 }
 
-func TestComposerWithNoGhostDeclaredTreatsFaintTextAsADraft(t *testing.T) {
-	w := world.New(t, "claude")
-	w.Agents.ByProvider["claude"].Presentation.PromptSubmit.Type.Composer.Ghost = ""
-	w.Screens.State = world.Recording(t, "idle-ghost-80x24")
+func TestEmpty_WithNoGhostDeclaredTreatsFaintTextAsADraft(t *testing.T) {
+	d := claude(t)
+	d.Presentation.PromptSubmit.Type.Composer.Ghost = ""
 
-	_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
-
-	require.NoError(t, err)
-	assert.Empty(t, w.Term.Writes)
+	assert.False(t, composer.Empty(d, recording(t, "idle-ghost-80x24")))
 }
 
-func TestComposerJudgesTheCursorRowAgainstThePrefixDisplayWidth(t *testing.T) {
+func TestEmpty_JudgesTheCursorRowAgainstThePrefixDisplayWidth(t *testing.T) {
 	cases := []struct {
 		name   string
 		screen terminal.ScreenState
-		typed  bool
+		empty  bool
 	}{
 		{"cursor after the prefix", terminal.ScreenState{Text: "banner\nあ> \nfooter", CursorRow: 1, CursorCol: 4}, true},
 		{"rune count is not the width", terminal.ScreenState{Text: "banner\nあ> \nfooter", CursorRow: 1, CursorCol: 3}, false},
@@ -84,24 +120,19 @@ func TestComposerJudgesTheCursorRowAgainstThePrefixDisplayWidth(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Agents.ByProvider["claude"].Presentation.PromptSubmit.Type.Composer.RowPrefix = "あ> "
-			tc.screen.BracketedPaste = true
-			w.Screens.State = tc.screen
+			d := claude(t)
+			d.Presentation.PromptSubmit.Type.Composer.RowPrefix = "あ> "
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
-
-			require.NoError(t, err)
-			assert.Equal(t, tc.typed, len(w.Term.Writes) == 1)
+			assert.Equal(t, tc.empty, composer.Empty(d, tc.screen))
 		})
 	}
 }
 
-func TestComposerTextAfterTheCursorMustAllBeFaint(t *testing.T) {
+func TestEmpty_TextAfterTheCursorMustAllBeFaint(t *testing.T) {
 	cases := []struct {
 		name  string
 		faint string
-		typed bool
+		empty bool
 	}{
 		{"a cell after a wide glyph is still a cell", "..ff..ff.", false},
 		{"one plain letter is a draft", "..f..fff", false},
@@ -110,17 +141,15 @@ func TestComposerTextAfterTheCursorMustAllBeFaint(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			typing := w.Agents.ByProvider["claude"].Presentation.PromptSubmit.Type
-			typing.Composer.RowPrefix, typing.Composer.Ghost = "> ", "faint"
-			w.Screens.State = terminal.ScreenState{
-				Text: "> ab  日x", CursorRow: 0, CursorCol: 2, BracketedPaste: true, Faint: [][]bool{world.FaintRow(tc.faint)},
-			}
+			d := claude(t)
+			composing := &d.Presentation.PromptSubmit.Type.Composer
+			composing.RowPrefix, composing.Ghost = "> ", "faint"
 
-			_, err := w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
+			got := composer.Empty(d, terminal.ScreenState{
+				Text: "> ab  日x", CursorRow: 0, CursorCol: 2, BracketedPaste: true, Faint: [][]bool{faintRow(tc.faint)},
+			})
 
-			require.NoError(t, err)
-			assert.Equal(t, tc.typed, len(w.Term.Writes) == 1)
+			assert.Equal(t, tc.empty, got)
 		})
 	}
 }

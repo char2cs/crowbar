@@ -3,15 +3,15 @@ package staged_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
 )
 
-func TestSetSelectionRefusesWhatTheProviderDoesNotDeclare(t *testing.T) {
+func TestSelectorValidate_RefusesWhatTheProviderDoesNotDeclare(t *testing.T) {
 	cases := []struct {
 		name   string
 		model  string
@@ -22,22 +22,23 @@ func TestSetSelectionRefusesWhatTheProviderDoesNotDeclare(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w := world.New(t, "claude")
-			w.Offers.ModelList = []string{"m1"}
-			w.Offers.EffortList = []string{"low"}
+			chosen := newSelections()
 
-			err := w.Prompt.SetSelection(t.Context(), world.ThreadID, tc.model, tc.effort)
+			err := chosen.selector(&descriptor.Descriptor{ID: "claude"}, newLedger()).Set(t.Context(), threadID, tc.model, tc.effort)
 
 			require.ErrorIs(t, err, problem.ErrInvalidArgument)
-			assert.Empty(t, w.Records.Rows[world.ThreadID].Model)
+			assert.Empty(t, chosen.row.Model)
 		})
 	}
 }
 
-func TestSetSelectionAcceptsAnythingFromAProviderThatDiscoversModels(t *testing.T) {
-	w := world.New(t, "codex")
+func TestSelectorValidate_AcceptsAnythingFromAProviderThatDiscoversModels(t *testing.T) {
+	chosen := newSelections()
+	chosen.models, chosen.efforts = nil, nil
+	discovering, err := descriptor.New("").Get(t.Context(), "codex", nil)
+	require.NoError(t, err)
 
-	err := w.Prompt.SetSelection(t.Context(), world.ThreadID, "whatever", "")
+	err = chosen.selector(discovering, newLedger()).Validate(t.Context(), threadID, "codex", &selection.Chat{Model: "whatever"})
 
 	require.NoError(t, err)
 }

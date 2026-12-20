@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/attachment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"
 )
 
 const threadID = "t1"
@@ -31,7 +31,7 @@ func TestMaterialize(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := attachment.Materialize(dir, threadID, tc.text)
+			got := reference.Materialize(dir, threadID, tc.text)
 
 			assert.Equal(t, tc.want, got)
 		})

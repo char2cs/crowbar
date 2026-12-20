@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/attachment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"
 )
 
 func TestMaterializeOnlyFollowsWellFormedReferences(t *testing.T) {
@@ -25,7 +25,7 @@ func TestMaterializeOnlyFollowsWellFormedReferences(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.text, attachment.Materialize(dir, threadID, tc.text))
+			assert.Equal(t, tc.text, reference.Materialize(dir, threadID, tc.text))
 		})
 	}
 }

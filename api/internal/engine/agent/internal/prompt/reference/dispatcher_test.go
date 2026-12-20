@@ -9,29 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/attachment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"
 )
-
-type homeDir struct {
-	dir string
-	err error
-}
-
-func (h homeDir) Home() (
-	string,
-	error,
-) {
-	return h.dir, h.err
-}
-
-type underHome struct{}
-
-func (underHome) AttachmentsDir(
-	home string,
-	_ string,
-) string {
-	return filepath.Join(home, "attachments")
-}
 
 func TestDispatcherDispatchResolvesReferencesUnderTheHome(t *testing.T) {
 	home := t.TempDir()
@@ -50,7 +29,10 @@ func TestDispatcherDispatchResolvesReferencesUnderTheHome(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			d := attachment.NewDispatcher(homeDir{dir: home, err: tc.homeErr}, underHome{})
+			d := reference.NewDispatcher(
+				func() (string, error) { return home, tc.homeErr },
+				func(root, _ string) string { return filepath.Join(root, "attachments") },
+			)
 
 			got, err := d.Dispatch(threadID, tc.text)
 

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/origin"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/injection"
 )
 
 const taskNotification = `<task-notification>
@@ -46,7 +46,7 @@ func TestOriginMatchesWhatTheHarnessInjects(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, ok := origin.NewOrigin(declaring()).MatchInjectedPrompt(tc.prompt)
+			_, ok := injection.NewOrigin(declaring()).MatchInjectedPrompt(tc.prompt)
 
 			assert.Equal(t, tc.want, ok)
 		})
@@ -62,7 +62,7 @@ func TestOriginReportsTheKindOfTheSpecificDeclarationRegardlessOfOrder(t *testin
 		},
 	}
 
-	got, ok := origin.NewOrigin(d).MatchInjectedPrompt(taskNotification)
+	got, ok := injection.NewOrigin(d).MatchInjectedPrompt(taskNotification)
 
 	assert.True(t, ok)
 	assert.Equal(t, descriptor.InjectedPromptTaskNotification, got.Kind)
@@ -75,7 +75,7 @@ func TestOriginOfAProviderDeclaringNothingNeverMatches(t *testing.T) {
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, ok := origin.NewOrigin(d).MatchInjectedPrompt(taskNotification)
+			_, ok := injection.NewOrigin(d).MatchInjectedPrompt(taskNotification)
 
 			assert.False(t, ok)
 		})

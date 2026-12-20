@@ -1,31 +1,144 @@
 package launch_test
 
 import (
+	"context"
+	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/internal/world"
 )
 
-func TestSendAfterALostSessionLaunchesFreshAndSaysSo(t *testing.T) {
-	w := world.New(t, "claude")
-	w.Append(t, ledger.KindSessionBound, "", session.SessionBound{
+const threadID = "t1"
+
+type memoryLedger struct {
+	mu     sync.Mutex
+	states map[string]ledger.State
+	seq    int64
+}
+
+func newLedger() *memoryLedger {
+	return &memoryLedger{states: map[string]ledger.State{}}
+}
+
+func (l *memoryLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(ledger.State) ([]ledger.Row, error),
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, ledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *memoryLedger) State(
+	_ context.Context,
+	id string,
+) (
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *memoryLedger) appendLocked(
+	id string,
+	rows []ledger.Row,
+) ledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
+
+func newPlanner(
+	l *memoryLedger,
+	assigns bool,
+	pins bool,
+) *launch.Planner {
+	return launch.NewPlanner(
+		l,
+		func(*mapping.AliasDescriptor) (string, bool) { return "--session-id", assigns },
+		func(*mapping.AliasDescriptor) bool { return pins },
+	)
+}
+
+func bound(
+	t *testing.T,
+	l *memoryLedger,
+) {
+	t.Helper()
+	row, err := ledger.NewRow(ledger.KindSessionBound, "", "", session.SessionBound{
 		Provider: "claude", SessionID: "s-1", Cause: runner.CauseAssigned,
 	})
-	lost, err := runner.Lose(w.State(t), "claude", "s-1", "refused", world.RunnerOne)
 	require.NoError(t, err)
-	_, _, err = w.Ledger.Append(t.Context(), world.ThreadID, lost...)
+	_, _, err = l.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
+}
+
+func TestPlannerPlan_AfterALostSessionLaunchesFreshAndSaysSo(t *testing.T) {
+	l := newLedger()
+	bound(t, l)
+	st, err := l.State(t.Context(), threadID)
+	require.NoError(t, err)
+	lost, err := runner.Lose(st, "claude", "s-1", "refused", "r1")
+	require.NoError(t, err)
+	_, _, err = l.Append(t.Context(), threadID, lost...)
 	require.NoError(t, err)
 
-	_, err = w.Prompt.Send(t.Context(), world.ThreadID, "hello", world.RequestA)
+	got, err := newPlanner(l, false, false).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
 
 	require.NoError(t, err)
-	require.Len(t, w.Spawner.Inputs, 1)
-	assert.True(t, w.Spawner.Inputs[0].Launch.AfterLoss)
+	assert.True(t, got.AfterLoss)
+	assert.Empty(t, got.ResumeID)
+}
+
+func TestPlannerPlan_AFirstLaunchAssignsASessionAndPinsTheRelay(t *testing.T) {
+	got, err := newPlanner(newLedger(), true, true).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
+
+	require.NoError(t, err)
+	require.NotNil(t, got.Assign)
+	assert.NotEmpty(t, got.RelayID)
+}
+
+func TestPlannerPlan_AFirstLaunchWithNothingToAssignIsPlain(t *testing.T) {
+	got, err := newPlanner(newLedger(), false, false).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
+
+	require.NoError(t, err)
+	assert.Nil(t, got.Assign)
+	assert.Empty(t, got.RelayID)
 }
