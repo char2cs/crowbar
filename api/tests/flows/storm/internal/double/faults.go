@@ -6,16 +6,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
 const FaultDeadline = 5 * time.Minute
 
 func Attempt(
 	ctx context.Context,
-	rig *rig.Rig,
+	rig *storm.Rig,
 	action string,
 	args map[string]any,
 ) (
@@ -32,7 +32,7 @@ func Attempt(
 func Call(
 	ctx context.Context,
 	t Reporter,
-	rig *rig.Rig,
+	rig *storm.Rig,
 	action string,
 	args map[string]any,
 ) client.Response {
@@ -47,7 +47,7 @@ func Call(
 func Seeded(
 	ctx context.Context,
 	t Reporter,
-	rig *rig.Rig,
+	rig *storm.Rig,
 ) scene.World {
 	t.Helper()
 	world, err := suite.Seed(ctx, EnvOver(t, rig))

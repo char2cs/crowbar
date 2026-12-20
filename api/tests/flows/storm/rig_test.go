@@ -1,4 +1,4 @@
-package rig_test
+package storm_test
 
 import (
 	"context"
@@ -10,12 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
 func TestRigAnswersHealthAndSurvivesAKill(t *testing.T) {
-	rig := double.StartRig(t, rig.Config{})
+	rig := double.StartRig(t, storm.Config{})
 	ctx, cancel := context.WithTimeout(context.Background(), double.BootDeadline)
 	defer cancel()
 	health, err := rig.Resolve(daemon.V1, "health.get", nil)
@@ -41,7 +41,7 @@ func TestRigPinsTheLoginPathToTheConfiguredPath(t *testing.T) {
 		"/storm/$x`y`'z:/usr/bin",
 	} {
 		t.Run(path, func(t *testing.T) {
-			rig := double.StartRig(t, rig.Config{Path: path})
+			rig := double.StartRig(t, storm.Config{Path: path})
 			profile := filepath.Join(rig.Home(), ".profile")
 
 			printed, err := exec.CommandContext(t.Context(), "sh", "-c", `. "$1" && printf %s "$PATH"`, "sh", profile).Output()

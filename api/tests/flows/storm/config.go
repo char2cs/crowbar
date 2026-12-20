@@ -1,4 +1,4 @@
-package rig
+package storm
 
 import (
 	"io/fs"

@@ -8,8 +8,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
 )
 
 const BootDeadline = 2 * time.Minute
@@ -41,8 +41,8 @@ func Workdir(
 
 func StartRig(
 	t Reporter,
-	config rig.Config,
-) *rig.Rig {
+	config storm.Config,
+) *storm.Rig {
 	t.Helper()
 	binary, err := daemon.LocateBinary(os.Getenv)
 	if err != nil {
@@ -55,7 +55,7 @@ func StartRig(
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), BootDeadline)
 	defer cancel()
-	rig, err := rig.Start(ctx, config)
+	rig, err := storm.Start(ctx, config)
 	if err != nil {
 		t.Fatalf("start rig: %v", err)
 	}
@@ -81,7 +81,7 @@ func NewDirIn(
 
 func EnvOver(
 	t Reporter,
-	rig *rig.Rig,
+	rig *storm.Rig,
 ) link.Env {
 	t.Helper()
 	return link.Env{Caller: rig, Resolver: rig, NewDir: NewDirIn(t), Home: rig.Home(), Endpoint: rig.Endpoint}
@@ -102,7 +102,7 @@ func RigConfig(
 	t Reporter,
 	script string,
 ) (
-	config rig.Config,
+	config storm.Config,
 ) {
 	t.Helper()
 	if script == "" {

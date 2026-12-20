@@ -1,4 +1,4 @@
-package runner_test
+package mcp_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/link"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/runner"
+	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/mcp"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
 )
 
@@ -25,7 +25,7 @@ func TestFindRunner(t *testing.T) {
 	}
 	env := link.Env{Caller: double.McpEngine{Runner: "seg-1"}, Resolver: double.McpEngine{Runner: "seg-1"}, Home: home}
 
-	found, err := runner.Find(context.Background(), env, scene.World{SpaceID: "s", ThreadID: "t"})
+	found, err := mcp.Find(context.Background(), env, scene.World{SpaceID: "s", ThreadID: "t"})
 
 	require.NoError(t, err)
 	require.Equal(t, scene.Runner{Segid: "seg-1", Token: "tok", Servers: []string{"crw", "crw_git"}}, found)
@@ -48,9 +48,9 @@ func TestFindRunnerFailures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			env := link.Env{Caller: double.McpEngine{Runner: "seg-1"}, Resolver: double.McpEngine{Runner: "seg-1"}, Home: tc.home}
 
-			_, err := runner.Find(context.Background(), env, scene.World{SpaceID: "s", ThreadID: "t"})
+			_, err := mcp.Find(context.Background(), env, scene.World{SpaceID: "s", ThreadID: "t"})
 
-			require.ErrorIs(t, err, runner.ErrNoRunner)
+			require.ErrorIs(t, err, mcp.ErrNoRunner)
 		})
 	}
 }

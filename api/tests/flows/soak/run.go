@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/phase"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/reconnect"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/rig"
+	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
 const (
@@ -29,7 +29,7 @@ func Run(
 ) {
 	bootCtx, cancel := context.WithTimeout(ctx, bootDeadline)
 	defer cancel()
-	host, err := rig.Start(bootCtx, rig.Config{Binary: config.Binary, Tables: config.Tables, Workdir: config.Workdir, Provider: config.Script})
+	host, err := storm.Start(bootCtx, storm.Config{Binary: config.Binary, Tables: config.Tables, Workdir: config.Workdir, Provider: config.Script})
 	if err != nil {
 		return nil, fmt.Errorf("run: %w", err)
 	}

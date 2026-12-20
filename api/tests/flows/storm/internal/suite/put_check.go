@@ -1,4 +1,4 @@
-package put
+package suite
 
 import (
 	"context"
@@ -11,18 +11,17 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/prepare"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/route"
 	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/scene"
-	"github.com/char2cs/crowbar/api/tests/flows/storm/internal/suite"
 )
 
 func Check(
 	ctx context.Context,
 	env link.Env,
 	route route.Route,
-	put suite.Replace,
+	put Replace,
 ) (
 	err error,
 ) {
-	world, err := suite.Seed(ctx, env)
+	world, err := Seed(ctx, env)
 	if err == nil {
 		world, err = put.Prepare.Run(ctx, env, world)
 	}
@@ -47,7 +46,7 @@ func Check(
 	if err != nil {
 		return fmt.Errorf("storm put %s: %w", route.Action, err)
 	}
-	return suite.SameStored(route.Action, stored, again)
+	return SameStored(route.Action, stored, again)
 }
 
 func replaced(
@@ -61,7 +60,7 @@ func replaced(
 	if err != nil {
 		return fmt.Errorf("%s call: %w", call, err)
 	}
-	if err = suite.Reached(route.Action, response); err != nil {
+	if err = Reached(route.Action, response); err != nil {
 		return fmt.Errorf("%s call: %w", call, err)
 	}
 	return nil
@@ -71,7 +70,7 @@ func observed(
 	ctx context.Context,
 	env link.Env,
 	world scene.World,
-	put suite.Replace,
+	put Replace,
 ) (
 	seen []string,
 	err error,
