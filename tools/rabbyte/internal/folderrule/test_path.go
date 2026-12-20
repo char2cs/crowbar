@@ -8,7 +8,7 @@ import (
 
 const (
 	testsDir      = "__tests__"
-	rustTestsDir  = "tests"
+	testsTree     = "tests"
 	swiftTestsDir = "Tests"
 )
 
@@ -29,8 +29,8 @@ func isInTestDir(path string) bool {
 
 func languageTestDir(extension string) string {
 	switch extension {
-	case ".rs":
-		return rustTestsDir
+	case ".rs", ".go":
+		return testsTree
 	case ".swift":
 		return swiftTestsDir
 	}

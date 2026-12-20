@@ -30,6 +30,7 @@ func TestJudgeGroupingExemptions(t *testing.T) {
 		{name: "route system", dir: "api/route/system"},
 		{name: "api tests", dir: "api/tests"},
 		{name: "extensions", dir: "extensions"},
+		{name: "git extension tests", dir: "extensions/git/tests"},
 		{name: "swiftpm sources", dir: "app/mobile/ios/Sources"},
 		{name: "tanstack route folder", dir: "app/panes/src/routes/ws"},
 		{name: "panes features", dir: "app/panes/src/features"},

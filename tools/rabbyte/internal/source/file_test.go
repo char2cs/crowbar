@@ -81,3 +81,27 @@ func TestFilePositions(t *testing.T) {
 		t.Errorf("stem = %q", file.Stem())
 	}
 }
+
+func TestIsTestTree(t *testing.T) {
+	tests := []struct {
+		path string
+		want bool
+	}{
+		{path: "api/tests/flows/harness.go", want: true},
+		{path: "extensions/git/tests/fake.go", want: true},
+		{path: "api/internal/core/thing.go"},
+		{path: "api/internal/contests/thing.go"},
+		{path: "api/internal/core/thing_test.go", want: true},
+	}
+	for _, test := range tests {
+		t.Run(test.path, func(t *testing.T) {
+			file, err := source.Parse(test.path, []byte("package p\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if file.IsTest() != test.want {
+				t.Errorf("IsTest = %v want %v", file.IsTest(), test.want)
+			}
+		})
+	}
+}

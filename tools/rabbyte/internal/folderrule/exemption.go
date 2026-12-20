@@ -50,6 +50,7 @@ func groupingExemptions() []string {
 		"api/route/system",
 		"api/tests",
 		"extensions",
+		"extensions/git/tests",
 		featuresDir,
 		"app/mobile",
 		"app/mobile/icons-compiler",
