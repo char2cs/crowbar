@@ -25,7 +25,3 @@ type Cache interface {
 		err error,
 	)
 }
-
-func New(dir string) (cache Cache) {
-	return &diskCache{dir: dir}
-}

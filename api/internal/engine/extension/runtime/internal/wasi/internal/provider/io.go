@@ -1,4 +1,4 @@
-package wasi
+package provider
 
 import (
 	"context"
@@ -12,17 +12,17 @@ import (
 	"github.com/partite-ai/wacogo/wasi/io/wioerror"
 )
 
-type ioProvider struct {
+type IO struct {
 	failure *host.ComponentInstance
 	poll    *host.ComponentInstance
 	streams *host.ComponentInstance
 }
 
-func newIoProvider(
+func NewIO(
 	ctx context.Context,
 	engine *wacogo.Engine,
 ) (
-	io *ioProvider,
+	io *IO,
 	err error,
 ) {
 	failure, err := wioerror.NewInstance(ctx, engine)
@@ -43,10 +43,10 @@ func newIoProvider(
 			closeInstances(ctx, pollable, failure),
 		)
 	}
-	return &ioProvider{failure: failure, poll: pollable, streams: stream}, nil
+	return &IO{failure: failure, poll: pollable, streams: stream}, nil
 }
 
-func (io *ioProvider) Imports() (imports []wacogo.InstantiateOption) {
+func (io *IO) Imports() (imports []wacogo.InstantiateOption) {
 	return []wacogo.InstantiateOption{
 		wacogo.WithInstanceImport(wioerror.InterfaceName, io.failure.Core()),
 		wacogo.WithInstanceImport(poll.InterfaceName, io.poll.Core()),
@@ -54,7 +54,7 @@ func (io *ioProvider) Imports() (imports []wacogo.InstantiateOption) {
 	}
 }
 
-func (io *ioProvider) Close(ctx context.Context) (err error) {
+func (io *IO) Close(ctx context.Context) (err error) {
 	return closeInstances(ctx, io.streams, io.poll, io.failure)
 }
 

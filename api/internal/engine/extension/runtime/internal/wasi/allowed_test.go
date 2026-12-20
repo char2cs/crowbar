@@ -1,6 +1,7 @@
 package wasi
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"strings"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/partite-ai/wacogo"
 	"github.com/partite-ai/wacogo/wasmtools"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -93,4 +95,30 @@ func TestStubLinksExactlyTheAllowedImports(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { checkImportCase(ctx, t, engine, tt) })
 	}
+}
+
+func newTestStub(
+	ctx context.Context,
+	t *testing.T,
+	engine *wacogo.Engine,
+) (
+	imports []wacogo.InstantiateOption,
+) {
+	t.Helper()
+	stub, err := New(ctx, engine, &bytes.Buffer{})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, stub.Close(ctx)) })
+	return stub.Imports()
+}
+
+func newTestEngine(
+	ctx context.Context,
+	t *testing.T,
+) (
+	engine *wacogo.Engine,
+) {
+	t.Helper()
+	engine = wacogo.NewEngine(ctx)
+	t.Cleanup(func() { require.NoError(t, engine.Close(ctx)) })
+	return engine
 }

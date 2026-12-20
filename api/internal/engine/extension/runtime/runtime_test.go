@@ -210,6 +210,13 @@ func requireCrash(
 	require.ErrorAs(t, err, &crash)
 }
 
+func cacheUnderFile(t *testing.T) (dir string) {
+	t.Helper()
+	blocker := filepath.Join(t.TempDir(), "blocker")
+	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
+	return filepath.Join(blocker, "cache")
+}
+
 func TestNew(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -217,11 +224,7 @@ func TestNew(t *testing.T) {
 		wantErr  bool
 	}{
 		{name: "usable cache directory", cacheDir: func(t *testing.T) string { return t.TempDir() }},
-		{name: "cache directory under a file", cacheDir: func(t *testing.T) string {
-			blocker := filepath.Join(t.TempDir(), "blocker")
-			require.NoError(t, os.WriteFile(blocker, nil, 0o600))
-			return filepath.Join(blocker, "cache")
-		}, wantErr: true},
+		{name: "cache directory under a file", cacheDir: cacheUnderFile, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

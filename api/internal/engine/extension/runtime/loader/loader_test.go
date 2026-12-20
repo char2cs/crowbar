@@ -207,11 +207,10 @@ func compileFixture(
 func TestNewServesBothConsumers(t *testing.T) {
 	ctx := context.Background()
 	loader := newTestLoader(ctx, t)
-	var linker Linker = loader
-	hosts, err := linker.Open(ctx)
+	hosts, err := loader.Open(ctx)
 	require.NoError(t, err)
 	require.NoError(t, hosts.Close(ctx))
-	caller, err := linker.Caller(ctx)
+	caller, err := loader.Caller(ctx)
 	require.NoError(t, err)
 	require.NoError(t, caller.Close(ctx))
 	module, err := loader.Compile(ctx, []byte("not a component"))

@@ -1,4 +1,4 @@
-package wasi
+package provider
 
 import (
 	"context"
@@ -10,15 +10,15 @@ import (
 func TestWasiFilesystemPreopensNothing(t *testing.T) {
 	ctx := context.Background()
 	engine := newTestEngine(ctx, t)
-	ioLink, err := newIoProvider(ctx, engine)
+	ioLink, err := NewIO(ctx, engine)
 	if err != nil {
 		t.Fatalf("newIoProvider: %v", err)
 	}
-	clock, err := newClockProvider(ctx, engine, ioLink)
+	clock, err := NewClock(ctx, engine, ioLink)
 	if err != nil {
 		t.Fatalf("newClockProvider: %v", err)
 	}
-	filesystem, err := newFilesystemProvider(ctx, engine, ioLink, clock)
+	filesystem, err := NewFilesystem(ctx, engine, ioLink, clock)
 	if err != nil {
 		t.Fatalf("newFilesystemProvider: %v", err)
 	}

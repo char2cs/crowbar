@@ -17,23 +17,37 @@ func TestOpenGivesIndependentHosts(t *testing.T) {
 		{name: "four hosts", hosts: 4},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctx := context.Background()
-			loader := newTestLoader(ctx, t)
-			opened := make([]Hosts, tt.hosts)
-			for index := range opened {
-				hosts, err := loader.Open(ctx)
-				require.NoError(t, err)
-				require.NotEmpty(t, hosts.Options())
-				opened[index] = hosts
-			}
-			for index, hosts := range opened {
-				require.NoError(t, hosts.Close(ctx))
-				for _, remaining := range opened[index+1:] {
-					require.NotEmpty(t, remaining.Options())
-				}
-			}
-		})
+		t.Run(tt.name, func(t *testing.T) { checkIndependentHosts(t, tt.hosts) })
+	}
+}
+
+func checkIndependentHosts(
+	t *testing.T,
+	count int,
+) {
+	t.Helper()
+	ctx := context.Background()
+	loader := newTestLoader(ctx, t)
+	opened := make([]Hosts, count)
+	for index := range opened {
+		hosts, err := loader.Open(ctx)
+		require.NoError(t, err)
+		require.NotEmpty(t, hosts.Options())
+		opened[index] = hosts
+	}
+	for index, hosts := range opened {
+		require.NoError(t, hosts.Close(ctx))
+		requireRemainingOpen(t, opened[index+1:])
+	}
+}
+
+func requireRemainingOpen(
+	t *testing.T,
+	remaining []Hosts,
+) {
+	t.Helper()
+	for _, hosts := range remaining {
+		require.NotEmpty(t, hosts.Options())
 	}
 }
 
@@ -65,14 +79,24 @@ func TestOpenWithCancelledContext(t *testing.T) {
 	cancel()
 
 	hosts, err := loader.Open(cancelled)
-	if err != nil {
-		require.Nil(t, hosts)
-		require.ErrorIs(t, err, context.Canceled)
-	} else {
-		require.NoError(t, hosts.Close(ctx))
-	}
+	requireCancelledOrOpen(ctx, t, hosts, err)
 
 	again, err := loader.Open(ctx)
 	require.NoError(t, err)
 	require.NoError(t, again.Close(ctx))
+}
+
+func requireCancelledOrOpen(
+	ctx context.Context,
+	t *testing.T,
+	hosts Hosts,
+	err error,
+) {
+	t.Helper()
+	if err != nil {
+		require.Nil(t, hosts)
+		require.ErrorIs(t, err, context.Canceled)
+		return
+	}
+	require.NoError(t, hosts.Close(ctx))
 }

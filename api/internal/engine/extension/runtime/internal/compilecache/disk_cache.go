@@ -129,3 +129,7 @@ func removeIfPresent(path string) error {
 	}
 	return err
 }
+
+func New(dir string) (cache Cache) {
+	return &diskCache{dir: dir}
+}

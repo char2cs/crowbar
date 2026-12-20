@@ -1,4 +1,4 @@
-package wasi
+package provider
 
 import (
 	"bytes"
@@ -24,8 +24,8 @@ const (
 )
 
 type cliHarness struct {
-	cli    *cliProvider
-	ioLink *ioProvider
+	cli    *CLI
+	ioLink *IO
 	stdout *bytes.Buffer
 	stderr *bytes.Buffer
 }
@@ -57,12 +57,12 @@ func newCliHarness(
 ) {
 	t.Helper()
 	engine := newTestEngine(ctx, t)
-	ioLink, err := newIoProvider(ctx, engine)
+	ioLink, err := NewIO(ctx, engine)
 	if err != nil {
 		t.Fatalf("newIoProvider: %v", err)
 	}
 	harness = cliHarness{ioLink: ioLink, stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
-	harness.cli, err = newCliProvider(ctx, engine, ioLink, harness.stdout, harness.stderr)
+	harness.cli, err = NewCLI(ctx, engine, ioLink, harness.stdout, harness.stderr)
 	if err != nil {
 		t.Fatalf("newCliProvider: %v", err)
 	}

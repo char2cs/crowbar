@@ -1,4 +1,4 @@
-package wasi
+package provider
 
 import (
 	"bytes"
@@ -21,46 +21,46 @@ import (
 	"github.com/partite-ai/wacogo/wasi/cli/terminalstdout"
 )
 
-type cliProvider struct {
+type CLI struct {
 	order     []string
 	instances map[string]*host.ComponentInstance
 }
 
-func newCliProvider(
+func NewCLI(
 	ctx context.Context,
 	engine *wacogo.Engine,
-	ioLink *ioProvider,
+	ioLink *IO,
 	logOut io.Writer,
 	logErr io.Writer,
 ) (
-	cli *cliProvider,
+	cli *CLI,
 	err error,
 ) {
-	cli = &cliProvider{instances: make(map[string]*host.ComponentInstance)}
+	cli = &CLI{instances: make(map[string]*host.ComponentInstance)}
 	if err = cli.openAll(ctx, engine, ioLink, logOut, logErr); err != nil {
 		return nil, errors.Join(err, cli.Close(ctx))
 	}
 	return cli, nil
 }
 
-func (cli *cliProvider) Imports() (imports []wacogo.InstantiateOption) {
+func (cli *CLI) Imports() (imports []wacogo.InstantiateOption) {
 	for _, name := range cli.order {
 		imports = append(imports, wacogo.WithInstanceImport(name, cli.instances[name].Core()))
 	}
 	return imports
 }
 
-func (cli *cliProvider) Close(ctx context.Context) (err error) {
+func (cli *CLI) Close(ctx context.Context) (err error) {
 	for index := len(cli.order) - 1; index >= 0; index-- {
 		err = errors.Join(err, cli.instances[cli.order[index]].Close(ctx))
 	}
 	return err
 }
 
-func (cli *cliProvider) openAll(
+func (cli *CLI) openAll(
 	ctx context.Context,
 	engine *wacogo.Engine,
-	ioLink *ioProvider,
+	ioLink *IO,
 	logOut io.Writer,
 	logErr io.Writer,
 ) (
@@ -80,7 +80,7 @@ func (cli *cliProvider) openAll(
 	return cli.openStandardStreams(ctx, engine, ioLink, logOut, logErr)
 }
 
-func (cli *cliProvider) openTerminals(
+func (cli *CLI) openTerminals(
 	ctx context.Context,
 	engine *wacogo.Engine,
 ) (
@@ -106,10 +106,10 @@ func (cli *cliProvider) openTerminals(
 	return cli.add(terminalstderr.InterfaceName, terminalErr, createErr)
 }
 
-func (cli *cliProvider) openStandardStreams(
+func (cli *CLI) openStandardStreams(
 	ctx context.Context,
 	engine *wacogo.Engine,
-	ioLink *ioProvider,
+	ioLink *IO,
 	logOut io.Writer,
 	logErr io.Writer,
 ) (
@@ -148,7 +148,7 @@ func (cli *cliProvider) openStandardStreams(
 	return cli.add(stderr.InterfaceName, failure, createErr)
 }
 
-func (cli *cliProvider) add(
+func (cli *CLI) add(
 	name string,
 	instance *host.ComponentInstance,
 	createErr error,

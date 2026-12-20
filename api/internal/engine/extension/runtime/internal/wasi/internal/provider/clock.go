@@ -1,4 +1,4 @@
-package wasi
+package provider
 
 import (
 	"context"
@@ -11,17 +11,17 @@ import (
 	"github.com/partite-ai/wacogo/wasi/clocks/wallclock"
 )
 
-type clockProvider struct {
+type Clock struct {
 	wall      *host.ComponentInstance
 	monotonic *host.ComponentInstance
 }
 
-func newClockProvider(
+func NewClock(
 	ctx context.Context,
 	engine *wacogo.Engine,
-	io *ioProvider,
+	io *IO,
 ) (
-	clock *clockProvider,
+	clock *Clock,
 	err error,
 ) {
 	wall, err := wallclock.NewInstance(ctx, engine)
@@ -35,15 +35,15 @@ func newClockProvider(
 			closeInstances(ctx, wall),
 		)
 	}
-	return &clockProvider{wall: wall, monotonic: monotonic}, nil
+	return &Clock{wall: wall, monotonic: monotonic}, nil
 }
 
-func (clock *clockProvider) Imports() (imports []wacogo.InstantiateOption) {
+func (clock *Clock) Imports() (imports []wacogo.InstantiateOption) {
 	return []wacogo.InstantiateOption{
 		wacogo.WithInstanceImport(monotonicclock.InterfaceName, clock.monotonic.Core()),
 	}
 }
 
-func (clock *clockProvider) Close(ctx context.Context) (err error) {
+func (clock *Clock) Close(ctx context.Context) (err error) {
 	return closeInstances(ctx, clock.monotonic, clock.wall)
 }

@@ -1,4 +1,4 @@
-package wasi
+package provider
 
 import (
 	"context"
@@ -28,16 +28,16 @@ func newTestClock(
 	ctx context.Context,
 	t *testing.T,
 ) (
-	ioLink *ioProvider,
-	clock *clockProvider,
+	ioLink *IO,
+	clock *Clock,
 ) {
 	t.Helper()
 	engine := newTestEngine(ctx, t)
-	ioLink, err := newIoProvider(ctx, engine)
+	ioLink, err := NewIO(ctx, engine)
 	if err != nil {
 		t.Fatalf("newIoProvider: %v", err)
 	}
-	clock, err = newClockProvider(ctx, engine, ioLink)
+	clock, err = NewClock(ctx, engine, ioLink)
 	if err != nil {
 		t.Fatalf("newClockProvider: %v", err)
 	}

@@ -1,4 +1,4 @@
-package wasi
+package provider
 
 import (
 	"context"
@@ -11,18 +11,18 @@ import (
 	filesystem "github.com/partite-ai/wacogo/wasi/filesystem/types"
 )
 
-type filesystemProvider struct {
+type Filesystem struct {
 	types    *host.ComponentInstance
 	preopens *host.ComponentInstance
 }
 
-func newFilesystemProvider(
+func NewFilesystem(
 	ctx context.Context,
 	engine *wacogo.Engine,
-	io *ioProvider,
-	clock *clockProvider,
+	io *IO,
+	clock *Clock,
 ) (
-	fs *filesystemProvider,
+	fs *Filesystem,
 	err error,
 ) {
 	types, err := filesystem.NewInstance(
@@ -52,16 +52,16 @@ func newFilesystemProvider(
 			closeInstances(ctx, types),
 		)
 	}
-	return &filesystemProvider{types: types, preopens: directories}, nil
+	return &Filesystem{types: types, preopens: directories}, nil
 }
 
-func (fs *filesystemProvider) Imports() (imports []wacogo.InstantiateOption) {
+func (fs *Filesystem) Imports() (imports []wacogo.InstantiateOption) {
 	return []wacogo.InstantiateOption{
 		wacogo.WithInstanceImport(filesystem.InterfaceName, fs.types.Core()),
 		wacogo.WithInstanceImport(preopens.InterfaceName, fs.preopens.Core()),
 	}
 }
 
-func (fs *filesystemProvider) Close(ctx context.Context) (err error) {
+func (fs *Filesystem) Close(ctx context.Context) (err error) {
 	return closeInstances(ctx, fs.preopens, fs.types)
 }
