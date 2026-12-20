@@ -9,7 +9,7 @@ import (
 	port "github.com/char2cs/crowbar/extensions/git/internal/repoimport/port"
 	reviewport "github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 )
 
 type Instance struct {

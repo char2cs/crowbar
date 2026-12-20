@@ -1,8 +1,8 @@
-package git
+package wire
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/git/port"
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 

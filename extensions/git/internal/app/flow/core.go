@@ -10,9 +10,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wireforge "github.com/char2cs/crowbar/extensions/git/internal/wire/forge"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
-	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/git/port"
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )

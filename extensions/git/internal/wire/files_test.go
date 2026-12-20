@@ -1,4 +1,4 @@
-package git_test
+package wire_test
 
 import (
 	"testing"
@@ -7,7 +7,7 @@ import (
 	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
 )
 
 func TestFilesSatisfyTheSideAndMergeDependencies(t *testing.T) {

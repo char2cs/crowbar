@@ -27,7 +27,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )

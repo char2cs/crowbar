@@ -1,4 +1,4 @@
-package git_test
+package wire_test
 
 import (
 	"errors"
@@ -8,7 +8,7 @@ import (
 	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
 )
 
 type spaces struct {

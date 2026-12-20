@@ -1,4 +1,4 @@
-package git_test
+package wire_test
 
 import (
 	"errors"
@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 

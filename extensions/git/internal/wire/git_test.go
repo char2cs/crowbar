@@ -1,4 +1,4 @@
-package git_test
+package wire_test
 
 import (
 	"errors"
@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/git/port"
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
@@ -37,7 +37,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/search"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
-	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
 )
 
 type (

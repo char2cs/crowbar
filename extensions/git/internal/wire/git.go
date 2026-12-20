@@ -1,8 +1,8 @@
-package git
+package wire
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/git/port"
+	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 )
 
 type git struct {

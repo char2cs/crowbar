@@ -3,8 +3,8 @@ package branchimport_test
 import (
 	"testing"
 
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
 )
 
 type defaultCase struct {

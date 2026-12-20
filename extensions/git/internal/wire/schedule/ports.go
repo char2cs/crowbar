@@ -4,7 +4,7 @@ import (
 	badge "github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
 	port "github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
 	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/chip"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"

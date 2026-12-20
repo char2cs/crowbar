@@ -1,4 +1,4 @@
-package git
+package wire
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"

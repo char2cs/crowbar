@@ -8,7 +8,7 @@ import (
 	remote "github.com/char2cs/crowbar/extensions/git/internal/schedule/remote"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire/git"
+	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 )
 
 const (
