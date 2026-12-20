@@ -14,13 +14,13 @@ import (
 
 func checkMigrateThreads_PutThread(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	args, err := importArgs(t.Context(), testEnv(t), built)
+	args, err := importArgs(t.Context(), testEnv(t), built.Layers)
 	require.NoError(t, err)
-	seedImportedFolder(t, built, args, "threads-folder")
+	seedImportedFolder(t, built.Layers, args, "threads-folder")
 	root := t.TempDir()
-	threads, err := args.Threads.Open(t.Context(), built.adapters.Home())
+	threads, err := args.Threads.Open(t.Context(), built.Adapters.Home())
 	require.NoError(t, err)
 	created := time.Date(2026, time.December, 1, 2, 3, 4, 0, time.UTC)
 
@@ -32,7 +32,7 @@ func checkMigrateThreads_PutThread(
 		Placement: folder.Placement{Folder: "threads-folder"},
 	}))
 
-	thread, err := built.agent.Threads().Get(t.Context(), "imported-thread")
+	thread, err := built.Agent.Threads().Get(t.Context(), "imported-thread")
 	require.NoError(t, err)
 	assert.Equal(t, "Old chat", thread.Title)
 	assert.Equal(t, root, thread.Cwd)

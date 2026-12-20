@@ -31,16 +31,16 @@ func carriedFailure(
 
 func checkMigratePending_PutOperation(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	args, err := importArgs(t.Context(), testEnv(t), built)
+	args, err := importArgs(t.Context(), testEnv(t), built.Layers)
 	require.NoError(t, err)
-	session, err := args.Pending.Open(t.Context(), built.adapters.Home())
+	session, err := args.Pending.Open(t.Context(), built.Adapters.Home())
 	require.NoError(t, err)
 
 	require.NoError(t, session.PutOperation(t.Context(), carriedFailure("0b6c1a52-8d1f-4c3e-9a77-1f2d3c4b5a61")))
 
-	got, err := built.repos.OperationReader.Get(t.Context(), "0b6c1a52-8d1f-4c3e-9a77-1f2d3c4b5a61")
+	got, err := built.Repos.OperationReader.Get(t.Context(), "0b6c1a52-8d1f-4c3e-9a77-1f2d3c4b5a61")
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	assert.Equal(t, operation.Failed, got.State)

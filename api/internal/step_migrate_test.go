@@ -9,9 +9,9 @@ import (
 
 func checkImportArgs_WireEverySession(
 	t *testing.T,
-	in layers,
+	in builtStack,
 ) {
-	args, err := importArgs(t.Context(), testEnv(t), in)
+	args, err := importArgs(t.Context(), testEnv(t), in.Layers)
 
 	require.NoError(t, err)
 	assert.NotNil(t, args.Spaces)

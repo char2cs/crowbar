@@ -13,9 +13,9 @@ import (
 
 func checkOpenRows_OpensAScopedStoreOverTheDatabase(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	rows, err := openRows[agent.ChatTelemetry](built.adapters.Store(adapter.Agents))
+	rows, err := openRows[agent.ChatTelemetry](built.Adapters.Store(adapter.Agents))
 
 	require.NoError(t, err)
 	assert.NotNil(t, rows)

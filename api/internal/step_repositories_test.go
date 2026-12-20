@@ -8,7 +8,7 @@ import (
 
 func checkOpenRepositories_BuildsTheRepositories(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.NotNil(t, built.repos)
+	assert.NotNil(t, built.Repos)
 }

@@ -1,4 +1,4 @@
-package internal
+package stack
 
 import (
 	"context"
@@ -9,34 +9,34 @@ import (
 
 const drainGrace = 4 * time.Second
 
-type stack struct {
-	layers layers
+type Stack struct {
+	Layers Layers
 	opened []opened
 }
 
-func openStack(
+func Open(
 	ctx context.Context,
-	e env,
-	steps []step,
+	e Env,
+	steps []Step,
 ) (
-	s *stack,
+	s *Stack,
 	err error,
 ) {
-	s = &stack{}
+	s = &Stack{}
 	for _, next := range steps {
-		out, shut, openErr := next.open(ctx, e, s.layers)
+		out, shut, openErr := next.Open(ctx, e, s.Layers)
 		if openErr != nil {
 			drain, cancel := context.WithTimeout(context.WithoutCancel(ctx), drainGrace)
 			defer cancel()
-			return nil, errors.Join(fmt.Errorf("internal: %s: %w", next.name, openErr), s.close(drain))
+			return nil, errors.Join(fmt.Errorf("internal: %s: %w", next.Name, openErr), s.Close(drain))
 		}
-		s.layers = out
-		s.opened = append(s.opened, opened{name: next.name, close: shut})
+		s.Layers = out
+		s.opened = append(s.opened, opened{name: next.Name, close: shut})
 	}
 	return s, nil
 }
 
-func (s *stack) close(
+func (s *Stack) Close(
 	ctx context.Context,
 ) error {
 	var errs []error

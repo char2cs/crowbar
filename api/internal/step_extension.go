@@ -9,26 +9,27 @@ import (
 	folderextension "github.com/char2cs/crowbar/api/internal/app/repository/folder/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 func openExtension(
 	ctx context.Context,
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
 	ports, storage, err := extensionPorts(e, in)
 	if err != nil {
-		return layers{}, nil, err
+		return stack.Layers{}, nil, err
 	}
-	in.storage = storage
-	in.stores = ports.Stores
-	in.extension = extension.New(ctx, ports)
-	running := in.extension
-	bindExtensionCrash(e.cfg.CrashBind, running)
+	in.Storage = storage
+	in.Stores = ports.Stores
+	in.Extension = extension.New(ctx, ports)
+	running := in.Extension
+	bindExtensionCrash(e.Config.CrashBind, running)
 	return in, running.Shutdown, nil
 }
 
@@ -52,25 +53,25 @@ func bindExtensionCrash(
 }
 
 func extensionPorts(
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
 	ports extension.Ports,
 	storage *adapterextension.Storage,
 	err error,
 ) {
 	ports = extension.Ports{
-		State:      in.state,
-		Broker:     in.broker,
-		Wasm:       in.wasm,
-		Registry:   in.registry,
-		Logger:     e.logger,
-		Home:       e.home.Root(),
+		State:      in.State,
+		Broker:     in.Broker,
+		Wasm:       in.Wasm,
+		Registry:   in.Registry,
+		Logger:     e.Logger,
+		Home:       e.Home.Root(),
 		Bundled:    extension.BundledGit(),
-		Spaces:     in.repos.SpaceReader,
-		Settings:   in.repos.SettingExt,
-		Emitter:    in.bus,
-		Signals:    in.bus,
+		Spaces:     in.Repos.SpaceReader,
+		Settings:   in.Repos.SettingExt,
+		Emitter:    in.Bus,
+		Signals:    in.Bus,
 		Folders:    extensionFolders(in),
 		Threads:    extensionThreads(in),
 		Operations: extensionOperations(in),
@@ -85,9 +86,9 @@ func extensionPorts(
 }
 
 func extensionFolders(
-	in layers,
+	in stack.Layers,
 ) extension.FolderPorts {
-	repo := in.repos.Folder
+	repo := in.Repos.Folder
 	folders := folderextension.NewFolders(repo)
 	paths := folderextension.NewPaths(repo)
 	return extension.FolderPorts{
@@ -102,32 +103,32 @@ func extensionFolders(
 }
 
 func extensionThreads(
-	in layers,
+	in stack.Layers,
 ) extension.ThreadPorts {
-	threads := in.agent.ExtensionThreads()
+	threads := in.Agent.ExtensionThreads()
 	return extension.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
 }
 
 func extensionOperations(
-	in layers,
+	in stack.Layers,
 ) extension.OperationPorts {
-	ops := in.repos.ExtensionOps
+	ops := in.Repos.ExtensionOps
 	return extension.OperationPorts{Starter: ops, Lease: ops, Cancel: ops, Finisher: ops}
 }
 
 func extensionStorage(
-	in layers,
+	in stack.Layers,
 ) (
 	ports extension.StoragePorts,
 	storage *adapterextension.Storage,
 	err error,
 ) {
-	db := in.adapters.Store(adapter.Extension)
+	db := in.Adapters.Store(adapter.Extension)
 	entries, err := adapterextension.NewEntries(db)
 	if err != nil {
 		return ports, nil, fmt.Errorf("storage entries: %w", err)
 	}
-	blobs, err := adapterextension.NewBlobs(db, in.adapters.Blobs(), in.adapters.Blobs())
+	blobs, err := adapterextension.NewBlobs(db, in.Adapters.Blobs(), in.Adapters.Blobs())
 	if err != nil {
 		return ports, nil, fmt.Errorf("storage blobs: %w", err)
 	}
@@ -138,12 +139,12 @@ func extensionStorage(
 }
 
 func extensionStores(
-	in layers,
+	in stack.Layers,
 ) (
 	stores extension.Stores,
 	err error,
 ) {
-	db := in.adapters.Store(adapter.Extension)
+	db := in.Adapters.Store(adapter.Extension)
 	if stores.Idempotency, err = openRows[extension.IdempotencyRecord](db); err != nil {
 		return stores, err
 	}

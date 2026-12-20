@@ -4,24 +4,25 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 func openAdapter(
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
-	in.adapters, err = adapter.New(append(
-		[]adapter.Option{adapter.WithHomeDir(e.home.Root()), adapter.WithClock(e.clock.Now)},
-		commitHookOptions(e.cfg.CommitHook)...,
+	in.Adapters, err = adapter.New(append(
+		[]adapter.Option{adapter.WithHomeDir(e.Home.Root()), adapter.WithClock(e.Clock.Now)},
+		commitHookOptions(e.Config.CommitHook)...,
 	)...)
 	if err != nil {
-		return layers{}, nil, err
+		return stack.Layers{}, nil, err
 	}
-	adapters := in.adapters
+	adapters := in.Adapters
 	return in, func(context.Context) error { return adapters.Close() }, nil
 }
 

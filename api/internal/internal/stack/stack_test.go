@@ -1,4 +1,4 @@
-package internal
+package stack
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func (s *stack) names() (
+func (s *Stack) names() (
 	names []string,
 ) {
 	names = make([]string, len(s.opened))
@@ -27,21 +27,21 @@ type journal struct {
 
 func (j *journal) record(
 	name string,
-	next step,
-) step {
-	return step{
-		name: name,
-		open: func(
+	next Step,
+) Step {
+	return Step{
+		Name: name,
+		Open: func(
 			ctx context.Context,
-			e env,
-			in layers,
+			e Env,
+			in Layers,
 		) (
-			layers,
-			closer,
+			Layers,
+			Closer,
 			error,
 		) {
 			j.events = append(j.events, "open "+name)
-			out, shut, err := next.open(ctx, e, in)
+			out, shut, err := next.Open(ctx, e, in)
 			if err != nil {
 				return out, nil, err
 			}
@@ -52,8 +52,8 @@ func (j *journal) record(
 
 func (j *journal) closing(
 	name string,
-	shut closer,
-) closer {
+	shut Closer,
+) Closer {
 	return func(ctx context.Context) error {
 		j.events = append(j.events, "close "+name)
 		if shut == nil {
@@ -66,16 +66,16 @@ func (j *journal) closing(
 func (j *journal) step(
 	name string,
 	openErr error,
-) step {
-	return j.record(name, step{
-		name: name,
-		open: func(
+) Step {
+	return j.record(name, Step{
+		Name: name,
+		Open: func(
 			_ context.Context,
-			_ env,
-			in layers,
+			_ Env,
+			in Layers,
 		) (
-			layers,
-			closer,
+			Layers,
+			Closer,
 			error,
 		) {
 			return in, nil, openErr
@@ -86,7 +86,7 @@ func (j *journal) step(
 func TestOpenStack_OpensInOrder(t *testing.T) {
 	j := &journal{}
 
-	s, err := openStack(t.Context(), env{}, []step{j.step("one", nil), j.step("two", nil), j.step("three", nil)})
+	s, err := Open(t.Context(), Env{}, []Step{j.step("one", nil), j.step("two", nil), j.step("three", nil)})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"one", "two", "three"}, s.names())
@@ -95,11 +95,11 @@ func TestOpenStack_OpensInOrder(t *testing.T) {
 
 func TestOpenStack_ClosesInReverse(t *testing.T) {
 	j := &journal{}
-	s, err := openStack(t.Context(), env{}, []step{j.step("one", nil), j.step("two", nil)})
+	s, err := Open(t.Context(), Env{}, []Step{j.step("one", nil), j.step("two", nil)})
 	require.NoError(t, err)
 	j.events = nil
 
-	require.NoError(t, s.close(t.Context()))
+	require.NoError(t, s.Close(t.Context()))
 
 	assert.Equal(t, []string{"close two", "close one"}, j.events)
 	assert.Empty(t, s.names())
@@ -107,16 +107,16 @@ func TestOpenStack_ClosesInReverse(t *testing.T) {
 
 func TestOpenStack_FailureClosesEarlierStepsInReverse(t *testing.T) {
 	tests := map[string]struct {
-		steps func(j *journal) []step
+		steps func(j *journal) []Step
 		want  []string
 	}{
 		"first step fails": {
-			steps: func(j *journal) []step { return []step{j.step("one", errStepFailed), j.step("two", nil)} },
+			steps: func(j *journal) []Step { return []Step{j.step("one", errStepFailed), j.step("two", nil)} },
 			want:  []string{"open one"},
 		},
 		"third step fails": {
-			steps: func(j *journal) []step {
-				return []step{j.step("one", nil), j.step("two", nil), j.step("three", errStepFailed), j.step("four", nil)}
+			steps: func(j *journal) []Step {
+				return []Step{j.step("one", nil), j.step("two", nil), j.step("three", errStepFailed), j.step("four", nil)}
 			},
 			want: []string{"open one", "open two", "open three", "close two", "close one"},
 		},
@@ -125,7 +125,7 @@ func TestOpenStack_FailureClosesEarlierStepsInReverse(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			j := &journal{}
 
-			s, err := openStack(t.Context(), env{}, tc.steps(j))
+			s, err := Open(t.Context(), Env{}, tc.steps(j))
 
 			require.ErrorIs(t, err, errStepFailed)
 			assert.Nil(t, s)

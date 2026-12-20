@@ -1,6 +1,6 @@
-package internal
+package stack
 
 type opened struct {
 	name  string
-	close closer
+	close Closer
 }

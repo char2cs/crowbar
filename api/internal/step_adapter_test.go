@@ -8,9 +8,9 @@ import (
 
 func checkOpenAdapter_BuildsTheStores(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.NotNil(t, built.adapters)
+	assert.NotNil(t, built.Adapters)
 }
 
 func TestCommitHookOptions(t *testing.T) {

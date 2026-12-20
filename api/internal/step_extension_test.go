@@ -12,16 +12,16 @@ import (
 
 func checkOpenExtension_BuildsTheExtensionHost(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.True(t, built.extension != nil && built.storage != nil)
+	assert.True(t, built.Extension != nil && built.Storage != nil)
 }
 
 func checkOpenExtension_CreatesTheDecorationTables(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	snapshot, err := built.extension.Decorations(context.Background(), "space")
+	snapshot, err := built.Extension.Decorations(context.Background(), "space")
 
 	require.NoError(t, err)
 	assert.Empty(t, snapshot)
@@ -29,9 +29,9 @@ func checkOpenExtension_CreatesTheDecorationTables(
 
 func checkExtensionStores_SaveAConstraintBesideIdempotencyRows(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	stores, err := extensionStores(built)
+	stores, err := extensionStores(built.Layers)
 	require.NoError(t, err)
 	ctx := context.Background()
 
@@ -46,7 +46,7 @@ func checkExtensionStores_SaveAConstraintBesideIdempotencyRows(
 
 func checkBindExtensionCrash(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
 	tests := []struct {
 		name    string
@@ -58,7 +58,7 @@ func checkBindExtensionCrash(
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			run := boundCrash(built.extension)
+			run := boundCrash(built.Extension)
 			require.NotNil(t, run)
 
 			err := run(t.Context(), tt.id)
@@ -66,7 +66,7 @@ func checkBindExtensionCrash(
 			assert.Equal(t, tt.wantErr, err != nil)
 		})
 	}
-	bindExtensionCrash(nil, built.extension)
+	bindExtensionCrash(nil, built.Extension)
 }
 
 func boundCrash(

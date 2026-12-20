@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
@@ -19,27 +20,27 @@ const handoffOwner = domainextension.ID("git")
 
 func openMigrate(
 	ctx context.Context,
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
 	impls, err := importImpls(ctx, e, in)
 	if err != nil {
-		return layers{}, nil, err
+		return stack.Layers{}, nil, err
 	}
-	if err = e.migration.RunPostOpen(ctx, impls); err != nil {
-		return layers{}, nil, fmt.Errorf("run import: %w", err)
+	if err = e.Migration.RunPostOpen(ctx, impls); err != nil {
+		return stack.Layers{}, nil, fmt.Errorf("run import: %w", err)
 	}
 	return in, nil, nil
 }
 
 func importImpls(
 	ctx context.Context,
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
 	impls migrate.Impls,
 	err error,
@@ -48,35 +49,35 @@ func importImpls(
 	if err != nil {
 		return nil, err
 	}
-	return observeSteps(e.cfg.CommitHook, migration.Impls(args)), nil
+	return observeSteps(e.Config.CommitHook, migration.Impls(args)), nil
 }
 
 func importArgs(
 	ctx context.Context,
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
 	args migration.ImplArgs,
 	err error,
 ) {
-	spaces, err := importer.New(in.adapters.Store(adapter.Space))
+	spaces, err := importer.New(in.Adapters.Store(adapter.Space))
 	if err != nil {
 		return args, err
 	}
-	operations, err := operationimporter.New(ctx, in.adapters.Store(adapter.Operation))
+	operations, err := operationimporter.New(ctx, in.Adapters.Store(adapter.Operation))
 	if err != nil {
 		return args, fmt.Errorf("operation importer: %w", err)
 	}
-	folders := migrateFolders{folders: foldermigrate.NewImporter(in.repos.Folder), owners: in.agent.Importer()}
+	folders := migrateFolders{folders: foldermigrate.NewImporter(in.Repos.Folder), owners: in.Agent.Importer()}
 	return migration.ImplArgs{
-		Spaces:    migrateSpaces{spaces: spaces, folders: foldermigrate.NewImporter(in.repos.Folder)},
+		Spaces:    migrateSpaces{spaces: spaces, folders: foldermigrate.NewImporter(in.Repos.Folder)},
 		Folders:   folders,
-		Threads:   migrateThreads{threads: in.agent.Importer()},
+		Threads:   migrateThreads{threads: in.Agent.Importer()},
 		Pending:   migratePending{migrateFolders: folders, operations: operations},
 		Drop:      migrateDrop{operations: operations},
-		Handoff:   extension.NewHandoff(in.stores, handoffOwner),
-		Terminals: migrateTerminals{sessions: in.sessions},
-		Moves:     migrateMoves{threads: in.agent.Threads()},
-		Clock:     e.clock,
+		Handoff:   extension.NewHandoff(in.Stores, handoffOwner),
+		Terminals: migrateTerminals{sessions: in.Sessions},
+		Moves:     migrateMoves{threads: in.Agent.Threads()},
+		Clock:     e.Clock,
 	}, nil
 }

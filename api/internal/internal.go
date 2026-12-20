@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
@@ -21,6 +20,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
+	"github.com/char2cs/crowbar/api/internal/internal/boot"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 	"github.com/char2cs/crowbar/api/internal/option"
 )
 
@@ -33,7 +35,7 @@ func New(
 	c *Container,
 	err error,
 ) {
-	cfg := option.Config{Clock: newWallClock(), Budget: newWallClock()}
+	cfg := option.Config{Clock: system.NewClock(), Budget: system.NewClock()}
 	for _, o := range options {
 		o(&cfg)
 	}
@@ -46,8 +48,8 @@ func New(
 		return nil, fmt.Errorf("internal: metadata: %w", err)
 	}
 	version := meta.Version.Number
-	report := &bootReport{}
-	gate, err := bootgate.New(version, report.report, middleware.CORSHandler)
+	report := &boot.Report{}
+	gate, err := bootgate.New(version, report.Current, middleware.CORSHandler)
 	if err != nil {
 		return nil, fmt.Errorf("internal: gate: %w", err)
 	}
@@ -78,12 +80,12 @@ func New(
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("internal: migrate: %w", err), c.release())
 	}
-	report.session.Store(c.session)
+	report.Publish(c.session)
 	if err = c.boot(ctx, cfg, staticFS); err != nil {
 		if c.session.Halt() == nil {
 			return nil, errors.Join(err, c.release())
 		}
-		warnHaltedBoot(err)
+		boot.WarnHalted(err)
 	}
 	return c, nil
 }
@@ -101,27 +103,6 @@ func newHTTPServer(
 	return &http.Server{Handler: handler, ReadHeaderTimeout: readHeaderTimeout, IdleTimeout: idleTimeout}
 }
 
-func warnHaltedBoot(
-	err error,
-) {
-	if besidesHalt(err) {
-		slog.Warn("internal: boot halted, and more failed", "err", err)
-	}
-}
-
-func besidesHalt(
-	err error,
-) bool {
-	if joined, ok := err.(interface{ Unwrap() []error }); ok {
-		return slices.ContainsFunc(joined.Unwrap(), besidesHalt)
-	}
-	if next := errors.Unwrap(err); next != nil {
-		return besidesHalt(next)
-	}
-	var halt *migrate.Halt
-	return !errors.As(err, &halt)
-}
-
 func (c *Container) boot(
 	ctx context.Context,
 	cfg option.Config,
@@ -137,15 +118,15 @@ func (c *Container) boot(
 	if err != nil {
 		return fmt.Errorf("internal: executable: %w", err)
 	}
-	s, err := openStack(ctx, env{
-		cfg: cfg, home: c.home, address: c.Address(), version: c.version, exposure: c.exposure, crowbarBin: crowbarBin,
-		clock: cfg.Clock, budget: cfg.Budget, logger: slog.Default(), perf: perf.New(), gate: c.gate, staticFS: staticFS, migration: c.session,
-	}, buildSteps())
+	s, err := stack.Open(ctx, stack.Env{
+		Config: cfg, Home: c.home, Address: c.Address(), Version: c.version, Exposure: c.exposure, CrowbarBin: crowbarBin,
+		Clock: cfg.Clock, Budget: cfg.Budget, Logger: slog.Default(), Perf: perf.New(), Gate: c.gate, StaticFS: staticFS, Migration: c.session,
+	}, c.buildSteps())
 	if err != nil {
 		return err
 	}
 	c.stack = s
-	if err = c.gate.Open(s.layers.api.Handler()); err != nil {
+	if err = c.gate.Open(c.api.Handler()); err != nil {
 		return fmt.Errorf("internal: open gate: %w", err)
 	}
 	return nil

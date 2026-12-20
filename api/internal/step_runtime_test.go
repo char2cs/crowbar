@@ -8,7 +8,7 @@ import (
 
 func checkOpenWasm_BuildsTheRuntime(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.NotNil(t, built.wasm)
+	assert.NotNil(t, built.Wasm)
 }

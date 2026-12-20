@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 const (
@@ -18,26 +19,26 @@ const (
 
 func openBroker(
 	_ context.Context,
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
-	runDir := filepath.Join(e.home.Root(), brokerRunDir)
+	runDir := filepath.Join(e.Home.Root(), brokerRunDir)
 	if err = os.MkdirAll(runDir, runDirMode); err != nil {
-		return layers{}, nil, fmt.Errorf("run directory: %w", err)
+		return stack.Layers{}, nil, fmt.Errorf("run directory: %w", err)
 	}
 	state, err := os.OpenRoot(runDir)
 	if err != nil {
-		return layers{}, nil, fmt.Errorf("run directory: %w", err)
+		return stack.Layers{}, nil, fmt.Errorf("run directory: %w", err)
 	}
-	opened, err := broker.New(os.Environ(), broker.DefaultLimits(), broker.SystemClock(), runDir, e.home.Root(),
-		&http.Client{}, broker.SystemBackend(), e.logger)
+	opened, err := broker.New(os.Environ(), broker.DefaultLimits(), broker.SystemClock(), runDir, e.Home.Root(),
+		&http.Client{}, broker.SystemBackend(), e.Logger)
 	if err != nil {
-		return layers{}, nil, errors.Join(fmt.Errorf("broker: %w", err), state.Close())
+		return stack.Layers{}, nil, errors.Join(fmt.Errorf("broker: %w", err), state.Close())
 	}
-	in.state, in.broker = state, opened
+	in.State, in.Broker = state, opened
 	return in, func(context.Context) error { return state.Close() }, nil
 }

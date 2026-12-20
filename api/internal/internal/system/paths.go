@@ -1,4 +1,4 @@
-package internal
+package system
 
 import (
 	"errors"
@@ -6,15 +6,15 @@ import (
 	"os"
 )
 
-type osPaths struct {
+type Paths struct {
 	stat func(string) (fs.FileInfo, error)
 }
 
-func newOSPaths() osPaths {
-	return osPaths{stat: os.Stat}
+func NewPaths() Paths {
+	return Paths{stat: os.Stat}
 }
 
-func (p osPaths) Exists(
+func (p Paths) Exists(
 	path string,
 ) (
 	bool,
@@ -27,7 +27,7 @@ func (p osPaths) Exists(
 	return err == nil, err
 }
 
-func (p osPaths) Stat(
+func (p Paths) Stat(
 	name string,
 ) (
 	fs.FileInfo,

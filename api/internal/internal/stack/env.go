@@ -1,4 +1,4 @@
-package internal
+package stack
 
 import (
 	"io/fs"
@@ -13,18 +13,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/option"
 )
 
-type env struct {
-	cfg        option.Config
-	home       home.Home
-	address    string
-	version    string
-	exposure   *exposure.Exposure
-	crowbarBin string
-	clock      option.Clock
-	budget     runtime.Clock
-	logger     *slog.Logger
-	perf       *perf.Ring
-	gate       http.Handler
-	staticFS   fs.FS
-	migration  migrate.PostOpenRunner
+type Env struct {
+	Config     option.Config
+	Home       home.Home
+	Address    string
+	Version    string
+	Exposure   *exposure.Exposure
+	CrowbarBin string
+	Clock      option.Clock
+	Budget     runtime.Clock
+	Logger     *slog.Logger
+	Perf       *perf.Ring
+	Gate       http.Handler
+	StaticFS   fs.FS
+	Migration  migrate.PostOpenRunner
 }

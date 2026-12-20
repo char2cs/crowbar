@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -70,7 +71,7 @@ func TestClose_ClosesOnlyWhatWasBuilt(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			j := &journal{}
-			c := &Container{exposure: exposure.New(exposure.Config{}), server: &http.Server{}, stack: openedStack(t, j, tc.built...)}
+			c := &Container{exposure: exposure.New(exposure.Config{}), server: &http.Server{}, stack: openedStack(t, j.steps(tc.built...)...)}
 
 			c.Close()
 			c.Close()
@@ -85,7 +86,6 @@ func TestRun_ShutsDownHTTPThenEnginesInReverse(t *testing.T) {
 	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	c := NewServing(t, &http.Server{Handler: http.NewServeMux()}, ln)
-	c.stack.opened = openedStack(t, j, "adapter", "bus", "extension").opened
 	probe := func(ctx context.Context) error {
 		conn, dialErr := (&net.Dialer{}).DialContext(ctx, "tcp", ln.Addr().String())
 		if dialErr == nil {
@@ -94,7 +94,7 @@ func TestRun_ShutsDownHTTPThenEnginesInReverse(t *testing.T) {
 		}
 		return nil
 	}
-	c.stack.opened = append(c.stack.opened, opened{name: "probe", close: probe})
+	c.stack = openedStack(t, append(j.steps("adapter", "bus", "extension"), stack.Step{Name: "probe", Open: closing(probe)})...)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+ln.Addr().String(), nil)
 	require.NoError(t, err)
 	resp, err := http.DefaultClient.Do(req)
@@ -112,8 +112,7 @@ func TestRun_ShutsDownHTTPThenEnginesInReverse(t *testing.T) {
 func TestRun_ReturnsEveryEngineCloseFailure(t *testing.T) {
 	j := &journal{}
 	c := NewServing(t, &http.Server{Handler: http.NewServeMux()})
-	c.stack.opened = openedStack(t, j, "adapter", "bus").opened
-	c.stack.opened = append(c.stack.opened, opened{name: "failing", close: failClose})
+	c.stack = openedStack(t, append(j.steps("adapter", "bus"), stack.Step{Name: "failing", Open: closing(failClose)})...)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
@@ -139,31 +138,10 @@ func TestRun_LeavesNoServingGoroutineBehind(t *testing.T) {
 
 func openedStack(
 	t *testing.T,
-	j *journal,
-	names ...string,
-) *stack {
+	steps ...stack.Step,
+) *stack.Stack {
 	t.Helper()
-	steps := make([]step, len(names))
-	for i, name := range names {
-		steps[i] = j.step(name, nil)
-	}
-	s, err := openStack(t.Context(), env{}, steps)
+	s, err := stack.Open(t.Context(), stack.Env{}, steps)
 	require.NoError(t, err)
-	j.events = nil
 	return s
-}
-
-func failClose(
-	context.Context,
-) error {
-	return errStepFailed
-}
-
-func (j *journal) closes() (closes []string) {
-	for _, event := range j.events {
-		if strings.HasPrefix(event, "close ") {
-			closes = append(closes, event)
-		}
-	}
-	return closes
 }

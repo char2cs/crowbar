@@ -9,16 +9,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 func stepNames(
-	steps []step,
+	steps []stack.Step,
 ) (
 	names []string,
 ) {
 	names = make([]string, len(steps))
 	for i, s := range steps {
-		names[i] = s.name
+		names[i] = s.Name
 	}
 	return names
 }
@@ -27,20 +28,20 @@ func TestBuildSteps_FollowTheRFCOrder(t *testing.T) {
 	assert.Equal(t, []string{
 		"adapter", "bus", "repositories", "workbench", "mcp", "registry", "toolset", "hooks",
 		"agent", "broker", "wasm", "extension", "migrate", "app", "reconcile", "hub", "api",
-	}, stepNames(buildSteps()))
+	}, stepNames((&Container{}).buildSteps()))
 }
 
 func TestBuildSteps_ConstructionOrderIsRecordedAndReleasedInReverse(t *testing.T) {
 	j := &journal{}
-	var recorded []step
-	for _, s := range buildSteps() {
-		recorded = append(recorded, j.record(s.name, s))
+	var recorded []stack.Step
+	for _, s := range (&Container{}).buildSteps() {
+		recorded = append(recorded, j.record(s.Name, s))
 	}
-	s, err := openStack(t.Context(), testEnv(t), recorded)
+	s, err := stack.Open(t.Context(), testEnv(t), recorded)
 	require.NoError(t, err)
-	require.NoError(t, s.close(context.WithoutCancel(t.Context())))
+	require.NoError(t, s.Close(context.WithoutCancel(t.Context())))
 
-	names := stepNames(buildSteps())
+	names := stepNames((&Container{}).buildSteps())
 	want := make([]string, 0, 2*len(names))
 	for _, name := range names {
 		want = append(want, "open "+name)
@@ -53,53 +54,54 @@ func TestBuildSteps_ConstructionOrderIsRecordedAndReleasedInReverse(t *testing.T
 
 func TestBuildSteps_AFailureAfterTheExtensionReleasesTheBrokerAndTheRuntime(t *testing.T) {
 	e := testEnv(t)
-	var seen layers
-	boom := step{name: "boom", open: func(
+	var seen stack.Layers
+	boom := stack.Step{Name: "boom", Open: func(
 		_ context.Context,
-		_ env,
-		in layers,
+		_ stack.Env,
+		in stack.Layers,
 	) (
-		layers,
-		closer,
+		stack.Layers,
+		stack.Closer,
 		error,
 	) {
 		seen = in
 		return in, nil, errStepFailed
 	}}
 
-	s, err := openStack(t.Context(), e, append(stepsThrough(t, "extension"), boom))
+	s, err := stack.Open(t.Context(), e, append(stepsThrough(t, &Container{}, "extension"), boom))
 
 	require.ErrorIs(t, err, errStepFailed)
 	assert.Nil(t, s)
-	require.NotNil(t, seen.state)
-	_, statErr := seen.state.Stat(".")
+	require.NotNil(t, seen.State)
+	_, statErr := seen.State.Stat(".")
 	assert.Error(t, statErr, "the run directory root is closed")
 }
 
 func TestBuildSteps_PublishTheHookURLBeforeAnyAgentIsBuilt(t *testing.T) {
 	e := testEnv(t)
-	steps := stepsThrough(t, "agent")
+	c := &Container{}
+	steps := stepsThrough(t, c, "agent")
 	agent := steps[len(steps)-1]
 	var published string
 	var readErr error
 	var listening *hooklistener.Listener
-	steps[len(steps)-1] = step{name: agent.name, open: func(
+	steps[len(steps)-1] = stack.Step{Name: agent.Name, Open: func(
 		ctx context.Context,
-		e env,
-		in layers,
+		e stack.Env,
+		in stack.Layers,
 	) (
-		layers,
-		closer,
+		stack.Layers,
+		stack.Closer,
 		error,
 	) {
-		published, readErr = hookurl.Read(e.home.Root())
-		listening = in.hooks
-		return agent.open(ctx, e, in)
+		published, readErr = hookurl.Read(e.Home.Root())
+		listening = c.hooks
+		return agent.Open(ctx, e, in)
 	}}
 
-	s, err := openStack(t.Context(), e, steps)
+	s, err := stack.Open(t.Context(), e, steps)
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, s.close(context.WithoutCancel(t.Context()))) })
+	t.Cleanup(func() { require.NoError(t, s.Close(context.WithoutCancel(t.Context()))) })
 
 	require.NoError(t, readErr)
 	require.NotNil(t, listening)
@@ -108,11 +110,11 @@ func TestBuildSteps_PublishTheHookURLBeforeAnyAgentIsBuilt(t *testing.T) {
 
 func stackChecks() map[string]func(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
 	return map[string]func(
 		t *testing.T,
-		built layers,
+		built builtStack,
 	){
 		"OpenRows_OpensAScopedStoreOverTheDatabase":            checkOpenRows_OpensAScopedStoreOverTheDatabase,
 		"OpenAdapter_BuildsTheStores":                          checkOpenAdapter_BuildsTheStores,
@@ -150,4 +152,36 @@ func TestFullStack(
 	for name, check := range stackChecks() {
 		t.Run(name, func(t *testing.T) { check(t, built) })
 	}
+}
+
+func checkOpenHooks_ListensOnLoopback(
+	t *testing.T,
+	built builtStack,
+) {
+	t.Helper()
+	assert.Contains(t, built.hooks.URL(), "http://127.0.0.1:")
+}
+
+func checkOpenHub_BuildsTheStreamHub(
+	t *testing.T,
+	built builtStack,
+) {
+	t.Helper()
+	assert.NotNil(t, built.hub)
+}
+
+func checkOpenAPI_BuildsTheHandler(
+	t *testing.T,
+	built builtStack,
+) {
+	t.Helper()
+	assert.NotNil(t, built.api)
+}
+
+func checkOpenApp_AndReconcile_BuildAndBootTheApplication(
+	t *testing.T,
+	built builtStack,
+) {
+	t.Helper()
+	assert.NotNil(t, built.App)
 }

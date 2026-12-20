@@ -8,7 +8,7 @@ import (
 
 func checkOpenBus_BuildsTheBus(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.NotNil(t, built.bus)
+	assert.NotNil(t, built.Bus)
 }

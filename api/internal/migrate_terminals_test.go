@@ -14,19 +14,19 @@ import (
 
 func checkMigrateTerminals_SessionsLandInTheOwnersStore(
 	t *testing.T,
-	in layers,
+	in builtStack,
 ) {
-	args, err := importArgs(t.Context(), testEnv(t), in)
+	args, err := importArgs(t.Context(), testEnv(t), in.Layers)
 	require.NoError(t, err)
 	created := time.Date(2026, time.December, 1, 2, 3, 4, 0, time.UTC)
-	writer, err := args.Terminals.Open(t.Context(), in.adapters.Home())
+	writer, err := args.Terminals.Open(t.Context(), in.Adapters.Home())
 	require.NoError(t, err)
 
 	require.NoError(t, writer.PutSession(t.Context(), migration.TerminalRecord{
 		ID: "imported-session", ThreadID: "imported-thread", SpaceID: "imported-space", CWD: "/work", Shell: "/bin/zsh", CreatedAt: created,
 	}))
 
-	rows, err := openRows[terminal.StoreSession](in.adapters.Store(adapter.Terminal))
+	rows, err := openRows[terminal.StoreSession](in.Adapters.Store(adapter.Terminal))
 	require.NoError(t, err)
 	got, err := rows.FindByKey(t.Context(), "imported-session")
 	require.NoError(t, err)

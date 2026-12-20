@@ -8,7 +8,7 @@ import (
 
 func checkOpenBroker_BuildsTheBrokerAndItsRunDirectory(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.True(t, built.broker != nil && built.state != nil)
+	assert.True(t, built.Broker != nil && built.State != nil)
 }

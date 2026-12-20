@@ -10,13 +10,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 func checkOpenAgent_BuildsTheAgentEngine(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.NotNil(t, built.agent)
+	assert.NotNil(t, built.Agent)
 }
 
 func TestOpenAgent_LogsTheFindingsOfABlockedDescriptorOverride(t *testing.T) {
@@ -25,13 +27,13 @@ func TestOpenAgent_LogsTheFindingsOfABlockedDescriptorOverride(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 	e := testEnv(t)
-	dir := filepath.Join(e.home.Root(), "descriptors")
+	dir := filepath.Join(e.Home.Root(), "descriptors")
 	require.NoError(t, os.MkdirAll(dir, 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "hermes.yaml"), []byte("id: hermes\nruntime: [unterminated\n"), 0o600))
 
-	s, err := openStack(t.Context(), e, stepsThrough(t, "agent"))
+	s, err := stack.Open(t.Context(), e, stepsThrough(t, &Container{}, "agent"))
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = s.close(context.Background()) })
+	t.Cleanup(func() { _ = s.Close(context.Background()) })
 
 	assert.Contains(t, logs.String(), "descriptor override refused")
 	assert.Contains(t, logs.String(), "provider=hermes")

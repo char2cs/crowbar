@@ -8,7 +8,7 @@ import (
 
 func checkOpenWorkbench_BuildsEveryCapability(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.NotNil(t, built.bench.Terminal)
+	assert.NotNil(t, built.Bench.Terminal)
 }

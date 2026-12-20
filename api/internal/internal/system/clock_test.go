@@ -1,4 +1,4 @@
-package internal
+package system
 
 import (
 	"testing"
@@ -8,27 +8,27 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestWallClock_TellsRealTime(t *testing.T) {
+func TestClock_TellsRealTime(t *testing.T) {
 	before := time.Now()
 
-	now := newWallClock().Now()
+	now := NewClock().Now()
 
 	assert.False(t, now.Before(before))
 	assert.WithinDuration(t, time.Now(), now, time.Minute)
 }
 
-func TestWallClock_AfterAndAfterFuncFire(t *testing.T) {
+func TestClock_AfterAndAfterFuncFire(t *testing.T) {
 	fired := make(chan struct{})
 
-	timer := newWallClock().AfterFunc(time.Millisecond, func() { close(fired) })
+	timer := NewClock().AfterFunc(time.Millisecond, func() { close(fired) })
 	defer timer.Stop()
 
 	<-fired
-	<-newWallClock().After(time.Millisecond)
+	<-NewClock().After(time.Millisecond)
 }
 
-func TestWallClock_ThreadCPUReadsTheCallingThread(t *testing.T) {
-	cpu, err := newWallClock().ThreadCPU()
+func TestClock_ThreadCPUReadsTheCallingThread(t *testing.T) {
+	cpu, err := NewClock().ThreadCPU()
 	require.NoError(t, err)
 
 	used, err := cpu.Used()

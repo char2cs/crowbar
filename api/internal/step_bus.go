@@ -8,24 +8,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/space/opener"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 func openBus(
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
-	opener, err := opener.New(in.adapters.Store(adapter.Space))
+	opener, err := opener.New(in.Adapters.Store(adapter.Space))
 	if err != nil {
-		return layers{}, nil, err
+		return stack.Layers{}, nil, err
 	}
-	in.bus = buildBus(in.adapters, opener, e.clock)
-	bindBusIdle(e.cfg.BindIdle, in.bus)
-	events := in.bus
+	in.Bus = buildBus(in.Adapters, opener, e.Clock)
+	bindBusIdle(e.Config.BindIdle, in.Bus)
+	events := in.Bus
 	return in, func(context.Context) error { return events.Close() }, nil
 }
 

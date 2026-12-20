@@ -9,17 +9,17 @@ import (
 
 func checkMigrateSpaces_PutSpaceAndFolder(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	args, err := importArgs(t.Context(), testEnv(t), built)
+	args, err := importArgs(t.Context(), testEnv(t), built.Layers)
 	require.NoError(t, err)
 
-	seedImportedFolder(t, built, args, "spaces-folder")
+	seedImportedFolder(t, built.Layers, args, "spaces-folder")
 
-	got, err := built.repos.SpaceReader.Get(t.Context(), "imported-space")
+	got, err := built.Repos.SpaceReader.Get(t.Context(), "imported-space")
 	require.NoError(t, err)
 	assert.Equal(t, "Imported", got.Name)
-	tree, err := built.repos.Folder.Tree(t.Context(), "imported-space")
+	tree, err := built.Repos.Folder.Tree(t.Context(), "imported-space")
 	require.NoError(t, err)
 	_, found := tree.Tree.Folder("spaces-folder")
 	assert.True(t, found)

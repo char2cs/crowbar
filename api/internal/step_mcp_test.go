@@ -8,7 +8,7 @@ import (
 
 func checkOpenMCP_BuildsTheProtocolEngine(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.NotNil(t, built.mcp)
+	assert.NotNil(t, built.Mcp)
 }

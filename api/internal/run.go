@@ -17,7 +17,7 @@ func (c *Container) Run(
 	ctx context.Context,
 ) error {
 	if c.stack != nil {
-		c.serve(c.stack.layers.hooks.Serve)
+		c.serve(c.hooks.Serve)
 	}
 	select {
 	case <-ctx.Done():

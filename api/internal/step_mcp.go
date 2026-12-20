@@ -2,16 +2,17 @@ package internal
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 func openMCP(
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
-	in.mcp = mcp.New(e.version)
+	in.Mcp = mcp.New(e.Version)
 	return in, nil, nil
 }

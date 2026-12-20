@@ -1,4 +1,4 @@
-package internal
+package boot
 
 import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"

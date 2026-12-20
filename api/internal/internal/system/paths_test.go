@@ -1,4 +1,4 @@
-package internal
+package system
 
 import (
 	"os"
@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestOSPaths(t *testing.T) {
+func TestPaths(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "f")
 	require.NoError(t, os.WriteFile(file, []byte("x"), 0o600))
-	paths := newOSPaths()
+	paths := NewPaths()
 	tests := map[string]struct {
 		path string
 		want bool

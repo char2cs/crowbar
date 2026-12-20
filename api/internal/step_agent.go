@@ -8,6 +8,7 @@ import (
 
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	folderagent "github.com/char2cs/crowbar/api/internal/app/repository/folder/agent"
@@ -25,35 +26,35 @@ var (
 
 func openAgent(
 	ctx context.Context,
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
 	ports, err := agentPorts(e, in)
 	if err != nil {
-		return layers{}, nil, err
+		return stack.Layers{}, nil, err
 	}
-	in.agent, err = agent.New(ctx, ports)
+	in.Agent, err = agent.New(ctx, ports)
 	if err != nil {
-		return layers{}, nil, err
+		return stack.Layers{}, nil, err
 	}
-	in.agent.LogDescriptorFindings(ctx)
-	in.agent.WarmCatalog(ctx)
-	running := in.agent
+	in.Agent.LogDescriptorFindings(ctx)
+	in.Agent.WarmCatalog(ctx)
+	running := in.Agent
 	return in, running.Shutdown, nil
 }
 
 func agentPorts(
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
 	ports agent.Ports,
 	err error,
 ) {
-	db, err := in.adapters.Store(adapter.Agents).DB()
+	db, err := in.Adapters.Store(adapter.Agents).DB()
 	if err != nil {
 		return ports, fmt.Errorf("agents database: %w", err)
 	}
@@ -62,11 +63,11 @@ func agentPorts(
 		return ports, err
 	}
 	ports.DB = db
-	events, ok := in.adapters.EventStore(adapter.Agents)
+	events, ok := in.Adapters.EventStore(adapter.Agents)
 	if !ok {
 		return ports, errNoAgentEvents
 	}
-	snapshots, ok := in.adapters.SnapshotStore(adapter.Agents)
+	snapshots, ok := in.Adapters.SnapshotStore(adapter.Agents)
 	if !ok {
 		return ports, errNoAgentSnapshots
 	}
@@ -80,8 +81,8 @@ func agentPorts(
 }
 
 func agentCore(
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
 	agent.Ports,
 	error,
@@ -92,49 +93,49 @@ func agentCore(
 	}
 	texts := config.NewTexts(prompts)
 	return agent.Ports{
-		Home:             e.home.Root(),
-		Emitter:          in.bus,
-		ThreadOffset:     in.bus,
-		FooterDeclarer:   in.registry,
-		Operations:       in.repos.AgentOps,
-		ParkedOperations: in.repos.AgentOps,
-		Terminal:         in.bench.Terminal,
-		TerminalScreen:   in.bench.Terminal,
+		Home:             e.Home.Root(),
+		Emitter:          in.Bus,
+		ThreadOffset:     in.Bus,
+		FooterDeclarer:   in.Registry,
+		Operations:       in.Repos.AgentOps,
+		ParkedOperations: in.Repos.AgentOps,
+		Terminal:         in.Bench.Terminal,
+		TerminalScreen:   in.Bench.Terminal,
 		Paths:            paths.NewThreadDirs(),
 		BinPath:          binpath.NewResolver(),
 		HookURL:          hookurl.NewReader(),
-		Servers:          in.toolset,
-		Blobs:            in.adapters.Blobs(),
-		BlobNaming:       in.adapters.Blobs(),
+		Servers:          in.Toolset,
+		Blobs:            in.Adapters.Blobs(),
+		BlobNaming:       in.Adapters.Blobs(),
 		PromptTexts:      texts,
 		HandoffTexts:     texts,
 		HTTP:             &http.Client{},
-		DaemonHost:       e.address,
-		CrowbarBin:       e.crowbarBin,
-		AnswerAfter:      e.clock.After,
-		Now:              e.clock.Now,
+		DaemonHost:       e.Address,
+		CrowbarBin:       e.CrowbarBin,
+		AnswerAfter:      e.Clock.After,
+		Now:              e.Clock.Now,
 	}, nil
 }
 
 func agentFolders(
-	in layers,
+	in stack.Layers,
 	ports *agent.Ports,
 ) {
-	repo := in.repos.Folder
+	repo := in.Repos.Folder
 	placement := folderagent.NewPlacement(repo)
 	ports.Placement = placement
 	ports.PlacementOwner = placement
 	ports.PlacementTree = folderagent.NewTree(repo)
-	ports.PlacementFolders = folderagent.NewRoots(in.repos.SpaceReader)
+	ports.PlacementFolders = folderagent.NewRoots(in.Repos.SpaceReader)
 	ports.ThreadFolders = folderagent.NewFolders(repo)
 	ports.OwnedFolders = folderagent.NewOwned(repo)
 }
 
 func agentLedger(
-	in layers,
+	in stack.Layers,
 	ports *agent.Ports,
 ) {
-	ledger := in.adapters.Ledger()
+	ledger := in.Adapters.Ledger()
 	ports.Ledger = ledger
 	ports.LedgerReader = ledger
 	ports.LedgerSweep = ledger
@@ -145,12 +146,12 @@ func agentLedger(
 }
 
 func agentStores(
-	in layers,
+	in stack.Layers,
 	ports *agent.Ports,
 ) (
 	err error,
 ) {
-	db := in.adapters.Store(adapter.Agents)
+	db := in.Adapters.Store(adapter.Agents)
 	if ports.ProviderPreferences, err = openRows[domainagent.ProviderPreference](db); err != nil {
 		return err
 	}

@@ -1,4 +1,4 @@
-package internal
+package system
 
 import (
 	"testing"
@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestIDGenerator_MintsDistinctIDs(t *testing.T) {
-	generator := newIDGenerator()
+func TestIdentifiers_MintsDistinctIDs(t *testing.T) {
+	generator := NewIdentifiers()
 
 	first, second := generator.New(), generator.New()
 

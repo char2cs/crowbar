@@ -1,13 +1,10 @@
-package internal
+package stack
 
 import (
 	"os"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
-	crowbarapi "github.com/char2cs/crowbar/api/internal/api"
-	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
-	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/engine"
@@ -21,24 +18,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
-type layers struct {
-	adapters  *adapter.Container
-	repos     *app.Repositories
-	bus       *bus.Bus
-	bench     engine.Workbench
-	sessions  terminal.StoreWriter[terminal.StoreSession]
-	mcp       *mcp.Engine
-	registry  *registry.Registry
-	toolset   *toolset.Lister
-	hooks     *hooklistener.Listener
-	agent     *agent.Agent
-	state     *os.Root
-	broker    *broker.Broker
-	wasm      *runtime.Wacogo
-	storage   *adapterextension.Storage
-	extension *extension.Extension
-	stores    extension.Stores
-	app       *app.Container
-	hub       stream.Hub
-	api       *crowbarapi.Container
+type Layers struct {
+	Adapters  *adapter.Container
+	Repos     *app.Repositories
+	Bus       *bus.Bus
+	Bench     engine.Workbench
+	Sessions  terminal.StoreWriter[terminal.StoreSession]
+	Mcp       *mcp.Engine
+	Registry  *registry.Registry
+	Toolset   *toolset.Lister
+	Agent     *agent.Agent
+	State     *os.Root
+	Broker    *broker.Broker
+	Wasm      *runtime.Wacogo
+	Storage   *adapterextension.Storage
+	Extension *extension.Extension
+	Stores    extension.Stores
+	App       *app.Container
 }

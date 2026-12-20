@@ -8,7 +8,7 @@ import (
 
 func checkOpenRegistry_AndToolset_BuildBothRoots(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	assert.True(t, built.registry != nil && built.toolset != nil)
+	assert.True(t, built.Registry != nil && built.Toolset != nil)
 }

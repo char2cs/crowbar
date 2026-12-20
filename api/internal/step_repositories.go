@@ -4,23 +4,24 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 func openRepositories(
 	ctx context.Context,
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
-	in.repos, err = app.NewRepositories(ctx, in.adapters, e.clock)
+	in.Repos, err = app.NewRepositories(ctx, in.Adapters, e.Clock)
 	if err != nil {
-		return layers{}, nil, err
+		return stack.Layers{}, nil, err
 	}
-	bindExpiredLeases(e.cfg.BindLeases, in.repos.OperationReader, e.clock)
-	repos := in.repos
+	bindExpiredLeases(e.Config.BindLeases, in.Repos.OperationReader, e.Clock)
+	repos := in.Repos
 	return in, func(context.Context) error {
 		repos.Close()
 		return nil

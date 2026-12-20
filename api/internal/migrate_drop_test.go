@@ -80,16 +80,16 @@ func TestMigrateDrop_DropLegacy_ViewDatabaseAbsent(t *testing.T) {
 
 func checkMigrateDrop_PutOperation(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	args, err := importArgs(t.Context(), testEnv(t), built)
+	args, err := importArgs(t.Context(), testEnv(t), built.Layers)
 	require.NoError(t, err)
-	session, err := args.Drop.Open(t.Context(), built.adapters.Home())
+	session, err := args.Drop.Open(t.Context(), built.Adapters.Home())
 	require.NoError(t, err)
 
 	require.NoError(t, session.PutOperation(t.Context(), carriedFailure("1c7d2b63-9e20-4d4f-8b88-2a3e4d5c6b72")))
 
-	got, err := built.repos.OperationReader.Get(t.Context(), "1c7d2b63-9e20-4d4f-8b88-2a3e4d5c6b72")
+	got, err := built.Repos.OperationReader.Get(t.Context(), "1c7d2b63-9e20-4d4f-8b88-2a3e4d5c6b72")
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	assert.Equal(t, operation.Failed, got.State)

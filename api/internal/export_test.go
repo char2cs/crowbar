@@ -2,11 +2,13 @@ package internal
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,42 +16,25 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	crowbarapi "github.com/char2cs/crowbar/api/internal/api"
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
-	"github.com/char2cs/crowbar/api/internal/core/bootgate"
+	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/core/exposure"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/perf"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
-
-const StartingMessage = startingMessage
 
 func NewHTTPServer(
 	handler http.Handler,
 	idleTimeout time.Duration,
 ) *http.Server {
 	return newHTTPServer(handler, idleTimeout)
-}
-
-func WarnHaltedBoot(
-	err error,
-) {
-	warnHaltedBoot(err)
-}
-
-func ReportOf(
-	session *migrate.Session,
-) (
-	report bootgate.Report,
-) {
-	b := &bootReport{}
-	b.session.Store(session)
-	report = b.report()
-	return report
 }
 
 func NewServing(
@@ -67,11 +52,21 @@ func NewServing(
 		server:    server,
 		listeners: listeners,
 		serveErr:  make(chan error, len(listeners)+1),
-		stack: &stack{
-			layers: layers{hooks: hooks},
-			opened: []opened{{name: "hooks", close: func(context.Context) error { return hooks.Close() }}},
-		},
+		hooks:     hooks,
 	}
+	s, err := stack.Open(t.Context(), stack.Env{}, []stack.Step{{Name: "hooks", Open: func(
+		_ context.Context,
+		_ stack.Env,
+		in stack.Layers,
+	) (
+		stack.Layers,
+		stack.Closer,
+		error,
+	) {
+		return in, func(context.Context) error { return hooks.Close() }, nil
+	}}})
+	require.NoError(t, err)
+	c.stack = s
 	for _, ln := range listeners {
 		c.serve(func() error { return server.Serve(ln) })
 	}
@@ -89,58 +84,153 @@ func (noPublish) Publish(
 
 func testEnv(
 	t *testing.T,
-) env {
+) stack.Env {
 	t.Helper()
 	h, err := home.At(t.TempDir())
 	require.NoError(t, err)
-	return env{
-		cfg: option.Config{Clock: newWallClock(), Budget: newWallClock()}, home: h, address: "unix://" + h.Socket(), crowbarBin: "/bin/crowbar",
-		clock: newWallClock(), budget: newWallClock(), logger: slog.Default(), perf: perf.New(), gate: http.NotFoundHandler(), migration: migratetest.NoPostOpen(),
+	return stack.Env{
+		Config: option.Config{Clock: system.NewClock(), Budget: system.NewClock()}, Home: h, Address: "unix://" + h.Socket(), CrowbarBin: "/bin/crowbar",
+		Clock: system.NewClock(), Budget: system.NewClock(), Logger: slog.Default(), Perf: perf.New(), Gate: http.NotFoundHandler(), Migration: migratetest.NoPostOpen(),
 	}
 }
 
 func stepsThrough(
 	t *testing.T,
+	c *Container,
 	last string,
-) []step {
+) []stack.Step {
 	t.Helper()
-	all := buildSteps()
-	at := slices.IndexFunc(all, func(s step) bool { return s.name == last })
+	all := c.buildSteps()
+	at := slices.IndexFunc(all, func(s stack.Step) bool { return s.Name == last })
 	require.GreaterOrEqual(t, at, 0, last)
 	return all[:at+1]
 }
 
+type builtStack struct {
+	stack.Layers
+	hooks *hooklistener.Listener
+	hub   stream.Hub
+	api   *crowbarapi.Container
+}
+
 func fullLayers(
 	t *testing.T,
-) layers {
+) builtStack {
 	t.Helper()
 	root, err := os.MkdirTemp("", "internal-steps")
 	require.NoError(t, err)
 	h, err := home.At(root)
 	require.NoError(t, err)
 	e := testEnv(t)
-	e.home, e.address = h, "unix://"+h.Socket()
-	opened, err := openStack(context.Background(), e, buildSteps())
+	e.Home, e.Address = h, "unix://"+h.Socket()
+	c := &Container{}
+	opened, err := stack.Open(context.Background(), e, c.buildSteps())
 	require.NoError(t, err)
 	t.Cleanup(func() {
-		assert.NoError(t, opened.close(context.Background()))
+		assert.NoError(t, opened.Close(context.Background()))
 		assert.NoError(t, os.RemoveAll(root))
 	})
-	return opened.layers
+	return builtStack{Layers: opened.Layers, hooks: c.hooks, hub: c.hub, api: c.api}
 }
 
 func seedImportedFolder(
 	t *testing.T,
-	in layers,
+	in stack.Layers,
 	args migration.ImplArgs,
 	id string,
 ) {
 	t.Helper()
-	spaces, err := args.Spaces.Open(t.Context(), in.adapters.Home())
+	spaces, err := args.Spaces.Open(t.Context(), in.Adapters.Home())
 	require.NoError(t, err)
 	user, err := domainfolder.New(id, "imported-space", domainfolder.UserOwner(), "")
 	require.NoError(t, err)
 	user.Style.Label = id
 	require.NoError(t, spaces.PutSpace(t.Context(), space.Space{ID: "imported-space", Name: "Imported", Root: t.TempDir()}))
 	require.NoError(t, spaces.PutFolder(t.Context(), user))
+}
+
+type journal struct {
+	events []string
+}
+
+var errStepFailed = errors.New("step failed")
+
+func failClose(
+	context.Context,
+) error {
+	return errStepFailed
+}
+
+func closing(
+	shut stack.Closer,
+) func(
+	context.Context,
+	stack.Env,
+	stack.Layers,
+) (
+	stack.Layers,
+	stack.Closer,
+	error,
+) {
+	return func(
+		_ context.Context,
+		_ stack.Env,
+		in stack.Layers,
+	) (
+		stack.Layers,
+		stack.Closer,
+		error,
+	) {
+		return in, shut, nil
+	}
+}
+
+func (j *journal) steps(
+	names ...string,
+) []stack.Step {
+	steps := make([]stack.Step, len(names))
+	for i, name := range names {
+		steps[i] = stack.Step{Name: name, Open: closing(func(context.Context) error {
+			j.events = append(j.events, "close "+name)
+			return nil
+		})}
+	}
+	return steps
+}
+
+func (j *journal) closes() (closes []string) {
+	for _, event := range j.events {
+		if strings.HasPrefix(event, "close ") {
+			closes = append(closes, event)
+		}
+	}
+	return closes
+}
+
+func (j *journal) record(
+	name string,
+	next stack.Step,
+) stack.Step {
+	return stack.Step{Name: name, Open: func(
+		ctx context.Context,
+		e stack.Env,
+		in stack.Layers,
+	) (
+		stack.Layers,
+		stack.Closer,
+		error,
+	) {
+		j.events = append(j.events, "open "+name)
+		out, shut, err := next.Open(ctx, e, in)
+		if err != nil {
+			return out, nil, err
+		}
+		return out, func(ctx context.Context) error {
+			j.events = append(j.events, "close "+name)
+			if shut == nil {
+				return nil
+			}
+			return shut(ctx)
+		}, nil
+	}}
 }

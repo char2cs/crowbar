@@ -11,24 +11,25 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/option"
 )
 
 const searchResultLimit = 1000
 
 func openWorkbench(
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
-	in.bench, in.sessions, err = buildWorkbench(in.adapters, in.bus, e.clock)
+	in.Bench, in.Sessions, err = buildWorkbench(in.Adapters, in.Bus, e.Clock)
 	if err != nil {
-		return layers{}, nil, err
+		return stack.Layers{}, nil, err
 	}
-	bench := in.bench
+	bench := in.Bench
 	return in, func(ctx context.Context) error {
 		bench.Close(ctx)
 		return nil

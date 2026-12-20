@@ -1,4 +1,4 @@
-package internal
+package boot
 
 import (
 	"fmt"
@@ -8,23 +8,29 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
-const startingMessage = "Crowbar is starting"
+const StartingMessage = "Crowbar is starting"
 
-type bootReport struct {
+type Report struct {
 	session atomic.Pointer[migrate.Session]
 }
 
-func (b *bootReport) report() bootgate.Report {
+func (b *Report) Publish(
+	session *migrate.Session,
+) {
+	b.session.Store(session)
+}
+
+func (b *Report) Current() bootgate.Report {
 	s := b.session.Load()
 	if s == nil {
-		return bootgate.Report{State: bootgate.StateMigrating, Message: startingMessage}
+		return bootgate.Report{State: bootgate.StateMigrating, Message: StartingMessage}
 	}
 	if h := s.Halt(); h != nil {
 		return bootgate.Report{State: bootgate.StateHalted, Message: h.Message, Detail: h}
 	}
 	p := s.Progress()
 	if p.Total == 0 {
-		return bootgate.Report{State: bootgate.StateMigrating, Message: startingMessage}
+		return bootgate.Report{State: bootgate.StateMigrating, Message: StartingMessage}
 	}
 	return bootgate.Report{
 		State:   bootgate.StateMigrating,

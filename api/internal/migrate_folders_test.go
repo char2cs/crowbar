@@ -12,12 +12,12 @@ import (
 
 func checkMigrateFolders_PutFolderAndMintThread(
 	t *testing.T,
-	built layers,
+	built builtStack,
 ) {
-	args, err := importArgs(t.Context(), testEnv(t), built)
+	args, err := importArgs(t.Context(), testEnv(t), built.Layers)
 	require.NoError(t, err)
-	seedImportedFolder(t, built, args, "folders-root")
-	session, err := args.Folders.Open(t.Context(), built.adapters.Home())
+	seedImportedFolder(t, built.Layers, args, "folders-root")
+	session, err := args.Folders.Open(t.Context(), built.Adapters.Home())
 	require.NoError(t, err)
 	owned, err := folder.New("folders-owned", "imported-space", folder.UserOwner(), "")
 	require.NoError(t, err)
@@ -28,11 +28,11 @@ func checkMigrateFolders_PutFolderAndMintThread(
 		ID: "folders-thread", Space: "imported-space", Folder: "folders-owned",
 	}))
 
-	tree, err := built.repos.Folder.Tree(t.Context(), "imported-space")
+	tree, err := built.Repos.Folder.Tree(t.Context(), "imported-space")
 	require.NoError(t, err)
 	_, found := tree.Tree.Folder("folders-owned")
 	assert.True(t, found)
-	thread, err := built.agent.Threads().Get(t.Context(), "folders-thread")
+	thread, err := built.Agent.Threads().Get(t.Context(), "folders-thread")
 	require.NoError(t, err)
 	assert.Equal(t, "ready", thread.State)
 	assert.NoError(t, session.Close())

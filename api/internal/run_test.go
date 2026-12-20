@@ -4,10 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
-	"errors"
-	"fmt"
 	"io"
-	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -21,7 +18,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/tlsid"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -180,22 +176,6 @@ func TestRun_ServeError_SurfacesNotHangs(t *testing.T) {
 	go func() { done <- c.Run(context.Background()) }()
 
 	require.Error(t, <-done, "Run must surface the Serve failure instead of swallowing it")
-}
-
-func TestWarnHaltedBoot_WarnsOnlyOfFailuresBesidesTheHalt(t *testing.T) {
-	halt := &migrate.Halt{Reason: migrate.HaltStepFailed, Message: "step 1 of 5 failed"}
-	closeFailure := errors.New("injected close failure")
-	warnings := testutil.CaptureLog(t, testutil.AtLeast(slog.LevelWarn))
-
-	internal.WarnHaltedBoot(errors.Join(fmt.Errorf("internal: app: %w", errors.Join(fmt.Errorf("app: migrate: %w", halt)))))
-	require.Empty(t, warnings, "the halt alone")
-	internal.WarnHaltedBoot(errors.Join(fmt.Errorf("internal: app: %w", halt), closeFailure))
-
-	require.Len(t, warnings, 1)
-	logged, ok := testutil.Attrs(<-warnings)["err"].Any().(error)
-	require.True(t, ok, "the warning carries the boot's error")
-	require.ErrorIs(t, logged, closeFailure)
-	require.ErrorIs(t, logged, halt)
 }
 
 func TestRun_ServesEveryListener(t *testing.T) {

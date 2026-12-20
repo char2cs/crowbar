@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
 
 const (
@@ -18,25 +19,25 @@ const (
 
 func openWasm(
 	ctx context.Context,
-	e env,
-	in layers,
+	e stack.Env,
+	in stack.Layers,
 ) (
-	out layers,
-	shut closer,
+	out stack.Layers,
+	shut stack.Closer,
 	err error,
 ) {
-	in.wasm, err = runtime.New(ctx, runtime.Config{
-		CacheDir:       filepath.Join(e.home.Root(), wasmCacheDir),
-		Version:        e.version,
+	in.Wasm, err = runtime.New(ctx, runtime.Config{
+		CacheDir:       filepath.Join(e.Home.Root(), wasmCacheDir),
+		Version:        e.Version,
 		MemoryBudget:   runtime.GlobalMemoryBudget,
 		InstanceMemory: runtime.DefaultInstanceMemory,
 		Limits:         runtime.Limits{CPU: exportCPUBudget, Wall: exportWallBudget},
-		Clock:          e.budget,
+		Clock:          e.Budget,
 		Log:            io.Discard,
 	})
 	if err != nil {
-		return layers{}, nil, fmt.Errorf("runtime: %w", err)
+		return stack.Layers{}, nil, fmt.Errorf("runtime: %w", err)
 	}
-	wasm := in.wasm
+	wasm := in.Wasm
 	return in, wasm.Close, nil
 }

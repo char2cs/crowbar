@@ -1,4 +1,4 @@
-package internal
+package stack
 
 import (
 	"context"
@@ -16,20 +16,20 @@ type plainCase struct {
 func (c plainCase) check(
 	t *testing.T,
 ) {
-	var sawLayers layers
-	open := plain(func(
-		_ env,
-		in layers,
+	var sawLayers Layers
+	open := Plain(func(
+		_ Env,
+		in Layers,
 	) (
-		layers,
-		closer,
+		Layers,
+		Closer,
 		error,
 	) {
 		sawLayers = in
 		return in, nil, c.err
 	})
 
-	out, shut, err := open(context.Background(), env{}, layers{})
+	out, shut, err := open(context.Background(), Env{}, Layers{})
 
 	require.ErrorIs(t, err, c.err)
 	assert.Equal(t, sawLayers, out)

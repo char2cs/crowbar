@@ -36,7 +36,7 @@ func (c *Container) shutdown(
 	if c.stack == nil {
 		return err
 	}
-	err = errors.Join(err, c.stack.layers.hooks.Shutdown(httpCtx))
+	err = errors.Join(err, c.hooks.Shutdown(httpCtx))
 	return errors.Join(err, c.drainStack(context.WithoutCancel(ctx)))
 }
 
@@ -45,7 +45,7 @@ func (c *Container) drainStack(
 ) error {
 	drainCtx, cancelDrain := context.WithTimeout(ctx, engineDrainGrace)
 	defer cancelDrain()
-	return c.stack.close(drainCtx)
+	return c.stack.Close(drainCtx)
 }
 
 func (c *Container) Close() {
