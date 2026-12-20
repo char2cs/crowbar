@@ -130,12 +130,32 @@ func (h *handoffs) Turns(
 	return h.past, nil
 }
 
+func startTurn(
+	t *testing.T,
+	l *memoryLedger,
+) {
+	row, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", session.TurnStarted{RunnerID: runnerID, Provider: "claude"})
+	require.NoError(t, err)
+	_, _, err = l.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
+}
+
+func applied(
+	t *testing.T,
+	l *memoryLedger,
+	prepare func(*testing.T, *memoryLedger),
+) {
+	if prepare != nil {
+		prepare(t, l)
+	}
+}
+
 func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 	older, newer := time.Unix(100, 0), time.Unix(200, 0)
 	tests := []struct {
 		name         string
 		planned      delivery.Plan
-		turned       bool
+		prepare      func(*testing.T, *memoryLedger)
 		wantAssembly int
 		wantResuming bool
 		wantLeftAt   time.Time
@@ -161,7 +181,7 @@ func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 				Provider: "claude",
 				Outgoing: model.Runner{ID: runnerID, ProviderID: "claude"},
 			},
-			turned: true,
+			prepare: startTurn,
 		},
 		{
 			name: "an outgoing runner of another provider is replaced with a handoff",
@@ -169,7 +189,7 @@ func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 				Provider: "claude",
 				Outgoing: model.Runner{ID: runnerID, ProviderID: "codex"},
 			},
-			turned:       true,
+			prepare:      startTurn,
 			wantAssembly: 1,
 			wantTalk:     "earlier talk",
 		},
@@ -182,12 +202,7 @@ func TestHandoffAttach_AssemblesTheConversationForTheNewCarrier(t *testing.T) {
 				{Provider: "claude", SessionID: "s-1", At: newer},
 				{Provider: "claude", SessionID: "other", At: time.Unix(300, 0)},
 			}}
-			if tc.turned {
-				row, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", session.TurnStarted{RunnerID: runnerID, Provider: "claude"})
-				require.NoError(t, err)
-				_, _, err = l.Append(t.Context(), threadID, row)
-				require.NoError(t, err)
-			}
+			applied(t, l, tc.prepare)
 
 			got, err := delivery.NewHandoff(l, past).Attach(t.Context(), threadID, tc.planned)
 

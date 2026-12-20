@@ -243,25 +243,29 @@ func TestGuardRequireAcceptingNeedsAnIdleThreadWithNothingPending(t *testing.T) 
 	}
 }
 
+func untouched(
+	*testing.T,
+	*memoryLedger,
+) {
+}
+
 func TestGuardRequireIdle(t *testing.T) {
 	tests := []struct {
 		name    string
 		thread  string
 		runner  string
-		busy    bool
+		prepare func(*testing.T, *memoryLedger)
 		wantErr error
 	}{
-		{"unknown thread", "nope", runnerID, false, submission.ErrSessionUnavailable},
-		{"another runner holds it", threadID, "other", false, submission.ErrBusy},
-		{"the runner is mid turn", threadID, runnerID, true, submission.ErrBusy},
-		{"the runner is idle", threadID, runnerID, false, nil},
+		{"unknown thread", "nope", runnerID, untouched, submission.ErrSessionUnavailable},
+		{"another runner holds it", threadID, "other", untouched, submission.ErrBusy},
+		{"the runner is mid turn", threadID, runnerID, runningTurn, submission.ErrBusy},
+		{"the runner is idle", threadID, runnerID, untouched, nil},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			l := newLedger()
-			if tc.busy {
-				runningTurn(t, l)
-			}
+			tc.prepare(t, l)
 
 			err := newGuard(l).RequireIdle(t.Context(), tc.thread, tc.runner)
 

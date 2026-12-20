@@ -16,12 +16,12 @@ func TestSenderSend_TypesDuringATurnOrCompactionOnlyWhereTheProviderAcceptsIt(t 
 		during []string
 		kind   ledger.Kind
 		body   any
-		typed  bool
+		writes int
 	}{
-		{"a turn the provider accepts", []string{"turn"}, ledger.KindTurnStarted, session.TurnStarted{RunnerID: runnerID, Provider: "claude"}, true},
-		{"a turn the provider refuses", nil, ledger.KindTurnStarted, session.TurnStarted{RunnerID: runnerID, Provider: "claude"}, false},
-		{"a compaction the provider accepts", []string{"compaction"}, ledger.KindMarker, session.Marker{Kind: session.MarkerCompactionStarted}, true},
-		{"a compaction the provider refuses", nil, ledger.KindMarker, session.Marker{Kind: session.MarkerCompactionStarted}, false},
+		{"a turn the provider accepts", []string{"turn"}, ledger.KindTurnStarted, session.TurnStarted{RunnerID: runnerID, Provider: "claude"}, 1},
+		{"a turn the provider refuses", nil, ledger.KindTurnStarted, session.TurnStarted{RunnerID: runnerID, Provider: "claude"}, 0},
+		{"a compaction the provider accepts", []string{"compaction"}, ledger.KindMarker, session.Marker{Kind: session.MarkerCompactionStarted}, 1},
+		{"a compaction the provider refuses", nil, ledger.KindMarker, session.Marker{Kind: session.MarkerCompactionStarted}, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -34,15 +34,9 @@ func TestSenderSend_TypesDuringATurnOrCompactionOnlyWhereTheProviderAcceptsIt(t 
 
 			_, handled, err := f.send(t, "hello")
 
-			if tc.typed {
-				require.NoError(t, err)
-				assert.True(t, handled)
-				assert.Len(t, f.term.writes, 1)
-				return
-			}
 			require.NoError(t, err)
-			assert.False(t, handled)
-			assert.Empty(t, f.term.writes)
+			assert.Equal(t, tc.writes > 0, handled)
+			assert.Len(t, f.term.writes, tc.writes)
 		})
 	}
 }

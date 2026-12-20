@@ -21,8 +21,10 @@ type memory struct {
 
 func newMemory(
 	seed ...record.Record,
-) *memory {
-	m := &memory{rows: map[string]record.Record{}}
+) (
+	m *memory,
+) {
+	m = &memory{rows: map[string]record.Record{}}
 	for _, row := range seed {
 		m.rows[row.ID] = row
 	}
@@ -95,9 +97,7 @@ func TestRenamerRename(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			records := newMemory(record.Record{ID: threadID})
 			renaming := renamer.New(renamer.Deps{Records: records})
-			for _, step := range tc.steps {
-				require.NoError(t, renaming.Rename(t.Context(), threadID, step.title, step.source))
-			}
+			apply(t, renaming, tc.steps)
 
 			got, err := records.Get(t.Context(), threadID)
 
@@ -105,6 +105,16 @@ func TestRenamerRename(t *testing.T) {
 			assert.Equal(t, tc.title, got.Title)
 			assert.Equal(t, tc.locked, got.TitleLocked)
 		})
+	}
+}
+
+func apply(
+	t *testing.T,
+	renaming *renamer.Renamer,
+	steps []renameStep,
+) {
+	for _, step := range steps {
+		require.NoError(t, renaming.Rename(t.Context(), threadID, step.title, step.source))
 	}
 }
 

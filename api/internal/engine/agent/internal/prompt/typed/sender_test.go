@@ -149,14 +149,16 @@ func newTyping(
 
 func idleComposer(
 	t *testing.T,
-) terminal.ScreenState {
+) (
+	screen terminal.ScreenState,
+) {
 	t.Helper()
 	base := filepath.Join("..", "testdata", "claude-composer-idle-fresh-80x24-2.1.325")
 	text, err := os.ReadFile(base + ".screen")
 	require.NoError(t, err)
 	cursor, err := os.ReadFile(base + ".cursor")
 	require.NoError(t, err)
-	screen := terminal.ScreenState{Text: string(text)}
+	screen = terminal.ScreenState{Text: string(text)}
 	_, err = fmt.Sscanf(string(cursor), "%d %d %t", &screen.CursorRow, &screen.CursorCol, &screen.BracketedPaste)
 	require.NoError(t, err)
 	mask, err := os.ReadFile(base + ".faint")
@@ -169,6 +171,40 @@ func idleComposer(
 		screen.Faint = append(screen.Faint, faint)
 	}
 	return screen
+}
+
+func admitted(
+	entry ledger.Entry,
+	st ledger.State,
+) error {
+	if entry.Admit == nil {
+		return nil
+	}
+	return entry.Admit(st)
+}
+
+func (f *typing) record(
+	ctx context.Context,
+	entry ledger.Entry,
+) (
+	note string,
+	err error,
+) {
+	_, _, err = f.ledger.Do(ctx, entry.ThreadID, func(st ledger.State) (
+		[]ledger.Row,
+		error,
+	) {
+		if err := admitted(entry, st); err != nil {
+			return nil, err
+		}
+		note = st.MoveNote()
+		row, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", prompt.UserMessage{
+			RequestID: entry.RequestID, Text: entry.Text, Origin: prompt.OriginCrowbar,
+			Delivery: entry.Delivery, RunnerID: entry.Carrier, Dispatch: entry.Dispatch,
+		})
+		return []ledger.Row{row}, err
+	})
+	return note, err
 }
 
 func (f *typing) sender() *typed.Sender {
@@ -222,32 +258,7 @@ func (f *typing) sender() *typed.Sender {
 		) {
 			return text, nil
 		},
-		Record: func(
-			ctx context.Context,
-			entry ledger.Entry,
-		) (
-			string,
-			error,
-		) {
-			var note string
-			_, _, err := f.ledger.Do(ctx, entry.ThreadID, func(st ledger.State) (
-				[]ledger.Row,
-				error,
-			) {
-				if entry.Admit != nil {
-					if err := entry.Admit(st); err != nil {
-						return nil, err
-					}
-				}
-				note = st.MoveNote()
-				row, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", prompt.UserMessage{
-					RequestID: entry.RequestID, Text: entry.Text, Origin: prompt.OriginCrowbar,
-					Delivery: entry.Delivery, RunnerID: entry.Carrier, Dispatch: entry.Dispatch,
-				})
-				return []ledger.Row{row}, err
-			})
-			return note, err
-		},
+		Record: f.record,
 		Fail: func(
 			_ context.Context,
 			_,

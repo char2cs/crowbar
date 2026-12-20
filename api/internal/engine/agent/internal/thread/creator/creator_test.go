@@ -146,8 +146,10 @@ type world struct {
 	creating  *creator.Creator
 }
 
-func newWorld() *world {
-	w := &world{records: newMemory(), placement: &placement{}}
+func newWorld() (
+	w *world,
+) {
+	w = &world{records: newMemory(), placement: &placement{}}
 	w.creating = creator.New(creator.Deps{
 		Records:   w.records,
 		Placement: w.placement,

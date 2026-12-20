@@ -177,12 +177,12 @@ func (p *pushes) sender() *relay.Sender {
 			_ context.Context,
 			_,
 			_,
-			runner string,
+			carrier string,
 		) (
 			submission.Submission,
 			error,
 		) {
-			return submission.Submission{RunnerID: runner}, nil
+			return submission.Submission{RunnerID: carrier}, nil
 		},
 	})
 }

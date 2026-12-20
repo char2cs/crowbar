@@ -38,8 +38,23 @@ type flow struct {
 	events     []string
 }
 
+var errNo = errors.New("no")
+
 func newFlow() *flow {
 	return &flow{live: true}
+}
+
+func (f *flow) view(
+	string,
+) (
+	view table.View,
+	live bool,
+) {
+	view = table.View{Runner: model.Runner{ID: "r1", ProviderID: "claude"}, Exiting: f.exiting > 0}
+	if f.exiting > 0 {
+		f.exiting--
+	}
+	return view, f.live
 }
 
 func (f *flow) sender() *sender.Sender {
@@ -54,16 +69,7 @@ func (f *flow) sender() *sender.Sender {
 		) {
 			return record.Record{ID: id}, f.recordErr
 		},
-		View: func(string) (
-			table.View,
-			bool,
-		) {
-			view := table.View{Runner: model.Runner{ID: "r1", ProviderID: "claude"}, Exiting: f.exiting > 0}
-			if f.exiting > 0 {
-				f.exiting--
-			}
-			return view, f.live
-		},
+		View: f.view,
 		AwaitDormant: func(
 			context.Context,
 			string,
@@ -241,8 +247,8 @@ func TestSenderHeld_LetsTheAdmitHookRefuseOrTakeOver(t *testing.T) {
 			bool,
 			error,
 		) {
-			return submission.Submission{}, false, errors.New("no")
-		}, submission.Submission{}, errors.New("no"), 0},
+			return submission.Submission{}, false, errNo
+		}, submission.Submission{}, errNo, 0},
 		{"it takes over", func(
 			record.Record,
 			string,
@@ -273,11 +279,7 @@ func TestSenderHeld_LetsTheAdmitHookRefuseOrTakeOver(t *testing.T) {
 
 			got, err := f.sender().Held(t.Context(), held, threadID, "hello", requestID, tc.admit)
 
-			if tc.wantErr != nil {
-				require.EqualError(t, err, tc.wantErr.Error())
-			} else {
-				require.NoError(t, err)
-			}
+			assert.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, got)
 			assert.Len(t, f.launched, tc.launch)
 		})

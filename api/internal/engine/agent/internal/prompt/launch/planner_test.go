@@ -85,22 +85,35 @@ func (l *memoryLedger) appendLocked(
 	return state
 }
 
+func assigning(
+	*mapping.AliasDescriptor,
+) (
+	string,
+	bool,
+) {
+	return "--session-id", true
+}
+
+func notAssigning(
+	*mapping.AliasDescriptor,
+) (
+	string,
+	bool,
+) {
+	return "--session-id", false
+}
+
 func newPlanner(
 	l *memoryLedger,
-	assigns bool,
-	pins bool,
+	assign func(*mapping.AliasDescriptor) (string, bool),
+	pins func(*mapping.AliasDescriptor) bool,
 ) *launch.Planner {
-	return launch.NewPlanner(
-		l,
-		func(*mapping.AliasDescriptor) (
-			string,
-			bool,
-		) {
-			return "--session-id", assigns
-		},
-		func(*mapping.AliasDescriptor) bool { return pins },
-	)
+	return launch.NewPlanner(l, assign, pins)
 }
+
+func pinning(*mapping.AliasDescriptor) bool { return true }
+
+func notPinning(*mapping.AliasDescriptor) bool { return false }
 
 func bound(
 	t *testing.T,
@@ -125,7 +138,7 @@ func TestPlannerPlan_AfterALostSessionLaunchesFreshAndSaysSo(t *testing.T) {
 	_, _, err = l.Append(t.Context(), threadID, lost...)
 	require.NoError(t, err)
 
-	got, err := newPlanner(l, false, false).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
+	got, err := newPlanner(l, notAssigning, notPinning).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
 
 	require.NoError(t, err)
 	assert.True(t, got.AfterLoss)
@@ -133,7 +146,7 @@ func TestPlannerPlan_AfterALostSessionLaunchesFreshAndSaysSo(t *testing.T) {
 }
 
 func TestPlannerPlan_AFirstLaunchAssignsASessionAndPinsTheRelay(t *testing.T) {
-	got, err := newPlanner(newLedger(), true, true).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
+	got, err := newPlanner(newLedger(), assigning, pinning).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
 
 	require.NoError(t, err)
 	require.NotNil(t, got.Assign)
@@ -141,7 +154,7 @@ func TestPlannerPlan_AFirstLaunchAssignsASessionAndPinsTheRelay(t *testing.T) {
 }
 
 func TestPlannerPlan_AFirstLaunchWithNothingToAssignIsPlain(t *testing.T) {
-	got, err := newPlanner(newLedger(), false, false).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
+	got, err := newPlanner(newLedger(), notAssigning, notPinning).Plan(t.Context(), threadID, &mapping.AliasDescriptor{ID: "claude"})
 
 	require.NoError(t, err)
 	assert.Nil(t, got.Assign)

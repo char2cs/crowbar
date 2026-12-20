@@ -12,6 +12,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"
 )
 
+func newDispatcher(
+	home string,
+	homeErr error,
+) *reference.Dispatcher {
+	return reference.NewDispatcher(
+		func() (
+			string,
+			error,
+		) {
+			return home, homeErr
+		},
+		func(
+			root,
+			_ string,
+		) string {
+			return filepath.Join(root, "attachments")
+		},
+	)
+}
+
 func TestDispatcherDispatchResolvesReferencesUnderTheHome(t *testing.T) {
 	home := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(home, "attachments"), 0o700))
@@ -29,28 +49,9 @@ func TestDispatcherDispatchResolvesReferencesUnderTheHome(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			d := reference.NewDispatcher(
-				func() (
-					string,
-					error,
-				) {
-					return home, tc.homeErr
-				},
-				func(
-					root,
-					_ string,
-				) string {
-					return filepath.Join(root, "attachments")
-				},
-			)
+			got, err := newDispatcher(home, tc.homeErr).Dispatch(threadID, tc.text)
 
-			got, err := d.Dispatch(threadID, tc.text)
-
-			if tc.homeErr != nil {
-				assert.ErrorIs(t, err, tc.homeErr)
-				return
-			}
-			require.NoError(t, err)
+			assert.ErrorIs(t, err, tc.homeErr)
 			assert.Equal(t, tc.want, got)
 		})
 	}

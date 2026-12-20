@@ -55,10 +55,10 @@ func (m *memory) Apply(
 func (m *memory) List(
 	context.Context,
 ) (
-	[]record.Record,
-	error,
+	rows []record.Record,
+	err error,
 ) {
-	rows := make([]record.Record, 0, len(m.rows))
+	rows = make([]record.Record, 0, len(m.rows))
 	for _, row := range m.rows {
 		rows = append(rows, row)
 	}

@@ -101,8 +101,10 @@ type world struct {
 	retractor   *retractor.Retractor
 }
 
-func newWorld() *world {
-	w := &world{ledger: newLedger()}
+func newWorld() (
+	w *world,
+) {
+	w = &world{ledger: newLedger()}
 	w.retractor = retractor.New(retractor.Deps{
 		Holds:  lease.NewHolds(lease.NewLocks(), lease.NewParks()),
 		Ledger: w.ledger,

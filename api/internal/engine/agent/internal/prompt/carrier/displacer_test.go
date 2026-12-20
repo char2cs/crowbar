@@ -89,13 +89,14 @@ func (d *displacement) displacer() *carrier.Displacer {
 
 func pending(
 	t *testing.T,
-) ledger.State {
+) (
+	st ledger.State,
+) {
 	t.Helper()
 	row, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", prompt.UserMessage{
 		RequestID: requestID, Text: "hello", Origin: prompt.OriginCrowbar, Delivery: prompt.DeliveryRestart,
 	})
 	require.NoError(t, err)
-	var st ledger.State
 	row.Seq = 1
 	st.Apply(row)
 	return st

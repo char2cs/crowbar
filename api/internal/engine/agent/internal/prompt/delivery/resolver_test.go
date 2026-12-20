@@ -17,18 +17,29 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
+func stepped(
+	*mapping.AliasDescriptor,
+) (
+	[]spawn.Step,
+	bool,
+) {
+	return []spawn.Step{{}}, true
+}
+
+func stepless(
+	*mapping.AliasDescriptor,
+) (
+	[]spawn.Step,
+	bool,
+) {
+	return []spawn.Step{{}}, false
+}
+
 func newResolver(
 	t *testing.T,
-	resumable bool,
-	fresh bool,
+	steps func(*mapping.AliasDescriptor) ([]spawn.Step, bool),
 ) *delivery.Resolver {
 	t.Helper()
-	steps := func(*mapping.AliasDescriptor) (
-		[]spawn.Step,
-		bool,
-	) {
-		return []spawn.Step{{}}, fresh
-	}
 	return delivery.NewResolver(delivery.Deps{
 		Plan: func(
 			context.Context,
@@ -54,7 +65,7 @@ func newResolver(
 			string,
 			bool,
 		) {
-			return "--resume", resumable
+			return "--resume", true
 		},
 		Handoff: delivery.NewHandoff(newLedger(), &handoffs{}),
 	})
@@ -74,7 +85,7 @@ func TestResolverResolve_PlansTheProvidersPromptDelivery(t *testing.T) {
 			d, err := descriptor.New("").Get(t.Context(), tc.provider, nil)
 			require.NoError(t, err)
 
-			planned, err := newResolver(t, true, true).Resolve(t.Context(), threadID, tc.provider, model.Runner{}, d)
+			planned, err := newResolver(t, stepped).Resolve(t.Context(), threadID, tc.provider, model.Runner{}, d)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.provider, planned.Provider)
@@ -88,7 +99,7 @@ func TestResolverResolve_ATerminalProviderWithoutStepsIsUnsupported(t *testing.T
 	d, err := descriptor.New("").Get(t.Context(), "claude", nil)
 	require.NoError(t, err)
 
-	_, err = newResolver(t, true, false).Resolve(t.Context(), threadID, "claude", model.Runner{}, d)
+	_, err = newResolver(t, stepless).Resolve(t.Context(), threadID, "claude", model.Runner{}, d)
 
 	require.ErrorIs(t, err, submission.ErrUnsupported)
 }

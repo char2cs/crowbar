@@ -35,8 +35,10 @@ func (p *restartPlans) RestartRequired(
 
 func descriptorWith(
 	strategy string,
-) *descriptor.Descriptor {
-	d := &descriptor.Descriptor{}
+) (
+	d *descriptor.Descriptor,
+) {
+	d = &descriptor.Descriptor{}
 	d.Presentation.PromptSubmit = &descriptor.PromptSubmitSpec{Strategy: strategy}
 	return d
 }

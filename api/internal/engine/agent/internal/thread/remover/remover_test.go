@@ -85,8 +85,10 @@ type world struct {
 
 func newWorld(
 	ids ...string,
-) *world {
-	w := &world{records: &memory{rows: map[string]bool{}}, running: running{}}
+) (
+	w *world,
+) {
+	w = &world{records: &memory{rows: map[string]bool{}}, running: running{}}
 	for _, id := range ids {
 		w.records.rows[id] = true
 	}

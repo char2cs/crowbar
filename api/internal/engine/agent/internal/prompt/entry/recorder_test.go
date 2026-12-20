@@ -118,6 +118,16 @@ func state(
 	return st
 }
 
+func addressed(
+	e ledger.Entry,
+) ledger.Entry {
+	e.ThreadID = threadID
+	if e.RequestID == "" {
+		e.RequestID = requestID
+	}
+	return e
+}
+
 func TestRecorderRecord_RecordsAPendingPrompt(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -191,12 +201,8 @@ func TestRecorderRecord_Refusals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			l := newLedger()
 			tc.prepare(t, l)
-			tc.entry.ThreadID = threadID
-			if tc.entry.RequestID == "" {
-				tc.entry.RequestID = requestID
-			}
 
-			_, err := entry.NewRecorder(l).Record(t.Context(), tc.entry)
+			_, err := entry.NewRecorder(l).Record(t.Context(), addressed(tc.entry))
 
 			assert.ErrorIs(t, err, tc.wantErr)
 		})

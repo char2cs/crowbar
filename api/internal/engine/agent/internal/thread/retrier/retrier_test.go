@@ -20,8 +20,10 @@ type memory struct {
 
 func newMemory(
 	seed ...record.Record,
-) *memory {
-	m := &memory{rows: map[string]record.Record{}}
+) (
+	m *memory,
+) {
+	m = &memory{rows: map[string]record.Record{}}
 	for _, row := range seed {
 		m.rows[row.ID] = row
 	}

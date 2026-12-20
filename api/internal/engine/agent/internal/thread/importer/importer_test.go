@@ -125,13 +125,14 @@ func (p *placement) State(
 }
 
 func newImporter() (
-	*importer.Importer,
-	*memory,
-	*placement,
+	importing *importer.Importer,
+	records *memory,
+	at *placement,
 ) {
-	records := &memory{rows: map[string]record.Record{}, deleted: map[string]bool{}}
-	at := &placement{}
-	return importer.New(importer.Deps{Records: records, Placement: at, Existing: records}), records, at
+	records = &memory{rows: map[string]record.Record{}, deleted: map[string]bool{}}
+	at = &placement{}
+	importing = importer.New(importer.Deps{Records: records, Placement: at, Existing: records})
+	return importing, records, at
 }
 
 func importSpec(

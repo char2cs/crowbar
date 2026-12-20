@@ -40,9 +40,16 @@ type switching struct {
 
 func newSwitching(
 	provider string,
-	live bool,
 ) *switching {
-	return &switching{row: record.Record{ID: threadID, ProviderID: provider}, live: live, liveProv: provider}
+	return &switching{row: record.Record{ID: threadID, ProviderID: provider}, liveProv: provider}
+}
+
+func newLiveSwitching(
+	provider string,
+) *switching {
+	s := newSwitching(provider)
+	s.live = true
+	return s
 }
 
 func (s *switching) switcher() *switcher.Switcher {
@@ -139,7 +146,7 @@ func (s *switching) send(
 }
 
 func TestSwitcherSend_ToAnotherProviderLaunchesThatProvider(t *testing.T) {
-	s := newSwitching("claude", true)
+	s := newLiveSwitching("claude")
 	chosen := &selection.Chat{Model: "m1"}
 
 	got, err := s.send(t, "codex", chosen)
@@ -153,7 +160,7 @@ func TestSwitcherSend_ToAnotherProviderLaunchesThatProvider(t *testing.T) {
 }
 
 func TestSwitcherSend_ToTheLiveProviderCommitsTheStagedSelectionAndGoesOnToTheDelivery(t *testing.T) {
-	s := newSwitching("claude", true)
+	s := newLiveSwitching("claude")
 	chosen := &selection.Chat{Model: "m1"}
 
 	got, err := s.send(t, "claude", chosen)
@@ -165,7 +172,7 @@ func TestSwitcherSend_ToTheLiveProviderCommitsTheStagedSelectionAndGoesOnToTheDe
 }
 
 func TestSwitcherSend_RevivesTheLastProviderOfAThreadWithNoLiveRunner(t *testing.T) {
-	s := newSwitching("claude", false)
+	s := newSwitching("claude")
 
 	got, err := s.send(t, "", nil)
 
@@ -175,7 +182,7 @@ func TestSwitcherSend_RevivesTheLastProviderOfAThreadWithNoLiveRunner(t *testing
 }
 
 func TestSwitcherSend_OfAThreadThatNoLongerRecordsItsProviderFails(t *testing.T) {
-	s := newSwitching("", false)
+	s := newSwitching("")
 
 	_, err := s.send(t, "", nil)
 
@@ -184,7 +191,7 @@ func TestSwitcherSend_OfAThreadThatNoLongerRecordsItsProviderFails(t *testing.T)
 }
 
 func TestSwitcherSend_RefusesASelectionTheProviderDoesNotDeclare(t *testing.T) {
-	s := newSwitching("claude", true)
+	s := newLiveSwitching("claude")
 	s.validateErr = problem.ErrInvalidArgument
 
 	_, err := s.send(t, "", &selection.Chat{Model: "nope"})
@@ -194,7 +201,7 @@ func TestSwitcherSend_RefusesASelectionTheProviderDoesNotDeclare(t *testing.T) {
 }
 
 func TestSwitcherSend_RefusesADisabledProvider(t *testing.T) {
-	s := newSwitching("claude", false)
+	s := newSwitching("claude")
 	s.planErr = errors.New("provider disabled")
 
 	_, err := s.send(t, "", nil)

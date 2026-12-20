@@ -182,8 +182,10 @@ type world struct {
 
 func newWorld(
 	state string,
-) *world {
-	w := &world{
+) (
+	w *world,
+) {
+	w = &world{
 		records:   &memory{rows: map[string]record.Record{threadID: {ID: threadID, SpaceID: spaceID, Cwd: folderDir, State: state}}},
 		ledger:    &fakeLedger{states: map[string]ledger.State{}},
 		placement: &placement{paths: map[string]string{targetKey: targetDir}, states: map[string]folder.State{}},

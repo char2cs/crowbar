@@ -13,14 +13,15 @@ import (
 
 func pendingState(
 	t *testing.T,
-) ledger.State {
+) (
+	st ledger.State,
+) {
 	t.Helper()
 	row, err := ledger.NewRow(ledger.KindUserMessage, "U-1", "", ledger.UserMessage{
 		RequestID: "req-1", Text: "hello", Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryRestart, RunnerID: "r1",
 	})
 	require.NoError(t, err)
 	row.Seq = 1
-	var st ledger.State
 	st.Apply(row)
 	return st
 }
