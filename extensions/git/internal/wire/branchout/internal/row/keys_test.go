@@ -5,11 +5,11 @@ import (
 
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
 	domainownerx "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/row"
 )
 
 func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
-	keys := rig.New(t).Deps().Keys
+	keys := row.OwnerKeys()
 	cases := []struct {
 		name  string
 		key   string
@@ -24,9 +24,15 @@ func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got, found := keys.Parse(tc.key)
-			rig.RequireEqual(t, got, tc.want)
-			rig.RequireEqual(t, found, tc.found)
+			if got != tc.want {
+				t.Fatalf("Parse = %v, want %v", got, tc.want)
+			}
+			if found != tc.found {
+				t.Fatalf("found = %v, want %v", found, tc.found)
+			}
 		})
 	}
-	rig.RequireEqual(t, keys.Worktree("/r", "/w"), domainownerx.WorktreeKey("/r", "/w"))
+	if got := keys.Worktree("/r", "/w"); got != domainownerx.WorktreeKey("/r", "/w") {
+		t.Fatalf("Worktree = %q", got)
+	}
 }
